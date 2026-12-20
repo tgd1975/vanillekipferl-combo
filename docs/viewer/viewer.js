@@ -6,13 +6,13 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor } from "../js/erkennung.js?v=22f8f484";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=22f8f484";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=22f8f484";
-import { mikroCheck } from "../js/mikrocheck.js?v=22f8f484";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=22f8f484";
-import * as K from "../js/kurs.js?v=22f8f484";
-import * as ST from "./streifen.js?v=22f8f484";
+import { Analysator, rangeFor, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=a0a0ad81";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=a0a0ad81";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=a0a0ad81";
+import { mikroCheck } from "../js/mikrocheck.js?v=a0a0ad81";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=a0a0ad81";
+import * as K from "../js/kurs.js?v=a0a0ad81";
+import * as ST from "./streifen.js?v=a0a0ad81";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -60,7 +60,7 @@ async function init() {
 
   const pk = V.part ? V.part.id : "-";
   V.tempo = store.get(`tempo.${pk}`, V.song.tempo);
-  V.spuren = { ...K.SPUREN.frei, ...store.get(`spuren.${pk}`, {}) };
+  V.spuren = { ...K.spurenFuer(V.part, "frei"), ...store.get(`spuren2.${pk}`, {}) };   // spuren2: ältere Einstellungen mit Begleitung verwerfen
   V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);
   V.folgen = store.get("folgen", true);
   V.frei = store.get(`frei.${pk}`, false);
@@ -298,7 +298,7 @@ function waehleSchritt(s, still) {
   V.schritt = s; V.frei = false; store.set(`frei.${V.part.id}`, false);
   V.tempo = Math.round(V.song.tempo * s.tempo);
   const e = einstellungen.laden();
-  V.spuren = { ...K.SPUREN[e.headphones === false && s.aufnahme ? "ohneKopfhoerer" : s.spuren] };
+  V.spuren = K.spurenFuer(V.part, e.headphones === false && s.aufnahme ? "ohneKopfhoerer" : s.spuren);
   V.bereich = { from: s.from, to: s.to };
   V.wiederholen = false;
   V.pos = s.from;
@@ -470,7 +470,7 @@ function planen(art, from, to) {
       src.start(at(beg), (beg - s0) * spw, Math.max(0, (Math.min(to, r.to) - beg) * spw));
     }
   }
-  V.lauf = { art, from, to, T0, spw, vorlauf, out, g, frames: [], roh: [], lastEval: 0 };
+  V.lauf = { art, from, to, T0, spw, vorlauf, out, g, frames: [], roh: [], lastEval: 0, takt: 80, kosten: null };
   lautstaerken(V.lauf);
   V.pos = from;
 }
@@ -487,7 +487,7 @@ function frame() {
   } else $("einzaehlen").hidden = true;
   V.pos = clamp(p, L.from, L.to);
   drawCursor();
-  if (L.art === "rec" && performance.now() - L.lastEval > 250) { L.lastEval = performance.now(); auswerten(L, Math.min(p, L.to)); }
+  if (L.art === "rec" && performance.now() - L.lastEval > L.takt) live(L, Math.min(p, L.to));
   if (p >= L.to + 0.01) {
     if (L.art === "rec") abschliessen(L);
     else if (V.schritt && !V.frei && L.from <= V.schritt.from + 1e-6 && L.to >= V.schritt.to - 1e-6 &&
@@ -537,7 +537,18 @@ function knoepfe() {
 }
 
 // ------------------------------------------------------------------ Bewertung und Streifen
-function auswerten(L, bis) {
+// Live-Auswertung beim Aufnehmen, adaptiv: so oft wie möglich (bis 20-mal pro Sekunde), aber höchstens rund ein
+// Sechstel der Rechenzeit – die Auswertung wächst mit der Länge der Aufnahme, langsame Geräte rechnen seltener.
+function live(L, bis) {
+  const t0 = performance.now();
+  auswerten(L, bis, true);
+  const jetzt = performance.now(), dauer = jetzt - t0;
+  L.kosten = L.kosten == null ? dauer : L.kosten * 0.7 + dauer * 0.3;
+  L.takt = clamp(L.kosten * 6, 50, 500);
+  L.lastEval = jetzt;
+}
+
+function auswerten(L, bis, live = false) {
   const zuSong = (sec) => songZeit(L, sec);
   const r = bewerte(V.part, L.frames, { from: L.from, to: bis, spw: L.spw, barLength: V.song.barLength, zuSong });
   // Bereich dieser Aufnahme ersetzen, der Rest bleibt stehen
@@ -559,7 +570,9 @@ function auswerten(L, bis) {
     A.linie = A.linie.filter((p) => !inL(p.st)).concat(neu).sort((a, b) => a.st - b.st);
   }
   A.bereiche = A.bereiche.filter(([a, b]) => b <= L.from + 1e-6 || a >= L.to - 1e-6).concat([[L.from, Math.min(bis, L.to)]]);
-  zeichneAlle(bis);
+  // live nur die Zeilen der Aufnahme bis jetzt neu zeichnen (beim ersten Mal alle: alter Stand im Bereich verschwindet)
+  zeichneAlle(bis, live && L.gezeichnet ? { from: L.from, bis } : null);
+  if (live) L.gezeichnet = true;
   return r;
 }
 
@@ -578,12 +591,12 @@ function abschliessen(L) {
   zusammenfassung(r, L);
 }
 
-function zeichneAlle(bis) {
+function zeichneAlle(bis, nur = null) {
   if (!V.part) return;
   if (V.karte) karteZeichnen();
   const ziel = zielNoten(V.part).map((n) => ({ n, i: V.part.notes.indexOf(n) }));
   const d = { part: V.part, ziel, urteile: V.aufn.urteile, env: V.aufn.env, linie: V.aufn.linie, bereiche: V.aufn.bereiche, xAt, bis: typeof bis === "number" ? bis : null };
-  for (const s of V.systems) ST.zeichnen(s, d);
+  for (const s of V.systems) if (!nur || (s.t1 > nur.from && s.t0 <= nur.bis)) ST.zeichnen(s, d);
 }
 
 const ORDNUNG = { bad: 0, near: 1, ok: 2 };
@@ -751,7 +764,7 @@ function spurenPop(p) {
     ${V.roh ? `<div class="zeile"><label class="chk"><input type="checkbox" data-k="aufn" ${V.aufnSpur > 0 ? "checked" : ""}> meine letzte Aufnahme (beim Abspielen)</label></div>` : ""}
     ${V.part && e.headphones === false ? `<p class="warn">Ohne Kopfhörer hört das Mikrofon mit, was hier eingeschaltet ist – die Rückmeldung wird ungenauer.</p>` : ""}</div>`);
   const pk = V.part ? V.part.id : "-";
-  const save = () => { store.set(`spuren.${pk}`, V.spuren); lautstaerken(V.lauf); };
+  const save = () => { store.set(`spuren2.${pk}`, V.spuren); lautstaerken(V.lauf); };
   box.querySelectorAll("[data-k]").forEach((c) => {
     c.onchange = () => {
       const k = c.dataset.k;
@@ -769,6 +782,7 @@ function mehrPop(p) {
   const box = h(`<div><h3>Mehr</h3>
     <label class="stapel">Blatt <span data-a="sel"></span></label>
     <div class="zeile">Größe <button class="klein" data-a="minus">−</button><b>${Math.round(V.zoom * 100)} %</b><button class="klein" data-a="plus">+</button></div>
+    <div class="zeile" title="Stimmton für Klang, Stimmgerät und Tonerkennung">Kammerton a' ${KAMMERTOENE.map((k) => `<button class="klein ${k === kammerton ? "prim" : ""}" data-kt="${k}">${k} Hz</button>`).join("")}</div>
     <label class="chk"><input type="checkbox" data-a="folgen" ${V.folgen ? "checked" : ""}> beim Abspielen mitscrollen</label>
     ${V.part ? `<button class="breit" data-a="check">🎙️ Mikro-Check (Gerät, Kopfhörer, Verzögerung)</button>
     <button class="breit" data-a="loeschen">Streifen löschen</button>` : `<p class="leise">Zum Üben mit Rückmeldung auf der Startseite deine Stimme wählen.</p>`}
@@ -777,6 +791,11 @@ function mehrPop(p) {
   const zb = box.querySelector(".zeile b");
   box.querySelector("[data-a=minus]").onclick = () => { setZoom(V.zoom - 0.2); zb.textContent = `${Math.round(V.zoom * 100)} %`; };
   box.querySelector("[data-a=plus]").onclick = () => { setZoom(V.zoom + 0.2); zb.textContent = `${Math.round(V.zoom * 100)} %`; };
+  box.querySelectorAll("[data-kt]").forEach((b) => { b.onclick = () => {
+    setzeKammerton(+b.dataset.kt);
+    box.querySelectorAll("[data-kt]").forEach((x) => x.classList.toggle("prim", +x.dataset.kt === kammerton));
+    if (V.mik && V.mik.offen) verbinden();
+  }; });
   box.querySelector("[data-a=folgen]").onchange = (e) => { V.folgen = e.target.checked; store.set("folgen", V.folgen); };
   if (V.part) {
     box.querySelector("[data-a=check]").onclick = () => { popupZu(); openCheck(); };

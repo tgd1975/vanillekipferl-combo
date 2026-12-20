@@ -1,8 +1,20 @@
 // Erkennung: Tonhöhe, Einsätze und Pegel aus Abtastwerten – reine Funktionen, ohne Browser.
 // Wird vom Trainer (über mikro.js) und von den Tests (node --test tests/) benutzt.
 
-export const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-export const hzToMidi = (f) => 69 + 12 * Math.log2(f / 440);
+/* global SY */
+// Kammerton a' in Hz: 440 (Vorgabe) oder 443, auf dem Gerät gemerkt. Gilt für Tonerkennung, Bewertung und Klang.
+export const KAMMERTOENE = [440, 443];
+const KT_KEY = "vk.kammerton";
+export let kammerton = 440;
+try { const v = +globalThis.localStorage.getItem(KT_KEY); if (KAMMERTOENE.includes(v)) kammerton = v; } catch { /* ohne Speicher: 440 */ }
+export function setzeKammerton(hz) {
+  kammerton = KAMMERTOENE.includes(+hz) ? +hz : 440;
+  try { globalThis.localStorage.setItem(KT_KEY, String(kammerton)); } catch { /* egal */ }
+  if (typeof SY !== "undefined") SY.a4 = kammerton;        // Klangerzeugung (synth.js) stimmt mit
+  return kammerton;
+}
+export const midiToHz = (m) => kammerton * Math.pow(2, (m - 69) / 12);
+export const hzToMidi = (f) => 69 + 12 * Math.log2(f / kammerton);
 
 export function rms(buf, from = 0, to = buf.length) {
   let e = 0;
@@ -99,6 +111,7 @@ export class Analysator {
     this.onFrame = onFrame;
     this.setRange(range);
     this.noise = 0.002;          // Grundrauschen (RMS), wird laufend nachgeführt
+    this.deckel = Infinity;      // höchstens so hoch darf das Grundrauschen steigen (Gesangstrainer: lange gehaltene Töne)
     this.lastOnset = -1;
     this.slow = 0; this.hist = [0, 0, 0];
     this.quiet = []; this.nFrames = 0;   // leiseste Werte der letzten 5 s (Grundrauschen)
@@ -153,7 +166,7 @@ export class Analysator {
     this.quiet.push(short); if (this.quiet.length > 250) this.quiet.shift();
     if (++this.nFrames % 25 === 0 && this.quiet.length === 250) {
       const lo = Math.min(...this.quiet);
-      if (lo > this.noise) this.noise += (lo - this.noise) * 0.1;
+      if (lo > this.noise) this.noise = Math.min(this.deckel, this.noise + (lo - this.noise) * 0.1);
     }
     // Einsatz: kurzer Pegel springt deutlich über den gleitenden Schnitt oder über den Wert von vor 40 ms
     const before = this.hist[this.hist.length - 2];

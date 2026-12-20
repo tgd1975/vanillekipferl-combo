@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=22f8f484">
+<link rel="stylesheet" href="style.css?v=a0a0ad81">
 </head>
 <body>
 <div class="wrap">
@@ -47,6 +47,14 @@
     </ul>
   </div>
 
+  <div class="song">
+    <h2>🎤 Gesangstrainer</h2>
+    <div class="meta">Für jede Stimme, ohne Lied</div>
+    <p>Ton anhören, nachsingen – und an der Kurve sehen, ob du zu hoch oder zu tief bist, bis er sitzt. Oder frei
+      singen und sehen, welcher Ton es ist und wie sauber.</p>
+    <div class="links"><a class="btn primary" href="gesang/">Gesangstrainer öffnen</a></div>
+  </div>
+
   <footer>
     Notensatz mit LilyPond · Quellen auf
     <a href="https://github.com/tgd1975/vanillekipferl-combo">GitHub</a>
@@ -54,7 +62,7 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“)
-  import { standText } from "./js/kurs.js?v=22f8f484";
+  import { standText } from "./js/kurs.js?v=a0a0ad81";
   for (const a of document.querySelectorAll(".tile")) {
     const q = new URL(a.href).searchParams;
     const t = standText({ id: q.get("song") }, { id: q.get("part") });

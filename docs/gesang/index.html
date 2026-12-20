@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Gesangstrainer · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="gesang.css?v=a0a0ad81">
+</head>
+<body>
+<header class="kopf">
+  <a href="../" class="zur" title="zur Startseite">←</a>
+  <h1>Gesangstrainer<small>Töne treffen – für jede Stimme, ohne Lied</small></h1>
+  <button id="mikBtn" class="ampel aus" title="Mikrofon einrichten"><span class="punkt"></span><span id="mikText">Mikrofon</span></button>
+</header>
+
+<main class="wrap">
+  <section class="wahl">
+    <div class="feld"><span>Stimmlage</span><div class="seg" id="lage"></div></div>
+    <div class="feld"><span>Übung</span><div class="seg" id="uebung">
+      <button data-v="treffen">Ton treffen</button><button data-v="frei">Frei singen</button></div></div>
+    <div class="feld nur-treffen"><span>Sprünge</span><div class="seg" id="sprung">
+      <button data-v="klein">klein</button><button data-v="mittel">mittel</button><button data-v="gross">groß</button></div></div>
+    <div class="feld nur-treffen"><span>Genauigkeit</span><div class="seg" id="genau">
+      <button data-v="locker">locker</button><button data-v="normal">normal</button><button data-v="streng">streng</button></div></div>
+    <div class="feld" title="Stimmton: nach diesem a' richten sich vorgespielte Töne und die Erkennung"><span>Kammerton a'</span><div class="seg" id="kammer">
+      <button data-v="440">440 Hz</button><button data-v="443">443 Hz</button></div></div>
+    <label class="chk nur-treffen"><input type="checkbox" id="hilfston"> Zielton beim Singen leise mitklingen lassen
+      <small id="hilfWarn">(nur mit Kopfhörern – sonst hört das Mikrofon ihn mit)</small></label>
+  </section>
+
+  <section class="buehne">
+    <div class="anzeige">
+      <div class="ziel nur-treffen"><small>Zielton</small><b id="zielName">–</b></div>
+      <div class="ist"><small>du singst</small><b id="istName">–</b><span id="istCent"></span></div>
+    </div>
+    <canvas id="kurve" aria-label="Tonhöhe der letzten Sekunden"></canvas>
+    <div class="halten nur-treffen" title="so lange halten, bis der Balken voll ist"><i id="haltenBalken"></i></div>
+    <p id="rat" class="rat">Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.</p>
+    <div class="knoepfe">
+      <button id="startBtn" class="prim">▶ Start</button>
+      <button id="nochBtn" class="nur-treffen">🔊 Ton nochmal</button>
+      <button id="weiterBtn" class="nur-treffen">⏭ nächster Ton</button>
+    </div>
+    <p id="statistik" class="leise"></p>
+  </section>
+
+  <details class="leise">
+    <summary>So funktioniert's</summary>
+    <p><b>Ton treffen:</b> Du hörst einen Ton und singst ihn nach. Die Kurve zeigt, wo deine Stimme liegt – über dem
+      grünen Band bist du zu hoch, darunter zu tief. Halte den Ton, bis der Balken voll ist; dann kommt der nächste.
+      Eine Oktave tiefer oder höher zählt auch (Männer- und Frauenstimmen).</p>
+    <p><b>Selbst wählen:</b> Auf eine Notenlinie in der Kurve tippen – dann ist das dein Zielton.</p>
+    <p><b>Frei singen:</b> Sing irgendetwas und sieh, welcher Ton es ist und wie sauber (grün = sauber, orange =
+      zwischen zwei Tönen).</p>
+    <p>Tasten: Leertaste = Start/Stopp, N = nächster Ton, T = Ton nochmal.</p>
+  </details>
+</main>
+<script src="../js/synth.js?v=a0a0ad81"></script>
+<script type="module" src="gesang.js?v=a0a0ad81"></script>
+</body>
+</html>

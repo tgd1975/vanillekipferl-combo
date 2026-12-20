@@ -3888,6 +3888,28 @@
    ]
   },
   {
+   "id": "ueb-gitarre",
+   "title": "Gitarre (Übungsblatt)",
+   "subtitle": "Übungsblatt Gitarre",
+   "pages": [
+    "svg/stille-nacht-15.svg"
+   ],
+   "parts": [
+    "gitarre"
+   ]
+  },
+  {
+   "id": "ueb-klavier",
+   "title": "Klavier (Übungsblatt)",
+   "subtitle": "Übungsblatt Klavier",
+   "pages": [
+    "svg/stille-nacht-16.svg"
+   ],
+   "parts": [
+    "klavier"
+   ]
+  },
+  {
    "id": "schuettelei",
    "title": "Schüttelei-Karte",
    "html": "schuettelei.html",

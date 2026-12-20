@@ -243,6 +243,8 @@ SHEETS = [
     ("Übungsblatt Alt 1", "ueb-alt1", "Alt 1 (Übungsblatt)", ["alt1"]),
     ("Übungsblatt Alt 2", "ueb-alt2", "Alt 2 (Übungsblatt)", ["alt2"]),
     ("Übungsblatt Männerstimme", "ueb-bass", "Bass (Übungsblatt)", ["bass"]),
+    ("Übungsblatt Gitarre", "ueb-gitarre", "Gitarre (Übungsblatt)", ["gitarre"]),
+    ("Übungsblatt Klavier", "ueb-klavier", "Klavier (Übungsblatt)", ["klavier"]),
     ("Partitur", "partitur", "Partitur", None),
     ("Gitarre", "gitarre", "Gitarre", ["gitarre", "bass"]),   # vor „Gesang“: Untertitel enthält „Bass-Gesang“
     ("Gesang", "gesang", "Gesang", ["sopran", "alt1", "alt2", "bass"]),

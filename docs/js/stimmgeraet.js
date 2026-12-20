@@ -1,8 +1,8 @@
 // Stimmgerät (Saiteninstrumente: Saite für Saite) und Anfangston (Gesang: Ton anhören und nachsingen).
 // Konzept Abschnitt 4.2, Knopf „Stimmen“. Öffnet sich als Dialog im Stil des Mikro-Checks.
-import { Analysator, rangeFor, median } from "./erkennung.js?v=22f8f484";
-import { noteName } from "./bewertung.js?v=22f8f484";
-import { mcStil } from "./mikrocheck.js?v=22f8f484";
+import { Analysator, rangeFor, median, kammerton } from "./erkennung.js?v=a0a0ad81";
+import { noteName } from "./bewertung.js?v=a0a0ad81";
+import { mcStil } from "./mikrocheck.js?v=a0a0ad81";
 
 function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
@@ -29,7 +29,7 @@ export function stimmgeraet({ mikro, part, synth, ton, titelTon }) {
   mcStil();
   if (!document.getElementById("sg-css")) { const s = document.createElement("style"); s.id = "sg-css"; s.textContent = CSS; document.head.appendChild(s); }
   const saiten = part.kind === "fretted" ? [...part.strings].sort((a, b) => a.m - b.m) : null;
-  const dlg = el(`<dialog class="mc"><header><div><h2>${saiten ? "Stimmen" : "Anfangston"}</h2><small>${part.name}</small></div>
+  const dlg = el(`<dialog class="mc"><header><div><h2>${saiten ? "Stimmen" : "Anfangston"}</h2><small>${part.name} · a' = ${kammerton} Hz</small></div>
     <button class="mc-x" aria-label="Schließen">✕</button></header><div class="mc-body">
     ${saiten ? `<p class="mc-big">Eine Saite anzupfen – oder unten eine auswählen.</p><div class="sg-saiten">${saiten.map((s) => `<button data-n="${s.n}">${s.name}</button>`).join("")}</div>`
       : `<p class="mc-big">${titelTon || "Erster Ton"}: <b>${noteName(ton)}</b> – anhören und nachsingen.</p><div class="mc-row"><button class="mc-btn prim" data-a="hoer">▶ Ton anhören</button></div>`}

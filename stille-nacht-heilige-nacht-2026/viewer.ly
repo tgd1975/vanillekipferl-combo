@@ -6,7 +6,8 @@
 %    data-k   = n (Note), r (Pause), bar (Taktstrich)
 %  Daraus berechnet der Viewer die Position des mitlaufenden Strichs.
 %  Unterschiede zum Druck: mehr Abstand zwischen den Notenzeilen (dort liegt im Trainer der
-%  Rückmelde-Streifen) und je Gesangsstimme ein eigenes einzeiliges Übungsblatt.
+%  Rückmelde-Streifen) und je Gesangsstimme ein eigenes einzeiliges Übungsblatt, für Gitarre und Klavier eines
+%  ohne die Gesangsstimme zum Mitsingen.
 %  Aufruf: lilypond --svg viewer.ly   (macht build.py)
 % ============================================================================
 \version "2.24.0"
@@ -68,3 +69,29 @@ uebungsblatt = #(define-music-function (voice name music) (string? markup? ly:mu
   \score { \uebungsblatt "altzwei" \markup "Alt 2" \altoTwo \layout { #(layout-set-staff-size 23) } } }
 \bookpart { \header { subtitle = "Übungsblatt Männerstimme" }
   \score { \uebungsblatt "maenner" \markup "Bass" \mvoice \layout { #(layout-set-staff-size 23) } } }
+
+% Übungsblätter für Gitarre und Klavier (nur im Web-Trainer): nur das Instrument, ohne die Gesangsstimme zum Mitsingen
+\bookpart { \header { subtitle = "Übungsblatt Gitarre" }
+  \markup \override #'(size . 1.6) \fill-line { \null
+    \center-column { \bold "C" \fret-diagram-terse "x;3;2;o;1;o;" }
+    \center-column { \bold "F (leicht)" \fret-diagram-terse "x;x;3;2;1;1;" }
+    \center-column { \bold "G7" \fret-diagram-terse "3;2;o;o;o;1;" }
+    \null }
+  \score {
+    <<
+      \new ChordNames \chordNames
+      \new Staff \with { instrumentName = "Gitarre" } { \global \clef "treble_8" \gtr }
+    >>
+    \layout { #(layout-set-staff-size 23) }
+  } }
+\bookpart { \header { subtitle = "Übungsblatt Klavier" }
+  \score {
+    <<
+      \new ChordNames \chordNames
+      \new PianoStaff \with { instrumentName = "Klavier" } <<
+        \new Staff { \global \pianoRH }
+        \new Staff { \global \pianoLH }
+      >>
+    >>
+    \layout { #(layout-set-staff-size 21) }
+  } }

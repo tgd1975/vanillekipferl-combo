@@ -16,10 +16,10 @@ DOCS = Path(__file__).resolve().parent.parent / "docs"
 STEMPEL = re.compile(r"\?v=[0-9a-f]{8}")
 
 # Dateien, deren Inhalt in den Stempel eingeht
-INHALT = ["js/*.js", "viewer/*.js", "viewer/*.css", "viewer/*.html", "viewer/svg/*.svg", "style.css", "index.html",
-          "songs/*.json"]
+INHALT = ["js/*.js", "viewer/*.js", "viewer/*.css", "viewer/*.html", "viewer/svg/*.svg", "gesang/*.js", "gesang/*.css",
+          "gesang/*.html", "style.css", "index.html", "songs/*.json"]
 # Dateien, in denen Verweise gestempelt werden
-QUELLEN = ["index.html", "viewer/index.html", "js/*.js", "viewer/*.js"]
+QUELLEN = ["index.html", "viewer/index.html", "gesang/index.html", "js/*.js", "viewer/*.js", "gesang/*.js"]
 # Verweise: import … from "x.js", new URL("x.js", …), href/src="x.css|x.js"
 MUSTER = [
     re.compile(r"""(from\s+["'])(\.{1,2}/[^"'?]+\.js)(\?v=[0-9a-f]{8})?(["'])"""),

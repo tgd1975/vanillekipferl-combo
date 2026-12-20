@@ -2,7 +2,9 @@
 const SY = {
   ctx: null, master: null, noise: null,
   TIMBRE: { voice: "voice", fretted: "pluck", keys: "piano", shaker: "shaker" },
-  hz: (m) => 440 * Math.pow(2, (m - 69) / 12),
+  // Kammerton a' (440 oder 443 Hz), gemerkt in localStorage „vk.kammerton“ – gesetzt über setzeKammerton (erkennung.js)
+  a4: (() => { try { return +localStorage.getItem("vk.kammerton") === 443 ? 443 : 440; } catch { return 440; } })(),
+  hz: (m) => SY.a4 * Math.pow(2, (m - 69) / 12),
 
   ensure() {
     if (SY.ctx) return;

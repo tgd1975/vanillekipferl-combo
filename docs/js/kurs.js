@@ -1,7 +1,7 @@
 // Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=22f8f484";
+import { sterne } from "./bewertung.js?v=a0a0ad81";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Klavier, E-Bass, übrige
 // Stimmen, dazu Metronom an/aus. Ohne Kopfhörer wird beim Aufnehmen nur eingezählt und das Metronom gespielt.
@@ -14,6 +14,17 @@ export const SPUREN = {
   frei:     { leit: 0.45, klavier: 0.55, bass: 0.6, andere: 0, metro: false },
   ohneKopfhoerer: { leit: 0, klavier: 0, bass: 0, andere: 0, metro: true },
 };
+
+// Instrumente, die für sich üben: es klingt nur die eigene Stimme (kein Gesang, kein Bass, keine übrigen Instrumente).
+// Wo die eigene Stimme schweigt („im Tempo“, „Zusammensetzen“), gibt das Metronom den Takt.
+export const ALLEIN = new Set(["gitarre", "klavier"]);
+export function spurenFuer(part, name) {
+  const s = { ...SPUREN[name] };
+  if (!part || !ALLEIN.has(part.id) || name === "ohneKopfhoerer") return s;
+  s.klavier = 0; s.bass = 0; s.andere = 0;
+  if (!s.leit && name !== "auftritt") s.metro = true;
+  return s;
+}
 
 const takt = (song, b) => (b - 1) * song.barLength;
 const sameNotes = (a, b, offA, offB) => a.length === b.length &&

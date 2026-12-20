@@ -1,8 +1,8 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median } from "./erkennung.js?v=22f8f484";
-import { noteName } from "./bewertung.js?v=22f8f484";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=22f8f484";
+import { Analysator, rangeFor, noiseFloor, median } from "./erkennung.js?v=a0a0ad81";
+import { noteName } from "./bewertung.js?v=a0a0ad81";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=a0a0ad81";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;

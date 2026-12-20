@@ -23,6 +23,9 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
 
 ## Besetzung und Entscheidungen
 
+- **Üben an Gitarre und Klavier: nur das eigene Instrument** (2026-12-21) – die Übungsseite zeigt ein Übungsblatt ohne
+  die Gesangsstimme zum Mitsingen (Gitarre ohne Bass, Klavier ohne Alt 2), und es klingt nur die eigene Stimme; wo sie
+  schweigt („im Tempo“, „Zusammensetzen“), gibt das Metronom den Takt. Im Druck bleiben die Mitsing-Stimmen.
 - **Tonart C-Dur** – der E-Bass spielt die Basszeile aus dem Klavierheft unverändert (so wurde sie einstudiert).
   Vorher war A-Dur (passend zur Aufnahme der Sopranstimme); C-Dur liegt eine kleine Terz höher, die Melodie geht bis f''.
 - **Sopran:** Melodie (c'–f''). **Alt 1:** meist Terz darunter (h–d''). **Alt 2:** liegender Ton c', in C-Dur neu gesetzt,
@@ -44,7 +47,7 @@ Die Daten erzeugt `build.py` aus `noten.ly`:
 - `docs/songs/stille-nacht.json` – Notenereignisse jeder Stimme (über `trainer.ly` und `event-listener.ly`), Silben aus
   dem Liedtext, Saite/Bund aus den `\fr`-Angaben (E-Bass wie in der Tab), die Teile des Lernpfads (`PHRASES`)
 - `docs/viewer/svg/` – die Notenblätter aus `viewer.ly`: derselbe Satz wie im Druck, aber mit Platz über jeder
-  Notenzeile für den Streifen und mit einem eigenen Übungsblatt je Gesangsstimme. Jeder Notenkopf, jede Pause und jeder
+  Notenzeile für den Streifen und mit einem eigenen Übungsblatt je Gesangsstimme sowie für Gitarre und Klavier. Jeder Notenkopf, jede Pause und jeder
   Taktstrich trägt `data-t` (Zeitpunkt) und `data-sys` (Notenzeile); daraus berechnet die Seite Strich und Streifen.
 
 ## PDFs und Trainer-Daten neu erzeugen

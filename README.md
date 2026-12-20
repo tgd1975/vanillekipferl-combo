@@ -10,7 +10,8 @@ Notensätze der Familien-Weihnachtsband.
 
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), ein `build.py` zum Erzeugen der PDFs
 und die fertigen PDFs unter `pdf/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
-Trainer-Daten unter `docs/songs/`).
+Trainer-Daten unter `docs/songs/`) samt Gesangstrainer `docs/gesang/` (Töne treffen, ohne Lied; Logik in
+`docs/js/tonziel.js`). Der Kammerton (a' = 440 oder 443 Hz) gilt für alle Seiten und steht in `docs/js/erkennung.js`.
 
 ## Trainer prüfen
 
