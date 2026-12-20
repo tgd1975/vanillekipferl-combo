@@ -1,0 +1,302 @@
+// Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
+// Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
+import { Analysator, rangeFor, noiseFloor, median } from "./erkennung.js";
+import { noteName } from "./bewertung.js";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js";
+
+const CSS = `
+.mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
+  background: var(--mc-bg); color: var(--mc-ink); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.mc::backdrop { background: rgba(20,14,8,.55); }
+.mc { --mc-bg: #fffdf8; --mc-ink: #2b2118; --mc-muted: #7a6a58; --mc-line: #e6dccb; --mc-acc: #b5651d;
+  --mc-ok: #1f7a3d; --mc-okbg: #dcf3e2; --mc-warn: #8a5a00; --mc-warnbg: #fff3d6; --mc-bad: #9b2a21; --mc-badbg: #fbe0dd;
+  --mc-bar: #f0e8da; }
+@media (prefers-color-scheme: dark) { .mc { --mc-bg: #241d17; --mc-ink: #f1e8da; --mc-muted: #b4a48f; --mc-line: #3d3229;
+  --mc-acc: #e39a52; --mc-ok: #7fdc9b; --mc-okbg: #1d3a26; --mc-warn: #f3c66b; --mc-warnbg: #3d3016; --mc-bad: #ff9a8f;
+  --mc-badbg: #45201c; --mc-bar: #3a3028; } }
+.mc header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 6px; }
+.mc header h2 { margin: 0; font-size: 1.15rem; }
+.mc header small { color: var(--mc-muted); }
+.mc .mc-x { background: none; border: 0; font-size: 1.4rem; color: var(--mc-muted); cursor: pointer; padding: 2px 8px; }
+.mc .mc-body { padding: 6px 18px 18px; }
+.mc p { margin: 8px 0; }
+.mc .mc-big { font-size: 1.15rem; font-weight: 600; }
+.mc button.mc-btn { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--mc-line);
+  background: transparent; color: var(--mc-ink); cursor: pointer; }
+.mc button.mc-btn.prim { background: var(--mc-acc); border-color: var(--mc-acc); color: #fff; }
+.mc button.mc-btn:disabled { opacity: .45; cursor: default; }
+.mc .mc-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.mc .mc-row .sp { flex: 1; }
+.mc .mc-box { border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.mc .mc-box.ok { background: var(--mc-okbg); color: var(--mc-ok); }
+.mc .mc-box.warn { background: var(--mc-warnbg); color: var(--mc-warn); }
+.mc .mc-box.bad { background: var(--mc-badbg); color: var(--mc-bad); }
+.mc select { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--mc-line); background: var(--mc-bg); color: var(--mc-ink); width: 100%; }
+.mc .mc-level { position: relative; height: 22px; border-radius: 11px; background: var(--mc-bar); overflow: hidden; margin: 10px 0 4px; }
+.mc .mc-level i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--mc-muted); transition: width .06s linear; }
+.mc .mc-level i.on { background: var(--mc-ok); }
+.mc .mc-note { font-size: 2.4rem; font-weight: 800; text-align: center; margin: 8px 0 0; min-height: 1.2em; }
+.mc .mc-hint { text-align: center; color: var(--mc-muted); min-height: 1.4em; }
+.mc .mc-list { list-style: none; padding: 0; margin: 8px 0; }
+.mc .mc-list li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--mc-line); }
+.mc .mc-list li span { flex: 1; }
+.mc .mc-diag { font: .8rem/1.4 ui-monospace, monospace; background: var(--mc-bar); padding: 8px 10px; border-radius: 8px; word-break: break-word; }
+.mc .mc-muted { color: var(--mc-muted); font-size: .9rem; }
+.mc .mc-dots { display: flex; gap: 6px; justify-content: center; margin: 12px 0; }
+.mc .mc-dots b { width: 18px; height: 18px; border-radius: 50%; background: var(--mc-bar); }
+.mc .mc-dots b.hit { background: var(--mc-ok); }
+.mc .mc-dots b.now { outline: 3px solid var(--mc-acc); }
+`;
+
+function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+const pct = (x) => Math.max(0, Math.min(100, (Math.log10(Math.max(x, 1e-5)) + 4) / 4 * 100));   // 1e-4 … 1 logarithmisch
+
+/* mikroCheck({ mikro, part, synth }) – mikro: Mikro-Objekt der Seite, part: gewählte Stimme, synth: SY
+ * Liefert ein Promise, das beim Schließen mit den gespeicherten Einstellungen erfüllt wird.
+ */
+export function mikroCheck({ mikro, part, synth, start = 1 }) {
+  if (!document.getElementById("mc-css")) { const s = document.createElement("style"); s.id = "mc-css"; s.textContent = CSS; document.head.appendChild(s); }
+  const dlg = el(`<dialog class="mc"><header><div><h2>Mikro-Check</h2><small></small></div><button class="mc-x" title="Schließen" aria-label="Schließen">✕</button></header><div class="mc-body"></div></dialog>`);
+  document.body.appendChild(dlg);
+  const body = dlg.querySelector(".mc-body"), sub = dlg.querySelector("small");
+  let stopLoop = null, offBlock = null;
+  const cleanup = () => { if (stopLoop) stopLoop(); stopLoop = null; if (offBlock) offBlock(); offBlock = null; };
+  const diag = {};
+
+  const show = (n, html) => { cleanup(); sub.textContent = `Schritt ${n} von 4`; body.innerHTML = html; return body; };
+  const loop = (fn) => { let on = true; const f = () => { if (!on) return; fn(); requestAnimationFrame(f); }; requestAnimationFrame(f); stopLoop = () => { on = false; }; };
+
+  // ---------------------------------------------------------------- 1 Erlauben
+  function schritt1(fehler) {
+    const b = show(1, `
+      <p class="mc-big">Der Trainer hört über das Mikrofon mit, ob deine Töne passen.</p>
+      <p class="mc-muted">Die Aufnahme bleibt auf diesem Gerät und wird nirgends hingeschickt.</p>
+      ${fehler ? `<div class="mc-box bad"><b>${fehler.titel}</b><br>${fehler.text}</div>` : ""}
+      <div class="mc-row"><span class="sp"></span><button class="mc-btn prim" data-a="ein">🎙️ Mikrofon einschalten</button></div>`);
+    b.querySelector("[data-a=ein]").onclick = async (ev) => {
+      ev.target.disabled = true; ev.target.textContent = "… einen Moment";
+      try { await mikro.open(einstellungen.laden().deviceId); schritt2(); }
+      catch (e) { schritt1(fehlerText(e)); }
+    };
+  }
+
+  // ---------------------------------------------------------------- 2 Gerät und Pegel
+  async function schritt2() {
+    const b = show(2, `
+      <p class="mc-big">Welches Mikrofon?</p>
+      <select data-a="dev"></select>
+      <div class="mc-level"><i></i></div>
+      <div class="mc-box warn" data-a="msg">Bitte kurz still sein – ich messe das Grundrauschen …</div>
+      <ul class="mc-list" data-a="probe" hidden></ul>
+      <div class="mc-row"><button class="mc-btn" data-a="zur">‹ zurück</button><span class="sp"></span><button class="mc-btn prim" data-a="weiter" disabled>weiter ›</button></div>`);
+    const sel = b.querySelector("[data-a=dev]"), bar = b.querySelector(".mc-level i"), msg = b.querySelector("[data-a=msg]");
+    const liste = await geraete();
+    for (const d of liste) { const o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label; sel.appendChild(o); }
+    if (!liste.some((d) => d.deviceId === mikro.deviceId)) { const o = document.createElement("option"); o.value = mikro.deviceId; o.textContent = mikro.label; sel.prepend(o); }
+    sel.value = mikro.deviceId;
+    sel.onchange = async () => { try { await mikro.open(sel.value); } catch (e) { const f = fehlerText(e); msg.className = "mc-box bad"; msg.innerHTML = `<b>${f.titel}</b> ${f.text}`; return; } messen(); };
+    b.querySelector("[data-a=zur]").onclick = () => schritt1();
+    b.querySelector("[data-a=weiter]").onclick = () => schritt3();
+    let werte = [], phase = "still", t0 = performance.now(), laut = 0, noise = 0.002;
+    function messen() { werte = []; phase = "still"; t0 = performance.now(); laut = 0; msg.className = "mc-box warn"; msg.textContent = "Bitte kurz still sein – ich messe das Grundrauschen …"; b.querySelector("[data-a=weiter]").disabled = true; }
+    offBlock = mikro.onBlock((d) => { if (phase === "still") { let e = 0; for (const v of d) e += v * v; werte.push(Math.sqrt(e / d.length)); } });
+    loop(() => {
+      bar.style.width = `${pct(mikro.level)}%`;
+      const z = mikro.zustand(noise * 3);
+      bar.classList.toggle("on", z === "hoert" && phase !== "still");
+      if (z === "stumm") {
+        if (phase !== "stumm") {
+          phase = "stumm";
+          msg.className = "mc-box bad";
+          msg.innerHTML = `<b>„${mikro.label}“ liefert nur Stille</b> – im System stummgeschaltet oder abgedreht? Nimm ein anderes Mikrofon:<div class="mc-row"><button class="mc-btn prim" data-a="probe">andere Mikrofone ausprobieren</button></div>`;
+          msg.querySelector("[data-a=probe]").onclick = () => durchprobieren(b, liste, sel, messen);
+        }
+        return;
+      }
+      if (phase === "stumm") messen();
+      if (phase === "still" && performance.now() - t0 > 1600) {
+        noise = Math.max(1e-5, noiseFloor(werte));
+        diag.noise = noise;
+        phase = "laut";
+        msg.className = "mc-box warn"; msg.textContent = "Jetzt etwas sagen, singen oder spielen.";
+      }
+      if (phase === "laut") {
+        if (mikro.level > Math.max(noise * 6, 0.003)) laut++; else laut = Math.max(0, laut - 1);
+        if (laut > 12) {
+          phase = "fertig";
+          einstellungen.speichern({ noise });
+          msg.className = "mc-box ok"; msg.textContent = "✓ Ich höre dich.";
+          b.querySelector("[data-a=weiter]").disabled = false;
+        }
+      }
+    });
+  }
+
+  async function durchprobieren(b, liste, sel, messen) {
+    const ul = b.querySelector("[data-a=probe]"); ul.hidden = false; ul.innerHTML = "";
+    const jetzt = mikro.deviceId;
+    mikro.close();
+    const ctx = mikro.ctx;
+    for (const d of liste) {
+      const li = el(`<li><span>${d.label}</span><em>prüfe …</em></li>`); ul.appendChild(li);
+      const r = await probeGeraet(ctx, d.deviceId);
+      const em = li.querySelector("em");
+      if (!r.ok) { em.textContent = r.fehler.titel; continue; }
+      if (r.peak < 1e-6) { em.textContent = "still (stumm?)"; continue; }
+      em.textContent = r.rms > 0.003 ? "hört etwas ✓" : "geht, eher leise";
+      const btn = el(`<button class="mc-btn">nehmen</button>`);
+      btn.onclick = async () => { await mikro.open(d.deviceId); sel.value = d.deviceId; ul.hidden = true; messen(); };
+      li.appendChild(btn);
+    }
+    if (!mikro.offen) { try { await mikro.open(jetzt); } catch { /* */ } }
+  }
+
+  // ---------------------------------------------------------------- 3 Ton erkennen
+  function ziel() {
+    if (part.kind === "fretted") {
+      const s = part.strings.find((x) => x.name.toUpperCase() === "A") || part.strings[Math.floor(part.strings.length / 2)];
+      return { m: s.m, text: `Zupf die leere ${s.name}-Saite.`, octaveFree: false };
+    }
+    if (part.kind === "voice") return { m: part.notes[0].m, text: `Sing den ersten Ton deiner Stimme (${noteName(part.notes[0].m)}) – zum Anhören auf ▶ tippen.`, octaveFree: true, anhoeren: true };
+    if (part.kind === "shaker") return { onsets: 3, text: "Schüttel dreimal." };
+    return { onsets: 3, text: "Schlag dreimal eine Taste an." };
+  }
+
+  function schritt3() {
+    const z = ziel();
+    const b = show(3, `
+      <p class="mc-big">${z.text}</p>
+      ${z.anhoeren ? `<div class="mc-row"><button class="mc-btn" data-a="hoer">▶ Ton anhören</button></div>` : ""}
+      <div class="mc-note">–</div><div class="mc-hint"></div>
+      ${z.onsets ? `<div class="mc-dots">${"<b></b>".repeat(z.onsets)}</div>` : ""}
+      <div class="mc-row"><button class="mc-btn" data-a="zur">‹ zurück</button>
+        ${z.m ? `<button class="mc-btn" data-a="probe" title="5 Sekunden aufnehmen und als Datei speichern – hilft, die Erkennung zu verbessern">Probe aufnehmen</button>` : ""}
+        <span class="sp"></span><button class="mc-btn" data-a="skip">überspringen</button><button class="mc-btn prim" data-a="weiter" disabled>weiter ›</button></div>`);
+    const noteEl = b.querySelector(".mc-note"), hint = b.querySelector(".mc-hint");
+    b.querySelector("[data-a=zur]").onclick = () => schritt2();
+    b.querySelector("[data-a=skip]").onclick = () => schritt4();
+    b.querySelector("[data-a=weiter]").onclick = () => schritt4();
+    if (z.anhoeren) b.querySelector("[data-a=hoer]").onclick = () => { synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, z.m, 1.4, "voice", 0.9); };
+    const a = new Analysator({ sr: mikro.sr, range: z.m ? rangeFor(part) : null });
+    a.setNoise(einstellungen.laden().noise || 0.002);
+    let gut = 0, treffer = 0, fertig = false;
+    const ok = () => { fertig = true; b.querySelector("[data-a=weiter]").disabled = false; hint.textContent = "✓ erkannt"; hint.style.color = "var(--mc-ok)"; };
+    let rec = null;
+    offBlock = mikro.onBlock((d, t) => {
+      if (rec) { rec.push(new Float32Array(d)); }
+      for (const f of a.feed(d, t)) {
+        if (fertig) continue;
+        if (z.onsets) {
+          if (f.onset) { treffer++; b.querySelectorAll(".mc-dots b").forEach((x, i) => x.classList.toggle("hit", i < treffer)); if (treffer >= z.onsets) ok(); }
+          continue;
+        }
+        if (f.m === null) { gut = Math.max(0, gut - 1); continue; }
+        let d2 = f.m - z.m;
+        if (z.octaveFree) d2 = ((((d2 + 6) % 12) + 12) % 12) - 6;
+        noteEl.textContent = noteName(Math.round(f.m));
+        if (Math.abs(d2) <= 0.5) { gut++; hint.textContent = gut > 10 ? "" : "passt – halten …"; }
+        else { gut = 0; hint.textContent = Math.abs(d2) < 1.5 ? (d2 > 0 ? "etwas zu hoch" : "etwas zu tief") : `gemeint ist ${noteName(z.m)}`; }
+        if (gut > 12) ok();
+      }
+    });
+    if (z.m) {
+      b.querySelector("[data-a=probe]").onclick = (ev) => {
+        const btn = ev.target; rec = []; btn.disabled = true; let s = 5;
+        btn.textContent = `nimmt auf … ${s}`;
+        const iv = setInterval(() => {
+          s--; btn.textContent = `nimmt auf … ${s}`;
+          if (s > 0) return;
+          clearInterval(iv);
+          const n = rec.reduce((x, y) => x + y.length, 0), all = new Float32Array(n); let o = 0;
+          for (const c of rec) { all.set(c, o); o += c.length; }
+          rec = null;
+          const url = URL.createObjectURL(wav(all, mikro.sr));
+          const link = document.createElement("a"); link.href = url; link.download = `probe-${part.id}-${z.m}.wav`; link.click();
+          btn.textContent = "Probe gespeichert ✓"; setTimeout(() => URL.revokeObjectURL(url), 5000);
+        }, 1000);
+      };
+    }
+  }
+
+  // ---------------------------------------------------------------- 4 Kopfhörer und Verzögerung
+  function schritt4() {
+    const b = show(4, `
+      <p class="mc-big">Übst du mit Kopfhörern?</p>
+      <p class="mc-muted">Ohne Kopfhörer hört das Mikrofon die Begleitung mit. Dann spielt der Trainer beim Aufnehmen nur Einzählen und Metronom.</p>
+      <div class="mc-row"><button class="mc-btn prim" data-a="kh">🎧 ja, mit Kopfhörern</button><button class="mc-btn prim" data-a="ls">🔈 nein, Lautsprecher</button></div>
+      <div data-a="mess"></div>
+      <div class="mc-row"><button class="mc-btn" data-a="zur">‹ zurück</button><span class="sp"></span><button class="mc-btn" data-a="skip">überspringen</button></div>`);
+    b.querySelector("[data-a=zur]").onclick = () => schritt3();
+    b.querySelector("[data-a=skip]").onclick = () => { einstellungen.speichern({ latency: standardVerzoegerung(mikro.ctx), latencyGemessen: false }); fertig(); };
+    b.querySelector("[data-a=kh]").onclick = () => messen(true);
+    b.querySelector("[data-a=ls]").onclick = () => messen(false);
+    function messen(kh) {
+      einstellungen.speichern({ headphones: kh });
+      const box = b.querySelector("[data-a=mess]");
+      box.innerHTML = `<div class="mc-box warn">${kh ? "Klatsch bei jedem Klick mit – nach vier Klicks Einzählen geht's los." : "Bitte still sein – ich spiele acht Klicks und messe, wann das Mikrofon sie hört."}</div><div class="mc-dots">${"<b></b>".repeat(8)}</div>`;
+      b.querySelectorAll("[data-a=kh],[data-a=ls]").forEach((x) => { x.disabled = true; });
+      synth.ensure();
+      const ctx = synth.ctx, iv = 0.6, start = ctx.currentTime + 0.6, vor = kh ? 4 : 0;
+      const g = ctx.createGain(); g.gain.value = kh ? 0.8 : 1; g.connect(synth.master);
+      const klicks = [];
+      for (let k = 0; k < vor + 8; k++) { const t = start + k * iv; synth.click(g, t, k >= vor && (k - vor) % 4 === 0 || k === 0); if (k >= vor) klicks.push(t); }
+      const a = new Analysator({ sr: mikro.sr, range: null });
+      a.setNoise(einstellungen.laden().noise || 0.002);
+      const ons = [];
+      offBlock = mikro.onBlock((d, t) => { for (const f of a.feed(d, t)) if (f.onset) ons.push(f.ot); });
+      const dots = box.querySelectorAll(".mc-dots b");
+      loop(() => {
+        const now = ctx.currentTime;
+        klicks.forEach((t, i) => dots[i].classList.toggle("now", now >= t && now < t + iv));
+      });
+      setTimeout(() => {
+        cleanup();
+        const diffs = [];
+        klicks.forEach((t, i) => {
+          const o = ons.find((x) => x > t - 0.15 && x < t + 0.45);
+          if (o !== undefined) { diffs.push(o - t); dots[i].classList.add("hit"); }
+        });
+        const lat = median(diffs);
+        if (diffs.length >= 5 && lat > -0.05) {
+          const latency = Math.max(0, lat);
+          einstellungen.speichern({ latency, latencyGemessen: true });
+          box.querySelector(".mc-box").className = "mc-box ok";
+          box.querySelector(".mc-box").textContent = `✓ Verzögerung gemessen: ${Math.round(latency * 1000)} ms – wird beim Bewerten abgezogen.`;
+          const row = el(`<div class="mc-row"><span class="sp"></span><button class="mc-btn prim">weiter ›</button></div>`);
+          row.querySelector("button").onclick = fertig; box.appendChild(row);
+        } else {
+          box.querySelector(".mc-box").className = "mc-box bad";
+          box.querySelector(".mc-box").textContent = `Nur ${diffs.length} von 8 Klicks gehört. ${kh ? "Etwas lauter klatschen" : "Lautsprecher lauter drehen"} und nochmal – oder überspringen.`;
+          b.querySelectorAll("[data-a=kh],[data-a=ls]").forEach((x) => { x.disabled = false; });
+        }
+      }, (start - ctx.currentTime + (vor + 8) * iv + 0.6) * 1000);
+    }
+  }
+
+  // ---------------------------------------------------------------- Ende: Diagnose
+  function fertig() {
+    const e = einstellungen.laden();
+    einstellungen.speichern({ geprueft: new Date().toISOString().slice(0, 10) });
+    const ua = navigator.userAgent;
+    const br = (ua.match(/(Firefox|Edg|OPR|Chrome|Safari)\/(\d+)/) || [, "Browser", ""]).slice(1).join(" ").replace("Edg", "Edge");
+    const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux|CrOS/.test(ua) ? "Linux" : "?";
+    const db = (x) => (x ? `${Math.round(20 * Math.log10(x))} dBFS` : "–");
+    const text = `${br} · ${os} · Gerät: ${mikro.label} · Mikro ${mikro.micRate || "?"} Hz, Ausgabe ${mikro.ctx.sampleRate} Hz${mikro.eigenerKontext ? " (eigener Kontext)" : ""} · ` +
+      `Verzögerung ${Math.round((e.latency ?? standardVerzoegerung(mikro.ctx)) * 1000)} ms (${e.latencyGemessen ? "gemessen" : "geschätzt"}) · Rauschen ${db(e.noise)} · Kopfhörer: ${e.headphones ? "ja" : e.headphones === false ? "nein" : "?"}`;
+    const b = show(4, `
+      <div class="mc-box ok"><b>Fertig – das Mikrofon ist eingerichtet.</b></div>
+      <p class="mc-muted">Falls später etwas nicht passt, diese Zeile kopieren und schicken:</p>
+      <div class="mc-diag">${text}</div>
+      <div class="mc-row"><button class="mc-btn" data-a="copy">Kopieren</button><span class="sp"></span><button class="mc-btn prim" data-a="ok">Fertig</button></div>`);
+    sub.textContent = "eingerichtet";
+    b.querySelector("[data-a=copy]").onclick = async (ev) => { try { await navigator.clipboard.writeText(text); ev.target.textContent = "kopiert ✓"; } catch { ev.target.textContent = "bitte markieren und kopieren"; } };
+    b.querySelector("[data-a=ok]").onclick = () => dlg.close();
+  }
+
+  return new Promise((resolve) => {
+    dlg.querySelector(".mc-x").onclick = () => dlg.close();
+    dlg.addEventListener("close", () => { cleanup(); dlg.remove(); resolve(einstellungen.laden()); });
+    dlg.showModal();
+    if (start >= 2 && mikro.offen) schritt2(); else schritt1();
+  });
+}

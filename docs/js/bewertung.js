@@ -1,0 +1,236 @@
+// Bewertung: Soll-Noten + Messpunkte des Mikrofons -> Urteil und Hinweistext je Note.
+// Reine Funktionen, ohne Browser (Tests: node --test tests/).
+//
+// Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
+// (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
+
+import { median } from "./erkennung.js";
+
+const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
+export function noteName(m) {
+  const pc = ((m % 12) + 12) % 12, oct = Math.floor(m / 12) - 1, n = NAMES[pc];
+  if (oct <= 1) return n + "₁";
+  if (oct === 2) return n;
+  const low = n.toLowerCase();
+  return oct === 3 ? low : low + "'".repeat(oct - 3);
+}
+
+// Fenster je Art der Stimme (Sekunden bzw. Cent) – Startwerte aus dem Konzept, Abschnitt 6.3
+export const REGELN = {
+  voice:   { inTime: 0.2,  early: 0.4, tol: 50, octaveFree: true },
+  fretted: { inTime: 0.12, early: 0.3, tol: 40, octaveFree: false, attack: 0.3 },
+  shaker:  { inTime: 0.12, early: 0.3 },
+  keys:    { inTime: 0.12, early: 0.3 },
+};
+
+// Farbstufe je Urteil: ok = grün, near = orange, bad = rot
+export const STUFE = { ok: "ok", frueh: "near", spaet: "near", knapp: "near", falsch: "bad", fehlt: "bad" };
+export const ZEICHEN = { ok: "✓", frueh: "⏱", spaet: "⏱", fehlt: "–" };
+
+const ZAHL = ["null", "einen", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf"];
+export function abstandText(semis) {
+  const a = Math.round(Math.abs(semis)), dir = semis > 0 ? "zu hoch" : "zu tief";
+  if (a === 0) return `etwas ${dir}`;
+  if (a === 1) return `einen Halbton ${dir}`;
+  if (a === 2) return `einen Ganzton ${dir}`;
+  if (a === 12) return `eine Oktave ${dir}`;
+  return `${a < 12 ? ZAHL[a] : a} Halbtöne ${dir}`;
+}
+
+function griff(part, n) {
+  const st = (part.strings || []).find((s) => s.n === n.s);
+  if (!st) return noteName(n.m);
+  return n.f === 0 ? `${st.name}-Saite leer` : `${st.name}-Saite, Bund ${n.f}`;
+}
+
+// Bester Zielton (bei Zweiklängen zählt jeder Ton) und Abstand in Halbtönen.
+// Bei Zweiklängen findet die Periodensuche oft den gemeinsamen Unterton (z. B. Quinte -> Oktave
+// unter dem tieferen Ton); ein solcher Unterton eines Zieltons zählt deshalb als dieser Ton.
+const UNTERTON = [0, 12, 12 * Math.log2(3), 24];
+function nearest(m, n, octaveFree) {
+  let best = null;
+  const shifts = n.alt && n.alt.length ? UNTERTON : [0];
+  for (const tm of [n.m, ...(n.alt || [])]) {
+    for (const sh of shifts) {
+      let d = m + sh - tm;
+      if (octaveFree) d = ((((d + 6) % 12) + 12) % 12) - 6;
+      if (best === null || Math.abs(d) < Math.abs(best.d)) best = { d, tm };
+    }
+  }
+  return best;
+}
+
+// Zu bewertende Noten: Zweiklang-Nebentöne (x) und bei Klavier gleichzeitige Töne nur einmal
+export function zielNoten(part, from = 0, to = Infinity) {
+  const out = [], seen = new Set();
+  for (const n of part.notes) {
+    if (n.x || n.t < from - 1e-6 || n.t >= to - 1e-6) continue;
+    if (part.kind === "keys") { const k = n.t.toFixed(5); if (seen.has(k)) continue; seen.add(k); }
+    out.push(n);
+  }
+  return out;
+}
+
+function hinweis(part, n, r) {
+  const k = part.kind;
+  if (r.urteil === "ok") return "passt ✓";
+  if (r.urteil === "fehlt") {
+    if (k === "fretted") return `Ton fehlt – ${griff(part, n)}`;
+    if (k === "voice") return "hier warst du nicht zu hören";
+    if (k === "shaker") return "Schüttler fehlt";
+    return "Anschlag fehlt";
+  }
+  if (r.urteil === "frueh" || r.urteil === "spaet") {
+    const w = r.urteil === "frueh" ? "zu früh" : "zu spät";
+    if (k === "voice") return `Einsatz ${w}`;
+    if (k === "fretted" && r.urteil === "frueh") return "zu früh – warte auf den Schlag";
+    return w;
+  }
+  // Tonhöhe
+  if (r.urteil === "knapp") {
+    const dir = r.cents > 0 ? "zu hoch" : "zu tief";
+    return k === "fretted" ? `etwas ${dir} – Saite nachstimmen?` : `etwas ${dir}`;
+  }
+  if (k === "fretted" && r.heard != null) {
+    const st = (part.strings || []).find((s) => s.n === n.s);
+    const f = st ? Math.round(r.heard) - st.m : -1;
+    if (st && f >= 0 && f <= 15 && f !== n.f) {
+      return `${st.name}-Saite Bund ${f} gehört – gemeint ist ${n.f === 0 ? "leer" : "Bund " + n.f}`;
+    }
+    return `${noteName(Math.round(r.heard))} gehört – gemeint ist ${griff(part, n)}`;
+  }
+  return abstandText(r.cents / 100);
+}
+
+/* bewerte(part, frames, {from, to, spw, zuSong}) -> {noten: [{n, urteil, stufe, dt, cents, heard, hinweis, zeichen}], summary}
+ * frames: Messpunkte des Analysators {t, tl, ot, rms, m, onset} in Sekunden; zuSong(sec) rechnet in Song-Zeit
+ * (ganze Noten) um – bereinigt um Startzeit und Verzögerung. Ohne zuSong müssen st/sot schon gesetzt sein.
+ */
+export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength = 0.75, zuSong = null, regeln = REGELN } = {}) {
+  const R = regeln[part.kind] || regeln.keys;
+  if (zuSong) frames = frames.map((f) => ({ ...f, st: zuSong(f.t), sot: f.onset ? zuSong(f.ot) : null }));
+  const ziel = zielNoten(part, from, to);
+  const inRange = (a, b) => frames.filter((f) => f.st >= a && f.st < b);
+  const onsets = frames.filter((f) => f.onset).map((f) => ({ ...f, st: f.sot ?? f.st }));
+  const noten = ziel.map((n, i) => {
+    const prev = ziel[i - 1], next = ziel[i + 1];
+    let r;
+    if (part.kind === "voice") r = bewerteGesang(n, prev, R, inRange, spw);
+    else if (part.kind === "fretted") r = bewerteGezupft(n, prev, next, R, inRange, onsets, spw);
+    else r = bewerteEinsatz(n, prev, next, R, onsets, spw);
+    r.n = n;
+    r.stufe = STUFE[r.urteil];
+    r.zeichen = ZEICHEN[r.urteil] || (r.cents > 0 ? "↑" : "↓");
+    r.hinweis = hinweis(part, n, r);
+    return r;
+  });
+  return { noten, summary: zusammenfassung(noten, part, barLength) };
+}
+
+// Suchfenster für den Anschlag: nach vorne 35 %, nach hinten 65 % des Abstands zur Nachbarnote
+// (zu spät kommt öfter vor als zu früh), höchstens R.early; die Fenster zweier Noten überlappen nie.
+function fenster(n, prev, next, R, spw) {
+  const e = R.early / spw;
+  return [n.t - Math.min(e, prev ? (n.t - prev.t) * 0.35 : Infinity),
+          n.t + Math.min(e, next ? (next.t - n.t) * 0.65 : Infinity)];
+}
+
+function zeitUrteil(dt, R) {
+  if (Math.abs(dt) <= R.inTime) return "ok";
+  return dt < 0 ? "frueh" : "spaet";
+}
+
+function tonUrteil(cents, R) {
+  const a = Math.abs(cents);
+  if (a <= R.tol) return "ok";
+  if (a <= 2 * R.tol) return "knapp";
+  return "falsch";
+}
+
+function bewerteGesang(n, prev, R, inRange, spw) {
+  const early = R.early / spw, settle = Math.min(0.1 / spw, n.d / 4);
+  const held = inRange(n.t + settle, n.t + n.d);
+  const voiced = held.filter((f) => f.m !== null);
+  if (!held.length || voiced.length / held.length < 0.3) return { urteil: "fehlt", dt: null, cents: null, heard: null };
+  const diffs = voiced.map((f) => nearest(f.m, n, R.octaveFree).d);
+  const cents = Math.round(median(diffs) * 100);
+  const heard = median(voiced.map((f) => f.m));
+  // Einsatz: Übergang in den richtigen Ton (±1 Halbton) oder neuer Anschlag auf ihm, am nächsten bei der Note.
+  // Gesucht wird höchstens bis zur Mitte der vorigen Note zurück.
+  const zFrom = Math.max(n.t - early, prev ? prev.t + prev.d / 2 : -Infinity);
+  const zone = inRange(zFrom, n.t + n.d);
+  const match = (f) => f.m !== null && Math.abs(nearest(f.m, n, R.octaveFree).d) < 1;
+  let dt = null, bestD = Infinity;
+  zone.forEach((f, i) => {
+    if (!match(f)) return;
+    const start = i === 0 ? !inRange(zFrom - 0.1 / spw, zFrom).some(match) : !match(zone[i - 1]) || f.onset;
+    if (!start) return;
+    const ts = f.onset ? (f.sot ?? f.st) : f.st;
+    if (Math.abs(ts - n.t) < bestD) { bestD = Math.abs(ts - n.t); dt = (ts - n.t) * spw; }
+  });
+  // durchgehend auf dem Ton (gleicher Ton wie davor, gebunden gesungen): kein eigener Einsatz messbar
+  if (dt === null && zone.some(match)) dt = 0;
+  const tu = tonUrteil(cents, R);
+  let urteil = tu;
+  if (tu === "ok" && dt !== null) urteil = zeitUrteil(dt, R);
+  return { urteil, dt, cents, heard };
+}
+
+function bewerteGezupft(n, prev, next, R, inRange, onsets, spw) {
+  const [lo, hi] = fenster(n, prev, next, R, spw);
+  const cand = onsets.filter((f) => f.st >= lo && f.st < hi);
+  let on = null;
+  for (const f of cand) if (!on || Math.abs(f.st - n.t) < Math.abs(on.st - n.t)) on = f;
+  const attack = R.attack / spw;
+  const nextOn = (t) => { const o = onsets.find((f) => f.st > t + 0.05 / spw); return o ? o.st : Infinity; };
+  let a, b, dt;
+  if (on) { a = on.st + 0.03 / spw; b = Math.min(on.st + attack, nextOn(on.st), n.t + n.d + attack); dt = (on.st - n.t) * spw; }
+  else { a = n.t + 0.03 / spw; b = Math.min(n.t + attack, hi); dt = 0; }
+  let voiced = inRange(a, b).filter((f) => f.m !== null);
+  if (!voiced.length) return { urteil: "fehlt", dt: null, cents: null, heard: null };
+  if (!on) {
+    // kein Anschlag erkannt: der erste Messpunkt mit dem richtigen Ton gilt als Einsatz
+    const first = voiced.find((f) => Math.abs(nearest(f.m, n, R.octaveFree).d) * 100 <= 2 * R.tol);
+    if (first) { dt = Math.max(0, (first.st - n.t) * spw - 0.05); voiced = voiced.filter((f) => f.st >= first.st); }
+  }
+  const heard = median(voiced.map((f) => f.m));
+  const near = nearest(heard, n, R.octaveFree);
+  const cents = Math.round(near.d * 100);
+  // ohne erkannten Anschlag nur werten, wenn der richtige Ton klingt (sonst klingt nur der vorige nach)
+  if (!on && Math.abs(cents) > 2 * R.tol) return { urteil: "fehlt", dt: null, cents: null, heard: null };
+  const tu = tonUrteil(cents, R);
+  return { urteil: tu === "ok" ? zeitUrteil(dt, R) : tu, dt, cents, heard };
+}
+
+function bewerteEinsatz(n, prev, next, R, onsets, spw) {
+  const [lo, hi] = fenster(n, prev, next, R, spw);
+  let on = null;
+  for (const f of onsets) if (f.st >= lo && f.st < hi && (!on || Math.abs(f.st - n.t) < Math.abs(on.st - n.t))) on = f;
+  if (!on) return { urteil: "fehlt", dt: null, cents: null, heard: null };
+  const dt = (on.st - n.t) * spw;
+  return { urteil: zeitUrteil(dt, R), dt, cents: null, heard: null };
+}
+
+export function zusammenfassung(noten, part, barLength = 0.75) {
+  const total = noten.length, ok = noten.filter((r) => r.stufe === "ok").length;
+  const byBar = new Map();
+  for (const r of noten) {
+    const b = Math.floor(r.n.t / barLength + 1e-6) + 1;
+    if (!byBar.has(b)) byBar.set(b, { bar: b, ok: 0, n: 0, bad: 0 });
+    const x = byBar.get(b); x.n++; if (r.stufe === "ok") x.ok++; if (r.stufe === "bad") x.bad++;
+  }
+  let worst = null;
+  for (const x of byBar.values()) {
+    if (x.ok === x.n) continue;
+    if (!worst || x.ok / x.n < worst.ok / worst.n || (x.ok / x.n === worst.ok / worst.n && x.bad > worst.bad)) worst = x;
+  }
+  const einheit = part.kind === "shaker" ? "Schüttlern" : part.kind === "keys" ? "Anschlägen" : "Tönen";
+  return {
+    ok, total, pct: total ? Math.round(100 * ok / total) : 0,
+    schwersterTakt: worst ? worst.bar : null,
+    text: `${ok} von ${total} ${einheit} getroffen`,
+  };
+}
+
+// Sterne aus dem Anteil getroffener Töne (Konzept 4.5)
+export const sterne = (pct) => (pct >= 95 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0);

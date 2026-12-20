@@ -4,7 +4,10 @@
  * WebAudio und wertet das Mikrofon aus (Tonhöhe bzw. Schüttel-Einsätze).
  * Zeiten im Song-JSON sind in ganzen Noten (LilyPond-Moments).
  */
-"use strict";
+import { Analysator, rangeFor } from "../js/erkennung.js";
+import { bewerte } from "../js/bewertung.js";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js";
+import { mikroCheck } from "../js/mikrocheck.js";
 
 // ------------------------------------------------------------------ Helpers
 const $ = (id) => document.getElementById(id);
@@ -20,8 +23,6 @@ function noteName(m) {
   if (oct === 3) return low;             // kleine Oktave
   return low + "'".repeat(oct - 3);      // eingestrichen …
 }
-const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-const hzToMidi = (f) => 69 + 12 * Math.log2(f / 440);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const store = {
   get(k, d) { try { const v = localStorage.getItem("vkc." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -41,13 +42,13 @@ const S = {
   songStart: 0,     // Song-Position (ganze Noten) beim Start
   songEnd: 0,
   secPerWhole: 1,
-  mic: null,        // {stream, analyser, buf}
+  mic: null,        // Mikro-Objekt (../js/mikro.js), solange eingeschaltet
+  ana: null,        // Analysator (../js/erkennung.js)
+  frames: [],       // Messpunkte während des Durchlaufs
+  urteile: new Map(), // Note -> Ergebnis von bewerte()
+  lastBewertung: 0,
   trace: [],        // [{t, m, ok}]
   onsets: [],       // Schüttelei: [{t, status}]
-  lastPitch: null,
-  lastDetect: 0,
-  energyAvg: 0,
-  lastOnset: -1,
   raf: 0,
 };
 
@@ -70,25 +71,26 @@ async function init() {
   sel.value = new URLSearchParams(location.search).get("part") || store.get("part", "sopran");
   if (!S.song.parts.some((p) => p.id === sel.value)) sel.value = S.song.parts[0].id;
   $("tempo").value = store.get("tempo", S.song.tempo);
-  for (const k of ["octaveFree", "metronome", "guide"]) {
+  for (const k of ["metronome", "guide"]) {
     const v = store.get(k, null); if (v !== null) $(k).checked = v;
   }
-  for (const k of ["tolerance", "sensitivity", "latency", "volBacking", "volGuide"]) {
+  for (const k of ["volBacking", "volGuide"]) {
     const v = store.get(k, null); if (v !== null) $(k).value = v;
   }
   const b = store.get("backing", null); if (b) $("backing").value = b;
 
   sel.addEventListener("change", () => { store.set("part", sel.value); selectPart(); });
   $("tempo").addEventListener("input", updateLabels);
-  for (const id2 of ["tolerance", "latency"]) $(id2).addEventListener("input", updateLabels);
-  for (const id2 of ["tempo", "tolerance", "sensitivity", "latency", "volBacking", "volGuide"])
+  for (const id2 of ["tempo", "volBacking", "volGuide"])
     $(id2).addEventListener("change", () => store.set(id2, +$(id2).value));
-  for (const id2 of ["octaveFree", "metronome", "guide"])
+  for (const id2 of ["metronome", "guide"])
     $(id2).addEventListener("change", () => store.set(id2, $(id2).checked));
   $("backing").addEventListener("change", () => store.set("backing", $("backing").value));
   $("volBacking").addEventListener("input", applyVolumes);
   $("volGuide").addEventListener("input", applyVolumes);
   $("micOn").addEventListener("change", toggleMic);
+  $("micCheck").addEventListener("click", () => openCheck());
+  $("micStatus").addEventListener("click", () => openCheck());
   $("settingsBtn").addEventListener("click", () => {
     const open = $("settings").hidden; $("settings").hidden = !open;
     $("settingsBtn").setAttribute("aria-expanded", String(open));
@@ -109,6 +111,7 @@ function selectPart() {
   const ms = S.part.notes.map((n) => n.m);
   S.part.lo = Math.min(...ms); S.part.hi = Math.max(...ms);
   resetEval();
+  if (S.ana) S.ana.setRange(rangeFor(S.part));
   const micOk = S.part.kind !== "keys";
   $("micOn").disabled = !micOk;
   if (!micOk) $("micOn").checked = false;
@@ -124,14 +127,11 @@ function updateLabels() {
   const bpm = +$("tempo").value;
   $("tempoVal").textContent = `${bpm}/Min.`;
   $("tempo").title = `Original: ${S.song ? S.song.tempo : 50} Schläge/Min.`;
-  $("tolVal").textContent = `±${$("tolerance").value} Cent`;
-  $("latVal").textContent = `${$("latency").value} ms`;
 }
 
 function resetEval() {
   if (!S.part) return;
-  for (const n of S.part.notes) { n.frames = 0; n.ok = 0; n.voiced = 0; n.hit = null; }
-  S.trace = []; S.onsets = [];
+  S.trace = []; S.onsets = []; S.frames = []; S.urteile = new Map();
 }
 
 const barStart = () => (clamp(+$("barFrom").value || 1, 1, 999) - 1) * S.song.barLength;
@@ -223,7 +223,7 @@ function stop(showResult) {
   S.playing = false;
   $("startBtn").disabled = false; $("stopBtn").disabled = true;
   $("countIn").hidden = true;
-  if (was && showResult) showResults();
+  if (was && showResult) { neuBewerten(); showResults(); }
 }
 
 // Song-Position der aktuell hörbaren Musik (Ausgabe-Latenz berücksichtigt)
@@ -244,10 +244,11 @@ function frame() {
   } else {
     $("countIn").hidden = true;
   }
-  if (S.mic) listen(t);
+  if (S.mic) { updateMicLevel(); if (performance.now() - S.lastBewertung > 250) neuBewerten(); }
   drawAll(t);
   if (t >= S.songEnd + 0.02) {
     if ($("loop").checked) {
+      neuBewerten();
       showResults(true);
       resetEval();
       S.t0 = S.ctx.currentTime + 0.05 + S.song.barLength * S.secPerWhole;
@@ -262,140 +263,106 @@ function frame() {
 }
 
 // ------------------------------------------------------------------ Mikrofon
-async function toggleMic() {
-  if (!$("micOn").checked) {
-    if (S.mic) { S.mic.stream.getTracks().forEach((tr) => tr.stop()); S.mic = null; }
-    setMicStatus("off", "aus – oben „🎙️ Mikrofon“ anhaken");
-    $("micDevice").textContent = ""; $("level").firstElementChild.style.width = "0";
-    return;
-  }
-  setMicStatus("quiet", "Mikrofon wird eingeschaltet …");
+// Gerät, Rohsignal und Abtastwerte kommen aus ../js/mikro.js, Tonhöhe und Einsätze aus ../js/erkennung.js,
+// das Urteil je Note aus ../js/bewertung.js. Die Messpunkte laufen über das Audio-Worklet ein –
+// unabhängig davon, ob gerade gezeichnet wird (behebt das Einfrieren nach dem ersten Durchlauf).
+let MIK = null;
+globalThis.VKT = { S, get mik() { return MIK; } };   // zum Nachsehen in der Browser-Konsole
+const latenz = () => { const e = einstellungen.laden(); return e.latency ?? standardVerzoegerung(S.ctx); };
+
+async function openCheck() {
   ensureAudio();
-  try {
-    if (S.ctx.state === "suspended") await S.ctx.resume();
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
-    });
-    const src = S.ctx.createMediaStreamSource(stream);
-    const analyser = S.ctx.createAnalyser();
-    analyser.fftSize = 4096;
-    src.connect(analyser);
-    S.mic = { stream, analyser, buf: new Float32Array(analyser.fftSize), since: performance.now(), heard: 0 };
-    const tr = stream.getAudioTracks()[0];
-    $("micDevice").textContent = tr && tr.label ? `Gerät: ${tr.label}` : "";
-    setMicStatus("quiet", "an – sing oder spiel einen Ton");
-    if (!S.playing) idleListen();
-  } catch (e) {
-    $("micOn").checked = false;
-    setMicStatus("err", "kein Zugriff – im Browser das Mikrofon für diese Seite erlauben");
-    alert("Kein Zugriff aufs Mikrofon: " + e.message);
-  }
+  if (!MIK) MIK = new Mikro(S.ctx);
+  await mikroCheck({ mikro: MIK, part: S.part, synth: SY, start: MIK.offen ? 2 : 1 });
+  if (MIK.offen) { $("micOn").checked = true; micAn(); } else { $("micOn").checked = false; micAus(); }
 }
 
-// Mikrofon auch ohne laufendes Stück anzeigen (zum Einstimmen)
-function idleListen() {
-  if (!S.mic || S.playing) return;
-  listen(null);
-  drawHighway(barStart());
-  requestAnimationFrame(idleListen);
-}
-
-function pitchRange() {
-  const p = S.part;
-  if (!p || p.kind === "shaker") return [80, 1000];
-  // ±1 Oktave um den Stimmumfang, damit Oktavfehler als solche erkannt werden
-  return [midiToHz(p.lo - 12), midiToHz(p.hi + 12)];
-}
-
-// YIN-Tonhöhenerkennung (mit Dezimierung für tiefe Lagen)
-function detectPitch(buf, sr, fmin, fmax) {
-  let dec = 1;
-  if (fmax < 700) dec = 2;
-  if (fmax < 350) dec = 4;
-  let x = buf, rate = sr;
-  if (dec > 1) {
-    const n = Math.floor(buf.length / dec); x = new Float32Array(n);
-    for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < dec; k++) s += buf[i * dec + k]; x[i] = s / dec; }
-    rate = sr / dec;
-  }
-  const tauMin = Math.max(2, Math.floor(rate / fmax));
-  const tauMax = Math.min(Math.floor(rate / fmin), Math.floor(x.length / 2));
-  const W = x.length - tauMax;
-  const d = new Float32Array(tauMax + 1);
-  for (let tau = 1; tau <= tauMax; tau++) {
-    let s = 0;
-    for (let j = 0; j < W; j++) { const v = x[j] - x[j + tau]; s += v * v; }
-    d[tau] = s;
-  }
-  let run = 0, best = -1;
-  const cm = new Float32Array(tauMax + 1); cm[0] = 1;
-  for (let tau = 1; tau <= tauMax; tau++) { run += d[tau]; cm[tau] = d[tau] * tau / (run || 1); }
-  for (let tau = tauMin; tau <= tauMax; tau++) {
-    if (cm[tau] < 0.15) { while (tau + 1 <= tauMax && cm[tau + 1] < cm[tau]) tau++; best = tau; break; }
-  }
-  if (best < 0) return null;
-  const a = cm[best - 1] ?? cm[best], b = cm[best], c = cm[best + 1] ?? cm[best];
-  const den = a - 2 * b + c;
-  const shift = den ? (a - c) / (2 * den) : 0;
-  return rate / (best + shift);
-}
-
-function listen(songT) {
-  const now = performance.now();
-  const a = S.mic.analyser; a.getFloatTimeDomainData(S.mic.buf);
-  const buf = S.mic.buf;
-  let e = 0; for (let i = 0; i < buf.length; i++) e += buf[i] * buf[i];
-  const rms = Math.sqrt(e / buf.length);
-  const sens = +$("sensitivity").value;
-  const gate = 0.05 / Math.pow(1.7, sens); // höhere Empfindlichkeit = niedrigere Schwelle
-  updateMicLevel(rms, gate, now);
-  const lat = +$("latency").value / 1000;
-  const evalT = songT === null ? null : songT - lat / S.secPerWhole;
-
-  if (S.part.kind === "shaker") {
-    // Einsatz-Erkennung: Energie springt deutlich über den gleitenden Schnitt
-    const isOn = rms > gate * 2 && rms > S.energyAvg * 2.2 && now - S.lastOnset > 140;
-    S.energyAvg = S.energyAvg * 0.9 + rms * 0.1;
-    if (isOn) {
-      S.lastOnset = now;
-      if (evalT !== null && evalT > S.songStart - 0.1) registerOnset(evalT);
-      $("heardNote").textContent = "Schüttel!";
-    }
+async function toggleMic() {
+  if (!$("micOn").checked) { if (MIK) MIK.close(); micAus(); return; }
+  ensureAudio();
+  if (!MIK) MIK = new Mikro(S.ctx);
+  const e = einstellungen.laden();
+  if (!e.geprueft) { await openCheck(); return; }
+  setMicStatus("quiet", "Mikrofon wird eingeschaltet …");
+  try { await MIK.open(e.deviceId); } catch (err) {
+    const f = fehlerText(err);
+    $("micOn").checked = false; micAus();
+    setMicStatus("err", `${f.titel} ${f.text}`);
     return;
   }
+  micAn();
+}
 
-  if (now - S.lastDetect < 33) return; // ~30 Messungen pro Sekunde
-  S.lastDetect = now;
-  let m = null;
-  if (rms > gate) {
-    const [fmin, fmax] = pitchRange();
-    const f = detectPitch(buf, S.ctx.sampleRate, fmin, fmax);
-    if (f) m = hzToMidi(f);
+let offBlock = null, ohneKopfhoererGesetzt = false;
+function micAn() {
+  const e = einstellungen.laden();
+  S.mic = MIK;
+  S.ana = new Analysator({ sr: MIK.sr, range: rangeFor(S.part) });
+  S.ana.setNoise(e.noise || 0.002);
+  if (offBlock) offBlock();
+  offBlock = MIK.onBlock((d, t) => { for (const f of S.ana.feed(d, t)) onFrame(f); });
+  $("micDevice").textContent = `Gerät: ${MIK.label}`;
+  // ohne Kopfhörer: beim Aufnehmen nur Einzählen und Metronom (einmal voreingestellt, danach frei wählbar)
+  if (e.headphones === false && !ohneKopfhoererGesetzt) {
+    ohneKopfhoererGesetzt = true;
+    $("guide").checked = false; $("backing").value = "none"; $("metronome").checked = true;
   }
-  S.lastPitch = m;
-  const target = evalT !== null ? noteAt(evalT) : null;
-  let ok = null, diff = null;
-  if (m !== null && target) {
-    const fold = (d) => $("octaveFree").checked ? ((((d + 6) % 12) + 12) % 12) - 6 : d;
-    // bei Zweiklängen zählt der Ton, der dem Gehörten am nächsten liegt
-    for (const tm of [target.m, ...(target.alt || [])]) {
-      const d = fold(m - tm);
-      if (diff === null || Math.abs(d) < Math.abs(diff)) diff = d;
+  requestAnimationFrame(idleDraw);
+}
+
+function micAus() {
+  if (offBlock) offBlock(); offBlock = null;
+  S.mic = null; S.ana = null;
+  setMicStatus("off", "aus – oben „🎙️ Mikrofon“ anhaken");
+  $("micDevice").textContent = ""; $("level").firstElementChild.style.width = "0";
+}
+
+// Solange das Mikrofon an ist und nichts läuft: Pegel und Tonhöhe trotzdem anzeigen (zum Einstimmen)
+function idleDraw() {
+  if (!S.mic) return;
+  if (!S.playing) { updateMicLevel(); drawHighway(barStart()); }
+  requestAnimationFrame(idleDraw);
+}
+
+const songZeit = (sec) => S.songStart + (sec - latenz() - S.t0) / S.secPerWhole;
+
+function onFrame(f) {
+  const st = S.playing ? songZeit(f.t) : null;
+  if (S.part.kind === "shaker" || S.part.kind === "keys") {
+    if (f.onset) {
+      $("heardNote").textContent = S.part.kind === "shaker" ? "Schüttel!" : "♪";
+      if (S.playing) S.onsets.push({ t: songZeit(f.ot), status: null });
     }
-    ok = Math.abs(diff) * 100 <= +$("tolerance").value;
-  }
-  if (target && evalT >= S.songStart) {
-    // Einschwingen am Notenanfang nicht werten
-    if (evalT > target.t + Math.min(0.03, target.d * 0.25)) {
-      target.frames++;
-      if (m !== null) target.voiced++;
-      if (ok) target.ok++;
+  } else {
+    const target = st !== null ? noteAt(st) : null;
+    let ok = null, diff = null;
+    if (f.m !== null && target) {
+      for (const tm of [target.m, ...(target.alt || [])]) {
+        let d = f.m - tm;
+        if (S.part.kind === "voice") d = ((((d + 6) % 12) + 12) % 12) - 6;
+        if (diff === null || Math.abs(d) < Math.abs(diff)) diff = d;
+      }
+      ok = Math.abs(diff) * 100 <= (S.part.kind === "voice" ? 50 : 40);
     }
+    S.live = { m: f.m, ok, diff, target, at: performance.now() };
+    if (st !== null && f.m !== null) S.trace.push({ t: st, m: f.m, ok, tm: target ? target.m : null });
+    if (S.trace.length > 3000) S.trace.splice(0, 500);
+    showTuner(f.m, target, diff, ok);
   }
-  S.live = { m, ok, diff, target, at: now };
-  if (evalT !== null && m !== null) S.trace.push({ t: evalT, m, ok, tm: target ? target.m : null });
-  if (S.trace.length > 2000) S.trace.splice(0, 500);
-  showTuner(m, target, diff, ok);
+  if (S.playing) S.frames.push(f);
+}
+
+function neuBewerten() {
+  S.lastBewertung = performance.now();
+  if (!S.mic || !S.frames.length) return;
+  const r = bewerte(S.part, S.frames, { from: S.songStart, to: S.playing ? Math.min(S.songEnd, currentSongTime()) : S.songEnd, spw: S.secPerWhole,
+    barLength: S.song.barLength, zuSong: songZeit });
+  S.urteile = new Map(r.noten.map((x) => [x.n, x]));
+  S.summary = r.summary;
+  for (const o of S.onsets) {
+    const x = r.noten.find((y) => y.dt !== null && Math.abs(y.n.t + y.dt / S.secPerWhole - o.t) < 0.02);
+    o.status = x ? (x.stufe === "ok" ? "ok" : "bad") : "bad";
+  }
 }
 
 function setMicStatus(cls, text) {
@@ -405,18 +372,22 @@ function setMicStatus(cls, text) {
   el.dataset.cls = cls; el.dataset.text = text;
 }
 
-// Pegelbalken (log. Skala, damit auch leise Signale sichtbar sind) + Status in Worten
-function updateMicLevel(rms, gate, now) {
-  const pct = (x) => clamp((Math.log10(Math.max(x, 1e-5)) + 4) / 4 * 100, 0, 100); // 1e-4 … 1
+// Pegelbalken (log. Skala) + Zustand in Worten
+function updateMicLevel() {
+  if (!S.mic) return;
+  const pct = (x) => clamp((Math.log10(Math.max(x, 1e-5)) + 4) / 4 * 100, 0, 100);
+  const gate = S.ana ? S.ana.gate : 0.002;
   const bar = $("level").firstElementChild;
-  bar.style.width = `${pct(rms)}%`;
-  bar.classList.toggle("loud", rms > gate);
+  bar.style.width = `${pct(S.mic.level)}%`;
+  bar.classList.toggle("loud", S.mic.level > gate);
   $("gateMark").style.left = `${pct(gate)}%`;
-  if (rms > gate) { S.mic.heard = now; setMicStatus("hear", "ich höre dich ✓"); }
-  else if (rms < 1e-5 && now - S.mic.since > 3000 && now - S.mic.heard > 3000)
-    setMicStatus("err", "kein Signal – stummgeschaltet oder falsches Mikrofon?");
-  else if (now - S.mic.heard > 1500)
-    setMicStatus("quiet", rms > gate / 4 ? "zu leise – näher ran oder Empfindlichkeit erhöhen" : "an – sing oder spiel einen Ton");
+  const z = S.mic.zustand(gate);
+  const e = einstellungen.laden();
+  const mitBegleitung = e.headphones === false && ($("guide").checked || $("backing").value !== "none");
+  if (z === "stumm") setMicStatus("err", `„${S.mic.label}“ liefert nur Stille – stummgeschaltet? Hier tippen für den Mikro-Check`);
+  else if (z === "weg") setMicStatus("err", "Mikrofon getrennt – hier tippen für den Mikro-Check");
+  else if (z === "hoert") setMicStatus(mitBegleitung ? "quiet" : "hear", mitBegleitung ? "ich höre dich – Begleitung wird mit aufgenommen, Rückmeldung ungenauer" : "ich höre dich ✓");
+  else setMicStatus("quiet", "an – sing oder spiel einen Ton");
 }
 
 function showTuner(m, target, diff, ok) {
@@ -441,17 +412,6 @@ function showTuner(m, target, diff, ok) {
   }
 }
 
-function registerOnset(t) {
-  const notes = S.part.notes;
-  let best = null, bd = 1e9;
-  for (const n of notes) { const dd = Math.abs(n.t - t); if (dd < bd) { bd = dd; best = n; } }
-  const dtSec = (t - best.t) * S.secPerWhole;
-  let status = "bad";
-  if (Math.abs(dtSec) <= 0.12) { status = "ok"; best.hit = true; } else if (best.hit !== true) best.hit = false;
-  S.onsets.push({ t, status, dt: dtSec });
-  $("heardHint").textContent = status === "ok" ? "im Takt ✓" : dtSec < 0 ? "zu früh" : "zu spät";
-}
-
 function noteAt(t) {
   for (const n of S.part.notes) if (!n.x && t >= n.t && t < n.t + n.d) return n;
   return null;
@@ -459,16 +419,15 @@ function noteAt(t) {
 
 // ------------------------------------------------------------------ Auswertung
 function noteVerdict(n) {
-  if (n.x) n = S.part.notes.find((o) => !o.x && Math.abs(o.t - n.t) < 1e-6) || n;
-  if (S.part.kind === "shaker") return n.hit === true ? "ok" : n.hit === false ? "bad" : "none";
-  if (!n.frames) return "none";
-  if (n.voiced / n.frames < 0.2) return "none";
-  return n.ok / n.frames >= 0.4 ? "ok" : "bad";
+  if (n.x || S.part.kind === "keys") n = S.part.notes.find((o) => !o.x && Math.abs(o.t - n.t) < 1e-6) || n;
+  const r = S.urteile.get(n);
+  if (!r) return "none";
+  return r.stufe === "ok" ? "ok" : r.stufe === "near" ? "near" : "bad";
 }
 
 function showResults(silent) {
   if (!S.mic) return;
-  const notes = S.part.notes.filter((n) => !n.x && n.t >= S.songStart - 1e-6 && n.t < S.songEnd - 1e-6);
+  const notes = [...S.urteile.keys()];
   const v = notes.map(noteVerdict);
   const ok = v.filter((x) => x === "ok").length;
   const total = notes.length;
@@ -476,8 +435,12 @@ function showResults(silent) {
   const key = `best.${S.part.id}`;
   const best = store.get(key, 0);
   if (!silent && pct > best) store.set(key, pct);
+  const sm = S.summary;
+  const tipp = [...S.urteile.values()].filter((x) => x.stufe !== "ok");
   $("resultText").textContent = `${ok} von ${total} ${S.part.kind === "shaker" ? "Schüttlern im Takt" : "Noten getroffen"} (${pct} %)` +
-    (best ? ` · bisher bestes Ergebnis: ${Math.max(best, pct)} %` : "");
+    (best ? ` · bisher bestes Ergebnis: ${Math.max(best, pct)} %` : "") +
+    (sm && sm.schwersterTakt ? ` · schwierigste Stelle: Takt ${sm.schwersterTakt}` : "") +
+    (tipp.length ? ` – z. B. Takt ${Math.floor(tipp[0].n.t / S.song.barLength + 1e-6) + 1}: ${tipp[0].hinweis}` : "");
   const strip = $("barStrip"); strip.innerHTML = "";
   const bl = S.song.barLength;
   const b0 = Math.round(S.songStart / bl), b1 = Math.round(S.songEnd / bl);
@@ -486,7 +449,7 @@ function showResults(silent) {
     const okc = inBar.filter((x) => x === "ok").length, bad = inBar.filter((x) => x === "bad").length;
     const btn = document.createElement("button");
     btn.textContent = `T${b + 1}`;
-    btn.style.background = !okc && !bad ? "#b9ad9c" : okc >= inBar.length * 0.75 ? "var(--ok)" : okc >= inBar.length * 0.4 ? "#d69a2d" : "var(--bad)";
+    btn.style.background = !okc && !bad && !inBar.includes("near") ? "#b9ad9c" : okc >= inBar.length * 0.75 ? "var(--ok)" : okc >= inBar.length * 0.4 ? "#d69a2d" : "var(--bad)";
     btn.title = `Takt ${b + 1}: ${okc}/${inBar.length}`;
     btn.addEventListener("click", () => { $("barFrom").value = b + 1; $("barTo").value = b + 1; $("loop").checked = true; });
     strip.appendChild(btn);
@@ -508,7 +471,7 @@ function sizeCanvases() {
 }
 
 const COL = { bg: "#1f1a15", grid: "rgba(255,255,255,0.07)", bar: "rgba(255,255,255,0.25)", text: "#f3e9d8",
-  note: "#5b8def", now: "#ffb000", ok: "#2e9d4f", bad: "#d4453b", none: "#6d6458", lh: "#7aa7c7", rh: "#e8a35c" };
+  note: "#5b8def", now: "#ffb000", ok: "#2e9d4f", bad: "#d4453b", near: "#e08a1e", none: "#6d6458", lh: "#7aa7c7", rh: "#e8a35c" };
 
 function drawAll(t) {
   drawHighway(t);
@@ -523,7 +486,7 @@ function stringName(p, s) { const st = p.strings.find((x) => x.n === s); return 
 
 function diffText(diff) {
   const a = Math.abs(diff), dir = diff > 0 ? "zu hoch" : "zu tief";
-  if (a * 100 <= +$("tolerance").value) return "passt ✓";
+  if (a * 100 <= (S.part.kind === "voice" ? 50 : 40)) return "passt ✓";
   if (a < 0.75) return `${Math.round(a * 100)} Cent ${dir}`;
   const n = Math.round(a);
   return `${n} ${n === 1 ? "Halbton" : "Halbtöne"} ${dir}`;
@@ -602,7 +565,7 @@ function drawHighway(t) {
     const isNow = t >= n.t && t < n.t + n.d;
     const verdict = noteVerdict(n);
     let fill = p.kind === "keys" ? (n.hand === "lh" ? COL.lh : COL.rh) : COL.note;
-    if (n.t + n.d <= t && verdict !== "none") fill = verdict === "ok" ? COL.ok : COL.bad;
+    if (n.t + n.d <= t && verdict !== "none") fill = COL[verdict];
     if (isNow) fill = COL.now;
     if (p.kind === "shaker") {
       g.fillStyle = fill; g.beginPath(); g.ellipse(xa, y, 13, 17, 0, 0, Math.PI * 2); g.fill();
@@ -636,7 +599,7 @@ function drawHighway(t) {
   }
 
   // Gehörte Tonhöhe als Linie (Vergangenheit, links vom Jetzt-Strich)
-  const foldTo = (m, tm) => ($("octaveFree").checked && tm !== null && tm !== undefined) ? tm + (((((m - tm) + 6) % 12) + 12) % 12) - 6 : m;
+  const foldTo = (m, tm) => (p.kind === "voice" && tm !== null && tm !== undefined) ? tm + (((((m - tm) + 6) % 12) + 12) % 12) - 6 : m;
   if (pitch && p.kind !== "keys") {
     g.lineWidth = 4; g.lineCap = "round";
     let prev = null;
@@ -660,7 +623,7 @@ function drawHighway(t) {
   } else if (p.kind === "shaker") {
     for (const o of S.onsets) {
       const x = X(o.t); if (x < gutter || x > w) continue;
-      g.fillStyle = o.status === "ok" ? COL.ok : COL.bad;
+      g.fillStyle = o.status === "ok" ? COL.ok : o.status === null ? COL.text : COL.bad;
       g.fillRect(x - 2, p._Y() - 34, 4, 68);
     }
   }

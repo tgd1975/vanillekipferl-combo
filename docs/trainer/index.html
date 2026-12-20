@@ -53,10 +53,7 @@
   </div>
   <div class="col">
     <h3>Mikrofon</h3>
-    <label class="chk"><input id="octaveFree" type="checkbox"> Oktave egal</label>
-    <label>Toleranz <span id="tolVal"></span> <input id="tolerance" type="range" min="20" max="100" step="5" value="50"></label>
-    <label>Empfindlichkeit <input id="sensitivity" type="range" min="1" max="10" step="1" value="6"></label>
-    <label>Latenzausgleich <span id="latVal"></span> <input id="latency" type="range" min="0" max="400" step="10" value="120"></label>
+    <button id="micCheck" type="button">🎙️ Mikro-Check (Gerät, Pegel, Verzögerung)</button>
   </div>
 </section>
 
@@ -75,7 +72,7 @@
     <canvas id="instrument"></canvas>
     <div class="tuner" id="tuner">
       <div class="label">Mikrofon</div>
-      <div id="micStatus" class="micstatus off">aus – oben „🎙️ Mikrofon“ anhaken</div>
+      <div id="micStatus" class="micstatus off" role="button" tabindex="0" title="Mikro-Check öffnen">aus – oben „🎙️ Mikrofon“ anhaken</div>
       <div class="levelrow"><span class="lvlabel">Pegel</span>
         <div id="level" class="levelbar"><div></div><span id="gateMark" class="gatemark"></span></div></div>
       <div class="tunerRow"><span id="heardNote">–</span><span id="heardHint"></span></div>
@@ -110,6 +107,6 @@
 </section>
 
 <script src="../js/synth.js"></script>
-<script src="trainer.js"></script>
+<script type="module" src="trainer.js"></script>
 </body>
 </html>
