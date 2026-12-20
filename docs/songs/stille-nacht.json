@@ -239,6 +239,38 @@
    "syl": "Ruh!"
   }
  ],
+ "phrases": [
+  {
+   "from": 1,
+   "to": 2,
+   "name": "Stille Nacht, heilige Nacht"
+  },
+  {
+   "from": 3,
+   "to": 4,
+   "name": "Alles schläft, einsam wacht"
+  },
+  {
+   "from": 5,
+   "to": 6,
+   "name": "Nur das traute hochheilige Paar"
+  },
+  {
+   "from": 7,
+   "to": 8,
+   "name": "Holder Knabe im lockigen Haar"
+  },
+  {
+   "from": 9,
+   "to": 10,
+   "name": "Schlaf in himmlischer Ruh"
+  },
+  {
+   "from": 11,
+   "to": 12,
+   "name": "Schlaf in himmlischer Ruh"
+  }
+ ],
  "parts": [
   {
    "id": "sopran",
@@ -3744,7 +3776,8 @@
    "title": "Gesang",
    "subtitle": "Gesang – Sopran (Melodie), Alt 1, Alt 2, Bass",
    "pages": [
-    "svg/stille-nacht-4.svg"
+    "svg/stille-nacht-4.svg",
+    "svg/stille-nacht-5.svg"
    ],
    "parts": [
     "sopran",
@@ -3758,7 +3791,7 @@
    "title": "Gitarre",
    "subtitle": "Gitarre (mit Bass-Gesang zum Mitsingen)",
    "pages": [
-    "svg/stille-nacht-5.svg"
+    "svg/stille-nacht-6.svg"
    ],
    "parts": [
     "gitarre",
@@ -3770,7 +3803,7 @@
    "title": "Ukulele (hohes g)",
    "subtitle": "Tenor-Ukulele – normale Stimmung (hohes g)",
    "pages": [
-    "svg/stille-nacht-6.svg"
+    "svg/stille-nacht-7.svg"
    ],
    "parts": [
     "uke-high"
@@ -3781,7 +3814,7 @@
    "title": "Ukulele (low G)",
    "subtitle": "Tenor-Ukulele – low G",
    "pages": [
-    "svg/stille-nacht-7.svg"
+    "svg/stille-nacht-8.svg"
    ],
    "parts": [
     "uke-low"
@@ -3792,7 +3825,7 @@
    "title": "E-Bass",
    "subtitle": "E-Bass (Noten und Tabulatur)",
    "pages": [
-    "svg/stille-nacht-8.svg"
+    "svg/stille-nacht-9.svg"
    ],
    "parts": [
     "e-bass"
@@ -3803,11 +3836,55 @@
    "title": "Klavier",
    "subtitle": "Klavier (mit Alt 2 zum Mitsingen)",
    "pages": [
-    "svg/stille-nacht-9.svg"
+    "svg/stille-nacht-10.svg"
    ],
    "parts": [
     "klavier",
     "alt2"
+   ]
+  },
+  {
+   "id": "ueb-sopran",
+   "title": "Sopran (Übungsblatt)",
+   "subtitle": "Übungsblatt Sopran (Melodie)",
+   "pages": [
+    "svg/stille-nacht-11.svg"
+   ],
+   "parts": [
+    "sopran"
+   ]
+  },
+  {
+   "id": "ueb-alt1",
+   "title": "Alt 1 (Übungsblatt)",
+   "subtitle": "Übungsblatt Alt 1",
+   "pages": [
+    "svg/stille-nacht-12.svg"
+   ],
+   "parts": [
+    "alt1"
+   ]
+  },
+  {
+   "id": "ueb-alt2",
+   "title": "Alt 2 (Übungsblatt)",
+   "subtitle": "Übungsblatt Alt 2",
+   "pages": [
+    "svg/stille-nacht-13.svg"
+   ],
+   "parts": [
+    "alt2"
+   ]
+  },
+  {
+   "id": "ueb-bass",
+   "title": "Bass (Übungsblatt)",
+   "subtitle": "Übungsblatt Männerstimme",
+   "pages": [
+    "svg/stille-nacht-14.svg"
+   ],
+   "parts": [
+    "bass"
    ]
   },
   {

@@ -33,24 +33,24 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
   Im Trainer zählt beim Zweiklang jeder der beiden Töne als richtig.
 - **Schüttelei:** zwei Schüttler pro Takt (punktierte Viertel), Schluss auf „Ruh!“.
 
-## Web-Trainer
+## Üben im Browser (Trainer und Noten-Viewer)
 
-Auf GitHub Pages: https://tgd1975.github.io/vanillekipferl-combo/docs/ – Stimme wählen, mitspielen/-singen,
-Mikrofon-Feedback zu Tonhöhe bzw. Schüttel-Timing. Die Trainer-Daten (`docs/songs/stille-nacht.json`)
-erzeugt `build.py` aus `noten.ly`: LilyPond schreibt über `event-listener.ly` die Notenereignisse jeder
-Stimme, Silben kommen aus dem Liedtext, Saite/Bund aus den `\fr`-Angaben (E-Bass wie in der Tab).
+Auf GitHub Pages: https://tgd1975.github.io/vanillekipferl-combo/docs/ – Stimme wählen, dann am Notenblatt üben
+(`docs/viewer/?part=<stimme>`): Lernpfad Teil für Teil, Aufnehmen mit Rückmelde-Streifen über jeder Notenzeile,
+Spuren, Tempo, Schleife. Ohne Stimme ist es der Noten-Viewer. Konzept: [`../konzept/trainer.md`](../konzept/trainer.md).
 
-## Noten-Viewer
-
-`docs/viewer/` zeigt die Notenblätter im Browser (SVG aus `viewer.ly`) und lässt beim Abspielen einen Strich
-mitlaufen. Jeder Notenkopf, jede Pause und jeder Taktstrich trägt im SVG `data-t` (Zeitpunkt) und `data-sys`
-(Notenzeile); daraus interpoliert der Viewer die Strich-Position. Antippen der Noten springt an die Stelle.
+Die Daten erzeugt `build.py` aus `noten.ly`:
+- `docs/songs/stille-nacht.json` – Notenereignisse jeder Stimme (über `trainer.ly` und `event-listener.ly`), Silben aus
+  dem Liedtext, Saite/Bund aus den `\fr`-Angaben (E-Bass wie in der Tab), die Teile des Lernpfads (`PHRASES`)
+- `docs/viewer/svg/` – die Notenblätter aus `viewer.ly`: derselbe Satz wie im Druck, aber mit Platz über jeder
+  Notenzeile für den Streifen und mit einem eigenen Übungsblatt je Gesangsstimme. Jeder Notenkopf, jede Pause und jeder
+  Taktstrich trägt `data-t` (Zeitpunkt) und `data-sys` (Notenzeile); daraus berechnet die Seite Strich und Streifen.
 
 ## PDFs und Trainer-Daten neu erzeugen
 
 ```sh
-pip install lilypond pypdf     # falls LilyPond nicht installiert ist
-python3 build.py
+uv run --with lilypond --with pypdf python build.py   # alles (PDF braucht Chrome/Chromium)
+uv run --with lilypond python build.py --web          # nur docs/ (SVG-Blätter und Trainer-JSON)
 ```
 
 Für die Bildkarte wird Chrome/Chromium (headless) verwendet. Nach Änderungen an `noten.ly`

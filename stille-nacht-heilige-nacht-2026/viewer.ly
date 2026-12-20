@@ -5,6 +5,8 @@
 %    data-sys = Startzeitpunkt der Notenzeile (System), zu der er gehört
 %    data-k   = n (Note), r (Pause), bar (Taktstrich)
 %  Daraus berechnet der Viewer die Position des mitlaufenden Strichs.
+%  Unterschiede zum Druck: mehr Abstand zwischen den Notenzeilen (dort liegt im Trainer der
+%  Rückmelde-Streifen) und je Gesangsstimme ein eigenes einzeiliges Übungsblatt.
 %  Aufruf: lilypond --svg viewer.ly   (macht build.py)
 % ============================================================================
 \version "2.24.0"
@@ -38,3 +40,31 @@
 \layout { \context { \Score \consists #vk-time-engraver } }
 
 \include "stille-nacht.ly"
+
+% Platz über jeder Notenzeile für den Rückmelde-Streifen des Trainers
+\paper {
+  system-system-spacing = #'((basic-distance . 16) (minimum-distance . 14) (padding . 9) (stretchability . 40))
+  score-system-spacing = #'((basic-distance . 16) (minimum-distance . 14) (padding . 9) (stretchability . 40))
+  markup-system-spacing.padding = #9
+  ragged-bottom = ##t
+}
+
+% Übungsblätter je Gesangsstimme (nur im Web-Trainer): eine Stimme mit Text, vier Takte pro Zeile
+uebungsblatt = #(define-music-function (voice name music) (string? markup? ly:music?)
+  #{
+    <<
+      \new ChordNames \chordNames
+      \new Devnull { s2.*4 \break s2.*4 \break s2.*4 }
+      \new Staff \with { instrumentName = #name } { \global \new Voice = #voice $music }
+      \new Lyrics \lyricsto #voice \verseOne
+    >>
+  #})
+
+\bookpart { \header { subtitle = "Übungsblatt Sopran (Melodie)" }
+  \score { \uebungsblatt "mel" \markup "Sopran" \melody \layout { #(layout-set-staff-size 23) } } }
+\bookpart { \header { subtitle = "Übungsblatt Alt 1" }
+  \score { \uebungsblatt "alt" \markup "Alt 1" \alto \layout { #(layout-set-staff-size 23) } } }
+\bookpart { \header { subtitle = "Übungsblatt Alt 2" }
+  \score { \uebungsblatt "altzwei" \markup "Alt 2" \altoTwo \layout { #(layout-set-staff-size 23) } } }
+\bookpart { \header { subtitle = "Übungsblatt Männerstimme" }
+  \score { \uebungsblatt "maenner" \markup "Bass" \mvoice \layout { #(layout-set-staff-size 23) } } }

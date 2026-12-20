@@ -1,73 +1,97 @@
-// Noten-Viewer: zeigt die LilyPond-SVG-Seiten und lässt beim Abspielen einen Strich mitlaufen.
-// Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit in ganzen Noten) und
-// data-sys (Startzeit seiner Notenzeile) – daraus wird die Strich-Position interpoliert.
-"use strict";
+// Üben am Notenblatt: das Blatt steht ruhig, ein Strich läuft mit, beim Aufnehmen wächst über jeder
+// Notenzeile der Rückmelde-Streifen. Dazu Lernpfad (Schritte mit Sternen), Spuren, Tempo, Schleife.
+// Ohne gewählte Stimme ist es der Noten-Viewer (Abspielen mit mitlaufendem Strich).
+// Konzept: konzept/trainer.md. Zeiten in ganzen Noten (wie im Lied-JSON).
+//
+// Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
+// daraus werden Strich- und Streifenposition interpoliert.
+
+import { Analysator, rangeFor } from "../js/erkennung.js";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js";
+import { mikroCheck } from "../js/mikrocheck.js";
+import * as K from "../js/kurs.js";
+import * as ST from "./streifen.js";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const store = {
-  get(k, d) { try { const v = localStorage.getItem("vk.viewer." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("vk.viewer." + k, JSON.stringify(v)); } catch { /* egal */ } },
+  get(k, d) { try { const v = localStorage.getItem("vk.ueben." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("vk.ueben." + k, JSON.stringify(v)); } catch { /* egal */ } },
 };
 
 const V = {
-  song: null, sheet: null,
-  systems: [],      // {page, el, t0, t1, top, bottom, pts:[{t,x}]}  (Koordinaten relativ zur Seitenbreite)
-  pos: 0,           // aktuelle Zeit (ganze Noten)
-  playing: false, t0: 0, startPos: 0, run: null, lastSys: null,
-  zoom: 1,
+  song: null, part: null, sheet: null,
+  systems: [], pos: 0, lastSys: null, zoom: 1,
+  tempo: 50, bereich: null, wiederholen: false, folgen: true,
+  spuren: { ...K.SPUREN.frei }, aufnSpur: 0.8,
+  schritte: [], schritt: null, frei: false,
+  lauf: null,              // laufendes Abspielen/Aufnehmen
+  mik: null, ana: null, offBlock: null,
+  aufn: { urteile: new Map(), env: [], linie: [], bereiche: [] },
+  roh: null,               // letzte Aufnahme (Abtastwerte) zum Anhören
+  wahl: null,              // Schleife: 0 = Anfangstakt antippen, Zahl = Anfang gewählt
 };
+globalThis.VKV = V;        // zum Nachsehen in der Browser-Konsole
 
+// ------------------------------------------------------------------ Start
 async function init() {
   const q = new URLSearchParams(location.search);
   const id = q.get("song") || "stille-nacht";
   V.song = await (await fetch(`../songs/${id}.json`)).json();
-  document.title = `${V.song.title} · Noten`;
-  $("songTitle").textContent = `${V.song.title} – Noten`;
-  $("trainerLink").href = `../trainer/?song=${id}`;
+  V.part = V.song.parts.find((p) => p.id === q.get("part")) || null;
+  document.body.classList.toggle("mit-stimme", !!V.part);
+  $("songTitle").textContent = V.song.title;
+  $("partName").textContent = V.part ? V.part.name : "Noten";
+  document.title = `${V.part ? V.part.name : "Noten"} · ${V.song.title}`;
 
+  // Blatt: das eigene der Stimme (nur sie), sonst das erste, auf dem sie steht
   const sel = $("sheetSelect");
-  for (const s of V.song.sheets) {
-    const o = document.createElement("option"); o.value = s.id; o.textContent = s.title; sel.appendChild(o);
-  }
-  sel.value = q.get("sheet") || store.get("sheet", "partitur");
+  for (const s of V.song.sheets) { const o = document.createElement("option"); o.value = s.id; o.textContent = s.title; sel.appendChild(o); }
+  const eigen = V.part && (V.song.sheets.find((s) => s.parts && s.parts.length === 1 && s.parts[0] === V.part.id) ||
+    V.song.sheets.find((s) => s.parts && s.parts.includes(V.part.id)));
+  sel.value = q.get("sheet") || (eigen ? eigen.id : store.get("sheet", "partitur"));
   if (!V.song.sheets.some((s) => s.id === sel.value)) sel.value = V.song.sheets[0].id;
-  $("tempo").value = store.get("tempo", V.song.tempo);
-  $("sound").value = store.get("sound", "all");
-  V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.8 : 1);
 
-  sel.addEventListener("change", () => { store.set("sheet", sel.value); loadSheet(); });
-  $("tempo").addEventListener("input", () => { labels(); if (V.playing) { pause(); play(); } });
-  $("tempo").addEventListener("change", () => store.set("tempo", +$("tempo").value));
-  $("sound").addEventListener("change", () => { store.set("sound", $("sound").value); if (V.playing) { pause(); play(); } });
-  $("playBtn").addEventListener("click", () => (V.playing ? pause() : play()));
-  $("rewindBtn").addEventListener("click", () => seek(0, true));
-  $("zoomIn").addEventListener("click", () => setZoom(V.zoom + 0.2));
-  $("zoomOut").addEventListener("click", () => setZoom(V.zoom - 0.2));
+  const pk = V.part ? V.part.id : "-";
+  V.tempo = store.get(`tempo.${pk}`, V.song.tempo);
+  V.spuren = { ...K.SPUREN.frei, ...store.get(`spuren.${pk}`, {}) };
+  V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);
+  V.folgen = store.get("folgen", true);
+  V.frei = store.get(`frei.${pk}`, false);
+  ladeAufnahme();
+
+  sel.addEventListener("change", async () => { if (!V.part) store.set("sheet", sel.value); stop(); await loadSheet(); });
+  $("playBtn").addEventListener("click", () => (V.lauf ? stop() : starten("play")));
+  $("recBtn").addEventListener("click", () => (V.lauf ? stop() : starten("rec")));
+  $("tempoBtn").addEventListener("click", (e) => popup(e.currentTarget, tempoPop));
+  $("loopBtn").addEventListener("click", (e) => popup(e.currentTarget, schleifePop));
+  $("spurenBtn").addEventListener("click", (e) => popup(e.currentTarget, spurenPop));
+  $("mehrBtn").addEventListener("click", (e) => popup(e.currentTarget, mehrPop));
+  $("ampel").addEventListener("click", () => openCheck());
+  $("fertigBtn").addEventListener("click", () => { const st = K.stand(V.song, V.part); K.setzeFertig(V.song, V.part, !st.fertig); kopf(); });
+  $("schrittName").addEventListener("click", () => { $("schrittListe").hidden = !$("schrittListe").hidden; });
+  $("weiterBtn").addEventListener("click", () => waehleSchritt(nachSchritt()));
+  $("nochmalBtn").addEventListener("click", () => { waehleSchritt(V.schritt); starten("rec"); });
+  $("zumPfad").addEventListener("click", () => { V.frei = false; store.set(`frei.${pk}`, false); waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part))); });
   document.addEventListener("keydown", (e) => {
-    if (e.code === "Space" && !/INPUT|SELECT|BUTTON/.test(document.activeElement.tagName)) {
-      e.preventDefault(); V.playing ? pause() : play();
-    }
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (e.code === "Space") { e.preventDefault(); V.lauf ? stop() : starten("play"); }
+    if (e.key === "r" && V.part) { e.preventDefault(); V.lauf ? stop() : starten("rec"); }
+    if (e.key === "Escape") popupZu();
   });
-  window.addEventListener("resize", () => drawCursor(true));
-  labels();
+  document.addEventListener("click", (e) => { if (!e.target.closest(".pop, .randleiste button")) popupZu(); });
+  let rt = 0;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(neuMessen, 150); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => zeichneAlle());
+  if (V.part) {
+    if (einstellungen.laden().geprueft) micEin(true);   // still einschalten, wenn schon eingerichtet
+    setInterval(ampel, 250);
+  }
   await loadSheet();
 }
 
-function labels() { $("tempoVal").textContent = `${$("tempo").value}/Min.`; }
-
-function setZoom(z) {
-  V.zoom = clamp(Math.round(z * 10) / 10, 0.6, 2.6);
-  store.set("zoom", V.zoom);
-  applyZoom(); drawCursor(true);
-}
-function applyZoom() {
-  const inner = document.querySelector(".pages-inner"); if (!inner) return;
-  inner.style.width = `min(${Math.round(V.zoom * 100)}%, ${Math.round(V.zoom * 900)}px)`;
-  $("zoomVal").textContent = `${Math.round(V.zoom * 100)} %`;
-}
-
-// ------------------------------------------------------------------ Blatt laden
+// ------------------------------------------------------------------ Blatt
 async function loadSheet() {
   V.sheet = V.song.sheets.find((s) => s.id === $("sheetSelect").value);
   const root = $("pages"); root.innerHTML = "";
@@ -75,26 +99,32 @@ async function loadSheet() {
   applyZoom();
   V.systems = []; V.lastSys = null;
   if (V.sheet.html) {
-    const pg = document.createElement("div"); pg.className = "page";
+    const pg = document.createElement("div"); pg.className = "page html";
     const fr = document.createElement("iframe"); fr.src = V.sheet.html; fr.title = V.sheet.title;
     pg.appendChild(fr); inner.appendChild(pg);
-    drawCursor(true);
-    return;
+  } else {
+    const svgs = await Promise.all(V.sheet.pages.map((u) => fetch(u).then((r) => r.text())));
+    svgs.forEach((txt, i) => {
+      const pg = document.createElement("div"); pg.className = "page"; pg.dataset.page = i;
+      pg.innerHTML = txt;
+      const cur = document.createElement("div"); cur.className = "cursor"; cur.hidden = true; pg.appendChild(cur);
+      pg.addEventListener("click", (e) => onPageClick(e, pg));
+      inner.appendChild(pg);
+      cropSvg(pg.querySelector("svg"));
+    });
   }
-  const svgs = await Promise.all(V.sheet.pages.map((u) => fetch(u).then((r) => r.text())));
-  svgs.forEach((txt, i) => {
-    const pg = document.createElement("div"); pg.className = "page"; pg.dataset.page = i;
-    pg.innerHTML = txt;
-    const cur = document.createElement("div"); cur.className = "cursor"; cur.hidden = true; pg.appendChild(cur);
-    pg.addEventListener("click", (e) => onPageClick(e, pg));
-    inner.appendChild(pg);
-    cropSvg(pg.querySelector("svg"));
-  });
-  measure();
-  drawCursor(true);
+  neuMessen();
+  if (V.part) {
+    V.schritte = K.schritte(V.song, V.part, V.systems.map((s) => ({ t0: s.t0, t1: s.t1 })));
+    K.merkeAnzahl(V.song, V.part, V.schritte.length);
+    if (!V.schritt || !V.schritte.some((s) => s.id === V.schritt.id)) {
+      if (V.frei) { V.bereich = store.get(`bereich.${V.part.id}`, null); zeichneBereich(); }
+      else waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part)), true);
+    }
+  }
+  kopf();
 }
 
-// Weiße Seitenränder wegschneiden: mehr Platz für die Noten (v. a. am Handy)
 function cropSvg(svg) {
   if (!svg) return;
   try {
@@ -104,7 +134,17 @@ function cropSvg(svg) {
   } catch { /* dann eben mit Rand */ }
 }
 
-// Positionen aller markierten Elemente einsammeln und zu Notenzeilen gruppieren
+function neuMessen() {
+  measure();
+  if (V.part) {
+    ST.lanes(V.systems);
+    ST.aufbauen(V.systems, tippStreifen);
+  }
+  zeichneBereich();
+  zeichneAlle();
+  drawCursor(!V.lauf);
+}
+
 function measure() {
   const bySys = new Map();
   document.querySelectorAll(".page").forEach((pg) => {
@@ -122,9 +162,9 @@ function measure() {
       s.bottom = Math.max(s.bottom, (r.bottom - pr.top) / W);
     });
   });
+  const old = new Map(V.systems.map((s) => [`${s.page}|${s.t0}`, s]));
   const systems = [...bySys.values()].sort((a, b) => a.t0 - b.t0);
   for (const s of systems) {
-    // pro Zeitpunkt: Median der Notenköpfe; nur wenn keine Note da ist, den Taktstrich nehmen
     const byT = new Map();
     for (const it of s.items) {
       const k = it.t.toFixed(5);
@@ -132,68 +172,57 @@ function measure() {
       (it.bar ? byT.get(k).bars : byT.get(k).notes).push(it.x);
     }
     const med = (a) => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
-    s.pts = [...byT.values()].map((v) => ({ t: v.t, x: v.notes.length ? med(v.notes) : med(v.bars) }))
-      .sort((a, b) => a.t - b.t);
-    // monoton machen (Sicherheitsnetz)
+    s.pts = [...byT.values()].map((v) => ({ t: v.t, x: v.notes.length ? med(v.notes) : med(v.bars) })).sort((a, b) => a.t - b.t);
     for (let i = 1; i < s.pts.length; i++) s.pts[i].x = Math.max(s.pts[i].x, s.pts[i - 1].x);
     delete s.items;
+    const o = old.get(`${s.page}|${s.t0}`);   // Canvas, Blase und Band einer früheren Messung weiterverwenden
+    if (o) { s.canvas = o.canvas; s.blase = o.blase; s.band = o.band; }
   }
   systems.forEach((s, i) => { s.t1 = i + 1 < systems.length ? systems[i + 1].t0 : V.song.length; });
   V.systems = systems;
 }
 
-function systemAt(t) {
-  let s = null;
-  for (const x of V.systems) if (x.t0 <= t + 1e-9) s = x;
-  return s;
-}
-
+const systemAt = (t) => { let s = null; for (const x of V.systems) if (x.t0 <= t + 1e-9) s = x; return s; };
 function xAt(s, t) {
   const p = s.pts; if (!p.length) return null;
   if (t <= p[0].t) return p[0].x;
-  for (let i = 0; i < p.length - 1; i++) {
-    if (t < p[i + 1].t) return p[i].x + (p[i + 1].x - p[i].x) * (t - p[i].t) / (p[i + 1].t - p[i].t);
-  }
+  for (let i = 0; i < p.length - 1; i++) if (t < p[i + 1].t) return p[i].x + (p[i + 1].x - p[i].x) * (t - p[i].t) / (p[i + 1].t - p[i].t);
   return p[p.length - 1].x;
 }
-
 function tAt(s, x) {
   const p = s.pts;
   if (x <= p[0].x) return p[0].t;
-  for (let i = 0; i < p.length - 1; i++) {
-    if (x < p[i + 1].x && p[i + 1].x > p[i].x) return p[i].t + (p[i + 1].t - p[i].t) * (x - p[i].x) / (p[i + 1].x - p[i].x);
-  }
+  for (let i = 0; i < p.length - 1; i++) if (x < p[i + 1].x && p[i + 1].x > p[i].x) return p[i].t + (p[i + 1].t - p[i].t) * (x - p[i].x) / (p[i + 1].x - p[i].x);
   return p[p.length - 1].t;
 }
 
+function setZoom(z) { V.zoom = clamp(Math.round(z * 10) / 10, 0.6, 2.6); store.set("zoom", V.zoom); applyZoom(); neuMessen(); }
+function applyZoom() {
+  const inner = document.querySelector(".pages-inner"); if (!inner) return;
+  inner.style.width = `min(${Math.round(V.zoom * 100)}%, ${Math.round(V.zoom * 900)}px)`;
+}
+
+// ------------------------------------------------------------------ Strich
 function drawCursor(force) {
-  const bar = Math.floor(V.pos / V.song.barLength + 1e-6) + 1;
-  $("pos").textContent = `Takt ${Math.min(bar, Math.round(V.song.length / V.song.barLength))}`;
   document.querySelectorAll(".cursor").forEach((c) => { c.hidden = true; });
   const s = systemAt(V.pos); if (!s) return;
   const x = xAt(s, V.pos); if (x === null) return;
   const W = s.el.getBoundingClientRect().width;
   const c = s.el.querySelector(".cursor");
-  const pad = 0.012;
-  c.style.left = `${x * W}px`;
-  c.style.top = `${(s.top - pad) * W}px`;
-  c.style.height = `${(s.bottom - s.top + 2 * pad) * W}px`;
+  const top = s.lane ? Math.min(s.lane.top, s.top) : s.top;
+  c.style.left = `${x * W}px`; c.style.top = `${(top - 0.008) * W}px`; c.style.height = `${(s.bottom - top + 0.02) * W}px`;
   c.hidden = false;
-  if ((force || s !== V.lastSys) && $("follow").checked && (V.playing || force)) {
+  if ((force || s !== V.lastSys) && V.folgen && (V.lauf || force)) {
     const r = c.getBoundingClientRect();
-    const bars = document.querySelector(".toolbar").getBoundingClientRect().bottom;
-    const visible = r.top > bars + 10 && r.bottom < window.innerHeight - 10;
-    if (!visible || (V.playing && s !== V.lastSys)) {
-      window.scrollTo({ top: window.scrollY + r.top - bars - window.innerHeight * 0.12, behavior: force ? "auto" : "smooth" });
-    }
+    const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
+    const unten = window.innerHeight - (window.innerWidth <= 760 ? document.querySelector(".randleiste").offsetHeight : 0);
+    const visible = r.top > oben + 10 && r.bottom < unten - 10;
+    if (!visible || (V.lauf && s !== V.lastSys)) window.scrollTo({ top: window.scrollY + r.top - oben - 12, behavior: force ? "auto" : "smooth" });
   }
-  // bei Zoom: waagrecht mitscrollen
   const box = $("pages");
-  if (box.scrollWidth > box.clientWidth + 4 && $("follow").checked) {
+  if (box.scrollWidth > box.clientWidth + 4 && V.folgen) {
     const cx = c.getBoundingClientRect().left - box.getBoundingClientRect().left;
-    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) {
-      box.scrollTo({ left: box.scrollLeft + cx - box.clientWidth * 0.3, behavior: V.playing ? "smooth" : "auto" });
-    }
+    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: box.scrollLeft + cx - box.clientWidth * 0.3, behavior: V.lauf ? "smooth" : "auto" });
   }
   V.lastSys = s;
 }
@@ -203,83 +232,502 @@ function onPageClick(e, pg) {
   const x = (e.clientX - pr.left) / W, y = (e.clientY - pr.top) / W;
   const cands = V.systems.filter((s) => s.el === pg);
   if (!cands.length) return;
-  // nächstgelegene Notenzeile (vertikal)
   let best = null, bd = 1e9;
-  for (const s of cands) {
-    const d = y < s.top ? s.top - y : y > s.bottom ? y - s.bottom : 0;
-    if (d < bd) { bd = d; best = s; }
-  }
+  for (const s of cands) { const d = y < s.top ? s.top - y : y > s.bottom ? y - s.bottom : 0; if (d < bd) { bd = d; best = s; } }
   if (bd > 0.08) return;
   let t = tAt(best, x);
-  t = Math.floor(t / (V.song.beatLength / 3) + 1e-6) * (V.song.beatLength / 3); // auf Achtel runden
+  if (V.wahl !== null) { taktGewaehlt(t); return; }
+  t = Math.floor(t / (V.song.beatLength / 3) + 1e-6) * (V.song.beatLength / 3);
   seek(clamp(t, best.t0, best.t1 - 1e-6));
 }
 
-// ------------------------------------------------------------------ Abspielen
-const secPerWhole = () => 60 / +$("tempo").value / V.song.beatLength;
+function seek(t) { const was = V.lauf && V.lauf.art; if (was) stop(); V.pos = t; drawCursor(true); if (was === "play") starten("play"); }
 
-function soundParts() {
-  const mode = $("sound").value;
-  if (mode === "none") return [];
-  if (mode === "backing") return V.song.parts.filter((p) => p.id === "klavier" || p.id === "e-bass");
-  if (mode === "sheet" && V.sheet.parts) return V.song.parts.filter((p) => V.sheet.parts.includes(p.id));
-  return V.song.parts;
+// ------------------------------------------------------------------ Bereich (Schleife, Schritt)
+const takt = (b) => (b - 1) * V.song.barLength;
+const taktVon = (t) => Math.floor(t / V.song.barLength + 1e-6) + 1;
+
+function setzeBereich(b) {
+  V.bereich = b;
+  if (V.part) { V.frei = true; store.set(`frei.${V.part.id}`, true); store.set(`bereich.${V.part.id}`, b); }
+  V.pos = b ? b.from : 0; drawCursor(true);
+  zeichneBereich(); kopf();
 }
 
-async function play() {
+function zeichneBereich() {
+  for (const s of V.systems) {
+    const b = V.bereich;
+    const show = b && s.pts.length && b.to > s.t0 && b.from < s.t1 && !(b.from <= 0 && b.to >= V.song.length);
+    if (!show) { if (s.band) s.band.hidden = true; continue; }
+    if (!s.band) { s.band = document.createElement("div"); s.band.className = "band"; s.el.appendChild(s.band); }
+    const W = s.el.getBoundingClientRect().width;
+    const xa = b.from <= s.t0 ? s.pts[0].x - 0.01 : xAt(s, b.from) - 0.008;
+    const xb = b.to >= s.t1 ? s.pts[s.pts.length - 1].x + 0.004 : xAt(s, b.to) - 0.008;
+    const top = s.lane ? s.lane.top : s.top;
+    Object.assign(s.band.style, { left: `${xa * W}px`, width: `${(xb - xa) * W}px`, top: `${(top - 0.006) * W}px`, height: `${(s.bottom - top + 0.014) * W}px` });
+    s.band.hidden = false;
+  }
+}
+
+function taktGewaehlt(t) {
+  const b = taktVon(t);
+  if (V.wahl === 0) { V.wahl = b; setzeBereich({ from: takt(b), to: takt(b + 1) }); hinweis(`Anfang: Takt ${b}. Jetzt den letzten Takt antippen.`); return; }
+  const a = Math.min(V.wahl, b), e = Math.max(V.wahl, b);
+  V.wahl = null;
+  setzeBereich({ from: takt(a), to: takt(e + 1) });
+  hinweis(`Schleife: Takt ${a}–${e}`);
+}
+
+// ------------------------------------------------------------------ Lernpfad
+function waehleSchritt(s, still) {
+  if (!s || !V.part) return;
+  stop();
+  V.schritt = s; V.frei = false; store.set(`frei.${V.part.id}`, false);
+  V.tempo = Math.round(V.song.tempo * s.tempo);
+  const e = einstellungen.laden();
+  V.spuren = { ...K.SPUREN[e.headphones === false && s.aufnahme ? "ohneKopfhoerer" : s.spuren] };
+  V.bereich = { from: s.from, to: s.to };
+  V.wiederholen = false;
+  V.pos = s.from;
+  $("schrittListe").hidden = true;
+  zeichneBereich(); kopf();
+  if (!still) { drawCursor(true); $("zusammenfassung").hidden = true; }
+}
+
+function nachSchritt() {
+  const i = V.schritte.indexOf(V.schritt);
+  const st = K.stand(V.song, V.part);
+  return V.schritte.slice(i + 1).find((s) => !K.geschafft(s, st)) || V.schritte[i + 1] || V.schritte[0];
+}
+
+function kopf() {
+  $("tempoVal").textContent = `${V.tempo}`;
+  $("tempoBtn").classList.toggle("an", V.tempo !== V.song.tempo);
+  $("loopBtn").classList.toggle("an", !!V.bereich && (V.frei || !V.part));
+  if (!V.part) return;
+  const st = K.stand(V.song, V.part);
+  $("fertigBtn").textContent = st.fertig ? "✓ fertig" : "fertig";
+  $("fertigBtn").classList.toggle("an", !!st.fertig);
+  $("pfad").hidden = V.frei; $("freiZeile").hidden = !V.frei;
+  if (V.frei) {
+    $("freiText").textContent = V.bereich ? `Frei üben · Takt ${taktVon(V.bereich.from)}–${taktVon(V.bereich.to - 1e-6)}` : "Frei üben · ganzes Stück";
+  } else if (V.schritt) {
+    const i = V.schritte.indexOf(V.schritt), r = st.schritte[V.schritt.id] || {};
+    $("schrittName").textContent = `Schritt ${i + 1} von ${V.schritte.length} · ${V.schritt.kurz || V.schritt.titel} ▾`;
+    $("schrittName").title = V.schritt.titel;
+    $("schrittSterne").textContent = V.schritt.aufnahme ? (r.mitMikro ? K.sternText(r.sterne || 0) : r.geuebt ? "✓ geübt" : K.sternText(0)) : r.geuebt ? "✓" : "";
+    const ok = K.geschafft(V.schritt, st);
+    $("weiterBtn").classList.toggle("prim", ok); $("nochmalBtn").classList.toggle("prim", !ok && !!r.geuebt);
+    $("nochmalBtn").hidden = !V.schritt.aufnahme || !r.geuebt;
+    $("schrittHinweis").textContent = V.schritt.aufnahme ? `${V.schritt.titel} · ⏺ Aufnehmen drücken` : "▶ Abspielen drücken und zuhören";
+  }
+  const ul = $("schrittListe"); ul.innerHTML = "";
+  let abs = null;
+  V.schritte.forEach((s, i) => {
+    if (s.abschnitt !== abs) { abs = s.abschnitt; const hd = document.createElement("li"); hd.className = "abs"; hd.textContent = abs; ul.appendChild(hd); }
+    const r = st.schritte[s.id] || {};
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    const a = document.createElement("span"); a.textContent = `${i + 1}. ${s.titel}`;
+    const z = document.createElement("b"); z.textContent = s.aufnahme ? (r.mitMikro ? K.sternText(r.sterne || 0) : r.geuebt ? "✓" : "") : r.geuebt ? "✓" : "";
+    b.append(a, z);
+    if (s === V.schritt && !V.frei) b.classList.add("akt");
+    b.onclick = () => waehleSchritt(s);
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+
+// ------------------------------------------------------------------ Mikrofon
+const latenz = () => { const e = einstellungen.laden(); return e.latency ?? standardVerzoegerung(SY.ctx); };
+
+async function micEin(still) {
   SY.ensure();
-  if (SY.ctx.state === "suspended") await SY.ctx.resume();
-  if (V.pos >= V.song.length - 1e-6) V.pos = 0;
-  const ctx = SY.ctx, spw = secPerWhole();
-  const gain = ctx.createGain(); gain.gain.value = 0.8; gain.connect(SY.master);
-  V.run = gain;
-  V.startPos = V.pos; V.t0 = ctx.currentTime + 0.12;
-  const at = (t) => V.t0 + (t - V.startPos) * spw;
-  for (const p of soundParts()) {
-    const tb = SY.timbreFor(p);
-    const vel = p.kind === "keys" ? 0.55 : p.id === "e-bass" ? 0.8 : p.kind === "shaker" ? 0.4 : 0.45;
-    for (const n of p.notes) {
-      if (n.t + n.d <= V.startPos + 1e-6) continue;
-      const st = Math.max(n.t, V.startPos);
-      SY.tone(gain, at(st), n.m, (n.t + n.d - st) * spw, tb, vel);
+  if (!V.mik) V.mik = new Mikro(SY.ctx);
+  if (!V.mik.offen) {
+    const e = einstellungen.laden();
+    if (!e.geprueft) { if (still) return false; await openCheck(); return V.mik.offen; }
+    try { await V.mik.open(e.deviceId); } catch (err) {
+      if (still) return false;
+      const f = fehlerText(err); hinweis(`${f.titel} ${f.text}`, "bad"); return false;
     }
   }
-  V.playing = true;
-  $("playBtn").textContent = "⏸ Pause";
+  verbinden();
+  return true;
+}
+
+function verbinden() {
+  const e = einstellungen.laden();
+  V.ana = new Analysator({ sr: V.mik.sr, range: rangeFor(V.part) });
+  V.ana.setNoise(e.noise || 0.002);
+  if (V.offBlock) V.offBlock();
+  V.offBlock = V.mik.onBlock((d, t) => {
+    const L = V.lauf;
+    if (L && L.art === "rec" && t >= L.T0 - L.vorlauf - 0.1) L.roh.push({ t, d: new Float32Array(d) });
+    for (const f of V.ana.feed(d, t)) if (L && L.art === "rec") L.frames.push(f);
+  });
+}
+
+async function openCheck() {
+  if (!V.part) return;
+  SY.ensure();
+  if (!V.mik) V.mik = new Mikro(SY.ctx);
+  stop();
+  await mikroCheck({ mikro: V.mik, part: V.part, synth: SY, start: V.mik.offen ? 2 : 1 });
+  if (V.mik.offen) verbinden();
+  if (V.schritt && !V.frei) waehleSchritt(V.schritt, true);   // Spuren je nach Kopfhörer neu setzen
+}
+
+function ampel() {
+  const a = $("ampel");
+  let z = "aus", t = "Mikrofon aus – antippen zum Einrichten";
+  if (V.mik && V.mik.offen) {
+    const s = V.mik.zustand(V.ana ? V.ana.gate : 0.002);
+    const e = einstellungen.laden();
+    const tonal = V.spuren.leit + V.spuren.klavier + V.spuren.bass + V.spuren.andere > 0;
+    if (s === "stumm") { z = "rot"; t = `„${V.mik.label}“ liefert nur Stille – stummgeschaltet? Antippen für den Mikro-Check`; }
+    else if (e.headphones === false && tonal && V.lauf && V.lauf.art === "rec") { z = "gelb"; t = "Begleitung wird mit aufgenommen – Rückmeldung ungenauer (Kopfhörer helfen)"; }
+    else if (s === "hoert") { z = "gruen"; t = `ich höre dich (${V.mik.label})`; }
+    else { z = "gelb"; t = `Mikrofon an (${V.mik.label}) – gerade ist nichts zu hören`; }
+  } else if (V.mik && V.mik.beendet) { z = "rot"; t = "Mikrofon getrennt – antippen für den Mikro-Check"; }
+  a.className = `ampel ${z} nur-stimme`; a.title = t; $("ampelText").textContent = t;
+}
+
+// ------------------------------------------------------------------ Abspielen und Aufnehmen
+function spurTeile() {
+  const self = V.part && V.part.id;
+  const kat = (p) => (p.id === self ? "leit" : p.id === "klavier" ? "klavier" : p.id === "e-bass" ? "bass" : "andere");
+  return V.song.parts.map((p) => ({ p, k: kat(p) }));
+}
+
+function lautstaerken(L) {
+  if (!L) return;
+  const s = V.spuren;
+  for (const k of ["leit", "klavier", "bass", "andere"]) L.g[k].gain.value = V.part || k !== "leit" ? s[k] : 0;
+  L.g.metro.gain.value = s.metro ? 0.7 : 0;
+  L.g.aufn.gain.value = L.art === "play" ? V.aufnSpur : 0;
+}
+
+async function starten(art) {
+  popupZu();
+  if (art === "rec") {
+    if (!V.part) return;
+    if (!(await micEin(false))) return;
+  }
+  SY.ensure();
+  if (SY.ctx.state === "suspended") await SY.ctx.resume();
+  stop();
+  const b = V.bereich || { from: 0, to: V.song.length };
+  let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;
+  if (art === "rec") from = V.frei ? Math.floor(from / V.song.barLength + 1e-6) * V.song.barLength : b.from;
+  planen(art, from, b.to);
+  if (art === "rec") { $("zusammenfassung").hidden = true; ST.blasenWeg(V.systems); }
+  knoepfe();
   requestAnimationFrame(frame);
 }
 
-function songTime() {
-  const ctx = SY.ctx;
-  const out = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
-  return V.startPos + Math.max(0, ctx.currentTime - out - V.t0) / secPerWhole();
+function planen(art, from, to) {
+  const ctx = SY.ctx, spw = 60 / V.tempo / V.song.beatLength;
+  const out = ctx.createGain(); out.connect(SY.master);
+  const g = {};
+  for (const k of ["leit", "klavier", "bass", "andere", "metro", "aufn"]) { g[k] = ctx.createGain(); g[k].connect(out); }
+  const vorlauf = art === "rec" ? V.song.barLength * spw : 0;
+  const T0 = ctx.currentTime + 0.15 + vorlauf;
+  const at = (t) => T0 + (t - from) * spw;
+  for (const { p, k } of spurTeile()) {
+    const tb = SY.timbreFor(p);
+    const vel = p.kind === "keys" ? 0.55 : p.id === "e-bass" ? 0.8 : p.kind === "shaker" ? 0.4 : k === "leit" ? 0.9 : 0.5;
+    for (const n of p.notes) {
+      if (n.t + n.d <= from + 1e-6 || n.t >= to - 1e-6) continue;
+      const st = Math.max(n.t, from), en = Math.min(n.t + n.d, to);
+      SY.tone(g[k], at(st), n.m, (en - st) * spw, tb, vel);
+    }
+  }
+  // Einzählen (ein Takt in Achteln, Schläge betont) und Metronom
+  const beat = V.song.beatLength, sub = beat / 3;
+  const isBeat = (t) => Math.abs(t / beat - Math.round(t / beat)) < 1e-6;
+  if (vorlauf) for (let t = from - V.song.barLength; t < from - 1e-6; t += sub) SY.click(out, at(t), isBeat(t - from));
+  for (let t = Math.ceil(from / sub - 1e-6) * sub; t < to - 1e-6; t += sub) SY.click(g.metro, at(t), isBeat(t));
+  // eigene Aufnahme mitspielen (nach einer Aufnahme dieses Bereichs, gleiches Tempo)
+  if (art === "play" && V.roh && Math.abs(V.roh.spw - spw) < 1e-6) {
+    const r = V.roh;
+    const s0 = r.from + (r.t0 - r.lat - r.T0) / r.spw;   // Song-Zeit des ersten Abtastwerts
+    if (r.to > from && s0 < to) {
+      const src = ctx.createBufferSource(); src.buffer = r.buf; src.connect(g.aufn);
+      const beg = Math.max(from, s0);
+      src.start(at(beg), (beg - s0) * spw, Math.max(0, (Math.min(to, r.to) - beg) * spw));
+    }
+  }
+  V.lauf = { art, from, to, T0, spw, vorlauf, out, g, frames: [], roh: [], lastEval: 0 };
+  lautstaerken(V.lauf);
+  V.pos = from;
 }
+
+const songZeit = (L, sec) => L.from + (sec - latenz() - L.T0) / L.spw;
 
 function frame() {
-  if (!V.playing) return;
-  V.pos = songTime();
-  if (V.pos >= V.song.length) { pause(); V.pos = V.song.length; drawCursor(); return; }
+  const L = V.lauf; if (!L) return;
+  const ctx = SY.ctx, out = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
+  const p = L.from + (ctx.currentTime - out - L.T0) / L.spw;
+  if (p < L.from) {
+    const n = Math.floor((p - (L.from - V.song.barLength)) / V.song.beatLength) + 1;
+    $("einzaehlen").hidden = false; $("einzaehlen").textContent = n >= 1 ? n : "";
+  } else $("einzaehlen").hidden = true;
+  V.pos = clamp(p, L.from, L.to);
   drawCursor();
+  if (L.art === "rec" && performance.now() - L.lastEval > 250) { L.lastEval = performance.now(); auswerten(L, Math.min(p, L.to)); }
+  if (p >= L.to + 0.01) {
+    if (L.art === "rec") abschliessen(L);
+    else if (V.schritt && !V.frei && L.from <= V.schritt.from + 1e-6 && L.to >= V.schritt.to - 1e-6 &&
+      (!V.schritt.aufnahme || !(V.mik && V.mik.offen))) { K.eintragen(V.song, V.part, V.schritt, null, V.schritte.length); kopf(); }
+    if (V.wiederholen && V.bereich) {
+      stopAudio(L);
+      planen(L.art, V.bereich.from, V.bereich.to);
+      if (L.art === "rec") ST.blasenWeg(V.systems);
+      requestAnimationFrame(frame);
+      return;
+    }
+    V.lauf = null; stopAudio(L); $("einzaehlen").hidden = true; knoepfe();
+    V.pos = L.to >= V.song.length - 1e-6 ? (V.bereich ? V.bereich.from : 0) : L.to;
+    drawCursor();
+    return;
+  }
   requestAnimationFrame(frame);
 }
 
-function pause() {
-  if (V.playing) V.pos = Math.min(songTime(), V.song.length);
-  V.playing = false;
-  if (V.run) {
-    const g = V.run; V.run = null;
-    g.gain.setTargetAtTime(0, SY.ctx.currentTime, 0.02);
-    setTimeout(() => g.disconnect(), 300);
+function stopAudio(L) {
+  const g = L.out;
+  try { g.gain.setTargetAtTime(0, SY.ctx.currentTime, 0.02); } catch { /* */ }
+  setTimeout(() => g.disconnect(), 300);
+}
+
+function stop() {
+  const L = V.lauf; if (!L) { knoepfe(); return; }
+  V.lauf = null;
+  stopAudio(L);
+  $("einzaehlen").hidden = true;
+  if (L.art === "rec") {
+    // vorzeitig beendet: bis zum angefangenen Takt werten
+    const p = clamp(V.pos, L.from, L.to);
+    if (p > L.from + V.song.beatLength) abschliessen({ ...L, to: Math.min(L.to, Math.ceil(p / V.song.barLength - 1e-6) * V.song.barLength) });
   }
-  $("playBtn").textContent = "▶ Abspielen";
+  knoepfe();
 }
 
-function seek(t, scroll) {
-  const was = V.playing;
-  if (was) pause();
-  V.pos = t;
-  drawCursor(!!scroll);
-  if (was) play();
+function knoepfe() {
+  const L = V.lauf;
+  $("playBtn").classList.toggle("an", !!L && L.art === "play");
+  $("recBtn").classList.toggle("an", !!L && L.art === "rec");
+  $("playBtn").querySelector("b").textContent = L && L.art === "play" ? "⏸" : "▶";
+  $("playBtn").querySelector("small").textContent = L && L.art === "play" ? "Pause" : "Abspielen";
+  $("recBtn").querySelector("small").textContent = L && L.art === "rec" ? "Stopp" : "Aufnehmen";
+  $("recBtn").querySelector("b").textContent = L && L.art === "rec" ? "■" : "⏺";
 }
 
-init();
+// ------------------------------------------------------------------ Bewertung und Streifen
+function auswerten(L, bis) {
+  const zuSong = (sec) => songZeit(L, sec);
+  const r = bewerte(V.part, L.frames, { from: L.from, to: bis, spw: L.spw, barLength: V.song.barLength, zuSong });
+  // Bereich dieser Aufnahme ersetzen, der Rest bleibt stehen
+  const A = V.aufn;
+  const inL = (t) => t >= L.from - 1e-6 && t < L.to - 1e-6;
+  for (const i of [...A.urteile.keys()]) if (inL(V.part.notes[i].t)) A.urteile.delete(i);
+  for (const x of r.noten) A.urteile.set(V.part.notes.indexOf(x.n), { urteil: x.urteil, stufe: x.stufe, zeichen: x.zeichen, hinweis: x.hinweis, dt: x.dt, cents: x.cents });
+  const env = L.frames.map((f) => ({ st: zuSong(f.tl), rms: f.rms })).filter((p) => p.st >= L.from && p.st < Math.min(bis, L.to));
+  A.env = A.env.filter((p) => !inL(p.st)).concat(env).sort((a, b) => a.st - b.st);
+  if (V.part.kind === "voice") {
+    const neu = [];
+    for (const f of L.frames) {
+      if (f.m === null) continue;
+      const st = zuSong(f.t);
+      if (st < L.from || st >= bis) continue;
+      const n = V.part.notes.find((x) => st >= x.t && st < x.t + x.d);
+      if (n) neu.push({ st, d: ((((f.m - n.m + 6) % 12) + 12) % 12) - 6 });
+    }
+    A.linie = A.linie.filter((p) => !inL(p.st)).concat(neu).sort((a, b) => a.st - b.st);
+  }
+  A.bereiche = A.bereiche.filter(([a, b]) => b <= L.from + 1e-6 || a >= L.to - 1e-6).concat([[L.from, Math.min(bis, L.to)]]);
+  zeichneAlle(bis);
+  return r;
+}
+
+function abschliessen(L) {
+  const r = auswerten(L, L.to);
+  zeichneAlle();
+  speichereAufnahme();
+  if (L.roh && L.roh.length && V.mik) {   // Aufnahme zum Anhören behalten (nur im Arbeitsspeicher)
+    const n = L.roh.reduce((a, c) => a + c.d.length, 0);
+    const buf = SY.ctx.createBuffer(1, n, V.mik.sr);
+    const ch = buf.getChannelData(0); let o = 0;
+    for (const c of L.roh) { ch.set(c.d, o); o += c.d.length; }
+    V.roh = { buf, t0: L.roh[0].t, T0: L.T0, from: L.from, to: L.to, spw: L.spw, lat: latenz() };
+  }
+  blasen(L);
+  zusammenfassung(r, L);
+}
+
+function zeichneAlle(bis) {
+  if (!V.part) return;
+  const ziel = zielNoten(V.part).map((n) => ({ n, i: V.part.notes.indexOf(n) }));
+  const d = { part: V.part, ziel, urteile: V.aufn.urteile, env: V.aufn.env, linie: V.aufn.linie, bereiche: V.aufn.bereiche, xAt, bis: typeof bis === "number" ? bis : null };
+  for (const s of V.systems) ST.zeichnen(s, d);
+}
+
+const ORDNUNG = { bad: 0, near: 1, ok: 2 };
+function blasen(L) {
+  ST.blasenWeg(V.systems);
+  for (const s of V.systems) {
+    if (!s.lane || s.t1 <= L.from || s.t0 >= L.to) continue;
+    let worst = null;
+    for (const [i, r] of V.aufn.urteile) {
+      const n = V.part.notes[i];
+      if (n.t < s.t0 || n.t >= s.t1 || n.t < L.from || n.t >= L.to || r.stufe === "ok") continue;
+      if (!worst || ORDNUNG[r.stufe] < ORDNUNG[worst.r.stufe] || (ORDNUNG[r.stufe] === ORDNUNG[worst.r.stufe] && n.t < worst.n.t)) worst = { n, r };
+    }
+    if (worst) ST.blase(s, xAt(s, worst.n.t + Math.min(worst.n.d, s.t1 - worst.n.t) / 2), `T${taktVon(worst.n.t)}: ${worst.r.hinweis}`, worst.r.stufe);
+  }
+}
+
+function tippStreifen(s, e) {
+  const r = s.canvas.getBoundingClientRect();
+  const t = tAt(s, s.lane.x0 + (e.clientX - r.left) / s.W);
+  let hit = null;
+  for (const [i, u] of V.aufn.urteile) { const n = V.part.notes[i]; if (t >= n.t - 1e-6 && t < n.t + n.d && n.t >= s.t0 && n.t < s.t1) hit = { n, u }; }
+  if (!hit) return;
+  ST.blase(s, xAt(s, hit.n.t + Math.min(hit.n.d, s.t1 - hit.n.t) / 2), `T${taktVon(hit.n.t)}: ${hit.u.hinweis}`, hit.u.stufe);
+}
+
+function zusammenfassung(r, L) {
+  const z = $("zusammenfassung"); z.innerHTML = ""; z.className = "zusammenfassung"; z.hidden = false;
+  const sm = r.summary;
+  if (!sm.total) { z.hidden = true; return; }
+  const istSchritt = V.schritt && !V.frei && Math.abs(L.from - V.schritt.from) < 1e-6 && L.to >= V.schritt.to - 1e-6;
+  if (istSchritt) {
+    K.eintragen(V.song, V.part, V.schritt, sm.pct, V.schritte.length);
+    const b = document.createElement("b"); b.className = "sterne"; b.textContent = K.sternText(sterne(sm.pct)); z.append(b, " ");
+  }
+  z.append(`${sm.text} (${sm.pct} %)`);
+  if (sm.schwersterTakt) {
+    z.append(` · schwierigste Stelle: Takt ${sm.schwersterTakt} `);
+    const b = document.createElement("button"); b.textContent = "üben"; b.className = "klein";
+    b.title = "Diesen Takt langsam in Schleife üben";
+    b.onclick = () => { setzeBereich({ from: takt(sm.schwersterTakt), to: takt(sm.schwersterTakt + 1) }); V.tempo = Math.round(V.song.tempo * 0.7); V.wiederholen = true; kopf(); z.hidden = true; };
+    z.appendChild(b);
+  }
+  kopf();   // „nochmal“ / „weiter“ stehen in der Schrittzeile
+}
+
+// Urteile (ohne Ton) je Stimme merken – beim nächsten Öffnen steht der Streifen wieder da
+const aufnKey = () => `vk.aufn.${V.song.id}.${V.part.id}`;
+function speichereAufnahme() {
+  const u = {}; for (const [i, r] of V.aufn.urteile) u[i] = [r.stufe, r.zeichen, r.hinweis];
+  try { localStorage.setItem(aufnKey(), JSON.stringify({ u, b: V.aufn.bereiche })); } catch { /* egal */ }
+}
+function ladeAufnahme() {
+  if (!V.part) return;
+  try {
+    const x = JSON.parse(localStorage.getItem(aufnKey()));
+    if (!x) return;
+    for (const [i, [stufe, zeichen, hinweisText]] of Object.entries(x.u)) V.aufn.urteile.set(+i, { stufe, zeichen, hinweis: hinweisText });
+    V.aufn.bereiche = x.b || [];
+  } catch { /* egal */ }
+}
+
+// ------------------------------------------------------------------ Popups
+let popOffen = null;
+function popup(btn, fill) {
+  const p = $("pop");
+  if (popOffen === btn) { popupZu(); return; }
+  popOffen = btn;
+  p.innerHTML = ""; fill(p); p.hidden = false;
+  const r = btn.getBoundingClientRect();
+  if (window.innerWidth <= 760) { Object.assign(p.style, { left: "8px", right: "8px", top: "auto", bottom: `${window.innerHeight - r.top + 8}px` }); }
+  else Object.assign(p.style, { left: `${r.right + 10}px`, right: "auto", bottom: "auto", top: `${Math.max(8, Math.min(r.top, window.innerHeight - p.offsetHeight - 10))}px` });
+}
+function popupZu() {
+  if (popOffen === $("mehrBtn")) { $("sheetSelect").hidden = true; document.body.appendChild($("sheetSelect")); }
+  $("pop").hidden = true; popOffen = null;
+}
+function h(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+
+function tempoPop(p) {
+  const pk = V.part ? V.part.id : "-";
+  const box = h(`<div><h3>Tempo</h3><div class="zeile"><input type="range" min="25" max="80" step="1" value="${V.tempo}"><b>${V.tempo}</b></div>
+    <p class="leise">Schläge pro Minute · Original ${V.song.tempo} <button class="klein">Original</button></p></div>`);
+  const r = box.querySelector("input"), v = box.querySelector("b");
+  const set = (x) => { if (V.lauf) stop(); V.tempo = x; v.textContent = x; r.value = x; store.set(`tempo.${pk}`, x); kopf(); };
+  r.oninput = () => set(+r.value);
+  box.querySelector("button").onclick = () => set(V.song.tempo);
+  p.appendChild(box);
+}
+
+function schleifePop(p) {
+  const box = h(`<div><h3>Schleife</h3>
+    <button class="breit" data-a="waehlen">Takte antippen …</button>
+    <button class="breit" data-a="zeile">diese Notenzeile</button>
+    <label class="chk"><input type="checkbox" ${V.wiederholen ? "checked" : ""}> immer wieder von vorn</label>
+    <button class="breit" data-a="weg" ${V.bereich ? "" : "disabled"}>Bereich aufheben (ganzes Stück)</button></div>`);
+  box.querySelector("[data-a=waehlen]").onclick = () => { V.wahl = 0; popupZu(); hinweis("Den ersten Takt im Blatt antippen."); };
+  box.querySelector("[data-a=zeile]").onclick = () => { const s = systemAt(V.pos); if (s) setzeBereich({ from: s.t0, to: s.t1 }); popupZu(); };
+  box.querySelector("input").onchange = (e) => { V.wiederholen = e.target.checked; };
+  box.querySelector("[data-a=weg]").onclick = () => { setzeBereich(null); popupZu(); };
+  p.appendChild(box);
+}
+
+function spurenPop(p) {
+  const e = einstellungen.laden();
+  const name = { leit: V.part ? `Leitstimme (${V.part.name})` : "", klavier: "Klavier", bass: "E-Bass", andere: "übrige Stimmen" };
+  const rows = Object.keys(name).filter((k) => (V.part || k !== "leit") &&
+    !(V.part && ((k === "klavier" && V.part.id === "klavier") || (k === "bass" && V.part.id === "e-bass"))));
+  if (!V.part) name.andere = "alle übrigen Stimmen";
+  const box = h(`<div><h3>Spuren – was mitklingt</h3>${rows.map((k) => `<div class="zeile"><label class="chk"><input type="checkbox" data-k="${k}" ${V.spuren[k] > 0 ? "checked" : ""}> ${name[k]}</label><input type="range" min="0" max="100" data-v="${k}" value="${Math.round((V.spuren[k] || 0.5) * 100)}"></div>`).join("")}
+    <div class="zeile"><label class="chk"><input type="checkbox" data-k="metro" ${V.spuren.metro ? "checked" : ""}> Metronom</label></div>
+    ${V.roh ? `<div class="zeile"><label class="chk"><input type="checkbox" data-k="aufn" ${V.aufnSpur > 0 ? "checked" : ""}> meine letzte Aufnahme (beim Abspielen)</label></div>` : ""}
+    ${V.part && e.headphones === false ? `<p class="warn">Ohne Kopfhörer hört das Mikrofon mit, was hier eingeschaltet ist – die Rückmeldung wird ungenauer.</p>` : ""}</div>`);
+  const pk = V.part ? V.part.id : "-";
+  const save = () => { store.set(`spuren.${pk}`, V.spuren); lautstaerken(V.lauf); };
+  box.querySelectorAll("[data-k]").forEach((c) => {
+    c.onchange = () => {
+      const k = c.dataset.k;
+      if (k === "metro") V.spuren.metro = c.checked;
+      else if (k === "aufn") V.aufnSpur = c.checked ? 0.8 : 0;
+      else { const r = box.querySelector(`[data-v=${k}]`); V.spuren[k] = c.checked ? (+r.value / 100 || 0.5) : 0; }
+      save();
+    };
+  });
+  box.querySelectorAll("[data-v]").forEach((r) => { r.oninput = () => { const k = r.dataset.v; box.querySelector(`[data-k=${k}]`).checked = +r.value > 0; V.spuren[k] = +r.value / 100; save(); }; });
+  p.appendChild(box);
+}
+
+function mehrPop(p) {
+  const box = h(`<div><h3>Mehr</h3>
+    <label class="stapel">Blatt <span data-a="sel"></span></label>
+    <div class="zeile">Größe <button class="klein" data-a="minus">−</button><b>${Math.round(V.zoom * 100)} %</b><button class="klein" data-a="plus">+</button></div>
+    <label class="chk"><input type="checkbox" data-a="folgen" ${V.folgen ? "checked" : ""}> beim Abspielen mitscrollen</label>
+    ${V.part ? `<button class="breit" data-a="check">🎙️ Mikro-Check (Gerät, Kopfhörer, Verzögerung)</button>
+    <button class="breit" data-a="loeschen">Streifen löschen</button>` : `<p class="leise">Zum Üben mit Rückmeldung auf der Startseite deine Stimme wählen.</p>`}
+    <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> getroffen · <span class="leg near">⏱</span> zu früh oder zu spät · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Einen Streifen antippen zeigt den Hinweis zu dieser Note. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details></div>`);
+  const sel = $("sheetSelect"); sel.hidden = false; box.querySelector("[data-a=sel]").appendChild(sel);
+  const zb = box.querySelector(".zeile b");
+  box.querySelector("[data-a=minus]").onclick = () => { setZoom(V.zoom - 0.2); zb.textContent = `${Math.round(V.zoom * 100)} %`; };
+  box.querySelector("[data-a=plus]").onclick = () => { setZoom(V.zoom + 0.2); zb.textContent = `${Math.round(V.zoom * 100)} %`; };
+  box.querySelector("[data-a=folgen]").onchange = (e) => { V.folgen = e.target.checked; store.set("folgen", V.folgen); };
+  if (V.part) {
+    box.querySelector("[data-a=check]").onclick = () => { popupZu(); openCheck(); };
+    box.querySelector("[data-a=loeschen]").onclick = () => {
+      V.aufn = { urteile: new Map(), env: [], linie: [], bereiche: [] }; V.roh = null;
+      speichereAufnahme(); ST.blasenWeg(V.systems); zeichneAlle(); $("zusammenfassung").hidden = true; popupZu();
+    };
+  }
+  p.appendChild(box);
+}
+
+function hinweis(text, art = "") {
+  const z = $("zusammenfassung"); z.hidden = false; z.className = `zusammenfassung ${art}`; z.textContent = text;
+  clearTimeout(hinweis.t);
+  hinweis.t = setTimeout(() => { if (z.textContent === text) { z.hidden = true; z.className = "zusammenfassung"; } }, 6000);
+}
+
+init().catch((e) => {
+  document.body.insertAdjacentHTML("beforeend", `<p style="color:#c00;padding:16px">Fehler beim Laden: ${e.message}</p>`);
+  console.error(e);
+});

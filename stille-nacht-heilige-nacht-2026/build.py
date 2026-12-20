@@ -20,7 +20,8 @@ Voraussetzungen:
   - Chrome/Chromium für die HTML-Bildkarte (headless)
   - pypdf (`pip install pypdf`)
 
-Aufruf:  python3 build.py
+Aufruf:  python3 build.py          (alles)
+         python3 build.py --web    (nur docs/: SVG-Seiten und Trainer-JSON, ohne PDF und Chrome)
 """
 import json
 import os
@@ -232,8 +233,16 @@ def parse_chords(text: str):
     return out
 
 
+# Teile des Lieds für den Lernpfad (Takt von, Takt bis) – die Namen kommen aus dem Liedtext
+PHRASES = [(1, 2), (3, 4), (5, 6), (7, 8), (9, 10), (11, 12)]
+
 # Blätter im Viewer: Untertitel im Notensatz -> Kennung, Kurzname, Stimmen für „nur dieses Blatt“
+# (Übungsblätter zuerst: „Männerstimme“ enthält sonst kein anderes Stichwort, „Alt 1“ nicht „Gesang“)
 SHEETS = [
+    ("Übungsblatt Sopran", "ueb-sopran", "Sopran (Übungsblatt)", ["sopran"]),
+    ("Übungsblatt Alt 1", "ueb-alt1", "Alt 1 (Übungsblatt)", ["alt1"]),
+    ("Übungsblatt Alt 2", "ueb-alt2", "Alt 2 (Übungsblatt)", ["alt2"]),
+    ("Übungsblatt Männerstimme", "ueb-bass", "Bass (Übungsblatt)", ["bass"]),
     ("Partitur", "partitur", "Partitur", None),
     ("Gitarre", "gitarre", "Gitarre", ["gitarre", "bass"]),   # vor „Gesang“: Untertitel enthält „Bass-Gesang“
     ("Gesang", "gesang", "Gesang", ["sopran", "alt1", "alt2", "bass"]),
@@ -257,7 +266,7 @@ def export_viewer(lilypond: str, tmp: pathlib.Path):
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob(f"{SONG_ID}-*.svg"):
         old.unlink()
-    subtitles = re.findall(r'subtitle = "([^"]+)"', (HERE / "stille-nacht.ly").read_text())
+    subtitles = re.findall(r'subtitle = "([^"]+)"', (HERE / "stille-nacht.ly").read_text() + (HERE / "viewer.ly").read_text())
     sheets, cur = [], None
     for i, page in enumerate(pages, 1):
         svg = page.read_text()
@@ -327,6 +336,7 @@ def export_trainer(lilypond: str, tmp: pathlib.Path, sheets=None) -> pathlib.Pat
         "length": max(n["t"] + n["d"] for n in melody["notes"]),
         "chords": parse_chords(ly_text),
         "lyrics": [{"t": n["t"], "syl": n["syl"]} for n in melody["notes"] if "syl" in n],
+        "phrases": phrases(melody["notes"], 0.75),
         "parts": parts,
     }
     if sheets:
@@ -335,6 +345,16 @@ def export_trainer(lilypond: str, tmp: pathlib.Path, sheets=None) -> pathlib.Pat
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(song, ensure_ascii=False, indent=1))
     return dst
+
+
+def phrases(melody, bar_len):
+    """Teile mit Namen aus den Silben der Melodie, z. B. „Stille Nacht, heilige Nacht“."""
+    out = []
+    for a, b in PHRASES:
+        syl = [n["syl"] for n in melody if "syl" in n and (a - 1) * bar_len - 1e-6 <= n["t"] < b * bar_len - 1e-6]
+        text = "".join(s[:-1] if s.endswith("-") else s + " " for s in syl).strip().rstrip(",.!")
+        out.append({"from": a, "to": b, "name": text[:1].upper() + text[1:]})
+    return out
 
 
 def merge(parts, dst: pathlib.Path) -> None:
@@ -348,6 +368,12 @@ def merge(parts, dst: pathlib.Path) -> None:
 
 def main() -> None:
     lilypond = find_lilypond()
+    if "--web" in sys.argv:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp)
+            song = export_trainer(lilypond, tmp, export_viewer(lilypond, tmp))
+        print("erzeugt:", song.relative_to(HERE.parent), "und docs/viewer/svg/")
+        return
     chrome = find_chrome()
     OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:

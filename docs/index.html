@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Die Vanillekipferl-Combo</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -20,23 +21,24 @@
 
     <h3 class="cta">🎵 Üben mit dem Trainer – wähle deine Stimme:</h3>
     <div class="tiles">
-      <a class="tile" href="trainer/?song=stille-nacht&amp;part=sopran"><span class="ico">🎤</span><b>Sopran</b><small>Melodie</small></a>
-      <a class="tile" href="trainer/?song=stille-nacht&amp;part=alt1"><span class="ico">🎤</span><b>Alt 1</b><small>Gesang</small></a>
-      <a class="tile" href="trainer/?song=stille-nacht&amp;part=alt2"><span class="ico">🎤</span><b>Alt 2</b><small>Gesang</small></a>
-      <a class="tile" href="trainer/?song=stille-nacht&amp;part=bass"><span class="ico">🎤</span><b>Bass</b><small>Gesang</small></a>
-      <a class="tile" href="trainer/?song=stille-nacht&amp;part=gitarre"><span class="ico">🎸</span><b>Gitarre</b><small>Noten mit Bund</small></a>
-      <a class="tile" href="trainer/?song=stille-nacht&amp;part=uke-high"><span class="ico">🪕</span><b>Ukulele</b><small>hohes g</small></a>
-      <a class="tile" href="trainer/?song=stille-nacht&amp;part=uke-low"><span class="ico">🪕</span><b>Ukulele</b><small>low G</small></a>
-      <a class="tile" href="trainer/?song=stille-nacht&amp;part=e-bass"><span class="ico">🎸</span><b>E-Bass</b><small>Tab</small></a>
-      <a class="tile" href="trainer/?song=stille-nacht&amp;part=klavier"><span class="ico">🎹</span><b>Klavier</b><small>ohne Mikrofon-Feedback</small></a>
-      <a class="tile" href="trainer/?song=stille-nacht&amp;part=schuettelei"><span class="ico">🥚</span><b>Schüttelei</b><small>für den Ei-Chef</small></a>
+      <a class="tile" href="viewer/?song=stille-nacht&amp;part=sopran"><span class="ico">🎤</span><b>Sopran</b><small>Melodie</small></a>
+      <a class="tile" href="viewer/?song=stille-nacht&amp;part=alt1"><span class="ico">🎤</span><b>Alt 1</b><small>Gesang</small></a>
+      <a class="tile" href="viewer/?song=stille-nacht&amp;part=alt2"><span class="ico">🎤</span><b>Alt 2</b><small>Gesang</small></a>
+      <a class="tile" href="viewer/?song=stille-nacht&amp;part=bass"><span class="ico">🎤</span><b>Bass</b><small>Gesang</small></a>
+      <a class="tile" href="viewer/?song=stille-nacht&amp;part=gitarre"><span class="ico">🎸</span><b>Gitarre</b><small>Noten mit Bund</small></a>
+      <a class="tile" href="viewer/?song=stille-nacht&amp;part=uke-high"><span class="ico">🪕</span><b>Ukulele</b><small>hohes g</small></a>
+      <a class="tile" href="viewer/?song=stille-nacht&amp;part=uke-low"><span class="ico">🪕</span><b>Ukulele</b><small>low G</small></a>
+      <a class="tile" href="viewer/?song=stille-nacht&amp;part=e-bass"><span class="ico">🎸</span><b>E-Bass</b><small>Tab</small></a>
+      <a class="tile" href="viewer/?song=stille-nacht&amp;part=klavier"><span class="ico">🎹</span><b>Klavier</b><small>Rückmeldung zum Timing</small></a>
+      <a class="tile" href="viewer/?song=stille-nacht&amp;part=schuettelei"><span class="ico">🥚</span><b>Schüttelei</b><small>für den Ei-Chef</small></a>
     </div>
-    <p class="hint">Der Trainer zeigt, was gerade dran ist, spielt die anderen Stimmen dazu und hört über das Mikrofon mit,
-      ob du richtig liegst. Mit Kopfhörern funktioniert das Mikrofon-Feedback am besten.</p>
+    <p class="hint">Du übst am Notenblatt: Schritt für Schritt, Teil für Teil. Beim Aufnehmen hört der Trainer über das
+      Mikrofon mit, und über jeder Notenzeile zeigt ein Streifen, was gepasst hat – grün, orange, rot, mit einem Hinweis
+      an der Stelle. Mit Kopfhörern funktioniert das am besten.</p>
 
     <h3>📄 Noten</h3>
     <div class="links">
-      <a class="btn primary" href="viewer/?song=stille-nacht">Noten ansehen (mit mitlaufendem Strich)</a>
+      <a class="btn primary" href="viewer/?song=stille-nacht">Noten ansehen und anhören</a>
       <a class="btn" href="noten/stille-nacht-notensatz.pdf">zum Ausdrucken (PDF, 10 Seiten)</a>
     </div>
     <ul class="pages">
@@ -50,5 +52,14 @@
     <a href="https://github.com/tgd1975/vanillekipferl-combo">GitHub</a>
   </footer>
 </div>
+<script type="module">
+  // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“)
+  import { standText } from "./js/kurs.js";
+  for (const a of document.querySelectorAll(".tile")) {
+    const q = new URL(a.href).searchParams;
+    const t = standText({ id: q.get("song") }, { id: q.get("part") });
+    if (t) { const s = document.createElement("span"); s.className = "stand"; s.textContent = t; a.appendChild(s); }
+  }
+</script>
 </body>
 </html>

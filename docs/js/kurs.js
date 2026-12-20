@@ -1,0 +1,102 @@
+// Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
+// Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
+
+import { sterne } from "./bewertung.js";
+
+// Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Klavier, E-Bass, übrige
+// Stimmen, dazu Metronom an/aus. Ohne Kopfhörer wird beim Aufnehmen nur eingezählt und das Metronom gespielt.
+export const SPUREN = {
+  anhoeren: { leit: 0.9, klavier: 0.35, bass: 0.35, andere: 0, metro: false },
+  langsam:  { leit: 0.6, klavier: 0.5, bass: 0, andere: 0, metro: false },
+  imTempo:  { leit: 0, klavier: 0.55, bass: 0.6, andere: 0, metro: false },
+  zusammen: { leit: 0, klavier: 0.55, bass: 0.6, andere: 0, metro: false },
+  auftritt: { leit: 0, klavier: 0.55, bass: 0.6, andere: 0.4, metro: false },
+  frei:     { leit: 0.45, klavier: 0.55, bass: 0.6, andere: 0, metro: false },
+  ohneKopfhoerer: { leit: 0, klavier: 0, bass: 0, andere: 0, metro: true },
+};
+
+const takt = (song, b) => (b - 1) * song.barLength;
+const sameNotes = (a, b, offA, offB) => a.length === b.length &&
+  a.every((n, i) => n.m === b[i].m && Math.abs(n.d - b[i].d) < 1e-6 && Math.abs(n.t - offA - (b[i].t - offB)) < 1e-6);
+
+/* schritte(song, part, zeilen) – zeilen: Notenzeilen des Blatts [{t0, t1}] (für „Zusammensetzen“) */
+export function schritte(song, part, zeilen = []) {
+  const len = song.length, out = [];
+  out.push({ id: "anhoeren", abschnitt: "Kennenlernen", titel: "Anhören", from: 0, to: len, tempo: 1, spuren: "anhoeren", aufnahme: false });
+  // Teile – notengleiche Teile (für diese Stimme) werden zusammengelegt
+  const teile = [];
+  for (const ph of song.phrases || []) {
+    const from = takt(song, ph.from), to = takt(song, ph.to + 1);
+    const notes = part.notes.filter((n) => n.t >= from - 1e-6 && n.t < to - 1e-6);
+    const gleich = teile.find((t) => sameNotes(t.notes, notes, t.from, from));
+    if (gleich) { gleich.auch.push(`T${ph.from}–${ph.to}`); continue; }
+    teile.push({ ...ph, from, to, notes, auch: [] });
+  }
+  teile.forEach((t, i) => {
+    const name = `${t.name} (T${t.from / song.barLength + 1}–${t.to / song.barLength}${t.auch.length ? `, gilt auch für ${t.auch.join(", ")}` : ""})`;
+    out.push({ id: `teil${i + 1}-langsam`, abschnitt: `Teil ${i + 1}`, titel: `${name} – langsam`, kurz: `Teil ${i + 1} langsam`, from: t.from, to: t.to, tempo: 0.7, spuren: "langsam", aufnahme: true });
+    out.push({ id: `teil${i + 1}-tempo`, abschnitt: `Teil ${i + 1}`, titel: `${name} – im Tempo`, kurz: `Teil ${i + 1} im Tempo`, from: t.from, to: t.to, tempo: 1, spuren: "imTempo", aufnahme: true });
+  });
+  // Zusammensetzen: je Notenzeile des Blatts (nur wenn es mehr als eine gibt)
+  if (zeilen.length > 1) {
+    zeilen.forEach((z, i) => {
+      const a = Math.round(z.t0 / song.barLength) + 1, b = Math.round(z.t1 / song.barLength);
+      out.push({ id: `zeile${i + 1}`, abschnitt: "Zusammensetzen", titel: `Zeile ${i + 1} (T${a}–${b})`, kurz: `Zeile ${i + 1}`, from: z.t0, to: z.t1, tempo: 1, spuren: "zusammen", aufnahme: true });
+    });
+  }
+  out.push({ id: "auftritt", abschnitt: "Auftritt", titel: "Das ganze Stück", kurz: "Auftritt", from: 0, to: len, tempo: 1, spuren: "auftritt", aufnahme: true });
+  return out;
+}
+
+const key = (song, part) => `vk.kurs.${song.id}.${part.id}`;
+export function stand(song, part) {
+  try { return JSON.parse(localStorage.getItem(key(song, part))) || { schritte: {} }; } catch { return { schritte: {} }; }
+}
+function speichern(song, part, st) { try { localStorage.setItem(key(song, part), JSON.stringify(st)); } catch { /* egal */ } }
+
+export function geschafft(schritt, st) {
+  const r = st.schritte[schritt.id];
+  if (!r) return false;
+  return schritt.aufnahme ? (r.sterne >= 2 || (r.geuebt && !r.mitMikro)) : !!r.geuebt;
+}
+
+// Ergebnis eintragen: pct = Anteil getroffener Töne (mit Mikrofon) oder null (ohne Mikrofon: „geübt“)
+export function eintragen(song, part, schritt, pct, gesamt) {
+  const st = stand(song, part);
+  const alt = st.schritte[schritt.id] || {};
+  const neu = { ...alt, geuebt: true, datum: new Date().toISOString().slice(0, 10) };
+  if (pct !== null) {
+    neu.mitMikro = true;
+    neu.letzt = pct;
+    neu.best = Math.max(alt.best || 0, pct);
+    neu.sterne = sterne(neu.best);
+  }
+  st.schritte[schritt.id] = neu;
+  if (gesamt) st.n = gesamt;
+  speichern(song, part, st);
+  return neu;
+}
+
+export function naechster(liste, st) {
+  return liste.find((s) => !geschafft(s, st)) || liste[liste.length - 1];
+}
+
+export function setzeFertig(song, part, an) {
+  const st = stand(song, part); st.fertig = an; speichern(song, part, st);
+}
+
+export function merkeAnzahl(song, part, n) {
+  const st = stand(song, part); if (st.n !== n) { st.n = n; speichern(song, part, st); }
+}
+
+// Für die Startseite: „7 von 15 Schritten“ bzw. „✓ fertig“
+export function standText(song, part) {
+  const st = stand(song, part);
+  if (st.fertig) return "✓ fertig";
+  const n = st.n, k = Object.keys(st.schritte || {}).length;
+  if (!n || !k) return "";
+  const done = Object.values(st.schritte).filter((r) => (r.sterne || 0) >= 2 || (r.geuebt && !r.mitMikro)).length;
+  return `${Math.min(done, n)} von ${n} Schritten`;
+}
+
+export const sternText = (n) => "★".repeat(n) + "☆".repeat(3 - n);

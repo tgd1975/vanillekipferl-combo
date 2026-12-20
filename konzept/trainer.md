@@ -1,6 +1,6 @@
 # Konzept: Trainer neu – Notenblatt mit Aufnahme und Rückmeldung
 
-Stand: 2026-12-20 · Status: **Konzept, nichts umgesetzt** · betrifft `docs/trainer/` und `docs/viewer/`
+Stand: 2026-12-20 · Status: **Stufe 1–3 umgesetzt** (Branch `trainer-neu`), Stufe 4 und 5 offen · betrifft `docs/trainer/` und `docs/viewer/`
 
 ## 1 Ziel
 
@@ -302,6 +302,8 @@ Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 | Stufe 1 (Mikrofon-Unterbau) | 6.1 Erkennung und Bewertung als prüfbare Module, 6.2 komplett, Mikro-Check mit Diagnosezeile; noch im alten Trainer eingehängt | Tests mit künstlichen Tönen für alle Stimmen grün; Mikro-Check läuft auf deinen Geräten durch |
 | Stufe 2 (Blatt mit Streifen und Lernpfad) | 4.1–4.5: Aufnehmen im Viewer, Streifen mit Farben und Hinweisen, Randleiste mit Aufnehmen, Abspielen, Tempo, Spuren; Bereiche und Schritte des Lernpfads mit Sternen, Stand auf den Kacheln; 6.3; helles/dunkles Schema; Gesangsblätter je Stimme; alter Trainer entfällt | Gitarre, Ukulele, E-Bass und Gesang lassen sich von „Anhören“ bis „Auftritt“ durcharbeiten und werden mit den Proben-Aufnahmen richtig bewertet |
 | Stufe 3 (Schleife von Hand und Anhören) | Bereich durch Antippen wählen, „üben“ aus der Zusammenfassung, eigene Aufnahme mit Begleitung anhören, „fertig“ | – |
+
+Umgesetzt am 2026-12-20: Stufe 1 bis 3. Die Schüttelei hat noch keinen Streifen auf ihrer Bildkarte (Stufe 4), wird aber schon bewertet (Zusammenfassung, Sterne).
 | Stufe 4 (Stimmgerät und Schüttelei) | Stimmgerät, Anfangston, Zeitmarken und Streifen auf der Schüttelei-Karte | – |
 | Stufe 5 (Klavier-Tonhöhe) | 6.5, nur bei Bedarf | – |
 
