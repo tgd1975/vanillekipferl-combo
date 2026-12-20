@@ -6,16 +6,18 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor } from "../js/erkennung.js?v=22f8f484";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=22f8f484";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=22f8f484";
-import { mikroCheck } from "../js/mikrocheck.js?v=22f8f484";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=22f8f484";
-import * as K from "../js/kurs.js?v=22f8f484";
-import * as ST from "./streifen.js?v=22f8f484";
+import { Analysator, rangeFor } from "../js/erkennung.js?v=b2e84253";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=b2e84253";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=b2e84253";
+import { mikroCheck } from "../js/mikrocheck.js?v=b2e84253";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=b2e84253";
+import * as K from "../js/kurs.js?v=b2e84253";
+import * as ST from "./streifen.js?v=b2e84253";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Knopfleiste unten statt links: Handy hochkant und Handy quer (wenig Höhe) – gleiche Bedingung wie in viewer.css
+const LEISTE_UNTEN = matchMedia("(max-width: 760px), (max-height: 500px)");
 const store = {
   get(k, d) { try { const v = localStorage.getItem("vk.ueben." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("vk.ueben." + k, JSON.stringify(v)); } catch { /* egal */ } },
@@ -228,7 +230,7 @@ function drawCursor(force) {
   if ((force || s !== V.lastSys) && V.folgen && (V.lauf || force)) {
     const r = c.getBoundingClientRect();
     const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
-    const unten = window.innerHeight - (window.innerWidth <= 760 ? document.querySelector(".randleiste").offsetHeight : 0);
+    const unten = window.innerHeight - (LEISTE_UNTEN.matches ? document.querySelector(".randleiste").offsetHeight : 0);
     const visible = r.top > oben + 10 && r.bottom < unten - 10;
     if (!visible || (V.lauf && s !== V.lastSys)) window.scrollTo({ top: window.scrollY + r.top - oben - 12, behavior: force ? "auto" : "smooth" });
   }
@@ -534,7 +536,28 @@ function knoepfe() {
   $("playBtn").querySelector("small").textContent = L && L.art === "play" ? "Pause" : "Abspielen";
   $("recBtn").querySelector("small").textContent = L && L.art === "rec" ? "Stopp" : "Aufnehmen";
   $("recBtn").querySelector("b").textContent = L && L.art === "rec" ? "■" : "⏺";
+  wachHalten();
 }
+
+// Bildschirm wach halten, solange abgespielt oder aufgenommen wird – sonst sperrt sich Handy oder Tablet mitten im
+// Üben, wenn die Hände am Instrument sind. Der Browser gibt die Sperre beim Wegwechseln frei; beim Zurückkommen neu.
+let wach = null, wachAnfrage = false;
+async function wachHalten() {
+  if (!navigator.wakeLock || wachAnfrage) return;
+  if (V.lauf && !wach) {
+    wachAnfrage = true;
+    try {
+      const w = await navigator.wakeLock.request("screen");
+      w.addEventListener("release", () => { if (wach === w) wach = null; });
+      wach = w;
+    } catch { /* abgelehnt, z. B. im Energiesparmodus: dann eben ohne */ }
+    wachAnfrage = false;
+    if (!V.lauf) wachHalten();   // inzwischen gestoppt
+  } else if (!V.lauf && wach) {
+    const w = wach; wach = null; w.release().catch(() => {});
+  }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wachHalten(); });
 
 // ------------------------------------------------------------------ Bewertung und Streifen
 function auswerten(L, bis) {
@@ -707,8 +730,8 @@ function popup(btn, fill) {
   popOffen = btn;
   p.innerHTML = ""; fill(p); p.hidden = false;
   const r = btn.getBoundingClientRect();
-  if (window.innerWidth <= 760) { Object.assign(p.style, { left: "8px", right: "8px", top: "auto", bottom: `${window.innerHeight - r.top + 8}px` }); }
-  else Object.assign(p.style, { left: `${r.right + 10}px`, right: "auto", bottom: "auto", top: `${Math.max(8, Math.min(r.top, window.innerHeight - p.offsetHeight - 10))}px` });
+  if (LEISTE_UNTEN.matches) { Object.assign(p.style, { left: "8px", right: "8px", top: "auto", bottom: `${window.innerHeight - r.top + 8}px`, maxHeight: `${r.top - 16}px` }); }
+  else Object.assign(p.style, { left: `${r.right + 10}px`, right: "auto", bottom: "auto", maxHeight: "", top: `${Math.max(8, Math.min(r.top, window.innerHeight - p.offsetHeight - 10))}px` });
 }
 function popupZu() {
   if (popOffen === $("mehrBtn")) { $("sheetSelect").hidden = true; document.body.appendChild($("sheetSelect")); }

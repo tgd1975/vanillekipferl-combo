@@ -93,7 +93,7 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; }
   color: var(--u-acc2); text-shadow: 0 2px 12px rgba(0,0,0,.5); pointer-events: none; z-index: 20; }
 
 /* ---------------------------------------------------------------- Popups */
-.pop { position: fixed; z-index: 10; background: var(--u-panel); color: var(--u-ink); border: 1px solid var(--u-line); border-radius: 14px;
+.pop { position: fixed; z-index: 10; overflow: auto; background: var(--u-panel); color: var(--u-ink); border: 1px solid var(--u-line); border-radius: 14px;
   box-shadow: 0 8px 30px rgba(0,0,0,.25); padding: 12px 14px; width: min(340px, calc(100vw - 16px)); }
 .pop h3 { margin: 0 0 8px; font-size: .8rem; text-transform: uppercase; letter-spacing: .6px; color: var(--u-muted); }
 .pop .zeile { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
@@ -110,8 +110,8 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; }
 .leg { font-weight: 800; }
 .leg.ok { color: var(--st-ok); } .leg.near { color: var(--st-near); } .leg.bad { color: var(--st-bad); }
 
-/* ---------------------------------------------------------------- Handy: Leiste unten */
-@media (max-width: 760px) {
+/* ---------------------------------------------------------------- Handy: Leiste unten (hochkant und quer) */
+@media (max-width: 760px), (max-height: 500px) {
   .flaeche { display: block; }
   .randleiste { position: fixed; top: auto; bottom: 0; left: 0; right: 0; flex-direction: row; justify-content: space-around; gap: 2px;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--u-panel); border-top: 1px solid var(--u-line); }
@@ -120,5 +120,13 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; }
   .kopf { padding: 6px 10px; gap: 8px; }
   .kopf h1 { font-size: 1rem; }
   .schritthinweis { display: none; }
+}
+/* Handy quer: wenig Höhe – Kopf und Schritt-Zeile schmäler, damit mehr vom Notenblatt bleibt */
+@media (max-height: 500px) {
+  .kopf { padding: 4px 10px; }
+  .kopf h1 small { display: none; }
+  .pfad { padding: 4px 14px; }
+  .randleiste { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+  .randleiste button { padding: 2px; }
 }
 [hidden] { display: none !important; }
