@@ -1,0 +1,322 @@
+# Konzept: Trainer neu – Notenblatt mit Aufnahme und Rückmeldung
+
+Stand: 2026-12-20 · Status: **Konzept, nichts umgesetzt** · betrifft `docs/trainer/` und `docs/viewer/`
+
+## 1 Ziel
+
+Vorbild ist der Feedback-Modus von Fender Play (Foto vom 2026-12-20): Das **Notenblatt steht ruhig da**, ein Strich
+läuft mit, man nimmt sich beim Spielen oder Singen auf, und über jeder Notenzeile liegt danach die **eigene Aufnahme
+als Streifen** – grün, wo es gepasst hat, orange und rot, wo nicht – mit einem kurzen Hinweis an der Stelle
+(„Ton fehlt – schau in die Tab“). Am Rand eine Handvoll Knöpfe: Aufnehmen, Abspielen, Tempo, Schleife, Stimmgerät,
+Stimmen.
+
+Übernommen wird die Arbeitsweise, nicht das Aussehen; die Seite behält die Gestaltung der Combo-Seite.
+
+Nicht Ziel: Videos, Benutzerkonten, Server, Ranglisten. Die Seite bleibt statisch auf GitHub Pages, ohne Build-Schritt.
+
+## 2 Was an der jetzigen Version nicht passt
+
+### 2.1 Unübersichtlich
+
+- Eine Seite zeigt alles gleichzeitig: 7 Bedienelemente in der Leiste, 9 weitere unter „Einstellungen“,
+  Laufband, „Jetzt“-Karte, Griffbrett, Stimmgerät-Nadel, Pegel, Auswertung, Hilfe.
+- Das Laufband zeigt immer nur zwei Takte und hat mit dem Notenblatt, aus dem am Heiligen Abend gespielt wird,
+  nichts zu tun. Wo man im Stück ist und wo die Fehler waren, sieht man nicht auf einen Blick.
+- Trainer und Noten-Viewer sind zwei Seiten mit zwei Bedienungen für fast dasselbe.
+- Technische Regler (Toleranz in Cent, Latenzausgleich in ms, Empfindlichkeit 1–10) stehen dort, wo ein Kind oder
+  die Oma hinschaut.
+- Die Rückmeldung ist eine Prozentzahl und ein Farbstreifen. Was falsch war (zu hoch, zu spät, gar nicht gehört),
+  sagt sie nicht.
+
+### 2.2 Mikrofon
+
+**Festgestellt am 2026-12-20 (Firefox 160 unter Linux, Meldung „kein Signal – stummgeschaltet oder falsches
+Mikrofon?“):** Das Standard-Eingabegerät des Systems ist die Logitech StreamCam, und die ist im System
+stummgeschaltet. Firefox nimmt von ihr auf und bekommt digitale Stille. Jabra SPEAK 510 und das eingebaute Mikrofon
+wären da, aber der Trainer bietet keine Gerätewahl an und sagt nicht, *welches* Gerät still ist – das ist Befund M-4.
+Gegenprobe: Mit Firefox' eingebautem Testton-Mikrofon hört derselbe Trainer im selben Firefox einwandfrei und
+erkennt den Ton; M-5 und M-6 treten in Firefox 160 also nicht auf und bleiben nur als Vorsichtsmaßnahme im Unterbau.
+
+Die übrigen Punkte stammen aus dem Code und wirken erst, sobald ein Signal ankommt.
+
+| Nr. | Befund | Wo | Sicherheit |
+|---|---|---|---|
+| M-1 (Anzeige friert ein) | Nach dem ersten Durchlauf wird das Mikrofon nicht mehr ausgewertet, bis man es aus- und wieder einschaltet: die Leerlauf-Schleife `idleListen` endet beim Start und wird nach dem Stopp nicht neu gestartet. | `trainer.js` Z. 296–301, 215–227 | sicher |
+| M-2 (Trainer hört sich selbst) | „Eigene Stimme mitspielen“ ist standardmäßig an. Ohne Kopfhörer hört das Mikrofon genau den richtigen Ton aus dem Lautsprecher – alles wird grün, egal was man tut. | Z. 178–181 | sicher |
+| M-3 (Echo-Unterdrückung) | `echoCancellation: true` schaltet die Sprachverarbeitung des Browsers ein. Sie filtert alles weg, was dem Lautsprechersignal ähnelt (also den mitgesungenen Ton), schneidet tiefe Frequenzen ab (E-Bass, Bass-Stimme) und schaltet Handys in den Telefonie-Modus (leise, dumpfe Wiedergabe). | Z. 276–278 | sicher im Code, Wirkung je Gerät |
+| M-4 (keine Gerätewahl, irreführender Fehler) | Es wird immer das Standardgerät genommen, auch wenn es stumm ist; der Name des Geräts steht klein am unteren Rand. Jeder Fehler beim Öffnen wird als „Kein Zugriff“ gemeldet, auch wenn der Zugriff erlaubt war. | Z. 276–292 | **bestätigt – Ursache auf dem Linux-Rechner** |
+| M-5 (Firefox: Abtastrate) | Firefox verweigert die Verbindung, wenn Mikrofon und Audio-Ausgabe verschiedene Abtastraten haben (z. B. USB-Mikrofon 44,1 kHz, Ausgabe 48 kHz) – erscheint als „Kein Zugriff“. | Z. 279 | in Firefox 160 nicht aufgetreten |
+| M-6 (Firefox: Quelle wird freigegeben) | Die Mikrofon-Quelle (`src`) wird nirgends festgehalten; Firefox darf sie wegräumen, dann verstummt das Signal nach einigen Sekunden. | Z. 279–283 | in Firefox 160 nicht aufgetreten |
+| M-7 (tiefe Töne) | Für den E-Bass ist das Messfenster kürzer als zwei Schwingungen des tiefsten Tons (41 Hz); eingebaute Mikrofone nehmen den Grundton ohnehin kaum auf. | Z. 311–341 | sicher, betrifft E-Bass |
+| M-8 (gezupfte Töne) | Gewertet wird der Anteil der Messungen *während der ganzen Notendauer*. Ein gezupfter Ton klingt ab und gilt dann als „nicht gehört“, obwohl er richtig war. | Z. 387–394, 461–467 | sicher, betrifft Gitarre/Ukulele/E-Bass |
+| M-9 (zu leise ohne Pegelautomatik) | `autoGainControl: false` ist für die Tonhöhe richtig, aber Handy-Mikrofone liefern dann sehr wenig Pegel; die feste Schwelle passt nicht für jedes Gerät. | Z. 349–350 | möglich |
+
+Folgerung: Das Mikrofon braucht einen eigenen, prüfbaren Unterbau (Abschnitt 6) und eine Einrichtung, die dem
+Menschen in Worten sagt, was los ist (Abschnitt 5.2).
+
+## 3 Leitlinien
+
+1. **Das Notenblatt ist die Übungsfläche.** Geübt wird aus denselben Noten, die auch ausgedruckt am Ständer stehen.
+2. **Die Rückmeldung steht an der Stelle, an der der Fehler war** – über dem Takt, nicht in einer Zahl am Ende.
+3. **Wenige Knöpfe, immer dieselben**, am Rand; alles andere ist einmal einzurichten (Mikro-Check) und danach
+   unsichtbar.
+4. **Ohne Mikrofon bleibt alles benutzbar** – dann ist es der Noten-Viewer mit mitlaufendem Strich.
+5. Handy und Tablet am Notenständer und Laptop gleichermaßen; helles und dunkles Farbschema.
+
+## 4 Aufbau
+
+### 4.1 Eine Seite statt zwei
+
+Trainer und Noten-Viewer werden **eine Seite**. Grundlage ist der Viewer: Er zeigt die Notenblätter als SVG, kennt zu
+jedem Notenkopf den Zeitpunkt (`data-t`) und die Notenzeile (`data-sys`) und rechnet schon heute Zeit ↔ Position um.
+Genau das braucht der Rückmelde-Streifen. Das Laufband, die „Jetzt“-Karte, das Griffbrett und die Seitenleiste des
+alten Trainers entfallen.
+
+Die Kacheln der Startseite führen direkt auf das Blatt der Stimme (`?part=gitarre`). „Noten ansehen“ ist dieselbe
+Seite ohne gewählte Stimme (Partitur).
+
+### 4.2 Die Übungsseite
+
+```
+┌────┬─────────────────────────────────────────────────────┐
+│ ←  │  Stille Nacht · Gitarre            🎙 ●     [fertig] │
+├────┼─────────────────────────────────────────────────────┤
+│    │  Schritt 4 von 15 · Teil 2 langsam  ★★☆  [weiter ▶] │
+├────┼─────────────────────────────────────────────────────┤
+│ ⏺  │                                                     │
+│Aufn│   ▂▃▅▇▅▃▂▂▃▅▇▆▃▂▁▂▄▆▇▅▃▂▂▃▅▆▄▂   ← deine Aufnahme     │
+│ ▶  │   ━━━━━━━━━━━━━━━━━━━━━━━━━━━   (grün/orange/rot)    │
+│Absp│                  ┌─────────────────────────┐        │
+│ 🐢 │                  │ Ton fehlt – H-Saite, 1. │        │
+│Temp│                  └───────────▼─────────────┘        │
+│ ↻  │   𝄞 ───♩───♪──♩────♩.────────♩───♪──♩────♩.──       │
+│Schl│   T ───0───2──0────────3─────0───2──0───────        │
+│ 🎚 │   A ─────────────────────────────────────────       │
+│Stim│   B     Stil - le  Nacht,    hei - li - ge  Nacht   │
+│ ♫  │                                                     │
+│Spur│   ▂▃▅▇▅▃▂ …  (nächste Notenzeile mit ihrem Streifen)│
+└────┴─────────────────────────────────────────────────────┘
+```
+
+**Randleiste** (am Laptop links, am Handy im Hochformat unten), sechs Knöpfe:
+
+| Knopf | Was er tut |
+|---|---|
+| ⏺ Aufnehmen | Ein Takt Einzählen, dann läuft der Strich, die Begleitung spielt, das Mikrofon hört mit. Der Streifen wächst hinter dem Strich mit und färbt sich sofort. Nochmal drücken = Stopp. |
+| ▶ Abspielen | Zuhören ohne Bewertung (wie der Viewer heute). Nach einer Aufnahme: die **eigene Aufnahme** zusammen mit der Begleitung anhören. |
+| 🐢 Tempo | Öffnet den stufenlosen Regler (25–80 Schläge pro Minute, Original markiert). Ein Schritt des Lernpfads stellt ihn passend ein. |
+| ↻ Schleife | Bereich wählen durch Antippen von Anfangs- und Endtakt im Blatt (oder „diese Zeile“); der Bereich ist im Blatt hinterlegt. Aufnehmen und Abspielen laufen dann nur dort, auf Wunsch wiederholt. |
+| 🎚 Stimmen (Stimmgerät) | Saiteninstrumente: Saite für Saite mit Nadel, die Saiten kommen aus den Daten der Stimme. Gesang: Anfangston anhören und nachsingen. |
+| ♫ Spuren | Was mitklingt, je Stimme ein Schalter mit Lautstärke: eigene Stimme als Leitstimme, Klavier, E-Bass, übrige Stimmen, Metronom. |
+
+**Kopfzeile:** zurück, Titel und Stimme, Mikrofon-Ampel (grün = höre dich, gelb = zu leise, rot = Problem,
+grau = aus; Antippen öffnet den Mikro-Check), „fertig“ (hakt das Stück für diese Stimme auf der Startseite ab –
+eigene Einschätzung, wie „Mark as complete“).
+
+Antippen einer Note setzt wie bisher den Strich an diese Stelle; von dort wird aufgenommen oder abgespielt.
+
+### 4.3 Der Rückmelde-Streifen
+
+Über jeder Notenzeile ist Platz für einen Streifen; er erscheint, sobald dort aufgenommen wurde.
+
+- **Form:** die Hüllkurve der eigenen Aufnahme – man sieht, wo man gespielt oder gesungen hat und wo es still war.
+- **Farbe** je Note, über deren Dauer: **grün** = getroffen · **orange** = Ton richtig, aber zu früh oder zu spät,
+  bzw. Ton knapp daneben · **rot** = falscher Ton oder nicht gespielt · **grau** = dort wurde nicht aufgenommen.
+  Dazu je Note ein kleines Zeichen unter dem Streifen (✓, ⏱, ↑, ↓, –), damit es nicht allein an der Farbe hängt.
+- **Gesang zusätzlich:** eine dünne Linie im Streifen zeigt den gesungenen Tonverlauf relativ zum Soll (Mitte =
+  richtig, darüber = zu hoch, darunter = zu tief). So sieht man Anschleifen und Absacken.
+- **Hinweis an der Stelle:** Der Strich hält nicht an; nach der Aufnahme steht bei der schlechtesten Stelle jeder
+  Zeile eine Sprechblase. Antippen jeder anderen Stelle zeigt deren Hinweis. Texte, je Urteil einer:
+
+  | Urteil | Gitarre / Ukulele / E-Bass | Gesang | Schüttelei |
+  |---|---|---|---|
+  | nicht gehört | „Ton fehlt – H-Saite, Bund 1“ | „hier warst du nicht zu hören“ | „Schüttler fehlt“ |
+  | falscher Ton | „G-Saite Bund 2 gehört – gemeint ist Bund 0“ | „einen Ganzton zu tief“ | – |
+  | knapp daneben | „etwas zu tief – Saite nachstimmen?“ | „etwas zu hoch“ | – |
+  | zu früh / zu spät | „zu früh – warte auf die Eins“ | „Einsatz zu spät“ | „zu früh“ / „zu spät“ |
+
+- **Zusammenfassung** in einer Zeile unter der Kopfzeile nach jeder Aufnahme: „14 von 17 Tönen getroffen ·
+  schwierigste Stelle: Takt 4 [üben]“. „üben“ setzt die Schleife auf diesen Takt und das Tempo auf 70 % des
+  Originals.
+- Sprechblasen von selbst: **eine je Notenzeile** (entschieden, E-4).
+- Eine neue Aufnahme ersetzt den Streifen im aufgenommenen Bereich; der Rest bleibt stehen. So lässt sich eine
+  Stelle ausbessern, bis die Zeile grün ist.
+
+### 4.4 Welches Blatt je Stimme
+
+| Stimme | Blatt heute | Für den Trainer |
+|---|---|---|
+| Gitarre, Ukulele (beide), E-Bass | eigenes Blatt mit Noten und Bund bzw. Tab | passt; der Streifen liegt über der Zeile |
+| Sopran, Alt 1, Alt 2, Bass | gemeinsames Blatt „Gesang“ mit vier Zeilen | je Stimme ein **eigenes einzeiliges Blatt mit Text** (neu aus `viewer.ly`) – groß genug fürs Handy, Streifen eindeutig; siehe E-2 (Gesangsblätter) |
+| Klavier | eigenes Blatt | passt; Rückmeldung siehe 6.5 |
+| Schüttelei | Bildkarte (HTML, Eier über den Silben) | die Karte bekommt Zeitmarken je Ei; der Streifen liegt über jeder Zeile der Karte |
+
+### 4.5 Lernpfad
+
+Zwischen Kopfzeile und Blatt liegt eine **Schrittzeile**: Name des aktuellen Schritts, seine Sterne, „weiter“.
+Antippen des Namens klappt die Liste aller Schritte auf. Ein Schritt ist nichts anderes als eine Voreinstellung der
+Übungsseite – Bereich (Schleife), Tempo, Spuren – plus ein Ergebnis in Sternen. Wer lieber frei übt, klappt die
+Schrittzeile zu („frei üben“) und stellt alles selbst ein.
+
+| Abschnitt | Schritt | Bereich | Tempo | Spuren |
+|---|---|---|---|---|
+| Kennenlernen | Anhören (ohne Aufnahme) | ganzes Stück | Original | eigene Stimme laut, Begleitung leise |
+| je Teil | langsam | die Takte des Teils | 70 % | Leitstimme + Klavier |
+| je Teil | im Tempo | die Takte des Teils | Original | Klavier + E-Bass, keine Leitstimme |
+| Zusammensetzen | je Notenzeile des Blatts | die Zeile | Original | Klavier + E-Bass |
+| Auftritt | ganzes Stück | alles | Original | alle anderen Stimmen |
+
+- **Teile** sind die Textzeilen des Stücks (bei „Stille Nacht“ sechs Zweitakter: „Stille Nacht, heilige Nacht“ T1–2,
+  „Alles schläft, einsam wacht“ T3–4, …). Sie stehen im Lied-JSON (`phrases`: Name, Takt von–bis), eingetragen einmal
+  je Stück in `build.py`. Teile, die für eine Stimme notengleich sind, werden zu einem Schritt zusammengelegt.
+- Ohne Kopfhörer gelten für die Spuren die Regeln aus 5.2 (Voreinstellung nur Einzählen und Metronom).
+- **Sterne** nach jeder Aufnahme eines Schritts: ★ ab 60 %, ★★ ab 80 %, ★★★ ab 95 % getroffener Töne (Startwerte);
+  es zählt das beste Ergebnis. Mit ★★ gilt der Schritt als geschafft, „weiter“ wird dann der hervorgehobene Knopf,
+  sonst „nochmal“. Ohne Mikrofon gibt es statt Sternen ein Häkchen „geübt“.
+- Kein Schritt ist gesperrt; „weiter“ führt zum ersten Schritt ohne ★★. (Annahme von mir – sag es, wenn du
+  Sperren willst.)
+- Die Startseite zeigt auf jeder Kachel den Stand der Stimme („7 von 15 Schritten“, bzw. ✓ bei „fertig“).
+- Das Ergebnis eines Schritts ist die Zusammenfassung aus 4.3 mit den Sternen davor; der Streifen bleibt stehen.
+
+### 4.6 Was vom alten Trainer bleibt
+
+Die Klangerzeugung (`synth.js`), die Song-Daten, die Tonhöhen-Erkennung als Ausgangspunkt (überarbeitet, Abschnitt 6)
+und die Idee „Takt antippen, um ihn zu üben“. Die laufende Tonhöhen-Anzeige (Ring und Punkt) lebt im Stimmgerät
+und als Linie im Gesangs-Streifen weiter.
+
+## 5 Mikrofon aus Sicht des Menschen
+
+### 5.1 Was er sieht
+
+Nur die Ampel in der Kopfzeile und der Mikro-Check. Toleranz, Empfindlichkeit und Latenz gibt es nicht mehr als
+Regler; die Werte kommen aus dem Mikro-Check und aus der Stimme (Abschnitt 6.3).
+
+### 5.2 Mikro-Check (vier kurze Schritte, einmal pro Gerät)
+
+1. **Erlauben.** Ein Knopf „Mikrofon einschalten“. Bei Fehlern steht der wahre Grund in Worten da: nicht erlaubt
+   (mit Anleitung für den jeweiligen Browser), kein Mikrofon gefunden, Gerät von anderem Programm belegt, technischer
+   Fehler (mit dem Originaltext zum Abschreiben).
+2. **Gerät und Pegel.** Auswahlliste der Mikrofone (gemerkt), großer Pegelbalken. „Sag etwas oder spiel einen Ton“ –
+   der Trainer misst das Grundrauschen und den Pegel und legt die Schwelle selbst fest. Liefert ein Gerät digitale
+   Stille, steht da: „‚StreamCam‘ ist stumm – im System stummgeschaltet? Nimm ein anderes:“ mit den übrigen Geräten
+   als Knöpfe, jeder mit eigenem kleinen Pegel, damit man das lebendige sofort sieht.
+3. **Ton erkennen.** Der Trainer zeigt einen Ton der eigenen Stimme („Zupf die leere A-Saite“ / „sing diesen Ton
+   nach“), und man sieht, dass er erkannt wird. Bei der Schüttelei: dreimal schütteln.
+4. **Kopfhörer und Verzögerung.** Frage „Übst du mit Kopfhörern?“.
+   - Mit Kopfhörern: achtmal zum Klick klatschen; daraus ergibt sich die Verzögerung (wichtig bei Bluetooth).
+   - Ohne Kopfhörer: der Trainer spielt Klicks über den Lautsprecher und misst sie selbst. Voreinstellung beim
+     Aufnehmen sind dann nur Einzählen und Metronom. Begleitung und Leitstimme lassen sich unter „Spuren“ trotzdem
+     einschalten (entschieden, E-3); solange sie laufen, steht an der Ampel „Begleitung wird mit aufgenommen –
+     Rückmeldung ungenauer“.
+
+Der Mikro-Check zeigt am Ende eine Zeile Diagnose (Browser, Gerät, Abtastraten, gemessene Verzögerung, Rauschpegel)
+mit „Kopieren“ – damit lässt sich ein Problem melden, ohne zu raten.
+
+## 6 Technik
+
+### 6.1 Zerlegung
+
+`trainer.js` (808 Zeilen, alles in einer Datei) geht in `viewer.js` und in Modulen auf, weiterhin ohne Build-Schritt
+(ES-Module):
+
+| Modul | Aufgabe | Hängt am Browser? |
+|---|---|---|
+| `js/erkennung.js` | Tonhöhe, Einsätze, Pegel, Hüllkurve aus Abtastwerten – reine Funktionen | nein |
+| `js/bewertung.js` | Soll-Noten + erkannte Ereignisse → Urteil und Hinweistext je Note, Zusammenfassung – reine Funktionen | nein |
+| `js/kurs.js` | Lernpfad aus Lied-JSON erzeugen, Sterne und Stand lesen/schreiben | nur `localStorage` |
+| `js/mikro.js` | Gerät öffnen, Audio-Worklet, Aufnahme im Speicher, Fehlertexte, Kalibrierung | ja |
+| `js/synth.js` | Klang (bleibt) | ja |
+| `viewer/viewer.js` | Blatt, Strich, Randleiste, Schleife | ja |
+| `viewer/streifen.js` | Rückmelde-Streifen und Sprechblasen über den Notenzeilen | ja |
+| `viewer/stimmgeraet.js`, `viewer/mikrocheck.js` | die beiden Nebenansichten | ja |
+
+Die alte Adresse `trainer/?part=…` leitet auf die neue Seite weiter.
+
+Die Trennung ist der Kern der Mikrofon-Reparatur: `erkennung.js` und `bewertung.js` laufen ohne Browser und werden
+mit `node --test` geprüft – mit künstlichen Tönen aus dem eigenen Synthesizer (jede Stimme, jeder Ton des Stücks,
+mit Rauschen und mit Begleitung dazugemischt) und mit echten Aufnahmen der Familieninstrumente (je Instrument rund
+zehn Sekunden, über einen Knopf „Probe aufnehmen“ im Mikro-Check gespeichert). „Das Mikrofon funktioniert“ ist
+damit eine Prüfung, die bei jeder Änderung läuft, und keine Vermutung.
+
+### 6.2 Mikrofon-Unterbau (behebt M-1 bis M-9)
+
+- **Rohsignal:** `echoCancellation`, `noiseSuppression`, `autoGainControl` alle aus; gewähltes Gerät per
+  `deviceId`. (M-3, M-4)
+- **Audio-Worklet statt Bildschirm-Takt:** Die Abtastwerte laufen durchgehend, mit Zeitstempel der Audio-Uhr, in
+  einen Ringpuffer; ausgewertet wird alle 20 ms unabhängig davon, ob gerade gezeichnet wird oder ein Stück läuft.
+  Damit gibt es keine zweite Schleife, die einfrieren kann, und Einsätze werden auf wenige Millisekunden genau
+  datiert. (M-1)
+- **Abtastrate:** Der Audio-Kontext wird mit der Rate des Mikrofons angelegt; schlägt die Verbindung trotzdem fehl,
+  zweiter Versuch mit eigenem Kontext nur fürs Mikrofon. Die Quelle wird festgehalten. (M-5, M-6)
+- **Schwelle aus der Messung:** Rauschpegel aus dem Mikro-Check, laufend nachgeführt; Software-Verstärkung statt
+  fester Schwelle. (M-9)
+- **Fenster nach Tonlage:** mindestens vier Schwingungen des tiefsten erwarteten Tons (E-Bass: 100 ms). Für den
+  E-Bass zusätzlich Erkennung über die Obertöne, weil kleine Mikrofone den Grundton nicht liefern. (M-7)
+- **Eigenes Signal:** Mit Kopfhörern kein Problem. Ohne Kopfhörer spielt der Trainer während der Bewertung in der
+  Voreinstellung nichts Tonhaltiges; wer die Begleitung einschaltet, bekommt den Warnhinweis (siehe 5.2). (M-2)
+- **Fehler** werden nach ihrem Namen unterschieden (`NotAllowedError`, `NotFoundError`, `NotReadableError`, …) und
+  nie per `alert` gemeldet. (M-4)
+
+### 6.3 Bewertung je Note
+
+Aus dem Signal entstehen **Ereignisse**: Einsatz (Zeitpunkt), Tonhöhenverlauf, Ende. Jede Soll-Note bekommt das
+beste passende Ereignis:
+
+| Urteil | Gesang | Gezupft (Gitarre, Ukulele, E-Bass) | Schüttelei |
+|---|---|---|---|
+| Zeitfenster „im Takt“ | Einsatz ±200 ms | Einsatz ±120 ms | Einsatz ±120 ms |
+| „zu früh / zu spät“ | bis ±400 ms | bis ±300 ms | bis ±300 ms |
+| Tonhöhe | Median über den gehaltenen Teil, ±50 Cent | Median der ersten 300 ms nach dem Einsatz, ±40 Cent | – |
+| Oktave | egal (jede Oktave zählt) | muss stimmen | – |
+| Zweiklang (E-Bass T11) | – | jeder der beiden Töne zählt | – |
+
+Urteile: **getroffen**, **zu früh/zu spät** (Ton richtig), **zu hoch/zu tief** (mit Abstand in Worten),
+**nicht gehört**. „Knapp daneben“ (orange) ist ein Ton bis zum Doppelten der Toleranz. Gezupfte Töne müssen nicht
+bis zum Notenende klingen (M-8). Die Fenster sind Startwerte; sie werden an den Aufnahmen aus 6.1 nachgestellt.
+
+### 6.4 Aufnahme und Merken
+
+Die Aufnahme liegt nur im Arbeitsspeicher des Browsers (Stille Nacht im Originaltempo: rund 30 Sekunden) und ist
+nach dem Schließen der Seite weg; sie verlässt das Gerät nie. Gemerkt wird in `localStorage` je Gerät: die
+Mikro-Check-Werte, je Stück und Stimme die Urteile des letzten Streifens (ohne Ton), die Sterne je Schritt, Tempo,
+Spuren und „fertig“.
+
+### 6.5 Klavier
+
+Mehrstimmiges Spiel lässt sich mit der Einzelton-Erkennung nicht bewerten. Für den Anfang: Aufnahme und Streifen
+zeigen Hüllkurve und Timing der Anschläge (zu früh / zu spät / fehlt), aber keine Tonhöhe. Später möglich
+(Stufe 5, Klavier-Tonhöhe): gezielt prüfen, ob die *erwarteten* Töne im Klang vorhanden sind.
+
+### 6.6 Farbschema
+
+Helles und dunkles Schema über `prefers-color-scheme`. Die Notenblätter sind schwarz auf weiß gesetzt; im dunklen
+Schema werden sie hell auf dunkel dargestellt (Farben im SVG umgestellt), Streifen und Sprechblasen haben je Schema
+eigene, geprüfte Farben.
+
+## 7 Stufen der Umsetzung
+
+Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
+
+| Stufe | Inhalt | Fertig, wenn |
+|---|---|---|
+| Stufe 1 (Mikrofon-Unterbau) | 6.1 Erkennung und Bewertung als prüfbare Module, 6.2 komplett, Mikro-Check mit Diagnosezeile; noch im alten Trainer eingehängt | Tests mit künstlichen Tönen für alle Stimmen grün; Mikro-Check läuft auf deinen Geräten durch |
+| Stufe 2 (Blatt mit Streifen und Lernpfad) | 4.1–4.5: Aufnehmen im Viewer, Streifen mit Farben und Hinweisen, Randleiste mit Aufnehmen, Abspielen, Tempo, Spuren; Bereiche und Schritte des Lernpfads mit Sternen, Stand auf den Kacheln; 6.3; helles/dunkles Schema; Gesangsblätter je Stimme; alter Trainer entfällt | Gitarre, Ukulele, E-Bass und Gesang lassen sich von „Anhören“ bis „Auftritt“ durcharbeiten und werden mit den Proben-Aufnahmen richtig bewertet |
+| Stufe 3 (Schleife von Hand und Anhören) | Bereich durch Antippen wählen, „üben“ aus der Zusammenfassung, eigene Aufnahme mit Begleitung anhören, „fertig“ | – |
+| Stufe 4 (Stimmgerät und Schüttelei) | Stimmgerät, Anfangston, Zeitmarken und Streifen auf der Schüttelei-Karte | – |
+| Stufe 5 (Klavier-Tonhöhe) | 6.5, nur bei Bedarf | – |
+
+Reihenfolge-Begründung: Zuerst muss das Mikrofon stimmen, sonst färbt der schönste Streifen falsch. Stufe 1
+bringt mit Gerätewahl und Diagnosezeile auch die Abhilfe für die am 2026-12-20 gefundene Ursache (stummes Standardgerät).
+
+## 8 Entscheidungen
+
+Entschieden am 2026-12-20 (Fragebogen im Chat). Offen ist nichts mehr.
+
+| Nr. | Frage | Entscheidung |
+|---|---|---|
+| E-1 (Eine Seite) | Trainer und Noten-Viewer zusammenlegen, Laufband entfällt? | **Ja, zusammenlegen.** |
+| E-2 (Gesangsblätter) | Eigenes Blatt je Gesangsstimme oder gemeinsames Blatt? | **Eigenes einzeiliges Blatt je Stimme**; das gemeinsame bleibt zum Ansehen und im PDF. |
+| E-3 (Ohne Kopfhörer) | Was klingt beim Aufnehmen ohne Kopfhörer mit? | **Selbst wählbar:** Voreinstellung nur Einzählen und Metronom, Begleitung unter „Spuren“ einschaltbar, mit Warnhinweis an der Ampel. |
+| E-4 (Hinweise) | Wie viele Sprechblasen von selbst? | **Eine je Notenzeile**, die übrigen auf Antippen. |
+| E-5 (Tempo) | Stufen oder Regler? | **Nur stufenloser Regler**, keine Stufen. |
+| E-6 (Lernpfad) | Geführter Weg mit Sternen? | **Ja, von Anfang an** – Teil von Stufe 2 (Blatt mit Streifen und Lernpfad), siehe 4.5. |
