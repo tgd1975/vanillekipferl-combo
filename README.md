@@ -2,9 +2,12 @@
 
 Notensätze der Familien-Weihnachtsband.
 
+**Website mit Noten und Übungs-Trainer:** https://tgd1975.github.io/vanillekipferl-combo/
+
 | Stück | Ordner |
 |---|---|
 | Stille Nacht, heilige Nacht | [`stille-nacht-heilige-nacht/`](stille-nacht-heilige-nacht/) |
 
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), ein `build.py` zum Erzeugen der PDFs
-und die fertigen PDFs unter `pdf/`.
+und die fertigen PDFs unter `pdf/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, PDFs,
+Trainer-Daten unter `docs/songs/`).

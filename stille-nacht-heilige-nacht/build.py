@@ -10,6 +10,11 @@ Ausgabe (Ordner pdf/):
   stille-nacht-notensatz.pdf   Partitur, Stimmen und Schüttelei-Karte in einer Datei
   e-bass-vergleich.pdf
 
+Außerdem (für GitHub Pages, Ordner ../docs/):
+  docs/songs/stille-nacht.json   Notenereignisse aller Stimmen für den Web-Trainer
+                                 (aus trainer.ly + noten.ly)
+  docs/noten/*.pdf               Kopie der PDFs
+
 Voraussetzungen:
   - LilyPond >= 2.24 (im PATH oder per `pip install lilypond`)
   - Chrome/Chromium für die HTML-Bildkarte (headless)
@@ -17,8 +22,10 @@ Voraussetzungen:
 
 Aufruf:  python3 build.py
 """
+import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -26,6 +33,37 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE / "pdf"
+DOCS = HERE.parent / "docs"
+SONG_ID = "stille-nacht"
+
+# Stimmen für den Trainer: id (= instrumentName in trainer.ly), Anzeigename, Art
+PARTS = [
+    ("sopran", "Sopran (Melodie)", "voice"),
+    ("alt1", "Alt 1", "voice"),
+    ("alt2", "Alt 2", "voice"),
+    ("bass", "Bass (Gesang)", "voice"),
+    ("gitarre", "Gitarre", "fretted"),
+    ("uke-high", "Tenor-Ukulele (hohes g)", "fretted"),
+    ("uke-low", "Tenor-Ukulele (low G)", "fretted"),
+    ("e-bass", "E-Bass", "fretted"),
+    ("klavier", "Klavier", "keys"),
+    ("schuettelei", "Schüttelei", "shaker"),
+]
+# Saiten (Nummer -> MIDI der leeren Saite)
+TUNINGS = {
+    "gitarre": {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40},
+    "uke-high": {1: 69, 2: 64, 3: 60, 4: 67},
+    "uke-low": {1: 69, 2: 64, 3: 60, 4: 55},
+    "e-bass": {1: 43, 2: 38, 3: 33, 4: 28},
+}
+STRING_NAMES = {
+    "gitarre": {1: "e", 2: "H", 3: "G", 4: "D", 5: "A", 6: "E"},
+    "uke-high": {1: "A", 2: "E", 3: "C", 4: "g"},
+    "uke-low": {1: "A", 2: "E", 3: "C", 4: "G"},
+    "e-bass": {1: "G", 2: "D", 3: "A", 4: "E"},
+}
+# Variable in noten.ly mit expliziten Saiten/Bünden (\N\fr "F")
+FRET_VARS = {"gitarre": "gtr", "uke-high": "ukeHigh", "uke-low": "ukeLow"}
 
 
 def find_lilypond() -> str:
@@ -64,6 +102,171 @@ def render_html(chrome: str, src: pathlib.Path, dst: pathlib.Path) -> pathlib.Pa
     return dst
 
 
+# ---------------------------------------------------------------- Trainer-Export
+
+def ly_variable(text: str, name: str) -> str:
+    """Rohtext einer Variable aus noten.ly (bis zur schließenden Klammer)."""
+    m = re.search(r"^" + re.escape(name) + r"\s*=", text, re.M)
+    if not m:
+        raise KeyError(name)
+    i = text.index("{", m.end())
+    depth = 0
+    for j in range(i, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[j], 0)
+        if depth == 0:
+            return text[i + 1:j]
+    raise ValueError(name)
+
+
+def parse_notes_file(path: pathlib.Path):
+    """event-listener-Ausgabe -> Liste von Noten {t, d, m, slurStart, slurEnd, tie}."""
+    notes, by_t = [], {}
+    for line in path.read_text().splitlines():
+        f = line.split("\t")
+        t = round(float(f[0]), 6)
+        kind = f[1]
+        if kind == "note":
+            n = {"t": t, "d": round(float(f[4]), 6), "m": int(f[2])}
+            notes.append(n)
+            by_t.setdefault(t, []).append(n)
+        elif kind in ("slur", "tie"):
+            for n in by_t.get(t, []):
+                if kind == "tie":
+                    n["tie"] = True
+                elif f[2] == "-1":
+                    n["slurStart"] = True
+                else:
+                    n["slurEnd"] = True
+    # Haltebögen zusammenführen
+    merged = []
+    for n in notes:
+        prev = next((p for p in reversed(merged)
+                     if p.get("tie") and p["m"] == n["m"] and abs(p["t"] + p["d"] - n["t"]) < 1e-6), None)
+        if prev:
+            prev["d"] = round(prev["d"] + n["d"], 6)
+            prev.pop("tie")
+            prev["slurEnd"] = prev.get("slurEnd") or n.get("slurEnd")
+            continue
+        merged.append(n)
+    return merged
+
+
+def lyric_syllables(text: str):
+    """\\lyricmode-Text -> Silben; Silbe vor „--“ bekommt einen Bindestrich."""
+    toks = text.split()
+    out = []
+    for i, tok in enumerate(toks):
+        if tok in ("--", "__", "_"):
+            continue
+        nxt = toks[i + 1] if i + 1 < len(toks) else ""
+        out.append(tok + ("-" if nxt == "--" else ""))
+    return out
+
+
+def assign_lyrics(notes, syllables):
+    """Wie \\lyricsto: neue Silbe pro Note, außer innerhalb eines Bindebogens."""
+    k, in_slur = 0, False
+    for n in notes:
+        if not in_slur and k < len(syllables):
+            n["syl"] = syllables[k]
+            k += 1
+        if n.get("slurStart"):
+            in_slur = True
+        if n.get("slurEnd"):
+            in_slur = False
+    if k != len(syllables):
+        raise ValueError(f"Silbenzahl passt nicht: {k} von {len(syllables)} verteilt")
+
+
+def assign_frets(part_id, notes, ly_text):
+    tuning = TUNINGS[part_id]
+    if part_id in FRET_VARS:
+        pairs = re.findall(r'\\(\d)\\fr "(\d+)"', ly_variable(ly_text, FRET_VARS[part_id]))
+        if len(pairs) != len(notes):
+            raise ValueError(f"{part_id}: {len(pairs)} Bundangaben für {len(notes)} Noten")
+        for n, (st, fr) in zip(notes, pairs):
+            n["s"], n["f"] = int(st), int(fr)
+            assert tuning[n["s"]] + n["f"] == n["m"], (part_id, n)
+    else:  # E-Bass: wie LilyPond-Tab – höchste Saite mit Bund >= 0
+        for n in notes:
+            for st in sorted(tuning):
+                if n["m"] - tuning[st] >= 0:
+                    n["s"], n["f"] = st, n["m"] - tuning[st]
+                    break
+
+
+CHORD_NAMES = {"c": "C", "cis": "Cis", "d": "D", "dis": "Dis", "e": "E", "f": "F", "fis": "Fis",
+               "g": "G", "gis": "Gis", "a": "A", "ais": "Ais", "b": "H", "bes": "B"}
+
+
+def parse_chords(text: str):
+    body = ly_variable(text, "chordNames") if "chordNames" in text else ""
+    body = body.split("{", 1)[1] if "{" in body else body
+    t, out = 0.0, []
+    for tok in body.split():
+        m = re.fullmatch(r"([a-g](?:is|es)?)(\d+)(\.?)(?::(\w+))?", tok)
+        if not m:
+            continue
+        d = 1 / int(m.group(2)) * (1.5 if m.group(3) else 1)
+        out.append({"t": round(t, 6), "name": CHORD_NAMES[m.group(1)] + (m.group(4) or "")})
+        t += d
+    return out
+
+
+def export_trainer(lilypond: str, tmp: pathlib.Path) -> pathlib.Path:
+    work = tmp / "trainer"
+    work.mkdir()
+    for f in ("noten.ly", "trainer.ly"):
+        shutil.copy(HERE / f, work / f)
+    subprocess.run([lilypond, "-dno-point-and-click", str(work / "trainer.ly")],
+                   check=True, cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    ly_text = (HERE / "noten.ly").read_text()
+    syllables = lyric_syllables(ly_variable(ly_text, "verseOne"))
+    tempo = re.search(r"\\tempo\s+\"[^\"]*\"\s+4\.\s*=\s*(\d+)", ly_text)
+    parts = []
+    for pid, name, kind in PARTS:
+        if pid == "klavier":
+            notes = []
+            for hand in ("piano-rh", "piano-lh"):
+                for n in parse_notes_file(work / f"trainer-{hand}.notes"):
+                    n["hand"] = hand[-2:]
+                    notes.append(n)
+            notes.sort(key=lambda n: (n["t"], -n["m"]))
+        else:
+            notes = parse_notes_file(work / f"trainer-{pid}.notes")
+        if kind == "voice":
+            assign_lyrics(notes, syllables)
+        if kind == "fretted":
+            assign_frets(pid, notes, ly_text)
+        for n in notes:
+            for k in ("slurStart", "slurEnd", "tie"):
+                n.pop(k, None)
+        part = {"id": pid, "name": name, "kind": kind, "notes": notes}
+        if pid in TUNINGS:
+            part["strings"] = [{"n": st, "name": STRING_NAMES[pid][st], "m": m}
+                               for st, m in sorted(TUNINGS[pid].items())]
+        parts.append(part)
+    melody = next(p for p in parts if p["id"] == "sopran")
+    song = {
+        "id": SONG_ID,
+        "title": "Stille Nacht, heilige Nacht",
+        "credits": "Melodie: Franz Xaver Gruber (1818) · Text: Joseph Mohr (1816)",
+        "key": "A-Dur",
+        "time": [6, 8],
+        "barLength": 0.75,
+        "beatLength": 0.375,
+        "tempo": int(tempo.group(1)) if tempo else 50,
+        "length": max(n["t"] + n["d"] for n in melody["notes"]),
+        "chords": parse_chords(ly_text),
+        "lyrics": [{"t": n["t"], "syl": n["syl"]} for n in melody["notes"] if "syl" in n],
+        "parts": parts,
+    }
+    dst = DOCS / "songs" / f"{SONG_ID}.json"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(json.dumps(song, ensure_ascii=False, indent=1))
+    return dst
+
+
 def merge(parts, dst: pathlib.Path) -> None:
     from pypdf import PdfWriter
     writer = PdfWriter()
@@ -84,8 +287,13 @@ def main() -> None:
         merge([noten, karte], OUT / "stille-nacht-notensatz.pdf")
         vergleich = render_ly(lilypond, HERE / "e-bass-vergleich.ly", tmp)
         shutil.copy(vergleich, OUT / "e-bass-vergleich.pdf")
+        song = export_trainer(lilypond, tmp)
+    noten_dir = DOCS / "noten"
+    noten_dir.mkdir(parents=True, exist_ok=True)
     for f in sorted(OUT.glob("*.pdf")):
-        print("erzeugt:", f.relative_to(HERE))
+        shutil.copy(f, noten_dir / f.name)
+        print("erzeugt:", f.relative_to(HERE.parent), "(+ Kopie in docs/noten/)")
+    print("erzeugt:", song.relative_to(HERE.parent))
 
 
 if __name__ == "__main__":

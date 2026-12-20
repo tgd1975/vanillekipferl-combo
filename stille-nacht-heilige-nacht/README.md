@@ -7,10 +7,12 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **A-Dur, 6/8**.
 
 | Datei | Inhalt |
 |---|---|
-| `stille-nacht.ly` | Notensatz-Quelle (LilyPond): Partitur und alle Einzelstimmen |
+| `noten.ly` | **die Noten** aller Stimmen (LilyPond-Variablen) – hier wird geändert |
+| `stille-nacht.ly` | Layout der PDF-Ausgabe: Partitur und Einzelstimmen (bindet `noten.ly` ein) |
+| `trainer.ly` | Export der Notenereignisse für den Web-Trainer (bindet `noten.ly` ein) |
 | `e-bass-vergleich.ly` | E-Bass: Basszeile aus dem Klavierheft (C-Dur) vs. angepasste Fassung (A-Dur), mit Tabs |
 | `schuettelei.html` | Bildkarte für die Schüttelei (Ei über der Silbe = einmal schütteln) |
-| `build.py` | erzeugt die PDFs in `pdf/` |
+| `build.py` | erzeugt die PDFs in `pdf/` sowie `../docs/songs/stille-nacht.json` und `../docs/noten/` für GitHub Pages |
 | `pdf/stille-nacht-notensatz.pdf` | fertiger Notensatz zum Ausdrucken |
 | `pdf/e-bass-vergleich.pdf` | Vergleichsblatt E-Bass |
 
@@ -30,11 +32,19 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **A-Dur, 6/8**.
   Takt 11 beim E-Bass nur der tiefe Ton der Zweiklänge.
 - **Schüttelei:** zwei Schüttler pro Takt (punktierte Viertel), Schluss auf „Ruh!“.
 
-## PDFs neu erzeugen
+## Web-Trainer
+
+Auf GitHub Pages: https://tgd1975.github.io/vanillekipferl-combo/ – Stimme wählen, mitspielen/-singen,
+Mikrofon-Feedback zu Tonhöhe bzw. Schüttel-Timing. Die Trainer-Daten (`docs/songs/stille-nacht.json`)
+erzeugt `build.py` aus `noten.ly`: LilyPond schreibt über `event-listener.ly` die Notenereignisse jeder
+Stimme, Silben kommen aus dem Liedtext, Saite/Bund aus den `\fr`-Angaben (E-Bass wie in der Tab).
+
+## PDFs und Trainer-Daten neu erzeugen
 
 ```sh
 pip install lilypond pypdf     # falls LilyPond nicht installiert ist
 python3 build.py
 ```
 
-Für die Bildkarte wird Chrome/Chromium (headless) verwendet.
+Für die Bildkarte wird Chrome/Chromium (headless) verwendet. Nach Änderungen an `noten.ly`
+`build.py` laufen lassen und `pdf/` sowie `docs/` mit committen.
