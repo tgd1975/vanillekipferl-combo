@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noten · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body class="viewer">
+<header class="bar">
+  <a href="../" class="home">← Start</a>
+  <h1 id="songTitle">Noten</h1>
+  <a id="trainerLink" href="../trainer/" class="home right">Trainer →</a>
+</header>
+
+<section class="toolbar">
+  <select id="sheetSelect" aria-label="Blatt"></select>
+  <button id="playBtn" class="primary">▶ Abspielen</button>
+  <button id="rewindBtn" title="Zum Anfang">⏮</button>
+  <span class="grp">Tempo <input id="tempo" type="range" min="25" max="80" step="1"> <span id="tempoVal" class="val"></span></span>
+  <label class="grp">Ton
+    <select id="sound">
+      <option value="all">alle Stimmen</option>
+      <option value="sheet">nur dieses Blatt</option>
+      <option value="backing">Klavier + E-Bass</option>
+      <option value="none">aus (nur Strich)</option>
+    </select>
+  </label>
+  <label class="chk"><input id="follow" type="checkbox" checked> mitscrollen</label>
+  <span class="grp zoom"><button id="zoomOut" title="kleiner">−</button><span id="zoomVal" class="val">100 %</span><button id="zoomIn" title="größer">+</button></span>
+  <span id="pos" class="pos">Takt 1</span>
+</section>
+
+<main id="pages" class="pages"></main>
+<p class="foot">Tippe in die Noten, um ab dieser Stelle abzuspielen. Leertaste = Abspielen/Pause.</p>
+
+<script src="../js/synth.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

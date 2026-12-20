@@ -3733,5 +3733,96 @@
     }
    ]
   }
+ ],
+ "sheets": [
+  {
+   "id": "partitur",
+   "title": "Partitur",
+   "subtitle": "Partitur",
+   "pages": [
+    "svg/stille-nacht-1.svg",
+    "svg/stille-nacht-2.svg",
+    "svg/stille-nacht-3.svg"
+   ]
+  },
+  {
+   "id": "gesang",
+   "title": "Gesang",
+   "subtitle": "Gesang – Sopran (Melodie), Alt 1, Alt 2, Bass",
+   "pages": [
+    "svg/stille-nacht-4.svg"
+   ],
+   "parts": [
+    "sopran",
+    "alt1",
+    "alt2",
+    "bass"
+   ]
+  },
+  {
+   "id": "gitarre",
+   "title": "Gitarre",
+   "subtitle": "Gitarre (mit Bass-Gesang zum Mitsingen)",
+   "pages": [
+    "svg/stille-nacht-5.svg"
+   ],
+   "parts": [
+    "gitarre",
+    "bass"
+   ]
+  },
+  {
+   "id": "uke-high",
+   "title": "Ukulele (hohes g)",
+   "subtitle": "Tenor-Ukulele – normale Stimmung (hohes g)",
+   "pages": [
+    "svg/stille-nacht-6.svg"
+   ],
+   "parts": [
+    "uke-high"
+   ]
+  },
+  {
+   "id": "uke-low",
+   "title": "Ukulele (low G)",
+   "subtitle": "Tenor-Ukulele – low G",
+   "pages": [
+    "svg/stille-nacht-7.svg"
+   ],
+   "parts": [
+    "uke-low"
+   ]
+  },
+  {
+   "id": "e-bass",
+   "title": "E-Bass",
+   "subtitle": "E-Bass (Noten und Tabulatur)",
+   "pages": [
+    "svg/stille-nacht-8.svg"
+   ],
+   "parts": [
+    "e-bass"
+   ]
+  },
+  {
+   "id": "klavier",
+   "title": "Klavier",
+   "subtitle": "Klavier (mit Alt 2 zum Mitsingen)",
+   "pages": [
+    "svg/stille-nacht-9.svg"
+   ],
+   "parts": [
+    "klavier",
+    "alt2"
+   ]
+  },
+  {
+   "id": "schuettelei",
+   "title": "Schüttelei-Karte",
+   "html": "schuettelei.html",
+   "parts": [
+    "schuettelei"
+   ]
+  }
  ]
 }

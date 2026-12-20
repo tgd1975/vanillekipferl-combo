@@ -10,54 +10,53 @@
 </head>
 <body class="trainer">
 <header class="bar">
-  <a href="../" class="home">← Vanillekipferl-Combo</a>
+  <a href="../" class="home">← Start</a>
   <h1 id="songTitle">Trainer</h1>
+  <a href="../viewer/" class="home right">Noten ansehen →</a>
 </header>
 
-<section class="controls">
-  <label>Stimme / Instrument
-    <select id="partSelect"></select>
-  </label>
-  <label>Tempo <span id="tempoVal"></span>
-    <input id="tempo" type="range" min="25" max="80" step="1">
-  </label>
-  <label>Takte
-    <span class="range2"><input id="barFrom" type="number" min="1" value="1"> – <input id="barTo" type="number" min="1"></span>
-  </label>
-  <label class="chk"><input id="loop" type="checkbox"> Wiederholen</label>
-  <label>Begleitung
-    <select id="backing">
-      <option value="none">aus</option>
-      <option value="piano">Klavier</option>
-      <option value="pianobass" selected>Klavier + E-Bass</option>
-      <option value="all">alle anderen Stimmen</option>
-    </select>
-  </label>
-  <label class="chk"><input id="guide" type="checkbox" checked> eigene Stimme mitspielen</label>
-  <label class="chk"><input id="metronome" type="checkbox"> Metronom</label>
-  <label class="chk"><input id="micOn" type="checkbox"> Mikrofon-Feedback</label>
-  <details class="more">
-    <summary>Feineinstellungen</summary>
-    <label class="chk"><input id="octaveFree" type="checkbox"> Oktave egal (z. B. wenn du eine Oktave tiefer singst)</label>
-    <label>Toleranz <span id="tolVal"></span>
-      <input id="tolerance" type="range" min="20" max="100" step="5" value="50">
+<section class="toolbar">
+  <select id="partSelect" aria-label="Stimme / Instrument"></select>
+  <button id="startBtn" class="primary">▶ Start</button>
+  <button id="stopBtn" disabled>■ Stopp</button>
+  <label class="mic"><input id="micOn" type="checkbox"> 🎙️ Mikrofon</label>
+  <span class="grp">Tempo <input id="tempo" type="range" min="25" max="80" step="1"> <span id="tempoVal" class="val"></span></span>
+  <span class="grp">Takt <input id="barFrom" type="number" min="1" value="1"> – <input id="barTo" type="number" min="1">
+    <label class="chk" title="Takte in Schleife wiederholen"><input id="loop" type="checkbox"> ↻</label></span>
+  <button id="settingsBtn" class="ghost" aria-expanded="false">⚙ Einstellungen</button>
+</section>
+
+<section id="settings" class="settings" hidden>
+  <div class="col">
+    <h3>Ton</h3>
+    <label>Begleitung
+      <select id="backing">
+        <option value="none">aus</option>
+        <option value="piano">Klavier</option>
+        <option value="pianobass" selected>Klavier + E-Bass</option>
+        <option value="all">alle anderen Stimmen</option>
+      </select>
     </label>
-    <label>Mikro-Empfindlichkeit
-      <input id="sensitivity" type="range" min="1" max="10" step="1" value="6">
+    <label class="chk"><input id="guide" type="checkbox" checked> eigene Stimme mitspielen</label>
+    <label class="chk"><input id="metronome" type="checkbox"> Metronom</label>
+    <label>Lautstärke Begleitung <input id="volBacking" type="range" min="0" max="100" value="60"></label>
+    <label>Lautstärke eigene Stimme <input id="volGuide" type="range" min="0" max="100" value="45"></label>
+  </div>
+  <div class="col">
+    <h3>Anzeige</h3>
+    <label id="viewWrap">Ansicht Saiteninstrument
+      <select id="view">
+        <option value="pitch">Tonhöhe (gehört vs. soll)</option>
+        <option value="tab">Tab (Saiten)</option>
+      </select>
     </label>
-    <label>Latenzausgleich <span id="latVal"></span>
-      <input id="latency" type="range" min="0" max="400" step="10" value="120">
-    </label>
-    <label>Lautstärke Begleitung
-      <input id="volBacking" type="range" min="0" max="100" value="60">
-    </label>
-    <label>Lautstärke eigene Stimme
-      <input id="volGuide" type="range" min="0" max="100" value="45">
-    </label>
-  </details>
-  <div class="buttons">
-    <button id="startBtn" class="primary">▶ Start</button>
-    <button id="stopBtn" disabled>■ Stopp</button>
+  </div>
+  <div class="col">
+    <h3>Mikrofon</h3>
+    <label class="chk"><input id="octaveFree" type="checkbox"> Oktave egal</label>
+    <label>Toleranz <span id="tolVal"></span> <input id="tolerance" type="range" min="20" max="100" step="5" value="50"></label>
+    <label>Empfindlichkeit <input id="sensitivity" type="range" min="1" max="10" step="1" value="6"></label>
+    <label>Latenzausgleich <span id="latVal"></span> <input id="latency" type="range" min="0" max="400" step="10" value="120"></label>
   </div>
 </section>
 
@@ -76,9 +75,12 @@
     <canvas id="instrument"></canvas>
     <div class="tuner" id="tuner">
       <div class="label">Mikrofon</div>
+      <div id="micStatus" class="micstatus off">aus – oben „🎙️ Mikrofon“ anhaken</div>
+      <div class="levelrow"><span class="lvlabel">Pegel</span>
+        <div id="level" class="levelbar"><div></div><span id="gateMark" class="gatemark"></span></div></div>
       <div class="tunerRow"><span id="heardNote">–</span><span id="heardHint"></span></div>
       <div class="meter"><div class="zone"></div><div id="needle" class="needle"></div></div>
-      <div id="level" class="levelbar"><div></div></div>
+      <div id="micDevice" class="micdevice"></div>
     </div>
   </aside>
 </main>
@@ -96,15 +98,18 @@
     <ul>
       <li>Stimme oder Instrument wählen, <b>Start</b> drücken. Nach einem Takt Einzählen laufen die Noten von rechts zur senkrechten Linie – dort ist „jetzt“.</li>
       <li>Rechts siehst du, was gerade dran ist: Ton und Silbe, bei Gitarre/Ukulele/E-Bass Saite und Bund auf dem Griffbrett.</li>
-      <li><b>Mikrofon-Feedback</b> einschalten: der Trainer hört zu und färbt die Noten grün (getroffen) oder rot. Der Zeiger zeigt, ob du zu hoch oder zu tief bist.</li>
+      <li><b>🎙️ Mikrofon</b> einschalten und den Zugriff erlauben. Rechts unter „Mikrofon“ steht, ob der Trainer dich hört; der Pegelbalken muss sich bewegen, wenn du spielst oder singst.</li>
+      <li>In der Grafik: <b>weißer Ring</b> = Ton, der jetzt dran ist; <b>Punkt</b> = was das Mikrofon hört (grün = passt, rot = daneben), dazu z. B. „2 Halbtöne zu tief“ und ein Pfeil zum richtigen Ton. Links vom Strich bleibt deine Tonspur stehen, gespielte Noten werden grün oder rot.</li>
+      <li>Gitarre/Ukulele/E-Bass: auf dem Notenbalken stehen Saite und Bund (z. B. „H3“). Unter ⚙ Einstellungen lässt sich auf die Tab-Ansicht umschalten.</li>
       <li>Mit Begleitung am besten <b>Kopfhörer</b> verwenden, sonst hört das Mikrofon die Begleitung mit.</li>
-      <li>Schwierige Stelle? Takte eingrenzen, „Wiederholen“ an, Tempo runter.</li>
+      <li>Schwierige Stelle? Takte eingrenzen, ↻ (Schleife) an, Tempo runter.</li>
       <li>Schüttelei: der Trainer erkennt jedes Schütteln und sagt, ob es im Takt war.</li>
       <li>Klavier: Anzeige auf der Tastatur; eine Mikrofon-Auswertung gibt es für mehrstimmiges Spiel nicht.</li>
     </ul>
   </details>
 </section>
 
+<script src="../js/synth.js"></script>
 <script src="trainer.js"></script>
 </body>
 </html>

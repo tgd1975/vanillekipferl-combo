@@ -89,6 +89,13 @@ async function init() {
   $("volBacking").addEventListener("input", applyVolumes);
   $("volGuide").addEventListener("input", applyVolumes);
   $("micOn").addEventListener("change", toggleMic);
+  $("settingsBtn").addEventListener("click", () => {
+    const open = $("settings").hidden; $("settings").hidden = !open;
+    $("settingsBtn").setAttribute("aria-expanded", String(open));
+    sizeCanvases(); drawAll(currentSongTime() ?? barStart());
+  });
+  const v = store.get("view", null); if (v) $("view").value = v;
+  $("view").addEventListener("change", () => { store.set("view", $("view").value); drawAll(currentSongTime() ?? barStart()); });
   $("startBtn").addEventListener("click", start);
   $("stopBtn").addEventListener("click", () => stop(true));
   window.addEventListener("resize", () => { sizeCanvases(); drawAll(currentSongTime()); });
@@ -107,6 +114,7 @@ function selectPart() {
   if (!micOk) $("micOn").checked = false;
   $("tuner").style.opacity = micOk ? 1 : 0.4;
   $("instrument").hidden = !(S.part.kind === "fretted" || S.part.kind === "keys");
+  $("viewWrap").hidden = S.part.kind !== "fretted";
   $("result").hidden = true;
   sizeCanvases();
   drawAll(barStart());
@@ -114,7 +122,8 @@ function selectPart() {
 
 function updateLabels() {
   const bpm = +$("tempo").value;
-  $("tempoVal").textContent = `${bpm} Schläge/Min. (Original ${S.song ? S.song.tempo : 50})`;
+  $("tempoVal").textContent = `${bpm}/Min.`;
+  $("tempo").title = `Original: ${S.song ? S.song.tempo : 50} Schläge/Min.`;
   $("tolVal").textContent = `±${$("tolerance").value} Cent`;
   $("latVal").textContent = `${$("latency").value} ms`;
 }
@@ -129,16 +138,7 @@ const barStart = () => (clamp(+$("barFrom").value || 1, 1, 999) - 1) * S.song.ba
 const barEnd = () => clamp(+$("barTo").value || 999, 1, Math.round(S.song.length / S.song.barLength)) * S.song.barLength;
 
 // ------------------------------------------------------------------ Audio
-function ensureAudio() {
-  if (S.ctx) return;
-  const AC = window.AudioContext || window.webkitAudioContext;
-  S.ctx = new AC({ latencyHint: "interactive" });
-  S.master = S.ctx.createGain(); S.master.gain.value = 0.9; S.master.connect(S.ctx.destination);
-  const len = S.ctx.sampleRate * 0.5;
-  S.noise = S.ctx.createBuffer(1, len, S.ctx.sampleRate);
-  const d = S.noise.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-}
+function ensureAudio() { SY.ensure(); S.ctx = SY.ctx; S.master = SY.master; }
 
 function applyVolumes() {
   if (!S.runGain) return;
@@ -146,71 +146,9 @@ function applyVolumes() {
   S.runGain.guide.gain.value = +$("volGuide").value / 100;
 }
 
-const TIMBRE = { voice: "voice", fretted: "pluck", keys: "piano", shaker: "shaker" };
-
-function timbreFor(part) {
-  if (part.id === "e-bass") return "bass";
-  return TIMBRE[part.kind] || "voice";
-}
-
-function playTone(dest, when, midi, dur, timbre, vel = 1) {
-  const ctx = S.ctx;
-  if (timbre === "shaker") {
-    const src = ctx.createBufferSource(); src.buffer = S.noise;
-    const bp = ctx.createBiquadFilter(); bp.type = "highpass"; bp.frequency.value = 5000;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(0.5 * vel, when + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.001, when + 0.12);
-    src.connect(bp).connect(g).connect(dest);
-    src.start(when); src.stop(when + 0.15);
-    return;
-  }
-  const f = midiToHz(midi);
-  const g = ctx.createGain();
-  const out = ctx.createBiquadFilter(); out.type = "lowpass";
-  out.connect(g); g.connect(dest);
-  const oscs = [];
-  const add = (type, mult, gain) => {
-    const o = ctx.createOscillator(); o.type = type; o.frequency.value = f * mult;
-    const og = ctx.createGain(); og.gain.value = gain; o.connect(og).connect(out); oscs.push(o);
-  };
-  let end = when + dur;
-  const peak = 0.22 * vel;
-  if (timbre === "voice") {
-    add("sine", 1, 1); add("triangle", 2, 0.15); out.frequency.value = 2500;
-    g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(peak, when + 0.06);
-    g.gain.setValueAtTime(peak, Math.max(when + 0.06, end - 0.06));
-    g.gain.linearRampToValueAtTime(0, end);
-  } else if (timbre === "pluck" || timbre === "piano") {
-    add("triangle", 1, 1); add("sine", 2, timbre === "piano" ? 0.35 : 0.2);
-    out.frequency.value = timbre === "piano" ? 3000 : 2200;
-    const decay = timbre === "piano" ? 1.6 : 1.1;
-    end = when + Math.max(dur, 0.12) + 0.08;
-    g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(peak * 1.3, when + 0.006);
-    g.gain.setTargetAtTime(peak * 0.05, when + 0.01, decay / 3);
-    g.gain.setTargetAtTime(0, end - 0.06, 0.02);
-  } else { // bass
-    add("sine", 1, 1); add("sawtooth", 1, 0.25); out.frequency.value = 700;
-    end = when + Math.max(dur, 0.12) + 0.05;
-    g.gain.setValueAtTime(0, when);
-    g.gain.linearRampToValueAtTime(peak * 1.6, when + 0.01);
-    g.gain.setTargetAtTime(peak * 0.6, when + 0.02, 0.3);
-    g.gain.setTargetAtTime(0, end - 0.05, 0.02);
-  }
-  for (const o of oscs) { o.start(when); o.stop(end + 0.1); }
-}
-
-function click(dest, when, strong) {
-  const o = S.ctx.createOscillator(); o.type = "square";
-  o.frequency.value = strong ? 1600 : 1000;
-  const g = S.ctx.createGain();
-  g.gain.setValueAtTime(strong ? 0.25 : 0.12, when);
-  g.gain.exponentialRampToValueAtTime(0.001, when + 0.04);
-  o.connect(g).connect(dest); o.start(when); o.stop(when + 0.05);
-}
+const playTone = (...a) => SY.tone(...a);
+const click = (...a) => SY.click(...a);
+const timbreFor = (p) => SY.timbreFor(p);
 
 function backingParts() {
   const mode = $("backing").value;
@@ -327,8 +265,11 @@ function frame() {
 async function toggleMic() {
   if (!$("micOn").checked) {
     if (S.mic) { S.mic.stream.getTracks().forEach((tr) => tr.stop()); S.mic = null; }
+    setMicStatus("off", "aus – oben „🎙️ Mikrofon“ anhaken");
+    $("micDevice").textContent = ""; $("level").firstElementChild.style.width = "0";
     return;
   }
+  setMicStatus("quiet", "Mikrofon wird eingeschaltet …");
   ensureAudio();
   try {
     if (S.ctx.state === "suspended") await S.ctx.resume();
@@ -339,10 +280,14 @@ async function toggleMic() {
     const analyser = S.ctx.createAnalyser();
     analyser.fftSize = 4096;
     src.connect(analyser);
-    S.mic = { stream, analyser, buf: new Float32Array(analyser.fftSize) };
+    S.mic = { stream, analyser, buf: new Float32Array(analyser.fftSize), since: performance.now(), heard: 0 };
+    const tr = stream.getAudioTracks()[0];
+    $("micDevice").textContent = tr && tr.label ? `Gerät: ${tr.label}` : "";
+    setMicStatus("quiet", "an – sing oder spiel einen Ton");
     if (!S.playing) idleListen();
   } catch (e) {
     $("micOn").checked = false;
+    setMicStatus("err", "kein Zugriff – im Browser das Mikrofon für diese Seite erlauben");
     alert("Kein Zugriff aufs Mikrofon: " + e.message);
   }
 }
@@ -351,6 +296,7 @@ async function toggleMic() {
 function idleListen() {
   if (!S.mic || S.playing) return;
   listen(null);
+  drawHighway(barStart());
   requestAnimationFrame(idleListen);
 }
 
@@ -400,9 +346,9 @@ function listen(songT) {
   const buf = S.mic.buf;
   let e = 0; for (let i = 0; i < buf.length; i++) e += buf[i] * buf[i];
   const rms = Math.sqrt(e / buf.length);
-  $("level").firstElementChild.style.width = `${clamp(rms * 400, 0, 100)}%`;
   const sens = +$("sensitivity").value;
   const gate = 0.05 / Math.pow(1.7, sens); // höhere Empfindlichkeit = niedrigere Schwelle
+  updateMicLevel(rms, gate, now);
   const lat = +$("latency").value / 1000;
   const evalT = songT === null ? null : songT - lat / S.secPerWhole;
 
@@ -446,9 +392,31 @@ function listen(songT) {
       if (ok) target.ok++;
     }
   }
+  S.live = { m, ok, diff, target, at: now };
   if (evalT !== null && m !== null) S.trace.push({ t: evalT, m, ok, tm: target ? target.m : null });
   if (S.trace.length > 2000) S.trace.splice(0, 500);
   showTuner(m, target, diff, ok);
+}
+
+function setMicStatus(cls, text) {
+  const el = $("micStatus");
+  if (el.dataset.cls === cls && el.dataset.text === text) return;
+  el.className = `micstatus ${cls}`; el.textContent = `🎙️ ${text}`;
+  el.dataset.cls = cls; el.dataset.text = text;
+}
+
+// Pegelbalken (log. Skala, damit auch leise Signale sichtbar sind) + Status in Worten
+function updateMicLevel(rms, gate, now) {
+  const pct = (x) => clamp((Math.log10(Math.max(x, 1e-5)) + 4) / 4 * 100, 0, 100); // 1e-4 … 1
+  const bar = $("level").firstElementChild;
+  bar.style.width = `${pct(rms)}%`;
+  bar.classList.toggle("loud", rms > gate);
+  $("gateMark").style.left = `${pct(gate)}%`;
+  if (rms > gate) { S.mic.heard = now; setMicStatus("hear", "ich höre dich ✓"); }
+  else if (rms < 1e-5 && now - S.mic.since > 3000 && now - S.mic.heard > 3000)
+    setMicStatus("err", "kein Signal – stummgeschaltet oder falsches Mikrofon?");
+  else if (now - S.mic.heard > 1500)
+    setMicStatus("quiet", rms > gate / 4 ? "zu leise – näher ran oder Empfindlichkeit erhöhen" : "an – sing oder spiel einen Ton");
 }
 
 function showTuner(m, target, diff, ok) {
@@ -542,84 +510,94 @@ function sizeCanvases() {
 const COL = { bg: "#1f1a15", grid: "rgba(255,255,255,0.07)", bar: "rgba(255,255,255,0.25)", text: "#f3e9d8",
   note: "#5b8def", now: "#ffb000", ok: "#2e9d4f", bad: "#d4453b", none: "#6d6458", lh: "#7aa7c7", rh: "#e8a35c" };
 
-function label(n) {
-  if (S.part.kind === "fretted") {
-    const st = S.part.strings.find((s) => s.n === n.s);
-    return `${n.f}`;
-  }
-  if (S.part.kind === "shaker") return "";
-  return noteName(n.m);
-}
-
 function drawAll(t) {
   drawHighway(t);
   drawNow(t);
+}
+
+function pitchViewOn(p) {
+  return p.kind === "voice" || p.kind === "keys" || (p.kind === "fretted" && $("view").value !== "tab");
+}
+
+function stringName(p, s) { const st = p.strings.find((x) => x.n === s); return st ? st.name : "?"; }
+
+function diffText(diff) {
+  const a = Math.abs(diff), dir = diff > 0 ? "zu hoch" : "zu tief";
+  if (a * 100 <= +$("tolerance").value) return "passt ✓";
+  if (a < 0.75) return `${Math.round(a * 100)} Cent ${dir}`;
+  const n = Math.round(a);
+  return `${n} ${n === 1 ? "Halbton" : "Halbtöne"} ${dir}`;
 }
 
 function drawHighway(t) {
   const { g, w, h } = HW; if (!g) return;
   const song = S.song, p = S.part;
   g.fillStyle = COL.bg; g.fillRect(0, 0, w, h);
-  const top = 40, bottom = p.kind === "voice" || p.kind === "shaker" || p.kind === "fretted" ? 46 : 14;
-  const x0 = w * 0.28;
+  const pitch = pitchViewOn(p);
+  const top = 40, bottom = p.kind === "keys" ? 14 : 40;
+  const gutter = pitch ? 34 : 26;
+  const x0 = Math.max(gutter + 60, w * 0.3);
   const pxw = (w - x0) / (song.barLength * (w < 600 ? 1.3 : 2.2)); // sichtbare Takte voraus
   const X = (tt) => x0 + (tt - t) * pxw;
-  const tVisFrom = t - x0 / pxw, tVisTo = t + (w - x0) / pxw;
+  const tVisFrom = t - (x0 - gutter) / pxw, tVisTo = t + (w - x0) / pxw;
 
-  // Tonhöhen-Achse
-  let lo = p.lo - 2, hi = p.hi + 2;
-  const rows = hi - lo + 1;
-  const rh = (h - top - bottom) / rows;
+  // Achse: Tonhöhe (Zeile = Halbton) oder Saiten (Tab) oder eine Zeile (Schüttelei)
+  const lo = p.lo - 3, hi = p.hi + 3;
+  const rh = (h - top - bottom) / (hi - lo + 1);
   const Y = (m) => top + (hi - m + 0.5) * rh;
-  if (p.kind === "fretted") {
-    // Saiten statt Tonhöhe: Tab-Ansicht (Saite 1 oben)
-    const ns = p.strings.length;
-    const sh = (h - top - bottom) / ns;
+  let sh = 0;
+  if (pitch) {
+    p._Y = (n) => Y(n.m);
+    for (let m = lo; m <= hi; m++) {
+      const pc = ((m % 12) + 12) % 12, black = [1, 3, 6, 8, 10].includes(pc);
+      if (black) { g.fillStyle = "rgba(255,255,255,0.045)"; g.fillRect(gutter, Y(m) - rh / 2, w, rh); }
+      if (pc === 0) { g.strokeStyle = "rgba(255,255,255,0.18)"; g.lineWidth = 1; g.beginPath(); g.moveTo(gutter, Y(m) + rh / 2); g.lineTo(w, Y(m) + rh / 2); g.stroke(); }
+      if (rh >= 9 || !black) {
+        g.fillStyle = black ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.6)";
+        g.font = `${Math.min(11, Math.max(8, rh * 0.8))}px system-ui`;
+        g.fillText(noteName(m), 3, Y(m) + 3.5);
+      }
+    }
+  } else if (p.kind === "fretted") {
+    const ns = p.strings.length; sh = (h - top - bottom) / ns;
     p._Y = (n) => top + (n.s - 0.5) * sh;
     g.strokeStyle = "rgba(255,255,255,0.25)"; g.lineWidth = 1; g.fillStyle = COL.text; g.font = "12px system-ui";
     for (const s of p.strings) {
       const y = top + (s.n - 0.5) * sh;
-      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
-      g.fillText(s.name, 6, y - 4);
+      g.beginPath(); g.moveTo(gutter, y); g.lineTo(w, y); g.stroke();
+      g.fillText(s.name, 6, y + 4);
     }
-  } else if (p.kind === "shaker") {
-    p._Y = () => top + (h - top - bottom) / 2;
   } else {
-    p._Y = (n) => Y(n.m);
-    for (let m = lo; m <= hi; m++) {
-      const pc = ((m % 12) + 12) % 12;
-      if ([1, 3, 6, 8, 10].includes(pc)) { g.fillStyle = COL.grid; g.fillRect(0, Y(m) - rh / 2, w, rh); }
-      if (pc === 9 || pc === 4) { g.fillStyle = "rgba(255,255,255,0.35)"; g.font = "10px system-ui"; g.fillText(noteName(m), 4, Y(m) + 3); }
-    }
+    p._Y = () => top + (h - top - bottom) / 2;
   }
 
-  // Taktstriche
+  // Taktstriche und Schläge
   const bl = song.barLength;
   for (let b = Math.floor(tVisFrom / bl); b <= Math.ceil(tVisTo / bl); b++) {
-    const x = X(b * bl); if (x < 0 || b < 0) continue;
+    const x = X(b * bl); if (x < gutter || b < 0) continue;
     g.strokeStyle = COL.bar; g.lineWidth = 1; g.beginPath(); g.moveTo(x, top - 6); g.lineTo(x, h - bottom + 4); g.stroke();
     if (b * bl < song.length) { g.fillStyle = "rgba(255,255,255,0.45)"; g.font = "10px system-ui"; g.fillText(`Takt ${b + 1}`, x + 3, 11); }
-    // Schläge
     for (let k = 1; k < bl / song.beatLength; k++) {
       const xb = X(b * bl + k * song.beatLength);
       g.strokeStyle = "rgba(255,255,255,0.08)"; g.beginPath(); g.moveTo(xb, top); g.lineTo(xb, h - bottom); g.stroke();
     }
   }
-  // Übungsbereich abdunkeln
+  // Übungsbereich: außerhalb abdunkeln
   g.fillStyle = "rgba(0,0,0,0.35)";
   const bs = barStart(), be = Math.max(barEnd(), bs + bl);
-  if (X(bs) > 0) g.fillRect(0, 0, X(bs), h);
+  if (X(bs) > gutter) g.fillRect(gutter, 0, X(bs) - gutter, h);
   if (X(be) < w) g.fillRect(X(be), 0, w - X(be), h);
 
   // Akkorde
   g.font = "bold 14px system-ui"; g.fillStyle = COL.now;
-  for (const c of song.chords) { const x = X(c.t); if (x > -40 && x < w) g.fillText(c.name, x + 3, 28); }
+  for (const c of song.chords) { const x = X(c.t); if (x > gutter - 20 && x < w) g.fillText(c.name, x + 3, 28); }
 
   // Noten
   const cur = noteAt(t);
+  const bhPitch = Math.max(6, Math.min(rh * 0.85, 22));
   for (const n of p.notes) {
-    const xa = X(n.t), xb = X(n.t + n.d);
-    if (xb < 0 || xa > w) continue;
+    const xa = Math.max(X(n.t), gutter), xb = X(n.t + n.d);
+    if (xb < gutter || xa > w) continue;
     const y = p._Y(n);
     const isNow = t >= n.t && t < n.t + n.d;
     const verdict = noteVerdict(n);
@@ -631,14 +609,17 @@ function drawHighway(t) {
       g.strokeStyle = "rgba(0,0,0,0.4)"; g.stroke();
       continue;
     }
-    const bh = p.kind === "fretted" ? Math.min(26, (h - top - bottom) / p.strings.length * 0.7) : Math.max(6, Math.min(rh * 0.9, 22));
-    g.fillStyle = fill;
-    roundRect(g, xa + 1, y - bh / 2, Math.max(4, xb - xa - 2), bh, 5); g.fill();
-    if (isNow) { g.strokeStyle = "#fff"; g.lineWidth = 2; roundRect(g, xa + 1, y - bh / 2, Math.max(4, xb - xa - 2), bh, 5); g.stroke(); }
-    const lab = label(n);
-    if (lab && xb - xa > 16) {
-      g.fillStyle = "#111"; g.font = `bold ${p.kind === "fretted" ? 15 : 11}px system-ui`;
-      g.fillText(lab, xa + 5, y + (p.kind === "fretted" ? 5 : 4));
+    const bh = pitch ? bhPitch : Math.min(26, sh * 0.7);
+    const bw = Math.max(4, xb - xa - 2);
+    g.fillStyle = fill; roundRect(g, xa + 1, y - bh / 2, bw, bh, 5); g.fill();
+    if (isNow) { g.strokeStyle = "#fff"; g.lineWidth = 2; roundRect(g, xa + 1, y - bh / 2, bw, bh, 5); g.stroke(); }
+    let lab = "";
+    if (p.kind === "fretted") lab = pitch ? `${stringName(p, n.s)}${n.f}` : `${n.f}`;
+    else if (p.kind !== "keys") lab = noteName(n.m);
+    else if (bh >= 12) lab = noteName(n.m);
+    if (lab && bw > 18 && bh >= 9) {
+      const fs = Math.min(pitch ? 13 : 15, bh - 2);
+      g.fillStyle = "#111"; g.font = `bold ${fs}px system-ui`; g.fillText(lab, xa + 5, y + fs * 0.36);
     }
   }
 
@@ -647,42 +628,85 @@ function drawHighway(t) {
     const lyr = p.kind === "voice" ? p.notes.filter((n) => n.syl).map((n) => ({ t: n.t, syl: n.syl })) : song.lyrics;
     g.font = w < 600 ? "13px system-ui" : "15px system-ui";
     for (const l of lyr) {
-      const x = X(l.t); if (x < -60 || x > w) continue;
+      const x = X(l.t); if (x < gutter - 30 || x > w) continue;
       const active = cur && Math.abs(cur.t - l.t) < 1e-6 || (t >= l.t && t < l.t + 0.1);
       g.fillStyle = active ? COL.now : COL.text;
-      g.fillText(l.syl, x + 2, h - 16);
+      g.fillText(l.syl, x + 2, h - 14);
     }
   }
 
-  // Gehörte Tonhöhe (Spur)
-  if (p.kind !== "shaker" && p.kind !== "fretted" && p.kind !== "keys") {
+  // Gehörte Tonhöhe als Linie (Vergangenheit, links vom Jetzt-Strich)
+  const foldTo = (m, tm) => ($("octaveFree").checked && tm !== null && tm !== undefined) ? tm + (((((m - tm) + 6) % 12) + 12) % 12) - 6 : m;
+  if (pitch && p.kind !== "keys") {
+    g.lineWidth = 4; g.lineCap = "round";
+    let prev = null;
     for (const pt of S.trace) {
-      const x = X(pt.t); if (x < 0 || x > x0 + 2) continue;
-      let m = pt.m;
-      if ($("octaveFree").checked && pt.tm !== null) m = pt.tm + (((((m - pt.tm) + 6) % 12) + 12) % 12) - 6;
-      const y = Y(m); if (y < top - 10 || y > h - bottom + 10) continue;
-      g.fillStyle = pt.ok === null ? "rgba(255,255,255,0.6)" : pt.ok ? COL.ok : COL.bad;
-      g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill();
+      const x = X(pt.t); if (x < gutter || x > x0 + 2) { prev = null; continue; }
+      const y = Y(foldTo(pt.m, pt.tm));
+      if (y < top - 6 || y > h - bottom + 6) { prev = null; continue; }
+      const col = pt.ok === null ? "rgba(255,255,255,0.75)" : pt.ok ? "#4cd37a" : "#ff6a5e";
+      if (prev && pt.t - prev.t < 0.05 && Math.abs(prev.y - y) < rh * 1.6) {
+        g.strokeStyle = col; g.beginPath(); g.moveTo(prev.x, prev.y); g.lineTo(x, y); g.stroke();
+      } else { g.fillStyle = col; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); }
+      prev = { t: pt.t, x, y };
     }
   } else if (p.kind === "fretted") {
-    // bei Saiteninstrumenten: Treffer-Punkte über der Note
     for (const pt of S.trace) {
-      const x = X(pt.t); if (x < 0 || x > x0 + 2 || pt.ok === null) continue;
+      const x = X(pt.t); if (x < gutter || x > x0 + 2 || pt.ok === null) continue;
       const n = noteAt(pt.t); if (!n) continue;
       g.fillStyle = pt.ok ? COL.ok : COL.bad;
       g.fillRect(x - 1, p._Y(n) - 18, 2, 5);
     }
   } else if (p.kind === "shaker") {
     for (const o of S.onsets) {
-      const x = X(o.t); if (x < 0 || x > w) continue;
+      const x = X(o.t); if (x < gutter || x > w) continue;
       g.fillStyle = o.status === "ok" ? COL.ok : COL.bad;
       g.fillRect(x - 2, p._Y() - 34, 4, 68);
     }
   }
 
-  // Jetzt-Linie
+  // Jetzt-Strich
   g.strokeStyle = COL.now; g.lineWidth = 3;
   g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, h); g.stroke();
+
+  // Soll (Ring) gegen Ist (Punkt) am Jetzt-Strich
+  const live = S.live && performance.now() - S.live.at < 250 ? S.live : null;
+  if (pitch && p.kind !== "keys" && S.mic) {
+    const target = live && live.target ? live.target : (S.playing ? cur : null);
+    if (target) {
+      g.strokeStyle = "#fff"; g.lineWidth = 3;
+      g.beginPath(); g.arc(x0, Y(target.m), 12, 0, 7); g.stroke();
+    }
+    if (live && live.m !== null) {
+      const m = foldTo(live.m, target ? target.m : null);
+      const yRaw = Y(m), y = clamp(yRaw, top, h - bottom);
+      const off = yRaw !== y;
+      const col = live.ok === null ? "#e9e2d6" : live.ok ? "#4cd37a" : "#ff6a5e";
+      if (target && !live.ok) {   // Pfeil vom gehörten zum richtigen Ton
+        const yt = Y(target.m), dir = Math.sign(yt - y);
+        g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([5, 4]);
+        g.beginPath(); g.moveTo(x0 + 18, y); g.lineTo(x0 + 18, yt - dir * 12); g.stroke(); g.setLineDash([]);
+        g.fillStyle = col; g.beginPath();
+        g.moveTo(x0 + 18, yt - dir * 6); g.lineTo(x0 + 12, yt - dir * 14); g.lineTo(x0 + 24, yt - dir * 14); g.closePath(); g.fill();
+      }
+      g.fillStyle = col; g.beginPath();
+      if (off) { const d = yRaw < top ? -1 : 1; g.moveTo(x0, y + d * 12); g.lineTo(x0 - 10, y - d * 6); g.lineTo(x0 + 10, y - d * 6); g.closePath(); }
+      else g.arc(x0, y, 9, 0, 7);
+      g.fill(); g.strokeStyle = "#111"; g.lineWidth = 1.5; g.stroke();
+      // Beschriftung
+      let txt = noteName(Math.round(live.m));
+      if (p.kind === "fretted" && target) {
+        const st = p.strings.find((s) => s.n === target.s), f = Math.round(live.m) - (st ? st.m : 0);
+        if (st && f >= 0 && f <= 15) txt += ` (${st.name}-Saite Bund ${f})`;
+      }
+      if (target && live.diff !== null) txt += ` · ${diffText(live.diff)}`;
+      g.font = "bold 14px system-ui";
+      const tw = g.measureText(txt).width;
+      const lx = Math.min(x0 + 30, w - tw - 14), ly = clamp(y, top + 10, h - bottom - 4);
+      g.fillStyle = "rgba(20,16,12,0.85)"; roundRect(g, lx - 6, ly - 15, tw + 12, 22, 6); g.fill();
+      g.fillStyle = col; g.fillText(txt, lx, ly + 1);
+    }
+  }
 }
 
 function roundRect(g, x, y, w, h, r) {

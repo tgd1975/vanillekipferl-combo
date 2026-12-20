@@ -3,6 +3,7 @@
 
 Quellen (in diesem Ordner):
   stille-nacht.ly       Notensatz: Partitur + alle Einzelstimmen (LilyPond)
+  viewer.ly             dasselbe als SVG mit Zeitmarken für den Web-Viewer
   schuettelei.html      Bildkarte für die Schüttelei
 
 Ausgabe (Ordner pdf/):
@@ -12,6 +13,7 @@ Außerdem (für GitHub Pages, Ordner ../docs/):
   docs/songs/stille-nacht.json   Notenereignisse aller Stimmen für den Web-Trainer
                                  (aus trainer.ly + noten.ly)
   docs/noten/*.pdf               Kopie der PDFs
+  docs/viewer/svg/*.svg          Notenseiten für den Web-Viewer (Zuordnung Seite -> Blatt im JSON)
 
 Voraussetzungen:
   - LilyPond >= 2.24 (im PATH oder per `pip install lilypond`)
@@ -230,7 +232,54 @@ def parse_chords(text: str):
     return out
 
 
-def export_trainer(lilypond: str, tmp: pathlib.Path) -> pathlib.Path:
+# Blätter im Viewer: Untertitel im Notensatz -> Kennung, Kurzname, Stimmen für „nur dieses Blatt“
+SHEETS = [
+    ("Partitur", "partitur", "Partitur", None),
+    ("Gitarre", "gitarre", "Gitarre", ["gitarre", "bass"]),   # vor „Gesang“: Untertitel enthält „Bass-Gesang“
+    ("Gesang", "gesang", "Gesang", ["sopran", "alt1", "alt2", "bass"]),
+    ("hohes g", "uke-high", "Ukulele (hohes g)", ["uke-high"]),
+    ("low G", "uke-low", "Ukulele (low G)", ["uke-low"]),
+    ("E-Bass", "e-bass", "E-Bass", ["e-bass"]),
+    ("Klavier", "klavier", "Klavier", ["klavier", "alt2"]),
+]
+
+
+def export_viewer(lilypond: str, tmp: pathlib.Path):
+    """viewer.ly -> SVG-Seiten nach docs/viewer/svg/, liefert die Blatt-Liste für das JSON."""
+    work = tmp / "viewer"
+    work.mkdir()
+    for f in ("noten.ly", "stille-nacht.ly", "viewer.ly"):
+        shutil.copy(HERE / f, work / f)
+    subprocess.run([lilypond, "--svg", "-dno-point-and-click", "viewer.ly"],
+                   check=True, cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    pages = sorted(work.glob("viewer-*.svg"), key=lambda f: int(f.stem.rsplit("-", 1)[1]))
+    out = DOCS / "viewer" / "svg"
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob(f"{SONG_ID}-*.svg"):
+        old.unlink()
+    subtitles = re.findall(r'subtitle = "([^"]+)"', (HERE / "stille-nacht.ly").read_text())
+    sheets, cur = [], None
+    for i, page in enumerate(pages, 1):
+        svg = page.read_text()
+        name = f"{SONG_ID}-{i}.svg"
+        (out / name).write_text(svg)
+        for sub in subtitles:
+            if f"<tspan>{sub}</tspan>" in svg:
+                key, sid, title, parts = next(x for x in SHEETS if x[0] in sub)
+                cur = {"id": sid, "title": title, "subtitle": sub, "pages": []}
+                if parts:
+                    cur["parts"] = parts
+                sheets.append(cur)
+        if cur is None:
+            raise ValueError(f"Seite {i}: kein Blatt-Untertitel gefunden")
+        cur["pages"].append(f"svg/{name}")
+    sheets.append({"id": "schuettelei", "title": "Schüttelei-Karte", "html": "schuettelei.html",
+                   "parts": ["schuettelei"]})
+    shutil.copy(HERE / "schuettelei.html", DOCS / "viewer" / "schuettelei.html")
+    return sheets
+
+
+def export_trainer(lilypond: str, tmp: pathlib.Path, sheets=None) -> pathlib.Path:
     work = tmp / "trainer"
     work.mkdir()
     for f in ("noten.ly", "trainer.ly"):
@@ -280,6 +329,8 @@ def export_trainer(lilypond: str, tmp: pathlib.Path) -> pathlib.Path:
         "lyrics": [{"t": n["t"], "syl": n["syl"]} for n in melody["notes"] if "syl" in n],
         "parts": parts,
     }
+    if sheets:
+        song["sheets"] = sheets
     dst = DOCS / "songs" / f"{SONG_ID}.json"
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(song, ensure_ascii=False, indent=1))
@@ -304,7 +355,8 @@ def main() -> None:
         noten = render_ly(lilypond, HERE / "stille-nacht.ly", tmp)
         karte = render_html(chrome, HERE / "schuettelei.html", tmp / "schuettelei.pdf")
         merge([noten, karte], OUT / "stille-nacht-notensatz.pdf")
-        song = export_trainer(lilypond, tmp)
+        sheets = export_viewer(lilypond, tmp)
+        song = export_trainer(lilypond, tmp, sheets)
     noten_dir = DOCS / "noten"
     noten_dir.mkdir(parents=True, exist_ok=True)
     for f in sorted(OUT.glob("*.pdf")):
