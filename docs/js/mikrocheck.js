@@ -48,6 +48,11 @@ const CSS = `
 .mc .mc-dots b.now { outline: 3px solid var(--mc-acc); }
 `;
 
+// Stil der Dialoge (auch vom Stimmgerät benutzt)
+export function mcStil() {
+  if (!document.getElementById("mc-css")) { const s = document.createElement("style"); s.id = "mc-css"; s.textContent = CSS; document.head.appendChild(s); }
+}
+
 function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 const pct = (x) => Math.max(0, Math.min(100, (Math.log10(Math.max(x, 1e-5)) + 4) / 4 * 100));   // 1e-4 … 1 logarithmisch
 
@@ -55,7 +60,7 @@ const pct = (x) => Math.max(0, Math.min(100, (Math.log10(Math.max(x, 1e-5)) + 4)
  * Liefert ein Promise, das beim Schließen mit den gespeicherten Einstellungen erfüllt wird.
  */
 export function mikroCheck({ mikro, part, synth, start = 1 }) {
-  if (!document.getElementById("mc-css")) { const s = document.createElement("style"); s.id = "mc-css"; s.textContent = CSS; document.head.appendChild(s); }
+  mcStil();
   const dlg = el(`<dialog class="mc"><header><div><h2>Mikro-Check</h2><small></small></div><button class="mc-x" title="Schließen" aria-label="Schließen">✕</button></header><div class="mc-body"></div></dialog>`);
   document.body.appendChild(dlg);
   const body = dlg.querySelector(".mc-body"), sub = dlg.querySelector("small");

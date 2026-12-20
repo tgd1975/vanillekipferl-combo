@@ -10,6 +10,7 @@ import { Analysator, rangeFor } from "../js/erkennung.js";
 import { bewerte, zielNoten, sterne } from "../js/bewertung.js";
 import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js";
 import { mikroCheck } from "../js/mikrocheck.js";
+import { stimmgeraet } from "../js/stimmgeraet.js";
 import * as K from "../js/kurs.js";
 import * as ST from "./streifen.js";
 
@@ -69,6 +70,11 @@ async function init() {
   $("spurenBtn").addEventListener("click", (e) => popup(e.currentTarget, spurenPop));
   $("mehrBtn").addEventListener("click", (e) => popup(e.currentTarget, mehrPop));
   $("ampel").addEventListener("click", () => openCheck());
+  $("stimmBtn").addEventListener("click", stimmen);
+  if (V.part) {
+    $("stimmBtn").hidden = !(V.part.kind === "fretted" || V.part.kind === "voice");
+    $("stimmBtn").querySelector("small").textContent = V.part.kind === "voice" ? "Anfangston" : "Stimmen";
+  }
   $("fertigBtn").addEventListener("click", () => { const st = K.stand(V.song, V.part); K.setzeFertig(V.song, V.part, !st.fertig); kopf(); });
   $("schrittName").addEventListener("click", () => { $("schrittListe").hidden = !$("schrittListe").hidden; });
   $("weiterBtn").addEventListener("click", () => waehleSchritt(nachSchritt()));
@@ -102,6 +108,8 @@ async function loadSheet() {
     const pg = document.createElement("div"); pg.className = "page html";
     const fr = document.createElement("iframe"); fr.src = V.sheet.html; fr.title = V.sheet.title;
     pg.appendChild(fr); inner.appendChild(pg);
+    V.karte = null;
+    fr.addEventListener("load", () => karteVerbinden(fr));
   } else {
     const svgs = await Promise.all(V.sheet.pages.map((u) => fetch(u).then((r) => r.text())));
     svgs.forEach((txt, i) => {
@@ -204,6 +212,7 @@ function applyZoom() {
 
 // ------------------------------------------------------------------ Strich
 function drawCursor(force) {
+  if (V.karte) karteJetzt();
   document.querySelectorAll(".cursor").forEach((c) => { c.hidden = true; });
   const s = systemAt(V.pos); if (!s) return;
   const x = xAt(s, V.pos); if (x === null) return;
@@ -567,6 +576,7 @@ function abschliessen(L) {
 
 function zeichneAlle(bis) {
   if (!V.part) return;
+  if (V.karte) karteZeichnen();
   const ziel = zielNoten(V.part).map((n) => ({ n, i: V.part.notes.indexOf(n) }));
   const d = { part: V.part, ziel, urteile: V.aufn.urteile, env: V.aufn.env, linie: V.aufn.linie, bereiche: V.aufn.bereiche, xAt, bis: typeof bis === "number" ? bis : null };
   for (const s of V.systems) ST.zeichnen(s, d);
@@ -630,6 +640,59 @@ function ladeAufnahme() {
     for (const [i, [stufe, zeichen, hinweisText]] of Object.entries(x.u)) V.aufn.urteile.set(+i, { stufe, zeichen, hinweis: hinweisText });
     V.aufn.bereiche = x.b || [];
   } catch { /* egal */ }
+}
+
+// ------------------------------------------------------------------ Schüttelei-Karte
+// Die Bildkarte (HTML) hat ein Ei je Schüttler, in der Reihenfolge der Noten. Beim Abspielen leuchtet das Ei,
+// das gerade dran ist; nach dem Aufnehmen bekommt jedes Ei sein Zeichen (✓ grün, ⏱ orange, – rot).
+const KARTE_CSS = `
+.egg { transition: transform .12s, filter .12s; transform-origin: 50% 70%; cursor: pointer; }
+.egg.vk-jetzt { transform: scale(1.35); filter: drop-shadow(0 0 6px #ffb000) drop-shadow(0 0 2px #ffb000); }
+.top { position: relative; }
+.vk-z { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font: 800 18px/1 system-ui, sans-serif; }
+.vk-z.ok { color: #2e9d4f; } .vk-z.near { color: #e08a1e; } .vk-z.bad { color: #d4453b; }
+.egg.vk-bad { opacity: .45; }`;
+
+function karteVerbinden(fr) {
+  if (!V.part || V.part.kind !== "shaker") return;
+  let doc;
+  try { doc = fr.contentDocument; } catch { return; }
+  if (!doc) return;
+  const eier = [...doc.querySelectorAll(".row .egg")];
+  const ziel = zielNoten(V.part);
+  if (!eier.length || eier.length !== ziel.length) return;   // Karte passt nicht zu den Noten: lieber nichts anzeigen
+  const st = doc.createElement("style"); st.textContent = KARTE_CSS; doc.head.appendChild(st);
+  V.karte = { doc, eier, ziel: ziel.map((n) => ({ n, i: V.part.notes.indexOf(n) })) };
+  eier.forEach((e, k) => e.addEventListener("click", () => seek(V.karte.ziel[k].n.t)));
+  karteZeichnen(); karteJetzt();
+}
+
+function karteJetzt() {
+  const K2 = V.karte; if (!K2) return;
+  K2.eier.forEach((e, k) => { const { n } = K2.ziel[k]; const next = K2.ziel[k + 1]; e.classList.toggle("vk-jetzt", !!V.lauf && V.pos >= n.t - 0.02 && V.pos < (next ? next.n.t : n.t + n.d) - 0.02 && V.pos - n.t < 0.2); });
+}
+
+function karteZeichnen() {
+  const K2 = V.karte; if (!K2) return;
+  K2.eier.forEach((e, k) => {
+    const r = V.aufn.urteile.get(K2.ziel[k].i);
+    const top = e.parentElement;
+    let z = top.querySelector(".vk-z");
+    if (!r) { if (z) z.remove(); e.classList.remove("vk-bad"); return; }
+    if (!z) { z = K2.doc.createElement("span"); top.appendChild(z); }
+    z.className = `vk-z ${r.stufe}`; z.textContent = r.zeichen; z.title = r.hinweis;
+    e.classList.toggle("vk-bad", r.stufe === "bad");
+  });
+}
+
+// ------------------------------------------------------------------ Stimmgerät / Anfangston
+async function stimmen() {
+  popupZu();
+  if (!V.part || !(await micEin(false))) return;
+  stop();
+  const from = V.bereich ? V.bereich.from : V.pos;
+  const n = V.part.notes.find((x) => x.t >= from - 1e-6) || V.part.notes[0];
+  await stimmgeraet({ mikro: V.mik, part: V.part, synth: SY, ton: n.m, titelTon: from > 0 ? `Erster Ton ab Takt ${taktVon(n.t)}` : "Erster Ton" });
 }
 
 // ------------------------------------------------------------------ Popups

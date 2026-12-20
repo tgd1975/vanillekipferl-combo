@@ -61,7 +61,7 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 /* ---------------------------------------------------------------- Randleiste + Blatt */
 .flaeche { display: flex; align-items: flex-start; }
 .randleiste { position: sticky; top: 120px; display: flex; flex-direction: column; gap: 6px; padding: 12px 8px; flex: none; z-index: 4; }
-.randleiste button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 74px; padding: 9px 4px; border-radius: 12px;
+.randleiste button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 78px; padding: 9px 4px; border-radius: 12px;
   border: 1px solid var(--u-line); background: var(--u-panel); color: var(--u-ink); cursor: pointer; font: inherit; }
 .randleiste button b { font-size: 1.35rem; line-height: 1.1; font-weight: 400; }
 .randleiste button small { font-size: .72rem; color: var(--u-muted); white-space: nowrap; }

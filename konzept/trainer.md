@@ -1,6 +1,6 @@
 # Konzept: Trainer neu – Notenblatt mit Aufnahme und Rückmeldung
 
-Stand: 2026-12-20 · Status: **Stufe 1–3 umgesetzt** (Branch `trainer-neu`), Stufe 4 und 5 offen · betrifft `docs/trainer/` und `docs/viewer/`
+Stand: 2026-12-20 · Status: **Stufe 1–4 umgesetzt** (Branch `trainer-neu`), Stufe 5 nur bei Bedarf · betrifft `docs/trainer/` und `docs/viewer/`
 
 ## 1 Ziel
 
@@ -303,9 +303,14 @@ Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 | Stufe 2 (Blatt mit Streifen und Lernpfad) | 4.1–4.5: Aufnehmen im Viewer, Streifen mit Farben und Hinweisen, Randleiste mit Aufnehmen, Abspielen, Tempo, Spuren; Bereiche und Schritte des Lernpfads mit Sternen, Stand auf den Kacheln; 6.3; helles/dunkles Schema; Gesangsblätter je Stimme; alter Trainer entfällt | Gitarre, Ukulele, E-Bass und Gesang lassen sich von „Anhören“ bis „Auftritt“ durcharbeiten und werden mit den Proben-Aufnahmen richtig bewertet |
 | Stufe 3 (Schleife von Hand und Anhören) | Bereich durch Antippen wählen, „üben“ aus der Zusammenfassung, eigene Aufnahme mit Begleitung anhören, „fertig“ | – |
 
-Umgesetzt am 2026-12-20: Stufe 1 bis 3. Die Schüttelei hat noch keinen Streifen auf ihrer Bildkarte (Stufe 4), wird aber schon bewertet (Zusammenfassung, Sterne).
 | Stufe 4 (Stimmgerät und Schüttelei) | Stimmgerät, Anfangston, Zeitmarken und Streifen auf der Schüttelei-Karte | – |
 | Stufe 5 (Klavier-Tonhöhe) | 6.5, nur bei Bedarf | – |
+
+Umgesetzt am 2026-12-20: Stufe 1 bis 4. Stufe 4 anders als geplant: Die Schüttelei-Karte bekommt keinen Streifen,
+sondern die Rückmeldung direkt am Ei – beim Abspielen leuchtet das Ei, das dran ist, nach dem Aufnehmen steht über
+jedem Ei sein Zeichen (✓, ⏱, –); ein Ei antippen springt dorthin. Knopf „Stimmen“ (Saiten: Saite für Saite mit
+Zeiger, ±6 Cent) bzw. „Anfangston“ (Gesang: erster Ton ab der aktuellen Stelle, anhören und nachsingen, ±20 Cent,
+Oktave egal) in der Randleiste.
 
 Reihenfolge-Begründung: Zuerst muss das Mikrofon stimmen, sonst färbt der schönste Streifen falsch. Stufe 1
 bringt mit Gerätewahl und Diagnosezeile auch die Abhilfe für die am 2026-12-20 gefundene Ursache (stummes Standardgerät).
