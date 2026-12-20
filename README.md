@@ -21,5 +21,9 @@ und werden mit künstlichen Aufnahmen aller Stimmen geprüft:
 node --test tests/*.test.mjs
 ```
 
+Vor jedem Commit, der etwas unter `docs/` ändert: `python3 tools/stempel.py`. Das hängt an alle Verweise auf Skripte,
+Stylesheets und Daten einen Versionsstempel (`?v=…`), damit Browser nach einem Update nicht alte und neue Dateien
+mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlagen fehl, wenn der Stempel veraltet ist.
+
 Echte Proben (im Mikro-Check „Probe aufnehmen“, Datei `probe-<stimme>-<ton>.wav`) unter `tests/proben/` ablegen –
 sie werden dann mitgeprüft. Konzept: [`konzept/trainer.md`](konzept/trainer.md).

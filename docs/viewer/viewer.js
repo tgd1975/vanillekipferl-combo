@@ -6,13 +6,13 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor } from "../js/erkennung.js";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js";
-import { mikroCheck } from "../js/mikrocheck.js";
-import { stimmgeraet } from "../js/stimmgeraet.js";
-import * as K from "../js/kurs.js";
-import * as ST from "./streifen.js";
+import { Analysator, rangeFor } from "../js/erkennung.js?v=22f8f484";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=22f8f484";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=22f8f484";
+import { mikroCheck } from "../js/mikrocheck.js?v=22f8f484";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=22f8f484";
+import * as K from "../js/kurs.js?v=22f8f484";
+import * as ST from "./streifen.js?v=22f8f484";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -36,10 +36,14 @@ const V = {
 globalThis.VKV = V;        // zum Nachsehen in der Browser-Konsole
 
 // ------------------------------------------------------------------ Start
+// Versionsstempel (tools/stempel.py) auch an die Daten hängen, sonst mischt der Browser alte und neue Stände
+const VER = new URL(import.meta.url).search;
+const mitVer = (u) => u + (u.includes("?") ? VER.replace("?", "&") : VER);
+
 async function init() {
   const q = new URLSearchParams(location.search);
   const id = q.get("song") || "stille-nacht";
-  V.song = await (await fetch(`../songs/${id}.json`)).json();
+  V.song = await (await fetch(mitVer(`../songs/${id}.json`))).json();
   V.part = V.song.parts.find((p) => p.id === q.get("part")) || null;
   document.body.classList.toggle("mit-stimme", !!V.part);
   $("songTitle").textContent = V.song.title;
@@ -106,12 +110,12 @@ async function loadSheet() {
   V.systems = []; V.lastSys = null;
   if (V.sheet.html) {
     const pg = document.createElement("div"); pg.className = "page html";
-    const fr = document.createElement("iframe"); fr.src = V.sheet.html; fr.title = V.sheet.title;
+    const fr = document.createElement("iframe"); fr.src = mitVer(V.sheet.html); fr.title = V.sheet.title;
     pg.appendChild(fr); inner.appendChild(pg);
     V.karte = null;
     fr.addEventListener("load", () => karteVerbinden(fr));
   } else {
-    const svgs = await Promise.all(V.sheet.pages.map((u) => fetch(u).then((r) => r.text())));
+    const svgs = await Promise.all(V.sheet.pages.map((u) => fetch(mitVer(u)).then((r) => r.text())));
     svgs.forEach((txt, i) => {
       const pg = document.createElement("div"); pg.className = "page"; pg.dataset.page = i;
       pg.innerHTML = txt;

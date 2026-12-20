@@ -1,8 +1,8 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median } from "./erkennung.js";
-import { noteName } from "./bewertung.js";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js";
+import { Analysator, rangeFor, noiseFloor, median } from "./erkennung.js?v=22f8f484";
+import { noteName } from "./bewertung.js?v=22f8f484";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=22f8f484";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -92,7 +92,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       <select data-a="dev"></select>
       <div class="mc-level"><i></i></div>
       <div class="mc-box warn" data-a="msg">Bitte kurz still sein – ich messe das Grundrauschen …</div>
-      <ul class="mc-list" data-a="probe" hidden></ul>
+      <ul class="mc-list" data-a="liste" hidden></ul>
       <div class="mc-row"><button class="mc-btn" data-a="zur">‹ zurück</button><span class="sp"></span><button class="mc-btn prim" data-a="weiter" disabled>weiter ›</button></div>`);
     const sel = b.querySelector("[data-a=dev]"), bar = b.querySelector(".mc-level i"), msg = b.querySelector("[data-a=msg]");
     const liste = await geraete();
@@ -103,10 +103,11 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     b.querySelector("[data-a=zur]").onclick = () => schritt1();
     b.querySelector("[data-a=weiter]").onclick = () => schritt3();
     let werte = [], phase = "still", t0 = performance.now(), laut = 0, noise = 0.002;
-    function messen() { werte = []; phase = "still"; t0 = performance.now(); laut = 0; msg.className = "mc-box warn"; msg.textContent = "Bitte kurz still sein – ich messe das Grundrauschen …"; b.querySelector("[data-a=weiter]").disabled = true; }
+    function messen() { b.querySelector("[data-a=liste]").hidden = true; werte = []; phase = "still"; t0 = performance.now(); laut = 0; msg.className = "mc-box warn"; msg.textContent = "Bitte kurz still sein – ich messe das Grundrauschen …"; b.querySelector("[data-a=weiter]").disabled = true; }
     offBlock = mikro.onBlock((d) => { if (phase === "still") { let e = 0; for (const v of d) e += v * v; werte.push(Math.sqrt(e / d.length)); } });
     loop(() => {
       bar.style.width = `${pct(mikro.level)}%`;
+      if (phase === "probe") return;           // andere Mikrofone werden gerade ausprobiert
       const z = mikro.zustand(noise * 3);
       bar.classList.toggle("on", z === "hoert" && phase !== "still");
       if (z === "stumm") {
@@ -114,7 +115,12 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
           phase = "stumm";
           msg.className = "mc-box bad";
           msg.innerHTML = `<b>„${mikro.label}“ liefert nur Stille</b> – im System stummgeschaltet oder abgedreht? Nimm ein anderes Mikrofon:<div class="mc-row"><button class="mc-btn prim" data-a="probe">andere Mikrofone ausprobieren</button></div>`;
-          msg.querySelector("[data-a=probe]").onclick = () => durchprobieren(b, liste, sel, messen);
+          msg.querySelector("[data-a=probe]").onclick = async (ev) => {
+            phase = "probe"; ev.target.disabled = true; ev.target.textContent = "… probiere die anderen Mikrofone";
+            const n = await durchprobieren(b, liste, sel, messen);
+            ev.target.textContent = n ? "Eines mit „nehmen“ auswählen:" : "Keines liefert Ton.";
+            if (!n) { msg.className = "mc-box bad"; msg.innerHTML = "<b>Kein Mikrofon liefert Ton.</b> Ist eines angesteckt und im System eingeschaltet (Ton-Einstellungen → Eingabe)? Danach die Seite neu laden."; }
+          };
         }
         return;
       }
@@ -122,7 +128,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       if (phase === "still" && performance.now() - t0 > 1600) {
         noise = Math.max(1e-5, noiseFloor(werte));
         diag.noise = noise;
-        phase = "laut";
+        phase = "laut"; t0 = performance.now();
         msg.className = "mc-box warn"; msg.textContent = "Jetzt etwas sagen, singen oder spielen.";
       }
       if (phase === "laut") {
@@ -132,13 +138,18 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
           einstellungen.speichern({ noise });
           msg.className = "mc-box ok"; msg.textContent = "✓ Ich höre dich.";
           b.querySelector("[data-a=weiter]").disabled = false;
+        } else if (performance.now() - t0 > 8000 && b.querySelector("[data-a=weiter]").disabled) {
+          // nie in der Sackgasse: nach 8 s darf man trotzdem weiter
+          msg.textContent = "Ich höre kaum etwas über dem Grundrauschen. Näher ans Mikrofon, lauter – oder trotzdem weiter.";
+          b.querySelector("[data-a=weiter]").disabled = false;
         }
       }
     });
   }
 
   async function durchprobieren(b, liste, sel, messen) {
-    const ul = b.querySelector("[data-a=probe]"); ul.hidden = false; ul.innerHTML = "";
+    const ul = b.querySelector("[data-a=liste]"); ul.hidden = false; ul.innerHTML = "";
+    let gut = 0;
     const jetzt = mikro.deviceId;
     mikro.close();
     const ctx = mikro.ctx;
@@ -148,12 +159,13 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       const em = li.querySelector("em");
       if (!r.ok) { em.textContent = r.fehler.titel; continue; }
       if (r.peak < 1e-6) { em.textContent = "still (stumm?)"; continue; }
-      em.textContent = r.rms > 0.003 ? "hört etwas ✓" : "geht, eher leise";
+      em.textContent = r.rms > 0.003 ? "hört etwas ✓" : "geht, eher leise"; gut++;
       const btn = el(`<button class="mc-btn">nehmen</button>`);
       btn.onclick = async () => { await mikro.open(d.deviceId); sel.value = d.deviceId; ul.hidden = true; messen(); };
       li.appendChild(btn);
     }
     if (!mikro.offen) { try { await mikro.open(jetzt); } catch { /* */ } }
+    return gut;
   }
 
   // ---------------------------------------------------------------- 3 Ton erkennen
