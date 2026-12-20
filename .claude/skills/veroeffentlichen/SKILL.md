@@ -1,0 +1,63 @@
+---
+name: veroeffentlichen
+description: Eine Änderung an der Website fertig machen und auf GitHub Pages bringen – Versionsstempel, Tests, Blick in hell und dunkel, Commit, Push auf `main` und die Kontrolle, dass die neue Fassung wirklich ausgeliefert wird. Verwenden vor jedem Commit, der etwas unter `docs/` ändert, und für „veröffentlichen“, „online stellen“, „pushen“, „ist das schon live“, „die Seite zeigt noch den alten Stand“.
+---
+
+# Website veröffentlichen
+
+GitHub Pages liefert `main` ab der Repo-Wurzel aus; die Seite liegt unter
+https://tgd1975.github.io/vanillekipferl-combo/docs/ (`index.html` an der Wurzel leitet dorthin weiter). Es gibt
+keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
+
+## Vor dem Commit
+
+1. Sind Noten geändert worden, zuerst der Skill `noten-bauen` (erzeugt `docs/songs/`, `docs/viewer/svg/`, PDFs).
+2. Versionsstempel setzen – **nach** der letzten Änderung unter `docs/`, sonst ist er wieder veraltet:
+
+   ```sh
+   python3 tools/stempel.py
+   ```
+
+   Er hängt `?v=<8 Hex-Zeichen>` an alle Verweise auf Skripte, Stylesheets und Daten. Ohne ihn mischt ein Browser
+   bis zu 10 Minuten lang neue Seiten mit alten Skripten, und die Seite sieht kaputt aus.
+3. Tests, an der Repo-Wurzel (ca. 25 s; sie schlagen auch fehl, wenn der Stempel veraltet ist):
+
+   ```sh
+   node --test tests/*.test.mjs
+   ```
+4. Ansehen in hell und dunkel mit dem Skill `seite-ansehen`.
+5. Kommt eine neue Datei unter `docs/` dazu, die andere Dateien laden (neuer Ordner, neue Endung, neue Art von
+   Verweis): in `tools/stempel.py` prüfen, ob `INHALT`, `QUELLEN` und `MUSTER` sie erfassen. Probe: im Verweis muss
+   nach dem Stempeln `?v=` stehen.
+
+## Commit und Push
+
+- Nur committen und pushen, wenn der Besitzer es verlangt. Commit-Texte auf Deutsch (österreichisch), im Stil des
+  Verlaufs: Bereich voran, dann was sich für die Spielenden ändert („Trainer Stufe 4: Stimmgerät und Anfangston, …“).
+- Größere Umbauten laufen auf einem eigenen Zweig und kommen erst nach der Freigabe des Besitzers nach `main`
+  (so beim neuen Trainer, TD-4). Kleine Korrekturen gehen direkt auf `main`.
+- Ein Push auf `main` **ist** die Veröffentlichung – die Familie übt mit dieser Seite. Deshalb nie mit roten Tests.
+
+## Kontrolle nach dem Push
+
+Pages braucht meist ein bis zwei Minuten. Fertig ist es, wenn die ausgelieferte Seite den neuen Stempel trägt:
+
+```sh
+python3 tools/stempel.py --check                                             # nennt den aktuellen Stempel
+curl -s https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/ | grep -o '?v=[0-9a-f]\{8\}' | sort -u
+```
+
+Stimmen die beiden überein, ist die neue Fassung draußen. Wenn nicht: `gh run list --limit 3` zeigt den Lauf
+„pages build and deployment“; nach spätestens fünf Minuten ohne neuen Stempel den Lauf ansehen
+(`gh run view <id>`), nicht still weiterwarten.
+
+Im Bericht die Adresse der geänderten Seite nennen. Soll der Besitzer etwas mit echtem Instrument ausprobieren,
+kommt das als Todo in `TODO.md` unter „Für dich“ (nächste Kennung steht im Kopf der Datei).
+
+## „Bei mir ist es noch alt“
+
+- Stempel der ausgelieferten Seite wie oben prüfen. Ist er neu, hat der Browser die HTML-Seite selbst noch im
+  Zwischenspeicher: neu laden (Strg+F5) oder zehn Minuten warten – die Skripte kommen dann von selbst richtig.
+- Ist er alt, wurde nicht gepusht oder der Pages-Lauf ist fehlgeschlagen.
+- Gemerkter Stand (Lernpfad, Aufnahmen, gewähltes Mikrofon) liegt im `localStorage` und überlebt Updates. Ändert
+  eine Fassung das Format dieser Daten, muss der Code alte Einträge vertragen – niemanden bitten, sie zu löschen.
