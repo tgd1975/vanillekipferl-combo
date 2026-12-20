@@ -85,8 +85,8 @@ altoTwo = { c'8.~ c'16 c'8 c'4. | c'8. c'16 c'8 c'4. |
 
 mvoice = { \clef bass c8.~ c16 c8 c4. | c8. c16 c8 c4. |
   d4 d8 g,4. | c4 c8 c4. |
-  f,4 f,8 a,8. g,16 f,8 | c8. c16 c8 c4. |
-  f,4 f,8 a,8. g,16 f,8 | c8. c16 c8 c4. |
+  f,4 f,8 f,8. f,16 f,8 | c8. c16 c8 c4. |
+  f,4 f,8 f,8. f,16 f,8 | c8. c16 c8 c4. |
   g,4 g,8 g,8. g,16 g,8 | g,4.( c4) r8 |
   c8~ c c g,8. g,16 g,8 | c2. \bar "|."  }
 
@@ -110,7 +110,7 @@ pianoRH = { g'8.( a'16) g'8 <c' e'>4. | g'8. a'16 g'8 <c' e'>4. |
   <f' d''>4 d''8 <f' b'>4. | <e' c''>4 c''8 <e' g'>4. |
   <f' a'>4 a'8 c''8. b'16 a'8 | g'8. a'16 g'8 <c' e'>4. |
   <f' a'>4 a'8 c''8. b'16 a'8 | g'8. a'16 g'8 <c' e'>4. |
-  <f' d''>4 d''8 f''8. d''16 b'8 | <e' c''>4.( <g' e''>4) r8 |
+  <f' d''>4 d''8 f''8. d''16 b'8 | c''4.( <g' e''>4) r8 |
   c''8( g') e' g'8. f'16 d'8 | <c' e' g'>2. \bar "|."  }
 
 pianoLH = { \clef bass e8. f16 e8 c8 d c | e8. f16 e8 c8 b, a, | g,8 b, d g4 f8 | e8 g e c d e |

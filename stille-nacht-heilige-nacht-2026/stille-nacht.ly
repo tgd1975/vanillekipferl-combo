@@ -158,6 +158,7 @@
 \score {
   <<
     \new ChordNames \chordNames
+    \new Devnull { s2.*4 \break s2.*4 \break s2.*4 }
     \new Staff \with { instrumentName = \markup \center-column { "Ukulele" "(hohes g)" } shortInstrumentName = "Uk." }
       { \global \ukeHigh }
   >>
@@ -181,6 +182,7 @@
 \score {
   <<
     \new ChordNames \chordNames
+    \new Devnull { s2.*4 \break s2.*4 \break s2.*4 }
     \new Staff \with { instrumentName = \markup \center-column { "Ukulele" "(low G)" } shortInstrumentName = "Uk.G" }
       { \global \ukeLow }
   >>
@@ -200,6 +202,7 @@
 \score {
   <<
     \new ChordNames \chordNames
+    \new Devnull { s2.*4 \break s2.*4 \break s2.*4 }
     \new Staff \with { instrumentName = "E-Bass" }
       { \global \clef bass \transpose c c' \bassMusic }
     \new TabStaff \with { instrumentName = \markup \center-column { "E-Bass" \small \line { "G D A E" } } shortInstrumentName = "E-B."
