@@ -3,12 +3,10 @@
 
 Quellen (in diesem Ordner):
   stille-nacht.ly       Notensatz: Partitur + alle Einzelstimmen (LilyPond)
-  e-bass-vergleich.ly   E-Bass: Original aus dem Klavierheft vs. angepasste Fassung
   schuettelei.html      Bildkarte für die Schüttelei
 
 Ausgabe (Ordner pdf/):
   stille-nacht-notensatz.pdf   Partitur, Stimmen und Schüttelei-Karte in einer Datei
-  e-bass-vergleich.pdf
 
 Außerdem (für GitHub Pages, Ordner ../docs/):
   docs/songs/stille-nacht.json   Notenereignisse aller Stimmen für den Web-Trainer
@@ -178,6 +176,22 @@ def assign_lyrics(notes, syllables):
         raise ValueError(f"Silbenzahl passt nicht: {k} von {len(syllables)} verteilt")
 
 
+def mark_chord_tones(notes):
+    """Zweiklänge (z. B. E-Bass Takt 11): tiefster Ton wird gewertet, die anderen
+    stehen als "alt" daran (zählen ebenfalls als richtig) und bekommen "x" (nicht einzeln gewertet)."""
+    by_t = {}
+    for n in notes:
+        by_t.setdefault(n["t"], []).append(n)
+    for group in by_t.values():
+        if len(group) < 2:
+            continue
+        group.sort(key=lambda n: n["m"])
+        group[0]["alt"] = [n["m"] for n in group[1:]]
+        for n in group[1:]:
+            n["x"] = 1
+    notes.sort(key=lambda n: (n["t"], n["m"]))
+
+
 def assign_frets(part_id, notes, ly_text):
     tuning = TUNINGS[part_id]
     if part_id in FRET_VARS:
@@ -187,11 +201,14 @@ def assign_frets(part_id, notes, ly_text):
         for n, (st, fr) in zip(notes, pairs):
             n["s"], n["f"] = int(st), int(fr)
             assert tuning[n["s"]] + n["f"] == n["m"], (part_id, n)
-    else:  # E-Bass: wie LilyPond-Tab – höchste Saite mit Bund >= 0
-        for n in notes:
+    else:  # E-Bass: wie LilyPond-Tab – höchste freie Saite mit Bund >= 0 (Zweiklänge: oberer Ton zuerst)
+        used = {}
+        for n in sorted(notes, key=lambda n: (n["t"], -n["m"])):
+            taken = used.setdefault(n["t"], set())
             for st in sorted(tuning):
-                if n["m"] - tuning[st] >= 0:
+                if st not in taken and n["m"] - tuning[st] >= 0:
                     n["s"], n["f"] = st, n["m"] - tuning[st]
+                    taken.add(st)
                     break
 
 
@@ -238,6 +255,8 @@ def export_trainer(lilypond: str, tmp: pathlib.Path) -> pathlib.Path:
             assign_lyrics(notes, syllables)
         if kind == "fretted":
             assign_frets(pid, notes, ly_text)
+        if kind != "keys":
+            mark_chord_tones(notes)
         for n in notes:
             for k in ("slurStart", "slurEnd", "tie"):
                 n.pop(k, None)
@@ -251,7 +270,7 @@ def export_trainer(lilypond: str, tmp: pathlib.Path) -> pathlib.Path:
         "id": SONG_ID,
         "title": "Stille Nacht, heilige Nacht",
         "credits": "Melodie: Franz Xaver Gruber (1818) · Text: Joseph Mohr (1816)",
-        "key": "A-Dur",
+        "key": "C-Dur",
         "time": [6, 8],
         "barLength": 0.75,
         "beatLength": 0.375,
@@ -285,8 +304,6 @@ def main() -> None:
         noten = render_ly(lilypond, HERE / "stille-nacht.ly", tmp)
         karte = render_html(chrome, HERE / "schuettelei.html", tmp / "schuettelei.pdf")
         merge([noten, karte], OUT / "stille-nacht-notensatz.pdf")
-        vergleich = render_ly(lilypond, HERE / "e-bass-vergleich.ly", tmp)
-        shutil.copy(vergleich, OUT / "e-bass-vergleich.pdf")
         song = export_trainer(lilypond, tmp)
     noten_dir = DOCS / "noten"
     noten_dir.mkdir(parents=True, exist_ok=True)

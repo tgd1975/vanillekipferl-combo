@@ -1,7 +1,7 @@
 # Stille Nacht, heilige Nacht
 
 Melodie: Franz Xaver Gruber (1818) · Text: Joseph Mohr (1816)
-Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **A-Dur, 6/8**.
+Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
 
 ## Dateien
 
@@ -10,11 +10,9 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **A-Dur, 6/8**.
 | `noten.ly` | **die Noten** aller Stimmen (LilyPond-Variablen) – hier wird geändert |
 | `stille-nacht.ly` | Layout der PDF-Ausgabe: Partitur und Einzelstimmen (bindet `noten.ly` ein) |
 | `trainer.ly` | Export der Notenereignisse für den Web-Trainer (bindet `noten.ly` ein) |
-| `e-bass-vergleich.ly` | E-Bass: Basszeile aus dem Klavierheft (C-Dur) vs. angepasste Fassung (A-Dur), mit Tabs |
 | `schuettelei.html` | Bildkarte für die Schüttelei (Ei über der Silbe = einmal schütteln) |
 | `build.py` | erzeugt die PDFs in `pdf/` sowie `../docs/songs/stille-nacht.json` und `../docs/noten/` für GitHub Pages |
 | `pdf/stille-nacht-notensatz.pdf` | fertiger Notensatz zum Ausdrucken |
-| `pdf/e-bass-vergleich.pdf` | Vergleichsblatt E-Bass |
 
 ## Seiten im Notensatz
 
@@ -24,12 +22,14 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **A-Dur, 6/8**.
 
 ## Besetzung und Entscheidungen
 
-- **Tonart A-Dur** – passend zur Stimmlage der Sopranstimme (Melodie a–d'').
-- **Sopran:** Melodie. **Alt 1:** meist Terz darunter (gis–h'). **Alt 2:** Grundtöne/Quinten (gis–e'), wird am Klavier mitgesungen. **Bass:** Grundtöne (E–d).
-- **Gitarre / Ukulele:** Melodie mit Bundangabe (Zahl = Bund, Kreis = Saite), Akkordsymbole und Griffbilder zum Begleiten.
-  Ukulele mit hohem g spielt die letzten zwei Töne eine Oktave höher; low G in Originallage.
-- **E-Bass und Klavier linke Hand:** Basszeile aus dem Klavierheft, von C-Dur nach A-Dur transponiert;
-  Takt 11 beim E-Bass nur der tiefe Ton der Zweiklänge.
+- **Tonart C-Dur** – der E-Bass spielt die Basszeile aus dem Klavierheft unverändert (so wurde sie einstudiert).
+  Vorher war A-Dur (passend zur Aufnahme der Sopranstimme); C-Dur liegt eine kleine Terz höher, die Melodie geht bis f''.
+- **Sopran:** Melodie (c'–f''). **Alt 1:** meist Terz darunter (h–d''). **Alt 2:** liegender Ton c', in C-Dur neu gesetzt,
+  damit er in der gemessenen Lage bleibt (h–e'); wird am Klavier mitgesungen. **Bass:** Grundtöne (F–d).
+- **Gitarre / Ukulele:** Melodie mit Bundangabe (Zahl = Bund, Kreis = Saite), Akkordsymbole (C, F, G7) und Griffbilder.
+  Gitarre komplett in der ersten Lage. Ukulele: Takt 9–10 hoch auf der A-Saite (bis Bund 8); low G spielt das g' auf der E-Saite.
+- **E-Bass und Klavier linke Hand:** Basszeile 1:1 aus dem Klavierheft (C-Dur), Takt 11 mit den Zweiklängen.
+  Im Trainer zählt beim Zweiklang jeder der beiden Töne als richtig.
 - **Schüttelei:** zwei Schüttler pro Takt (punktierte Viertel), Schluss auf „Ruh!“.
 
 ## Web-Trainer

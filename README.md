@@ -6,7 +6,7 @@ Notensätze der Familien-Weihnachtsband.
 
 | Stück | Ordner |
 |---|---|
-| Stille Nacht, heilige Nacht | [`stille-nacht-heilige-nacht/`](stille-nacht-heilige-nacht/) |
+| Stille Nacht, heilige Nacht | [`stille-nacht-heilige-nacht-2026/`](stille-nacht-heilige-nacht-2026/) |
 
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), ein `build.py` zum Erzeugen der PDFs
 und die fertigen PDFs unter `pdf/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, PDFs,

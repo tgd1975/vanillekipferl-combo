@@ -430,8 +430,12 @@ function listen(songT) {
   const target = evalT !== null ? noteAt(evalT) : null;
   let ok = null, diff = null;
   if (m !== null && target) {
-    diff = m - target.m;
-    if ($("octaveFree").checked) diff = ((((diff + 6) % 12) + 12) % 12) - 6;
+    const fold = (d) => $("octaveFree").checked ? ((((d + 6) % 12) + 12) % 12) - 6 : d;
+    // bei Zweiklängen zählt der Ton, der dem Gehörten am nächsten liegt
+    for (const tm of [target.m, ...(target.alt || [])]) {
+      const d = fold(m - tm);
+      if (diff === null || Math.abs(d) < Math.abs(diff)) diff = d;
+    }
     ok = Math.abs(diff) * 100 <= +$("tolerance").value;
   }
   if (target && evalT >= S.songStart) {
@@ -481,12 +485,13 @@ function registerOnset(t) {
 }
 
 function noteAt(t) {
-  for (const n of S.part.notes) if (t >= n.t && t < n.t + n.d) return n;
+  for (const n of S.part.notes) if (!n.x && t >= n.t && t < n.t + n.d) return n;
   return null;
 }
 
 // ------------------------------------------------------------------ Auswertung
 function noteVerdict(n) {
+  if (n.x) n = S.part.notes.find((o) => !o.x && Math.abs(o.t - n.t) < 1e-6) || n;
   if (S.part.kind === "shaker") return n.hit === true ? "ok" : n.hit === false ? "bad" : "none";
   if (!n.frames) return "none";
   if (n.voiced / n.frames < 0.2) return "none";
@@ -495,7 +500,7 @@ function noteVerdict(n) {
 
 function showResults(silent) {
   if (!S.mic) return;
-  const notes = S.part.notes.filter((n) => n.t >= S.songStart - 1e-6 && n.t < S.songEnd - 1e-6);
+  const notes = S.part.notes.filter((n) => !n.x && n.t >= S.songStart - 1e-6 && n.t < S.songEnd - 1e-6);
   const v = notes.map(noteVerdict);
   const ok = v.filter((x) => x === "ok").length;
   const total = notes.length;
@@ -689,8 +694,9 @@ function describe(n) {
   if (!n) return { main: "–", sub: "" };
   const p = S.part;
   if (p.kind === "fretted") {
-    const st = p.strings.find((s) => s.n === n.s);
-    return { main: n.f === 0 ? `${st.name}-Saite leer` : `${st.name}-Saite, Bund ${n.f}`, sub: `Ton ${noteName(n.m)}` };
+    const grp = p.notes.filter((x) => Math.abs(x.t - n.t) < 1e-6);
+    const one = (x) => { const st = p.strings.find((s) => s.n === x.s); return x.f === 0 ? `${st.name}-Saite leer` : `${st.name}-Saite, Bund ${x.f}`; };
+    return { main: grp.map(one).join(" + "), sub: `Ton ${grp.map((x) => noteName(x.m)).join(" + ")}` };
   }
   if (p.kind === "shaker") return { main: "Schütteln!", sub: "" };
   if (p.kind === "keys") {
@@ -699,7 +705,8 @@ function describe(n) {
     const lh = chord.filter((x) => x.hand === "lh").map((x) => noteName(x.m)).join(" ");
     return { main: rh || "–", sub: `links: ${lh || "–"}` };
   }
-  return { main: noteName(n.m), sub: n.syl || "" };
+  const grp = p.notes.filter((x) => Math.abs(x.t - n.t) < 1e-6);
+  return { main: grp.map((x) => noteName(x.m)).join(" + "), sub: n.syl || "" };
 }
 
 function drawNow(t) {
@@ -746,7 +753,8 @@ function drawFretboard(cur, nxt) {
     else { g.strokeStyle = "#5b8def"; g.lineWidth = 2.5; g.stroke(); g.fillStyle = "#5b8def"; }
     g.font = "bold 11px system-ui"; g.fillText(n.f, x - (n.f > 9 ? 6 : 3), y + 4);
   };
-  mark(nxt, false); mark(cur, true);
+  const grp = (n) => n ? p.notes.filter((o) => Math.abs(o.t - n.t) < 1e-6) : [];
+  grp(nxt).forEach((n) => mark(n, false)); grp(cur).forEach((n) => mark(n, true));
 }
 
 function drawKeys(t) {

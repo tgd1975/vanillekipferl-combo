@@ -125,9 +125,9 @@
 \bookpart {
   \header { subtitle = "Gitarre (mit Bass-Gesang zum Mitsingen)" }
 \markup \override #'(size . 1.6) \fill-line { \null
-  \center-column { \bold "A" \fret-diagram-terse "x;o;2;2;2;o;" }
-  \center-column { \bold "D" \fret-diagram-terse "x;x;o;2;3;2;" }
-  \center-column { \bold "E7" \fret-diagram-terse "o;2;o;1;o;o;" }
+  \center-column { \bold "C" \fret-diagram-terse "x;3;2;o;1;o;" }
+  \center-column { \bold "F (leicht)" \fret-diagram-terse "x;x;3;2;1;1;" }
+  \center-column { \bold "G7" \fret-diagram-terse "3;2;o;o;o;1;" }
   \null }
 \score {
   <<
@@ -151,9 +151,9 @@
   \header { subtitle = "Tenor-Ukulele – normale Stimmung (hohes g)" }
 \markup \override #'(fret-diagram-details . ((string-count . 4) (fret-count . 4))) \override #'(size . 1.6)
 \fill-line { \null
-  \center-column { \bold "A" \fret-diagram-terse "2;1;o;o;" }
-  \center-column { \bold "D" \fret-diagram-terse "2;2;2;o;" }
-  \center-column { \bold "E7" \fret-diagram-terse "1;2;o;2;" }
+  \center-column { \bold "C" \fret-diagram-terse "o;o;o;3;" }
+  \center-column { \bold "F" \fret-diagram-terse "2;o;1;o;" }
+  \center-column { \bold "G7" \fret-diagram-terse "o;2;1;2;" }
   \null }
 \score {
   <<
@@ -166,17 +166,17 @@
 
 \markup \small \italic \justify {
   Stimmung g' c' e' a' (normal, hohe g-Saite). Zahl über der Note = Bund (0 = leere Saite).
-  Zahl im Kreis = Saite (1 = A, 2 = E, 3 = C, 4 = g). Die letzten zwei Töne (h, a) liegen für die normale
-  Ukulele zu tief – sie sind eine Oktave höher notiert. Begleiten geht auch: Akkordsymbole über den Noten. }
+  Zahl im Kreis = Saite (1 = A, 2 = E, 3 = C, 4 = g). Das g' wird auf der leeren hohen g-Saite gespielt.
+  Takt 9–10 liegen hoch auf der A-Saite (bis Bund 8). Begleiten geht auch: Akkordsymbole über den Noten. }
 }
 
 \bookpart {
   \header { subtitle = "Tenor-Ukulele – low G" }
 \markup \override #'(fret-diagram-details . ((string-count . 4) (fret-count . 4))) \override #'(size . 1.6)
 \fill-line { \null
-  \center-column { \bold "A" \fret-diagram-terse "2;1;o;o;" }
-  \center-column { \bold "D" \fret-diagram-terse "2;2;2;o;" }
-  \center-column { \bold "E7" \fret-diagram-terse "1;2;o;2;" }
+  \center-column { \bold "C" \fret-diagram-terse "o;o;o;3;" }
+  \center-column { \bold "F" \fret-diagram-terse "2;o;1;o;" }
+  \center-column { \bold "G7" \fret-diagram-terse "o;2;1;2;" }
   \null }
 \score {
   <<
@@ -189,8 +189,9 @@
 
 \markup \small \italic \justify {
   Stimmung G c' e' a' (low G, tiefe G-Saite). Zahl über der Note = Bund, Zahl im Kreis = Saite
-  (1 = A, 2 = E, 3 = C, 4 = G). Unterschied zur normalen Stimmung: der Schluss (h, a) wird in echter Lage auf
-  der tiefen G-Saite gespielt (Bund 4 und 2). Begleiten geht auch: Akkordsymbole über den Noten. }
+  (1 = A, 2 = E, 3 = C, 4 = G). Unterschied zur normalen Stimmung: das g' liegt auf der E-Saite, Bund 3
+  (die tiefe G-Saite wird für die Melodie nicht gebraucht). Takt 9–10 hoch auf der A-Saite (bis Bund 8).
+  Begleiten geht auch: Akkordsymbole über den Noten. }
 }
 
 \bookpart {
@@ -210,9 +211,9 @@
 }
 
 \markup \small \italic \justify {
-  Basslinie wie im Klavierheft (linke Hand), von C-Dur nach A-Dur transponiert – gleicher Verlauf, nur 3 Halbtöne tiefer.
+  Basslinie unverändert aus dem Klavierheft (linke Hand, C-Dur), Takt 11 mit den Zweiklängen wie im Heft.
   Oben Noten (Bass klingt wie üblich eine Oktave tiefer als notiert), unten Tab: oberste Linie = G-Saite, unterste = E-Saite,
-  Zahl = Bund. Takt 9–10 auf der G-Saite bis Bund 6. Takt 11: von den Zweiklängen im Heft jeweils der tiefe Ton. }
+  Zahl = Bund. Takt 9–10 auf der G-Saite bis Bund 9. }
 }
 
 \bookpart {
