@@ -30,3 +30,16 @@ a { color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .pages { margin: 14px 0 0; padding-left: 18px; color: var(--muted); font-size: .92rem; }
 footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 36px; }
+.song h3 { margin: 22px 0 10px; font-size: 1.1rem; }
+.song h3.cta { color: var(--accent); font-size: 1.25rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.tile {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 10px 14px;
+  border-radius: 12px; background: var(--accent); color: #fff; text-decoration: none; text-align: center;
+  box-shadow: 0 2px 0 rgba(0,0,0,.15); transition: transform .08s, background .15s;
+}
+.tile:hover, .tile:focus-visible { background: #9a5416; transform: translateY(-2px); }
+.tile .ico { font-size: 1.9rem; line-height: 1.1; }
+.tile b { font-size: 1.05rem; }
+.tile small { opacity: .85; font-size: .8rem; }
+.hint { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }

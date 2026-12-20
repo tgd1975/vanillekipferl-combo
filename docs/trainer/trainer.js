@@ -67,7 +67,7 @@ async function init() {
   const bars = Math.round(S.song.length / S.song.barLength);
   $("barFrom").max = bars; $("barTo").max = bars; $("barTo").value = bars;
 
-  sel.value = store.get("part", "sopran");
+  sel.value = new URLSearchParams(location.search).get("part") || store.get("part", "sopran");
   if (!S.song.parts.some((p) => p.id === sel.value)) sel.value = S.song.parts[0].id;
   $("tempo").value = store.get("tempo", S.song.tempo);
   for (const k of ["octaveFree", "metronome", "guide"]) {
