@@ -100,7 +100,7 @@ wie jede Wahl gemerkt), die Einstellungen ein Feld „Instrument“ und bei der 
 der Stand der Ukulele ist ein einziger. Stand, Sterne, Bestwerte, Blitz-Bestwerte und Abzeichen liegen je Instrument unter `instrumente.<gitarre|e-bass|ukulele>`; „Stand zurücksetzen“ löscht nur das gewählte.
 Das Griffbrett hat vier Zeilen (höher, bis 72 px) mit der dünnsten Saite oben; der E-Bass klingt (MIDI aus der Stimmung, Klang „bass“ in `synth.js`) eine Oktave unter der Gitarre. Die Merkhilfe rechnet aus
 der Stimmung und zeigt nur, was stimmt: beim Bass „Bund 5 = nächste leere Saite“ ohne Ausnahme, bei der Ukulele Bund 4 zwischen C- und E-Saite als Ausnahme, die Oktav-Regel bei hohem g nur von der C-Saite aus,
-„1. und 6. Saite“ und der Merksatz „Eine Alte Dame …“ nur bei der Gitarre. Tests `tests/lagen-instrumente.test.mjs` (jede Stelle gegen `besetzung.toml`, hohes g und low G, Gitarrenstand aus Stufe 2–4, Merkhilfe).
+„1. und 6. Saite“ und je Instrument sein Merksatz der leeren Saiten („Eine Alte Dame …“ Gitarre, „Eddie Ate Dynamite, Good-Bye“ E-Bass, „My Dog Has Fleas“ Ukulele, E-28). Tests `tests/lagen-instrumente.test.mjs` (jede Stelle gegen `besetzung.toml`, hohes g und low G, Gitarrenstand aus Stufe 2–4, Merkhilfe).
 
 ## Geschützte Stücke
 

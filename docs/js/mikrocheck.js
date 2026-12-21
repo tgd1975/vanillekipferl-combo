@@ -1,9 +1,9 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=e13b08c4";
-import { noteName } from "./bewertung.js?v=e13b08c4";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=e13b08c4";
-import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=e13b08c4";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=c9b626f4";
+import { noteName } from "./bewertung.js?v=c9b626f4";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=c9b626f4";
+import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=c9b626f4";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -371,8 +371,9 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
           einstellungen.speichern({ latency, latencyGemessen: true });
           msg.className = "mc-box ok";
           msg.textContent = `✓ Verzögerung gemessen: ${Math.round(latency * 1000)} ms – wird beim Bewerten abgezogen.`;
-          const row = el(`<div class="mc-row"><span class="sp"></span><button class="mc-btn prim">weiter ›</button></div>`);
-          row.querySelector("button").onclick = fertig; box.appendChild(row);
+          const row = el(`<div class="mc-row"><button class="mc-btn" data-a="nochmal">↻ nochmal</button><span class="sp"></span><button class="mc-btn prim" data-a="weiter">weiter ›</button></div>`);
+          row.querySelector("[data-a=nochmal]").onclick = () => messen(kh);
+          row.querySelector("[data-a=weiter]").onclick = fertig; box.appendChild(row);
         } else {
           msg.className = "mc-box bad";
           const db = lautest ? `${Math.round(20 * Math.log10(lautest))} dBFS` : "nichts";
@@ -385,8 +386,10 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
             msg.innerHTML = `<b>Nur ${diffs.length} von 8 Klicks gehört</b> – ${ons.length} ${kh ? "Klatscher" : "Geräusche"} erkannt, aber nicht im Takt der Klicks. ${kh ? "Klatsch genau bei jedem Klick." : "Lautsprecher lauter drehen."} Nochmal – oder überspringen.
               <div class="mc-muted">Abstand zum nächsten Klick (ms): ${ab}</div>`;
           }
-          b.querySelectorAll("[data-a=kh],[data-a=ls]").forEach((x) => { x.disabled = false; });
+          const row = el(`<div class="mc-row"><button class="mc-btn prim" data-a="nochmal">↻ nochmal</button></div>`);
+          row.querySelector("[data-a=nochmal]").onclick = () => messen(kh); box.appendChild(row);
         }
+        b.querySelectorAll("[data-a=kh],[data-a=ls]").forEach((x) => { x.disabled = false; });
       }, (start - ctx.currentTime + (vor + 8) * iv + 0.6) * 1000);
     }
   }

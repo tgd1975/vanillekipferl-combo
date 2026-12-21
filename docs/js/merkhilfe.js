@@ -4,9 +4,11 @@
 // Merkhilfe und Fragen nicht auseinander (tests/merkhilfe.test.mjs vergleicht jede Zeile mit der Stelle am Griffbrett). Fest sind
 // nur Sätze wie „Eine Alte Dame Geht Heute Einkaufen“ und „die nächste leere Saite“. Die Seite (docs/lagen/merkhilfe-kasten.js)
 // zeigt den Kasten nur, wo er erreichbar ist (`erreichbar`).
-import { GITARRE, STAMMTOENE, GEMISCHT, klasse, istStammton, tonName, tonPaar, lageBuende, lageName } from "./griffbrett.js?v=e13b08c4";
+import { GITARRE, STAMMTOENE, GEMISCHT, klasse, istStammton, tonName, tonPaar, lageBuende, lageName } from "./griffbrett.js?v=c9b626f4";
 
 export const MERKSATZ = "Eine Alte Dame Geht Heute Einkaufen";   // E A D G H E: die leeren Saiten der Gitarre, 6. → 1. Saite
+export const MERKSATZ_BASS = "Eddie Ate Dynamite, Good-Bye";       // E A D G: die leeren Saiten des E-Basses, 4. → 1. Saite (E-28)
+export const MERKSATZ_UKE = "My Dog Has Fleas";                    // die bekannte Stimm-Melodie der Ukulele (keine Anfangsbuchstaben): g C E A bzw. G C E A (E-28)
 
 // Eine Stimmung: { id, saiten (MIDI der leeren Saiten, Saite 1 zuerst), namen }; eine bloße Liste von Saiten wird zur Stimmung mit den Namen der
 // Gitarre (wenn es sechs sind) – so rechnen die Tests auch mit erfundenen Stimmungen
@@ -123,9 +125,16 @@ export const zeileTeile = (z, doppelt = false) => ({
 });
 export const zeileText = (z, doppelt = false) => { const t = zeileTeile(z, doppelt); return `${t.vorsatz} ${t.toene}${t.schluss}`; };
 
-// Der Merksatz „Eine Alte Dame …“ gilt nur für die Gitarre; für E-Bass und Ukulele stehen die leeren Saiten ohne Merksatz da
+// Der Merksatz der leeren Saiten (E-28): Gitarre „Eine Alte Dame …“, E-Bass „Eddie Ate Dynamite, Good-Bye“ (Anfangsbuchstaben E A D G), Ukulele
+// „My Dog Has Fleas“ – dort ist es die Stimm-Melodie, keine Anfangsbuchstaben, darum mit dem Hinweis auf die Töne (g C E A, bei low G: G C E A)
+function merksatzLeer(st) {
+  if (st.id === GITARRE.id) return `– „${MERKSATZ}“.`;
+  if (st.id === "e-bass") return `– „${MERKSATZ_BASS}“.`;
+  if (st.id === "uke-high" || st.id === "uke-low") return `– „${MERKSATZ_UKE}“ (die Stimm-Melodie: ${st.id === "uke-low" ? "G" : "g"} C E A).`;
+  return "";
+}
 function zeileLeer(st) {
-  return { bund: 0, vorsatz: `Leere Saiten (${st.saiten.length}. → 1.):`, toene: toeneAmBund(0, st), nachsatz: st.id === GITARRE.id ? `– „${MERKSATZ}“.` : "" };
+  return { bund: 0, vorsatz: `Leere Saiten (${st.saiten.length}. → 1.):`, toene: toeneAmBund(0, st), nachsatz: merksatzLeer(st) };
 }
 function zeileGanzton(bund, st) {
   return { bund, vorsatz: `Bund ${bund} = ein Ganzton über der leeren Saite:`, toene: toeneAmBund(bund, st), nachsatz: "" };

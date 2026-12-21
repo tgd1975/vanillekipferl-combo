@@ -1,8 +1,8 @@
 // Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=e13b08c4";
-import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=e13b08c4";
+import { sterne } from "./bewertung.js?v=c9b626f4";
+import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=c9b626f4";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
 // Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
@@ -23,9 +23,17 @@ export const mitKopfhoerern = (einst) => !!einst && einst.headphones === true;
 // Instrumente, die für sich üben (`alone` im JSON): es klingt nur die eigene Stimme (kein Gesang, kein Bass, keine übrigen
 // Instrumente). Wo die eigene Stimme schweigt („im Tempo“, „Zusammensetzen“), gibt das Metronom den Takt – ebenso in einem
 // Stück ohne Begleitung und Bass (`song` angeben), wo sonst gar nichts klänge.
+//
+// Stück mit Gegenstimme (`duet` im JSON, `gegenstimme = true` in lied.toml, etwa Canon in D mit zwei Gitarren): geübt
+// wird mit den anderen Stimmen statt mit der eigenen. Beim Anhören klingen alle; in jedem anderen Schritt und beim
+// freien Üben schweigt die eigene Stimme, die übrigen klingen – auch wenn die eigene Stimme sonst für sich übt.
 export function spurenFuer(part, name, song) {
   const s = { ...SPUREN[name] };
   if (!part) return s;
+  if (song && song.duet) {
+    const andere = name === "anhoeren" ? 0.6 : 0.55;
+    return { ...s, leit: name === "anhoeren" ? 0.9 : 0, begleitung: andere, bass: andere, andere, metro: false };
+  }
   const allein = part.alone === true;
   const ohneTakt = !!song && !song.parts.some((p) => p.id !== part.id && (p.role === "begleitung" || p.role === "bass"));
   if (allein) { s.begleitung = 0; s.bass = 0; s.andere = 0; }

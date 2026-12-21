@@ -211,6 +211,8 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
             abbruch(f"{wo}: `teile` besteht aus Paaren [von, bis] ganzer Taktnummern")
     if not isinstance(s.get("geschuetzt", False), bool):
         abbruch(f"{wo}: `geschuetzt` muss true oder false sein")
+    if not isinstance(s.get("gegenstimme", False), bool):
+        abbruch(f"{wo}: `gegenstimme` muss true oder false sein")
     if s.get("geschuetzt") and pathlib.Path(s["ordner"]).resolve().is_relative_to(WURZEL):
         abbruch(f"{wo}: ein geschütztes Stück gehört ins private Repo ({PRIVAT.name}), nicht unter {WURZEL} – dieses Repo ist öffentlich, "
                 "seine Quellen (.ly, lied.toml) wären für alle lesbar. Den Ordner dorthin verschieben und von dort bauen.")
@@ -1067,6 +1069,8 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
             "parts": parts,
             "sheets": sheets,
         }
+        if s.get("gegenstimme"):
+            song["duet"] = True     # Üben mit der Gegenstimme statt der eigenen (kurs.js, spurenFuer)
         print("erzeugt:", aus.schreibe(f"songs/{kennung}.json", json.dumps(song, ensure_ascii=False, indent=1)))
         print(f"erzeugt: {len(sheets)} Blätter in {docs / 'viewer' / 'svg'}" + (" (verschlüsselt)" if aus.geschuetzt else ""))
         eintrag = listeneintrag(s, song, aus)

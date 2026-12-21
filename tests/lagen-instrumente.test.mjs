@@ -224,8 +224,8 @@ test("Zeile der Einstellungen mit dem Instrument: „E-Bass · V. Lage · beides
   const w = { lage: 5, aufgabe: "beides", toene: "stamm", klang: true };
   assert.equal(G.wahlZeile({ ...w, instrument: "e-bass", uke: "hoch" }), "E-Bass · V. Lage · beides · Klang an");
   assert.equal(G.wahlZeile({ ...w, instrument: "gitarre", uke: "hoch" }), "Gitarre · V. Lage · beides · Klang an");
-  assert.equal(G.wahlZeile({ ...w, instrument: "ukulele", uke: "hoch" }), "Ukulele hohes g · V. Lage · beides · Klang an");
-  assert.equal(G.wahlZeile({ ...w, instrument: "ukulele", uke: "tief", toene: "alle" }), "Ukulele low G · V. Lage · beides · alle zwölf Töne · Klang an");
+  assert.equal(G.wahlZeile({ ...w, instrument: "ukulele", uke: "hoch" }), "Ukulele (g) · V. Lage · beides · Klang an");
+  assert.equal(G.wahlZeile({ ...w, instrument: "ukulele", uke: "tief", toene: "alle" }), "Ukulele (G) · V. Lage · beides · alle zwölf Töne · Klang an");
   assert.equal(G.wahlZeile(w), "V. Lage · beides · Klang an", "ohne Instrument wie bisher");
   assert.equal(G.instrumentText("e-bass", "tief"), "E-Bass", "hohes g / low G nur bei der Ukulele");
 });
@@ -280,16 +280,23 @@ test("Merkhilfe: jeder Tonname jeder Zeile ist der Ton an dieser Stelle – für
   }
 });
 
-test("Merkhilfe, leere Saiten: „Eine Alte Dame …“ nur bei der Gitarre; Bass und Ukulele zeigen die leeren Saiten ohne Merksatz", () => {
+test("Merkhilfe, leere Saiten (E-28): je Instrument sein Merksatz – Gitarre „Eine Alte Dame …“, Bass „Eddie Ate Dynamite, Good-Bye“, Ukulele „My Dog Has Fleas“", () => {
   const text = (st) => M.zeileText(M.merkhilfe(0, st).dieseLage.zeilen[0]);
-  assert.equal(text(G.E_BASS), "Leere Saiten (4. → 1.): E · A · D · G.");
-  assert.equal(text(G.UKE_HOCH), "Leere Saiten (4. → 1.): G · C · E · A.");
-  assert.equal(text(G.UKE_TIEF), "Leere Saiten (4. → 1.): G · C · E · A.");
+  assert.equal(text(G.E_BASS), "Leere Saiten (4. → 1.): E · A · D · G – „Eddie Ate Dynamite, Good-Bye“.");
+  assert.equal(text(G.UKE_HOCH), "Leere Saiten (4. → 1.): G · C · E · A – „My Dog Has Fleas“ (die Stimm-Melodie: g C E A).");
+  assert.equal(text(G.UKE_TIEF), "Leere Saiten (4. → 1.): G · C · E · A – „My Dog Has Fleas“ (die Stimm-Melodie: G C E A).");
   assert.ok(text(G.GITARRE).includes(`„${M.MERKSATZ}“`)); assert.ok(M.zeileText(M.merkhilfe(0).dieseLage.zeilen[0]).includes(M.MERKSATZ));
+  // Bass: die Anfangsbuchstaben der Wörter (mit Bindestrich als Wortteil) sind die leeren Saiten, 4. → 1. Saite
+  const woerter = M.MERKSATZ_BASS.split(/[ -]/);
+  assert.deepEqual([woerter[0], woerter[1], woerter[2], woerter[3]].map((w) => w[0]), M.merkhilfe(0, G.E_BASS).dieseLage.zeilen[0].toene.map((t) => t.name));
+  // Ukulele: die Melodie g C E A – die leeren Saiten 4. → 1. in dieser Reihenfolge; die Anfangsbuchstaben des Satzes (M D H F) sind es nicht
+  assert.deepEqual(M.merkhilfe(0, G.UKE_HOCH).dieseLage.zeilen[0].toene.map((t) => t.name), ["G", "C", "E", "A"]);
+  // der Merksatz der Gitarre steht nirgends bei Bass und Ukulele, und die Sätze von Bass und Ukulele nirgends bei der Gitarre
   for (const st of [G.E_BASS, G.UKE_HOCH, G.UKE_TIEF]) for (const lage of [...LAGEN, G.GEMISCHT]) {
-    const mh = M.merkhilfe(lage, st), alles = JSON.stringify(mh);
+    const alles = JSON.stringify(M.merkhilfe(lage, st));
     assert.ok(!alles.includes("Alte Dame") && !alles.includes("Einkaufen"), `${st.id} ${G.lageName(lage)}: kein Merksatz der Gitarre`);
   }
+  for (const lage of [...LAGEN, G.GEMISCHT]) { const alles = JSON.stringify(M.merkhilfe(lage, G.GITARRE)); assert.ok(!alles.includes("Eddie") && !alles.includes("Fleas")); }
 });
 
 test("Bass: alle Saiten fünf Bünde auseinander – „Bund 5 = die nächste leere Saite“ gilt an jeder Saite, keine Ausnahme im Text", () => {
@@ -397,7 +404,9 @@ test("Seite: das Instrument ist in den Einstellungen wählbar, „hohes g / low 
   assert.ok(h.indexOf('id="instrument"') < h.indexOf('id="lage"'), "das Instrument steht vor der Lage");
   assert.match(h, /<p id="rueckfrageText">/);
   // die Wahl steht in der Zeile, kommt aus der Adresse und wird gemerkt
-  assert.match(js, /new URLSearchParams\(location\.search\)\.get\("instrument"\)/);
+  assert.match(js, /adresse\.searchParams\.get\("instrument"\)/);
+  // der Parameter wird nach dem Auswerten aus der Adresse genommen: ein Neuladen gilt dem gemerkten Instrument
+  assert.match(js, /adresse\.searchParams\.delete\("instrument"\);\s*try \{ history\.replaceState\(/);
   assert.match(js, /G\.INSTRUMENTE\.includes\(wunsch\) && wunsch !== cfg\.instrument\) merke\(\{ instrument: wunsch \}\)/);
   assert.match(js, /G\.stimmungVon\(cfg\.instrument, cfg\.uke\)/);
   assert.match(js, /\$\("ukeFeld"\)\.hidden = cfg\.instrument !== "ukulele"/);
@@ -433,4 +442,27 @@ test("Wechselt jemand in „Lagen“, „Griffbrett“ oder „Abzeichen“ in d
   const bereit = /function bereitStellen\(\) \{[\s\S]*?\n\}\n/.exec(js)[0];
   assert.match(bereit, /if \(ansicht !== "ueben"\) merkhilfe\.zeigen\("ansicht", R\.lage, doppelt\(\), R\.stimmung\);/);
   assert.equal(M.erreichbar("ansicht"), false);
+});
+
+test("Griffbrett: aufgeklappte Einstellungen und Merkhilfe zählen bei der Zeilenhöhe nicht – bei offenem Kasten darf die Seite scrollen, das Brett bleibt hoch", () => {
+  const js = lies("docs/lagen/lagen.js");
+  const f = js.slice(js.indexOf("const zeilenHoehe"), js.indexOf("const ohneTippen"));
+  assert.match(f, /\[\$\("wahl"\), \$\("merkhilfe"\)\]\.reduce\(/);
+  assert.match(f, /d\.open && !d\.hidden/);
+  assert.match(f, /const oben = \$\("brett"\)\.getBoundingClientRect\(\)\.top - offen;/);
+});
+
+test("Adresse: ?instrument= wird gemerkt und danach aus der Adresse genommen; ein ungültiger Wert ändert nichts", () => {
+  const js = lies("docs/lagen/lagen.js");
+  const b = js.slice(js.indexOf("// Die Knöpfe der Startseite öffnen"), js.indexOf("// Die Stimmung des gewählten Instruments"));
+  assert.match(b, /if \(G\.INSTRUMENTE\.includes\(wunsch\) && wunsch !== cfg\.instrument\) merke\(\{ instrument: wunsch \}\);\s*adresse\.searchParams\.delete\("instrument"\);/);
+  assert.match(b, /history\.replaceState\(/);
+  // nachgespielt: gültig → gemerkt, ungültig → bleibt, in beiden Fällen ist der Parameter weg
+  for (const [wunsch, vorher, nachher] of [["e-bass", "gitarre", "e-bass"], ["banjo", "ukulele", "ukulele"], ["ukulele", "ukulele", "ukulele"]]) {
+    const cfg = { instrument: vorher };
+    const url = new URL(`https://x.test/lagen/?instrument=${wunsch}&a=1`);
+    if (G.INSTRUMENTE.includes(wunsch) && wunsch !== cfg.instrument) cfg.instrument = wunsch;
+    url.searchParams.delete("instrument");
+    assert.equal(cfg.instrument, nachher); assert.equal(url.search, "?a=1");
+  }
 });

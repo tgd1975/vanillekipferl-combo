@@ -5,8 +5,8 @@
 // Das Instrument kommt auch aus der Adresse (`?instrument=e-bass`, von den Knöpfen der Startseite). Drei Ansichten: Üben (die Runde), Lagen
 // (Kacheln mit Sternen), Mein Griffbrett (die Karte).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=e13b08c4";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=e13b08c4";
+import * as G from "../js/griffbrett.js?v=c9b626f4";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=c9b626f4";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
@@ -22,10 +22,16 @@ const speicher = (() => {
 })();
 const cfg = G.leseEinstellung(speicher, LAGEN_ANGEBOT);
 const merke = (teil) => { Object.assign(cfg, teil); G.schreibeEinstellung(speicher, teil); };
-// Die Knöpfe der Startseite öffnen mit ihrem Instrument („?instrument=e-bass“); das Instrument wird wie jede Wahl gemerkt
+// Die Knöpfe der Startseite öffnen mit ihrem Instrument („?instrument=e-bass“); das Instrument wird wie jede Wahl gemerkt, der Parameter
+// danach aus der Adresse genommen – ein Neuladen gilt dann wieder dem gemerkten Instrument. Ein ungültiger Wert wird ignoriert.
 {
-  const wunsch = new URLSearchParams(location.search).get("instrument");
-  if (G.INSTRUMENTE.includes(wunsch) && wunsch !== cfg.instrument) merke({ instrument: wunsch });
+  const adresse = new URL(location.href);
+  const wunsch = adresse.searchParams.get("instrument");
+  if (wunsch !== null) {
+    if (G.INSTRUMENTE.includes(wunsch) && wunsch !== cfg.instrument) merke({ instrument: wunsch });
+    adresse.searchParams.delete("instrument");
+    try { history.replaceState(history.state, "", adresse.pathname + adresse.search + adresse.hash); } catch { /* ohne Verlauf (Tests) bleibt die Adresse */ }
+  }
 }
 // Die Stimmung des gewählten Instruments (E-Bass, Ukulele mit hohem g oder low G, Gitarre): Saiten, Namen und Töne – alles Weitere folgt daraus
 const stimmung = () => G.stimmungVon(cfg.instrument, cfg.uke);
@@ -58,7 +64,10 @@ const darunter = () => {
 const zeilenHoehe = (ende = false) => {
   const n = saitenZahl(), grenze = n === 6 ? 56 : 72;
   if (!ende) return Math.max(44, Math.min(grenze, Math.floor((6 * 46 + window.innerHeight - 700) / n)));
-  const oben = $("brett").getBoundingClientRect().top;
+  // Aufgeklappte Kästen über dem Griffbrett (Einstellungen, Merkhilfe) zählen nicht: bei offenem Kasten darf die Seite scrollen, das Griffbrett
+  // behält seine Höhe wie bei zugeklapptem
+  const offen = [$("wahl"), $("merkhilfe")].reduce((h, d) => h + (d && d.open && !d.hidden ? d.getBoundingClientRect().height - d.querySelector("summary").getBoundingClientRect().height : 0), 0);
+  const oben = $("brett").getBoundingClientRect().top - offen;
   return Math.max(20, Math.min(grenze, Math.floor((window.innerHeight - oben - OBEN - UNTEN - 16 - darunter()) / n)));
 };
 const ohneTippen = () => !!R && (R.phase === "ende" || R.phase === "bereit");

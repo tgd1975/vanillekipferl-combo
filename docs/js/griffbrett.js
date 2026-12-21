@@ -487,8 +487,12 @@ export function loescheStand(speicher, instrument = INSTRUMENT) {
   try { speicher.setItem(KEY, JSON.stringify({ ...o, instrumente: i })); return true; } catch { return false; }
 }
 
+// Der kurze Name in der Zeile der Einstellungen (E-27): „Ukulele (g)“ bei hohem g, „Ukulele (G)“ bei low G
+export const instrumentKurz = (instrument = "gitarre", uke = "hoch") =>
+  instrument === "ukulele" ? `Ukulele (${uke === "tief" ? "G" : "g"})` : (INSTRUMENT_NAMEN[instrument] ?? INSTRUMENT_NAMEN.gitarre);
+
 // Die Zeile der Einstellungen: „Gitarre · 0. Lage · beides · Klang an“, mit allen zwölf Tönen „… · alle zwölf Töne · Klang an“; ohne `instrument` (Aufrufe
-// aus den Stufen 1 bis 4) beginnt sie mit der Lage. Die Ukulele nennt auch hohes g oder low G („Ukulele low G · V. Lage · …“).
+// aus den Stufen 1 bis 4) beginnt sie mit der Lage. Die Ukulele nennt auch hohes g oder low G, kurz („Ukulele (G) · V. Lage · …“, E-27).
 export const AUFGABEN_NAMEN = { finden: "Finden", benennen: "Benennen", beides: "beides" };
 export const wahlZeile = ({ instrument, uke, lage, aufgabe, toene, klang }) =>
-  `${instrument ? instrumentText(instrument, uke) + " · " : ""}${lageName(lage)} · ${AUFGABEN_NAMEN[aufgabe]}${toene === "alle" ? " · alle zwölf Töne" : ""} · Klang ${klang ? "an" : "aus"}`;
+  `${instrument ? instrumentKurz(instrument, uke) + " · " : ""}${lageName(lage)} · ${AUFGABEN_NAMEN[aufgabe]}${toene === "alle" ? " · alle zwölf Töne" : ""} · Klang ${klang ? "an" : "aus"}`;

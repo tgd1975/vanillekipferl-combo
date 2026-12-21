@@ -322,6 +322,13 @@ const SEITEN = [
     vorher: async (p) => { await lagenMitStand(p, { instrument: "ukulele" }); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
   { name: "Lagen Ukulele · Mein Griffbrett", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4,
     vorher: async (p) => { await lagenMitStand(p, { instrument: "ukulele" }); await p.click("#zuKarte"); await p.waitForTimeout(300); } },
+  // Lage in den offenen Einstellungen gewählt, Einstellungen wieder zu, dann die Merkhilfe auf: das Griffbrett behält seine Höhe
+  { name: "Lagen E-Bass Startbild · Lage per Klick gewählt · Merkhilfe offen (II. Lage)", url: "/docs/lagen/?instrument=e-bass", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4, merkhilfeOffen: true,
+    vorher: async (p) => { await p.click("#wahlKopf"); await p.click("#lage [data-v='2']"); await p.click("#wahlKopf"); await p.waitForTimeout(200); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lagen Ukulele Startbild · Lage per Klick gewählt · Merkhilfe offen (V. Lage)", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, merkhilfeOffen: true,
+    vorher: async (p) => { await p.click("#wahlKopf"); await p.click("#lage [data-v='5']"); await p.click("#wahlKopf"); await p.waitForTimeout(200); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lagen Gitarre Startbild · Lage per Klick gewählt · Merkhilfe offen (V. Lage)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "gitarre", saiten: 6, merkhilfeOffen: true,
+    vorher: async (p) => { await p.click("#wahlKopf"); await p.click("#lage [data-v='5']"); await p.click("#wahlKopf"); await p.waitForTimeout(200); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
   { name: "Lagen Ukulele Startbild · Merkhilfe offen (II. Lage)", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, merkhilfeOffen: true,
     vorher: async (p) => { await wahl({ lage: 2, startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
   { name: "Lagen Ukulele Startbild · Merkhilfe offen (V. Lage, hohes g)", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, merkhilfeOffen: true,
@@ -517,6 +524,11 @@ function messen(MIN) {
           const soll = await p.evaluate(() => !document.getElementById("buehne").hidden && ["bereit", "ende"].includes(VKL.runde.phase));
           if (m.merkhilfe.sichtbar !== soll) m.sonst.push(`Lagen: Merkhilfe ${m.merkhilfe.sichtbar ? "ist da, wo sie nicht da sein darf (Frage, Pause oder andere Ansicht)" : "fehlt im Startbild oder nach der Runde"}`);
           if (m.merkhilfe.offen !== !!s.merkhilfeOffen) m.sonst.push(`Lagen: Merkhilfe ist ${m.merkhilfe.offen ? "offen" : "zu"}, erwartet ${s.merkhilfeOffen ? "offen" : "zu"}`);
+        }
+        if (s.lagen && s.merkhilfeOffen && s.name.includes("Startbild") && f.w < f.h) {   // offene Merkhilfe: die Seite darf scrollen, das Griffbrett behält aber seine Höhe (nicht flach gedrückt)
+          const b = await p.evaluate(() => { const v = document.querySelector("#brett svg"); return v && v.checkVisibility() ? { h: Math.round(v.getBoundingClientRect().height), n: v.querySelectorAll(".name").length } : null; });
+          if (b && b.n && b.h / b.n < 38) m.sonst.push(`Lagen: bei offener Merkhilfe ist das Griffbrett flach gedrückt (${b.h}px bei ${b.n} Saiten)`);
+          if (b) werte.push(`Griffbrett ${b.h}px`);
         }
         if (s.lagen) {   // Stufe 4: Blitz-Uhr nur in der Blitzrunde, ⚡-Knopf im Startbild (nicht bei „gemischt“), neues Abzeichen am Rundenende
           if (s.blitzUhr !== undefined && m.blitzUhr !== s.blitzUhr) m.sonst.push(`Lagen: Blitz-Uhr ${m.blitzUhr ? "ist da, wo sie nicht da sein darf" : "fehlt in der Blitzrunde"}`);
