@@ -26,6 +26,8 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
    node --test tests/*.test.mjs
    ```
 4. Ansehen in hell und dunkel mit dem Skill `seite-ansehen`.
+4a. Ändert sich, was Spielende sehen oder bedienen (Knopf, Einstellung, Ablauf, Bewertung), das Handbuch unter
+   `docs/handbuch/` im selben Commit nachziehen – die Seite zum Bereich und `einstellungen.html`.
 5. Kommt eine neue Datei unter `docs/` dazu, die andere Dateien laden (neuer Ordner, neue Endung, neue Art von
    Verweis): in `tools/stempel.py` prüfen, ob `INHALT`, `QUELLEN` und `MUSTER` sie erfassen. Probe: im Verweis muss
    nach dem Stempeln `?v=` stehen.
