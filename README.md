@@ -51,18 +51,18 @@ Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-co
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
 `docs/handbuch/pedal.html`. Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md).
 
-Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufen 1 „Fragen“ und 2 „Stand und Landkarte“) übt am Bildschirm
+Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufen 1 „Fragen“, 2 „Stand und Landkarte“, 3 „Alle Töne, alle Lagen“ und 6 „Merkhilfen“) übt am Bildschirm
 die Töne am Griffbrett der Gitarre, ohne Mikrofon und ohne Stück: „Wo ist überall ein A?“ (alle Stellen antippen, Kästchen zeigen die Zahl) und
-„Welcher Ton ist das?“ (Stelle in „VII. Lage · 3. Saite · Bund 10“, Knöpfe C D E F G A H), in der 0., 2., 5. und 7. Lage mit den sieben Stammtönen, in Runden
+„Welcher Ton ist das?“ (Stelle in „VII. Lage · 3. Saite · Bund 10“, Knöpfe C D E F G A H), in allen 13 Lagen (0. bis 12., die 12. bis Bund 15) mit den sieben Stammtönen oder allen zwölf Tönen, in Runden
 von 10 Fragen mit Punkten, Serie und Sternen am Ende. Bünde zählen vom Sattel, das Griffbrett steht wie die Tabulatur (hohes e oben,
-Sattel links). Die Logik ist für Bund 0–15, Lage 0–12 und alle zwölf Töne gebaut (spätere Stufen schalten sie frei) und steht ohne Browser in
+Sattel links). Die Logik für Bund 0–15, Lage 0–12 und alle zwölf Töne steht ohne Browser in
 `docs/js/griffbrett.js` (Test `tests/lagen.test.mjs`: Ton jeder Stelle, Fragen, Punkte, Sterne, Stand, Speicher); `docs/lagen/lagen.js` zeichnet das SVG und führt
 die Runde. **Stand (Stufe 2):** je Stelle die letzten drei Antworten (richtig, Zeit) – daraus *sitzt* (drei richtig, im Schnitt unter 3 s), *geht* (die letzten zwei richtig),
 *unsicher*, *neu* –, und die Fragen werden nach Gewicht gezogen (neu 3, unsicher 4, geht 2, sitzt 1; „Finden“ nimmt das höchste der Stellen eines Tons), das
 Unsichere kommt also öfter. Je Lage, Aufgabe und Tonvorrat wird das beste Ergebnis (Sterne, Punkte) gemerkt. Neben der Runde zwei Ansichten, erreichbar über die Leiste oben:
 **Lagen** (Kacheln mit „n von m sitzen“, Balken und Sternen) und **Mein Griffbrett** (Bund 0–15, jede Stelle nach Stand, nur zum Ansehen, gezählt je Tonvorrat: „47 von 59“);
 „Stand zurücksetzen“ in den Einstellungen mit Rückfrage im Seitentext. Alles liegt unter **einem** Schlüssel `vk.lagen`
-(`{v: 1, lage, aufgabe, klang, instrumente: {gitarre: {stellen: {"3.10": [[1, 1.8], …]}, beste: {"5.beides.stamm": {sterne, punkte}}}}}`), der Stand je Instrument, damit
+(`{v: 1, lage, aufgabe, toene, klang, instrumente: {gitarre: {stellen: {"3.10": [[1, 1.8], …]}, beste: {"5.beides.stamm": {sterne, punkte}}}}}`), der Stand je Instrument, damit
 E-Bass und Ukulele (Stufe 5) nichts umbauen müssen; kaputte oder gesperrte Speicher werden still ersetzt. Handbuch `docs/handbuch/lagen.html`, Block „🎸 Lagentrainer“ auf der Startseite.
 `tools/layout-pruefen.cjs` prüft die Seite auch beim kleinen iPhone (375×667, ohne Scrollen), in allen drei Ansichten.
 Dazu die **Merkhilfe** (Stufe 6, Entscheidungen E-16 bis E-18, E-22, E-23): ein aufklappbarer Kasten „💡 Merkhilfe“ unter den Einstellungen mit dem Anker der gewählten Lage (0. Lage: die leeren Saiten mit
@@ -71,6 +71,13 @@ Dazu die **Merkhilfe** (Stufe 6, Entscheidungen E-16 bis E-18, E-22, E-23): ein 
 großer Knopf „Runde starten“, erst der startet Frage 1 und die Uhr) und am Rundenende erreichbar, nie während einer Frage. Alle Töne rechnet
 `docs/js/merkhilfe.js` aus der Stimmung (kein Tonname von Hand im Seitentext; Test `tests/merkhilfe.test.mjs`: jede Zeile gegen die Stelle am Griffbrett, die Oktav-Regel an jeder Stelle der Lagen 0–12);
 `docs/lagen/merkhilfe-kasten.js` und `merkhilfe.css` zeichnen ihn.
+**Alle Töne, alle Lagen (Stufe 3, E-3, E-4, E-5, E-11):** Die Einstellung „Töne“ (`stamm` · `alle`, Vorgabe Stammtöne, gemerkt unter `toene` in `vk.lagen`) schaltet die fünf Töne mit Vorzeichen zu, jeder mit zwei
+Namen (Cis = Des … Ais = B, `NAMEN` in `griffbrett.js`): „Finden“ fragt im Wechsel mit einem der beiden Namen (`frage.name`, nach Zufall; „Fis“ und „Ges“ verlangen dieselben Stellen),
+„Benennen“ hat 12 Knöpfe in zwei Reihen wie ein Klavier (je Ton ein Knopf „Fis / Ges“, beide Schreibweisen sind richtig; das Griffbrett macht dabei Platz, weil dort nichts getippt wird), am Rechner gelten
+C D E F G A H, B und Umschalt + C D F G A (Cis Dis Fis Gis Ais; `tonVonTaste`). Alle 13 Lagen sind frei wählbar: 0 · 2 · 5 · 7 groß, „weitere Lagen“ klappt 1, 3, 4, 6, 8–12 auf, „gemischt“ fragt in allen Lagen, in denen
+irgendwo (irgendeine Aufgabe, irgendein Tonvorrat) schon ein Stern erreicht ist (`lagenMitStern`; Lage nach dem mittleren Gewicht, ohne Stern erklärt das Startbild statt einer leeren Runde; Bestwerte unter dem Schlüssel
+`gemischt.<Aufgabe>.<Tonvorrat>`). „Nächste Lage“ zählt weiter (0, 1, … 12). Die Lagen-Übersicht hat vier große Kacheln, neun kleine („Weitere Lagen“) und die Kachel „gemischt“, ohne Scrollen auch beim kleinen iPhone;
+Karte und Kacheln zählen je Tonvorrat („von 59“ bzw. „von 96“). Die Merkhilfe gilt für alle Lagen (bei „gemischt“ nur „In jeder Lage“) und nennt mit allen zwölf Tönen beide Namen („Fis/Ges“).
 
 ## Geschützte Stücke
 

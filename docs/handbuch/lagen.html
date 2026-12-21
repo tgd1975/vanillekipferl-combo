@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=0ed0da91"></script>
+<script src="../js/thema.js?v=7281c7d2"></script>
 <title>Der Lagentrainer · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=0ed0da91">
-<link rel="stylesheet" href="../kopf.css?v=0ed0da91">
-<link rel="stylesheet" href="handbuch.css?v=0ed0da91">
+<link rel="stylesheet" href="../style.css?v=7281c7d2">
+<link rel="stylesheet" href="../kopf.css?v=7281c7d2">
+<link rel="stylesheet" href="handbuch.css?v=7281c7d2">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -45,9 +45,12 @@
         Griffbrett steht, welcher Ausschnitt gezeigt wird („V. Lage · Bund 5–8“). In der <b>0. Lage</b> kommen die leeren
         Saiten dazu: Sie sind die Kreise links vom Sattel, dann folgen die Bünde 1 bis 4.</li>
       <li>Die blassen Punkte sind die Einlagen am Griffbrett (Bund 3, 5, 7, 9, 12, 15) – wie an deiner Gitarre.</li>
-      <li>Es gelten die deutschen Tonnamen: C D E F G A H. Ob ein Ton eine Oktave höher oder tiefer liegt, spielt keine
-        Rolle – jedes A ist „A“. Gefragt wird nur nach den sieben Stammtönen; ein Ton mit Vorzeichen erscheint nur, wenn du
-        eine Stelle antippst, an der einer liegt („Fis = Ges“).</li>
+      <li>Es gelten die deutschen Tonnamen: C D E F G A H, dazu <b>B</b> für das erniedrigte H (= Ais). Ob ein Ton eine Oktave höher
+        oder tiefer liegt, spielt keine Rolle – jedes A ist „A“. Gefragt wird zunächst nur nach den sieben Stammtönen; ein Ton mit
+        Vorzeichen erscheint dann nur, wenn du eine Stelle antippst, an der einer liegt („Fis = Ges“). Mit der Einstellung
+        <span class="k">Töne: alle zwölf</span> wird auch nach ihnen gefragt (<a href="#toene">unten</a>).</li>
+      <li>Es gibt <b>13 Lagen</b>: 0. bis 12. Die 12. Lage reicht bis Bund 15, dem Ende des Griffbretts. Die 0., 2., 5. und 7. Lage stehen
+        zuerst und groß, die übrigen unter <span class="k">weitere Lagen</span>; alle sind von Anfang an frei wählbar.</li>
     </ul>
 
     <h2 id="aufgaben">Die zwei Aufgaben</h2>
@@ -58,10 +61,13 @@
           Eine richtige Stelle wird <span class="ok">grün</span> mit ✓ und klingt. Eine falsche wird
           <span class="bad">rot</span> mit ✗ und zeigt, welcher Ton dort wirklich liegt. Sind alle gefunden, geht es von
           selbst weiter. <span class="k">Zeig’s mir</span> zeigt die übrigen Stellen – zählt als nicht gewusst – und wartet auf
-          <span class="k">Weiter ▶</span>.</td></tr>
+          <span class="k">Weiter ▶</span>. Mit allen zwölf Tönen fragt die Seite bei einem Ton mit Vorzeichen im Wechsel mit seinen beiden Namen
+          („Wo ist überall ein Fis?“ – beim nächsten Mal „… ein Ges?“): gesucht sind in beiden Fällen dieselben Stellen.</td></tr>
       <tr><td>Benennen</td><td class="lang">„VII. Lage · 3. Saite · Bund 10“: Die Stelle ist am Griffbrett mit einem
           <b>?</b> markiert, du wählst den Tonnamen mit den Knöpfen <span class="k">C</span> bis <span class="k">H</span>
-          – am Rechner auch mit den Tasten <kbd>C</kbd> <kbd>D</kbd> <kbd>E</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>A</kbd> <kbd>H</kbd>.
+          – am Rechner auch mit den Tasten <kbd>C</kbd> <kbd>D</kbd> <kbd>E</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>A</kbd> <kbd>H</kbd>
+          (mit allen zwölf Tönen gibt es zwölf Knöpfe und auch <kbd>B</kbd> und <kbd>Umschalt</kbd> + <kbd>C</kbd> <kbd>D</kbd> <kbd>F</kbd>
+          <kbd>G</kbd> <kbd>A</kbd>, siehe <a href="#toene">unten</a>).
           Richtig: grün mit ✓, der Ton klingt, weiter. Falsch: Der Knopf wird rot, an der Stelle steht der richtige Ton;
           <span class="k">Weiter ▶</span> (oder <kbd>Enter</kbd>) geht weiter.</td></tr>
     </table></div>
@@ -84,7 +90,7 @@
       <li>Am Ende siehst du die Punkte, die Sterne, dein bestes Ergebnis hier (<b>Neuer Bestwert!</b>, wenn du es
         übertroffen hast), <span class="ok">✓ was saß</span> und <span class="bad">✗ was noch nicht</span>
         – diese Stellen sind auch am Griffbrett mit ✗ markiert. <span class="k">Noch einmal</span> beginnt eine neue Runde in
-        derselben Lage, <span class="k">Nächste Lage ▶</span> geht zur nächsten von 0, 2, 5, 7.</li>
+        derselben Lage, <span class="k">Nächste Lage ▶</span> geht zur nächsten Lage (0, 1, 2, … 12; nach der 12. Lage und bei „gemischt“ gibt es den Knopf nicht).</li>
     </ul>
 
     <h2 id="stand">Wie sicher sitzt jede Stelle?</h2>
@@ -106,36 +112,70 @@
     <p>In der Leiste über dem Griffbrett führen zwei Knöpfe zu den beiden Übersichten; <span class="k">← Üben</span> bringt dich
       zurück zu deiner Runde (die Uhr steht, solange du dort bist).</p>
     <ul>
-      <li><span class="k">Lagen</span>: je Lage eine Kachel mit „so viele Stellen sitzen“, einem Balken (grün: sitzt, orange:
-        geht, rot: unsicher, leer: noch nie gefragt) und deinen Sternen für Finden, Benennen und beides. Tippe auf eine Kachel,
-        um dort eine neue Runde zu beginnen – mit der Lage, die schon gewählt ist, geht es mit deiner laufenden Runde weiter.</li>
+      <li><span class="k">Lagen</span>: je Lage eine Kachel. Die vier großen (0., 2., 5., 7. Lage) zeigen „so viele Stellen sitzen“, einen Balken
+        (grün: sitzt, orange: geht, rot: unsicher, leer: noch nie gefragt) und deine Sterne für Finden, Benennen und beides; die neun
+        kleinen unter „Weitere Lagen“ den Balken und deine meisten Sterne über alle Aufgaben. Darunter die Kachel <b>gemischt</b>
+        (wie viele Lagen schon einen Stern haben, dein bestes Ergebnis dort). Tippe auf eine Kachel,
+        um dort eine neue Runde zu beginnen – mit der Lage, die schon gewählt ist, geht es mit deiner laufenden Runde weiter. Gezählt wird je
+        Tonvorrat: in der 0. Lage etwa „von 18“ mit Stammtönen und „von 30“ mit allen zwölf Tönen; Sterne und Bestwerte
+        gelten je Tonvorrat für sich.</li>
       <li><span class="k">Griffbrett</span> („Mein Griffbrett“): das ganze Griffbrett, Bund 0 bis 15, jede Stelle nach ihrem
         Stand: <b>Scheibe mit ✓</b> sitzt, <b>etwas kleinere Scheibe mit ~</b> geht, <b>Scheibe mit ✗</b> unsicher, <b>leerer Ring</b>
-        noch nie gefragt. Töne mit Vorzeichen sind als blasse Punkte dabei, weil gerade nur die sieben Stammtöne gefragt werden.
-        Darüber steht, wie viele Stellen sitzen („47 von 59“). Die Karte ist nur zum Ansehen; die Bünde mit Punkteinlage sind fett
+        noch nie gefragt. Mit Stammtönen sind die Töne mit Vorzeichen als blasse Punkte dabei, weil gerade nur die sieben Stammtöne gefragt werden;
+        mit allen zwölf Tönen hat jede der 96 Stellen ihr Zeichen. Darüber steht, wie viele Stellen sitzen („47 von 59“ mit Stammtönen,
+        „von 96“ mit allen zwölf). Die Karte ist nur zum Ansehen; die Bünde mit Punkteinlage sind fett
         nummeriert.</li>
     </ul>
 
     <h2 id="einstellungen">Einstellungen</h2>
-    <p>Wie im Gesangstrainer sind die Einstellungen eingeklappt; die Zeile darüber zeigt deine Wahl („0. Lage · beides · Klang an“), <span class="k">ändern ▾</span> klappt sie auf. Eine andere Lage oder Aufgabe beginnt eine neue Runde.</p>
+    <p>Wie im Gesangstrainer sind die Einstellungen eingeklappt; die Zeile darüber zeigt deine Wahl („0. Lage · beides · Klang an“, mit allen zwölf Tönen
+      „0. Lage · beides · alle zwölf Töne · Klang an“), <span class="k">ändern ▾</span> klappt sie auf. Eine andere Lage, Aufgabe oder ein anderer Tonvorrat beginnt eine neue Runde (zuerst das Startbild).</p>
     <div class="tab"><table>
       <tr><th>Einstellung</th><th>Auswahl</th><th>Gemerkt</th></tr>
-      <tr><td>Lage</td><td class="lang">0., 2., 5. oder 7. Lage – alle sind von Anfang an frei wählbar</td><td>ja</td></tr>
+      <tr><td>Lage</td><td class="lang">0., 2., 5. oder 7. Lage groß; <span class="k">weitere Lagen ▾</span> klappt die 1., 3., 4., 6. und 8. bis 12. Lage auf;
+          <span class="k">gemischt</span> fragt in allen Lagen, in denen du schon einen Stern hast – alle sind von Anfang an frei wählbar</td><td>ja</td></tr>
       <tr><td>Aufgabe</td><td class="lang">Finden, Benennen oder beides im Wechsel</td><td>ja</td></tr>
+      <tr><td>Töne</td><td class="lang">Stammtöne (C D E F G A H) oder alle zwölf (mit Vorzeichen)</td><td>ja</td></tr>
       <tr><td>Klang</td><td class="lang">an: richtige Stellen klingen wie eine gezupfte Saite; aus: still</td><td>ja</td></tr>
       <tr><td>Stand</td><td class="lang"><span class="k">Stand zurücksetzen</span>: löscht den Stand aller Stellen und alle Sterne</td><td>–</td></tr>
     </table></div>
     <p>Beim Zurücksetzen fragt die Seite nach: Es erscheint ein Text mit dem zweiten Knopf <span class="k">Wirklich löschen</span>
-      (und <span class="k">Abbrechen</span>). Lage, Aufgabe und Klang bleiben. Der Stand liegt wie alles auf der Seite nur auf diesem
+      (und <span class="k">Abbrechen</span>). Lage, Aufgabe, Töne und Klang bleiben. Der Stand liegt wie alles auf der Seite nur auf diesem
       Gerät und in diesem Browser.</p>
+
+    <h2 id="toene">Alle zwölf Töne</h2>
+    <p>Mit <span class="k">Töne: alle zwölf</span> kommen die fünf Töne mit Vorzeichen dazu. Jeder hat zwei Namen, und <b>beide gelten</b>:
+      Cis = Des, Dis = Es, Fis = Ges, Gis = As, Ais = B. (Auf Deutsch heißt das erniedrigte H „B“; das H selbst heißt H.)</p>
+    <ul>
+      <li><b>Finden:</b> Die Seite fragt im Wechsel mit dem einen oder dem anderen Namen – „Wo ist überall ein Fis?“, beim nächsten Mal
+        „… ein Ges?“. Gesucht sind in beiden Fällen dieselben Stellen. Die Markierungen tragen den Namen, nach dem gefragt wurde; liegt an einer
+        falsch angetippten Stelle ein Ton mit Vorzeichen, stehen in der Rückmeldung beide Namen („Dis = Es“).</li>
+      <li><b>Benennen:</b> zwölf Knöpfe in zwei Reihen wie die Tasten eines Klaviers. Unten C D E F G A H, oben – über der Lücke zwischen ihnen –
+        die Töne mit Vorzeichen mit beiden Namen untereinander, etwa <span class="k">Fis / Ges</span>. Es gibt nur einen Knopf je Ton: Jede der beiden
+        Schreibweisen ist gemeint, du musst dich nicht für eine entscheiden.</li>
+      <li><b>Tasten am Rechner:</b> <kbd>C</kbd> <kbd>D</kbd> <kbd>E</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>A</kbd> <kbd>H</kbd> wie bisher,
+        <kbd>B</kbd> für B (Ais), und mit gedrückter <kbd>Umschalt</kbd>-Taste die Töne mit Kreuz:
+        <kbd>Umschalt</kbd> + <kbd>C</kbd> = Cis, + <kbd>D</kbd> = Dis, + <kbd>F</kbd> = Fis, + <kbd>G</kbd> = Gis, + <kbd>A</kbd> = Ais.
+        (Mit Stammtönen gelten die Buchstaben auch mit Umschalt wie bisher.)</li>
+      <li>In der <span class="k">💡 Merkhilfe</span> stehen die Töne mit Vorzeichen dann mit beiden Namen („Fis/Ges“).</li>
+    </ul>
+
+    <h2 id="gemischt">Gemischt und weitere Lagen</h2>
+    <p><span class="k">gemischt</span> fragt in <b>allen Lagen, in denen du schon einen Stern hast</b> – in irgendeiner Aufgabe und mit irgendeinem Tonvorrat. Jede Frage kommt
+      aus einer dieser Lagen (wer in einer Lage mehr Unsicheres hat, bekommt sie öfter); über dem Griffbrett steht, welche Lage gerade gezeigt wird.
+      Im Startbild steht, in welchen Lagen gefragt wird; das Griffbrett fehlt dort, weil jede Frage eine andere Lage zeigen kann, und am Ende der Runde
+      stehen die Stellen mit Fehlern nur als Text. Hast du noch nirgends einen Stern, erklärt die Seite das statt einer leeren Runde: Spiele zuerst
+      eine Runde in einer Lage – ab 60 % ohne Fehler gibt es den ersten Stern. Für „gemischt“ merkt die Seite ein eigenes bestes Ergebnis (je Aufgabe und Tonvorrat), zu sehen in der Kachel
+      „gemischt“ in der Übersicht; ein Stern dort macht keine Lage zur „gemischten“.</p>
 
     <h2 id="merkhilfe">Merkhilfe</h2>
     <p>Der Kasten <span class="k">💡 Merkhilfe</span> steht unter den Einstellungen und ist zugeklappt, bis du ihn öffnest. Er zeigt, was in der
-      gewählten Lage hilft, und darunter die Regeln, die in jeder Lage gelten:</p>
+      gewählten Lage hilft – für jede der 13 Lagen –, und darunter die Regeln, die in jeder Lage gelten. Bei „gemischt“ gibt es keinen Anker, nur „In jeder Lage“:</p>
     <ul>
       <li><b>In dieser Lage:</b> ein Bund, an dem du dich festhalten kannst, mit den Tönen der sechs Saiten von der 6. zur 1. Saite –
         in der 0. Lage die leeren Saiten mit dem Merksatz „Eine Alte Dame Geht Heute Einkaufen“, sonst etwa „Bund 5 = die nächste
-        leere Saite“ oder „Bund 2 = ein Ganzton über der leeren Saite“.</li>
+        leere Saite“ oder „Bund 2 = ein Ganzton über der leeren Saite“. Die übrigen Lagen bekommen den Bund, an dem lauter Stammtöne liegen
+        (Bund 5, 10 oder 12), sonst den mit den meisten (I. Lage Bund 3, VI. Lage Bund 7); die XII. Lage sagt „wie die 0. Lage, eine Oktave höher – Bund 12 = leere Saite“.</li>
       <li><b>In jeder Lage:</b> die Oktave (zwei Saiten dünner, zwei Bünde weiter – von der D- und G-Saite aus drei), die 1. und die 6. Saite
         heißen gleich, und nur E–F und H–C liegen einen Bund auseinander.</li>
     </ul>
@@ -147,6 +187,6 @@
     <a href="einstellungen.html">Alle Einstellungen →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=0ed0da91"></script>
+<script src="handbuch.js?v=7281c7d2"></script>
 </body>
 </html>

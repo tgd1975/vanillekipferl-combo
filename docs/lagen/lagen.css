@@ -36,6 +36,11 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .seg button { font: inherit; font-size: .92rem; padding: 6px 12px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .seg button:last-child { border-right: 0; }
 .seg button.an { background: var(--acc); color: var(--auf-akzent); font-weight: 600; }
+.feld-lage { flex-wrap: wrap; row-gap: 8px; }
+.feld-lage .seg-mehr { flex: 1 1 100%; display: flex; }
+.feld-lage .seg-mehr button { flex: 1 1 0; min-width: 0; padding: 6px 2px; }
+.seg button.mehr { white-space: nowrap; }
+.seg button.mehr.an { background: transparent; color: var(--acc); }   /* eine weitere Lage ist gewählt: die Wahl steht in der aufgeklappten Reihe */
 .knopf { font: inherit; font-size: .92rem; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .meldung { color: var(--ok-t); font-size: .88rem; font-weight: 600; }
 .rueckfrage { flex: 1 1 100%; border: 1px solid var(--bad-fest); border-radius: 10px; padding: 8px 12px 10px; }
@@ -102,6 +107,11 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .tasten button.richtig { background: var(--ok-fest); border-color: var(--ok-fest); color: var(--auf-fest); }
 .tasten button:disabled { cursor: default; }
 .tasten button:disabled:not(.falsch):not(.richtig) { opacity: .45; }
+/* Alle zwölf Töne: zwei Reihen wie die Tasten eines Klaviers (14 Spalten, jeder Knopf zwei breit; die Töne mit Vorzeichen stehen über den Lücken) */
+.tasten.alle { display: grid; grid-template-columns: repeat(14, 1fr); gap: 8px 0; }
+.tasten.alle button { margin: 0 4px; min-height: 46px; font-size: 1.05rem; line-height: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tasten.alle button.vz { font-size: .98rem; }
+.tasten button .zwei { font-weight: 600; opacity: .8; }
 .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0 0; }
 .knoepfe button { flex: 1 1 0; font: inherit; font-weight: 600; padding: 10px 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); }
@@ -112,21 +122,36 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .ansicht .leiste { margin-bottom: 4px; }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .kachel { display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left; font: inherit; color: var(--ink); background: transparent;
-  border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px 8px; cursor: pointer; }
+  border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px 6px; cursor: pointer; }
 .kachel.aktuell { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
-.kachel .k-name { font-size: 1.25rem; line-height: 1.15; color: var(--acc); }
-.kachel .k-bund { color: var(--muted); font-size: .85rem; }
-.kachel .k-stand { font-size: .9rem; font-weight: 600; margin-top: 2px; }
-.kachel .k-balken { display: flex; height: 6px; margin: 2px 0 4px; border-radius: 3px; overflow: hidden; background: var(--line); }
+.kachel .k-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.kachel .k-name { font-size: 1.12rem; line-height: 1.15; color: var(--acc); white-space: nowrap; }
+.kachel .k-bund { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.kachel .k-stand { font-size: .9rem; font-weight: 600; margin-top: 1px; line-height: 1.3; }
+.kachel .k-balken { display: flex; height: 6px; margin: 2px 0 3px; border-radius: 3px; overflow: hidden; background: var(--line); }
 .k-balken i { display: block; }
 .k-balken .b-sitzt { background: var(--ok-fest); }
 .k-balken .b-geht { background: var(--near-fest); }
 .k-balken .b-unsicher { background: var(--bad-fest); }
 .k-balken .b-neu { background: var(--line); }
-.kachel .k-zeile { display: flex; justify-content: space-between; gap: 6px; font-size: .88rem; line-height: 1.35; }
+.kachel .k-zeile { display: flex; justify-content: space-between; gap: 6px; font-size: .88rem; line-height: 1.3; }
 .kachel .sterne { color: var(--stern); letter-spacing: .06em; white-space: nowrap; }
 .kachel .sterne.leer { color: var(--muted); }
-.hinweis { margin: 8px 2px 0; color: var(--muted); font-size: .88rem; line-height: 1.35; }
+/* Weitere Lagen: kleine Kacheln in einem Raster; „gemischt“ als breite Kachel darunter */
+.gruppe { margin: 4px 2px 0; line-height: 1.3; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.kacheln.klein { grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.kachel.klein { align-items: center; gap: 0; padding: 3px 2px 4px; text-align: center; min-height: 46px; }
+.kachel.klein .k-name { font-size: 1.05rem; line-height: 1.1; }
+.kachel.klein .sterne { font-size: .78rem; letter-spacing: .02em; line-height: 1.1; }
+.kachel.klein .k-balken { align-self: stretch; margin: 2px 4px 0; height: 5px; }
+.kacheln.gemischt { display: block; margin-top: 8px; }
+.kachel.gemischt { width: 100%; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 2px 12px; min-height: 44px; padding: 6px 12px; }
+.kachel.gemischt .k-name { font-size: 1.1rem; }
+.kachel.gemischt .k-stand { flex: 1 1 auto; margin: 0; font-weight: 500; color: var(--muted); }
+.kachel.gemischt .sterne { font-size: .95rem; }
+@media (min-width: 600px) { .kacheln.klein { grid-template-columns: repeat(9, 1fr); } }
+.hinweis { margin: 4px 2px 0; color: var(--muted); font-size: .88rem; line-height: 1.35; }
+@media (max-height: 700px) and (max-width: 760px) { .hinweis { display: none; } }   /* kleines iPhone hochkant: der Platz gehört den Kacheln (Tippen sagt sich selbst) */
 @media (hover: hover) { .kachel:hover { border-color: var(--acc); } }
 
 /* Mein Griffbrett: die Karte, nur zum Ansehen */
@@ -181,6 +206,7 @@ body.ende-da .brett-kopf { margin-top: 2px; }
   .buehne { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 14px; align-content: start; padding: 8px 10px 10px; }
   .brettbox { grid-column: 1; grid-row: 1 / span 7; margin-top: 0; }
   .buehne > :not(.brettbox) { grid-column: 2; }
+  .buehne.ansicht { display: block; }   /* die Ansichten „Lagen“ und „Griffbrett“ brauchen die ganze Breite */
   .frage { font-size: 1.1rem; margin-top: 0; }
   .rat { min-height: 2.4em; font-size: 1rem; }
 }

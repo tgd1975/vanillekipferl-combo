@@ -285,14 +285,14 @@ test("eine ganze Runde mit festem Zufall: 10 Fragen, alle fehlerfrei und schnell
 const speicher = (start = {}) => { const m = new Map(Object.entries(start)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, m }; };
 
 test("Einstellungen: Vorgabe, Wahl wird gemerkt, Unbekanntes und Unerlaubtes wird still durch die Vorgabe ersetzt", () => {
-  const vorgabe = { lage: 0, aufgabe: "beides", klang: true };
+  const vorgabe = { lage: 0, aufgabe: "beides", toene: "stamm", klang: true };
   const s = speicher();
   assert.deepEqual(G.leseEinstellung(s, [0, 2, 5, 7]), vorgabe);
   assert.ok(G.schreibeEinstellung(s, { lage: 5, klang: false }));
   assert.deepEqual(JSON.parse(s.m.get("vk.lagen")), { v: 1, lage: 5, klang: false });
-  assert.deepEqual(G.leseEinstellung(s, [0, 2, 5, 7]), { lage: 5, aufgabe: "beides", klang: false });
+  assert.deepEqual(G.leseEinstellung(s, [0, 2, 5, 7]), { lage: 5, aufgabe: "beides", toene: "stamm", klang: false });
   assert.equal(G.leseEinstellung(s, [0, 2]).lage, 0);                                  // Lage, die nicht angeboten wird
-  for (const kaputt of ["{", "null", "[]", "5", '{"v":"x"}', '{"v":1,"lage":"drei","aufgabe":7,"klang":"ja"}'])
+  for (const kaputt of ["{", "null", "[]", "5", '{"v":"x"}', '{"v":1,"lage":"drei","aufgabe":7,"toene":"viele","klang":"ja"}'])
     assert.deepEqual(G.leseEinstellung(speicher({ "vk.lagen": kaputt }), [0, 2, 5, 7]), vorgabe, kaputt);
 });
 
@@ -304,7 +304,7 @@ test("Einstellungen: unbekannte Felder (spätere Stufen) und die Versionsnummer 
 
 test("Einstellungen: ein gesperrter Speicher stört nichts – es wird weder gelesen noch geworfen", () => {
   const gesperrt = { getItem() { throw new Error("gesperrt"); }, setItem() { throw new Error("gesperrt"); } };
-  assert.deepEqual(G.leseEinstellung(gesperrt, [0]), { lage: 0, aufgabe: "beides", klang: true });
+  assert.deepEqual(G.leseEinstellung(gesperrt, [0]), { lage: 0, aufgabe: "beides", toene: "stamm", klang: true });
   assert.equal(G.schreibeEinstellung(gesperrt, { klang: false }), false);
 });
 
@@ -487,7 +487,7 @@ test("Stand und Bestwerte überleben das Neuladen: schreiben, mit neuem Lesen wi
   const neu = G.leseStand(sp);                                         // „Neuladen“: alles frisch aus dem Speicher gelesen
   assert.equal(G.standAn(neu, st), "sitzt"); assert.equal(G.standAn(neu, { saite: 1, bund: 1 }), "unsicher");
   assert.deepEqual(G.besteAn(neu, 5, "beides"), { sterne: 3, punkte: 148 });
-  assert.deepEqual(G.leseEinstellung(sp, [0, 2, 5, 7]), { lage: 5, aufgabe: "finden", klang: false });
+  assert.deepEqual(G.leseEinstellung(sp, [0, 2, 5, 7]), { lage: 5, aufgabe: "finden", toene: "stamm", klang: false });
   // eine Einstellung ändern lässt den Stand stehen, und umgekehrt
   G.schreibeEinstellung(sp, { klang: true });
   assert.deepEqual(JSON.parse(sp.m.get("vk.lagen")).instrumente, roh.instrumente);
@@ -506,7 +506,7 @@ test("Stand: Einstellungen aus Stufe 1 ohne Stand lesen sich als leerer Stand; f
   assert.deepEqual(roh.instrumente.ebass, { stellen: { "1.1": [[1, 1]] }, beste: {} });
   assert.deepEqual(roh.instrumente.gitarre.stellen, { "2.3": [[1, 2]] });
   assert.equal(G.leseStand(sp, "ebass").stellen["1.1"].length, 1);       // Stufe 5: je Instrument getrennt
-  assert.deepEqual(G.leseEinstellung(sp, [0, 2]), { lage: 2, aufgabe: "benennen", klang: true });
+  assert.deepEqual(G.leseEinstellung(sp, [0, 2]), { lage: 2, aufgabe: "benennen", toene: "stamm", klang: true });
 });
 
 test("Stand: Kaputtes und Gesperrtes wird still ersetzt, nie geworfen", () => {
@@ -538,19 +538,212 @@ test("Stand zurücksetzen: Stellen und Bestwerte des Instruments weg, Lage, Aufg
   assert.deepEqual(G.leseStand(sp), G.leererStand());
 });
 
+// ---------------------------------------------------------------- Stufe 3: alle Töne, alle Lagen (E-3, E-5, E-11, Abschnitt 3.4)
+// Die Namen der zwölf Töne, unabhängig von der Logik hingeschrieben (Halbtonkette ab C): beide Schreibweisen, B = Ais, H
+const PAARE = [["C"], ["Cis", "Des"], ["D"], ["Dis", "Es"], ["E"], ["F"], ["Fis", "Ges"], ["G"], ["Gis", "As"], ["A"], ["B", "Ais"], ["H"]];
+const namenAn = (saite, bund) => PAARE[(PAARE.findIndex((n) => n.includes(LEER[saite - 1])) + bund) % 12];
+
+test("jede Stelle von Bund 0 bis 15 hat ihren Ton mit beiden Namen (96 Stellen, 37 davon mit Vorzeichen)", () => {
+  let mit = 0, n = 0;
+  for (const st of G.alleStellen()) {
+    n++;
+    const erw = namenAn(st.saite, st.bund), k = G.tonAn(st);
+    assert.deepEqual(G.NAMEN[k], erw, `${G.stellenText(st)}`);
+    assert.equal(G.tonText(k), erw.join(" = ")); assert.equal(G.tonKnopf(k), erw.join(" / ")); assert.equal(G.tonPaar(k), erw.join("/"));
+    assert.ok(erw.includes(G.tonName(k)), "der Name auf der Seite ist einer der beiden");
+    if (erw.length === 2) mit++;
+  }
+  assert.equal(n, 96);
+  assert.equal(mit, 96 - G.zaehle(G.leererStand(), G.alleStellen(), G.STAMMTOENE).gesamt);   // 96 − 59 Stellen
+  assert.equal(G.zaehle(G.leererStand(), G.alleStellen(), G.ALLE_TOENE).gesamt, 96);
+  // jede der zwölf Tonklassen hat entweder einen oder zwei Namen, die Töne mit Vorzeichen genau zwei
+  assert.deepEqual(G.NAMEN.map((x) => x.length), [1, 2, 1, 2, 1, 1, 2, 1, 2, 1, 2, 1]);
+  assert.deepEqual(G.NAMEN, PAARE);
+});
+
+test("„Wo ist überall ein Ges?“ und „… ein Fis?“ verlangen dieselben Stellen – in jeder Lage 0–12, auch beim Antippen", () => {
+  for (const lage of G.ALLE_LAGEN) {
+    const ges = G.neueFrage({ lage, art: "finden", vorrat: [6], zufall: () => 0.1 });   // 0,1 < 0,5: der zweite Name
+    const fis = G.neueFrage({ lage, art: "finden", vorrat: [6], zufall: () => 0.9 });   // der erste Name
+    assert.equal(G.frageName(ges), "Ges"); assert.equal(G.frageName(fis), "Fis");
+    assert.equal(ges.ton, fis.ton); assert.equal(ges.ton, 6);
+    assert.deepEqual(ges.stellen, fis.stellen);
+    // unabhängig nachgezählt: alle Stellen der Lage, deren Ton Fis/Ges heißt
+    const soll = G.stellen(lage).filter((st) => namenAn(st.saite, st.bund).includes("Fis")).map(G.stellenKey).sort();
+    assert.deepEqual(ges.stellen.map(G.stellenKey).sort(), soll, G.lageName(lage));
+    assert.ok(soll.length >= 1, "in jeder Lage liegt der Ton mindestens einmal");
+    // antippen: beide Fragen sind mit denselben Tipps gelöst, eine falsche Stelle ist in beiden falsch
+    const falsch = G.stellen(lage).find((st) => G.tonAn(st) !== 6);
+    for (const frage of [ges, fis]) {
+      const st = G.starteFrage(frage, 0);
+      assert.equal(G.tippe(st, falsch, 1).art, "falsch");
+      for (const stelle of frage.stellen) G.tippe(st, stelle, 2);
+      assert.ok(st.fertig); assert.equal(G.ergebnis(st).fehler, 1);
+    }
+  }
+});
+
+test("Finden mit Vorzeichen wechselt den Namen nach Zufall; Stammtöne bleiben bei ihrem einen Namen und brauchen den Zufall dafür nicht", () => {
+  const z = zufall(11), gezaehlt = { n: 0 }, zaehler = () => { gezaehlt.n++; return z(); };
+  const namen = { 1: new Set(), 6: new Set() };
+  for (let i = 0; i < 400; i++) {
+    const f = G.neueFrage({ lage: 5, art: "finden", vorrat: G.ALLE_TOENE, zufall: z });
+    assert.ok(f.name === 0 || f.name === 1);
+    if (G.istStammton(f.ton)) assert.equal(f.name, 0, "ein Stammton hat nur einen Namen");
+    else { assert.ok(G.NAMEN[f.ton].includes(G.frageName(f))); (namen[f.ton] ||= new Set()).add(G.frageName(f)); }
+  }
+  for (const [k, set] of Object.entries(namen)) if (set.size) assert.equal(set.size, 2, `${G.tonText(+k)}: beide Namen kommen vor`);
+  // ein Stammton nimmt dem Zufall nichts weg: dieselbe Folge wie vor Stufe 3
+  G.neueFrage({ lage: 5, art: "finden", vorrat: G.STAMMTOENE, zufall: zaehler });
+  assert.equal(gezaehlt.n, 1);
+  // die Hälfte etwa je Name
+  const ges = Array.from({ length: 600 }, () => G.neueFrage({ lage: 5, art: "finden", vorrat: [6], zufall: z })).filter((f) => f.name === 1).length;
+  assert.ok(ges > 240 && ges < 360, `Ges ${ges} von 600`);
+});
+
+test("Benennen mit Vorzeichen: ein Knopf je Ton mit beiden Namen, jede der beiden Schreibweisen ist richtig (derselbe Ton)", () => {
+  const stelle = { saite: 4, bund: 4 };   // D-Saite, Bund 4 = Fis / Ges
+  assert.equal(G.tonKnopf(G.tonAn(stelle)), "Fis / Ges");
+  const f = { art: "benennen", lage: 2, stelle, ton: G.tonAn(stelle) };
+  const st = G.starteFrage(f, 0);
+  assert.equal(G.antworte(st, 6, 2).art, "richtig");   // der Knopf „Fis / Ges“ ist ein Knopf: eine Tonklasse
+  assert.equal(G.antworte(G.starteFrage(f, 0), 7, 2).art, "falsch");
+  // jede Stelle: die Frage hat genau eine richtige Antwort, der Knopf des Tons
+  for (const s of G.alleStellen()) assert.equal(G.antworte(G.starteFrage({ art: "benennen", lage: 0, stelle: s, ton: G.tonAn(s) }, 0), G.tonAn(s), 1).art, "richtig");
+});
+
+test("Benennen mit allen zwölf Tönen zieht Stellen aus dem ganzen Griffbrett der Lage, auch mit Vorzeichen", () => {
+  const z = zufall(3), gesehen = new Set();
+  for (let i = 0; i < 400; i++) {
+    const f = G.neueFrage({ lage: 12, art: "benennen", vorrat: G.ALLE_TOENE, zufall: z });
+    assert.ok(G.inLage(12, f.stelle)); gesehen.add(f.ton);
+  }
+  assert.equal(gesehen.size, 12, "alle zwölf Töne kommen dran");
+  assert.deepEqual(G.lageBuende(12), { von: 12, bis: 15, leer: false });   // E-11: die 12. Lage reicht bis Bund 15
+  assert.equal(G.stellen(12).length, 24);
+});
+
+test("Tasten am Rechner: C D E F G A H, B ist B (Ais), Umschalt + C D F G A sind die Töne mit Kreuz – nur im Vorrat", () => {
+  const stamm = G.STAMMTOENE, alle = G.ALLE_TOENE;
+  assert.deepEqual("cdefgah".split("").map((t) => G.tonVonTaste(t, false, stamm)), [0, 2, 4, 5, 7, 9, 11]);
+  assert.deepEqual("CDEFGAH".split("").map((t) => G.tonVonTaste(t, false, stamm)), [0, 2, 4, 5, 7, 9, 11], "Großbuchstabe (Caps Lock) wie klein");
+  assert.equal(G.tonVonTaste("b", false, stamm), null, "mit Stammtönen gibt es kein B");
+  assert.equal(G.tonVonTaste("b", false, alle), 10); assert.equal(G.tonName(10), "B");
+  assert.deepEqual("cdfga".split("").map((t) => G.tonVonTaste(t, true, alle)), [1, 3, 6, 8, 10]);   // Cis Dis Fis Gis Ais
+  for (const k of [1, 3, 6, 8, 10]) assert.ok(!G.istStammton(k));
+  assert.equal(G.tonVonTaste("e", true, alle), 4, "Umschalt + E: es gibt kein Eis, der Buchstabe gilt");
+  assert.equal(G.tonVonTaste("f", true, stamm), 5, "mit Stammtönen gilt Umschalt + F wie bisher als F");
+  for (const taste of ["Enter", " ", "x", "1", "#", "Shift"]) assert.equal(G.tonVonTaste(taste, false, alle), null, taste);
+  // jede Tonklasse ist mit den Tasten erreichbar
+  const erreicht = new Set();
+  for (const t of "abcdefgh") for (const u of [false, true]) { const k = G.tonVonTaste(t, u, alle); if (k !== null) erreicht.add(k); }
+  assert.equal(erreicht.size, 12);
+});
+
+test("Einstellung „Töne“: Stammtöne · alle zwölf, Vorgabe Stammtöne, gemerkt in vk.lagen; Unbekanntes wird still ersetzt; alter Stand bleibt", () => {
+  assert.deepEqual(G.TOENE, ["stamm", "alle"]);
+  assert.equal(G.vorratVon("stamm"), G.STAMMTOENE); assert.equal(G.vorratVon("alle"), G.ALLE_TOENE); assert.equal(G.vorratVon("x"), G.STAMMTOENE);
+  const sp = speicher({ "vk.lagen": JSON.stringify({ v: 1, lage: 2, aufgabe: "finden", klang: true, instrumente: { gitarre: { stellen: { "1.1": [[1, 1]] }, beste: { "2.finden.stamm": { sterne: 2, punkte: 120 } } } } }) });
+  assert.equal(G.leseEinstellung(sp, G.ALLE_LAGEN).toene, "stamm", "ein Speicher aus Stufe 1 und 2 ohne „toene“");
+  assert.ok(G.schreibeEinstellung(sp, { toene: "alle" }));
+  assert.equal(G.leseEinstellung(sp, G.ALLE_LAGEN).toene, "alle");
+  const roh = JSON.parse(sp.m.get("vk.lagen"));
+  assert.equal(roh.toene, "alle"); assert.deepEqual(roh.instrumente.gitarre.beste, { "2.finden.stamm": { sterne: 2, punkte: 120 } }, "der Stand bleibt");
+  assert.equal(G.leseEinstellung(speicher({ "vk.lagen": '{"v":1,"toene":"viele"}' }), [0]).toene, "stamm");
+  assert.equal(G.wahlZeile({ lage: 0, aufgabe: "beides", toene: "alle", klang: true }), "0. Lage · beides · alle zwölf Töne · Klang an");
+  assert.equal(G.wahlZeile({ lage: "gemischt", aufgabe: "benennen", toene: "stamm", klang: false }), "gemischt · Benennen · Klang aus");
+  assert.equal(G.wahlZeile({ lage: 12, aufgabe: "finden", klang: true }), "XII. Lage · Finden · Klang an");
+});
+
+test("Lagen: alle 13 sind wählbar (0 · 2 · 5 · 7 groß, die übrigen unter „weitere Lagen“), dazu „gemischt“; jede ist frei (E-5)", () => {
+  assert.deepEqual(G.ALLE_LAGEN, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.deepEqual(G.FOKUS_LAGEN, [0, 2, 5, 7]); assert.deepEqual(G.WEITERE_LAGEN, [1, 3, 4, 6, 8, 9, 10, 11, 12]);
+  assert.deepEqual([...G.FOKUS_LAGEN, ...G.WEITERE_LAGEN].sort((a, b) => a - b), G.ALLE_LAGEN);
+  const angebot = [...G.ALLE_LAGEN, G.GEMISCHT];
+  for (const lage of angebot) assert.equal(G.leseEinstellung(speicher({ "vk.lagen": JSON.stringify({ v: 1, lage }) }), angebot).lage, lage, String(lage));
+  assert.equal(G.leseEinstellung(speicher({ "vk.lagen": '{"v":1,"lage":13}' }), angebot).lage, 0);
+  assert.equal(G.lageName("gemischt"), "gemischt");
+  for (const lage of G.ALLE_LAGEN) {
+    assert.equal(G.stellen(lage).length, lage === 0 ? 30 : 24);
+    for (const k of G.ALLE_TOENE) assert.ok(G.stellenVonTon(lage, k).length >= 1, `${G.lageName(lage)}: ${G.tonText(k)} fehlt`);
+  }
+});
+
+test("„gemischt“: Fragen aus den Lagen mit einem Stern (irgendeine Aufgabe, irgendein Tonvorrat); ohne Stern gibt es keine Lage", () => {
+  const s = G.leererStand();
+  assert.deepEqual(G.lagenMitStern(s), []);
+  G.merkeBeste(s, 5, "beides", "stamm", { sterne: 0, punkte: 40 });      // gespielt, aber noch kein Stern
+  assert.deepEqual(G.lagenMitStern(s), []);
+  G.merkeBeste(s, 3, "finden", "alle", { sterne: 1, punkte: 90 });
+  G.merkeBeste(s, 9, "benennen", "stamm", { sterne: 3, punkte: 148 });
+  G.merkeBeste(s, "gemischt", "beides", "stamm", { sterne: 3, punkte: 148 });   // ein Stern in „gemischt“ macht keine Lage
+  assert.deepEqual(G.lagenMitStern(s), [3, 9]);
+  assert.equal(G.besteSterne(s, 3, "alle"), 1); assert.equal(G.besteSterne(s, 3, "stamm"), 0); assert.equal(G.besteSterne(s, 9, "stamm"), 3);
+  assert.throws(() => G.neueFrage({ lage: G.GEMISCHT, lagen: [], art: "benennen" }), RangeError);
+});
+
+test("„gemischt“ zieht die Lage zuerst, dann wie sonst; die Frage trägt die gezogene Lage; Unsicheres einer Lage zieht diese öfter", () => {
+  const z = zufall(21), lagen = [0, 5, 9], je = { 0: 0, 5: 0, 9: 0 };
+  for (const art of ["benennen", "finden"]) for (let i = 0; i < 300; i++) {
+    const f = G.neueFrage({ lage: G.GEMISCHT, lagen, art, vorrat: G.ALLE_TOENE, zufall: z });
+    assert.ok(lagen.includes(f.lage)); je[f.lage]++;
+    if (art === "benennen") assert.ok(G.inLage(f.lage, f.stelle)); else assert.deepEqual(f.stellen, G.stellenVonTon(f.lage, f.ton));
+  }
+  for (const l of lagen) assert.ok(je[l] > 120, `Lage ${l}: ${je[l]} von 600`);
+  // mit Gewichten: lauter Unsicheres in der 9. Lage – sie kommt viel öfter
+  const gewicht = (st) => (G.inLage(9, st) && !G.inLage(5, st) && !G.inLage(0, st) ? 40 : 1);
+  const mal = { 0: 0, 5: 0, 9: 0 };
+  for (let i = 0; i < 600; i++) mal[G.neueFrage({ lage: G.GEMISCHT, lagen, art: "benennen", zufall: z, gewicht }).lage]++;
+  assert.ok(mal[9] > mal[0] * 3 && mal[9] > mal[5] * 3, JSON.stringify(mal));
+  // nur eine Lage: immer sie
+  assert.equal(G.neueFrage({ lage: G.GEMISCHT, lagen: [7], art: "benennen", zufall: z }).lage, 7);
+});
+
+test("Bestwerte für „gemischt“ (eigener Schlüssel) und für beide Tonvorräte überleben das Neuladen; alter Stand geht nicht verloren", () => {
+  const sp = speicher({ "vk.lagen": JSON.stringify({ v: 1, instrumente: { gitarre: { stellen: { "3.10": [[1, 1]] }, beste: { "5.beides.stamm": { sterne: 2, punkte: 130 }, "0.finden.alle": { sterne: 1, punkte: 90 } } } } }) });
+  const s = G.leseStand(sp);
+  assert.deepEqual(G.besteAn(s, 5, "beides"), { sterne: 2, punkte: 130 }); assert.deepEqual(G.besteAn(s, 0, "finden", "alle"), { sterne: 1, punkte: 90 });
+  assert.equal(G.besteKey(G.GEMISCHT, "beides", "alle"), "gemischt.beides.alle");
+  G.merkeBeste(s, G.GEMISCHT, "beides", "alle", { sterne: 2, punkte: 120 });
+  G.merkeBeste(s, 12, "benennen", "alle", { sterne: 3, punkte: 150 });
+  assert.ok(G.schreibeStand(sp, s));
+  const neu = G.leseStand(sp);
+  assert.deepEqual(G.besteAn(neu, G.GEMISCHT, "beides", "alle"), { sterne: 2, punkte: 120 });
+  assert.deepEqual(G.besteAn(neu, 12, "benennen", "alle"), { sterne: 3, punkte: 150 });
+  assert.deepEqual(G.besteAn(neu, 5, "beides"), { sterne: 2, punkte: 130 }, "der alte Stand bleibt");
+  assert.deepEqual(neu.stellen, { "3.10": [[1, 1]] });
+  // Unerlaubtes wird still verworfen
+  const kaputt = speicher({ "vk.lagen": JSON.stringify({ v: 1, instrumente: { gitarre: { stellen: {}, beste: { "13.finden.stamm": { sterne: 1, punkte: 1 }, "gemischt.viele.stamm": { sterne: 1, punkte: 1 }, "gemischt.beides.alle": { sterne: 1, punkte: 5 } } } } }) });
+  assert.deepEqual(Object.keys(G.leseStand(kaputt).beste), ["gemischt.beides.alle"]);
+});
+
+test("Stand je Tonvorrat: die Zählung „n von 59“ bzw. „n von 96“ folgt dem Vorrat, jede Lage zählt ihre Stellen im Vorrat", () => {
+  const s = G.leererStand();
+  for (const st of G.alleStellen()) G.lerne(s, { antworten: [{ stelle: st, richtig: false, zeit: null }] });
+  assert.equal(G.sitzenText(G.zaehle(s, G.alleStellen(), G.vorratVon("stamm"))), "0 von 59 Stellen sitzen");
+  assert.equal(G.sitzenText(G.zaehle(s, G.alleStellen(), G.vorratVon("alle"))), "0 von 96 Stellen sitzen");
+  for (const lage of G.ALLE_LAGEN) assert.equal(G.zaehle(s, G.stellen(lage), G.ALLE_TOENE).gesamt, G.stellen(lage).length);
+});
+
 // ---------------------------------------------------------------- Die Seite
-test("Seite: Kopfleiste, Handbuch-Kapitel, Stempel, nur 0, 2, 5, 7 und Stammtöne in der Oberfläche", () => {
+test("Seite: Kopfleiste, Handbuch-Kapitel, Stempel, alle Lagen und beide Tonvorräte in der Oberfläche", () => {
   const h = lies("docs/lagen/index.html");
   assert.match(h, /<a href="\.\.\/handbuch\/lagen\.html" class="hilfe" target="_blank"/);
   assert.match(h, /<script src="\.\.\/js\/thema\.js\?v=[0-9a-f]{8}"><\/script>/);
   assert.match(h, /<link rel="stylesheet" href="lagen\.css\?v=[0-9a-f]{8}">/);
   assert.match(h, /<script type="module" src="lagen\.js\?v=[0-9a-f]{8}"><\/script>/);
   assert.match(h, /<script src="\.\.\/js\/synth\.js\?v=[0-9a-f]{8}"><\/script>/);
+  // Stufe 3: 0 · 2 · 5 · 7 groß, „weitere Lagen“ klappt 1, 3, 4, 6, 8–12 auf, dazu „gemischt“ (E-5: alles frei wählbar)
   assert.deepEqual([...h.matchAll(/<button data-v="(\d+)"[^>]*>(\d+)\. Lage<\/button>/g)].map((m) => +m[1]), [0, 2, 5, 7]);
+  const mehr = h.match(/id="lageMehr"[^>]*>([\s\S]*?)<\/div>/)[1];
+  assert.deepEqual([...mehr.matchAll(/<button data-v="(\d+)"/g)].map((m) => +m[1]), [1, 3, 4, 6, 8, 9, 10, 11, 12]);
+  assert.match(h, /id="lageMehr"[^>]* hidden>/, "die weiteren Lagen sind zu Beginn zugeklappt");
+  assert.match(h, /id="mehrBtn"[^>]*aria-expanded="false"/); assert.match(h, /<button data-v="gemischt"/);
+  assert.deepEqual([...h.match(/id="toene"[^>]*>([\s\S]*?)<\/div>/)[1].matchAll(/<button data-v="(\w+)"/g)].map((m) => m[1]), ["stamm", "alle"]);
   assert.ok(!/<a [^>]*gesang\/|Mikrofon|mikro/i.test(h), "kein Mikrofon, keine Verweise zum Gesangstrainer");
   const js = lies("docs/lagen/lagen.js");
-  assert.match(js, /const LAGEN_ANGEBOT = \[0, 2, 5, 7\]/);
-  assert.match(js, /const VORRAT = G\.STAMMTOENE/);
+  assert.match(js, /const LAGEN_ANGEBOT = \[\.\.\.G\.ALLE_LAGEN, G\.GEMISCHT\]/);
+  assert.match(js, /const vorrat = \(\) => G\.vorratVon\(cfg\.toene\)/);
   assert.ok(!/confirm\(|alert\(/.test(js), "kein Browser-Dialog");
   assert.ok(!/fetch\(|https?:\/\//.test(js.replaceAll('xmlns="http://www.w3.org/2000/svg"', "")), "nichts von fremden Servern (der SVG-Namensraum ist keine Adresse)");
 });
@@ -564,7 +757,7 @@ test("Seite Stufe 2: drei Ansichten, Zurücksetzen mit Rückfrage im Seitentext,
   assert.match(h, /id="lagenAnsicht"[^>]* hidden>/); assert.match(h, /id="karteAnsicht"[^>]* hidden>/);
   assert.match(js, /G\.leseStand\(speicher\)/); assert.match(js, /G\.schreibeStand\(speicher, stand\)/); assert.match(js, /G\.loescheStand\(speicher\)/);
   assert.match(js, /gewicht: G\.gewichtAus\(stand\)/, "die Fragen werden nach dem Stand gezogen");
-  assert.match(js, /G\.lerne\(stand, e\)/); assert.match(js, /G\.merkeBeste\(stand, R\.lage, R\.aufgabe, VORRAT_KEY, a\)/);
+  assert.match(js, /G\.lerne\(stand, e\)/); assert.match(js, /G\.merkeBeste\(stand, R\.lage, R\.aufgabe, R\.toene, a\)/);
   // E-6: die Karte ist nur zum Ansehen – kein Klick, keine Tippfläche
   const karte = js.slice(js.indexOf("function zeichneKarte"), js.indexOf("function zeichneLegende"));
   assert.ok(karte.length > 200 && !/tabindex|role="button"|addEventListener|class="stelle/.test(karte), "Karte: nichts zum Tippen");
@@ -585,4 +778,22 @@ test("Startseite: der Block „Lagentrainer“ hat eine eigene Klasse und einen 
   assert.match(b[1], /<a class="btn primary" href="lagen\/">Lagentrainer öffnen<\/a>/);
   assert.equal((h.match(/class="song gesangstrainer"/g) || []).length, 1);
   assert.ok(h.indexOf("song lagentrainer") > h.indexOf("song gesangstrainer"), "nach dem Gesangstrainer");
+});
+
+test("Seite Stufe 3: Töne und Lagen in den Einstellungen, 12 Knöpfe bei „Benennen“, Startbild ohne doppelte „10 Fragen“, Kacheln für alle Lagen", () => {
+  const h = lies("docs/lagen/index.html"), js = lies("docs/lagen/lagen.js"), css = lies("docs/lagen/lagen.css");
+  for (const id of ["toene", "mehrBtn", "lageMehr", "lage2", "kachelnMehr", "kachelGemischt"]) assert.match(h, new RegExp(`id="${id}"`), id);
+  assert.match(js, /function baueTasten\(\)/); assert.match(js, /G\.tonVonTaste\(e\.key, e\.shiftKey, G\.vorratVon\(R\.toene\)\)/);
+  assert.match(css, /\.tasten\.alle \{ display: grid; grid-template-columns: repeat\(14, 1fr\)/);
+  // zwei Reihen wie ein Klavier: Töne mit Vorzeichen oben (Zeile 1), Stammtöne unten (Zeile 2), jeder Knopf zwei von 14 Spalten breit
+  assert.match(js, /grid-row:\$\{schwarz \? 1 : 2\}/); assert.match(js, /span 2/);
+  // das Startbild sagt „10 Fragen“ nur einmal (die Leiste), nicht noch einmal im Satz darunter
+  const bereit = /function bereitStellen\(\) \{[\s\S]*?\n\}\n/.exec(js)[0];
+  assert.equal((bereit.match(/REGELN\.runde/g) || []).length, 1);
+  assert.ok(!/\$\{G\.REGELN\.runde\} Fragen –/.test(bereit));
+  // „gemischt“ ohne Stern erklärt sich im Startbild und lässt „Runde starten“ nicht zu
+  assert.match(bereit, /noch keine/); assert.match(bereit, /startRundeBtn"\)\.disabled = !R\.lagen\.length/);
+  // „Nächste Lage“: nach der 12. und bei „gemischt“ gibt es keine
+  assert.match(js, /R\.lage === G\.GEMISCHT \|\| R\.lage === G\.MAX_LAGE/);
+  assert.ok(!/confirm\(|alert\(/.test(js));
 });
