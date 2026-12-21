@@ -26,7 +26,6 @@ Konzept [konzept/offen/geschuetzte-stuecke.md](konzept/offen/geschuetzte-stuecke
 
 Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
-- [ ] TD-36 - **Lagentrainer Stufe 2 (Stand und Landkarte):** Stand je Stelle gemerkt, Fragen nach Gewicht, Sterne je Lage, Lagen-Übersicht, „Mein Griffbrett“, Zurücksetzen – Zweig `lagen-stand`. *(Regie)*
 - [ ] TD-44 - **Lagentrainer Stufe 6 (Merkhilfen):** aufklappbare Merkhilfe vor und nach der Runde, Regeln für jede Lage, Anker für 0, 2, 5, 7 – kommt gleich nach Stufe 2, Zweig `lagen-merkhilfe`. *(Regie)*
 - [ ] TD-37 - **Lagentrainer Stufe 3 (Alle Töne, alle Lagen):** Vorzeichen mit Doppelnamen, Lagen 1, 3, 4, 6, 8–12, „gemischt“ – Zweig `lagen-toene`. *(Regie)*
 - [ ] TD-38 - **Lagentrainer Stufe 4 (Blitzrunde und Abzeichen):** Blitzrunde mit Bestwert, Abzeichen – Zweig `lagen-blitz`. *(Regie)*
@@ -34,6 +33,7 @@ Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
 ## Erledigt
 
+- [x] TD-36 - **Lagentrainer Stufe 2 (Stand und Landkarte):** Stand je Stelle, Fragen nach Gewicht, Bestwerte je Lage, Ansichten „Lagen“ und „Mein Griffbrett“ (✓ ~ ✗), Zurücksetzen – auf main und online (Zweig `lagen-stand`). [2026-12-21]
 - [x] TD-33 - **Stimmlage messen Stufe 2 (Meine Lage):** letzte Messung gemerkt und beim Öffnen gezeigt, Übungsbereich „Meine“ in Zufall und Sequenz (ab 14 Halbtönen bequem) – auf main und veröffentlicht; Konzept nach `erledigt/`. [2026-12-21]
 - [x] TD-35 - **Lagentrainer Stufe 1 (Fragen):** Seite `docs/lagen/` mit beiden Aufgaben, Lagen 0, 2, 5, 7, Stammtönen, Punkten und Sternen, Block auf der Startseite und Handbuch-Kapitel auf main (Zweig `lagen-fragen`). [2026-12-21]
 - [x] TD-41 - **Leise Töne am Pixel 9 ausprobiert:** laut Besitzer „fürs Erste gut“ (Chrome 159, Verzögerung 231 ms gemessen, Rauschen −52 dBFS); Aufnehmen am Handy gilt damit als stabil. Bei neuen strichlierten Stellen: ⋯ Mehr → „Protokoll kopieren“. [2026-12-21]

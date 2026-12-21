@@ -1,6 +1,6 @@
 # Konzept: Lagentrainer – die Töne am Griffbrett
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 2 von 5, Zweig lagen-stand)** · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 und 2 umgesetzt; Stufe 6 im Zweig lagen-merkhilfe, dann 3, 4, 5)** · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
 `docs/handbuch/`, `tests/`, `tools/` (Stempel, Layout-Prüfung), `README.md`
 
 ## 1 Ziel
