@@ -3,10 +3,7 @@
 :root[data-thema="dunkel"] { --skizze: #241d17; --leiste: #0d0a07; }
 
 .hb .wrap { max-width: 920px; padding-top: 14px; }
-.hb-kopf { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.hb-kopf .zur { text-decoration: none; font-weight: 600; }
-.hb-kopf .titel { flex: 1; font-weight: 700; color: var(--muted); }
-.hb-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.hb-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 4px; }
 .hb-nav a { padding: 5px 11px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
   text-decoration: none; font-size: .9rem; }
 .hb-nav a:hover { border-color: var(--accent); }
@@ -95,7 +92,14 @@ ol.legende li { display: flex; gap: 10px; align-items: baseline; }
   .skizze .s-flaeche { flex-direction: column-reverse; }
   .skizze .s-leiste { flex-direction: row; flex-wrap: wrap; border-right: 0; border-top: 1px solid var(--line); }
 }
+/* Touch (Leitlinie 3): Kapitel-Navigation und Zurück/Weiter 44px hoch, mindestens 8px Abstand; Links im Fließtext bleiben wie sie sind */
+@media (pointer: coarse) {
+  .hb-nav { gap: 8px; }
+  .hb-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; }
+  .hb-fuss { gap: 8px; }
+  .hb-fuss a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 @media print {
-  .hb-nav, .hb-kopf .thema, .hb-fuss { display: none; }
+  .hb-nav, .kopf, .hb-fuss { display: none; }
   .hb .wrap { max-width: none; }
 }

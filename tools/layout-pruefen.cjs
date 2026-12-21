@@ -1,0 +1,182 @@
+#!/usr/bin/env node
+/* Messskript für das Layout der Seite (Konzept konzept/offen/layout.md, Abschnitt 5).
+ *
+ * Es öffnet alle Seiten – mit Popups, Schrittliste, Mikro-Check und den Übungen des Gesangstrainers – bei 390×844 und
+ * 844×390 mit Touch (Chromium, `pointer: coarse`) und meldet
+ *   - jede antippbare Fläche unter 44px Höhe (Leitlinie 3; Fließtext-Links im Handbuch ausgenommen),
+ *   - nebeneinanderliegende Flächen mit weniger als 8px Abstand (Segmente einer Wahl, `.seg`, zählen als ein Bedienelement),
+ *   - die Werte der Stufen: Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, Titel einzeilig, „Start“ im Bild,
+ *     Kacheln im Bild, waagrechtes Überlaufen.
+ * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb.
+ *
+ * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
+ *   NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|quer] [--seite <Teil des Namens>]
+ * Chromium: Umgebungsvariable CHROME (Pfad), sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
+ * Rückgabewert 1, wenn eine Fläche unter 44px oder ein Abstand unter 8px gemeldet wird.
+ */
+const http = require("http"), fs = require("fs"), path = require("path");
+const { chromium } = require("playwright-core");
+
+const WURZEL = path.resolve(__dirname, "..");
+const MIN_HOEHE = 44, MIN_ABSTAND = 8;
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".pdf": "application/pdf", ".wav": "audio/wav" };
+
+function server() {
+  return new Promise((ok) => {
+    const s = http.createServer((req, res) => {
+      let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+      if (p.endsWith("/")) p += "index.html";
+      const f = path.join(WURZEL, p);
+      if (!f.startsWith(WURZEL) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
+    }).listen(0, "127.0.0.1", () => ok(s));
+  });
+}
+
+// ------------------------------------------------------------------ Seiten und Zustände
+const SN = "/docs/viewer/?song=stille-nacht";
+const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout(300); };
+const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "einstellungen"];
+const SEITEN = [
+  { name: "Startseite", url: "/docs/", warte: ".tile" },
+  { name: "Übung sopran", url: `${SN}&part=sopran`, warte: "#pages svg", zeilen: true },
+  { name: "Übung sopran · Schrittliste", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#schrittName") },
+  { name: "Übung sopran · Popup Tempo", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#tempoBtn") },
+  { name: "Übung sopran · Popup Schleife", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#loopBtn") },
+  { name: "Übung sopran · Popup Spuren", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#spurenBtn") },
+  { name: "Übung sopran · Popup Mehr", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#mehrBtn") },
+  { name: "Übung sopran · Mikro-Check Schritt 1", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#ampel") },
+  { name: "Übung sopran · Mikro-Check Schritt 2", url: `${SN}&part=sopran`, warte: "#pages svg",
+    vorher: async (p) => { await p.click("#ampel"); await p.click("dialog.mc [data-a=ein]"); await p.waitForSelector("dialog.mc [data-a=weiter]"); await p.waitForTimeout(500); } },
+  { name: "Übung gitarre", url: `${SN}&part=gitarre`, warte: "#pages svg" },
+  { name: "Übung schuettelei", url: `${SN}&part=schuettelei`, warte: "#pages iframe" },
+  { name: "Übung ohne Stimme", url: SN, warte: "#pages svg" },
+  { name: "Übung ohne Stimme · Popup Mehr", url: SN, warte: "#pages svg", vorher: klick("#mehrBtn") },
+  { name: "Gesang Zufall", url: "/docs/gesang/", warte: "#startBtn", gesang: true },
+  { name: "Gesang Sequenz", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("#uebung [data-v=sequenz]") },
+  { name: "Gesang Lied", url: "/docs/gesang/?song=stille-nacht&part=sopran", warte: "#startBtn", gesang: true, vorher: klick("#uebung [data-v=lied]") },
+  { name: "Gesang Frei singen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("#uebung [data-v=frei]") },
+  { name: "Gesang · So funktioniert's offen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("details.leise summary") },
+  ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
+];
+const FORMATE = [
+  { name: "hochkant", w: 390, h: 844 },
+  { name: "quer", w: 844, h: 390 },
+];
+
+// ------------------------------------------------------------------ Messung im Browser
+function messen(MIN) {
+  const sichtbar = (e) => e.checkVisibility({ checkOpacity: false, checkVisibilityCSS: true }) && (() => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; })();
+  const name = (e) => {
+    const t = (e.getAttribute("aria-label") || e.textContent || e.title || e.value || "").replace(/\s+/g, " ").trim().slice(0, 28);
+    const k = [...e.classList].slice(0, 2).join(".");
+    return `${e.tagName.toLowerCase()}${e.id ? "#" + e.id : k ? "." + k : ""}${t ? ` „${t}“` : ""}`;
+  };
+  // Fließtext-Link im Handbuch: Teil eines Absatzes oder einer Tabellenzelle, nicht Navigation/Kapitelkachel/Fuß
+  const fliess = (e) => e.tagName === "A" && !!e.closest(".hb main") && !e.closest(".kapitel, .hb-nav, .hb-fuss, .kopf") && !!e.closest("p, li, td, th, dd");
+  const kand = [...document.querySelectorAll("a[href], button, select, summary, input:not([type=hidden]), textarea, [role=button], [tabindex]:not([tabindex='-1'])")]
+    .filter((e) => !(e.tagName === "INPUT" && e.closest("label") && e.type === "checkbox") && !(e.tagName === "INPUT" && e.type === "radio" && e.closest("label")))
+    .concat([...document.querySelectorAll("label")].filter((l) => l.querySelector("input[type=checkbox], input[type=radio]") || l.control))
+    .filter((e) => sichtbar(e));
+  const flaechen = [...new Set(kand)].map((e) => ({ e, r: e.getBoundingClientRect() }));
+  const klein = flaechen.filter(({ e, r }) => r.height + 0.01 < MIN.hoehe && !fliess(e))
+    .map(({ e, r }) => `${name(e)} ${Math.round(r.width)}×${r.height.toFixed(1)}`);
+  // Inhalt breiter als die Fläche (Beschriftung ragt in die Lücke oder über den Rand)
+  const ragt = flaechen.filter(({ e }) => !fliess(e) && e.tagName === "BUTTON" && e.scrollWidth > e.clientWidth + 1)
+    .map(({ e }) => `${name(e)} Inhalt ${e.scrollWidth}px in ${e.clientWidth}px`);
+  // Abstand nebeneinander: waagrechte Nachbarn, die sich senkrecht überlappen; Segmente einer Wahl (.seg) und Verschachteltes zählen nicht
+  const nah = [];
+  const pruefe = flaechen.filter(({ e }) => !fliess(e));
+  for (let i = 0; i < pruefe.length; i++) for (let j = i + 1; j < pruefe.length; j++) {
+    const a = pruefe[i], b = pruefe[j];
+    if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    const sa = a.e.closest(".seg"), sb = b.e.closest(".seg"); if (sa && sa === sb) continue;
+    const la = a.e.closest("label"), lb = b.e.closest("label"); if (la && la === lb) continue;
+    const ueber = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (ueber <= 4) continue;
+    const luecke = Math.max(b.r.left - a.r.right, a.r.left - b.r.right);
+    if (luecke < MIN.abstand - 0.01 && luecke > -1) nah.push(`${name(a.e)} | ${name(b.e)} ${luecke.toFixed(1)}px`);
+  }
+  const rect = (sel) => { const e = document.querySelector(sel); if (!e || !sichtbar(e)) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height, w: r.width }; };
+  const W = window.innerWidth, H = window.innerHeight;
+  const m = { klein, nah, ragt, flaechen: flaechen.length };
+  const k = rect(".kopf"); if (k) m.kopf = Math.round(k.h * 10) / 10;
+  const kb = rect(".kopfbereich"); if (kb) m.kopfbereich = Math.round(kb.h * 10) / 10;
+  const rl = rect(".randleiste"); if (rl && getComputedStyle(document.querySelector(".randleiste")).position === "fixed") m.leiste = Math.round(rl.h * 10) / 10;
+  if (m.leiste) m.kopfPlusLeiste = Math.round((kb ? kb.h : k ? k.h : 0) + m.leiste);
+  const t = document.querySelector(".kopf-titel");
+  if (t) {
+    const cs = getComputedStyle(t), zeile = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.15;
+    m.titelZeilen = Math.round(t.getBoundingClientRect().height / zeile * 10) / 10;
+    m.titelAbgeschnitten = t.scrollWidth > t.clientWidth + 1;
+    m.titelSichtbar = [...t.childNodes].map((n) => n.nodeType === 3 ? n.textContent : (getComputedStyle(n).position === "absolute" ? "" : " " + n.textContent)).join("").trim();
+  }
+  const start = rect("#startBtn"); if (start) m.startImBild = start.bottom <= H && start.top >= 0 ? `ja (unten ${Math.round(start.bottom)}px)` : `nein (${Math.round(start.top)}–${Math.round(start.bottom)}px von ${H})`;
+  const kurve = rect("#kurve"); if (kurve) m.kurveImBild = kurve.bottom <= H ? `ganz (unten ${Math.round(kurve.bottom)}px)` : `nein (bis ${Math.round(kurve.bottom)}px von ${H})`;
+  const tiles = [...document.querySelectorAll(".tile")];
+  if (tiles.length) {
+    const rs = tiles.map((x) => x.getBoundingClientRect());
+    m.kacheln = `${rs.filter((r) => r.bottom <= H).length} von ${tiles.length} ganz im Bild, Höhe ${Math.round(rs[0].height)}px, erste Reihe ab ${Math.round(rs[0].top)}px`;
+  }
+  const streifen = [...document.querySelectorAll("canvas.streifen")].filter(sichtbar);
+  if (streifen.length) m.streifenHoehe = Math.round(streifen[0].getBoundingClientRect().height);
+  // Ist etwas breiter als der Bildschirm, zoomt mobiles Chrome heraus: innerWidth wird größer als das Gerät
+  const breiter = Math.max(W, document.documentElement.scrollWidth);
+  if (breiter > MIN.breite + 1) m.ueberlauf = `Seite ${breiter}px breit bei ${MIN.breite}px Gerätebreite`;
+  return m;
+}
+
+// ------------------------------------------------------------------ Lauf
+(async () => {
+  const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
+  const nurFormat = arg("--nur"), nurSeite = arg("--seite");
+  const srv = await server(), port = srv.address().port;
+  const kandidaten = [process.env.CHROME, undefined, "/usr/bin/google-chrome", "/usr/bin/chromium", "/snap/bin/chromium"].filter((x, i) => i === 1 || x);
+  let browser; const fehler = [];
+  for (const exe of kandidaten) {   // undefined = Playwrights eigenes Chromium
+    try { browser = await chromium.launch({ executablePath: exe, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }); break; }
+    catch (e) { fehler.push(`${exe || "Playwright-Chromium"}: ${e.message.split("\n")[0]}`); }
+  }
+  if (!browser) { console.error("Kein Chromium gefunden:\n" + fehler.join("\n")); srv.close(); process.exit(2); }
+  let meldungen = 0;
+  for (const f of FORMATE) {
+    if (nurFormat && nurFormat !== f.name) continue;
+    console.log(`\n=== ${f.w}×${f.h} (${f.name}, Touch) ===`);
+    const ctx = await browser.newContext({ viewport: { width: f.w, height: f.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    ctx.on("page", (p) => p.on("pageerror", (e) => console.log(`  [Seitenfehler] ${e.message}`)));
+    for (const s of SEITEN) {
+      if (nurSeite && !s.name.toLowerCase().includes(nurSeite.toLowerCase())) continue;
+      const p = await ctx.newPage();
+      try {
+        await p.goto(`http://127.0.0.1:${port}${s.url}`, { waitUntil: "load" });
+        await p.waitForSelector(s.warte, { timeout: 8000 });
+        await p.waitForTimeout(600);
+        if (!await p.evaluate(() => matchMedia("(pointer: coarse)").matches)) console.log("  [Warnung] pointer: coarse trifft nicht zu");
+        if (s.vorher) await s.vorher(p);
+        const m = await p.evaluate(messen, { hoehe: MIN_HOEHE, abstand: MIN_ABSTAND, breite: f.w });
+        const werte = [];
+        if (m.kopf != null) werte.push(`Kopf ${m.kopf}`);
+        if (m.kopfbereich != null) werte.push(`Kopf+Schritt-Zeile ${m.kopfbereich}`);
+        if (m.leiste != null) werte.push(`Leiste ${m.leiste}`);
+        if (m.kopfPlusLeiste != null) werte.push(`Kopfbereich+Leiste ${m.kopfPlusLeiste}`);
+        if (m.titelZeilen != null) werte.push(`Titel ${m.titelZeilen <= 1.3 ? "1 Zeile" : m.titelZeilen + " Zeilen"}${m.titelAbgeschnitten ? " (gekürzt)" : ""} „${m.titelSichtbar}“`);
+        if (m.startImBild) werte.push(`Start im Bild: ${m.startImBild}`);
+        if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}`);
+        if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
+        if (m.streifenHoehe != null) werte.push(`Streifen-Höhe ${m.streifenHoehe} (Tippfläche, nur Hinweis)`);
+        const status = m.klein.length || m.nah.length || m.ragt.length ? "MELDUNG" : "ok";
+        console.log(`${status.padEnd(8)} ${s.name} – ${m.flaechen} Flächen${werte.length ? "; " + werte.join("; ") : ""}`);
+        for (const k of m.klein) { console.log(`           unter ${MIN_HOEHE}px: ${k}`); meldungen++; }
+        for (const k of m.ragt) { console.log(`           Beschriftung ragt über die Fläche: ${k}`); meldungen++; }
+        for (const k of m.nah) { console.log(`           Abstand unter ${MIN_ABSTAND}px: ${k}`); meldungen++; }
+        if (m.ueberlauf) { console.log(`           Überlauf: ${m.ueberlauf}`); meldungen++; }
+      } catch (e) { console.log(`FEHLER   ${s.name}: ${e.message.split("\n")[0]}`); meldungen++; }
+      await p.close();
+    }
+    await ctx.close();
+  }
+  await browser.close(); srv.close();
+  console.log(`\n${meldungen ? meldungen + " Meldung(en)" : "keine Meldung"} (Höhe ≥ ${MIN_HOEHE}px, Abstand nebeneinander ≥ ${MIN_ABSTAND}px)`);
+  process.exit(meldungen ? 1 : 0);
+})();

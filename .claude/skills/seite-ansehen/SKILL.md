@@ -74,3 +74,22 @@ Dann beide Bilder mit Read ansehen. Für das Handy-Layout `--window-size=390,844
   zu fragen.
 - **Firefox:** das ist der Browser des Besitzers. Verhält sich etwas nur dort anders, lässt es sich mit Chrome nicht
   nachstellen – das sagen, statt es für erledigt zu erklären.
+
+## Layout messen: Daumengröße, Kopf, „Start“ im Bild
+
+`tools/layout-pruefen.cjs` (Konzept `konzept/offen/layout.md`, Abschnitt 5) öffnet alle Seiten – Startseite, Übung mit
+und ohne Stimme samt Popups, Schrittliste und Mikro-Check, die Übungen des Gesangstrainers, alle Handbuch-Seiten – bei
+390×844 und 844×390 mit Touch (`pointer: coarse`). Es startet seinen eigenen Server für `docs/`, braucht also keinen
+laufenden. Playwright kommt von außerhalb (das Projekt hat kein `package.json`): `NODE_PATH` auf den Ordner mit
+`playwright-core` setzen, Chrome über `CHROME=<Pfad>` (sonst `/usr/bin/google-chrome`, `/usr/bin/chromium`):
+
+```sh
+NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|quer] [--seite <Teil des Namens>]
+```
+
+Je Seite eine Zeile mit Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, „Titel 1 Zeile“, „Start im Bild“, Kacheln im
+Bild; darunter jede antippbare Fläche unter 44px Höhe und jedes Paar nebeneinanderliegender Flächen mit weniger als 8px
+Abstand (Segmente einer Wahl `.seg` zählen als eines, Fließtext-Links im Handbuch gar nicht). Rückgabewert 1, wenn etwas
+gemeldet wird. Vor jeder sichtbaren Änderung an Knöpfen, Popups oder Listen laufen lassen; neue Seite oder neuer Zustand
+(Popup, Dialog) kommt in die Liste `SEITEN` im Skript. Nicht erfasst: Flächen, die keine Knöpfe sind (Tippen ins
+Notenblatt, in den Streifen über den Zeilen, in die Kurve) – ihre Höhe steht nur als Hinweis in der Zeile.

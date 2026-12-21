@@ -104,6 +104,11 @@ export const PAARE = [
   { name: "Kachel Stand-Pille bei Hover", datei: "style.css", schema: "dunkel", schrift: "--auf-akzent", grund: "#d98a45", deckend: "rgba(255,255,255,.22)", min: 4.5 },
 ];
 
+// Kopfleiste (Konzept Layout, Stufe 1): Schrift und Zurück-Pfeil auf der dunklen Leiste, dieselbe Datei für alle Seiten
+for (const schema of ["hell", "dunkel"])
+  for (const s of ["--kopf-ink", "--kopf-akz"])
+    PAARE.push({ name: `Kopfleiste: ${s} auf --kopf-bg`, datei: "kopf.css", schema, schrift: s, grund: "--kopf-bg", min: 4.5 });
+
 // Stufe 2 (Text): Rückmelde-Töne, Sterne und Nebenschrift auf den Gründen, auf denen sie stehen (G-2, G-3, G-5).
 // Je Bereich: Datei der Variablen, Namen von Seitengrund/Fläche und die Variable der Nebenschrift. `ton` = Rückmeldetext
 // (`--ok-t`/`--near-t`/`--bad-t`), `stern` = Sterne. Das Handbuch erbt von style.css; Handbuch-Fließtext steht auf `--bg`,

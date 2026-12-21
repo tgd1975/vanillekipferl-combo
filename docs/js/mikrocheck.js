@@ -1,8 +1,8 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung } from "./erkennung.js?v=777844e3";
-import { noteName } from "./bewertung.js?v=777844e3";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=777844e3";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung } from "./erkennung.js?v=1b5010fa";
+import { noteName } from "./bewertung.js?v=1b5010fa";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=1b5010fa";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -60,6 +60,12 @@ const CSS = `
 .sg-skala .l, .sg-skala .r { position: absolute; top: 34px; font-size: .75rem; color: var(--mc-muted); }
 .sg-skala .l { left: 0; } .sg-skala .r { right: 0; }
 .sg-cent { text-align: center; color: var(--mc-muted); font-size: .9rem; min-height: 1.3em; }
+/* Touch: Daumengröße (Leitlinie 3, Konzept Layout) – auch für das Stimmgerät, das diesen Stil mitbenutzt */
+@media (pointer: coarse) {
+  .mc button.mc-btn { min-height: 44px; }
+  .mc .mc-x { min-width: 44px; min-height: 44px; }
+  .mc select { min-height: 44px; }
+}
 `;
 
 // Stil der Dialoge (auch vom Stimmgerät benutzt)

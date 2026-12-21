@@ -5,16 +5,18 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=777844e3"></script>
+<script src="../js/thema.js?v=1b5010fa"></script>
 <title>Üben · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=777844e3">
-<link rel="stylesheet" href="viewer.css?v=777844e3">
+<link rel="stylesheet" href="../style.css?v=1b5010fa">
+<link rel="stylesheet" href="../kopf.css?v=1b5010fa">
+<link rel="stylesheet" href="viewer.css?v=1b5010fa">
 </head>
 <body class="ueben">
 <div class="kopfbereich">
   <header class="kopf">
-    <a href="../" class="zur" title="zur Startseite">←</a>
-    <h1><span id="partName">Noten</span><small id="songTitle"></small></h1>
+    <a href="../" class="zur" title="zur Startseite" aria-label="zur Startseite">←</a>
+    <h1 class="kopf-titel" id="kopfTitel"><span id="partName">Noten</span><small id="songTitle"></small></h1>
+    <a href="../handbuch/ueben.html" class="hilfe" target="_blank" rel="noopener" title="Hilfe: Handbuch (öffnet in neuem Tab)" aria-label="Hilfe – Handbuch, öffnet in neuem Tab">?</a>
     <button class="thema-kopf" data-thema-knopf type="button"></button>
     <button id="ampel" class="ampel aus nur-stimme" title="Mikrofon"><span class="punkt"></span>🎙<span id="ampelText" class="sr"></span></button>
     <button id="fertigBtn" class="fertig nur-stimme" title="Stück für diese Stimme als fertig abhaken">fertig</button>
@@ -39,12 +41,12 @@
 
 <div class="flaeche">
   <nav class="randleiste">
-    <button id="recBtn" class="rec nur-stimme"><b>⏺</b><small>Aufnehmen</small></button>
-    <button id="playBtn"><b>▶</b><small>Abspielen</small></button>
+    <button id="recBtn" class="rec nur-stimme"><b>⏺</b><small>Auf&shy;nehmen</small></button>
+    <button id="playBtn"><b>▶</b><small>Ab&shy;spielen</small></button>
     <button id="tempoBtn"><b>🐢</b><small>Tempo <span id="tempoVal">50</span></small></button>
-    <button id="loopBtn"><b>↻</b><small>Schleife</small></button>
+    <button id="loopBtn"><b>↻</b><small>Schlei&shy;fe</small></button>
     <button id="spurenBtn"><b>♫</b><small>Spuren</small></button>
-    <button id="stimmBtn" class="nur-stimme"><b>🎚</b><small>Stimmen</small></button>
+    <button id="stimmBtn" class="nur-stimme"><b>🎚</b><small>Stim&shy;men</small></button>
     <button id="mehrBtn"><b>⋯</b><small>Mehr</small></button>
   </nav>
   <main id="pages" class="pages"></main>
@@ -53,7 +55,7 @@
 <div id="pop" class="pop" hidden></div>
 <div id="einzaehlen" class="einzaehlen" hidden></div>
 
-<script src="../js/synth.js?v=777844e3"></script>
-<script type="module" src="viewer.js?v=777844e3"></script>
+<script src="../js/synth.js?v=1b5010fa"></script>
+<script type="module" src="viewer.js?v=1b5010fa"></script>
 </body>
 </html>

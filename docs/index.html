@@ -5,13 +5,18 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=777844e3"></script>
+<script src="js/thema.js?v=1b5010fa"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=777844e3">
+<link rel="stylesheet" href="style.css?v=1b5010fa">
+<link rel="stylesheet" href="kopf.css?v=1b5010fa">
 </head>
 <body>
+<header class="kopf">
+  <p class="kopf-titel" title="Vanillekipferl-Combo · Familien-Weihnachtsband">Vanillekipferl-Combo<small>Familien-Weihnachtsband</small></p>
+  <a href="handbuch/" class="hilfe" target="_blank" rel="noopener" title="Hilfe: Handbuch (öffnet in neuem Tab)" aria-label="Hilfe – Handbuch, öffnet in neuem Tab">?</a>
+  <button class="thema-kopf" data-thema-knopf type="button"></button>
+</header>
 <div class="wrap">
-  <button class="thema thema-ecke" data-thema-knopf type="button"></button>
   <div class="hero">
     <h1>Die Vanillekipferl-Combo</h1>
     <p>Familien-Weihnachtsband · Noten und Übungs-Trainer · <a href="handbuch/">📖 Handbuch</a></p>
@@ -65,7 +70,7 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“)
-  import { standText } from "./js/kurs.js?v=777844e3";
+  import { standText } from "./js/kurs.js?v=1b5010fa";
   for (const a of document.querySelectorAll(".tile")) {
     const q = new URL(a.href).searchParams;
     const t = standText({ id: q.get("song") }, { id: q.get("part") });
