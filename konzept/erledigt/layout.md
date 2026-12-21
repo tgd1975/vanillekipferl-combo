@@ -1,6 +1,6 @@
 # Konzept: Layout – Übersicht und Bedienung
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1, 2 und 4 von 4 am 2026-12-21)** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
+Stand: 2026-12-21 · Status: **umgesetzt (Stufen 1 bis 4 am 2026-12-21)** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
 (`index.html`, `viewer.css`, `viewer.js`, `streifen.js`), `docs/gesang/` (`index.html`, `gesang.css`, `gesang.js`),
 `docs/handbuch/`, `tools/`, `GESTALTUNG.md`
 
@@ -157,7 +157,7 @@ Stufe nach.
 | Stufe 3 (Übung quer) | 4.3 | Bei 844×390: Kopf und Leiste zusammen ≤ 100px; vor der ersten Aufnahme keine graue Grundlinie |
 | Stufe 4 (Startseite) | 4.2 samt `vk.zuletzt` | Bei 390×844 ist „weiter üben“ bzw. die erste Kachelreihe ohne Scrollen sichtbar und alle Kacheln eines Stücks nach höchstens einer Bildschirmhöhe |
 
-**Stufe 1 (Kopf und Daumen) umgesetzt am 2026-12-21** (Zweig `layout-kopf`, noch nicht in `main`). Gemessen mit
+**Stufe 1 (Kopf und Daumen) umgesetzt am 2026-12-21** (Zweig `layout-kopf`). Gemessen mit
 `tools/layout-pruefen.cjs` bei 390×844 (vorher `main`, nachher Zweig):
 
 | Seite | Kopf | Kopf plus Schritt-Zeile | Leiste unten | Meldungen |
@@ -228,7 +228,7 @@ Abweichungen und Einzelheiten:
   Querformat-Blocks); Handbuch (`ueben.html`: Abschnitt „Am Handy quer“ mit Skizze, Skizze hochkant ohne graue Grundlinie;
   `rueckmeldung.html`: Streifen und Tippfläche), `GESTALTUNG.md` (7.3, 7.4, 10) und der Skill `seite-ansehen` sind nachgezogen.
 
-**Stufe 2 (Gesang) umgesetzt am 2026-12-21** (Zweig `layout-gesang`, noch nicht in `main`). Gemessen mit
+**Stufe 2 (Gesang) umgesetzt am 2026-12-21** (Zweig `layout-gesang`). Gemessen mit
 `tools/layout-pruefen.cjs` bei 390×844, Übung wie die Spielenden sie wählen (vorher `main`, nachher Zweig):
 
 | Übung | „Start“ vorher → nachher | Kurve bis vorher → nachher | Kurvenhöhe | Rückmeldung im Bild |
@@ -275,7 +275,7 @@ Reihenfolge zu den anderen Konzepten:
 - Stufe 4 kommt **vor** Stufe 3 von `neues-stueck.md` (Startseite aus der Liederliste) – sonst wird die alte Seite
   erst als Vorlage gebaut und dann umgebaut.
 
-**Stufe 4 (Startseite) umgesetzt am 2026-12-21** (Zweig `layout-start`, noch nicht in `main`). Gemessen mit `tools/layout-pruefen.cjs`
+**Stufe 4 (Startseite) umgesetzt am 2026-12-21** (Zweig `layout-start`). Gemessen mit `tools/layout-pruefen.cjs`
 bei 390×844 (vorher `main`, nachher Zweig):
 
 | Startseite | vorher | nachher ohne `vk.zuletzt` | nachher mit `vk.zuletzt` |

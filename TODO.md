@@ -17,21 +17,16 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 ## In Umsetzung
 
-Zwei Stränge gleichzeitig: Kontrast, dann Layout (dieselben CSS-Regeln, also nacheinander) – und daneben neues Stück
-(TD-18 erst nach TD-15). Zweige stempeln in diesem Lauf nicht; die Regie stempelt nach jedem Merge auf `main` und hakt
+Offen ist nur noch Neues Stück Stufe 3 (Liederliste). Zweige stempeln in diesem Lauf nicht; die Regie stempelt nach jedem Merge auf `main` und hakt
 nach dem Übernehmen ab.
-
-### Layout ([konzept/offen/layout.md](konzept/offen/layout.md))
-
-- [ ] TD-14 - **Stufe 3 (Übung quer):** Kopf und Schritt-Zeile in einer Zeile, keine leeren Streifenplätze. *(Regie)*
 
 ### Neues Stück ([konzept/offen/neues-stueck.md](konzept/offen/neues-stueck.md))
 
 - [ ] TD-18 - **Stufe 3 (Liederliste):** `docs/songs/index.json`, Startseite und Gesangstrainer aus der Liste. *(Regie)*
 
-
 ## Erledigt
 
+- [x] TD-14 - **Layout Stufe 3 (Übung quer):** Kopf und Schritt-Zeile in einer Zeile, Streifen-Tippfläche – auf main und veröffentlicht; Konzept nach `erledigt/`. [2026-12-21]
 - [x] TD-23 - **Pedal Stufe 1:** Tasten Bild auf/Pos1/Leertaste/Bild ab/Ende auf Übungsseite und Gesangstrainer, Hinweis je Druck, `docs/pedal/vanillekipferl-combo.json`, Handbuch-Kapitel „Fußpedal“ – auf main und veröffentlicht; echtes Pedal offen (TD-24). [2026-12-21]
 - [x] TD-13 - **Layout Stufe 2 (Gesang):** Einstellungen eingeklappt als Zeile, Knöpfe über der Kurve, Kurve ganz im Bild – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-15 - **Layout Stufe 4 (Startseite):** Karte „weiter üben“ (`vk.zuletzt`), je Stück ein Block, Kacheln zweispaltig, „Was steht im PDF?“ – auf main und veröffentlicht. [2026-12-21]

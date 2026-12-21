@@ -164,7 +164,7 @@ Jede Stufe ist für sich benutzbar, wird einzeln ausgeliefert und trägt ihre We
 | Stufe 2 (Text) | G-2, G-3, G-5 nach E-2: `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell; Kästen im Gesangstrainer (E-2); Test um diese Paare erweitert | Test grün, Leitlinie 1 eingehalten (kein Canvas liest einen `-t`-Namen); `GESTALTUNG.md` G-2, G-3, G-5 behoben |
 | Stufe 3 (feste Farben) | Abschnitt 4.5 (E-3); Test um diese Paare erweitert | Test grün; `GESTALTUNG.md` G-8 behoben, soweit es Kontrast betrifft |
 
-**Stufe 1 umgesetzt am 2026-12-21** (Zweig `kontrast-akzent`, noch nicht in `main`). Heller Akzent `#a85b17` in `style.css`,
+**Stufe 1 umgesetzt am 2026-12-21** (Zweig `kontrast-akzent`). Heller Akzent `#a85b17` in `style.css`,
 `viewer.css`, `gesang.css` und im CSS des Mikro-Checks; `--auf-akzent` (hell `#fff`, dunkel `#1a120b`) in denselben vier
 Farbsätzen – das Handbuch erbt es von `style.css` – und an allen Stellen mit Schrift auf Akzent-Fläche (Fundstellen aus
 Abschnitt 2, G-1); Kachel-Hover dunkel `#d98a45`, `.tile small` ohne `opacity`, Stand-Pille hell `rgba(0,0,0,.18)`.
@@ -174,7 +174,7 @@ Stand-Pille; Messwerte wie in 4.1) und Wächtern (kein `color: #fff` auf Akzent-
 Technik: `--auf-akzent` heißt auch im Mikro-Check so (nicht `--mc-…`) und steht im Block `.mc`. Die Hover-Töne der Kacheln
 bleiben feste Werte in `style.css` und stehen als feste Paare im Test (Wert muss dort in der Datei vorkommen).
 
-**Stufe 2 umgesetzt am 2026-12-21** (Zweig `kontrast-text`, noch nicht in `main`). `--ok-t`/`--near-t`/`--bad-t` (hell
+**Stufe 2 umgesetzt am 2026-12-21** (Zweig `kontrast-text`). `--ok-t`/`--near-t`/`--bad-t` (hell
 `#1f7a3d`/`#a45d08`/`#b3332a`, dunkel die bisherigen Werte) und `--stern` (hell `#8f6300`, dunkel `#d99a00`) in
 `style.css`, `viewer.css` und `gesang.css`; das Handbuch erbt sie aus `style.css` (eigene Werte und der Text-Ton `--near`
 in `handbuch.css` entfallen, `.near` liest `--near-t`). Jeder Rückmeldetext aus G-2 liest sie: Übung `.pop .warn`, `.leg.*`,
@@ -191,7 +191,7 @@ gedämpft. (2) Im dunklen Schema behalten die Kästen die Fläche `--bg`; der ne
 sind dadurch 2px größer. (3) Keine Text-Farbe stand nur als JS-String in `viewer.js` oder `gesang.js` (`.vk-z` und `#c00`
 in `viewer.js` sind Stufe 3).
 
-**Stufe 3 umgesetzt am 2026-12-21** (Zweig `kontrast-farben`, aufbauend auf `kontrast-text`, noch nicht in `main`). Neue
+**Stufe 3 umgesetzt am 2026-12-21** (Zweig `kontrast-farben`, aufbauend auf `kontrast-text`). Neue
 feste Töne in `viewer.css` (nur im Block `:root`, dunkel gleich): `--ok-fest` `#1f7a3d`, `--near-fest` `#a45d08`,
 `--bad-fest` `#b3332a`, `--auf-fest` `#fff`. `.fertig.an` Weiß auf `--ok-fest` (5,37), `.randleiste button.rec.an` Weiß
 auf `--bad-fest` (6,13), jeweils hell und dunkel. `.vk-z.ok/.near/.bad` lesen `--vk-ok/-near/-bad`; weil die Karte eine

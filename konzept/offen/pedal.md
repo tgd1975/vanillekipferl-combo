@@ -77,7 +77,7 @@ Reihenfolge: nach Layout Stufe 1 (Kopf und Daumen), vor Layout Stufe 2 – beide
 
 Was nur der Besitzer prüfen kann: das echte Pedal am Rechner, Handy und Tablet (Zeile „Für dich“ in `TODO.md`).
 
-**Stufe 1 umgesetzt am 2026-12-21** (Zweig `pedal`, aufbauend auf `layout-kopf`, noch nicht in `main`). `docs/js/pedal.js`: die fünf Tasten
+**Stufe 1 umgesetzt am 2026-12-21** (Zweig `pedal`, aufbauend auf `layout-kopf`). `docs/js/pedal.js`: die fünf Tasten
 (`TASTEN`), Gesichter des Hinweises (`ANZEIGE`), `tasteVon` (ohne Strg/Alt/Meta/Umschalt, ohne Gedrückthalten), `gesperrt`
 (Eingabefeld, Auswahlliste, Text, offenes Popup, offener Dialog) und `verarbeite` (die Seite antwortet je Aktion `false` oder mit
 Knopf und Gesicht). `docs/js/pedalanzeige.js` hängt `keydown` an, fängt die Tasten ab (`preventDefault`; die Leertaste auch beim

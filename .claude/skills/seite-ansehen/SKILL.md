@@ -77,7 +77,7 @@ Dann beide Bilder mit Read ansehen. Für das Handy-Layout `--window-size=390,844
 
 ## Layout messen: Daumengröße, Kopf, „Start“ im Bild
 
-`tools/layout-pruefen.cjs` (Konzept `konzept/offen/layout.md`, Abschnitt 5) öffnet alle Seiten – Startseite, Übung mit
+`tools/layout-pruefen.cjs` (Konzept `konzept/erledigt/layout.md`, Abschnitt 5) öffnet alle Seiten – Startseite, Übung mit
 und ohne Stimme samt Popups, Schrittliste und Mikro-Check, die Übungen des Gesangstrainers, alle Handbuch-Seiten – bei
 390×844 und 844×390 mit Touch (`pointer: coarse`). Es startet seinen eigenen Server für `docs/`, braucht also keinen
 laufenden. Playwright kommt von außerhalb (das Projekt hat kein `package.json`): `NODE_PATH` auf den Ordner mit

@@ -65,7 +65,7 @@ sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/er
 
 Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: [`GESTALTUNG.md`](GESTALTUNG.md) –
 samt Abweichungen im Bestand (G-1 bis G-10; G-1 bis G-5, G-7 und G-8 behoben, Letzteres soweit es Kontrast betrifft) und einer Prüfliste für jede sichtbare Änderung.
-Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt. Die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs`. Die Startseite zeigt je Stück einen Block und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/offen/layout.md`](konzept/offen/layout.md), Skill `seite-ansehen`.
+Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt. Die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs`. Die Startseite zeigt je Stück einen Block und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/erledigt/layout.md`](konzept/erledigt/layout.md), Skill `seite-ansehen`.
 `tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/erledigt/kontrast.md`](konzept/erledigt/kontrast.md)).
 
 ## Konzepte
@@ -74,8 +74,8 @@ Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden.
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
 - [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`neues-stueck.md`](konzept/offen/neues-stueck.md),
-  [`layout.md`](konzept/offen/layout.md), [`pedal.md`](konzept/offen/pedal.md);
-- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md);
+  [`pedal.md`](konzept/offen/pedal.md);
+- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 
 Arbeitsweise für Claude (`.claude/`): Skill `konzept` (anlegen, führen, Ablage wechseln), Skill `entscheidungsrunde`

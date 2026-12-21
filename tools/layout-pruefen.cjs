@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Messskript für das Layout der Seite (Konzept konzept/offen/layout.md, Abschnitt 5).
+/* Messskript für das Layout der Seite (Konzept konzept/erledigt/layout.md, Abschnitt 5).
  *
  * Es öffnet alle Seiten – mit Popups, Schrittliste, Mikro-Check und den Übungen des Gesangstrainers – bei 390×844 und
  * 844×390 mit Touch (Chromium, `pointer: coarse`) und meldet
