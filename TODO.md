@@ -20,6 +20,7 @@ Konzept [konzept/offen/geschuetzte-stuecke.md](konzept/offen/geschuetzte-stuecke
 
 - [ ] TD-26 - **Geschützte Stücke Stufe 1 (Verschlüsselung):** Quellen im privaten Repo, Ausgabe verschlüsselt, Passwortabfrage auf der Seite. *(Regie)*
 - [ ] TD-27 - **Geschützte Stücke Stufe 2 (Instrumentalstück):** Melodie ohne Gesang, Teile „Takt a–b“, Bundangabe relativ zur Lage. *(Regie)*
+- [ ] TD-29 - **Geschützte Stücke Stufe 3 (Canon in D):** Noten im privaten Repo (Gitarre 1 nach den Scans, Gitarre 2), danach Bau, Prüfung, Veröffentlichung mit Passwort. *(Regie)*
 
 ## Erledigt
 
