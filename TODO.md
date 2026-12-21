@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-44
+Nächste Kennung: TD-45
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -31,6 +31,7 @@ Konzept [konzept/offen/stimmlage-messen.md](konzept/offen/stimmlage-messen.md).
 Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
 - [ ] TD-36 - **Lagentrainer Stufe 2 (Stand und Landkarte):** Stand je Stelle gemerkt, Fragen nach Gewicht, Sterne je Lage, Lagen-Übersicht, „Mein Griffbrett“, Zurücksetzen – Zweig `lagen-stand`. *(Regie)*
+- [ ] TD-44 - **Lagentrainer Stufe 6 (Merkhilfen):** aufklappbare Merkhilfe vor und nach der Runde, Regeln für jede Lage, Anker für 0, 2, 5, 7 – kommt gleich nach Stufe 2, Zweig `lagen-merkhilfe`. *(Regie)*
 - [ ] TD-37 - **Lagentrainer Stufe 3 (Alle Töne, alle Lagen):** Vorzeichen mit Doppelnamen, Lagen 1, 3, 4, 6, 8–12, „gemischt“ – Zweig `lagen-toene`. *(Regie)*
 - [ ] TD-38 - **Lagentrainer Stufe 4 (Blitzrunde und Abzeichen):** Blitzrunde mit Bestwert, Abzeichen – Zweig `lagen-blitz`. *(Regie)*
 - [ ] TD-42 - **Lagentrainer Stufe 5 (E-Bass und Ukulele):** Stimmung als Parameter, vier Saiten, Knöpfe je Instrument auf der Startseite, Stand je Instrument, eine Ukulele (hohes g / low G) – Zweig `lagen-instrumente`. *(Regie)*

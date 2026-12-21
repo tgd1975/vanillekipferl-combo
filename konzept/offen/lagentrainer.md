@@ -128,6 +128,37 @@ Startwerte; sie werden beim Ausprobieren nachgestellt.
 
 Bewusst nicht: Ranglisten, Leben, Zeitdruck in der normalen Runde, gesperrte Lagen (E-5), Zähler „Tage in Folge“ (E-8).
 
+## 5a Merkhilfe je Lage
+
+Ein aufklappbarer Kasten „💡 Merkhilfe“ unter der Lagenwahl und am Rundenende (E-16, E-17). Während einer Frage ist
+er zu und nicht erreichbar – er verrät Töne. Inhalt: was in **dieser** Lage hilft, darunter die Regeln, die in
+**jeder** Lage gelten. Alle Töne sind gegen die Stimmung aus `besetzung.toml` nachgerechnet; die Logik liefert sie
+(kein von Hand getippter Tonname im Seitentext), damit Merkhilfe und Fragen nie auseinanderlaufen.
+
+**In jeder Lage** (für die Gitarre):
+
+- **Oktave:** zwei Saiten dünner, zwei Bünde weiter – von der D- und G-Saite aus drei Bünde (die H-Saite ist einen
+  Halbton „verschoben“). Passt immer in den Ausschnitt einer Lage: Wer ein A gefunden hat, findet so das nächste.
+- **1. und 6. Saite heißen gleich** – an jedem Bund derselbe Ton.
+- **Halbtöne:** Nur E–F und H–C liegen einen Bund auseinander, alle anderen benachbarten Stammtöne zwei.
+
+**In dieser Lage** – Wortlaut für die Fokus-Lagen:
+
+| Lage | Text |
+|---|---|
+| 0. Lage | Leere Saiten (6. → 1.): E · A · D · G · H · E – „Eine Alte Dame Geht Heute Einkaufen“. |
+| II. Lage | Bund 2 = ein Ganzton über der leeren Saite: Fis · H · E · A · Cis · Fis. Bund 5 = die nächste leere Saite: A · D · G · C · E · A. |
+| V. Lage | Bund 5 = die nächste leere Saite: A · D · G · C · E · A (6. → 1. Saite). Auf der G-Saite liegt das H schon auf Bund 4 – außerhalb der Lage. |
+| VII. Lage | Bund 7: H · E · A · D · Fis · H. Bund 10: D · G · C · F · A · D. |
+
+Die übrigen Lagen (mit Stufe 3) bekommen ihren Anker nach einer Regel: Liegt ein Bund mit lauter Stammtönen in der Lage
+(Bund 0, 5, 10 oder 12), ist er der Anker, sonst der Bund mit den meisten Stammtönen (I. Lage Bund 3: G · C · F · B · D · G;
+VI. Lage Bund 7). Die XII. Lage sagt dazu: „wie die 0. Lage, eine Oktave höher – Bund 12 = leere Saite“.
+
+Für E-Bass und Ukulele (mit Stufe 5) gelten eigene Regeln, aus ihrer Stimmung gerechnet: Beim Bass liegen alle Saiten
+fünf Bünde auseinander (Bund 5 = nächste leere Saite, ohne Ausnahme); bei der Ukulele ist zwischen C- und E-Saite
+Bund 4 die Ausnahme. Die Oktav-Regel und „1. und 6. Saite“ entfallen dort, wo sie nicht stimmen.
+
 ## 6 Technik
 
 - **Logik ohne Browser** in einem neuen Modul `docs/js/griffbrett.js`: Ton einer Stelle, Stellen einer Lage, Stellen
@@ -179,6 +210,7 @@ Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 | Stufe 2 (Stand und Landkarte) | Stand je Stelle gemerkt, Fragen nach Gewicht, Sterne je Lage und Aufgabe, Lagen-Übersicht, „Mein Griffbrett“, Zurücksetzen. | Nach zwei Runden mit absichtlichen Fehlern auf einem Ton kommt dieser Ton nachweislich öfter (Test mit festem Zufall); Karte und Sterne überleben das Neuladen. |
 | Stufe 3 (Alle Töne, alle Lagen) | Vorzeichen mit Doppelnamen, Lagen 1, 3, 4, 6, 8–12, „gemischt“. | Tests: jede Stelle Bund 0–15 mit beiden Namen; „Wo ist ein Ges?“ und „Wo ist ein Fis?“ verlangen dieselben Stellen. |
 | Stufe 4 (Blitzrunde und Abzeichen) | Blitzrunde mit Bestwert, Abzeichen. | Tests für die Abzeichen (je Tonvorrat); Blitzrunde am Handy gespielt. |
+| Stufe 6 (Merkhilfen) – kommt gleich nach Stufe 2 (E-18) | Aufklappbare Merkhilfe vor und nach der Runde, Regeln für jede Lage und Text für die Lagen 0, 2, 5, 7 (Abschnitt 5a); Stufe 3 und 5 führen sie für ihre Lagen und Instrumente mit. | Tests: jeder Tonname der Merkhilfe stimmt mit der Stelle am Griffbrett überein, die Oktav-Regel trifft in jeder Lage 0–12 nur Stellen mit demselben Ton; während einer Frage ist die Merkhilfe nicht erreichbar; hell und dunkel, Handy hochkant ohne Scrollen (zugeklappt). |
 | Stufe 5 (E-Bass und Ukulele) | Stimmung als Parameter, Griffbrett mit vier Saiten, Instrument in den Einstellungen, Knöpfe je Instrument auf der Startseite, Stand je Instrument, hohes g / low G (Abschnitt 6a). | Tests: jede Stelle Bund 0–15 für E-Bass und beide Ukulelen gegen `besetzung.toml`; hohes g und low G verlangen dieselben Stellen; ein Gitarrenstand aus Stufe 2–4 bleibt erhalten; Seite mit vier Saiten am Handy hochkant in hell und dunkel ohne Scrollen. |
 
 Jede Stufe führt das Handbuch-Kapitel und den Abschnitt im README mit.
@@ -190,7 +222,7 @@ V. Lage“, das Mikrofon hört die Tonhöhe (`erkennung.js`), kann aber nur die 
 ## 8 Entscheidungen
 
 Entschieden am 2026-12-21 (Formular im Chat, drei Runden, nach der Zweitmeinung des Agenten `konzept-pruefer`; E-13
-bis E-15 in einer vierten Runde während Stufe 1). Offen ist nichts mehr.
+bis E-15 in einer vierten Runde während Stufe 1, E-16 bis E-18 in einer fünften während Stufe 2). Offen ist nichts mehr.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
@@ -209,6 +241,9 @@ bis E-15 in einer vierten Runde während Stufe 1). Offen ist nichts mehr.
 | E-13 (Zugang Bass und Ukulele) | Wie kommt man zum Lagentrainer für E-Bass und Ukulele? | **Knöpfe je Instrument** im Block auf der Startseite (Gitarre · E-Bass · Ukulele), eine Seite für alle, Instrument auch in den Einstellungen. Statt nur über die Einstellungen. |
 | E-14 (Ukulele hohes g / low G) | Eine Ukulele oder zwei getrennte? | **Eine Ukulele, Stand gemeinsam**; hohes g / low G nur für Klang und Beschriftung. Statt zwei Instrumente mit eigenem Stand. |
 | E-15 (Reihenfolge) | Wann kommen E-Bass und Ukulele? | **Als Stufe 5 am Ende**, nach der fertigen Gitarre. Statt gleich nach Stufe 1. |
+| E-16 (Merkhilfe: Inhalt) | Was zeigt die aufklappbare Merkhilfe je Lage? | **Regeln für jede Lage und Anker dieser Lage** (Abschnitt 5a), Wortlaut wie vorgelegt, mit „Eine Alte Dame Geht Heute Einkaufen“. Statt nur Regeln oder nur Anker. |
+| E-17 (Merkhilfe: wann) | Wann darf man die Merkhilfe aufklappen? | **Vor und nach der Runde**, während einer Frage zu. Statt jederzeit (mit oder ohne Folgen für die Sterne). |
+| E-18 (Merkhilfe: Reihenfolge) | Wann kommt die Merkhilfe? | **Gleich nach Stufe 2**, als Stufe 6 (Merkhilfen); Stufe 3 und 5 führen sie mit. Statt am Ende. |
 
 Technik, von Claude entschieden (Widerspruch jederzeit): Handbuch-Kapitel schon in Stufe 1; Prüflisten für die neue
 Seite erweitern; ein Schlüssel `vk.lagen` mit Versionsnummer; Zählweise bei „Finden“ und Gewichte (Abschnitt 4);
