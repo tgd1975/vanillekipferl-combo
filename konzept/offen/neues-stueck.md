@@ -2,8 +2,7 @@
 
 Stand: 2026-12-21 · Status: **in Diskussion** (Zweitmeinung des Agenten `konzept-pruefer` steht aus) · betrifft
 `stille-nacht-heilige-nacht-2026/build.py`, `tools/`, `docs/index.html`, `docs/viewer/`, `docs/js/kurs.js`,
-`docs/gesang/gesang.js`, `tests/`, die Skills `noten-bauen`, `seite-ansehen`, `probe-auswerten` und den Agenten
-`pruefer`
+`docs/gesang/gesang.js`, `tests/`, `.claude/` (Skills, Agenten, Workflows)
 
 ## 1 Ziel
 
@@ -48,7 +47,8 @@ viermal), die Stimmenliste in `trainer.ly` gleich halten, `schuettelei.html` von
 5. `tools/lied.py <ordner>` bauen, stempeln, testen, veröffentlichen. Startseite, Gesangstrainer, Karte und Tests
    ziehen nach.
 
-Musikalische Entscheidungen (Tonart, Lage, wer was spielt) stehen wie heute im README des Stück-Ordners.
+Musikalische Entscheidungen (Tonart, Lage, wer was spielt) stehen wie heute im README des Stück-Ordners. Wer welchen
+Schritt macht – Besitzer, Haupt-Chat, Agenten –, steht in Abschnitt 8.
 
 ## 4 Werkzeug und Stückbeschreibung
 
@@ -72,7 +72,7 @@ Was nicht aus den Noten hervorgeht:
 | Angabe | Beispiel Stille Nacht |
 |---|---|
 | Kennung, Jahr, Reihenfolge auf der Startseite | `stille-nacht`, 2026, 1 |
-| je Stimme: Kennung, Name, Art (Gesang, Saiten, Tasten, Schüttler), Variable in `noten.ly`, Kachel (Symbol, Unterzeile), Stimmung bei Saiten | Sopran: 🎤, „Melodie“ |
+| je Stimme: Kennung, Name, Art (Gesang, Saiten, Tasten, Schüttler), Variable in `noten.ly`, Kachel (Symbol, Unterzeile), Stimmung bei Saiten – Kachel und Stimmung mit Vorgabe aus `besetzung.toml` (Abschnitt 8.3) | Sopran: 🎤, „Melodie“ |
 | je Stimme: Rolle beim Mitklingen (Begleitung, Bass, übrige) und ob sie für sich übt | Klavier = Begleitung, E-Bass = Bass; Gitarre und Klavier üben für sich |
 | Melodie-Stimme und Liedtext-Variable (für Silben und Namen der Teile) | `sopran`, `verseOne` |
 | Teile des Lernpfads (Takt von–bis) | T1–3, T3–5 … T11–12 |
@@ -257,5 +257,6 @@ auf der Startseite (Abschnitt 6.1).
 | E-1 (Startseite) | Wie sollen mehrere Stücke auf der Startseite stehen? | **Je Stück ein Block, aus der Liederliste erzeugt; das neueste Jahr oben, frühere Jahre eingeklappt unter „Frühere Jahre“** (Abschnitt 6.1) – statt Stückwahl-Knöpfen mit den Kacheln darunter, statt allen Stücken gleichrangig ohne Einklappen. Formular, ohne Kommentar. |
 | E-2 (Schüttelei-Karte) | Wie soll die Karte für ein neues Stück entstehen? | **Aus Noten und Liedtext erzeugt, Aussehen wie heute** (Abschnitt 6.3) – statt weiter von Hand mit Prüfung der Eierzahl. Formular, ohne Kommentar. |
 | E-3 (Bundangaben) | Saite und Bund bei Gitarre und Ukulelen: automatisch oder von Hand? | **Automatisch berechnet und an jede Note in `noten.ly` geschrieben; vorhandene Angaben bleiben** (Abschnitt 4.4). Besitzer: „schon automatisch berechnen – aber dann zu jeder Note dazu schreiben“ – statt Angaben nur dort, wo anders gegriffen wird. *(Geändert am 2026-12-21 – vorher: weiter jede Note von Hand, im Formular gewählt.)* |
-| E-4 (Umfang) | Wie weit soll für neue Stücke umgebaut werden? | **Konzept, Umsetzung in Stufen** (Abschnitt 9) – statt nur die Fehler zu beheben oder nur eine Checkliste. Formular, ohne Kommentar. Die im Formular genannte Stufe 2 ist hier in Stufe 2 (Werkzeug) und Stufe 3 (Liederliste) geteilt, damit jede Stufe einzeln prüfbar bleibt; mit der geänderten E-3 kommt Stufe 4 (Bundangaben) dazu. |
+| E-4 (Umfang) | Wie weit soll für neue Stücke umgebaut werden? | **Konzept, Umsetzung in Stufen** (Abschnitt 9) – statt nur die Fehler zu beheben oder nur eine Checkliste. Formular, ohne Kommentar. Die im Formular genannte Stufe 2 ist hier in Stufe 2 (Werkzeug) und Stufe 3 (Liederliste) geteilt, damit jede Stufe einzeln prüfbar bleibt; mit der geänderten E-3 kommt Stufe 4 (Bundangaben) dazu, mit E-6 Stufe 6 (Arbeitsweise). |
 | E-5 (Technik) | Von Claude entschieden, vor dem Formular im Chat genannt; der Besitzer kann widersprechen | **Karte je Stück (B-1), Einstellungen je Stück mit Übernahme (B-2), Taktart und Tempo aus `noten.ly` (B-3), Auftakt zu Teil 1 und Takt 1 = erster voller Takt (B-4), ein Werkzeug `tools/lied.py` mit `lied.toml` (B-5), Rolle je Stimme statt fester Kennungen (B-9), Tests über alle Stücke und Skill `neues-stueck` (B-10).** |
+| E-6 (Arbeitsweise) | Ohne Frage, vom Besitzer verlangt | **Ein neues Stück wird von Workflows, Agenten und Skills getragen** (Abschnitt 8). Besitzer: „das ganze soll natürlich durch workflows, agents, skills unterstützt werden“. Die Aufteilung hat Claude gewählt: Skill `neues-stueck`, Agent `notenlektor`, Workflows `neues-stueck` und `stueck-pruefen`, `besetzung.toml`. |
