@@ -5,9 +5,9 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=93d3ff60"></script>
+<script src="js/thema.js?v=0b4e0cff"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=93d3ff60">
+<link rel="stylesheet" href="style.css?v=0b4e0cff">
 </head>
 <body>
 <div class="wrap">
@@ -65,7 +65,7 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“)
-  import { standText } from "./js/kurs.js?v=93d3ff60";
+  import { standText } from "./js/kurs.js?v=0b4e0cff";
   for (const a of document.querySelectorAll(".tile")) {
     const q = new URL(a.href).searchParams;
     const t = standText({ id: q.get("song") }, { id: q.get("part") });
