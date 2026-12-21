@@ -1,7 +1,7 @@
 // Gesangstrainer: Stimmlagen, Tonbereiche, Zufallstöne, Sequenzen (Anfänger bis Hobbychor), Tonfolge eines Lieds,
 // „Ton halten, bis er sitzt“, Rat in Worten.
 // Reine Funktionen, ohne Browser (Tests: node --test tests/).
-import { abstandText } from "./bewertung.js?v=c957b913";
+import { abstandText } from "./bewertung.js?v=203dd536";
 
 // Bequemer Umfang je Stimmlage (MIDI): daraus werden die Zieltöne gewählt
 export const LAGEN = {

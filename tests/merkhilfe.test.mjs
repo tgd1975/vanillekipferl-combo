@@ -189,6 +189,34 @@ test("lagen.js zeigt den Kasten mit der Phase der Runde, in jedem Wechsel zwisch
   assert.match(js, /function ende\(\) \{\n  R\.phase = "ende";/);
 });
 
+test("Startbild (E-22): die Seite beginnt in der Phase „bereit“; „Runde starten“ beginnt erst Frage 1, „Noch einmal“ beginnt gleich", () => {
+  const js = lies("docs/lagen/lagen.js"), html = lies("docs/lagen/index.html");
+  assert.match(html, /<div class="knoepfe start" id="startBox" hidden>\s*<button id="startRundeBtn"[^>]*>Runde starten<\/button>/);
+  assert.ok(html.indexOf('id="knoepfe"') < html.indexOf('id="startBox"') && html.indexOf('id="startBox"') < html.indexOf('id="lagenAnsicht"'), "der Knopf steht unter dem Griffbrett");
+  // die Seite startet mit dem Startbild, nicht mit Frage 1
+  assert.match(js, /einstellungenZeigen\(\);\nbereitStellen\(\);\s*$/);
+  // jeder Lagenwechsel – Einstellungen, Kachel, „Nächste Lage“ – führt ins Startbild
+  assert.match(js, /\$\("lage"\)\.addEventListener\("click"[^\n]*bereitStellen\(\)/);
+  assert.match(js, /function waehleLage[\s\S]*?bereitStellen\(\); \}/);
+  assert.match(js, /function naechsteLage[\s\S]*?bereitStellen\(\); \}/);
+  // „Noch einmal“ beginnt direkt
+  assert.match(js, /\$\("nochmalBtn"\)\.addEventListener\("click", neueRunde\)/);
+  // Uhr und Frage 1 beginnen erst mit dem Knopf: startRunde legt eine frische Uhr an, bereitStellen startet keine
+  const bereit = /function bereitStellen\(\) \{[\s\S]*?\n\}\n/.exec(js)[0], start = /function startRunde\(\) \{[\s\S]*?\n\}\n/.exec(js)[0];
+  assert.ok(!/naechsteFrage\(|uhr\.start/.test(bereit), "das Startbild stellt keine Frage und startet keine Uhr");
+  assert.match(bereit, /phase: "bereit"/); assert.match(bereit, /merkhilfe\.zeigen\(R\.phase, R\.lage\)/);
+  assert.match(start, /new G\.Uhr\(\)[\s\S]*naechsteFrage\(\)/);
+  assert.match(js, /\$\("startRundeBtn"\)\.addEventListener\("click", startRunde\)/);
+  // die Merkhilfe ist im Startbild da, zu: erreichbar("bereit")
+  assert.equal(M.kasten("bereit", 0).sichtbar, true);
+});
+
+test("Die Merkhilfe steht außerhalb der Bühne und wird in den Ansichten „Lagen“ und „Griffbrett“ ausgeblendet", () => {
+  const js = lies("docs/lagen/lagen.js");
+  assert.match(js, /merkhilfe\.zeigen\(neu === "ueben" \? R\.phase : "ansicht", R\.lage\)/);
+  assert.equal(M.erreichbar("ansicht"), false);
+});
+
 test("Kein Tonname von Hand im Seitentext: Kasten und Seite tragen keine Tonnamen, sie kommen aus merkhilfe.js", () => {
   const namen = /\b(Cis|Des|Dis|Es|Fis|Ges|Gis|As|Ais)\b/;
   for (const f of ["docs/lagen/merkhilfe-kasten.js", "docs/lagen/merkhilfe.css"]) assert.ok(!namen.test(lies(f)), f);

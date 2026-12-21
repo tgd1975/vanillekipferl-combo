@@ -91,12 +91,12 @@ Dann beide Bilder mit Read ansehen. Für das Handy-Layout `--window-size=390,844
 
 `tools/layout-pruefen.cjs` (Konzept `konzept/erledigt/layout.md`, Abschnitt 5) öffnet alle Seiten – Startseite, Übung mit
 und ohne Stimme samt Popups, Schrittliste und Mikro-Check, die Übungen des Gesangstrainers, alle Handbuch-Seiten – bei
-390×844 und 844×390 mit Touch (`pointer: coarse`). Es startet seinen eigenen Server für `docs/`, braucht also keinen
+390×844, 375×667 (kleines iPhone) und 844×390 mit Touch (`pointer: coarse`). Es startet seinen eigenen Server für `docs/`, braucht also keinen
 laufenden. Playwright kommt von außerhalb (das Projekt hat kein `package.json`): `NODE_PATH` auf den Ordner mit
 `playwright-core` setzen, Chrome über `CHROME=<Pfad>` (sonst `/usr/bin/google-chrome`, `/usr/bin/chromium`):
 
 ```sh
-NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|quer] [--seite <Teil des Namens>]
+NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer] [--seite <Teil des Namens>]
 ```
 
 Je Seite eine Zeile mit Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, „Titel 1 Zeile“, „Start im Bild“, Kacheln im

@@ -1,5 +1,5 @@
 /* Lagentrainer: der Kasten „💡 Merkhilfe“ – Farben nur aus den Variablen von lagen.css, hell und dunkel */
-.merkhilfe { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.merkhilfe { margin-top: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
 .merkhilfe > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
   padding: 8px 14px; min-height: 44px; font-size: .92rem; font-weight: 600; }
 .merkhilfe > summary::-webkit-details-marker { display: none; }
@@ -15,3 +15,7 @@
 @media (pointer: coarse) {
   .merkhilfe > summary { min-height: 44px; }
 }
+/* kleines iPhone: der Kasten kostet eine Zeile, darum rücken die Karten enger zusammen */
+.merkhilfe:not([hidden]) + .buehne { margin-top: 6px; }
+/* Startbild (E-22): ein großer Knopf „Runde starten“ unter dem Griffbrett */
+.knoepfe.start button { min-height: 56px; font-size: 1.15rem; }

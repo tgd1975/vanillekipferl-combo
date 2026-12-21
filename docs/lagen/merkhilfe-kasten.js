@@ -1,7 +1,7 @@
 // Lagentrainer: der aufklappbare Kasten „💡 Merkhilfe“ (Konzept konzept/offen/lagentrainer.md, Abschnitt 5a, E-16/E-17).
 // Was gezeigt wird und wann, entscheidet ../js/merkhilfe.js (`kasten`); hier nur das Zeichnen. Der Kasten ist zugeklappt, wenn er
 // erscheint, und während einer Frage nicht da (`hidden`: nicht sichtbar, nicht mit Tab oder Tippen erreichbar).
-import * as M from "../js/merkhilfe.js?v=c957b913";
+import * as M from "../js/merkhilfe.js?v=203dd536";
 
 function el(name, klasse, text) {
   const e = document.createElement(name);
@@ -42,7 +42,7 @@ export function merkhilfeKasten(box) {
     zeigen(phase, lage) {
       const z = M.kasten(phase, lage);
       if (!z.sichtbar) { box.hidden = true; box.open = false; gezeigt = null; return; }
-      if (gezeigt !== lage) { zeichne(inhalt, z.inhalt); gezeigt = lage; }
+      if (gezeigt !== lage) { zeichne(inhalt, z.inhalt); gezeigt = lage; box.open = z.offen; }   // eine andere Lage: neuer Inhalt, zugeklappt
       if (box.hidden) { box.open = z.offen; box.hidden = false; }
       beschrifte();
     },

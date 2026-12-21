@@ -1,6 +1,6 @@
 # Konzept: Lagentrainer – die Töne am Griffbrett
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 2 von 5, Zweig lagen-stand)** · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 und 2 umgesetzt; Stufe 6 im Zweig lagen-merkhilfe, dann 3, 4, 5)** · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
 `docs/handbuch/`, `tests/`, `tools/` (Stempel, Layout-Prüfung), `README.md`
 
 ## 1 Ziel
@@ -105,7 +105,7 @@ Startwerte; sie werden beim Ausprobieren nachgestellt.
   heißt ★★★ fehlerfrei, E-12). Gemerkt wird je Lage, Aufgabe und Tonvorrat das beste
   Ergebnis.
 - **Stand je Stelle** aus ihren letzten drei Antworten: **sitzt** = alle drei richtig, im Schnitt unter 3 s;
-  **geht** = die letzten zwei richtig; **unsicher** = alles andere; **neu** = noch nie gefragt.
+  **geht** = die letzten zwei richtig, oder die erste und bisher einzige Antwort richtig (E-19); **unsicher** = alles andere; **neu** = noch nie gefragt.
 - **Auswahl der Fragen**: Gewicht je Stelle: neu 3, unsicher 4, geht 2, sitzt 1. „Benennen“ zieht eine Stelle nach
   Gewicht; „Finden“ zieht einen Ton, sein Gewicht ist das höchste seiner Stellen in der Lage. Nie zweimal
   hintereinander dieselbe Stelle bzw. derselbe Ton. So kommt das Unsichere von selbst öfter.
@@ -147,7 +147,7 @@ er zu und nicht erreichbar – er verrät Töne. Inhalt: was in **dieser** Lage 
 | Lage | Text |
 |---|---|
 | 0. Lage | Leere Saiten (6. → 1.): E · A · D · G · H · E – „Eine Alte Dame Geht Heute Einkaufen“. |
-| II. Lage | Bund 2 = ein Ganzton über der leeren Saite: Fis · H · E · A · Cis · Fis. Bund 5 = die nächste leere Saite: A · D · G · C · E · A. |
+| II. Lage | Bund 2 = ein Ganzton über der leeren Saite: Fis · H · E · A · Cis · Fis. Bund 5 = die nächste leere Saite: A · D · G · C · E · A. Auf der G-Saite liegt das H schon auf Bund 4 (E-23). |
 | V. Lage | Bund 5 = die nächste leere Saite: A · D · G · C · E · A (6. → 1. Saite). Auf der G-Saite liegt das H schon auf Bund 4 – außerhalb der Lage. |
 | VII. Lage | Bund 7: H · E · A · D · Fis · H. Bund 10: D · G · C · F · A · D. |
 
@@ -222,7 +222,7 @@ V. Lage“, das Mikrofon hört die Tonhöhe (`erkennung.js`), kann aber nur die 
 ## 8 Entscheidungen
 
 Entschieden am 2026-12-21 (Formular im Chat, drei Runden, nach der Zweitmeinung des Agenten `konzept-pruefer`; E-13
-bis E-15 in einer vierten Runde während Stufe 1, E-16 bis E-18 in einer fünften während Stufe 2). Offen ist nichts mehr.
+bis E-15 in einer vierten Runde während Stufe 1, E-16 bis E-23 in weiteren Runden während Stufe 2 und 6). Offen ist nichts mehr.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
@@ -244,8 +244,13 @@ bis E-15 in einer vierten Runde während Stufe 1, E-16 bis E-18 in einer fünfte
 | E-16 (Merkhilfe: Inhalt) | Was zeigt die aufklappbare Merkhilfe je Lage? | **Regeln für jede Lage und Anker dieser Lage** (Abschnitt 5a), Wortlaut wie vorgelegt, mit „Eine Alte Dame Geht Heute Einkaufen“. Statt nur Regeln oder nur Anker. |
 | E-17 (Merkhilfe: wann) | Wann darf man die Merkhilfe aufklappen? | **Vor und nach der Runde**, während einer Frage zu. Statt jederzeit (mit oder ohne Folgen für die Sterne). |
 | E-18 (Merkhilfe: Reihenfolge) | Wann kommt die Merkhilfe? | **Gleich nach Stufe 2**, als Stufe 6 (Merkhilfen); Stufe 3 und 5 führen sie mit. Statt am Ende. |
+| E-19 (Erste Antwort) | Wörtlich wäre eine Stelle mit erst einer richtigen Antwort „unsicher“ und käme so oft wie eine falsche. Wie zählt sie? | **Eine richtige Antwort = „geht“** (Gewicht 2), damit Unsicheres wirklich öfter kommt. Statt wörtlich „unsicher“ oder eines eigenen Zustands. *(Präzisiert die Regel in Abschnitt 4.)* |
+| E-20 (Zeichen für „geht“) | „geht“ auf der Karte nur als kleinere orange Scheibe – auch ein Zeichen? | **Ja, „~“** in der Scheibe und in der Legende; jeder Zustand ist so auch ohne Farbe erkennbar. |
+| E-21 (Knöpfe Lagen und Griffbrett) | Wo sitzen „Lagen“ und „Griffbrett“? | **Rechts oben im Übungsfeld**, neben Frage und Punkten; „← Üben“ führt zurück. Statt nur zwischen den Runden. |
+| E-22 (Vor der Runde) | Die Runde beginnt sofort; wie sieht „vor der Runde“ aus (E-17)? | **Startbild mit „Runde starten“**: beim Öffnen und nach jedem Lagenwechsel das Griffbrett der Lage, „💡 Merkhilfe“ (zu) und ein großer Knopf „Runde starten“. Statt Merkhilfe nur am Rundenende oder in der Lagen-Übersicht. |
+| E-23 (Merkhilfe II. Lage) | Auch in der II. Lage „Auf der G-Saite liegt das H schon auf Bund 4.“? | **Ja, ergänzen**, weil „Bund 5 = die nächste leere Saite“ auf der G-Saite sonst falsch wirkt. |
 
 Technik, von Claude entschieden (Widerspruch jederzeit): Handbuch-Kapitel schon in Stufe 1; Prüflisten für die neue
 Seite erweitern; ein Schlüssel `vk.lagen` mit Versionsnummer; Zählweise bei „Finden“ und Gewichte (Abschnitt 4);
 eigene Sternfunktion statt Import; Rückfrage beim Zurücksetzen im Seitentext; Notenbild und Mikrofon nur als spätere
-Ideen; Stand ab Stufe 2 je Instrument abgelegt; Fokus-Lagen 0, 2, 5, 7 auch für E-Bass und Ukulele; bei „Benennen“ gibt eine falsche Antwort 6 Punkte ohne Tempo (sonst lohnte schnelles Raten), bei „Finden“ zählt das Tempo auch nach einem Fehltipp; schon Stufe 1 merkt Lage, Aufgabe und Klang unter `vk.lagen`.
+Ideen; Stand ab Stufe 2 je Instrument abgelegt; Bestwerte Sterne und Punkte je für sich (Maximum je Lage, Aufgabe, Tonvorrat), Lagen-Kacheln mit drei Sternzeilen (Finden, Benennen, Beides); die Uhr steht auch in den Ansichten „Lagen“ und „Griffbrett“; ein Fehltipp auf einen Ton außerhalb des Tonvorrats wird gemerkt, bleibt auf der Karte aber blass; Stand zurücksetzen in den Einstellungen; Fokus-Lagen 0, 2, 5, 7 auch für E-Bass und Ukulele; bei „Benennen“ gibt eine falsche Antwort 6 Punkte ohne Tempo (sonst lohnte schnelles Raten), bei „Finden“ zählt das Tempo auch nach einem Fehltipp; schon Stufe 1 merkt Lage, Aufgabe und Klang unter `vk.lagen`.
