@@ -15,6 +15,7 @@ const SEITEN = {
   "viewer/index.html": "../handbuch/ueben.html",
   "gesang/index.html": "../handbuch/gesang.html",
   "lagen/index.html": "../handbuch/lagen.html",
+  "stimmen/index.html": "../handbuch/mikrofon.html#stimmgeraet",
   ...Object.fromEntries(readdirSync(join(DOCS, "handbuch")).filter((f) => f.endsWith(".html")).map((f) => [`handbuch/${f}`, null])),
 };
 

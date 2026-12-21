@@ -1,10 +1,14 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-46
+Nächste Kennung: TD-48
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
 Überschriften ohne offene Zeile entfallen.
+
+## Für dich
+
+- [ ] TD-47 - **Stimmgerät mit echtem Instrument ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/stimmen/ – je Instrument (Gitarre, beide Ukulelen, E-Bass) eine Saite verstimmen und nachstimmen, einmal mit 443 Hz; die Tests nehmen künstlich gezupfte Saiten, ein echtes Mikrofon und Firefox sind ungeprüft. *(Stimmgerät)*
 
 ## In Umsetzung
 
@@ -14,6 +18,7 @@ Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
 ## Erledigt
 
+- [x] TD-46 - **Stimmgerät als eigene Seite:** `docs/stimmen/` für Gitarre, Ukulele (hohes g / low G) und E-Bass, Kammerton 440 oder 443 Hz, Block „🎚 Stimmgerät“ auf der Startseite – auf main und online (Zweig `stimmgeraet`). [2026-12-21]
 - [x] TD-25 - **Probelauf „neues Stück“:** Canon in D lief über den Skill `neues-stueck` (Fragen als Formular, Umsetzer, Notenlektor, Prüfer); das Workflow-Skript selbst wurde dabei nicht aufgerufen. [2026-12-21]
 - [x] TD-30 - **Taster D am Pedal reparieren:** verworfen – Pedal-Hardware ist nicht Aufgabe dieses Projekts (laut Besitzer). [2026-12-21]
 - [x] TD-5 - **Mit echten Instrumenten ausprobiert:** laut Besitzer erledigt. [2026-12-21]

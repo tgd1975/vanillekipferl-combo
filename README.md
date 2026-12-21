@@ -26,6 +26,13 @@ Gesangstrainer und – ohne Angabe eines Stücks – die Übungsseite lesen sie 
 Nach einer Sequenz oder einem Lied gibt es Punkte (0–100) und eine Manöverkritik aus den Messpunkten; Berechnung,
 Grenzwerte und Texte in `docs/js/kritik.js`, Konzept [`konzept/erledigt/gesang-kritik.md`](konzept/erledigt/gesang-kritik.md). Der Kammerton (a' = 440 oder 443 Hz) gilt für alle Seiten und steht in `docs/js/erkennung.js`.
 
+Das **Stimmgerät** gibt es als Dialog auf der Übungsseite (Knopf „🎚 Stimmen“, Saiten der gewählten Stimme) und als eigene Seite
+`docs/stimmen/` (Block „🎚 Stimmgerät“ auf der Startseite, je Instrument eine Kachel `stimmen/?instrument=gitarre|uke-high|uke-low|e-bass`):
+Instrument und Kammerton unter „ändern“, Saitenknöpfe wie am Instrument (oberste Saite zuerst, Ukulele g C E A), Antippen spielt den Ton
+vor und legt die Saite fest, sonst wird die nächste Saite erkannt; grün ab ±6 Cent, gehalten. Instrumente (Stimmung wie `besetzung.toml`),
+Saitenwahl, Urteil und Rat stehen ohne Browser in `docs/js/stimmgeraet.js` (Test `tests/stimmen.test.mjs`, auch mit künstlich gezupften
+Saiten bei 440 und 443 Hz); die Wahl liegt unter `vk.stimmen`, Handbuch `docs/handbuch/mikrofon.html#stimmgeraet`.
+
 Das **Mikrofon läuft im Dauerbetrieb** (`docs/js/mikro.js`, `docs/js/wach.js`; Übungsseite und Gesangstrainer): solange es offen und die Seite
 sichtbar ist, bleibt der Bildschirm an (Wake Lock), und endet der Track (`ended`), bleibt er länger als eine Sekunde stumm (`mute`, in Firefox
 beim Sperren üblich) oder kommen keine Blöcke mehr, öffnet `Mikro` dasselbe Gerät von selbst neu (3 Versuche mit wachsender Pause, die Abnehmer

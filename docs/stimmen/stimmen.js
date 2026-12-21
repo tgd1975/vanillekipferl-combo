@@ -1,0 +1,199 @@
+// Stimmgerät als eigene Seite: Gitarre, Ukulele (hohes g / low G) und E-Bass, ohne Stück.
+// Instrumente, Saitenwahl, Urteil und Texte stehen ohne Browser in ../js/stimmgeraet.js (Test tests/stimmen.test.mjs);
+// hier nur Mikrofon, Erkennung und Anzeige. Die Wahl liegt unter „vk.stimmen“, der Kammerton gilt wie überall für alle Seiten.
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=fa4002f0";
+import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=fa4002f0";
+import { wachHalter } from "../js/wach.js?v=fa4002f0";
+import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=fa4002f0";
+import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=fa4002f0";
+import { noteName } from "../js/bewertung.js?v=fa4002f0";
+import { STIMM_INSTRUMENTE, STIMM_TOL, STIMM_HALTEN, stimmInstrument, stimmPart, saitenReihe, stimmBereich, stimmUrteil,
+  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=fa4002f0";
+
+const $ = (id) => document.getElementById(id);
+const STILLE_FRAMES = 75;   // 1,5 s ohne Ton: Anzeige zurück auf „–“
+const TAUB_MS = 2200;       // so lange nach einem vorgespielten Ton nicht zuhören (sonst stimmt das Mikrofon den Lautsprecher)
+
+let gespeichert = null;
+try { gespeichert = localStorage.getItem(STIMMEN_KEY); } catch { /* ohne Speicher */ }
+const G = {
+  instrument: stimmWahlLesen(gespeichert, new URLSearchParams(location.search).get("instrument")).instrument,
+  part: null, saiten: [], wahl: null, gestimmt: new Set(), kammer: null,
+  mik: null, ana: null, off: null, last: [], stabil: 0, stille: 0, taubBis: 0,
+};
+const wach = wachHalter();
+
+// ------------------------------------------------------------------ Anzeige
+mcStil();
+$("skala").innerHTML = skalaHtml();
+const nadel = skala($("skala"), { bereich: 50, tol: STIMM_TOL });
+const rat = (text, ok = false) => { $("rat").textContent = text; $("rat").classList.toggle("ok", ok); };
+
+function wahlZeile() { $("wahlZeile").textContent = stimmWahlText(G.instrument, kammerton); }
+
+function instrumentKnoepfe() {
+  $("instrument").innerHTML = STIMM_INSTRUMENTE.map((i) => `<button type="button" data-v="${i.id}">${i.symbol} ${i.wahl}</button>`).join("");
+  $("instrument").querySelectorAll("button").forEach((b) => { b.onclick = () => instrumentWaehlen(b.dataset.v); });
+}
+
+function saitenKnoepfe() {
+  $("saiten").innerHTML = G.saiten.map((s) => `<button type="button" data-n="${s.n}" aria-pressed="false" title="${s.n}. Saite · ${noteName(s.m)}">${s.name}</button>`).join("");
+  $("saiten").querySelectorAll("button").forEach((b) => { b.onclick = () => saiteTippen(+b.dataset.n); });
+  markieren(null);
+}
+
+// akt: die Saite, die gerade gemeint ist (gewählt oder gehört); gewählt hält aria-pressed
+function markieren(akt) {
+  $("saiten").querySelectorAll("button").forEach((b) => {
+    const n = +b.dataset.n;
+    b.classList.toggle("akt", !!akt && akt.n === n);
+    b.classList.toggle("ok", G.gestimmt.has(n));
+    b.setAttribute("aria-pressed", String(!!G.wahl && G.wahl.n === n));
+  });
+  $("gestimmt").textContent = gestimmtText(G.gestimmt.size, G.saiten.length);
+  $("saitenHinweis").textContent = G.wahl ? `${G.wahl.name}-Saite festgelegt – noch einmal antippen hebt es auf`
+    : "Saite antippen: Ton anhören und festlegen";
+}
+
+function anzeigeLeer() {
+  $("ton").textContent = "–"; nadel.setze(null); G.last.length = 0; G.stabil = 0;
+  markieren(G.wahl);
+}
+
+function instrumentWaehlen(id, { merken = true } = {}) {
+  G.instrument = stimmInstrument(id).id;
+  G.part = stimmPart(G.instrument);
+  G.saiten = saitenReihe(G.part.strings);
+  G.wahl = null; G.gestimmt.clear();
+  $("instrument").querySelectorAll("button").forEach((b) => b.classList.toggle("an", b.dataset.v === G.instrument));
+  saitenKnoepfe(); anzeigeLeer(); wahlZeile();
+  if (merken) {
+    try { localStorage.setItem(STIMMEN_KEY, JSON.stringify({ v: 1, instrument: G.instrument })); } catch { /* egal */ }
+    const u = new URL(location.href); u.searchParams.set("instrument", G.instrument); history.replaceState(null, "", u);
+  }
+  if (G.mik && G.mik.offen) verbinden();
+  if (!G.mik || !G.mik.offen) rat("Mikrofon einschalten – dann eine Saite anzupfen.");
+}
+
+// Neuer Kammerton: was gestimmt war, stimmt nicht mehr – Haken weg, Erkennung neu
+function kammertonWaehlen(hz) {
+  const neu = setzeKammerton(hz) !== G.kammer; G.kammer = kammerton;
+  $("kammer").querySelectorAll("button").forEach((b) => b.classList.toggle("an", +b.dataset.v === kammerton));
+  if (neu) G.gestimmt.clear();
+  wahlZeile(); anzeigeLeer();
+  if (neu && G.mik && G.mik.offen) verbinden();
+}
+
+// Saite antippen: festlegen und ihren Ton vorspielen; dieselbe noch einmal: wieder automatisch
+function saiteTippen(n) {
+  const s = G.saiten.find((x) => x.n === n);
+  G.wahl = G.wahl && G.wahl.n === n ? null : s;
+  markieren(G.wahl);
+  if (!G.wahl) return;
+  SY.ensure();
+  if (SY.ctx.state === "suspended") SY.ctx.resume();
+  SY.tone(SY.master, SY.ctx.currentTime + 0.05, s.m, 1.6, SY.timbreFor(G.part), 0.9);
+  if (G.mik && G.mik.offen) { G.taubBis = performance.now() + TAUB_MS; anzeigeLeer(); rat("Hör zu …"); }
+}
+
+// ------------------------------------------------------------------ Mikrofon
+function mikroAnlegen() {
+  if (G.mik) return;
+  G.mik = new Mikro(SY.ctx);
+  G.mik.onEreignis(({ art }) => {
+    wach.setze("mikro", G.mik.offen);
+    if (art === "wieder") { fehler(""); verbinden(); rat("Mikrofon wieder da – zupf eine Saite an."); }
+    else if (art === "verloren") rat("Mikrofon verbindet sich neu …");
+    else if (art === "aufgegeben") fehler("Das Mikrofon ist weg und lässt sich nicht wieder öffnen. „🎤 Mikrofon an“ versucht es noch einmal, der Mikro-Check (oben unter „ändern“) wählt ein anderes.");
+    knopf();
+  });
+}
+
+function knopf() {
+  const an = !!(G.mik && G.mik.offen);
+  $("startBtn").textContent = an ? "■ Mikrofon aus" : "🎤 Mikrofon an";
+  $("startBtn").classList.toggle("an", an);
+  if (!an) { $("pegel").style.width = "0"; }
+}
+
+function fehler(text) { $("fehler").textContent = text; $("fehler").hidden = !text; }
+
+async function mikEin() {
+  fehler("");
+  SY.ensure();
+  if (SY.ctx.state === "suspended") await SY.ctx.resume();
+  mikroAnlegen();
+  if (!G.mik.offen) {
+    try { await G.mik.open(einstellungen.laden().deviceId); } catch (e) {
+      const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); knopf(); return;
+    }
+  }
+  P.schreibe("stimmen", `Start: ${stimmInstrument(G.instrument).name}, a' = ${kammerton} Hz, Mikrofon ${G.mik.label}`);
+  verbinden(); knopf();
+}
+
+function mikAus() {
+  if (G.off) { G.off(); G.off = null; }
+  if (G.mik) G.mik.close();
+  wach.setze("mikro", false);
+  anzeigeLeer(); knopf();
+  rat("Mikrofon ist aus. Saiten antippen spielt ihren Ton trotzdem vor.");
+}
+
+async function pruefen() {
+  SY.ensure();
+  mikroAnlegen();
+  await mikroCheck({ mikro: G.mik, part: G.part, synth: SY, start: G.mik.offen ? 2 : 1 });
+  if (G.mik.offen) { fehler(""); verbinden(); }
+  knopf();
+}
+
+// Erkennung an das (neu) geöffnete Mikrofon hängen – auch nach Instrumentwechsel und Neuverbinden
+function verbinden() {
+  if (G.off) G.off();
+  G.ana = new Analysator({ sr: G.mik.sr, range: stimmBereich(G.saiten) });
+  const rauschen = einstellungen.laden().noise || 0.002;
+  G.ana.setNoise(rauschen);
+  G.ana.deckel = Math.max(0.004, rauschen * 4);   // ein lang klingender Ton wird nicht zum „Grundrauschen“
+  anzeigeLeer(); G.stille = STILLE_FRAMES;
+  rat("Zupf eine Saite an – das Stimmgerät erkennt, welche es ist.");
+  G.off = G.mik.onBlock((d, t) => { for (const f of G.ana.feed(d, t)) messpunkt(f); });
+}
+
+const pegelProzent = (x) => Math.max(0, Math.min(100, (Math.log10(Math.max(x, 1e-5)) + 4) / 4 * 100));
+
+function messpunkt(f) {
+  $("pegel").style.width = `${pegelProzent(f.rms)}%`;
+  $("pegel").classList.toggle("an", f.rms > G.ana.hoerGate);
+  if (G.taubBis) {
+    if (performance.now() < G.taubBis) return;
+    G.taubBis = 0; rat(`Jetzt du – zupf die ${G.wahl ? `${G.wahl.name}-Saite` : "Saite"} an.`);
+  }
+  if (f.m === null) {
+    G.last.length = 0; G.stabil = 0;
+    if (++G.stille === STILLE_FRAMES) { anzeigeLeer(); rat(G.wahl ? `Zupf die ${G.wahl.name}-Saite an.` : "Zupf eine Saite an – das Stimmgerät erkennt, welche es ist."); }
+    return;
+  }
+  G.stille = 0;
+  G.last.push(f.m); if (G.last.length > 6) G.last.shift();
+  if (G.last.length < 3) return;
+  const m = median(G.last);
+  const u = stimmUrteil(m, G.saiten, G.wahl);
+  $("ton").textContent = noteName(Math.round(m));
+  nadel.setze(u.cent, u.beschriftung);
+  G.stabil = u.zustand === "ok" ? G.stabil + 1 : 0;
+  if (G.stabil > STIMM_HALTEN) {
+    if (!G.gestimmt.has(u.saite.n)) G.gestimmt.add(u.saite.n);
+    rat(G.gestimmt.size === G.saiten.length ? "✓ passt – alle Saiten gestimmt" : `✓ ${u.saite.name}-Saite passt`, true);
+  } else rat(u.rat, u.zustand === "ok");
+  markieren(u.saite);
+}
+
+// ------------------------------------------------------------------ Start
+instrumentKnoepfe();
+$("kammer").querySelectorAll("button").forEach((b) => { if (KAMMERTOENE.includes(+b.dataset.v)) b.onclick = () => kammertonWaehlen(+b.dataset.v); });
+kammertonWaehlen(kammerton);
+instrumentWaehlen(G.instrument, { merken: false });
+$("startBtn").onclick = () => (G.mik && G.mik.offen ? mikAus() : mikEin());
+$("pruefBtn").onclick = () => pruefen();
+P.anbinden({ stempel: seitenStempel() });
