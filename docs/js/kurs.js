@@ -1,7 +1,7 @@
 // Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=dad5dea3";
+import { sterne } from "./bewertung.js?v=24a46f30";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Klavier, E-Bass, übrige
 // Stimmen, dazu Metronom an/aus. Das gilt fürs Abspielen und, mit Kopfhörern, fürs Aufnehmen; ohne Kopfhörer klingt
@@ -14,6 +14,11 @@ export const SPUREN = {
   auftritt: { leit: 0, klavier: 0.55, bass: 0.6, andere: 0.4, metro: false },
   frei:     { leit: 0.45, klavier: 0.55, bass: 0.6, andere: 0, metro: false },
 };
+
+// Kopfhörer: nur wer es im Mikro-Check (Schritt 4) oder in „♫ Spuren“ ausdrücklich angegeben hat, hört beim Aufnehmen
+// die Begleitung. Unbekannt (noch kein Mikro-Check, nichts gemerkt) zählt als „ohne“ – sonst hört das Mikrofon die
+// Begleitung statt des Spielers (geändert 2026-12-21; vorher zählte unbekannt als „mit“).
+export const mitKopfhoerern = (einst) => !!einst && einst.headphones === true;
 
 // Instrumente, die für sich üben: es klingt nur die eigene Stimme (kein Gesang, kein Bass, keine übrigen Instrumente).
 // Wo die eigene Stimme schweigt („im Tempo“, „Zusammensetzen“), gibt das Metronom den Takt.
@@ -60,8 +65,19 @@ export function schritte(song, part, zeilen = []) {
 }
 
 const key = (song, part) => `vk.kurs.${song.id}.${part.id}`;
+// teile: 2 = Teile von drei Takten mit Überlappung (T1–3, T3–5, …). Ergebnisse der alten Zweitakter-Teile
+// (`teil<n>-…`) gelten für die neuen nicht und werden beim Lesen verworfen; alles andere bleibt.
+export const TEILE_STAND = 2;
 export function stand(song, part) {
-  try { return JSON.parse(localStorage.getItem(key(song, part))) || { schritte: {} }; } catch { return { schritte: {} }; }
+  let st;
+  try { st = JSON.parse(localStorage.getItem(key(song, part))); } catch { st = null; }
+  if (!st || typeof st !== "object") return { schritte: {}, teile: TEILE_STAND };
+  if (!st.schritte || typeof st.schritte !== "object") st.schritte = {};
+  if (st.teile !== TEILE_STAND) {
+    for (const id of Object.keys(st.schritte)) if (/^teil\d+-/.test(id)) delete st.schritte[id];
+    st.teile = TEILE_STAND;
+  }
+  return st;
 }
 function speichern(song, part, st) { try { localStorage.setItem(key(song, part), JSON.stringify(st)); } catch { /* egal */ } }
 

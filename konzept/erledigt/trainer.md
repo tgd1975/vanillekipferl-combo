@@ -1,6 +1,6 @@
 # Konzept: Trainer neu – Notenblatt mit Aufnahme und Rückmeldung
 
-Stand: 2026-12-20 · Status: **umgesetzt** (Stufe 1–4, TD-4, 2026-12-20; Branch `trainer-neu`), Stufe 5 nur bei Bedarf – kommt sie, wandert die Datei zurück nach `offen/` · betrifft `docs/trainer/` und `docs/viewer/`
+Stand: 2026-12-21 · Status: **umgesetzt** (Stufe 1–4, TD-4, 2026-12-20; Branch `trainer-neu`), Stufe 5 nur bei Bedarf – kommt sie, wandert die Datei zurück nach `offen/` · betrifft `docs/trainer/` und `docs/viewer/`
 
 ## 1 Ziel
 
@@ -166,12 +166,18 @@ Schrittzeile zu („frei üben“) und stellt alles selbst ein.
 | Zusammensetzen | je Notenzeile des Blatts | die Zeile | Original | Klavier + E-Bass |
 | Auftritt | ganzes Stück | alles | Original | alle anderen Stimmen |
 
-- **Teile** sind die Textzeilen des Stücks (bei „Stille Nacht“ sechs Zweitakter: „Stille Nacht, heilige Nacht“ T1–2,
-  „Alles schläft, einsam wacht“ T3–4, …). Sie stehen im Lied-JSON (`phrases`: Name, Takt von–bis), eingetragen einmal
-  je Stück in `build.py`. Teile, die für eine Stimme notengleich sind, werden zu einem Schritt zusammengelegt.
+- **Teile** sind die Textzeilen des Stücks, je um einen Takt verlängert, damit sich benachbarte Teile überlappen (bei
+  „Stille Nacht“ sechs Teile: „Stille Nacht, heilige Nacht“ T1–3, „Alles schläft, einsam wacht“ T3–5, …, zuletzt T11–12
+  bis zum Schluss). Der Name ist der Text der Zeile, die im Teil beginnt (die ersten zwei Takte). Sie stehen im
+  Lied-JSON (`phrases`: Name, Takt von–bis), eingetragen einmal je Stück in `build.py`. Teile, die für eine Stimme
+  notengleich sind, werden zu einem Schritt zusammengelegt. *(Geändert am 2026-12-21 – vorher: sechs Zweitakter, T1–2,
+  T3–4, …, ohne Überlappung; Grund: „sind die nicht ein bisschen kurz? T1-3, T3-5, T5-7, T7-9, … wäre besser – auch
+  wegen der Überlappung“. Gespeicherte Sterne der alten Teile verfallen; Zeilen, „Anhören“ und „Auftritt“ bleiben.)*
 - Die Spuren der Tabelle gelten fürs Abspielen und, mit Kopfhörern, fürs Aufnehmen. Ohne Kopfhörer klingt beim
   Aufnehmen nichts mit außer dem Einzählen; das Metronom ist zuschaltbar (E-3, geändert am 2026-12-21). Ob Kopfhörer
-  auf sind, stellt man im Mikro-Check oder direkt unter „Spuren“ ein.
+  auf sind, stellt man im Mikro-Check oder direkt unter „Spuren“ ein; **ohne ausdrückliche Angabe gilt „ohne
+  Kopfhörer“**. *(Geändert am 2026-12-21 – vorher: unbekannt zählte als „mit Kopfhörern“; Grund: „ich geh auf das ganze
+  Stück und hab schon wieder alles mit Musik … default sollte von keinen Kopfhörern ausgehen“.)*
 - **Anfangston:** Wahlweise spielt der Trainer vor dem Einzählen den ersten eigenen Ton (bei Akkorden den ersten
   Anschlag) 1,2 s lang vor; er gilt nicht als Aufnahme. Voreinstellung: an für Gesang, aus für Instrumente.
 - **Sterne** nach jeder Aufnahme eines Schritts: ★ ab 60 %, ★★ ab 80 %, ★★★ ab 95 % getroffener Töne (Startwerte);
@@ -179,7 +185,7 @@ Schrittzeile zu („frei üben“) und stellt alles selbst ein.
   sonst „nochmal“. Ohne Mikrofon gibt es statt Sternen ein Häkchen „geübt“.
 - Kein Schritt ist gesperrt; „weiter“ führt zum ersten Schritt ohne ★★. (Annahme von mir – sag es, wenn du
   Sperren willst.)
-- Die Startseite zeigt auf jeder Kachel den Stand der Stimme („7 von 15 Schritten“, bzw. ✓ bei „fertig“).
+- Die Startseite zeigt auf jeder Kachel den Stand der Stimme („7 von 17 Schritten“, bzw. ✓ bei „fertig“).
 - Das Ergebnis eines Schritts ist die Zusammenfassung aus 4.3 mit den Sternen davor; der Streifen bleibt stehen.
 
 ### 4.6 Was vom alten Trainer bleibt
@@ -327,7 +333,7 @@ Entschieden am 2026-12-20 (Fragebogen im Chat). Offen ist nichts mehr.
 |---|---|---|
 | E-1 (Eine Seite) | Trainer und Noten-Viewer zusammenlegen, Laufband entfällt? | **Ja, zusammenlegen.** |
 | E-2 (Gesangsblätter) | Eigenes Blatt je Gesangsstimme oder gemeinsames Blatt? | **Eigenes einzeiliges Blatt je Stimme**; das gemeinsame bleibt zum Ansehen und im PDF. |
-| E-3 (Ohne Kopfhörer) | Was klingt beim Aufnehmen ohne Kopfhörer mit? | **Beim Aufnehmen klingt nichts mit** außer dem Einzählen, das Metronom ist zuschaltbar; die Spuren gelten fürs Abspielen und fürs Aufnehmen mit Kopfhörern. *(Geändert am 2026-12-21 – vorher: Begleitung beim Aufnehmen einschaltbar, mit Warnhinweis; das war in der Praxis nur störend.)* |
+| E-3 (Ohne Kopfhörer) | Was klingt beim Aufnehmen ohne Kopfhörer mit? | **Beim Aufnehmen klingt nichts mit** außer dem Einzählen, das Metronom ist zuschaltbar; die Spuren gelten fürs Abspielen und fürs Aufnehmen mit Kopfhörern. **Ohne ausdrückliche Angabe (kein Mikro-Check, nichts angehakt) gilt „ohne Kopfhörer“; das gilt für alle Trainer, auch für den Hilfston im Gesangstrainer.** *(Geändert am 2026-12-21 – vorher: Begleitung beim Aufnehmen einschaltbar, mit Warnhinweis; das war in der Praxis nur störend. Zweite Änderung am selben Tag – vorher: unbekannt zählte als „mit Kopfhörern“; Grund: „ich geh auf das ganze Stück und hab schon wieder alles mit Musik … default sollte von keinen Kopfhörern ausgehen“.)* |
 | E-4 (Hinweise) | Wie viele Sprechblasen von selbst? | **Eine je Notenzeile**, die übrigen auf Antippen. |
 | E-5 (Tempo) | Stufen oder Regler? | **Nur stufenloser Regler**, keine Stufen. |
 | E-6 (Lernpfad) | Geführter Weg mit Sternen? | **Ja, von Anfang an** – Teil von Stufe 2 (Blatt mit Streifen und Lernpfad), siehe 4.5. |

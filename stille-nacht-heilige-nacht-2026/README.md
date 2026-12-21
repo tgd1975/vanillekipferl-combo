@@ -34,6 +34,8 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
   Gitarre komplett in der ersten Lage. Ukulele: Takt 9–10 hoch auf der A-Saite (bis Bund 8); low G spielt das g' auf der E-Saite.
 - **E-Bass und Klavier linke Hand:** Basszeile 1:1 aus dem Klavierheft (C-Dur), Takt 11 mit den Zweiklängen.
   Im Trainer zählt beim Zweiklang jeder der beiden Töne als richtig.
+- **Teile des Lernpfads** (2026-12-21): je drei Takte mit einem Takt Überlappung – T1–3, T3–5, T5–7, T7–9, T9–11, zuletzt
+  T11–12 (`PHRASES` in `build.py`). Der Name ist der Text der Zeile, die im Teil beginnt.
 - **Schüttelei:** zwei Schüttler pro Takt (punktierte Viertel), Schluss auf „Ruh!“.
 
 ## Üben im Browser (Trainer und Noten-Viewer)

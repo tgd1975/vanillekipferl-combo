@@ -6,13 +6,13 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=dad5dea3";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=dad5dea3";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=dad5dea3";
-import { mikroCheck } from "../js/mikrocheck.js?v=dad5dea3";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=dad5dea3";
-import * as K from "../js/kurs.js?v=dad5dea3";
-import * as ST from "./streifen.js?v=dad5dea3";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=24a46f30";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=24a46f30";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=24a46f30";
+import { mikroCheck } from "../js/mikrocheck.js?v=24a46f30";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=24a46f30";
+import * as K from "../js/kurs.js?v=24a46f30";
+import * as ST from "./streifen.js?v=24a46f30";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -416,8 +416,8 @@ function spurTeile() {
 }
 
 // Ohne Kopfhörer klingt beim Aufnehmen nichts mit (höchstens das Metronom): sonst hört das Mikrofon die Begleitung
-// statt des Spielers. Unbekannt (kein Mikro-Check) zählt als „mit Kopfhörern“ – aufnehmen geht ohnehin erst nach dem Check.
-const kopfhoerer = () => einstellungen.laden().headphones !== false;
+// statt des Spielers. Unbekannt (kein Mikro-Check, nichts angehakt) zählt als „ohne Kopfhörer“ (K.mitKopfhoerern).
+const kopfhoerer = () => K.mitKopfhoerern(einstellungen.laden());
 const STILL = { leit: 0, klavier: 0, bass: 0, andere: 0 };
 
 function lautstaerken(L) {

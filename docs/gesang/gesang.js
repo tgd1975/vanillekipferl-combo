@@ -3,12 +3,13 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=dad5dea3";
-import { mikroCheck } from "../js/mikrocheck.js?v=dad5dea3";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=dad5dea3";
-import { noteName } from "../js/bewertung.js?v=dad5dea3";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=dad5dea3";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=dad5dea3";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=24a46f30";
+import { mikroCheck } from "../js/mikrocheck.js?v=24a46f30";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=24a46f30";
+import { noteName } from "../js/bewertung.js?v=24a46f30";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=24a46f30";
+import { mitKopfhoerern } from "../js/kurs.js?v=24a46f30";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=24a46f30";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -155,9 +156,11 @@ function umfang() {
 const zielUmfang = () => (cfg.uebung === "treffen" ? bereichVon(LAGEN[cfg.lage], cfg.bereich) : umfang());
 
 function hilfWarn() {
-  const w = $("hilfWarn"), ohne = einstellungen.laden().headphones === false;
+  const w = $("hilfWarn"), e = einstellungen.laden(), ohne = !mitKopfhoerern(e);
   w.className = cfg.hilfston && ohne ? "warn" : "";
-  w.textContent = cfg.hilfston && ohne ? "(laut Mikro-Check ohne Kopfhörer – der Hilfston bleibt aus, sonst zählt er selbst als Treffer)"
+  w.textContent = cfg.hilfston && ohne
+    ? (e.headphones === false ? "(laut Mikro-Check ohne Kopfhörer – der Hilfston bleibt aus, sonst zählt er selbst als Treffer)"
+      : "(der Hilfston bleibt aus, bis du im Mikro-Check Kopfhörer angibst – sonst zählt er selbst als Treffer)")
     : "(nur mit Kopfhörern – sonst hört das Mikrofon ihn mit)";
 }
 
@@ -402,7 +405,7 @@ function takt(now) {
     G.phase = "singen"; G.tStart = now; G.halten = new Halten({ tol: tol(), dauer: reiheArt() ? REIHE_HALTEN : 0.8 });
     const rec = aufnahme();
     if (rec && !rec.fertig) { rec.basis = rec.gesamt; if (rec.punkte.length) rec.punkte.push({ t: rec.basis, c: null }); }   // nach „Ton nochmal“: neue Strecke, Zeit läuft weiter
-    if (cfg.hilfston && einstellungen.laden().headphones !== false) hilfAn();
+    if (cfg.hilfston && mitKopfhoerern(einstellungen.laden())) hilfAn();
   } else if (G.phase === "getroffen" && now >= G.weiterAb && G.laeuft) weiter();
 }
 

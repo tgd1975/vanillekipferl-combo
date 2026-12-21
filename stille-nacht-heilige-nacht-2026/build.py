@@ -233,8 +233,11 @@ def parse_chords(text: str):
     return out
 
 
-# Teile des Lieds für den Lernpfad (Takt von, Takt bis) – die Namen kommen aus dem Liedtext
-PHRASES = [(1, 2), (3, 4), (5, 6), (7, 8), (9, 10), (11, 12)]
+# Teile des Lieds für den Lernpfad (Takt von, Takt bis): je drei Takte, der letzte Takt gehört schon zum nächsten Teil
+# (Überlappung); der letzte Teil endet mit dem Stück. Der Name kommt aus dem Liedtext der Zeile, die dort beginnt
+# (die ersten zwei Takte, siehe NAME_TAKTE).
+PHRASES = [(1, 3), (3, 5), (5, 7), (7, 9), (9, 11), (11, 12)]
+NAME_TAKTE = 2
 
 # Blätter im Viewer: Untertitel im Notensatz -> Kennung, Kurzname, Stimmen für „nur dieses Blatt“
 # (Übungsblätter zuerst: „Männerstimme“ enthält sonst kein anderes Stichwort, „Alt 1“ nicht „Gesang“)
@@ -350,10 +353,12 @@ def export_trainer(lilypond: str, tmp: pathlib.Path, sheets=None) -> pathlib.Pat
 
 
 def phrases(melody, bar_len):
-    """Teile mit Namen aus den Silben der Melodie, z. B. „Stille Nacht, heilige Nacht“."""
+    """Teile mit Namen aus den Silben der Melodie, z. B. „Stille Nacht, heilige Nacht“ – nur die Zeile, die im Teil
+    beginnt (die ersten NAME_TAKTE Takte), nicht der Text des überlappenden Takts."""
     out = []
     for a, b in PHRASES:
-        syl = [n["syl"] for n in melody if "syl" in n and (a - 1) * bar_len - 1e-6 <= n["t"] < b * bar_len - 1e-6]
+        ende = min(b, a + NAME_TAKTE - 1)
+        syl = [n["syl"] for n in melody if "syl" in n and (a - 1) * bar_len - 1e-6 <= n["t"] < ende * bar_len - 1e-6]
         text = "".join(s[:-1] if s.endswith("-") else s + " " for s in syl).strip().rstrip(",.!")
         out.append({"from": a, "to": b, "name": text[:1].upper() + text[1:]})
     return out
