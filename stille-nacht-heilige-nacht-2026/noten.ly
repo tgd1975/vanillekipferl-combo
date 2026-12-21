@@ -86,8 +86,8 @@ altoTwo = { c'8.~ c'16 c'8 c'4. | c'8. c'16 c'8 c'4. |
 
 mvoice = { \clef bass c8.~ c16 c8 c4. | c8. c16 c8 c4. |
   d4 d8 g,4. | c4 c8 c4. |
-  f,4 f,8 f,8. f,16 f,8 | c8. c16 c8 c4. |
-  f,4 f,8 f,8. f,16 f,8 | c8. c16 c8 c4. |
+  c4 c8 c8. c16 c8 | c8. c16 c8 c4. |
+  c4 c8 c8. c16 c8 | c8. c16 c8 c4. |
   g,4 g,8 g,8. g,16 g,8 | g,4.( c4) r8 |
   c8~ c c g,8. g,16 g,8 | c2. \bar "|."  }
 

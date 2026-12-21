@@ -1,0 +1,31 @@
+{
+  "_meta": {
+    "id":     "vanillekipferl-combo-3-tasten",
+    "author": "tgd1975",
+    "tags":   ["practice", "trainer", "singing", "web", "musicians"],
+    "tested": "Für ein Pedal mit defektem Taster D; am echten Pedal geprüft (A, B, C am Laptop im Browser, 2026-12-21)"
+  },
+  "profiles": [
+    {
+      "name":        "01 Vanillekipferl 3 Tasten",
+      "description": "Wie „01 Vanillekipferl“, nur ohne Taster D: A zurück bzw. Ton nochmal, B Neustart, C Start/Stopp. Kein Doppeldruck.",
+      "buttons": {
+        "A": {
+          "type":  "SendCharAction",
+          "name":  "Zurück / Ton nochmal",
+          "value": "KEY_PAGE_UP"
+        },
+        "B": {
+          "type":  "SendCharAction",
+          "name":  "Neustart",
+          "value": "KEY_HOME"
+        },
+        "C": {
+          "type":  "SendCharAction",
+          "name":  "Start / Stopp",
+          "value": " "
+        }
+      }
+    }
+  ]
+}
