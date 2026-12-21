@@ -185,13 +185,20 @@ export function antworte(st, k, sek) {
   return { art: "falsch", ton: st.frage.ton };
 }
 
-// Das Ergebnis einer fertigen Frage
+// Das Ergebnis einer fertigen Frage. `antworten`: je Stelle, die dabei geprüft wurde, richtig oder falsch (mit Zeit in Sekunden) –
+// daraus entsteht der Stand je Stelle. Benennen: die gefragte Stelle. Finden: jede gefundene Stelle (richtig, mit ihrer Zeit), jede
+// falsch angetippte und jede aufgelöste (falsch; dort wurde der Ton verwechselt bzw. nicht gewusst).
 export function ergebnis(st) {
   const f = st.frage;
+  const antworten = f.art === "finden"
+    ? [...st.gefunden.map((s, i) => ({ stelle: { saite: s.saite, bund: s.bund }, richtig: true, zeit: st.zeiten[i] ?? null })),
+       ...st.fehlerStellen.map((x) => ({ stelle: { ...x.stelle }, richtig: false, zeit: null }))]
+    : [{ stelle: { saite: f.stelle.saite, bund: f.stelle.bund }, richtig: st.fehler === 0, zeit: st.fehler === 0 ? (st.zeiten[0] ?? null) : null }];
   return {
     art: f.art, lage: f.lage, ton: f.ton,
     fehler: st.fehler, aufgeloest: st.aufgeloest, zeiten: [...st.zeiten],
     fehlerStellen: st.fehlerStellen.map((x) => ({ stelle: { ...x.stelle }, ton: x.ton })),
+    antworten,
     punkte: punkteFrage({ art: f.art, fehler: st.fehler, aufgeloest: st.aufgeloest, zeiten: st.zeiten }),
   };
 }
@@ -230,14 +237,80 @@ export function rundeAuswerten(ergebnisse) {
   };
 }
 
-// ---------------------------------------------------------------- Einstellungen (localStorage `vk.lagen`, { v: 1, … })
+// ---------------------------------------------------------------- Stand je Stelle (Abschnitt 4)
+// Je Stelle die letzten drei Antworten, [richtig 1/0, Sekunden oder null], die jüngste zuletzt. Daraus der Stand:
+//   sitzt   = die letzten drei richtig, im Schnitt unter 3 s;
+//   geht    = die letzten zwei richtig (auch wenn erst eine Antwort da ist und sie richtig war);
+//   unsicher = alles andere; neu = noch nie gefragt.
+export const GEWICHT = { neu: 3, unsicher: 4, geht: 2, sitzt: 1 };
+export const STAND_NAMEN = ["neu", "unsicher", "geht", "sitzt"];
+export const STAND_TEXT = { neu: "noch nie gefragt", unsicher: "unsicher", geht: "geht", sitzt: "sitzt" };
+export const SITZT_SCHNITT = 3;   // Sekunden
+export const stellenKey = (s) => `${s.saite}.${s.bund}`;
+
+export function standVon(antworten) {
+  if (!Array.isArray(antworten) || !antworten.length) return "neu";
+  const drei = antworten.slice(-3), zwei = antworten.slice(-2);
+  if (drei.length === 3 && drei.every((a) => a[0] === 1)) {
+    const zeiten = drei.map((a) => a[1]).filter((t) => typeof t === "number");
+    if (zeiten.length === 3 && zeiten.reduce((a, b) => a + b, 0) / 3 < SITZT_SCHNITT) return "sitzt";
+  }
+  return zwei.every((a) => a[0] === 1) ? "geht" : "unsicher";
+}
+
+export const leererStand = () => ({ stellen: {}, beste: {} });
+export const standAn = (stand, stelle) => standVon(stand.stellen[stellenKey(stelle)]);
+// Das Gewicht einer Stelle für `neueFrage`: neu 3, unsicher 4, geht 2, sitzt 1
+export const gewichtAus = (stand) => (stelle) => GEWICHT[standAn(stand, stelle)];
+
+// Die Antworten einer fertigen Frage (`ergebnis(st).antworten`) in den Stand eintragen; behalten werden die letzten drei je Stelle
+export function lerne(stand, e) {
+  for (const a of e.antworten || []) {
+    const k = stellenKey(a.stelle);
+    const neu = [a.richtig ? 1 : 0, a.richtig && typeof a.zeit === "number" ? Math.round(a.zeit * 10) / 10 : null];
+    stand.stellen[k] = [...(stand.stellen[k] || []), neu].slice(-3);
+  }
+  return stand;
+}
+
+// Bestes Ergebnis je Lage, Aufgabe und Tonvorrat: die meisten Sterne und die meisten Punkte, je für sich (so zeigt die Lagen-Übersicht
+// die Sterne, auch wenn eine spätere Runde mehr Punkte, aber weniger Sterne brachte). → { sterne, punkte, rekord, davor }
+export const besteKey = (lage, aufgabe, vorrat = "stamm") => `${lage}.${aufgabe}.${vorrat}`;
+export function merkeBeste(stand, lage, aufgabe, vorrat, a) {
+  const k = besteKey(lage, aufgabe, vorrat), davor = stand.beste[k] ? { ...stand.beste[k] } : null;
+  const neu = { sterne: Math.max(a.sterne, davor?.sterne ?? 0), punkte: Math.max(a.punkte, davor?.punkte ?? 0) };
+  stand.beste[k] = neu;
+  return { ...neu, rekord: !davor || a.sterne > davor.sterne || a.punkte > davor.punkte, davor };
+}
+export const besteAn = (stand, lage, aufgabe, vorrat = "stamm") => stand.beste[besteKey(lage, aufgabe, vorrat)] || null;
+
+// Alle 96 Stellen des Griffbretts, Bund 0 bis 15 (für „Mein Griffbrett“); gezählt wird je Tonvorrat (E-4)
+export function alleStellen() {
+  const l = [];
+  for (let saite = 1; saite <= 6; saite++) for (let bund = 0; bund <= MAX_BUND; bund++) l.push({ saite, bund });
+  return l;
+}
+// Wie viele der Stellen im Tonvorrat sitzen, geht, unsicher oder neu sind: { gesamt, sitzen, je: { neu, unsicher, geht, sitzt } }
+export function zaehle(stand, liste = alleStellen(), vorrat = STAMMTOENE) {
+  const je = { neu: 0, unsicher: 0, geht: 0, sitzt: 0 };
+  let gesamt = 0;
+  for (const s of liste) { if (!vorrat.includes(tonAn(s))) continue; gesamt++; je[standAn(stand, s)]++; }
+  return { gesamt, sitzen: je.sitzt, je };
+}
+export const sitzenText = ({ sitzen, gesamt }) => `${sitzen} von ${gesamt} Stellen sitzen`;
+
+// ---------------------------------------------------------------- Einstellungen und Stand (localStorage `vk.lagen`, { v: 1, … })
 // Der Speicher kommt als Parameter (wie kurs.js): ohne Browser prüfbar; ist er gesperrt, gilt die Wahl bis zum Neuladen.
-// Spätere Stufen hängen weitere Felder an dasselbe Objekt; geschrieben wird immer der ganze Stand, nie ein Teil davon.
+// Ein Schlüssel für alles: Einstellungen (lage, aufgabe, klang) und je Instrument der Stand unter `instrumente` –
+//   { v: 1, lage, aufgabe, klang, instrumente: { gitarre: { stellen: { "3.10": [[1, 1.8], [0, null], …] }, beste: { "5.beides.stamm": { sterne, punkte } } } } }
+// – damit E-Bass und Ukulele (Stufe 5) und die Abzeichen (Stufe 4) nichts umbauen müssen. Geschrieben wird immer der ganze Stand
+// samt allem Unbekannten, nie ein Teil davon; Kaputtes wird still durch die Vorgabe ersetzt.
 export const KEY = "vk.lagen";
+export const INSTRUMENT = "gitarre";
 export const AUFGABEN = ["finden", "benennen", "beides"];
 export const VORGABE = { lage: 0, aufgabe: "beides", klang: true };
 
-function stand(speicher) {
+function rohstand(speicher) {
   try {
     const o = JSON.parse(speicher.getItem(KEY));
     return o && typeof o === "object" && !Array.isArray(o) && Number.isInteger(o.v) && o.v >= 1 ? o : { v: 1 };
@@ -245,7 +318,7 @@ function stand(speicher) {
 }
 // Die Wahl, geprüft: unbekannte oder unerlaubte Werte werden still durch die Vorgabe ersetzt. `lagen`: die angebotenen Lagen.
 export function leseEinstellung(speicher, lagen = [0]) {
-  const o = stand(speicher);
+  const o = rohstand(speicher);
   return {
     lage: lagen.includes(o.lage) ? o.lage : VORGABE.lage,
     aufgabe: AUFGABEN.includes(o.aufgabe) ? o.aufgabe : VORGABE.aufgabe,
@@ -253,7 +326,39 @@ export function leseEinstellung(speicher, lagen = [0]) {
   };
 }
 export function schreibeEinstellung(speicher, teil) {
-  try { speicher.setItem(KEY, JSON.stringify({ ...stand(speicher), ...teil })); return true; } catch { return false; }
+  try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), ...teil })); return true; } catch { return false; }
+}
+
+// Der Stand eines Instruments, geprüft: nur wohlgeformte Einträge bleiben (Stelle „saite.bund“ im Bereich, höchstens drei Antworten)
+const STELLE_KEY = /^([1-6])\.(\d|1[0-5])$/, BESTE_KEY = /^(\d|1[0-2])\.(finden|benennen|beides)\.(stamm|alle)$/;
+function bereinige(o) {
+  const aus = leererStand();
+  if (!o || typeof o !== "object" || Array.isArray(o)) return aus;
+  for (const [k, l] of Object.entries(o.stellen && typeof o.stellen === "object" ? o.stellen : {})) {
+    if (!STELLE_KEY.test(k) || !Array.isArray(l)) continue;
+    const gut = l.filter((a) => Array.isArray(a) && (a[0] === 0 || a[0] === 1) && (a[1] === null || (typeof a[1] === "number" && a[1] >= 0 && a[1] < 3600)))
+      .slice(-3).map((a) => [a[0], a[1]]);
+    if (gut.length) aus.stellen[k] = gut;
+  }
+  for (const [k, b] of Object.entries(o.beste && typeof o.beste === "object" ? o.beste : {})) {
+    if (!BESTE_KEY.test(k) || !b || !Number.isInteger(b.sterne) || b.sterne < 0 || b.sterne > 3 || !Number.isFinite(b.punkte) || b.punkte < 0) continue;
+    aus.beste[k] = { sterne: b.sterne, punkte: Math.round(b.punkte) };
+  }
+  return aus;
+}
+export function leseStand(speicher, instrument = INSTRUMENT) {
+  const i = rohstand(speicher).instrumente;
+  return bereinige(i && typeof i === "object" && !Array.isArray(i) ? i[instrument] : null);
+}
+export function schreibeStand(speicher, st, instrument = INSTRUMENT) {
+  const o = rohstand(speicher), i = o.instrumente && typeof o.instrumente === "object" && !Array.isArray(o.instrumente) ? o.instrumente : {};
+  try { speicher.setItem(KEY, JSON.stringify({ ...o, instrumente: { ...i, [instrument]: { ...(i[instrument] || {}), stellen: st.stellen, beste: st.beste } } })); return true; } catch { return false; }
+}
+// „Stand zurücksetzen“: Stellen, Bestwerte (und später Abzeichen) des Instruments weg; Lage, Aufgabe und Klang bleiben
+export function loescheStand(speicher, instrument = INSTRUMENT) {
+  const o = rohstand(speicher), i = o.instrumente && typeof o.instrumente === "object" && !Array.isArray(o.instrumente) ? { ...o.instrumente } : {};
+  delete i[instrument];
+  try { speicher.setItem(KEY, JSON.stringify({ ...o, instrumente: i })); return true; } catch { return false; }
 }
 
 // Die Zeile der Einstellungen: „0. Lage · beides · Klang an“
