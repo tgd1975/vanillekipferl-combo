@@ -41,11 +41,18 @@ test("Stille Nacht: Teile überlappen um einen Takt und schließen lückenlos an
   assert.equal(sop.to - sop.from, 3 * song.barLength);
 });
 
-test("Lernpfad ohne „Auftritt“: endet mit dem Zusammensetzen, kein Schritt mit dieser Kennung", () => {
+test("Lernpfad: endet mit „Ganzes Stück“ langsam und im Tempo, mit Aufnahme über das ganze Stück; kein „Auftritt“", () => {
   for (const p of song.parts) {
     const liste = schritte(song, p, [{ t0: 0, t1: 2 }, { t0: 2, t1: song.length }]);
     assert.ok(!liste.some((x) => x.id === "auftritt" || x.abschnitt === "Auftritt"), p.id);
-    assert.equal(liste[liste.length - 1].abschnitt, "Zusammensetzen", p.id);
+    const [a, b] = liste.slice(-2);
+    assert.deepEqual([a.id, b.id], ["ganz-langsam", "ganz-tempo"], p.id);
+    for (const s of [a, b]) {
+      assert.equal(s.abschnitt, "Ganzes Stück");
+      assert.ok(s.aufnahme && s.from === 0 && Math.abs(s.to - song.length) < 1e-9, `${p.id} ${s.id}`);
+    }
+    assert.equal(a.tempo, 0.7); assert.equal(a.spuren, "langsam");
+    assert.equal(b.tempo, 1); assert.equal(b.spuren, "zusammen");
   }
 });
 

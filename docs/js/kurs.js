@@ -1,8 +1,8 @@
 // Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=a3009942";
-import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=a3009942";
+import { sterne } from "./bewertung.js?v=513756cf";
+import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=513756cf";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
 // Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
@@ -36,8 +36,8 @@ export function spurenFuer(part, name, song) {
 const sameNotes = (a, b, offA, offB) => a.length === b.length &&
   a.every((n, i) => n.m === b[i].m && Math.abs(n.d - b[i].d) < 1e-6 && Math.abs(n.t - offA - (b[i].t - offB)) < 1e-6);
 
-// Der Lernpfad endet mit „Zusammensetzen“; den Schritt „Auftritt“ (ganzes Stück) gibt es seit 2026-12-21 nicht mehr –
-// durchsingen und -spielen geht im Noten-Viewer (Startseite, „Noten“) oder auf der Übungsseite mit „frei üben“.
+// Der Lernpfad endet mit „Ganzes Stück“ (langsam und im Tempo, Spuren wie „Teil – langsam“ bzw. „Zusammensetzen“). Bis
+// 2026-12-21 stand dort ein einzelner Schritt „Auftritt“ mit allen übrigen Stimmen; seine Ergebnisse verfallen (stand()).
 /* schritte(song, part, zeilen) – zeilen: Notenzeilen des Blatts [{t0, t1}] (für „Zusammensetzen“) */
 export function schritte(song, part, zeilen = []) {
   const len = song.length, out = [];
@@ -63,6 +63,8 @@ export function schritte(song, part, zeilen = []) {
       out.push({ id: `zeile${i + 1}`, abschnitt: "Zusammensetzen", titel: `Zeile ${i + 1} (T${a}–${b})`, kurz: `Zeile ${i + 1}`, from: z.t0, to: z.t1, tempo: 1, spuren: "zusammen", aufnahme: true });
     });
   }
+  out.push({ id: "ganz-langsam", abschnitt: "Ganzes Stück", titel: "Das ganze Stück – langsam", kurz: "Ganzes Stück langsam", from: 0, to: len, tempo: 0.7, spuren: "langsam", aufnahme: true });
+  out.push({ id: "ganz-tempo", abschnitt: "Ganzes Stück", titel: "Das ganze Stück – im Tempo", kurz: "Ganzes Stück im Tempo", from: 0, to: len, tempo: 1, spuren: "zusammen", aufnahme: true });
   return out;
 }
 
@@ -79,7 +81,7 @@ export function stand(song, part) {
     for (const id of Object.keys(st.schritte)) if (/^teil\d+-/.test(id)) delete st.schritte[id];
     st.teile = TEILE_STAND;
   }
-  delete st.schritte.auftritt;   // Schritt entfallen (2026-12-21): zählt nicht mehr im Stand der Kachel
+  delete st.schritte.auftritt;   // ersetzt durch „Ganzes Stück“ (2026-12-21): zählt nicht mehr im Stand der Kachel
   return st;
 }
 function speichern(song, part, st) { try { localStorage.setItem(key(song, part), JSON.stringify(st)); } catch { /* egal */ } }
