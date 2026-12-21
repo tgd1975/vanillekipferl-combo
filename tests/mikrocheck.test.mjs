@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Analysator, klickZuordnung, naechsterKlick, Uhrabgleich, tonAbweichung, median } from "../docs/js/erkennung.js";
 import { zufall } from "./klang.mjs";
+import { hoerSchwelle } from "../docs/js/mikrocheck.js";
 
 // Ein Klatscher: kurzer Rauschstoß mit schnell abklingender Hülle (tau in Sekunden)
 function klatsch(sr, amp, tau, rnd) {
@@ -80,4 +81,19 @@ test("Abweichung: Instrument genau, Gesang oktavfrei (±6 Halbtöne)", () => {
   assert.ok(Math.abs(tonAbweichung(45.3, 57, true) - 0.3) < 1e-9);          // Gesang: eine Oktave tiefer ist egal
   assert.ok(Math.abs(tonAbweichung(68.6, 57, true) - -0.4) < 1e-9);         // 11,6 Halbtöne höher = 0,4 tiefer als eine Oktave höher
   assert.ok(Math.abs(tonAbweichung(56.6, 57, true) + 0.4) < 1e-9);
+});
+
+test("Schritt 2: „Ich höre dich“ ab dem Dreifachen des Rauschens, mindestens 0,0015 – ein leiser Sänger scheitert nicht mehr", () => {
+  assert.equal(hoerSchwelle(0.001), 0.003);
+  assert.equal(hoerSchwelle(0.0002), 0.0015, "bei sehr leisem Rauschen gilt der Mindestwert");
+  assert.equal(hoerSchwelle(1e-5), 0.0015);
+  assert.ok(Math.abs(hoerSchwelle(0.01) - 0.03) < 1e-12);
+  // Handy-Mikrofon: Rauschen −60 dBFS (0,001), Stimme 12 dB darüber (RMS 0,004): früher (6 ×, mindestens 0,003) unter 0,006, jetzt drüber
+  const rausch = 0.001, stimme = rausch * 10 ** (12 / 20);
+  assert.ok(stimme < Math.max(rausch * 6, 0.003), "früher nicht gehört");
+  assert.ok(stimme > hoerSchwelle(rausch), "jetzt gehört");
+  // und er liegt über dem, was die Tonhöhensuche an Rauschen schon durchlässt: nie „gehört“ bei bloßem Rauschen
+  const a = new Analysator({ sr: 48000, range: { fmin: 60, fmax: 600 } }); a.setNoise(rausch);
+  assert.ok(hoerSchwelle(rausch) > a.tonGate && hoerSchwelle(rausch) > a.hoerGate);
+  assert.ok(hoerSchwelle(rausch) >= rausch * 2, "auch ein um 6 dB lauteres Rauschen erreicht sie nicht");
 });

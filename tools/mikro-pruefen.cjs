@@ -14,12 +14,13 @@
  *   NODE_PATH=<Ordner mit puppeteer-core> node tools/mikro-pruefen.cjs --browser firefox
  *   Firefox: Umgebungsvariable FIREFOX (Pfad), sonst /snap/bin/firefox; Fälschung per Einstellungen
  *   media.navigator.streams.fake und media.navigator.permission.disabled.
- * Rückgabewert 1, wenn eine Prüfung fehlschlägt.
+ * Rückgabewert 1, wenn eine Prüfung fehlschlägt. `--nur-stille` führt nur die Prüfung „Stiller Eingang“ aus (rund 15 s).
  *
  * Das Protokoll (docs/js/protokoll.js): nach erzwungenem „ended“ und „mute“ müssen die passenden Zeilen samt Grund drinstehen.
  *   --protokoll <Datei>   schreibt das Protokoll der Übungsseite (Firefox/Chrome des Laufs) dorthin
- *   --experiment          misst statt der Prüfungen: Mikrofon auf der Übungsseite, 6 s lang track.enabled = false (der Browser
- *                         liefert Stille), dann wieder true – Blöcke am Hauptthread, leere Worklet-Nachrichten, Protokollzeilen
+ * Stiller Eingang (Schritt „Leise Töne“): während einer laufenden Aufnahme auf der Übungsseite 6 s lang track.enabled = false (der
+ * Browser liefert Stille; Firefox gibt dem Worklet dann keine Eingangskanäle). Der Worklet reicht Stille weiter: die Blöcke kommen
+ * weiter, die Wache sagt nicht „verloren“, das Mikrofon wird nicht neu geöffnet, die Aufnahme läuft weiter.
  * Treiber liegen außerhalb des Repos: NODE_PATH mit playwright-core und puppeteer-core (Ordner getrennt durch „:“).
  */
 const http = require("http"), fs = require("fs"), path = require("path");
@@ -44,7 +45,7 @@ function server() {
 
 // Läuft vor der Seite: merkt jeden getUserMedia-Aufruf und seinen Strom, zählt Blöcke des Worklets und Wake-Lock-Anfragen
 function vorSeite() {
-  window.__vk = { gum: [], streams: [], blocks: 0, leerMsg: 0, leerSumme: 0, letzterBlock: 0, leerListe: [], gumZeiten: [], wake: 0, wakeFrei: 0 };
+  window.__vk = { gum: [], streams: [], blocks: 0, leerSumme: 0, letzterBlock: 0, gumZeiten: [], wake: 0, wakeFrei: 0 };
   const md = navigator.mediaDevices, orig = md.getUserMedia.bind(md);
   md.getUserMedia = async (c) => {
     window.__vk.gumZeiten.push(performance.now());
@@ -58,9 +59,8 @@ function vorSeite() {
   const AWN = window.AudioWorkletNode;
   if (AWN) window.AudioWorkletNode = class extends AWN {
     constructor(...a) { super(...a); this.port.addEventListener("message", (ev) => {
-      const m = ev.data;   // Blöcke tragen Abtastwerte (data); { leer: n } zählt nur leere Verarbeitungsschritte des Worklets
-      if (m && m.data) { window.__vk.blocks++; window.__vk.letzterBlock = performance.now(); }
-      else if (m && m.leer) { window.__vk.leerMsg++; window.__vk.leerSumme += m.leer; window.__vk.leerListe.push([performance.now(), m.leer]); }
+      const m = ev.data;   // Blöcke tragen Abtastwerte (data) und zählen Schritte ohne Eingangskanäle (leer), die als Stille kamen
+      if (m && m.data) { window.__vk.blocks++; window.__vk.letzterBlock = performance.now(); window.__vk.leerSumme += m.leer || 0; }
     }); this.port.start(); }
   };
   if (navigator.wakeLock) {
@@ -135,44 +135,42 @@ async function gemeinsam(name, p, ampelSel) {
   pruefe(`${name}: kurzes „mute“ (300 ms) lässt das Mikrofon in Ruhe`, (await vk(p, "(v)=>v.gum.length")) === n3);
 }
 
-// Experiment: stiller Eingang (track.enabled = false) – kommen weiter Blöcke? meldet das Worklet leere Eingänge? greift die Wache?
-async function experiment(B, basis) {
-  const p = await seite(B, `${basis}/viewer/?song=stille-nacht&part=sopran`);
+// Stiller Eingang mitten in der Aufnahme (Übungsseite): track.enabled = false für 6 s, dann wieder true
+async function stilleEingang(B, basis) {
+  const p = await seite(B, `${basis}/viewer/?song=stille-nacht&part=bass`);
   await p.waitForSelector("#pages svg");
   await p.click("#recBtn");
-  await bis(p, () => window.__vk.gum.length === 1 && window.__vk.blocks > 20);
-  await p.click("#recBtn");   // Stopp: das Mikrofon bleibt offen
-  await warte(1500);
-  const zahlen = () => p.evaluate(() => ({ blocks: window.__vk.blocks, leerMsg: window.__vk.leerMsg, leerSumme: window.__vk.leerSumme, gum: window.__vk.gum.length, t: performance.now() }));
-  const a0 = await zahlen();
-  const vorZeilen = (await protokollText(p)).split("\n").length;
-  const normal = await (async () => { await warte(2000); const z = await zahlen(); return { blocks: z.blocks - a0.blocks, ms: z.t - a0.t }; })();
+  pruefe("Stiller Eingang: Aufnahme läuft", await bis(p, () => document.querySelector("#recBtn").classList.contains("an") && window.__vk.gum.length === 1 && window.__vk.blocks > 20, null, 8000));
+  await warte(1000);
+  const zahlen = () => p.evaluate(() => ({ blocks: window.__vk.blocks, leer: window.__vk.leerSumme, gum: window.__vk.gum.length, t: performance.now(), an: document.querySelector("#recBtn").classList.contains("an") }));
   const a1 = await zahlen();
-  const tAus = await p.evaluate(() => { window.__vk.leerListe = []; const t = performance.now(); window.__vk.streams.at(-1).getAudioTracks()[0].enabled = false; return t; });
+  await p.evaluate(() => { window.__vk.streams.at(-1).getAudioTracks()[0].enabled = false; });
   await warte(6000);
-  const zeiten = await p.evaluate((t) => ({ letzterBlock: window.__vk.letzterBlock - t, leer: window.__vk.leerListe.map(([z, n]) => [Math.round(z - t), n]), gum: window.__vk.gumZeiten.map((z) => Math.round(z - t)).filter((z) => z > 0) }), tAus);
   const a2 = await zahlen();
+  const dann = await p.evaluate(() => ({ ampel: document.querySelector("#ampel").className, rec: document.querySelector("#recBtn").classList.contains("an") }));
   await p.evaluate(() => { window.__vk.streams.at(-1).getAudioTracks()[0].enabled = true; });
-  await warte(3000);
+  await warte(2000);
   const a3 = await zahlen();
-  const amp = await p.evaluate(() => document.querySelector("#ampel").title);
-  const prot = (await protokollText(p)).split("\n").slice(vorZeilen);
-  console.log("EXPERIMENT " + BROWSER);
-  console.log(`  Normalbetrieb (2 s): ${normal.blocks} Blöcke in ${Math.round(normal.ms)} ms`);
-  console.log(`  enabled=false (6 s): ${a2.blocks - a1.blocks} Blöcke am Hauptthread (in ${Math.round(a2.t - a1.t)} ms), Worklet-Nachrichten { leer }: ${a2.leerMsg - a1.leerMsg} (Summe leerer Schritte ${a2.leerSumme - a1.leerSumme}), getUserMedia-Aufrufe: ${a2.gum - a1.gum}`);
-  console.log(`  Zeiten ab enabled=false: letzter Block bei ${Math.round(zeiten.letzterBlock)} ms (nach 6 s gelesen, also Stand nach einem etwaigen Neuöffnen); leer-Nachrichten [ms, Schritte]: ${JSON.stringify(zeiten.leer)}; neue getUserMedia-Aufrufe bei ms: ${JSON.stringify(zeiten.gum)}`);
-  console.log(`  danach enabled=true (3 s): ${a3.blocks - a2.blocks} Blöcke, leer-Nachrichten ${a3.leerMsg - a2.leerMsg}, getUserMedia-Aufrufe ${a3.gum - a2.gum}`);
-  console.log(`  Ampel am Ende: ${amp}`);
-  console.log("  Protokollzeilen seit Beginn des Normalbetriebs:"); for (const z of prot) console.log("    " + z);
-  if (arg("--protokoll")) { fs.writeFileSync(arg("--protokoll"), (await protokollText(p)) + "\n"); console.log(`Protokoll geschrieben: ${arg("--protokoll")}`); }
+  const sek = (a2.t - a1.t) / 1000;
+  const proSek = (a2.blocks - a1.blocks) / sek;
+  console.log(`  (6 s enabled=false: ${a2.blocks - a1.blocks} Blöcke in ${sek.toFixed(1)} s = ${proSek.toFixed(0)} je s, leere Worklet-Schritte ${a2.leer - a1.leer}, getUserMedia-Aufrufe ${a2.gum - a1.gum})`);
+  pruefe("Stiller Eingang: die Blöcke kommen weiter (mindestens 30 je Sekunde, Normalbetrieb rund 47)", proSek >= 30, `${proSek.toFixed(1)} je s`);
+  pruefe("Stiller Eingang: kein neuer getUserMedia-Aufruf", a3.gum === a1.gum, `${a1.gum} → ${a3.gum}`);
+  pruefe("Stiller Eingang: die Aufnahme läuft weiter, auch nach dem Wiedereinschalten", dann.rec && a3.an);
+  pruefe("Stiller Eingang: nach dem Wiedereinschalten kommen weiter Blöcke", a3.blocks - a2.blocks > 60, `${a3.blocks - a2.blocks}`);
+  const prot = await protokollText(p);
+  pruefe("Stiller Eingang: Protokoll ohne „verloren“ und ohne Neuöffnen", !/verloren:/.test(prot) && !/Neuöffnen/.test(prot), prot.split("\n").filter((z) => /verloren|Neuöffnen/.test(z)).join(" | "));
+  if (BROWSER === "firefox") pruefe("Stiller Eingang (Firefox: Eingang ohne Kanäle): Protokoll nennt „als Stille weitergereicht“, der Worklet zählt leere Schritte", /Eingang ohne Kanäle – als Stille weitergereicht, \d+ Schritte/.test(prot) && a2.leer - a1.leer > 100, `leer ${a2.leer - a1.leer}`);
+  else console.log(`  (hinweis Chrome: Eingang liefert Stille mit Kanälen; leere Worklet-Schritte ${a2.leer - a1.leer}, Zeile „Eingang ohne Kanäle“ ${/Eingang ohne Kanäle/.test(prot) ? "da" : "nicht da"})`);
+  if (arg("--protokoll")) { fs.writeFileSync(arg("--protokoll"), prot + "\n"); console.log(`Protokoll geschrieben: ${arg("--protokoll")}`); }
   await p.close();
 }
 
 (async () => {
   const srv = await server(), port = srv.address().port, B = await start();
   const basis = `http://127.0.0.1:${port}/docs`;
-  if (process.argv.includes("--experiment")) { try { await experiment(B, basis); } finally { await B.b.close(); srv.close(); } process.exit(0); }
   try {
+    if (process.argv.includes("--nur-stille")) { await stilleEingang(B, basis); } else {
     // Gesangstrainer
     let p = await seite(B, `${basis}/gesang/`);
     await p.click("#startBtn");
@@ -195,6 +193,8 @@ async function experiment(B, basis) {
     await p.close();
     await gemeinsamNachUebung(B, basis);
     await aufnahmeUndKnoepfe(B, basis);
+    await stilleEingang(B, basis);
+    }
   } finally { await B.b.close(); srv.close(); }
   const schlecht = ergebnisse.filter((e) => !e.ok);
   console.log(schlecht.length ? `${schlecht.length} von ${ergebnisse.length} Prüfungen fehlgeschlagen` : `alle ${ergebnisse.length} Prüfungen ok`);

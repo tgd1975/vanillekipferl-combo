@@ -1,6 +1,6 @@
 // Der Audio-Worklet (docs/js/mikro-worklet.js) mit gefälschtem AudioWorkletProcessor: Blöcke zu 1024 Werten mit fortlaufender
-// Abtastwert-Nummer; Eingang ohne Kanäle schickt keinen Block, zählt aber `leer` (mit dem nächsten Block mitgeschickt und
-// zurückgesetzt) und meldet sich bei durchgehend leerem Eingang einmal pro Sekunde mit { leer }.
+// Abtastwert-Nummer; Eingang ohne Kanäle wird als Stille (Nullen) weitergereicht und in `leer` gezählt (mit dem Block
+// mitgeschickt und zurückgesetzt); nach { ende: true } gibt process() false zurück.
 // Aufruf: node --test tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 const SR = 48000;
 let frame = 0;
 let Klasse = null;
-globalThis.AudioWorkletProcessor = class { constructor() { this.port = { gesendet: [], postMessage(m) { this.gesendet.push(m); } }; } };
+globalThis.AudioWorkletProcessor = class { constructor() { this.port = { gesendet: [], onmessage: null, postMessage(m) { this.gesendet.push(m); } }; } };
 globalThis.registerProcessor = (name, k) => { Klasse = k; assert.equal(name, "vk-abgriff"); };
 Object.defineProperty(globalThis, "currentFrame", { configurable: true, get: () => frame });
 globalThis.sampleRate = SR;
@@ -33,28 +33,36 @@ test("Worklet: Stereo wird zu einem Kanal gemischt", () => {
   assert.ok(Math.abs(p.port.gesendet[0].data[0] - 0.2) < 1e-6);
 });
 
-test("Worklet: Eingang ohne Kanäle schickt keinen Block, zählt aber leer – eine Nachricht { leer } je Sekunde, ohne Abtastwerte", () => {
-  const p = neu();
+test("Worklet: Eingang ohne Kanäle wird als Stille weitergereicht – Blöcke aus Nullen mit fortlaufender Nummer, leer wird gezählt", () => {
+  frame = 128000; const p = new Klasse();
   for (let i = 0; i < 100; i++) schritt(p, i % 2 ? [[]] : []);   // beide Formen: keine Kanäle, gar kein Eingang
-  assert.equal(p.port.gesendet.length, 0, "unter einer Sekunde: nichts");
-  for (let i = 100; i < 1126; i++) schritt(p, [[]]);            // insgesamt 1126 Schritte ≈ 3 s
   const g = p.port.gesendet;
-  assert.equal(g.length, 3, "genau eine Nachricht je Sekunde");
-  assert.deepEqual(g.map((m) => Object.keys(m)), [["leer"], ["leer"], ["leer"]], "nur { leer }, kein Block");
-  assert.deepEqual(g.map((m) => m.leer), [376, 375, 375]);
-  assert.equal(g.reduce((s, m) => s + m.leer, 0), 1126, "kein leerer Schritt geht verloren");
+  assert.equal(g.length, 12, "100 Schritte zu 128 Werten = 12 Blöcke zu 1024 und ein Rest");
+  assert.deepEqual(g.map((m) => m.frame), Array.from({ length: 12 }, (_, i) => 128000 + i * 1024), "fortlaufende Abtastwert-Nummern");
+  assert.ok(g.every((m) => m.data.length === 1024 && m.data.every((v) => v === 0)), "nur Nullen");
+  assert.deepEqual(g.map((m) => m.leer), [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8], "jeder Schritt ohne Kanäle gezählt, mit dem Block geschickt");
+  assert.ok(g.every((m) => Object.keys(m).sort().join() === "data,frame,leer"), "keine eigene { leer }-Nachricht ohne Abtastwerte mehr");
 });
 
-test("Worklet: leer wird mit dem nächsten Block mitgeschickt und danach zurückgesetzt; kehrt der Eingang zurück, beginnt die Sekunde neu", () => {
+test("Worklet: Stille und Ton wechseln ohne Sprung in der Nummer; leer wird mit dem Block zurückgesetzt", () => {
   const p = neu();
-  for (let i = 0; i < 100; i++) schritt(p, [[]]);
+  for (let i = 0; i < 4; i++) schritt(p, [[]]);        // 4 Schritte Stille ...
+  for (let i = 0; i < 4; i++) schritt(p, ton(0.1));    // ... 4 Schritte Ton: ein Block, halb Nullen, halb 0,1
   for (let i = 0; i < 8; i++) schritt(p, ton(0.1));
-  for (let i = 0; i < 8; i++) schritt(p, ton(0.1));
-  assert.equal(p.port.gesendet.length, 2);
-  assert.equal(p.port.gesendet[0].leer, 100);
-  assert.equal(p.port.gesendet[1].leer, 0);
-  // 300 leere Schritte, Ton, wieder 300: zusammen über einer Sekunde, aber nie durchgehend – keine eigene Nachricht
-  const q = neu();
-  for (let k = 0; k < 2; k++) { for (let i = 0; i < 300; i++) schritt(q, [[]]); schritt(q, ton(0.1)); }
-  assert.equal(q.port.gesendet.filter((m) => !m.data).length, 0);
+  const g = p.port.gesendet;
+  assert.equal(g.length, 2);
+  assert.deepEqual(g.map((m) => m.frame), [0, 1024]);
+  assert.equal(g[0].leer, 4);
+  assert.equal(g[1].leer, 0);
+  assert.equal(g[0].data[0], 0); assert.ok(Math.abs(g[0].data[4 * 128] - 0.1) < 1e-6);
+});
+
+test("Worklet: nach der Nachricht { ende } gibt process() false zurück und schickt nichts mehr", () => {
+  const p = neu();
+  assert.equal(schritt(p, ton(0.1)), true);
+  p.port.onmessage({ data: { ende: true } });
+  for (let i = 0; i < 50; i++) assert.equal(schritt(p, [[]]), false);
+  assert.equal(p.port.gesendet.length, 0);
+  const q = neu(); q.port.onmessage({ data: { irgendwas: 1 } }); q.port.onmessage({ data: null });
+  assert.equal(schritt(q, ton(0.1)), true, "andere Nachrichten stören nicht");
 });

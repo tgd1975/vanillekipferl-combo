@@ -1,27 +1,30 @@
 // Audio-Worklet: reicht die Abtastwerte des Mikrofons in Blöcken zu 1024 Werten mit Zeitstempel
 // (Abtastwert-Nummer der Audio-Uhr) an die Seite weiter. Läuft unabhängig vom Bildschirm-Takt.
-// Zählt nebenbei Verarbeitungsschritte, in denen der Eingang keine Kanäle hat (`leer`, nur fürs Protokoll): mit dem nächsten
-// Block, und bleibt der Eingang durchgehend leer, einmal pro Sekunde als eigene Nachricht { leer: n } ohne Abtastwerte.
+// Hat der Eingang keine Kanäle (Firefox, wenn das Gerät Stille liefert, z. B. bei track.enabled = false), reicht der
+// Worklet Stille weiter (128 Nullen je Schritt) statt nichts: die Blöcke laufen weiter, die Wache der Seite hält das nicht
+// für ein totes Mikrofon, und die Ampel sagt „leise“ und nach 10 s „stumm“. Die Schritte ohne Kanäle zählt er in `leer`
+// (nur fürs Protokoll): mit dem nächsten Block mitgeschickt.
+// Auf die Nachricht { ende: true } hört er auf (process() gibt false zurück): ein getrennter Knoten würde sonst, besonders in
+// Firefox, weiter Stille schicken.
+const SCHRITT = 128;   // Länge eines Verarbeitungsschritts der Web Audio API
+
 class Abgriff extends AudioWorkletProcessor {
   constructor() {
     super();
     this.buf = new Float32Array(1024);
     this.n = 0;
     this.start = 0;
-    this.leer = 0;          // leere Schritte seit der letzten Nachricht
-    this.leerAb = -1;       // Abtastwert-Nummer, ab der der Eingang durchgehend leer ist (-1: nicht leer)
+    this.leer = 0;          // Schritte ohne Kanäle seit dem letzten Block
+    this.ende = false;
+    this.stille = new Float32Array(SCHRITT);
+    this.port.onmessage = (ev) => { if (ev.data && ev.data.ende) this.ende = true; };
   }
 
   process(inputs) {
+    if (this.ende) return false;
     const inp = inputs[0];
-    if (!inp || !inp.length) {
-      this.leer++;
-      if (this.leerAb < 0) this.leerAb = currentFrame;
-      if (currentFrame - this.leerAb >= sampleRate) { this.port.postMessage({ leer: this.leer }); this.leer = 0; this.leerAb = currentFrame; }
-      return true;
-    }
-    this.leerAb = -1;
-    const a = inp[0], b = inp[1];
+    let a, b;
+    if (!inp || !inp.length) { this.leer++; a = this.stille; } else { a = inp[0]; b = inp[1]; }
     for (let i = 0; i < a.length; i++) {
       if (this.n === 0) this.start = currentFrame + i;
       this.buf[this.n++] = b ? (a[i] + b[i]) / 2 : a[i];   // Stereo-Mikrofone zu einem Kanal mischen

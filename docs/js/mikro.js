@@ -1,7 +1,7 @@
 // Mikrofon: Gerät öffnen (Rohsignal, gewähltes Gerät), Abtastwerte per Audio-Worklet mit Zeitstempel,
 // Fehler in Worten, gemerkte Einstellungen aus dem Mikro-Check. Konzept Abschnitt 6.2.
-import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=4919ce6b";
-import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=4919ce6b";
+import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=235cb405";
+import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=235cb405";
 
 const KEY = "vk.mikro";
 export const einstellungen = {
@@ -86,6 +86,9 @@ export function wiederPlan(s, now, pausen = WIEDER_PAUSEN_MS) {
 const sichtbar = () => typeof document === "undefined" || document.visibilityState !== "hidden";
 const kurz = (id) => (id ? `${String(id).slice(0, 8)}…` : "Standard");
 const gekuerzt = (o) => JSON.stringify(o, (k, v) => (typeof v === "string" && v.length > 16 && /id$/i.test(k) ? kurz(v) : v));
+// Den Worklet-Knoten anweisen aufzuhören (er gibt dann in process() false zurück) und seine Nachrichten nicht mehr annehmen:
+// ein getrennter Knoten liefe sonst weiter und schickte (in Firefox nachweislich) Stille
+const aufhoeren = (node) => { if (node.port) { try { node.port.postMessage({ ende: true }); } catch { /* */ } node.port.onmessage = null; } };
 const geloggt = new WeakSet();   // Fehler, die open() schon ins Protokoll geschrieben hat
 // resume() wartet ohne Fingertipp in manchen Browsern ewig: nach 1,5 s nicht mehr warten
 const fortsetzenKurz = (c) => Promise.race([c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
@@ -136,7 +139,7 @@ export class Mikro {
     // baut er genau das wieder ab und lässt `this` in Ruhe
     const mein = { stream: null, eigen: null, src: null, node: null, sink: null };
     const abbauen = () => {
-      if (mein.node) { try { mein.node.disconnect(); } catch { /* */ } if (mein.node.port) mein.node.port.onmessage = null; mein.node.onaudioprocess = null; }
+      if (mein.node) { try { mein.node.disconnect(); } catch { /* */ } aufhoeren(mein.node); mein.node.onaudioprocess = null; }
       if (mein.src) try { mein.src.disconnect(); } catch { /* */ }
       if (mein.sink) try { mein.sink.disconnect(); } catch { /* */ }
       if (mein.stream) mein.stream.getTracks().forEach((t) => t.stop());
@@ -361,13 +364,12 @@ export class Mikro {
       for (const fn of this.hoerer) fn(data, t);
     };
     if (ctx.audioWorklet && window.AudioWorkletNode) {
-      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=4919ce6b", import.meta.url)); ctx._vkWorklet = true; }
+      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=235cb405", import.meta.url)); ctx._vkWorklet = true; }
       const node = new AudioWorkletNode(ctx, "vk-abgriff", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: "explicit" });
       node.port.onmessage = (ev) => {
         const m = ev.data;
-        if (m.leer) this._stat.leer += m.leer;
+        if (m.leer) { this._stat.leer += m.leer; this._leerStille(m.leer); }   // Schritte ohne Kanäle: als Stille im Block, hier nur Protokoll
         if (m.data) weiter(m.data, m.frame / ctx.sampleRate);
-        else this._leerMeldung(m.leer);   // nur Zählung des Worklets (Eingang ohne Kanäle): Block-Zustand bleibt unberührt
       };
       src.connect(node); node.connect(sink);
       return { node, sink, abgleich };
@@ -383,9 +385,10 @@ export class Mikro {
     }
   }
 
-  // Das Worklet läuft, bekommt aber seit einer Sekunde keine Eingangskanäle (nur Protokoll, höchstens eine Zeile je 5 s)
-  _leerMeldung(n) {
-    if (P.drossel("leer", 5000)) P.schreibe("worklet", `Worklet läuft, Eingang leer: ${n} Schritte in der letzten Sekunde, kein Block seit ${Math.round(performance.now() - this.letzterBlock)} ms (${this._ctxText()})`);
+  // Der Worklet hat Schritte ohne Eingangskanäle als Stille weitergereicht (nur Protokoll, höchstens eine Zeile je Sekunde)
+  _leerStille(n) {
+    this._leerOffen = (this._leerOffen || 0) + n;
+    if (P.drossel("leer", 1000)) { P.schreibe("worklet", `Eingang ohne Kanäle – als Stille weitergereicht, ${this._leerOffen} Schritte (${this._ctxText()})`); this._leerOffen = 0; }
   }
 
   // Zustand für die Ampel: aus, weg, stumm (nie Ton seit dem Öffnen oder sehr lange nur digitale Stille), leise, hoert
@@ -399,7 +402,7 @@ export class Mikro {
   _schliessen() {
     for (const c of this._ctxMit) c.removeEventListener("statechange", this._ctxAenderung);
     this._ctxMit.clear();
-    if (this.node) { try { this.node.disconnect(); } catch { /* */ } if (this.node.port) this.node.port.onmessage = null; }
+    if (this.node) { try { this.node.disconnect(); } catch { /* */ } aufhoeren(this.node); }
     if (this.src) try { this.src.disconnect(); } catch { /* */ }
     if (this.sink) try { this.sink.disconnect(); } catch { /* */ }
     if (this.stream) this.stream.getTracks().forEach((t) => t.stop());

@@ -270,6 +270,12 @@ damit eine Prüfung, die bei jeder Änderung läuft, und keine Vermutung.
   zweiter Versuch mit eigenem Kontext nur fürs Mikrofon. Die Quelle wird festgehalten. (M-5, M-6)
 - **Schwelle aus der Messung:** Rauschpegel aus dem Mikro-Check, laufend nachgeführt; Software-Verstärkung statt
   fester Schwelle. (M-9)
+  Zwei Schwellen aus dem Rauschen: die Tonhöhensuche beginnt ab dem **1,6-fachen** (mindestens 0,0005; `tonGate`) –
+  Rauschen fällt bei der Periodensuche ohnehin durch –, Einsätze brauchen weiter das 2,5-fache (mindestens 0,0008;
+  `gate`). Ampel und Pegelbalken nehmen `hoerGate` (mit Tonhöhensuche `tonGate`, sonst `gate`), der Mikro-Check sagt
+  „Ich höre dich“ ab dem **Dreifachen** des Rauschens (mindestens 0,0015). Die Rauschschätzung steigt nur, wenn es
+  nirgends leiser war: Messpunkte ohne Tonhöhe nach 5 s, solche mit Tonhöhe erst nach 20 s (ein gehaltener oder
+  gebundener Ton ist kein Rauschen, ein bleibendes Brummen schon); digitale Stille zählt in keiner Richtung.
 - **Fenster nach Tonlage:** mindestens vier Schwingungen des tiefsten erwarteten Tons (E-Bass: 100 ms). Für den
   E-Bass zusätzlich Erkennung über die Obertöne, weil kleine Mikrofone den Grundton nicht liefern. (M-7)
 - **Eigenes Signal:** Mit Kopfhörern kein Problem. Ohne Kopfhörer spielt der Trainer während der Bewertung in der
@@ -331,6 +337,12 @@ sondern die Rückmeldung direkt am Ei – beim Abspielen leuchtet das Ei, das dr
 jedem Ei sein Zeichen (✓, ⏱, –); ein Ei antippen springt dorthin. Knopf „Stimmen“ (Saiten: Saite für Saite mit
 Zeiger, ±6 Cent) bzw. „Anfangston“ (Gesang: erster Ton ab der aktuellen Stelle, anhören und nachsingen, ±20 Cent,
 Oktave egal) in der Randleiste.
+
+Umgesetzt am 2026-12-21 (Nachschärfung zu M-9, Schritt „Leise Töne“): Wer am Handy-Mikrofon nur wenige dB über dem
+Rauschen singt (Bass, Stille Nacht, Rauschen −60 dBFS), wurde nicht gehört. Drei Ursachen, mit künstlichem Gesang am
+Rechner nachgewiesen: die Schwelle der Tonhöhensuche lag bei 2,5 × Rauschen (8 dB; jetzt 1,6 ×), die Rauschschätzung
+stieg bei gebundenem Gesang nach 5 s mit (jetzt 20 s für Messpunkte mit Tonhöhe), und Firefox liefert bei Stille dem Worklet
+keine Kanäle, worauf die Wache neu öffnete (jetzt reicht der Worklet Stille weiter). Die Bestätigung am Pixel 9 steht aus.
 
 Reihenfolge-Begründung: Zuerst muss das Mikrofon stimmen, sonst färbt der schönste Streifen falsch. Stufe 1
 bringt mit Gerätewahl und Diagnosezeile auch die Abhilfe für die am 2026-12-20 gefundene Ursache (stummes Standardgerät).
