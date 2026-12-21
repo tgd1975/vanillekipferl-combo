@@ -3,13 +3,13 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=715497e1";
-import { mikroCheck } from "../js/mikrocheck.js?v=715497e1";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=715497e1";
-import { noteName } from "../js/bewertung.js?v=715497e1";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=715497e1";
-import { mitKopfhoerern } from "../js/kurs.js?v=715497e1";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=715497e1";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=93d3ff60";
+import { mikroCheck } from "../js/mikrocheck.js?v=93d3ff60";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=93d3ff60";
+import { noteName } from "../js/bewertung.js?v=93d3ff60";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=93d3ff60";
+import { mitKopfhoerern } from "../js/kurs.js?v=93d3ff60";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=93d3ff60";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
