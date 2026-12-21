@@ -302,6 +302,12 @@ test("Seite Stufe 4: Knopf „⚡ Blitzrunde“ im Startbild, Uhr-Balken, Abzeic
   assert.match(js, /G\.blitzMoeglich\(cfg\.lage\)/); assert.match(js, /\$\("blitzBtn"\)\.hidden = !blitz/);
   assert.match(js, /G\.blitzRest\(sek\(\), R\.fehler\)/); assert.match(js, /G\.merkeBlitz\(stand, R\.lage, R\.toene, R\.richtig\)/);
   assert.match(js, /R\.fehler\+\+; R\.uhr\.halt\(jetzt\(\)\)/, "nach einem Fehler steht die Uhr");
+  // Verdrahtung der Uhr: nach einem Fehler steht sie, blitzWeiter setzt die Phase auf „frage“, bevor uhrStarten sie wieder anwirft
+  const weiter = js.slice(js.indexOf("function blitzWeiter"), js.indexOf("function blitzEnde"));
+  assert.ok(weiter.indexOf('R.phase = "frage"') > 0 && weiter.indexOf('R.phase = "frage"') < weiter.indexOf("uhrStarten()"), "Phase vor dem Start der Uhr");
+  assert.match(js, /if \(R\.blitz && \(R\.phase === "weiter" \|\| R\.phase === "ende"\)\) return;/);
+  // eine Antwort nach Ablauf der Zeit zählt nicht
+  assert.match(js.slice(js.indexOf("function blitzAbschliessen"), js.indexOf("function blitzAbschliessen") + 200), /if \(blitzRest\(\) <= 0\) return blitzEnde\(\);/);
   // Blitzantworten gehen in den Stand, nicht in die Sterne
   const blitz = js.slice(js.indexOf("function blitzAbschliessen"), js.indexOf("function blitzWeiter"));
   assert.match(blitz, /G\.lerne\(stand, e\)/); assert.ok(!/merkeBeste/.test(blitz));

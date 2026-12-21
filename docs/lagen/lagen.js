@@ -3,8 +3,8 @@
 // hier nur Zeichnen, Tippen und der Ablauf. Gemerkt wird alles unter `vk.lagen`: Lage, Aufgabe, Klang und der Stand der Stellen
 // und die Bestwerte der Gitarre; dazu der Tonvorrat (Stammtöne oder alle zwölf, E-3). Drei Ansichten: Üben (die Runde), Lagen (Kacheln mit Sternen), Mein Griffbrett (die Karte).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=229f224e";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=229f224e";
+import * as G from "../js/griffbrett.js?v=207c6280";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=207c6280";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
@@ -191,7 +191,7 @@ function bereitStellen() {
   // Blitzrunde (E-4): nur in einer Lage, nicht bei „gemischt“; die Zeile darunter nennt die Regel und den Bestwert für diese Lage und diesen Tonvorrat
   const blitz = G.blitzMoeglich(R.lage), best = blitz ? G.blitzBest(stand, R.lage, R.toene) : null;
   $("blitzBtn").hidden = !blitz; $("blitzInfo").hidden = !blitz;
-  if (blitz) $("blitzInfo").textContent = `⚡ ${G.BLITZ.sekunden} Sekunden, Fehler −${G.BLITZ.strafe} s · ${best ? `Bestwert: ${best}` : "noch kein Bestwert"}`;
+  if (blitz) $("blitzInfo").textContent = `⚡ ${G.BLITZ.sekunden} s „Welcher Ton?“, Fehler −${G.BLITZ.strafe} s · Bestwert: ${best || "–"}`;
   for (const id of ["aufgabeBox", "rat", "startBox"]) $(id).hidden = false;
   for (const id of ["tasten", "knoepfe", "ende"]) $(id).hidden = true;
   zeichneBrett(false);
@@ -245,6 +245,7 @@ setInterval(() => {
   if (blitzRest() <= 0) blitzEnde();
 }, 100);
 function blitzAbschliessen(richtig) {
+  if (blitzRest() <= 0) return blitzEnde();   // die Zeit ist schon um (der Takt kam noch nicht): diese Antwort zählt nicht
   const e = G.ergebnis(R.st);
   R.ergebnisse.push(e); R.nr++; R.letzte = R.st.frage;
   G.lerne(stand, e); abzeichenPruefen(); merkeStand();
@@ -257,7 +258,8 @@ function blitzAbschliessen(richtig) {
 function blitzWeiter() {
   if (!R || !R.blitz || (R.phase !== "pause" && R.phase !== "weiter")) return;
   if (R.timer) { clearTimeout(R.timer); R.timer = null; }
-  uhrStarten();   // nach einem Fehler läuft die Uhr erst jetzt wieder
+  R.phase = "frage";   // erst dann darf die Uhr laufen (uhrStarten): nach einem Fehler steht sie bis hierher
+  uhrStarten();
   if (blitzRest() <= 0) return blitzEnde();
   naechsteFrage();
 }

@@ -263,6 +263,13 @@ const SEITEN = [
     vorher: async (p) => { await lagenSetzen(p, { toene: "alle", lage: 12 }); await blitzSpielen({ richtig: 1 })(p); } },
   { name: "Lagen Blitzrunde · letzte 10 Sekunden", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: true,
     vorher: async (p) => { await lagenSetzen(p); await blitzSpielen({ richtig: 2, vorspulen: 52 })(p); } },
+  // Ohne Abkürzung über die Uhr: nach einem Fehler steht die Uhr nur für die Rückmeldung, danach sinkt die Restzeit weiter (Meldung, wenn nicht)
+  { name: "Lagen Blitzrunde · Uhr läuft nach einem Fehler weiter", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: true, uhrNachFehler: true,
+    vorher: async (p) => { await lagenSetzen(p); await p.click("#blitzBtn"); await p.waitForTimeout(250); await blitzAntwort(p, true);
+      await p.waitForTimeout(1500);   // Rückmeldung (1,2 s) vorbei, nächste Frage da
+      const t = () => p.evaluate(() => VKL.runde.uhr.sekunden(performance.now()));
+      const a = await t(); await p.waitForTimeout(1200); const b = await t();
+      await p.evaluate((d) => { window.__uhrNachFehler = d; }, { a, b, laeuft: await p.evaluate(() => VKL.runde.uhr.laeuft()), phase: await p.evaluate(() => VKL.runde.phase) }); } },
   { name: "Lagen Blitzrunde Ende mit Bestwert", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: false,
     vorher: async (p) => { await lagenSetzen(p, { blitz: { "0.stamm": 12 } }); await blitzSpielen({ richtig: 13, falsch: 1, ende: true })(p); } },
   { name: "Lagen Blitzrunde Ende ohne Bestwert", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: false,
@@ -462,6 +469,7 @@ function messen(MIN) {
         if (s.lagen) {   // Stufe 4: Blitz-Uhr nur in der Blitzrunde, ⚡-Knopf im Startbild (nicht bei „gemischt“), neues Abzeichen am Rundenende
           if (s.blitzUhr !== undefined && m.blitzUhr !== s.blitzUhr) m.sonst.push(`Lagen: Blitz-Uhr ${m.blitzUhr ? "ist da, wo sie nicht da sein darf" : "fehlt in der Blitzrunde"}`);
           if (s.blitzKnopf !== undefined && m.blitzKnopf !== s.blitzKnopf) m.sonst.push(`Lagen: ⚡-Knopf ${m.blitzKnopf ? "ist da, wo er nicht da sein darf (gemischt)" : "fehlt im Startbild"}`);
+          if (s.uhrNachFehler) { const d = await p.evaluate(() => window.__uhrNachFehler); if (!d || !d.laeuft || d.phase !== "frage" || d.b - d.a < 1) m.sonst.push(`Lagen: nach einem Fehler läuft die Blitz-Uhr nicht weiter (${JSON.stringify(d)})`); }
           if (s.abzeichenFrisch && !m.neuesAbzeichen) m.sonst.push("Lagen: das frisch erreichte Abzeichen wird am Rundenende nicht gezeigt");
         }
         if (s.lagen && f.w < f.h && !(m.wahlZeile && !m.wahlZeile.zu) && !s.merkhilfeOffen) {   // aufgeklappt darf die Seite scrollen
