@@ -16,7 +16,8 @@ Trainer-Daten und die Schüttelei-Karte, die `tools/karte.py` aus der Schüttele
 `noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
 `tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
 Trainer-Daten unter `docs/songs/`) samt Gesangstrainer `docs/gesang/` (Töne treffen: Zufall, Sequenzen vom Anfänger bis zum Hobbychor, die Töne
-einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`). Welche Lieder es gibt, steht in der Liederliste `docs/songs/index.json`
+einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`; die Einstellungen sind
+immer eingeklappt und zeigen ihre Wahl in einer Zeile, Anzeige, Knöpfe und ganze Kurve stehen am Handy hochkant ohne Scrollen im Bild). Welche Lieder es gibt, steht in der Liederliste `docs/songs/index.json`
 (Kennung, Titel, Jahr, Stimmen mit Kachel, PDF mit Seitenzahl, Seitenliste; neuestes Jahr zuerst): `tools/lied.py` schreibt sie und die Blöcke
 der Stücke auf der Startseite (zwischen den Markierungen `stuecke:anfang` und `stuecke:ende` in `docs/index.html`, ohne JavaScript); der
 Gesangstrainer und – ohne Angabe eines Stücks – die Übungsseite lesen sie über `docs/js/liste.js` (erstes Stück der Liste als Vorgabe).

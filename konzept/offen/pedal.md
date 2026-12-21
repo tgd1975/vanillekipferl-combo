@@ -1,6 +1,6 @@
 # Konzept: Steuerung mit dem Fußpedal
 
-Stand: 2026-12-21 · Status: **entschieden per Annahme (Abschnitt 7), Stufe 1 umgesetzt am 2026-12-21 (Zweig `pedal`, noch nicht in `main`)** · betrifft
+Stand: 2026-12-21 · Status: **umgesetzt am 2026-12-21; Annahmen (E-1 bis E-7, A-1 bis A-9) und Probe mit dem echten Pedal (TD-24) offen – bleibt bis dahin in `offen/`** · betrifft
 `docs/viewer/` (`viewer.js`, `viewer.css`), `docs/gesang/` (`gesang.js`, `gesang.css`), neues Modul `docs/js/pedal.js`,
 neue Konfiguration `docs/pedal/vanillekipferl-combo.json`, `docs/handbuch/`, `tests/`
 

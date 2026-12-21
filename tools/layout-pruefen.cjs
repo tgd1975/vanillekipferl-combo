@@ -50,6 +50,8 @@ async function startseiteMitZuletzt(p) {
   await p.waitForSelector("#weiter:not([hidden])");
   await p.waitForTimeout(300);
 }
+// Gesangstrainer: Einstellungen sind immer eingeklappt; zum Wählen auf, Übung tippen, wieder zu (wie die Spielenden)
+const uebung = (v) => async (p) => { await p.click("#wahlKopf"); await p.click(`#uebung [data-v=${v}]`); await p.click("#wahlKopf"); await p.waitForTimeout(300); };
 const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "pedal", "einstellungen"];
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile" },
@@ -68,9 +70,12 @@ const SEITEN = [
   { name: "Übung ohne Stimme", url: SN, warte: "#pages svg" },
   { name: "Übung ohne Stimme · Popup Mehr", url: SN, warte: "#pages svg", vorher: klick("#mehrBtn") },
   { name: "Gesang Zufall", url: "/docs/gesang/", warte: "#startBtn", gesang: true },
-  { name: "Gesang Sequenz", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("#uebung [data-v=sequenz]") },
-  { name: "Gesang Lied", url: "/docs/gesang/?song=stille-nacht&part=sopran", warte: "#startBtn", gesang: true, vorher: klick("#uebung [data-v=lied]") },
-  { name: "Gesang Frei singen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("#uebung [data-v=frei]") },
+  { name: "Gesang Sequenz", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("sequenz") },
+  { name: "Gesang Lied", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("lied") },
+  { name: "Gesang Lied (von der Übungsseite, Teil)", url: "/docs/gesang/?song=stille-nacht&part=alt1&von=7&bis=9", warte: "#startBtn", gesang: true },
+  { name: "Gesang Zufall · Einstellungen offen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("#wahlKopf") },
+  { name: "Gesang Lied · Einstellungen offen", url: "/docs/gesang/?song=stille-nacht&part=sopran", warte: "#startBtn", gesang: true, vorher: klick("#wahlKopf") },
+  { name: "Gesang Frei singen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("frei") },
   { name: "Gesang · So funktioniert's offen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("details.leise summary") },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
@@ -114,7 +119,7 @@ function messen(MIN) {
   }
   const rect = (sel) => { const e = document.querySelector(sel); if (!e || !sichtbar(e)) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height, w: r.width }; };
   const W = window.innerWidth, H = window.innerHeight;
-  const m = { klein, nah, ragt, flaechen: flaechen.length };
+  const m = { sonst: [], klein, nah, ragt, flaechen: flaechen.length };
   const k = rect(".kopf"); if (k) m.kopf = Math.round(k.h * 10) / 10;
   const kb = rect(".kopfbereich"); if (kb) m.kopfbereich = Math.round(kb.h * 10) / 10;
   const rl = rect(".randleiste"); if (rl && getComputedStyle(document.querySelector(".randleiste")).position === "fixed") m.leiste = Math.round(rl.h * 10) / 10;
@@ -128,6 +133,12 @@ function messen(MIN) {
   }
   const start = rect("#startBtn"); if (start) m.startImBild = start.bottom <= H && start.top >= 0 ? `ja (unten ${Math.round(start.bottom)}px)` : `nein (${Math.round(start.top)}–${Math.round(start.bottom)}px von ${H})`;
   const kurve = rect("#kurve"); if (kurve) m.kurveImBild = kurve.bottom <= H ? `ganz (unten ${Math.round(kurve.bottom)}px)` : `nein (bis ${Math.round(kurve.bottom)}px von ${H})`;
+  // Gesangstrainer: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung, alles im Bild (hochkant), Zeile der Einstellungen
+  const wz = rect("#wahlZeile"); if (wz) m.wahlZeile = { h: Math.round(wz.h * 10) / 10, text: document.querySelector("#wahlZeile").textContent, zu: !document.querySelector("#wahl").open };
+  const rat = rect("#rat"); if (rat) m.ratImBild = rat.bottom <= H;
+  const an = rect(".anzeige"), kn = rect(".knoepfe");
+  if (an && kn && kurve) m.reihenfolge = an.bottom <= kn.top + 1 && kn.bottom <= kurve.top + 1 && (!rat || kurve.bottom <= rat.top + 1);
+  if (kurve) m.kurveH = Math.round(kurve.h);
   const tiles = [...document.querySelectorAll(".tile")];
   if (tiles.length) {
     const rs = tiles.map((x) => x.getBoundingClientRect());
@@ -183,6 +194,8 @@ function messen(MIN) {
     for (const s of SEITEN) {
       if (nurSeite && !s.name.toLowerCase().includes(nurSeite.toLowerCase())) continue;
       const p = await ctx.newPage();
+      // Gesangstrainer merkt seine Wahl im localStorage des Kontexts: jede Seite beginnt mit dem Zustand der ersten Öffnung
+      if (s.gesang) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.gesang"); sessionStorage.setItem("vk-pruefen", "1"); } });
       try {
         await p.goto(`http://127.0.0.1:${port}${s.url}`, { waitUntil: "load" });
         await p.waitForSelector(s.warte, { timeout: 8000 });
@@ -197,15 +210,25 @@ function messen(MIN) {
         if (m.kopfPlusLeiste != null) werte.push(`Kopfbereich+Leiste ${m.kopfPlusLeiste}`);
         if (m.titelZeilen != null) werte.push(`Titel ${m.titelZeilen <= 1.3 ? "1 Zeile" : m.titelZeilen + " Zeilen"}${m.titelAbgeschnitten ? " (gekürzt)" : ""} „${m.titelSichtbar}“`);
         if (m.startImBild) werte.push(`Start im Bild: ${m.startImBild}`);
-        if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}`);
+        if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}, ${m.kurveH}px hoch`);
+        if (m.ratImBild != null) werte.push(`Rückmeldung im Bild: ${m.ratImBild ? "ja" : "nein"}`);
+        if (m.wahlZeile) werte.push(`Einstellungen ${m.wahlZeile.zu ? "zu" : "offen"}, Zeile ${m.wahlZeile.h}px „${m.wahlZeile.text}“`);
         if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
         if (m.weiterKarte) werte.push(`weiter üben ${m.weiterKarte}`);
         if (m.stuecke) werte.push(m.stuecke);
         if (m.streifenHoehe != null) werte.push(`Streifen-Höhe ${m.streifenHoehe} (Tippfläche, nur Hinweis)`);
-        const status = m.klein.length || m.nah.length || m.ragt.length || m.hinweise.length ? "MELDUNG" : "ok";
+        // Gesangstrainer hochkant mit eingeklappten Einstellungen (E-1, E-7): Anzeige, Knöpfe und ganze Kurve im Bild, in der Reihenfolge
+        if (s.gesang && f.name === "hochkant" && m.wahlZeile && m.wahlZeile.zu) {
+          if (!m.startImBild.startsWith("ja")) m.sonst.push(`Gesang: „Start“ nicht im Bild (${m.startImBild})`);
+          if (!m.kurveImBild.startsWith("ganz")) m.sonst.push(`Gesang: Kurve nicht ganz im Bild (${m.kurveImBild})`);
+          if (m.wahlZeile.h > 60) m.sonst.push(`Gesang: Zeile der Einstellungen länger als zwei Zeilen (${m.wahlZeile.h}px)`);
+        }
+        if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");
+        const status = m.klein.length || m.nah.length || m.ragt.length || m.sonst.length || m.hinweise.length ? "MELDUNG" : "ok";
         console.log(`${status.padEnd(8)} ${s.name} – ${m.flaechen} Flächen${werte.length ? "; " + werte.join("; ") : ""}`);
         for (const k of m.klein) { console.log(`           unter ${MIN_HOEHE}px: ${k}`); meldungen++; }
         for (const k of m.ragt) { console.log(`           Beschriftung ragt über die Fläche: ${k}`); meldungen++; }
+        for (const k of m.sonst) { console.log(`           ${k}`); meldungen++; }
         for (const k of m.nah) { console.log(`           Abstand unter ${MIN_ABSTAND}px: ${k}`); meldungen++; }
         for (const k of m.hinweise) { console.log(`           Startseite: ${k}`); meldungen++; }
         if (m.ueberlauf) { console.log(`           Überlauf: ${m.ueberlauf}`); meldungen++; }
