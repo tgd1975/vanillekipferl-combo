@@ -65,3 +65,17 @@ Nicht Ziel:
   `seite-ansehen`, `veroeffentlichen`, `regie`: Quellen-Commits im privaten Repo (eigener Zweig und Worktree dort), verschlüsselte Ausgabe im Zweig des öffentlichen; das Passwort liest kein Agent.
 - **Abweichungen** von E-1 bis E-6: keine. Offen für den Besitzer: Wortlaut des Handbuch-Absatzes und der Meldungen („Falsches Passwort.“, „Ohne Passwort bleiben die Noten zu“);
   ob der Gesangstrainer geschützte Lieder anbieten und dafür auch fragen soll. Nicht prüfbar ohne den Besitzer: PDF öffnen in Firefox und am Handy, die Abfrage in Safari.
+
+## 5 Umgesetzt – Stufe 2 (Instrumentalstück), 2026-12-21, Zweig `instrumental`
+
+- **E-7:** `melodie` in `lied.toml` darf jede Stimme außer der Schüttelei sein; `text` ist nur mit Gesangsstimme Pflicht;
+  ohne Liedtext heißen die Teile „Takt a–b“ (ein einzelner Takt: „Takt a“); eine Schüttelei-Stimme ohne Silben bricht ab
+  (die Karte zeigt die Silben). Stille Nacht und das Probestück mit Gesang bauen byte-gleich wie vorher.
+- **E-8:** Fingersatz, Lage und Halb-Barré stehen LilyPond-eigen in `noten.ly` (Schreibweise im Skill `noten-bauen`, Hilfsfunktionen
+  `lage` und `halbBarre` im Probestück); `bund_in_noten = false` genügt – das Werkzeug rechnet Saite und Bund für den Trainer wie
+  beim E-Bass selbst und schreibt nichts in die Quelle; Fingersatz, Lage und Spanner erscheinen nicht in den Trainer-Daten.
+- Probestück ohne Gesang `tests/probestueck-instrumental/` (zwei Gitarren), geprüft in `tests/probestueck.py`; Vorlage und Skill
+  nennen die Möglichkeit.
+- **Abweichung (Technik, nicht im Konzept):** neues Feld `griff_nennen = false` je Stimme in `lied.toml` (JSON `noGrip`,
+  `docs/js/bewertung.js`): die Hinweise des Trainers nennen dann nur den Ton, keine (gerechnete, für die Lage falsche)
+  Saite und keinen Bund – so setzt es „keine Saiten“ des Besitzers auch für die Rückmeldung um. Test `tests/instrumental.test.mjs`.

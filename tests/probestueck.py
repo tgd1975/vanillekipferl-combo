@@ -7,6 +7,9 @@ am Werkzeug und in jedem Lauf des Agenten `pruefer`:
 
   uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat
 
+Dazu ein zweites Probestück ohne Gesang (`tests/probestueck-instrumental/`: zwei Gitarren, Lage, Finger 0–4 und Halb-Barré
+ohne \\N\\fr-Angaben, Teile „Takt a–b“; E-7 und E-8 des Konzepts geschuetzte-stuecke.md).
+
 Geprüft wird: Taktart, Auftakt, Tempo und Tonart aus den Quellen, Rolle je Stimme, Blätter mit Kennung, die erzeugte
 Schüttelei-Karte (Zellen, Eier, Ersatz, „…“, Auftakt, Warnung, Abbrüche; dazu die Node-Tests über alle Stücke gegen das
 Probestück), PDF,
@@ -35,6 +38,7 @@ import tempfile
 
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
 STUECK = WURZEL / "tests" / "probestueck"
+OHNE_GESANG = WURZEL / "tests" / "probestueck-instrumental"   # zwei Gitarren, ohne Gesang, Lage und Finger (E-7, E-8)
 LIED = WURZEL / "tools" / "lied.py"
 PROBE_PASSWORT = "Probe-Passwort-nur-fuer-Tests"     # nicht das der Combo (das steht im privaten Repo)
 fehler = []
@@ -260,6 +264,103 @@ def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
         pruefe(r.returncode != 0, f"Leck-Test schlägt an: {name}")
 
 
+def ohne_gesang(tmp):
+    """Stück ohne Gesang (Konzept geschuetzte-stuecke.md, E-7 und E-8): zwei Gitarren, `melodie` ist eine Gitarre, kein
+    Liedtext, keine Bundangaben in den Noten; Fingersatz, Lage und Halb-Barré stehen LilyPond-eigen in noten.ly."""
+    print("Stück ohne Gesang: zwei Gitarren, Lage, Finger 0–4 und Halb-Barré (E-7, E-8)")
+    docs = tmp / "docs-ohne-gesang"
+    original = (OHNE_GESANG / "noten.ly").read_bytes()
+    # Der Alltagsbau (schreibend, voll mit PDF): er darf nichts in noten.ly eintragen, auch keine \N\fr-Angaben
+    r = subprocess.run([sys.executable, str(LIED), str(OHNE_GESANG), "--docs", str(docs)], capture_output=True, text=True)
+    pruefe(r.returncode == 0, "Bau ohne Gesang (schreibend, mit PDF) gelingt")
+    if r.returncode != 0:
+        print(r.stdout, r.stderr)
+        sys.exit("Bau des Probestücks ohne Gesang ist fehlgeschlagen")
+    pruefe((OHNE_GESANG / "noten.ly").read_bytes() == original and not ANGABE.search(original.decode())
+           and "Bundangaben" not in r.stdout, "der Bau schreibt nichts in noten.ly (keine Bundangaben ergänzt, keine gemeldet)")
+    pruefe(not (OHNE_GESANG / "pdf").exists(), "mit --docs kein pdf/ im Stück-Ordner")
+    song = json.loads((docs / "songs" / "probestueck-ohne-gesang.json").read_text())
+    parts = {p["id"]: p for p in song["parts"]}
+    pruefe(list(parts) == ["gitarre1", "gitarre2"] and all(p["kind"] == "fretted" for p in song["parts"]),
+           "Stimmen: zwei Gitarren, kein Gesang")
+    pruefe(song["phrases"] == [{"from": 1, "to": 3, "name": "Takt 1–3"}, {"from": 3, "to": 5, "name": "Takt 3–5"},
+                               {"from": 5, "to": 8, "name": "Takt 5–8"}],
+           f"Teile ohne Liedtext heißen „Takt a–b“ – {song['phrases']}")
+    pruefe(song["length"] == 8.0 and song["pickup"] == 0 and song["tempo"] == 72 and song["key"] == "D-Dur",
+           "Länge der Melodie-Gitarre, Tempo und Tonart aus den Noten")
+    g1, g2 = parts["gitarre1"]["notes"], parts["gitarre2"]["notes"]
+    pruefe(len(g1) == 26 and len(g2) == 15,
+           f"Fingersatz, Lage und Halb-Barré erscheinen nicht als Noten (26 und 15 Töne) – {len(g1)}, {len(g2)}")
+    pruefe([n["m"] for n in g1[:6]] == [66, 67, 69, 67, 66, 64] and not any("syl" in n for n in g1 + g2),
+           "Töne in Klanghöhe, keine Silben")
+    pruefe(all(n["f"] == n["m"] - {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40}[n["s"]] and n["f"] >= 0 for n in g1 + g2),
+           "Saite und Bund rechnet das Werkzeug wie beim E-Bass selbst (ohne \\fr in den Noten)")
+    pruefe(parts["gitarre1"].get("noGrip") is True and "noGrip" not in parts["gitarre2"],
+           "griff_nennen = false: nur Gitarre 1 trägt noGrip (der Trainer nennt dort keine Saite)")
+    pruefe(parts["gitarre1"].get("alone") is True and parts["gitarre2"].get("alone") is True
+           and all(p["role"] == "uebrige" for p in song["parts"]), "beide Gitarren üben für sich (Vorgabe `gitarre`)")
+    pruefe([s["id"] for s in song["sheets"]] == ["partitur", "gitarre1", "gitarre2", "ueb-gitarre1"]
+           and not any(b.get("html") for b in song["sheets"]), "Blätter in Seitenreihenfolge, keine Schüttelei-Karte")
+    pruefe(song["sheets"][1]["parts"] == ["gitarre1"] and song["sheets"][2]["parts"] == ["gitarre2"],
+           "Blatt-Stimmen aus lied.toml")
+    eintrag = json.loads((docs / "songs" / "index.json").read_text())["stuecke"][0]
+    pruefe([p["id"] for p in eintrag["parts"]] == ["gitarre1", "gitarre2"]
+           and eintrag["parts"][0]["tile"] == {"icon": "🎸", "title": "Gitarre 1", "sub": "Melodie, mit Lage"}
+           and eintrag["parts"][1]["tile"] == {"icon": "🎸", "title": "Gitarre 2", "sub": "Begleitung"}
+           and eintrag["pdf"]["pages"] == 3, "Liederliste: zwei Kacheln (Gitarre 1, Gitarre 2), PDF mit 3 Seiten")
+    from pypdf import PdfReader
+    seite = PdfReader(str(docs / "noten" / "probestueck-ohne-gesang-notensatz.pdf")).pages[1].extract_text()
+    pruefe("½C VII" in seite and "VII" in seite and "II" in seite,
+           "im PDF stehen Lage (römische Zahlen) und Halb-Barré „½C VII“")
+    svg = (docs / "viewer" / "svg" / "probestueck-ohne-gesang-2.svg").read_text()
+    pruefe(svg.count("½C") >= 1 and 'data-t="' in svg, "im Notenblatt für den Browser: Halb-Barré und Zeitmarken")
+
+    print("Node: die Tests über alle Stücke gegen das Stück ohne Gesang (Aufbau, künstliche Aufnahmen beider Gitarren)")
+    r = subprocess.run(["node", "--test", "tests/stuecke.test.mjs", "tests/trainer.test.mjs"], cwd=WURZEL, capture_output=True, text=True,
+                       env={**os.environ, "VK_DOCS": str(docs), "VK_STUECKE": str(OHNE_GESANG)})
+    pruefe(r.returncode == 0, "node --test (stuecke, trainer) mit dem Stück ohne Gesang besteht")
+    if r.returncode != 0:
+        print((r.stdout + r.stderr)[-2500:])
+
+    def kopie_og(name, aenderung):
+        ziel = tmp / name
+        shutil.copytree(OHNE_GESANG, ziel)
+        for datei, (alt, neu) in aenderung.items():
+            text = (ziel / datei).read_text()
+            assert alt in text, f"{datei}: „{alt}“ nicht gefunden"
+            (ziel / datei).write_text(text.replace(alt, neu, 1))
+        return ziel
+
+    def meldet(name, aenderung, meldung):
+        ordner = kopie_og(name, aenderung)
+        r = bauen(ordner, tmp / f"docs-{name}", "--web")
+        pruefe(r.returncode != 0 and meldung in r.stdout + r.stderr, f"Abbruch: {name} -> „{meldung}“")
+        if r.returncode == 0 or meldung not in r.stdout + r.stderr:
+            print("   stdout/stderr:", (r.stdout + r.stderr)[-600:])
+
+    # mit `bund_in_noten = true` ergänzt der Bau Bundangaben wie bisher – so ist es wählbar je Stimme
+    ordner = kopie_og("og-mit-bund", {"noten.ly": ("global = {", 'fr = #(define-event-function (n) (string?) #{ ^\\markup \\bold #n #})\n\nglobal = {'),
+                                      "lied.toml": ('variable = "gtrZwei"\nname = "Gitarre 2 (Begleitung)"\nkachel = "Gitarre 2"\nunterzeile = "Begleitung"\nbund_in_noten = false',
+                                                    'variable = "gtrZwei"\nname = "Gitarre 2 (Begleitung)"\nkachel = "Gitarre 2"\nunterzeile = "Begleitung"\nbund_in_noten = true')})
+    r = bauen_schreibend(ordner, tmp / "docs-og-mit-bund")
+    text = (ordner / "noten.ly").read_text()
+    if r.returncode != 0:
+        print("   stdout/stderr:", (r.stdout + r.stderr)[-600:])
+    pruefe(r.returncode == 0 and "Bundangaben: 15 ergänzt in noten.ly (Gitarre 2 (Begleitung) 15)" in r.stdout
+           and ANGABE.search(text.split("gtrZwei =")[1]) and not ANGABE.search(text.split("gtrZwei =")[0]),
+           "bund_in_noten = true bleibt je Stimme wählbar: Gitarre 2 bekommt ihre 15 Angaben, Gitarre 1 keine")
+    meldet("og-melodie-fremd", {"lied.toml": ('melodie = "gitarre1"', 'melodie = "gitarre3"')}, "keine Stimme dieses Stücks")
+    meldet("og-ohne-text-mit-gesang", {"lied.toml": ('[[stimme]]\nkennung = "gitarre2"',
+                                                     '[[stimme]]\nkennung = "sopran"\nvariable = "gtrZwei"\n\n[[stimme]]\nkennung = "gitarre2"')},
+           "`text` fehlt")
+    meldet("og-mit-schuettelei", {"lied.toml": ('[[blatt]]\nkennung = "partitur"',
+                                                '[[stimme]]\nkennung = "schuettelei"\nvariable = "gtrZwei"\n\n[karte_inhalt]\nzeilen = [[1, 8]]\n\n[[blatt]]\nkennung = "partitur"'),
+                                  },
+           "ein Stück ohne Gesang hat keine")
+    meldet("og-griff-typ", {"lied.toml": ("griff_nennen = false", 'griff_nennen = "nein"')}, "`griff_nennen` hat den falschen Typ")
+
+
+
 def main():
     with tempfile.TemporaryDirectory() as t:
         tmp = pathlib.Path(t)
@@ -292,6 +393,8 @@ def main():
         g = parts["gesang"]["notes"]
         pruefe(g[0]["t"] == 0 and g[0]["syl"] == "Ein" and abs(g[1]["t"] - 0.25) < 1e-9,
                "Auftakt bei t = 0, Takt 1 beginnt bei 0,25")
+        pruefe([x["name"] for x in song["phrases"]] == ["Ein Lied, das klingt so schön, wir sin", "Schön, wir singen es zusam"],
+               f"Teile mit Gesang heißen weiter nach den Silben (nicht „Takt a–b“) – {song['phrases']}")
         pruefe(all("s" in n and "f" in n for n in parts["gitarre"]["notes"]), "Saite und Bund an jeder Gitarrennote")
         pruefe([s["id"] for s in song["sheets"]] == ["partitur", "gitarre", "ueb-gesang", "schuettelei"],
                "Blätter in Seitenreihenfolge, Karte zuletzt")
@@ -560,6 +663,8 @@ console.log(JSON.stringify(out));
         ordner = kopie(tmp, "seitenliste", {"lied.toml": ("1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte", "1 Partitur · 2 Gitarre")})
         r = bauen(ordner, tmp / "docs-seitenliste")
         pruefe(r.returncode != 0 and "das PDF hat 3 Seiten" in r.stderr + r.stdout, "Abbruch: Seitenliste passt nicht zur Seitenzahl des PDFs")
+
+        ohne_gesang(tmp)
 
     if fehler:
         sys.exit(f"{len(fehler)} Prüfung(en) fehlgeschlagen")

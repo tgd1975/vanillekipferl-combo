@@ -11,7 +11,8 @@ Notensätze der Familien-Weihnachtsband.
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschreibung `lied.toml` und die fertigen PDFs
 unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,
 Instrumente mit Stimmung und Kachel): sie ist die Vorgabe für jede `lied.toml`, die nur nennt, wer mitspielt und was
-abweicht. Ein neues Stück beginnt aus der Vorlage [`tools/vorlage/`](tools/vorlage/) (Skill `neues-stueck`). Gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
+abweicht. Ein Stück darf ohne Gesang sein (`melodie` ist dann eine Instrumentalstimme, die Teile heißen „Takt a–b“), und eine Saitenstimme
+darf statt Bundangaben Lage und Fingersatz tragen (Schreibweise im Skill `noten-bauen`). Ein neues Stück beginnt aus der Vorlage [`tools/vorlage/`](tools/vorlage/) (Skill `neues-stueck`). Gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
 Trainer-Daten und die Schüttelei-Karte, die `tools/karte.py` aus der Schüttelei-Stimme und dem Liedtext erzeugt; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näheres im Kopf der Datei und im Skill
 `noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
 `tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
@@ -31,8 +32,9 @@ bleiben angemeldet, der eigene Kontext fürs Mikrofon wird neu angelegt); beim Z
 beim nächsten Tipp). Die Entscheidungen sind reine Funktionen (`mikroDefekt`, `wiederPlan`; Test `tests/mikro-dauer.test.mjs`); der Ablauf mit
 gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs`. Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“.
 
-Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite (mit Stimme)
-und Gesangstrainer: Bild auf, Pos1, Leertaste, Bild ab und Ende (Doppeldruck auf D). Die Zuordnung Taste → Aktion steht ohne Browser in
+Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite und
+Gesangstrainer: Bild auf, Pos1, Leertaste, Bild ab und Ende (Doppeldruck auf D); mit Stimme startet die Leertaste die Aufnahme, ohne
+Stimme (Notenblatt) das Abspielen. Die Zuordnung Taste → Aktion steht ohne Browser in
 `docs/js/pedal.js` (Test `tests/pedal.test.mjs`), die Ereignisse und der Hinweis „▶ Start“ in `docs/js/pedalanzeige.js` und `docs/pedal.css`.
 Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-combo.json`](docs/pedal/vanillekipferl-combo.json), geprüft gegen
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
@@ -73,8 +75,9 @@ mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlag
 
 Das Werkzeug selbst prüft ein kleines Probestück (`tests/probestueck/`: 4/4 mit Viertel-Auftakt, Gesang, Gitarre,
 Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite) samt seiner erzeugten Karte – auch als **geschützte** Fassung mit einem
-Probe-Passwort (verschlüsselt, bestimmt, nichts Lesbares in `docs/`, `--alle` ohne privates Repo); dazu lässt es die Node-Tests
-über alle Stücke gegen das gebaute Probestück laufen. Weil es LilyPond braucht, läuft das nicht in
+Probe-Passwort (verschlüsselt, bestimmt, nichts Lesbares in `docs/`, `--alle` ohne privates Repo) – und ein zweites **ohne Gesang**
+(`tests/probestueck-instrumental/`: zwei Gitarren, Melodie-Gitarre mit Lage, Finger 0–4 und Halb-Barré ohne `\N\fr`-Angaben,
+Teile „Takt a–b“); dazu lässt es die Node-Tests über alle Stücke gegen die gebauten Probestücke laufen. Weil es LilyPond braucht, läuft das nicht in
 `node --test`, sondern nach jedem Umbau an `tools/lied.py`, `tools/karte.py` und `tools/lilypond/`:
 
 ```sh

@@ -12,7 +12,7 @@ weiter, zurück –, ohne Bildschirm und Maus zu berühren. Jeder Pedaldruck zei
 hat. Eine fertige Konfigurationsdatei fürs Pedal liegt bei und ist im Handbuch verlinkt.
 
 Nicht Ziel:
-- Mikro-Check, Startseite, Handbuch und Noten-Viewer ohne Stimme mit dem Pedal bedienen;
+- Mikro-Check, Startseite und Handbuch mit dem Pedal bedienen (das Notenblatt ohne Stimme nur Abspielen, E-1);
 - Einstellungen (Tempo, Spuren, Schleife) per Pedal ändern;
 - Web Bluetooth oder MIDI – das Pedal ist eine gewöhnliche Bluetooth-Tastatur, die Seite hört nur auf Tasten;
 - Änderungen am Pedal-Projekt selbst (die Datei kann später als Beitrag in dessen Galerie `profiles/4-button/`).
@@ -36,11 +36,13 @@ Ein Profil „01 Vanillekipferl“, gleich auf beiden Seiten – die Bedeutung f
 | Pedal | Taste | Übungsseite (mit Stimme) | Gesangstrainer |
 |---|---|---|---|
 | A | Bild auf (`PageUp`) | zurück: voriger Schritt im Lernpfad | Ton nochmal |
-| B | Pos1 (`Home`) | Neustart: stoppt und startet den Abschnitt von vorn, im selben Modus (anhören oder aufnehmen); steht nichts, wie C | Neustart: die Übung (Zufall, Sequenz, Lied) von vorn |
-| C | Leertaste | Start/Stopp der Hauptsache des Schritts – des Knopfs, der im Schritt hervorgehoben ist (anhören oder aufnehmen) | Start/Stopp |
+| B | Pos1 (`Home`) | Neustart: stoppt und startet den Abschnitt von vorn, im selben Modus (aufnehmen oder anhören); steht nichts, wie C | Neustart: die Übung (Zufall, Sequenz, Lied) von vorn |
+| C | Leertaste | Start/Stopp der Aufnahme – in jedem Schritt und beim freien Üben (E-7); läuft das Abspielen, stoppt C es | Start/Stopp |
 | D | Bild ab (`PageDown`) | weiter: nächster Schritt | nächster Ton |
 | D doppelt | Ende (`End`) | „fertig“ für den Schritt umschalten | – |
 
+- **Notenblatt ohne Stimme** (`?song=…&sheet=…`, E-1): B spielt von vorn ab (bzw. ab Beginn der Schleife), C ist
+  Abspielen/Pause; A, D und „Ende“ bleiben dem Browser und blättern das Notenblatt.
 - Läuft gerade etwas, beendet „zurück“ und „weiter“ es zuerst.
 - Die Tasten wirken nicht, solange ein Eingabefeld oder eine Auswahlliste den Fokus hat und solange ein Popup oder der
   Mikro-Check offen ist (dort schließt Esc wie heute). Sie scrollen die Seite nicht.
@@ -97,7 +99,7 @@ Abweichungen und Annahmen der Umsetzung (die Regie nennt sie dem Besitzer; Wider
 
 | Nr. | Was | Warum |
 |---|---|---|
-| A-1 (Leertaste mit Aufnahme) | Die Leertaste startet im Lernpfad bei einem Schritt mit Aufnahme **Aufnehmen**, nicht mehr Anhören – so schreibt es E-7 für C vor. Bei Schritten zum Anhören und beim freien Üben bleibt sie Abspielen/Pause; ohne Stimme unverändert. | E-7 und die Zeile „Leertaste“ in Abschnitt 3 sind genauer als P-5 („bleibt, was sie ist“); Pedal C und die Leertaste der Tastatur sind nicht zu trennen. |
+| A-1 (Leertaste mit Aufnahme) | ~~Die Leertaste startet im Lernpfad bei einem Schritt mit Aufnahme **Aufnehmen** …~~ Überholt durch E-7 (2026-12-21): mit Stimme startet die Leertaste immer **Aufnehmen**, ohne Stimme Abspielen/Pause. | Pedal C und die Leertaste der Tastatur sind nicht zu trennen. |
 | A-2 (Leertaste bei offenem Popup) | Bei offenem Popup, Dialog oder Feld mit Fokus wirkt die Leertaste nicht mehr als „Start“ (früher: startete das Abspielen und schloss das Popup), sondern wie gewohnt auf das Element mit dem Fokus. | Abschnitt 3: bei offenem Popup tun die Pedaltasten nichts. |
 | A-3 (zurück/weiter am Rand) | „zurück“ im ersten Schritt, „weiter“ im **letzten** Schritt und beide beim freien Üben gehen nicht („– geht gerade nicht“) und stoppen dabei nichts. Der Knopf „weiter ▶“ finge im letzten Schritt von vorn an. | Abschnitt 4 nennt „erster Schritt und zurück“; die Entsprechung beim letzten Schritt und im freien Üben ist die zurückhaltende Wahl. |
 | A-4 (Neustart) | Neustart verwirft eine angefangene Aufnahme (wird nicht ausgewertet, kein Eintrag im Lernpfad); läuft nichts, zeigt der Hinweis „▶ Start“. Im Gesangstrainer startet er die Übung von vorn (Zufall: derselbe Zielton noch einmal, Sequenz und Lied ab dem ersten Ton). | „stoppt und startet … von vorn“ – ein Neustart soll nicht die halbe Aufnahme werten. |
@@ -114,10 +116,10 @@ Alle Punkte sind Annahmen der Regie vom 2026-12-21 und werden ihm am Ende vorgel
 
 | Nr. | Frage | Annahme |
 |---|---|---|
-| E-1 (Seiten) | Welche Seiten hören aufs Pedal? | **Übungsseite mit Stimme und Gesangstrainer** – dort wird geübt; Mikro-Check und Startseite nicht. |
+| E-1 (Seiten) | Welche Seiten hören aufs Pedal? | **Übungsseite mit Stimme, Gesangstrainer und – nur zum Abspielen (B, C) – das Notenblatt ohne Stimme**; Mikro-Check und Startseite nicht. *Besitzer 2026-12-21: „abspielen bei …?song=stille-nacht&sheet=gitarre … also kontextabhängige Belegung“.* |
 | E-2 (Tasten) | Welche Tasten sendet das Pedal? | **Bild auf, Pos1, Leertaste, Bild ab, Ende** (P-3) – statt Buchstaben, Medien- oder F-Tasten. |
 | E-3 (Belegung) | Was tun A–D? | **zurück, Neustart, Start/Stopp, weiter** (Abschnitt 3) – Reihenfolge wie bei einem Player: links zurück, rechts weiter, dazwischen Neustart und Start/Stopp. |
 | E-4 (Lang-/Doppeldruck) | Mehr Aktionen über Lang- oder Doppeldruck? | **Nur „fertig“ als Doppeldruck auf D**; kein Langdruck, weil er die Hauptaktion mit auslöst (P-2). |
 | E-5 (Rückmeldung) | Wie zeigt die Seite einen Pedaldruck? | **Knopf leuchtet auf, dazu ca. 1 s ein kleiner Hinweis unten mittig** (Abschnitt 4). |
 | E-6 (Datei) | Wo liegt die Konfiguration, was enthält sie? | **`docs/pedal/vanillekipferl-combo.json`, nur unser Profil, Download im Handbuch mit Warnung** (P-4) – kein Beitrag ins Pedal-Projekt in diesem Schritt. |
-| E-7 (Übung „Hauptsache“) | Was startet C auf der Übungsseite? | **Den im Schritt hervorgehobenen Knopf** (anhören oder aufnehmen) – so gilt der Lernpfad, wie er ist; Aufnehmen bleibt zusätzlich auf `r`. |
+| E-7 (Übung „Hauptsache“) | Was startet C auf der Übungsseite? | **Entschieden vom Besitzer 2026-12-21: mit Stimme immer Aufnehmen** – „das wichtigere von aufnehmen und abspielen ist aufnehmen, weil es ja darum hier geht“; Abspielen gibt es am Knopf. Ohne Stimme (Notenblatt) Abspielen. ~~Annahme vorher: der im Schritt hervorgehobene Knopf.~~ |

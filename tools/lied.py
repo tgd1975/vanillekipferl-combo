@@ -30,6 +30,12 @@ die Angabe von Saite und Bund, rechnet es den niedrigsten Bund aus, auf dem der 
 wie von Hand an die Note (g'8.\\3\\fr "0", direkt nach der Dauer, vor Bögen). Vorhandene Angaben bleiben; passt eine nicht zum
 Ton, bricht der Bau mit Stimme und Takt ab. Mit --pruefen und --alle wird nicht geschrieben: fehlende Angaben sind ein Fehler.
 
+Ein Stück ohne Gesang ist erlaubt (Konzept geschuetzte-stuecke.md, E-7): `melodie` darf eine Instrumentalstimme sein, `text`
+entfällt, die Teile des Lernpfads heißen dann „Takt a–b“. Eine Saitenstimme darf ohne \\N\\fr-Angaben auskommen (E-8): mit
+`bund_in_noten = false` schreibt das Werkzeug nichts in noten.ly und rechnet Saite und Bund für den Trainer wie beim E-Bass
+selbst; Fingersatz (-0 … -4), Lage (\\markup) und Halb-Barré (TextSpanner) stehen LilyPond-eigen in noten.ly und sind für den
+Export keine Noten. `griff_nennen = false` in der Stimme: die Hinweise des Trainers nennen keine Saite und keinen Bund (JSON `noGrip`).
+
 Voraussetzungen: LilyPond >= 2.24 (im PATH oder `uv run --with lilypond`), für das PDF Chrome/Chromium und pypdf.
 
 Aufruf, an der Repo-Wurzel:
@@ -133,7 +139,7 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
     if kennung in gesperrte_kennungen():
         abbruch(f"{wo}: Kennung „{kennung}“ ist vergeben (Liederliste oder Name einer gemerkten Einstellung)")
     for k, art in (("jahr", int), ("reihenfolge", int), ("kurztitel", str), ("notensatz", str), ("viewer", str),
-                   ("melodie", str), ("text", str), ("teile", list), ("seiten", list), ("stimme", list), ("blatt", list)):
+                   ("melodie", str), ("teile", list), ("seiten", list), ("stimme", list), ("blatt", list)):
         pflicht(s, k, art, wo)
     for k in ("notensatz", "viewer"):
         if not (ordner / s[k]).is_file():
@@ -164,13 +170,22 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
             pflicht(st, "saiten", list, w)
             pflicht(st, "saitennamen", list, w)
             pflicht(st, "bund_in_noten", bool, w)
+            if "griff_nennen" in st:                      # Trainer nennt Saite und Bund im Hinweis (Standard) oder nicht
+                pflicht(st, "griff_nennen", bool, w)
             if len(st["saiten"]) != len(st["saitennamen"]):
                 abbruch(f"{w}: `saiten` und `saitennamen` haben nicht gleich viele Einträge")
         ids.append(sid)
     if len(set(ids)) != len(ids):
         abbruch(f"{wo}: Stimmen-Kennungen kommen doppelt vor")
-    if s["melodie"] not in ids or next(x for x in s["stimme"] if x["kennung"] == s["melodie"])["art"] != "gesang":
-        abbruch(f"{wo}: `melodie` = {s['melodie']} ist keine Gesangsstimme")
+    # Die Melodie ist eine Gesangsstimme oder – bei einem Stück ohne Gesang – eine Instrumentalstimme (E-7); die
+    # Schüttelei kann sie nicht sein. Der Liedtext (`text`) gehört zum Gesang: ohne Gesangsstimme darf er fehlen, mit
+    # Gesangsstimme ist er Pflicht.
+    if s["melodie"] not in ids:
+        abbruch(f"{wo}: `melodie` = {s['melodie']} ist keine Stimme dieses Stücks")
+    if next(x for x in s["stimme"] if x["kennung"] == s["melodie"])["art"] == "schuettler":
+        abbruch(f"{wo}: `melodie` = {s['melodie']} ist die Schüttelei – die Melodie ist eine Gesangs- oder Instrumentalstimme")
+    if "text" in s or any(st["art"] == "gesang" for st in s["stimme"]):
+        pflicht(s, "text", str, wo)
     blaetter = []
     for b in s["blatt"]:
         bid = pflicht(b, "kennung", str, f"{wo}, Blatt")
@@ -635,6 +650,8 @@ def teile_mit_namen(melody, teile, bar_len, pickup=0.0):
     beginnt (die ersten NAME_TAKTE Takte), nicht der Text des überlappenden Takts. Takt 1 ist der erste volle Takt;
     ein Auftakt gehört zu Teil 1 (Teil 1 beginnt bei 0)."""
     out = []
+    if not any("syl" in n for n in melody):     # ohne Liedtext (Stück ohne Gesang, E-7): „Takt a–b“
+        return [{"from": a, "to": b, "name": f"Takt {a}" if a == b else f"Takt {a}–{b}"} for a, b in teile]
     for a, b in teile:
         ende = min(b, a + NAME_TAKTE - 1)
         lo = 0.0 if a == 1 else pickup + (a - 1) * bar_len
@@ -656,7 +673,7 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
     work.mkdir()
     (work / "trainer.ly").write_text(trainer_ly(s))
     lilypond_lauf(lilypond, ["trainer.ly"], s["ordner"], work, "Export der Notenereignisse")
-    syllables = lyric_syllables(ly_variable(ly_text, s["text"]))
+    syllables = lyric_syllables(ly_variable(ly_text, s["text"])) if "text" in s else []
     parts, alle_tempi, ergaenzungen = [], [], []
     for st in s["stimme"]:
         kind = ARTEN[st["art"]]
@@ -689,6 +706,8 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
         if st.get("allein"):
             part["alone"] = True
         part["notes"] = notes
+        if kind == "fretted" and st.get("griff_nennen") is False:
+            part["noGrip"] = True     # die Hinweise des Trainers nennen keine Saite und keinen Bund (E-8)
         if kind == "fretted":
             part["strings"] = [{"n": i + 1, "name": nm, "m": m}
                                for i, (nm, m) in enumerate(zip(st["saitennamen"], st["saiten"]))]
@@ -1005,6 +1024,9 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         schuettler = next((p for p in parts if p["kind"] == "shaker"), None)
         karte_klartext = None
         if schuettler:
+            if not any("syl" in n for n in melodie["notes"]):
+                abbruch("Schüttelei-Karte: die Karte zeigt die Silben des Liedtexts – ein Stück ohne Gesang hat keine "
+                        "(Schüttelei-Stimme streichen)")
             sheets.append({"id": "schuettelei", "title": "Schüttelei-Karte", "html": aus.name(karte), "parts": [schuettler["id"]]})
             karte_klartext = tmp / "karte" / karte      # Chrome liest den Klartext, auch bei einem geschützten Stück
             karte_schreiben(s, melodie, schuettler, takt, aus, f"viewer/{karte}", karte_klartext)

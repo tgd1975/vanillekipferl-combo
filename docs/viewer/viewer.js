@@ -112,16 +112,15 @@ async function init() {
   $("weiterBtn").addEventListener("click", () => waehleSchritt(nachSchritt()));
   $("nochmalBtn").addEventListener("click", () => { waehleSchritt(V.schritt); starten("rec"); });
   $("zumPfad").addEventListener("click", () => { V.frei = false; store.set("frei", false, pk); waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part))); });
-  // Tasten: r = aufnehmen/stopp, Esc = Popup zu; ohne Stimme (Noten ansehen) die Leertaste = abspielen/Pause. Mit Stimme laufen
-  // die Leertaste und die übrigen Tasten des Fußpedals (Bild auf/ab, Pos1, Ende) über js/pedal.js – nicht in Feldern, nicht bei
-  // offenem Popup oder Mikro-Check
+  // Tasten: r = aufnehmen/stopp, Esc = Popup zu. Die Leertaste und die übrigen Tasten des Fußpedals (Bild auf/ab, Pos1, Ende)
+  // laufen über js/pedal.js – je nach Seite: mit Stimme aufnehmen, ohne Stimme abspielen (pedalSeite); nicht in Feldern, nicht
+  // bei offenem Popup oder Mikro-Check
   document.addEventListener("keydown", (e) => {
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    if (e.code === "Space" && !V.part) { e.preventDefault(); V.lauf ? stop() : starten("play"); }
     if (e.key === "r" && V.part) { e.preventDefault(); V.lauf ? stop() : starten("rec"); }
     if (e.key === "Escape") popupZu();
   });
-  if (V.part) pedalAnbinden(pedalSeite());
+  pedalAnbinden(pedalSeite());
   document.addEventListener("click", (e) => { if (!e.target.closest(".pop, .randleiste button")) popupZu(); });
   let rt = 0;
   window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(neuMessen, 150); });
@@ -390,11 +389,29 @@ function kopf() {
 // ------------------------------------------------------------------ Fußpedal
 // Was die Pedaltasten hier tun (Belegung und Regeln: js/pedal.js, Konzept konzept/offen/pedal.md, Abschnitt 3). Jede Funktion
 // antwortet false (geht gerade nicht) oder mit dem Knopf, der aufleuchten soll, und ggf. dem Gesicht des Hinweises.
-// Hauptsache eines Schritts: der Knopf, den der Lernpfad hervorhebt (aufnehmen oder anhören); beim freien Üben anhören.
-const hauptArt = () => (V.schritt && !V.frei && V.schritt.aufnahme ? "rec" : "play");
+// Die Belegung folgt der Seite (E-7): mit Stimme ist die Hauptsache Aufnehmen – darum geht es beim Üben, Abspielen gibt es am
+// Knopf –, ohne Stimme (Noten ansehen) Abspielen. Läuft gerade das andere, stoppt Start/Stopp es.
+const hauptArt = () => (V.part ? "rec" : "play");
 const artKnopf = (art) => (art === "rec" ? "recBtn" : "playBtn");
 function pedalSeite() {
+  // läuft etwas: Stopp; sonst Start der Hauptsache
+  function startstopp() {
+    if (V.lauf) { const art = V.lauf.art; stop(); return { aktion: "stopp", knopf: artKnopf(art) }; }
+    const art = hauptArt(); starten(art);
+    return { aktion: "start", knopf: artKnopf(art) };
+  }
+  // läuft etwas: von vorn im selben Modus (eine angefangene Aufnahme wird verworfen); sonst wie Start
+  function neustart() {
+    const lief = !!V.lauf, art = lief ? V.lauf.art : hauptArt();
+    abbrechen();
+    V.pos = V.bereich ? V.bereich.from : 0;
+    starten(art);
+    return { aktion: lief ? "neustart" : "start", knopf: artKnopf(art) };
+  }
+  // Ohne Stimme gibt es keinen Lernpfad: Bild auf/ab und Ende gehören dem Browser (scrollen das Notenblatt)
+  if (!V.part) return { startstopp, neustart, zurueck: null, weiter: null, fertig: null };
   return {
+    startstopp, neustart,
     // voriger Schritt (beendet, was läuft); im ersten Schritt und beim freien Üben gibt es keinen
     zurueck() {
       const i = V.schritte.indexOf(V.schritt);
@@ -408,20 +425,6 @@ function pedalSeite() {
       if (V.frei || i < 0 || i + 1 >= V.schritte.length) return false;
       waehleSchritt(nachSchritt());
       return { knopf: "weiterBtn" };
-    },
-    // läuft etwas: Stopp; sonst Start der Hauptsache
-    startstopp() {
-      if (V.lauf) { const art = V.lauf.art; stop(); return { aktion: "stopp", knopf: artKnopf(art) }; }
-      const art = hauptArt(); starten(art);
-      return { aktion: "start", knopf: artKnopf(art) };
-    },
-    // läuft etwas: von vorn im selben Modus (eine angefangene Aufnahme wird verworfen); sonst wie Start
-    neustart() {
-      const lief = !!V.lauf, art = lief ? V.lauf.art : hauptArt();
-      abbrechen();
-      V.pos = V.bereich ? V.bereich.from : 0;
-      starten(art);
-      return { aktion: lief ? "neustart" : "start", knopf: artKnopf(art) };
     },
     fertig() {
       const neu = !K.stand(V.song, V.part).fertig;
