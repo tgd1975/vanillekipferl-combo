@@ -1,11 +1,11 @@
 // Gesangstrainer: Ton anhören, nachsingen, an der Kurve sehen, ob zu hoch oder zu tief – bis er sitzt.
 // Unabhängig von einem Lied. Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=a286bc32";
-import { mikroCheck } from "../js/mikrocheck.js?v=a286bc32";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=a286bc32";
-import { noteName } from "../js/bewertung.js?v=a286bc32";
-import { LAGEN, GENAU, naechsterTon, falte, Halten, rat, stufe } from "../js/tonziel.js?v=a286bc32";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=d53b3e4e";
+import { mikroCheck } from "../js/mikrocheck.js?v=d53b3e4e";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=d53b3e4e";
+import { noteName } from "../js/bewertung.js?v=d53b3e4e";
+import { LAGEN, GENAU, naechsterTon, falte, Halten, rat, stufe } from "../js/tonziel.js?v=d53b3e4e";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -264,7 +264,7 @@ function leseFarben() {
   farben = { weiss: v("--k-weiss"), schwarz: v("--k-schwarz"), linie: v("--k-linie"), c: v("--k-c"), leise: v("--k-leise"),
     ink: v("--ink"), muted: v("--muted"), acc: v("--acc"), band: v("--band"), ok: v("--ok"), near: v("--near"), bad: v("--bad") };
 }
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", leseFarben);
+document.addEventListener("vk-thema", leseFarben);
 
 function bereich() { const l = LAGEN[cfg.lage]; return { unten: l.lo - 3, oben: l.hi + 3 }; }
 

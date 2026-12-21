@@ -6,13 +6,13 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=a286bc32";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=a286bc32";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=a286bc32";
-import { mikroCheck } from "../js/mikrocheck.js?v=a286bc32";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=a286bc32";
-import * as K from "../js/kurs.js?v=a286bc32";
-import * as ST from "./streifen.js?v=a286bc32";
+import { Analysator, rangeFor, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=d53b3e4e";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=d53b3e4e";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=d53b3e4e";
+import { mikroCheck } from "../js/mikrocheck.js?v=d53b3e4e";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=d53b3e4e";
+import * as K from "../js/kurs.js?v=d53b3e4e";
+import * as ST from "./streifen.js?v=d53b3e4e";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -95,7 +95,7 @@ async function init() {
   document.addEventListener("click", (e) => { if (!e.target.closest(".pop, .randleiste button")) popupZu(); });
   let rt = 0;
   window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(neuMessen, 150); });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => zeichneAlle());
+  document.addEventListener("vk-thema", () => zeichneAlle());
   if (V.part) {
     if (einstellungen.laden().geprueft) micEin(true);   // still einschalten, wenn schon eingerichtet
     setInterval(ampel, 250);

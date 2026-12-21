@@ -44,8 +44,11 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 .tile small { opacity: .85; font-size: .8rem; }
 .hint { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
 .tile .stand { margin-top: 4px; font-size: .75rem; background: rgba(255,255,255,.22); border-radius: 10px; padding: 1px 8px; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #15110d; --card: #241d17; --ink: #f1e8da; --muted: #b4a48f; --accent: #c8752a; --line: #3d3229; }
-  .btn { background: var(--card); color: var(--ink); }
-  .tile:hover, .tile:focus-visible { background: #a95f1c; }
-}
+/* dunkel: schwarzer Grund, helle Schrift */
+:root[data-thema="dunkel"] { --bg: #000; --card: #15110d; --ink: #fff; --muted: #c4b6a3; --accent: #c8752a; --line: #3d3229; }
+:root[data-thema="dunkel"] .btn { background: var(--card); color: var(--ink); }
+:root[data-thema="dunkel"] .tile:hover, :root[data-thema="dunkel"] .tile:focus-visible { background: #a95f1c; }
+.thema { font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; padding: 6px 12px; border-radius: 20px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.thema-ecke { position: absolute; top: 12px; right: 14px; }
+.wrap { position: relative; }

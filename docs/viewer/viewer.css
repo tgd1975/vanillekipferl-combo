@@ -1,22 +1,21 @@
 /* Übungsseite: Notenblatt mit Randleiste, Lernpfad-Zeile, Rückmelde-Streifen. Hell und dunkel. */
 :root {
   --u-bg: #e9e2d6; --u-bar: #2b2118; --u-bar-ink: #fff; --u-panel: #fffdf8; --u-ink: #2b2118; --u-muted: #7a6a58;
-  --u-line: #e6dccb; --u-acc: #b5651d; --u-acc2: #e8c07a; --u-page: #fff;
+  --u-line: #e6dccb; --u-acc: #b5651d; --u-acc2: #e8c07a; --u-page: #fff; --u-note: #000;
   --st-ok: #2e9d4f; --st-near: #e08a1e; --st-bad: #d4453b; --st-leer: #c9bfb0; --st-bg: rgba(60, 40, 20, .06);
   --st-ink: #2b2118; --st-linie: #1d2a6b; --st-mitte: rgba(0, 0, 0, .25);
   --cursor: rgba(230, 120, 0, .9); --band: rgba(232, 192, 122, .22);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --u-bg: #15110d; --u-bar: #0d0a07; --u-bar-ink: #f1e8da; --u-panel: #241d17; --u-ink: #f1e8da; --u-muted: #b4a48f;
-    --u-line: #3d3229; --u-acc: #e39a52; --u-acc2: #e8c07a; --u-page: #1f1a15;
-    --st-ok: #5fd38a; --st-near: #f2a64b; --st-bad: #ff7a6e; --st-leer: #5d5348; --st-bg: rgba(255, 255, 255, .06);
-    --st-ink: #f1e8da; --st-linie: #9fc2ff; --st-mitte: rgba(255, 255, 255, .3);
-    --cursor: rgba(255, 170, 60, .95); --band: rgba(232, 192, 122, .13);
-  }
-  /* Notenblätter hell auf dunkel */
-  .page svg, .page.html iframe { filter: invert(1) hue-rotate(180deg) brightness(.92); }
+/* dunkel: Notenblatt rein weiß auf rein schwarz (die Noten zeichnen mit currentColor), der Rest dunkelbraun */
+:root[data-thema="dunkel"] {
+  --u-bg: #15110d; --u-bar: #0d0a07; --u-bar-ink: #f1e8da; --u-panel: #241d17; --u-ink: #f1e8da; --u-muted: #b4a48f;
+  --u-line: #3d3229; --u-acc: #e39a52; --u-acc2: #e8c07a; --u-page: #000; --u-note: #fff;
+  --st-ok: #5fd38a; --st-near: #f2a64b; --st-bad: #ff7a6e; --st-leer: #5d5348; --st-bg: rgba(255, 255, 255, .06);
+  --st-ink: #f1e8da; --st-linie: #9fc2ff; --st-mitte: rgba(255, 255, 255, .3);
+  --cursor: rgba(255, 170, 60, .95); --band: rgba(232, 192, 122, .13);
 }
+/* Schüttelei-Karte ist eine fertige HTML-Seite: umkehren (weiß → schwarz) */
+:root[data-thema="dunkel"] .page.html iframe { filter: invert(1) hue-rotate(180deg); }
 body.ueben { background: var(--u-bg); color: var(--u-ink); }
 body:not(.mit-stimme) .nur-stimme { display: none !important; }
 
@@ -33,6 +32,9 @@ body:not(.mit-stimme) .nur-stimme { display: none !important; }
 .ampel.gelb .punkt { background: #f0b429; }
 .ampel.rot .punkt { background: #ff5c4d; animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: .3; } }
+.thema-kopf { background: transparent; border: 1px solid rgba(255,255,255,.25); color: var(--u-bar-ink); border-radius: 20px; padding: 5px 12px;
+  font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
+@media (max-width: 520px) { .thema-kopf { padding: 5px 9px; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .fertig { background: transparent; border: 1px solid rgba(255,255,255,.25); color: var(--u-bar-ink); border-radius: 8px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
 .fertig.an { background: #2e9d4f; border-color: #2e9d4f; color: #fff; }
@@ -72,7 +74,7 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 
 .pages { flex: 1; min-width: 0; padding: 14px 14px 40px 4px; overflow-x: auto; }
 .pages-inner { margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-.page { position: relative; color: #000; background: var(--u-page); box-shadow: 0 1px 6px rgba(0,0,0,.18); border-radius: 3px; cursor: pointer; padding: 2% 3%; }
+.page { position: relative; color: var(--u-note); background: var(--u-page); box-shadow: 0 1px 6px rgba(0,0,0,.18); border-radius: 3px; cursor: pointer; padding: 2% 3%; }
 .page svg { position: relative; z-index: 1; display: block; width: 100%; height: auto; }
 .page iframe { display: block; width: 100%; aspect-ratio: 210 / 297; border: 0; background: #fff; }
 .cursor { position: absolute; width: 3px; margin-left: -1.5px; background: var(--cursor); border-radius: 2px; pointer-events: none;

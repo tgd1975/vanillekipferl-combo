@@ -1,8 +1,8 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median } from "./erkennung.js?v=a286bc32";
-import { noteName } from "./bewertung.js?v=a286bc32";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=a286bc32";
+import { Analysator, rangeFor, noiseFloor, median } from "./erkennung.js?v=d53b3e4e";
+import { noteName } from "./bewertung.js?v=d53b3e4e";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=d53b3e4e";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -11,9 +11,9 @@ const CSS = `
 .mc { --mc-bg: #fffdf8; --mc-ink: #2b2118; --mc-muted: #7a6a58; --mc-line: #e6dccb; --mc-acc: #b5651d;
   --mc-ok: #1f7a3d; --mc-okbg: #dcf3e2; --mc-warn: #8a5a00; --mc-warnbg: #fff3d6; --mc-bad: #9b2a21; --mc-badbg: #fbe0dd;
   --mc-bar: #f0e8da; }
-@media (prefers-color-scheme: dark) { .mc { --mc-bg: #241d17; --mc-ink: #f1e8da; --mc-muted: #b4a48f; --mc-line: #3d3229;
+:root[data-thema="dunkel"] .mc { --mc-bg: #241d17; --mc-ink: #f1e8da; --mc-muted: #b4a48f; --mc-line: #3d3229;
   --mc-acc: #e39a52; --mc-ok: #7fdc9b; --mc-okbg: #1d3a26; --mc-warn: #f3c66b; --mc-warnbg: #3d3016; --mc-bad: #ff9a8f;
-  --mc-badbg: #45201c; --mc-bar: #3a3028; } }
+  --mc-badbg: #45201c; --mc-bar: #3a3028; }
 .mc header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 6px; }
 .mc header h2 { margin: 0; font-size: 1.15rem; }
 .mc header small { color: var(--mc-muted); }

@@ -1,6 +1,6 @@
 // Gesangstrainer (ohne Lied): Stimmlagen, nächster Zielton, „Ton halten, bis er sitzt“, Rat in Worten.
 // Reine Funktionen, ohne Browser (Tests: node --test tests/).
-import { abstandText } from "./bewertung.js?v=a286bc32";
+import { abstandText } from "./bewertung.js?v=d53b3e4e";
 
 // Bequemer Umfang je Stimmlage (MIDI): daraus werden die Zieltöne gewählt
 export const LAGEN = {
