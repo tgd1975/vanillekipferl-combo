@@ -53,8 +53,12 @@ async function init() {
   try { U.uebernehmeAlte(localStorage); } catch { /* kein Speicher: nichts zu übernehmen */ }
   V.part = V.song.parts.find((p) => p.id === q.get("part")) || null;
   document.body.classList.toggle("mit-stimme", !!V.part);
-  $("songTitle").textContent = V.song.title;
-  $("partName").textContent = V.part ? V.part.name : "Noten";
+  // Kopfleiste: am Handy nur der Name („Sopran“), das Eingeklammerte („Melodie“) und das Stück stehen klein daneben (ab 600px)
+  // bzw. im Tooltip und für Vorleser (kopf.css)
+  const voll = V.part ? V.part.name : "Noten", klammer = voll.match(/^(.*?)\s*\((.*)\)\s*$/);
+  $("partName").textContent = klammer ? klammer[1] : voll;
+  $("songTitle").textContent = [klammer && klammer[2], V.song.title].filter(Boolean).join(" · ");
+  $("kopfTitel").title = `${voll} · ${V.song.title}`;
   document.title = `${V.part ? V.part.name : "Noten"} · ${V.song.title}`;
 
   // Blatt: das eigene der Stimme (nur sie), sonst das erste, auf dem sie steht

@@ -17,9 +17,10 @@ body {
   background: var(--bg); color: var(--ink); line-height: 1.45;
 }
 a { color: var(--accent); }
-.wrap { max-width: 860px; margin: 0 auto; padding: 24px 18px 48px; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 12px 18px 48px; }
 .hero { text-align: center; padding: 28px 0 12px; }
 .hero h1 { font-size: 2.2rem; margin: 0; letter-spacing: .5px; }
+@media (max-width: 600px) { .hero { padding-top: 14px; } .hero h1 { font-size: 1.5rem; letter-spacing: 0; } }
 .hero p { color: var(--muted); margin: 6px 0 0; }
 .song { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin-top: 22px; }
 .song h2 { margin: 0 0 4px; }
@@ -51,7 +52,8 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 :root[data-thema="dunkel"] .btn { background: var(--card); color: var(--ink); }
 :root[data-thema="dunkel"] .tile:hover, :root[data-thema="dunkel"] .tile:focus-visible { background: #d98a45; }
 :root[data-thema="dunkel"] .tile .stand { background: rgba(255,255,255,.22); }
-.thema { font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; padding: 6px 12px; border-radius: 20px;
-  border: 1px solid var(--line); background: var(--card); color: var(--ink); }
-.thema-ecke { position: absolute; top: 12px; right: 14px; }
-.wrap { position: relative; }
+/* Touch (Leitlinie 3, Konzept Layout): alles Antippbare mindestens 44px hoch; Fließtext-Links ausgenommen */
+@media (pointer: coarse) {
+  .btn { min-height: 44px; display: inline-flex; align-items: center; }
+  .hero p a, footer a { padding: 13px 6px; }   /* Tippfläche 44px, ohne die Textzeile höher zu machen */
+}

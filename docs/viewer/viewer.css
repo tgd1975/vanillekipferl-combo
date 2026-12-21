@@ -1,6 +1,6 @@
 /* Übungsseite: Notenblatt mit Randleiste, Lernpfad-Zeile, Rückmelde-Streifen. Hell und dunkel. */
 :root {
-  --u-bg: #e9e2d6; --u-bar: #2b2118; --u-bar-ink: #fff; --u-panel: #fffdf8; --u-ink: #2b2118; --u-muted: #6c5d4c;
+  --u-bg: #e9e2d6; --u-panel: #fffdf8; --u-ink: #2b2118; --u-muted: #6c5d4c;
   --u-line: #e6dccb; --u-acc: #a85b17; --auf-akzent: #fff; --u-acc2: #e8c07a; --u-page: #fff; --u-note: #000;
   --st-ok: #2e9d4f; --st-near: #e08a1e; --st-bad: #d4453b; --st-leer: #c9bfb0; --st-bg: rgba(60, 40, 20, .06);
   --ok-t: #1f7a3d; --near-t: #a45d08; --bad-t: #b3332a; --stern: #8f6300; /* Text-Töne, nur für Schrift (nie im Canvas) */
@@ -13,7 +13,7 @@
 }
 /* dunkel: Notenblatt rein weiß auf rein schwarz (die Noten zeichnen mit currentColor), der Rest dunkelbraun */
 :root[data-thema="dunkel"] {
-  --u-bg: #15110d; --u-bar: #0d0a07; --u-bar-ink: #f1e8da; --u-panel: #241d17; --u-ink: #f1e8da; --u-muted: #b4a48f;
+  --u-bg: #15110d; --u-panel: #241d17; --u-ink: #f1e8da; --u-muted: #b4a48f;
   --u-line: #3d3229; --u-acc: #e39a52; --auf-akzent: #1a120b; --u-acc2: #e8c07a; --u-page: #000; --u-note: #fff;
   --st-ok: #5fd38a; --st-near: #f2a64b; --st-bad: #ff7a6e; --st-leer: #5d5348; --st-bg: rgba(255, 255, 255, .06);
   --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e; --stern: #d99a00;
@@ -27,22 +27,6 @@ body:not(.mit-stimme) .nur-stimme { display: none !important; }
 
 /* ---------------------------------------------------------------- Kopf */
 .kopfbereich { position: sticky; top: 0; z-index: 6; }
-.kopf { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--u-bar); color: var(--u-bar-ink); }
-.kopf .zur { color: var(--u-acc2); text-decoration: none; font-size: 1.4rem; line-height: 1; padding: 2px 6px; }
-.kopf h1 { margin: 0; font-size: 1.1rem; font-weight: 700; display: flex; flex-direction: column; line-height: 1.15; flex: 1; min-width: 0; }
-.kopf h1 small { font-weight: 400; font-size: .78rem; opacity: .7; }
-.ampel { position: relative; background: transparent; border: 1px solid rgba(255,255,255,.25); color: var(--u-bar-ink); border-radius: 20px;
-  padding: 5px 12px 5px 26px; font-size: 1rem; cursor: pointer; }
-.ampel .punkt { position: absolute; left: 9px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: #8a7d6d; }
-.ampel.gruen .punkt { background: #3fcf6e; box-shadow: 0 0 0 3px rgba(63,207,110,.25); }
-.ampel.gelb .punkt { background: #f0b429; }
-.ampel.rot .punkt { background: #ff5c4d; animation: blink 1s infinite; }
-@keyframes blink { 50% { opacity: .3; } }
-.thema-kopf { background: transparent; border: 1px solid rgba(255,255,255,.25); color: var(--u-bar-ink); border-radius: 20px; padding: 5px 12px;
-  font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
-@media (max-width: 520px) { .thema-kopf { padding: 5px 9px; } }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.fertig { background: transparent; border: 1px solid rgba(255,255,255,.25); color: var(--u-bar-ink); border-radius: 8px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
 .fertig.an { background: var(--ok-fest); border-color: var(--ok-fest); color: var(--auf-fest); }
 
 /* ---------------------------------------------------------------- Lernpfad-Zeile */
@@ -127,16 +111,32 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; }
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--u-panel); border-top: 1px solid var(--u-line); }
   .randleiste button { width: auto; flex: 1; border: 0; background: transparent; padding: 4px 2px; }
   .pages { padding: 8px 6px 90px; }
-  .kopf { padding: 6px 10px; gap: 8px; }
-  .kopf h1 { font-size: 1rem; }
   .schritthinweis { display: none; }
 }
 /* Handy quer: wenig Höhe – Kopf und Schritt-Zeile schmäler, damit mehr vom Notenblatt bleibt */
 @media (max-height: 500px) {
   .kopf { padding: 4px 10px; }
-  .kopf h1 small { display: none; }
   .pfad { padding: 4px 14px; }
   .randleiste { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
   .randleiste button { padding: 2px; }
+}
+
+/* ---------------------------------------------------------------- Touch: Daumengröße (Leitlinie 3, Konzept Layout)
+   Alles Antippbare mindestens 44px hoch, nebeneinanderliegende Knöpfe mit verschiedener Wirkung mindestens 8px Abstand. */
+@media (pointer: coarse) {
+  .pfad { padding: 4px 14px; gap: 8px; }
+  .schrittname { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
+  button.klein { min-height: 44px; padding: 0 14px; }
+  .schrittliste button { min-height: 44px; align-items: center; }
+  /* Leiste unten: sieben Knöpfe mit mindestens 8px Abstand; die Beschriftung darf ein paar Pixel in die Lücke ragen */
+  .randleiste { gap: 8px; padding-left: 4px; padding-right: 4px; }
+  .randleiste button { min-height: 44px; min-width: 0; flex: 1 1 0; }
+  .randleiste button small { font-size: .64rem; }
+  .pop button.breit, .pop a.breit { display: flex; align-items: center; min-height: 44px; }
+  .pop label.chk { min-height: 44px; gap: 10px; }
+  .pop input[type=checkbox] { width: 22px; height: 22px; flex: none; }
+  .pop input[type=range] { min-height: 44px; }
+  .pop select { min-height: 44px; }
+  .pop details summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
 }
 [hidden] { display: none !important; }

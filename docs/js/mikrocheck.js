@@ -60,6 +60,12 @@ const CSS = `
 .sg-skala .l, .sg-skala .r { position: absolute; top: 34px; font-size: .75rem; color: var(--mc-muted); }
 .sg-skala .l { left: 0; } .sg-skala .r { right: 0; }
 .sg-cent { text-align: center; color: var(--mc-muted); font-size: .9rem; min-height: 1.3em; }
+/* Touch: Daumengröße (Leitlinie 3, Konzept Layout) – auch für das Stimmgerät, das diesen Stil mitbenutzt */
+@media (pointer: coarse) {
+  .mc button.mc-btn { min-height: 44px; }
+  .mc .mc-x { min-width: 44px; min-height: 44px; }
+  .mc select { min-height: 44px; }
+}
 `;
 
 // Stil der Dialoge (auch vom Stimmgerät benutzt)

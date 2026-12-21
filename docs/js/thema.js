@@ -8,7 +8,10 @@
   function knoepfe() {
     var t = root.dataset.thema, dunkel = t === "dunkel";
     document.querySelectorAll("[data-thema-knopf]").forEach(function (b) {
-      b.innerHTML = '<span aria-hidden="true">' + (dunkel ? "☀" : "☾") + "</span> " + (dunkel ? "Hell" : "Dunkel");
+      // kurze Form (nur Symbol, am Handy) und lange Form (Symbol und Wort, am Rechner); kopf.css blendet eine davon aus.
+      // Den Namen für Vorleser trägt aria-label, die beiden Spans sind aria-hidden.
+      var sym = dunkel ? "☀" : "☾", wort = dunkel ? "Hell" : "Dunkel";
+      b.innerHTML = '<span class="t-kurz" aria-hidden="true">' + sym + '</span><span class="t-lang" aria-hidden="true">' + sym + " " + wort + "</span>";
       b.title = dunkel ? "Zur hellen Ansicht wechseln (schwarz auf weiß)" : "Zur dunklen Ansicht wechseln (weiß auf schwarz)";
       b.setAttribute("aria-label", b.title);
     });

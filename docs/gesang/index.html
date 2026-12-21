@@ -7,14 +7,16 @@
 <meta name="color-scheme" content="light dark">
 <script src="../js/thema.js?v=874bdfa0"></script>
 <title>Gesangstrainer · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../kopf.css">
 <link rel="stylesheet" href="gesang.css?v=874bdfa0">
 </head>
 <body>
 <header class="kopf">
-  <a href="../" class="zur" title="zur Startseite">←</a>
-  <h1>Gesangstrainer<small>Töne treffen – Zufall, Sequenzen, Lied</small></h1>
+  <a href="../" class="zur" title="zur Startseite" aria-label="zur Startseite">←</a>
+  <h1 class="kopf-titel" title="Gesangstrainer · Töne treffen – Zufall, Sequenzen, Lied">Gesangstrainer<small>Töne treffen – Zufall, Sequenzen, Lied</small></h1>
+  <a href="../handbuch/gesang.html" class="hilfe" target="_blank" rel="noopener" title="Hilfe: Handbuch (öffnet in neuem Tab)" aria-label="Hilfe – Handbuch, öffnet in neuem Tab">?</a>
   <button class="thema-kopf" data-thema-knopf type="button"></button>
-  <button id="mikBtn" class="ampel aus" title="Mikrofon einrichten"><span class="punkt"></span><span id="mikText">Mikrofon</span></button>
+  <button id="mikBtn" class="ampel aus" title="Mikrofon einrichten"><span class="punkt"></span><span aria-hidden="true">🎙</span><span id="mikText" class="ampel-text">Mikrofon</span></button>
 </header>
 
 <main class="wrap">

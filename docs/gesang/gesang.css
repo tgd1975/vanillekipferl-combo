@@ -1,6 +1,6 @@
 /* Gesangstrainer: gleiche Farben wie die Übungsseite. Hell und dunkel. */
 :root {
-  --bg: #e9e2d6; --bar: #2b2118; --bar-ink: #fff; --panel: #fffdf8; --ink: #2b2118; --muted: #6c5d4c;
+  --bg: #e9e2d6; --panel: #fffdf8; --ink: #2b2118; --muted: #6c5d4c;
   --line: #e6dccb; --acc: #a85b17; --auf-akzent: #fff; --acc2: #e8c07a;
   --ok: #2e9d4f; --near: #e08a1e; --bad: #d4453b;
   --ok-t: #1f7a3d; --near-t: #a45d08; --bad-t: #b3332a; /* Text-Töne, nur für Schrift: das Canvas liest --ok/--near/--bad */
@@ -9,7 +9,7 @@
 }
 /* dunkel */
 :root[data-thema="dunkel"] {
-    --bg: #15110d; --bar: #0d0a07; --bar-ink: #f1e8da; --panel: #241d17; --ink: #f1e8da; --muted: #b4a48f;
+    --bg: #15110d; --panel: #241d17; --ink: #f1e8da; --muted: #b4a48f;
     --line: #3d3229; --acc: #e39a52; --auf-akzent: #1a120b; --acc2: #e8c07a;
     --ok: #5fd38a; --near: #f2a64b; --bad: #ff7a6e;
     --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e;
@@ -22,20 +22,7 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 body.u-frei .nur-treffen, body:not(.u-treffen) .nur-zufall, body:not(.u-sequenz) .nur-sequenz, body:not(.u-lied) .nur-lied,
 body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { display: none !important; }
 
-.kopf { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--bar); color: var(--bar-ink); }
-.kopf .zur { color: var(--acc2); text-decoration: none; font-size: 1.4rem; line-height: 1; padding: 2px 6px; }
-.kopf h1 { margin: 0; font-size: 1.1rem; display: flex; flex-direction: column; line-height: 1.15; flex: 1; min-width: 0; }
-.kopf h1 small { font-weight: 400; font-size: .78rem; opacity: .7; }
-.ampel { position: relative; background: transparent; border: 1px solid rgba(255,255,255,.25); color: var(--bar-ink); border-radius: 20px;
-  padding: 5px 12px 5px 26px; font: inherit; font-size: .9rem; cursor: pointer; }
-.ampel .punkt { position: absolute; left: 9px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: #8a7d6d; }
-.ampel.gruen .punkt { background: #3fcf6e; box-shadow: 0 0 0 3px rgba(63,207,110,.25); }
-.ampel.gelb .punkt { background: #f0b429; }
-.ampel.rot .punkt { background: #ff5c4d; animation: blink 1s infinite; }
-@keyframes blink { 50% { opacity: .3; } }
-.thema-kopf { background: transparent; border: 1px solid rgba(255,255,255,.25); color: var(--bar-ink); border-radius: 20px; padding: 5px 12px;
-  font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
-@media (max-width: 520px) { .thema-kopf { padding: 5px 9px; } }
+.kopf { position: sticky; top: 0; z-index: 5; }   /* Aussehen der Leiste: ../kopf.css */
 
 .wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 40px; }
 .wahl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; background: var(--panel); border: 1px solid var(--line);
@@ -46,7 +33,7 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .seg button { font: inherit; font-size: .92rem; padding: 6px 12px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .seg button:last-child { border-right: 0; }
 .seg button.an { background: var(--acc); color: var(--auf-akzent); font-weight: 600; }
-.feld select { font: inherit; font-size: .92rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px;
+.feld select { min-width: 0; font: inherit; font-size: .92rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--panel); color: var(--ink); max-width: min(100%, 420px); }
 .chk { display: flex; align-items: center; gap: 6px; font-size: .92rem; flex-wrap: wrap; }
 .chk small { color: var(--muted); }
@@ -113,4 +100,18 @@ details.leise summary { cursor: pointer; }
 @media (max-width: 560px) {
   .anzeige b { font-size: 1.7rem; }
   .feld { width: 100%; justify-content: space-between; }
+}
+/* Touch: Daumengröße (Leitlinie 3, Konzept Layout). Die Segmente einer Wahl (.seg) sind ein Bedienelement und liegen
+   Rand an Rand; getrennte Knöpfe (Start, Tonfolge) haben mindestens 8px Abstand. */
+@media (pointer: coarse) {
+  .seg button { min-height: 44px; }
+  .feld select { min-height: 44px; }
+  .chk { display: grid; grid-template-columns: 22px 1fr; column-gap: 10px; align-items: center; min-height: 44px; }
+  .chk small { grid-column: 2; }
+  .chk input[type=checkbox] { width: 22px; height: 22px; margin: 0; }
+  .reihe { gap: 8px; }
+  .reihe button { min-height: 44px; }
+  .knoepfe button { min-height: 44px; }
+  .k-zeile { display: inline-flex; align-items: center; min-height: 44px; }
+  details.leise summary { display: flex; align-items: center; min-height: 44px; }
 }

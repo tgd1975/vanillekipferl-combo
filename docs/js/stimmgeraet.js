@@ -12,6 +12,7 @@ const CSS = `
   background: transparent; color: var(--mc-ink); cursor: pointer; }
 .sg-saiten button.akt { border-color: var(--mc-acc); box-shadow: inset 0 0 0 2px var(--mc-acc); }
 .sg-saiten button.ok { background: var(--mc-okbg); color: var(--mc-ok); }
+@media (pointer: coarse) { .sg-saiten { gap: 8px; } .sg-saiten button { min-height: 44px; min-width: 46px; } }
 `;
 
 /* stimmgeraet({ mikro, part, synth, ton }) – ton: für Gesang der anzusingende Ton (MIDI), sonst egal */
