@@ -18,7 +18,7 @@ let gespeichert = null;
 try { gespeichert = localStorage.getItem(STIMMEN_KEY); } catch { /* ohne Speicher */ }
 const G = {
   instrument: stimmWahlLesen(gespeichert, new URLSearchParams(location.search).get("instrument")).instrument,
-  part: null, saiten: [], wahl: null, gestimmt: new Set(),
+  part: null, saiten: [], wahl: null, gestimmt: new Set(), kammer: null,
   mik: null, ana: null, off: null, last: [], stabil: 0, stille: 0, taubBis: 0,
 };
 const wach = wachHalter();
@@ -75,10 +75,13 @@ function instrumentWaehlen(id, { merken = true } = {}) {
   if (!G.mik || !G.mik.offen) rat("Mikrofon einschalten – dann eine Saite anzupfen.");
 }
 
+// Neuer Kammerton: was gestimmt war, stimmt nicht mehr – Haken weg, Erkennung neu
 function kammertonWaehlen(hz) {
-  setzeKammerton(hz);
+  const neu = setzeKammerton(hz) !== G.kammer; G.kammer = kammerton;
   $("kammer").querySelectorAll("button").forEach((b) => b.classList.toggle("an", +b.dataset.v === kammerton));
+  if (neu) G.gestimmt.clear();
   wahlZeile(); anzeigeLeer();
+  if (neu && G.mik && G.mik.offen) verbinden();
 }
 
 // Saite antippen: festlegen und ihren Ton vorspielen; dieselbe noch einmal: wieder automatisch
@@ -99,7 +102,7 @@ function mikroAnlegen() {
   G.mik = new Mikro(SY.ctx);
   G.mik.onEreignis(({ art }) => {
     wach.setze("mikro", G.mik.offen);
-    if (art === "wieder") { verbinden(); rat("Mikrofon wieder da – zupf eine Saite an."); }
+    if (art === "wieder") { fehler(""); verbinden(); rat("Mikrofon wieder da – zupf eine Saite an."); }
     else if (art === "verloren") rat("Mikrofon verbindet sich neu …");
     else if (art === "aufgegeben") fehler("Das Mikrofon ist weg und lässt sich nicht wieder öffnen. „🎤 Mikrofon an“ versucht es noch einmal, der Mikro-Check (oben unter „ändern“) wählt ein anderes.");
     knopf();
