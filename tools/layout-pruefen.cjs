@@ -84,8 +84,10 @@ async function rundeSpielen(p) {
 }
 // Stufe 3: Lage und Töne über die Einstellungen wählen (eingeklappt am Ende), dann – wenn nicht `startbild` – die Runde starten.
 // Lagen außer 0, 2, 5, 7 liegen unter „weitere Lagen“, „gemischt“ neben dem Knopf dafür.
-const wahl = ({ lage, aufgabe, toene, startbild }) => async (p) => {
+const wahl = ({ lage, aufgabe, toene, startbild, instrument, uke }) => async (p) => {
   await p.click("#wahlKopf");
+  if (instrument) await p.click(`#instrument [data-v=${instrument}]`);
+  if (uke) await p.click(`#uke [data-v=${uke}]`);
   if (toene) await p.click(`#toene [data-v=${toene}]`);
   if (aufgabe) await p.click(`#aufgabe [data-v=${aufgabe}]`);
   if (lage !== undefined) {
@@ -97,11 +99,13 @@ const wahl = ({ lage, aufgabe, toene, startbild }) => async (p) => {
 };
 // Lagentrainer mit einem gemischten Stand (alle vier Zustände, ein paar Bestwerte), damit Übersicht und Karte etwas zeigen;
 // `toene: "alle"` stellt auch die Einstellung um, und der Stand reicht dann bis in die weiteren Lagen (Sterne, „gemischt“)
-async function lagenMitStand(p, { toene = "stamm" } = {}) {
-  await p.evaluate((toene) => {
-    const leer = [64, 59, 55, 50, 45, 40], stellen = {}, zustaende = [[[1, 1], [1, 1.5], [1, 1]], [[1, 4], [1, 4.5], [1, 5]], [[0, null], [1, 2]], [[1, 1], [0, null], [0, null]]];
+// `instrument`: gitarre | e-bass | ukulele (Stufe 5; die Stimmung steht hier noch einmal, damit die Prüfung nicht von der Seite abschreibt)
+const STIMMUNG_PRUEFEN = { gitarre: [64, 59, 55, 50, 45, 40], "e-bass": [43, 38, 33, 28], ukulele: [69, 64, 60, 67] };
+async function lagenMitStand(p, { toene = "stamm", instrument = "gitarre", uke = "hoch" } = {}) {
+  await p.evaluate(([toene, instrument, uke, stimmung]) => {
+    const leer = stimmung, stellen = {}, zustaende = [[[1, 1], [1, 1.5], [1, 1]], [[1, 4], [1, 4.5], [1, 5]], [[0, null], [1, 2]], [[1, 1], [0, null], [0, null]]];
     let n = 0;
-    for (let saite = 1; saite <= 6; saite++) for (let bund = 0; bund <= 15; bund++) {
+    for (let saite = 1; saite <= leer.length; saite++) for (let bund = 0; bund <= 15; bund++) {
       if (![0, 2, 4, 5, 7, 9, 11].includes((leer[saite - 1] + bund) % 12)) continue;
       if (++n % 5 === 0) continue;                       // jede fünfte noch nie gefragt
       stellen[`${saite}.${bund}`] = zustaende[n % 4];
@@ -109,24 +113,24 @@ async function lagenMitStand(p, { toene = "stamm" } = {}) {
     const t = toene === "alle" ? "alle" : "stamm";
     const beste = { [`0.beides.${t}`]: { sterne: 3, punkte: 143 }, [`0.finden.${t}`]: { sterne: 2, punkte: 120 }, [`5.benennen.${t}`]: { sterne: 1, punkte: 99 }, [`7.beides.${t}`]: { sterne: 2, punkte: 131 },
       [`3.finden.${t}`]: { sterne: 1, punkte: 90 }, [`9.beides.${t}`]: { sterne: 3, punkte: 148 }, [`gemischt.beides.${t}`]: { sterne: 2, punkte: 125 } };
-    localStorage.setItem("vk.lagen", JSON.stringify({ v: 1, lage: 5, aufgabe: "beides", toene: t, klang: true, instrumente: { gitarre: { stellen, beste } } }));
-  }, toene);
+    localStorage.setItem("vk.lagen", JSON.stringify({ v: 1, instrument, uke, lage: 5, aufgabe: "beides", toene: t, klang: true, instrumente: { [instrument]: { stellen, beste } } }));
+  }, [toene, instrument, uke, STIMMUNG_PRUEFEN[instrument]]);
   await p.reload({ waitUntil: "load" });
   await p.waitForSelector("#brett svg");
 }
 // Stufe 4: einen Stand setzen – alle Stammton-Stellen der Lagen `lagen` sitzen (bis auf `ausnahme`: zwei schnelle richtige Antworten, „geht“), dazu Bestwerte,
 // Blitz-Bestwerte und Abzeichen mit Datum; die Seite wird neu geladen. Die Aufgabe steht auf „Benennen“ (die Blitzrunde fragt nur das).
-async function lagenSetzen(p, { lagen = [], ausnahme = null, abzeichen = {}, blitz = {}, beste = {}, lage = 0, toene = "stamm" } = {}) {
-  await p.evaluate(([lagen, ausnahme, abzeichen, blitz, beste, lage, toene]) => {
+async function lagenSetzen(p, { lagen = [], ausnahme = null, abzeichen = {}, blitz = {}, beste = {}, lage = 0, toene = "stamm", instrument = "gitarre", uke = "hoch" } = {}) {
+  await p.evaluate(([lagen, ausnahme, abzeichen, blitz, beste, lage, toene, instrument, uke, stimmung]) => {
     const inLage = (l, bund) => { const von = Math.max(1, l); return (l === 0 && bund === 0) || (bund >= von && bund <= von + 3); };
     const stellen = {};
-    for (let saite = 1; saite <= 6; saite++) for (let bund = 0; bund <= 15; bund++) {
-      if (!lagen.some((l) => inLage(l, bund)) || ![0, 2, 4, 5, 7, 9, 11].includes(([64, 59, 55, 50, 45, 40][saite - 1] + bund) % 12)) continue;
+    for (let saite = 1; saite <= stimmung.length; saite++) for (let bund = 0; bund <= 15; bund++) {
+      if (!lagen.some((l) => inLage(l, bund)) || ![0, 2, 4, 5, 7, 9, 11].includes((stimmung[saite - 1] + bund) % 12)) continue;
       stellen[`${saite}.${bund}`] = [[1, 1], [1, 1.2], [1, 1]];
     }
     if (ausnahme) stellen[ausnahme] = [[1, 1], [1, 1]];
-    localStorage.setItem("vk.lagen", JSON.stringify({ v: 1, lage, aufgabe: "benennen", toene, klang: false, instrumente: { gitarre: { stellen, beste, blitz, abzeichen } } }));
-  }, [lagen, ausnahme, abzeichen, blitz, beste, lage, toene]);
+    localStorage.setItem("vk.lagen", JSON.stringify({ v: 1, instrument, uke, lage, aufgabe: "benennen", toene, klang: false, instrumente: { [instrument]: { stellen, beste, blitz, abzeichen } } }));
+  }, [lagen, ausnahme, abzeichen, blitz, beste, lage, toene, instrument, uke, STIMMUNG_PRUEFEN[instrument]]);
   await p.reload({ waitUntil: "load" });
   await p.waitForSelector("#brett svg");
   await p.waitForTimeout(300);
@@ -156,7 +160,7 @@ const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "ges
 const messungGemerkt = async (p) => { await p.evaluate(() => localStorage.setItem("vk.gesang.stimmlage", JSON.stringify({ lo: 41, hi: 64, sprech: 47, datum: "2026-12-21" }))); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(400); };
 const meineWaehlen = async (p) => { await messungGemerkt(p); await p.click("#wahlKopf"); await p.click("#lage [data-v=meine]"); await p.waitForTimeout(300); };
 const SEITEN = [
-  { name: "Startseite", url: "/docs/", warte: ".tile" },
+  { name: "Startseite", url: "/docs/", warte: ".tile", lagentrainerBlock: true },   // dazu: der Block „Lagentrainer“ hat drei Knöpfe (Stufe 5)
   { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
   { name: "Übung sopran", url: `${SN}&part=sopran`, warte: "#pages svg", zeilen: true },
   { name: "Übung sopran · Schrittliste", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#schrittName") },
@@ -286,6 +290,48 @@ const SEITEN = [
     vorher: async (p) => { await lagenSetzen(p, { abzeichen: { "lage0.stamm": "2026-12-14", "lage0.alle": "2026-12-15", "vier.stamm": "2026-12-19", "vier.alle": "2026-12-20", "vorzeichen": "2026-12-21", "brett": "2026-12-21" } });
       await p.click("#zuLagen"); await p.click("#zuAbzeichen"); await p.waitForTimeout(300); } },
   { name: "Lagen Rundenende · Abzeichen frisch erreicht", url: "/docs/lagen/", warte: "#brett svg", lagen: true, abzeichenFrisch: true, vorher: abzeichenFrisch },
+  // Stufe 5: E-Bass und Ukulele (vier Saiten); die Adresse `?instrument=` ist der Weg der Startseite
+  { name: "Lagen E-Bass Startbild (über die Adresse)", url: "/docs/lagen/?instrument=e-bass", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4 },
+  { name: "Lagen E-Bass Benennen", url: "/docs/lagen/?instrument=e-bass", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4, vorher: aufgabe("benennen") },
+  { name: "Lagen E-Bass Finden", url: "/docs/lagen/?instrument=e-bass", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4, vorher: aufgabe("finden") },
+  { name: "Lagen E-Bass Benennen · alle zwölf Töne · XII. Lage", url: "/docs/lagen/?instrument=e-bass", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4,
+    vorher: wahl({ aufgabe: "benennen", toene: "alle", lage: 12 }) },
+  { name: "Lagen E-Bass Rundenende", url: "/docs/lagen/?instrument=e-bass", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4, vorher: async (p) => { await aufgabe("benennen")(p); await rundeSpielen(p); } },
+  { name: "Lagen E-Bass · Einstellungen offen", url: "/docs/lagen/?instrument=e-bass", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4, vorher: klick("#wahlKopf") },
+  { name: "Lagen E-Bass · Übersicht mit Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4,
+    vorher: async (p) => { await lagenMitStand(p, { instrument: "e-bass" }); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
+  { name: "Lagen E-Bass · Mein Griffbrett (Stammtöne, von 39)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4,
+    vorher: async (p) => { await lagenMitStand(p, { instrument: "e-bass" }); await p.click("#zuKarte"); await p.waitForTimeout(300); } },
+  { name: "Lagen E-Bass · Mein Griffbrett · alle zwölf Töne (von 64)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4,
+    vorher: async (p) => { await lagenMitStand(p, { instrument: "e-bass", toene: "alle" }); await p.click("#zuKarte"); await p.waitForTimeout(300); } },
+  { name: "Lagen E-Bass · Abzeichen", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4,
+    vorher: async (p) => { await lagenSetzen(p, { instrument: "e-bass", lagen: [0], lage: 5, abzeichen: { "lage0.stamm": "2026-12-14" } }); await p.click("#zuLagen"); await p.click("#zuAbzeichen"); await p.waitForTimeout(300); } },
+  { name: "Lagen E-Bass Startbild · Merkhilfe offen (V. Lage)", url: "/docs/lagen/?instrument=e-bass", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4, merkhilfeOffen: true,
+    vorher: async (p) => { await wahl({ lage: 5, startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lagen E-Bass Blitzrunde", url: "/docs/lagen/?instrument=e-bass", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4, blitzUhr: true,
+    vorher: async (p) => { await blitzSpielen({ richtig: 2, vorspulen: 20 })(p); } },
+  { name: "Lagen Ukulele Startbild (hohes g)", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4 },
+  { name: "Lagen Ukulele Finden (hohes g)", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, vorher: aufgabe("finden") },
+  { name: "Lagen Ukulele Benennen (hohes g)", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, vorher: aufgabe("benennen") },
+  { name: "Lagen Ukulele Benennen · low G · alle zwölf Töne", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4,
+    vorher: wahl({ aufgabe: "benennen", toene: "alle", uke: "tief" }) },
+  { name: "Lagen Ukulele · Einstellungen offen (hohes g / low G)", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, vorher: klick("#wahlKopf") },
+  { name: "Lagen Ukulele · Einstellungen offen, weitere Lagen offen, low G", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4,
+    vorher: async (p) => { await p.click("#wahlKopf"); await p.click("#uke [data-v=tief]"); await p.click("#mehrBtn"); await p.waitForTimeout(300); } },
+  { name: "Lagen Ukulele · Übersicht mit Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4,
+    vorher: async (p) => { await lagenMitStand(p, { instrument: "ukulele" }); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
+  { name: "Lagen Ukulele · Mein Griffbrett", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4,
+    vorher: async (p) => { await lagenMitStand(p, { instrument: "ukulele" }); await p.click("#zuKarte"); await p.waitForTimeout(300); } },
+  { name: "Lagen Ukulele Startbild · Merkhilfe offen (II. Lage)", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, merkhilfeOffen: true,
+    vorher: async (p) => { await wahl({ lage: 2, startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lagen Ukulele Startbild · Merkhilfe offen (V. Lage, hohes g)", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, merkhilfeOffen: true,
+    vorher: async (p) => { await wahl({ lage: 5, startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lagen Rundenende Ukulele · Merkhilfe offen", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, merkhilfeOffen: true,
+    vorher: async (p) => { await aufgabe("benennen")(p); await rundeSpielen(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  // ein Gitarrenstand aus den Stufen 2–4 (ohne „instrument“) wird unverändert gelesen: die Seite öffnet mit der Gitarre
+  { name: "Lagen alter Gitarrenstand (ohne Instrument) · Übersicht", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "gitarre", saiten: 6,
+    vorher: async (p) => { await p.evaluate(() => localStorage.setItem("vk.lagen", '{"v":1,"lage":5,"aufgabe":"benennen","toene":"stamm","klang":false,"instrumente":{"gitarre":{"stellen":{"3.10":[[1,1.2],[1,1.5],[1,1.1]]},"beste":{"5.benennen.stamm":{"sterne":2,"punkte":131}},"blitz":{"0.stamm":23},"abzeichen":{"lage0.stamm":"2026-12-19"}}}}'));
+      await p.reload({ waitUntil: "load" }); await p.waitForSelector("#brett svg"); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [
@@ -471,6 +517,17 @@ function messen(MIN) {
           if (s.blitzKnopf !== undefined && m.blitzKnopf !== s.blitzKnopf) m.sonst.push(`Lagen: ⚡-Knopf ${m.blitzKnopf ? "ist da, wo er nicht da sein darf (gemischt)" : "fehlt im Startbild"}`);
           if (s.uhrNachFehler) { const d = await p.evaluate(() => window.__uhrNachFehler); if (!d || !d.laeuft || d.phase !== "frage" || d.b - d.a < 1) m.sonst.push(`Lagen: nach einem Fehler läuft die Blitz-Uhr nicht weiter (${JSON.stringify(d)})`); }
           if (s.abzeichenFrisch && !m.neuesAbzeichen) m.sonst.push("Lagen: das frisch erreichte Abzeichen wird am Rundenende nicht gezeigt");
+        }
+        if (s.instrumentIst) {   // Stufe 5: die Seite zeigt das erwartete Instrument mit der erwarteten Zahl Saiten
+          const ist = await p.evaluate(() => ({ zeile: document.getElementById("wahlZeile").textContent, saiten: (() => { const n = [...document.querySelectorAll("#brett svg .name, #karte svg .name")].filter((e) => e.checkVisibility()); return n.length ? new Set(n.map((e) => e.textContent)).size : null; })() }));
+          const name = { gitarre: "Gitarre", "e-bass": "E-Bass", ukulele: "Ukulele" }[s.instrumentIst];
+          if (!ist.zeile.startsWith(name)) m.sonst.push(`Lagen: die Zeile der Einstellungen beginnt nicht mit „${name}“ („${ist.zeile}“)`);
+          if (ist.saiten !== null && ist.saiten !== s.saiten) m.sonst.push(`Lagen: ${ist.saiten} Saiten beschriftet, erwartet ${s.saiten}`);
+        }
+        if (s.lagentrainerBlock) {   // Startseite: drei Knöpfe, einzeilig und mindestens 44px hoch (die allgemeine Prüfung oben misst Höhe und Abstand)
+          const knoepfe = await p.evaluate(() => [...document.querySelectorAll(".lagentrainer .links a")].map((a) => ({ t: a.textContent.trim(), h: Math.round(a.getBoundingClientRect().height), href: a.getAttribute("href") })));
+          if (knoepfe.length !== 3) m.sonst.push(`Startseite: ${knoepfe.length} Knöpfe im Block Lagentrainer, erwartet 3`);
+          werte.push(knoepfe.map((k) => `${k.t} ${k.h}px`).join(" · "));
         }
         if (s.lagen && f.w < f.h && !(m.wahlZeile && !m.wahlZeile.zu) && !s.merkhilfeOffen) {   // aufgeklappt darf die Seite scrollen
           if (m.seiteH > f.h + 1) m.sonst.push(`Lagen: die Seite scrollt (${m.seiteH}px bei ${f.h}px)`);
