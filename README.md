@@ -31,12 +31,18 @@ mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlag
 Echte Proben (im Mikro-Check „Probe aufnehmen“, Datei `probe-<stimme>-<ton>.wav`) unter `tests/proben/` ablegen –
 sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/erledigt/trainer.md).
 
+## Gestaltung
+
+Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: [`GESTALTUNG.md`](GESTALTUNG.md) –
+samt Abweichungen im Bestand (G-1 bis G-10) und einer Prüfliste für jede sichtbare Änderung.
+
 ## Konzepte
 
 Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden. Die Dateien liegen unter `konzept/`
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
-- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit keines;
+- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`neues-stueck.md`](konzept/offen/neues-stueck.md),
+  [`kontrast.md`](konzept/offen/kontrast.md), [`layout.md`](konzept/offen/layout.md);
 - [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 
