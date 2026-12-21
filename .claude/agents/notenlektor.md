@@ -15,6 +15,14 @@ ausrechnen willst – zum Bauen oder Rechnen in einer Kopie im Scratchpad:
 S=<Scratchpad>/lektor-<kurzname> && mkdir -p "$S" && git archive <zweig oder main> | tar -x -C "$S"
 ```
 
+## Geschützte Stücke
+
+Liegt der Stück-Ordner im privaten Repo (`../vanillekipferl-combo-privat/…` oder dessen Worktree
+`../vanillekipferl-combo-privat-<kurzname>/…`; der Auftrag nennt den Pfad), liest du die Quellen dort – `noten.ly`, `lied.toml`, README –
+und baust in einer Kopie im Scratchpad: `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Pfad des Stück-Ordners> --pruefen --docs <Scratchpad>/x`
+(das Werkzeug liest das Passwort aus `geheim.toml` selbst; du liest, kopierst und nennst es nie). In `docs/` liegt von diesem Stück nur
+Verschlüsseltes – daraus liest du keine Noten. Schreib nichts in den privaten Worktree und kopiere nichts daraus ins öffentliche Repo.
+
 ## Unterlagen
 
 - Der Stück-Ordner: `noten.ly` (alle Stimmen, `global` mit Tonart, Taktart, Auftakt, Tempo, `verseOne` mit dem

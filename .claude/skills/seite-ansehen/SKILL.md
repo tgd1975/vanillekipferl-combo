@@ -36,6 +36,17 @@ uv run --with lilypond --with pypdf python tools/lied.py tests/probestueck --web
 (cd $S/seite && python3 -m http.server <eigener Port> --bind 127.0.0.1)    # …/docs/viewer/?song=probestueck&part=gesang
 ```
 
+**Geschützte Stücke** (`geschuetzt = true`, Quellen im privaten Repo): in `docs/` liegen nur verschlüsselte Dateien, die Seite fragt beim Öffnen nach dem
+Passwort. Zum Ansehen baut man die Kopie mit einem **Probe-Passwort** statt dem der Combo – eine Datei `<Scratchpad>/geheim-probe.toml` mit
+`passwort = "Probe-Passwort-nur-fuer-Tests"` – und tippt dieses im Browser ein; das echte Passwort kommt nie in Bilder, Skripte oder Protokolle:
+
+```sh
+uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Stück-Ordner im privaten Repo> --pruefen --docs $S/seite/docs --geheim $S/geheim-probe.toml 2>&1 | cat
+```
+
+Für Bildschirmfotos mit entsperrter Seite oder dem Dialog reicht Chrome ohne Fenster nicht (das Passwort wird im Browser gemerkt): ein kleines Skript mit
+`playwright-core` (siehe unten, Layout messen) öffnet die Adresse, füllt das Feld `#sa-pw` und drückt „Öffnen“ (`dialog.sa button.prim`).
+
 Stimmen: die Kennungen aus `lied.toml` des Stücks (Stille Nacht: `sopran`, `alt1`, `alt2`, `bass`, `gitarre`,
 `uke-high`, `uke-low`, `e-bass`, `klavier`, `schuettelei`; Vorgaben in `besetzung.toml`). Sie stehen für vier Arten mit eigener Darstellung – wer das Layout ändert, schaut je eine an: Gesang (`sopran`),
 Saiten mit Bund (`gitarre`), Tasten (`klavier`, nur Timing), Schüttelei.

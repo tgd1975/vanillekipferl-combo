@@ -21,6 +21,7 @@ Dort wird **nur in den Quellen** geändert; alles unter `pdf/`, `docs/songs/` (a
 | Name, Kachel, Saiten, Rolle der Stimmen und Lagen der Gesangsstimmen für alle Stücke | `besetzung.toml` an der Repo-Wurzel (Vorgabe für jede `lied.toml`) |
 | Schüttelei-Karte: Zeilen, Ersatzsilben, Hinweis, „Für Erwachsene“ | `[karte_inhalt]` in `lied.toml`; die Karte selbst erzeugt das Werkzeug (`tools/karte.py`) aus der Schüttelei-Stimme und dem Liedtext – nie von Hand |
 | Zeitmarken für den Viewer, Export der Notenereignisse (für alle Stücke) | `tools/lilypond/` |
+| Ein Stück nur für die Combo (fremdes Arrangement): `geschuetzt = true`, Nennung des Arrangeurs `arrangeur`, `arrangeur_link` | `lied.toml` (siehe „Geschützte Stücke“ unten) |
 
 `trainer.ly` gibt es nicht mehr im Stück-Ordner: das Werkzeug erzeugt sie beim Bauen aus der Stimmenliste in
 `lied.toml`. Jedes `\bookpart` trägt im `\header` die Kennung seines Blatts (`vkblatt = "ueb-sopran"`), die in
@@ -73,6 +74,26 @@ Der Bau liest `noten.ly` mit LilyPond und mit einigen Prüfungen; diese Regeln h
 - **Nur eine Quelle je Wert:** Titel, Komponist, Dichter im `\header` von `notensatz.ly`, Tonart, Taktart und Auftakt
   nur in `global`, Tempo nur dort – nichts doppelt in `lied.toml`.
 
+## Geschützte Stücke
+
+Ein Stück mit `geschuetzt = true` in `lied.toml` liegt im **privaten Repo** (`../vanillekipferl-combo-privat/<titel>-<jahr>/`, ein Worktree
+davon beim Arbeiten auf einem Zweig) – nie im öffentlichen. Gebaut wird trotzdem mit dem Werkzeug dieses Repos, aus dem öffentlichen Checkout, mit dem Pfad
+des Stück-Ordners; zusätzlich braucht der Bau das Paket `cryptography`:
+
+```sh
+uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../vanillekipferl-combo-privat/<Stück-Ordner> 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
+```
+
+- Das Werkzeug liest das Passwort aus `geheim.toml` (im Stück-Ordner, sonst nach oben gesucht – im privaten Repo liegt sie an der Wurzel;
+  `--geheim <Datei>` nennt eine andere) und schreibt nach `docs/` **nur verschlüsselt**: `songs/<kennung>.json.enc`, `viewer/svg/<kennung>-<n>.svg.enc`,
+  `viewer/<kennung>-schuettelei.html.enc`, `noten/<kennung>-notensatz.pdf.enc` (Format in `tools/schutz.py`, AES-256-GCM, Schlüssel aus dem Passwort). Liste und
+  Startseite zeigen Titel, Arrangeur, Kacheln (mit 🔒) und Seitenliste weiter offen. Das Klartext-PDF landet in `pdf/` des (privaten) Stück-Ordners.
+- Ein Neubau ohne Notenänderung ergibt dieselben Bytes: im Git erscheint kein Unterschied. Wechselt `geschuetzt`, räumt der Bau die jeweils andere Fassung weg.
+- **Das Passwort steht nie** in Befehlen, Tests, Commits, Berichten, Bildern – nicht `cat`en, nicht kopieren. Tests und Bilder bauen mit einem Probe-Passwort in eine Kopie
+  (`--geheim <Scratchpad>/geheim-probe.toml --docs <Scratchpad>/seite/docs`).
+- `--alle` baut die Stücke des privaten Repos mit, wenn es neben diesem liegt (`--privat <Ordner>` sonst); ohne privates Repo bleiben geschützte Einträge und Dateien in `docs/` unverändert.
+- Das Probestück für das Werkzeug samt geschützter Fassung: `uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat` (ca. 2 Minuten).
+
 ## Ablauf
 
 1. Quelle ändern. Musikalische Entscheidungen (Tonart, Lage, wer was spielt) stehen im README des Stück-Ordners unter
@@ -101,8 +122,8 @@ Der Bau liest `noten.ly` mit LilyPond und mit einigen Prüfungen; diese Regeln h
    Stück-Ordners betroffen, dazu die Vorlage (`tools/lied.py tools/vorlage --pruefen --docs <Scratchpad>/x`):
 
    ```sh
-   uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"   # ca. 15 s, muss „Probestück: alles ok“ melden
-   uv run --with lilypond --with pypdf python tools/lied.py --alle 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
+   uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"   # ca. 2 min, muss „Probestück: alles ok“ melden
+   uv run --with lilypond --with pypdf --with cryptography python tools/lied.py --alle 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
    ```
 4. Versionsstempel setzen und prüfen, an der Repo-Wurzel:
 
