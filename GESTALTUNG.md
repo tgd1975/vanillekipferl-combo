@@ -1,0 +1,286 @@
+# Gestaltung – Vanillekipferl-Combo
+
+Stand: 2026-12-21 · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
+
+Diese Richtlinie beschreibt, wie die Seite heute aussieht, und legt fest, wie neue Teile aussehen sollen. Grundlage
+sind die vorhandenen Stylesheets; wo der Bestand von der Richtlinie abweicht, steht das in Abschnitt 13 – dort
+wird nichts stillschweigend als Regel übernommen.
+
+## 1 Grundsätze
+
+1. **Das Notenblatt ist die Hauptsache.** Es steht ruhig, groß und ohne Verzierung da. Bedienung liegt am Rand
+   (Kopfleiste, Schritt-Zeile, Randleiste) und überdeckt keine Notenzeile.
+2. **Hell und dunkel sind gleichwertig.** Jede Farbe gibt es in beiden Schemata; jede sichtbare Änderung wird in
+   beiden angesehen (Skill `seite-ansehen`).
+3. **Handy zuerst mitdenken.** Alles muss hochkant und quer auf einem Telefon bedienbar sein, mit einer Hand und
+   ohne Zoomen.
+4. **Warm, aber zurückhaltend.** Ein Farbton (Kipferl-Braun/Orange) trägt die Seite; Grün/Orange/Rot sind für
+   Rückmeldung reserviert. Keine Verläufe, keine Bilder als Schmuck, keine Animation ohne Zweck.
+5. **Ohne Fremdes.** Keine Webfonts, keine CSS- oder Icon-Bibliotheken, keine CDNs. Systemschrift, Emoji und
+   Unicode-Zeichen genügen; die Seite läuft so offline und schnell.
+
+## 2 Dateien und Mechanik
+
+| Datei | Inhalt |
+|---|---|
+| `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite, Knopf `.btn`, Kacheln, Hell/Dunkel-Knopf `.thema` |
+| `docs/viewer/viewer.css` | Übungsseite: Farben `--u-*`, Rückmeldung `--st-*`, Kopf, Schritt-Zeile, Randleiste, Notenblatt, Popups |
+| `docs/gesang/gesang.css` | Gesangstrainer: eigener Farbsatz (gleiche Werte wie die Übungsseite), Segmentwahl, Anzeige, Tonfolge, Kritik |
+| `docs/handbuch/handbuch.css` | Handbuch auf Grundlage von `style.css`: Text-Farben für Rückmeldung, Tabellen, Tipp-Kästen, Skizzen |
+| `docs/js/mikrocheck.js` | Mikro-Check als `<dialog>` mit eigenem, eingebettetem CSS (`--mc-*`) |
+| `docs/js/thema.js` | Hell/Dunkel: setzt `<html data-thema="hell|dunkel">` und `color-scheme`, merkt die Wahl in `localStorage` (`vk.thema`), meldet Wechsel als Ereignis `vk-thema` |
+
+Regeln:
+
+- Farben stehen als CSS-Variablen in `:root` und `:root[data-thema="dunkel"]` – nie als feste Werte in Regeln
+  oder im JavaScript. Wer im Canvas zeichnet, liest die Variablen mit `getComputedStyle` und liest sie bei
+  `vk-thema` neu (Vorbild: `docs/viewer/streifen.js`, `leseFarben` in `docs/gesang/gesang.js`).
+- `thema.js` wird als klassisches Skript im `<head>` vor dem Stylesheet geladen, damit nichts in der falschen Farbe
+  aufblitzt. Jede Seite hat `<meta name="color-scheme" content="light dark">`.
+- Jede Seite bietet den Hell/Dunkel-Knopf (`data-thema-knopf`); Beschriftung setzt `thema.js` („☾ Dunkel“ / „☀ Hell“).
+- Verweise auf CSS und JS tragen den Versionsstempel (`python3 tools/stempel.py`).
+- Klassen- und Variablennamen sind deutsch und kurz: `kopf`, `randleiste`, `leise`, `prim`, `an`, `akt`, `nur-stimme`.
+
+## 3 Farben
+
+### 3.1 Grundfarben
+
+| Rolle | Variable (Start/Handbuch · Übung · Gesang) | hell | dunkel |
+|---|---|---|---|
+| Seitengrund | `--bg` · `--u-bg` · `--bg` | `#fbf7ef` (Start) / `#e9e2d6` (Übung, Gesang) | `#15110d` (Übung, Gesang); Start: `#000` |
+| Fläche (Karte, Panel) | `--card` · `--u-panel` · `--panel` | `#ffffff` / `#fffdf8` | `#241d17`; Start: `#15110d` |
+| Kopfleiste | – · `--u-bar` · `--bar` | `#2b2118` | `#0d0a07` |
+| Schrift auf Kopfleiste | – · `--u-bar-ink` · `--bar-ink` | `#ffffff` | `#f1e8da` |
+| Schrift | `--ink` · `--u-ink` · `--ink` | `#2b2118` | `#f1e8da`; Start: `#ffffff` |
+| Nebenschrift | `--muted` · `--u-muted` · `--muted` | `#7a6a58` | `#b4a48f`; Start: `#c4b6a3` |
+| Linie, Rahmen | `--line` · `--u-line` · `--line` | `#e6dccb` | `#3d3229` |
+| Akzent | `--accent` · `--u-acc` · `--acc` | `#b5651d` | `#e39a52`; Start: `#c8752a` |
+| Akzent hell (auf dunklem Grund) | `--accent2` · `--u-acc2` · `--acc2` | `#e8c07a` | `#e8c07a` |
+| Notenblatt | – · `--u-page` / `--u-note` | `#fff` / `#000` | `#000` / `#fff` |
+
+Bedeutung:
+
+- **Akzent** heißt „hier handeln“ oder „das ist das Aktuelle“: Hauptknopf (`.prim`, `.btn.primary`), Kacheln,
+  aktive Segmentwahl, aktueller Ton in der Tonfolge, Handbuch-Seite in der Navigation, Links. Pro Bereich höchstens
+  ein Hauptknopf.
+- **Akzent hell** steht nur auf der dunklen Kopfleiste (Zurück-Pfeil) und für Hervorhebungen (Einzählen, Band).
+- Das Notenblatt ist hell rein schwarz auf weiß, dunkel rein weiß auf schwarz – die SVG-Noten zeichnen mit
+  `currentColor`. Die Schüttelei-Karte (fertiges HTML) wird dunkel per `filter: invert(1) hue-rotate(180deg)` umgekehrt.
+
+### 3.2 Rückmeldung
+
+| Bedeutung | Variable | hell (Fläche/Grafik) | hell (Text) | dunkel |
+|---|---|---|---|---|
+| getroffen, gut | `--st-ok`, `--ok` | `#2e9d4f` | `#1f7a3d` (`--ok-t`) | `#5fd38a` |
+| knapp, zu früh/spät, „daran arbeiten“ | `--st-near`, `--near` | `#e08a1e` | `#b86a0c` (`--near` im Handbuch) | `#f2a64b` |
+| falsch, fehlt, Aufnahme | `--st-bad`, `--bad` | `#d4453b` | `#b3332a` (`--bad-t`) | `#ff7a6e` |
+| noch nichts | `--st-leer` | `#c9bfb0` | – | `#5d5348` |
+| Soll-Tonlinie im Streifen | `--st-linie` | `#1d2a6b` | – | `#9fc2ff` |
+| Sterne | (fest) | `#d99a00` | – | `#d99a00` |
+| Wiedergabe-Strich | `--cursor` | `rgba(230,120,0,.9)` | – | `rgba(255,170,60,.95)` |
+| aktueller Abschnitt | `--band` | `rgba(232,192,122,.22)` | – | `rgba(232,192,122,.13)` |
+
+Regeln:
+
+- Grün/Orange/Rot nur für Rückmeldung und Mikrofon-Ampel, nie als Schmuck oder für Navigation.
+- Die Flächen-Töne (`#2e9d4f`, `#e08a1e`, `#d4453b`) sind für Streifen, Punkte, Rahmen und große Zahlen. Für
+  **Fließtext** in hellem Schema die dunkleren Text-Töne nehmen (Abschnitt 11).
+- Farbe nie allein: jede Bewertung hat zusätzlich ein Zeichen oder Wort (✓, ✗, „zu früh“, Sterne ★☆☆,
+  Prozentzahl). Ein Teil der Familie sieht Rot und Grün womöglich schlecht.
+- Die Mikrofon-Ampel hat eigene, kräftigere Töne (`#3fcf6e`, `#f0b429`, `#ff5c4d`, aus `#8a7d6d`), weil sie auf der
+  dunklen Kopfleiste steht.
+
+### 3.3 Neue Farben
+
+Erst prüfen, ob eine vorhandene Rolle passt. Wenn nicht: Wert für hell **und** dunkel festlegen, als Variable
+anlegen, Kontrast messen (Abschnitt 11), in diese Tabelle eintragen.
+
+## 4 Schrift
+
+- Familie: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` – für alles, auch Knöpfe (`font: inherit`).
+  Tasten im Handbuch: `ui-monospace, Menlo, monospace`.
+- Grundgröße 1rem (Browser-Standard), Zeilenhöhe 1.45. Fließtext höchstens 74 Zeichen breit (`max-width: 74ch`).
+
+| Stufe | Größe / Gewicht | Verwendung |
+|---|---|---|
+| Titel Startseite | 2.2rem / 700 | `.hero h1` |
+| Große Zahl | 2.2rem / 800 (Handy 1.7rem) | Ziel-/Ist-Ton, Punkte der Kritik |
+| Seitentitel Handbuch | 1.9rem (Handy 1.55rem) | `.hb main h1` |
+| Abschnitt | 1.35rem | `.hb main h2` |
+| Unterabschnitt, Kopfleiste | 1.05–1.25rem / 700 | `h3`, `.kopf h1` (1.1rem) |
+| Text | 1rem / 400 | Fließtext, Knöpfe der Tonfolge |
+| Neben-/Knopftext | .9–.92rem / 600 | Knöpfe `.klein`, Segmentwahl, Metazeilen |
+| Hinweis | .85rem / 400, `--muted` | Hinweise, Diagnose, Leiste |
+| Kleine Überschrift | .75–.8rem / 600, GROSS, Sperrung .6px | Abschnitte in Popups, Schrittliste, Kritik |
+| Beschriftung unter Symbol | .72rem, `--muted` | Randleiste, Tonfolge |
+
+Regeln: Gewicht 600 für Knöpfe und Hervorhebung, 700 für Überschriften, 800 nur für große Zahlen und das
+Einzählen. Keine Kursivschrift für Hervorhebung, kein Unterstreichen außer Links.
+
+## 5 Abstände, Breiten, Raster
+
+- Abstände in Pixeln aus der Reihe **2 · 4 · 6 · 8 · 10 · 12 · 14 · 16 · 18 · 22 · 34**. Innenabstand von
+  Karten und Panels 12–14px (Startseite 20–22px), Lücke zwischen Knöpfen 8–10px.
+- Inhaltsbreite: Startseite 860px, Gesangstrainer 880px, Handbuch 920px; Übungsseite volle Breite.
+- Raster: Kacheln `repeat(auto-fill, minmax(140px, 1fr))`, Handbuch-Kapitel `minmax(250px, 1fr)`. Flex mit
+  `flex-wrap: wrap` statt fester Spalten; ein leeres `<span class="sp">` schiebt Knöpfe nach rechts.
+
+## 6 Formen und Tiefe
+
+| Radius | Verwendung |
+|---|---|
+| 3px | Notenblatt-Seite |
+| 8px | kleine Knöpfe (`.klein`, `.fertig`), Einträge in Listen, Tonfolge |
+| 10px | normale Knöpfe, Eingaben, Segmentwahl, Tabellen, Blase |
+| 12px | Kacheln, Randleiste, Kapitel-Kacheln, Kritik, Skizze |
+| 14px | Karten (`.song`), Panels (`.wahl`, `.buehne`), Popups |
+| 16–20px | Pillen: Hell/Dunkel, Ampel, Handbuch-Navigation |
+| 50% | Punkte (Ampel, Nummern `.nr`) |
+
+Schatten sparsam und nur für Ebenen:
+
+- Notenblatt: `0 1px 6px rgba(0,0,0,.18)` (liegt auf dem Grund)
+- Kachel: `0 2px 0 rgba(0,0,0,.15)` (drückbar)
+- Popup: `0 8px 30px rgba(0,0,0,.25)`; Dialog: `0 10px 40px rgba(0,0,0,.35)`
+- Blase: `0 3px 10px rgba(0,0,0,.2)`
+
+Rahmen: 1px `--line`. Aktiv/ausgewählt: Rahmen in Akzent, bei Kacheln der Randleiste zusätzlich innen
+`inset 0 0 0 1px`.
+
+## 7 Bausteine
+
+### 7.1 Knöpfe
+
+| Art | Klasse | Aussehen | Wofür |
+|---|---|---|---|
+| Hauptknopf | `.prim`, `.btn.primary` | Akzent-Fläche, weiße Schrift, 600 | die eine nächste Handlung („Start“, „Noten ansehen“) |
+| Knopf | `.btn`, `.knoepfe button` | Rahmen `--line`, Grund transparent/Fläche, 600, `10px 16px` | weitere Handlungen |
+| Klein | `button.klein` | wie Knopf, `5px 12px`, .9rem | Schritt-Zeile („nochmal“, „weiter ▶“) |
+| Breit | `.pop .breit` | volle Breite, linksbündig | Listen von Handlungen im Popup |
+| Pille | `.thema`, `.thema-kopf`, `.ampel` | Radius 20px; auf der Kopfleiste transparent mit Rahmen `rgba(255,255,255,.25)` | Umschalter, Zustand |
+| Leiste | `.randleiste button` | Symbol 1.35rem über Beschriftung .72rem, 78px breit | Wiedergabe, Aufnahme, Einstellungen |
+
+Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .45`, Aufmerksamkeit `.blink`
+(Ring `0 0 0 3px var(--acc2)`). Aufnahme ist der einzige Knopf in Rot (`.rec`); läuft sie, ist er rot gefüllt.
+
+### 7.2 Flächen
+
+- **Karte** (`.song`): Fläche, Rahmen, Radius 14px, Innenabstand 20/22px – ein Thema je Karte.
+- **Panel** (`.wahl`, `.buehne`, `.schrittzeile`): wie Karte, kompakter (12–14px); Schritt-Zeile ohne Radius, nur
+  Linie unten.
+- **Kachel** (`.tile`): Akzent-Fläche, Emoji 1.9rem, Name fett, Zusatz klein; Hover/Fokus dunkler und 2px höher;
+  Fortschritt als Pille `.stand` darunter.
+- **Popup** (`.pop`): fest positioniert, höchstens 340px breit, Überschriften als kleine Großbuchstaben.
+- **Dialog** (Mikro-Check): `<dialog>` mit abgedunkeltem Hintergrund.
+- **Tipp** (`.tipp`): Fläche mit 4px-Akzentrand links; Warnung (`.tipp.warn`) mit Rot.
+
+### 7.3 Kopfleiste
+
+Dunkle Leiste (`--u-bar`/`--bar`), klebt oben. Reihenfolge links nach rechts: ← zurück (Akzent hell),
+Titel mit Untertitel (`h1` + `small`, .78rem, 70 % Deckkraft), Platzhalter, Hell/Dunkel, Ampel, ggf. „fertig“.
+Übungsseite und Gesangstrainer gleich; das Handbuch hat statt Leiste eine helle Kopfzeile mit Linie.
+
+### 7.4 Rückmeldung am Notenblatt
+
+- **Streifen** über jeder Notenzeile (Canvas, `streifen.js`): je Note gefärbt, Zeichen darunter.
+- **Blase** (`.blase`): Hinweis an der Stelle, Rahmen 2px in der Stufenfarbe, Spitze nach unten.
+- **Wiedergabe-Strich** (`.cursor`): 3px orange mit weichem Ring.
+- **Band** (`.band`): der geübte Abschnitt, hinterlegt.
+- **Einzählen**: Zahl 7rem/800 in Akzent hell mitten über dem Blatt.
+
+### 7.5 Text-Bausteine im Handbuch
+
+`.k` (Knopf im Text, `.k.voll` für Hauptknopf), `kbd` (Taste), `.nr` (runde Nummer zur Skizze), `.stern`,
+`.ok`/`.near`/`.bad` (Text-Farben), Tabellen in `.tab` (auf dem Handy als Karten, Spaltennamen aus `data-l`).
+
+## 8 Symbole
+
+Emoji und Unicode-Zeichen, kein Icon-Font, kein SVG-Satz. Symbole sind `aria-hidden` oder stehen neben einem Wort.
+Feste Zuordnung – nicht umdeuten:
+
+| Zeichen | Bedeutung |
+|---|---|
+| ⏺ | Aufnehmen |
+| ▶ | Abspielen; „weiter ▶“ |
+| 🐢 | Tempo |
+| ↻ | Schleife |
+| ♫ | Spuren |
+| 🎚 | Stimmen/Lautstärke |
+| ⋯ | Mehr |
+| 🎙 | Mikrofon (Ampel) |
+| ← | zurück |
+| ☾ / ☀ | Dunkel / Hell |
+| ★ ☆ | Sterne (0–3) |
+| ✓ / ✗ | getroffen / falsch |
+| 🎤 🎸 🪕 🎹 🥚 | Gesang, Gitarre/E-Bass, Ukulele, Klavier, Schüttelei |
+| 🎵 📄 📖 | Üben, Noten, Handbuch |
+
+## 9 Hell und dunkel
+
+- Dunkel ist **nicht** einfach umgekehrt: Flächen werden dunkelbraun (`#15110d`, `#241d17`), nicht grau; Schrift
+  warmweiß `#f1e8da`; Akzent und Rückmeldefarben heller und gesättigter, damit sie auf dunklem Grund tragen.
+- Notenblatt dunkel rein weiß auf rein schwarz (bester Kontrast beim Lesen auf Abstand).
+- Feste Weiß-Werte (`#fff`, `background: #fff`) nur dort, wo das Schema es verlangt (Schrift auf Akzent, Blatt hell);
+  sonst die Variable. Bei `.btn` setzt `style.css` dunkel eigens `background: var(--card)`.
+- Prüfen: Bildschirmfotos hell und dunkel (`--force-dark-mode`), Handy 390×844 – nach Skill `seite-ansehen`.
+
+## 10 Bildschirmgrößen
+
+| Grenze | Wirkung |
+|---|---|
+| `max-width: 760px` oder `max-height: 500px` | Übungsseite: Randleiste wird Leiste unten (`env(safe-area-inset-bottom)` beachten), Hinweis in der Schritt-Zeile entfällt |
+| `max-height: 500px` | Handy quer: Kopf und Schritt-Zeile schmaler, Untertitel weg |
+| `max-width: 600px` | Handbuch: Tabellen als Karten, kleinere Titel |
+| `max-width: 560px` | Gesangstrainer: große Zahlen 1.7rem, Felder volle Breite |
+| `max-width: 520px` | Hell/Dunkel-Knopf schmaler |
+
+Regeln: Bedienflächen mindestens 40px hoch (Randleiste, Knöpfe 10px Innenabstand), unten genug Platz unter dem
+Blatt für die feste Leiste (`padding-bottom: 90px`). Tabellen und Tonfolgen scrollen waagrecht, statt zu quetschen.
+Neue Grenzen nur, wenn keine vorhandene passt.
+
+## 11 Zugänglichkeit
+
+- Kontrast nach WCAG 2.2 AA: Fließtext ≥ 4,5:1, große/fette Schrift ab 18,7px fett und Grafik ≥ 3:1.
+  Messwerte des Bestands in Abschnitt 13.
+- Jeder Knopf ohne Text hat `title` und `aria-label`; versteckter Text mit `.sr`.
+- Fokus sichtbar lassen: kein `outline: none` ohne Ersatz; eigene Hover-Wirkung gilt auch für `:focus-visible`.
+- Zustand nie nur über Farbe (Abschnitt 3.2).
+- `[hidden]` blendet aus (`display: none !important`), auch gegen Flex-Regeln.
+- `<html lang="de">`, echte Überschriften-Reihenfolge, Knöpfe sind `<button type="button">`, Wege sind `<a>`.
+
+## 12 Sprache und Text
+
+- Deutsch, Anrede **du**, kurze Sätze, Verben vorne: „Ton anhören, nachsingen“, „wähle deine Stimme“.
+- Deutsche Anführungszeichen „…“, Halbgeviertstrich – für Einschübe und Bereiche („Takt 5–6“, „Seiten 1–3“),
+  Mittelpunkt · als Trenner in Meta- und Statuszeilen.
+- Zahlen ausgeschrieben im Zusammenhang: „7 von 15 Schritten“, „9 von 14 Tönen getroffen (64 %)“ – Leerzeichen vor %.
+- Musikbegriffe wie im Notensatz: Sopran, Alt 1, Alt 2, Bass, E-Bass, Ukulele (hohes g / low G), Takt, Teil, Schritt.
+- Rückmeldung konkret und ohne Wertung der Person: „zu früh“, „schwierigste Stelle: Takt 3“, nicht „schlecht“.
+- Ein Emoji am Anfang einer Überschrift ist erlaubt (🎵, 📄, 🎤), sonst sparsam.
+
+## 13 Abweichungen im Bestand
+
+Gemessen am 2026-12-21. Nicht behoben – Reihenfolge nach Gewicht; vor einer Änderung als Konzept oder Auftrag klären.
+
+| Nr. | Befund | Ort | Vorschlag |
+|---|---|---|---|
+| G-1 (Hauptknopf dunkel) | Weiß auf dunklem Akzent `#e39a52` hat 2,33:1 – Hauptknöpfe, aktive Segmentwahl und aktueller Ton der Tonfolge im dunklen Schema schlecht lesbar. | `viewer.css`, `gesang.css`, `mikrocheck.js` | Schrift auf Akzent dunkel `#1a120b` (7,9:1) oder Akzent-Fläche dunkel wie hell, mit Weiß. |
+| G-2 (Rückmeldetext hell) | Flächen-Töne als Text im hellen Schema: Orange `#e08a1e` 2,64:1, Grün `#2e9d4f` 3,41:1 auf `#fffdf8` – etwa `.rat.ok`, `.reihe button.ok`, `.kritik h3.arbeiten`, `.pop .warn`. | `gesang.css`, `viewer.css` | Text-Töne wie im Handbuch (`#1f7a3d`, `#b86a0c`, `#b3332a`) als eigene Variablen in alle Bereiche. |
+| G-3 (Sterne hell) | `#d99a00` auf hellem Grund 2,41:1. | `viewer.css`, `handbuch.css` | als Variable mit hellem Wert `#a87400` (4,0:1). |
+| G-4 (Akzent hell knapp) | Weiß auf `#b5651d` 4,34:1, Akzent-Link auf `#fbf7ef` 4,06:1 – knapp unter 4,5 für normalen Text (Kacheln: „Melodie“, „Gesang“ in .8rem). | `style.css` | Akzent um eine Stufe dunkler (`#a85b17`: Weiß darauf 5,0:1, als Link 4,7:1) oder Kachel-Zusatz größer/fetter. |
+| G-5 (Nebenschrift Übung) | `--u-muted` auf `--u-bg` 4,05:1 (Schritt-Hinweis direkt auf Grund). | `viewer.css` | nur auf Panel-Fläche verwenden oder `--u-muted` hell `#6c5d4c` (4,9:1). |
+| G-6 (drei Farbsätze) | Dieselben Rollen heißen `--accent`/`--u-acc`/`--acc`/`--mc-acc`; Werte doppelt gepflegt. Die Startseite weicht dunkel ab (Grund `#000`, Akzent `#c8752a`, Schrift `#fff`, Nebenschrift `#c4b6a3`). | alle CSS, `mikrocheck.js` | ein Satz in `style.css`, Bereiche nur mit Ergänzungen; Startseite dunkel angleichen. |
+| G-7 (Kopf doppelt) | Kopfleiste, Ampel, Hell/Dunkel-Knopf in `viewer.css` und `gesang.css` kopiert; Ampel einmal 1rem, einmal .9rem. | `viewer.css`, `gesang.css` | gemeinsame Regeln nach `style.css`. |
+| G-8 (feste Farben) | Feste Werte statt Variablen: Aufnahme `#d4453b`, „fertig an“ `#2e9d4f` (Weiß darauf 3,47:1), Sterne, Zeichen der Schüttelei (`viewer.js`), Fehlermeldung `#c00` (`viewer.js`). | `viewer.css`, `viewer.js` | über Rückmelde-Variablen; „fertig an“ mit dunklerem Grün `#1f7a3d` (5,4:1). |
+| G-9 (Fokus) | Nur die Kacheln haben eine eigene `:focus-visible`-Wirkung; andere Knöpfe verlassen sich auf den Browser-Rahmen, der auf der dunklen Kopfleiste kaum sichtbar ist. | alle CSS | einheitlich `outline: 2px solid var(--accent); outline-offset: 2px`, auf der Kopfleiste `var(--u-acc2)` (9,2:1). |
+| G-10 (Bewegung) | Kein `prefers-reduced-motion`; die rote Ampel blinkt dauerhaft. | `viewer.css`, `gesang.css` | Blinken und Kachel-Hub bei reduzierter Bewegung abschalten. |
+
+## 14 Vor jeder sichtbaren Änderung
+
+- [ ] Farben nur über Variablen, mit Wert für hell und dunkel; Canvas liest bei `vk-thema` neu.
+- [ ] Kontrast gemessen (Text ≥ 4,5:1, Grafik und große Schrift ≥ 3:1).
+- [ ] Bewertung mit Zeichen oder Wort, nicht nur Farbe.
+- [ ] Vorhandenen Baustein verwendet (Abschnitt 7) statt neuen zu erfinden; neue Bausteine hier eintragen.
+- [ ] Bildschirmfotos hell, dunkel und Handy hochkant/quer angesehen (Skill `seite-ansehen`).
+- [ ] Texte: du, „…“, –, ·.
+- [ ] `python3 tools/stempel.py` und `node --test tests/*.test.mjs`.
