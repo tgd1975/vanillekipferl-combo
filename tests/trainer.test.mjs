@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { Analysator, rangeFor, median, isDigitalSilence, peak } from "../docs/js/erkennung.js";
-import { bewerte, zielNoten, abstandText, klingtNoch } from "../docs/js/bewertung.js";
+import { bewerte, zielNoten, abstandText, klingtNoch, rauschdeckel } from "../docs/js/bewertung.js";
 import { render, klangFuer, zufall } from "./klang.mjs";
 import { stuecke } from "./stuecke.mjs";
 
@@ -14,6 +14,7 @@ const SR = 48000;
 function analysiere(samples, p, sr = SR) {
   const a = new Analysator({ sr, range: rangeFor(p) });
   a.setNoise(0.0008);
+  a.deckel = rauschdeckel(p, 0.0008);   // wie im Viewer (nur Stimmen mit klingendem Ton unter dem nächsten)
   for (let i = 0; i < samples.length; i += 1024) a.feed(samples.subarray(i, i + 1024), i / sr);
   return a.frames;
 }
