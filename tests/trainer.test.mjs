@@ -69,10 +69,11 @@ for (const song of stuecke) {
       const freie = ziel.map((n, i) => i).filter((i) => !klingtNoch(p, ziel[i]));
       const nahe = (k) => freie.reduce((b, i) => (Math.abs(i - pick(k)) < Math.abs(b - pick(k)) ? i : b), freie[0]);
       const iFalsch = nahe(0.2), iSpaet = pick(0.5), iWeg = pick(0.8);
-      // spät: 0,26 s – bei schnellen Noten höchstens die Hälfte des Abstands zur nächsten (das Fenster der Note reicht nur
-      // bis 65 % davon: eine Achtel bei ♩ = 92 hat 0,33 s, ein Anschlag 0,26 s danach gehört schon zur nächsten Note)
+      // spät: 0,26 s, wo das Fenster der Note das hergibt (es reicht nur bis 65 % des Abstands zur nächsten Note, plus Rand);
+      // bei schnellen Noten (Achtel bei ♩ = 92: 0,33 s Abstand) die Hälfte des Abstands, sonst gehörte der Anschlag schon zur nächsten
       const abstand = ((ziel[iSpaet + 1]?.t ?? Infinity) - ziel[iSpaet].t) * spw;
-      const fehler = { [iWeg]: { weg: true }, [iSpaet]: { spaet: Math.min(0.26, abstand / 2) } };
+      const spaet = abstand * 0.65 > 0.26 + 0.05 ? 0.26 : abstand / 2;
+      const fehler = { [iWeg]: { weg: true }, [iSpaet]: { spaet } };
       if (p.kind !== "shaker") fehler[iFalsch] = { halbtoene: 2 };
       const r = durchlauf(p, { fehler });
       const at = (i) => r.noten[i];

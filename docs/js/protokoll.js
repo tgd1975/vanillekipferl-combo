@@ -245,8 +245,10 @@ export class Blockstatistik {
 
 export const STILL_RMS = 1e-6;   // darunter ist ein Messpunkt digital still
 const med = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), i = b.length >> 1; return b.length % 2 ? b[i] : (b[i - 1] + b[i]) / 2; };
-// Die Schwelle des Analysators aus seiner Rauschschätzung (wie `Analysator.gate`: knapp über dem Grundrauschen)
-export const gateAusNoise = (noise) => Math.max(noise * 2.5, 0.0008);
+// Die Schwelle der Tonhöhensuche des Analysators aus seiner Rauschschätzung (wie `Analysator.tonGate`: knapp über dem
+// Grundrauschen). Mit ihr rechnen „unter der Schwelle“, die Tonspur und die „fehlt“-Zeilen – sie entscheidet, ob überhaupt
+// nach einem Ton gesucht wird.
+export const tonGateAusNoise = (noise) => Math.max(noise * 1.6, 0.0005);
 // Die Schwelle zur Zeit t (Sekunden der Audio-Uhr) aus dem Verlauf der einmal je Sekunde festgehaltenen Proben [{ t, noise }]:
 // der zeitlich nächste Wert (bei Gleichstand der frühere). Ohne Verlauf: null.
 export function schwelleBei(verlauf, t) {
@@ -255,7 +257,7 @@ export function schwelleBei(verlauf, t) {
   while (lo < hi) { const mid = (lo + hi) >> 1; if (verlauf[mid].t < t) lo = mid + 1; else hi = mid; }
   const nach = verlauf[lo], vor = lo > 0 ? verlauf[lo - 1] : null;
   const best = nach.t >= t && vor && t - vor.t <= nach.t - t ? vor : nach;   // nach.t < t: alle früher, der letzte ist der nächste
-  return gateAusNoise(best.noise);
+  return tonGateAusNoise(best.noise);
 }
 // gate darf eine Zahl oder eine Funktion (Messpunkt -> Schwelle zu dessen Zeit) sein
 const gateFn = (g) => (typeof g === "function" ? g : () => g);
@@ -320,7 +322,7 @@ export function fehltZeilen(noten, frames, { zuSong, spw, gate, takt = (t) => `t
 }
 
 export const SPUR_LEGENDE = "Spur-Legende (ein Zeichen = 100 ms): Pegel a = unter −75 dBFS … z = ab −3 dBFS in 3-dB-Schritten, _ = digital still; " +
-  "Ton # = mindestens die Hälfte der Messpunkte mit Tonhöhe, + = einige, - = keiner aber Pegel über der Schwelle, . = alle unter der Schwelle, Leerzeichen = kein Messpunkt; " +
+  "Ton # = mindestens die Hälfte der Messpunkte mit Tonhöhe, + = einige, - = keiner aber Pegel über der Schwelle, . = alle unter der Schwelle (Schwelle = die der Tonhöhensuche, tonGate), Leerzeichen = kein Messpunkt; " +
   "Soll | = Notenbeginn, = = Note klingt, Leerzeichen = Pause";
 
 export function pegelBuchstabe(rms) {
@@ -361,14 +363,14 @@ export function spurZeilen(frames, noten, { zuSong, takt = (t) => `t=${t.toFixed
   return out;
 }
 
-// Schwellenspur: die Rauschschätzung (noise) und die daraus folgende Schwelle (gate) des Analysators, einmal je Sekunde festgehalten
-// (proben: [{ noise, gate }]), in derselben Buchstaben-Skala wie die Pegelspur – steigt sie bei durchgehendem Klang über die Stimme?
+// Schwellenspur: die Rauschschätzung (noise) und die daraus folgende Schwelle der Tonhöhensuche (tonGate) des Analysators, einmal je
+// Sekunde festgehalten (proben: [{ noise, tonGate }]), in derselben Buchstaben-Skala wie die Pegelspur – steigt sie bei durchgehendem Klang über die Stimme?
 export function schwellenZeilen(proben, { proZeile = 100, maxBloecke = 20 } = {}) {
   if (!proben.length) return ["Schwellenspur: keine Proben"];
-  const r = proben.map((x) => x.noise), g = proben.map((x) => x.gate);
+  const r = proben.map((x) => x.noise), g = proben.map((x) => x.tonGate);
   const kleinGross = (a) => `${dB(Math.min(...a))} / ${dB(Math.max(...a))}`;
   const out = [`Schwellenspur (ein Zeichen = 1 s, Buchstaben wie der Pegel): Rauschschätzung noise Anfang ${dB(r[0])}, kleinster/größter ${kleinGross(r)}, Ende ${dB(r.at(-1))}; ` +
-    `Schwelle gate Anfang ${dB(g[0])}, kleinster/größter ${kleinGross(g)}, Ende ${dB(g.at(-1))}`];
+    `Schwelle tonGate Anfang ${dB(g[0])}, kleinster/größter ${kleinGross(g)}, Ende ${dB(g.at(-1))}`];
   const rs = r.map(pegelBuchstabe).join(""), gs = g.map(pegelBuchstabe).join(""), bloecke = Math.ceil(proben.length / proZeile);
   for (let k = 0; k < Math.min(bloecke, maxBloecke); k++) {
     const von = k * proZeile, kopf = `[${von} s]`.padEnd(22);

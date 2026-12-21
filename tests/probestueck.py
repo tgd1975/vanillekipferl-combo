@@ -272,6 +272,27 @@ def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
         pruefe(r.returncode != 0, f"Leck-Test schlägt an: {name}")
 
 
+def block_von(seite, kennung):
+    """Der Block eines Stücks auf der Startseite (zwischen <section … id="kennung"> und </section>)."""
+    m = re.search(rf'<section class="song" id="{re.escape(kennung)}".*?</section>', seite, re.S)
+    return m.group(0) if m else ""
+
+
+def startseite_ohne_gesang(tmp):
+    """Die Überschrift über den Noten auf der Startseite: ohne Gesangsstimme kein „durchsingen“."""
+    z = tmp / "docs-ohne-gesang-seite"
+    (z / "songs").mkdir(parents=True)
+    for datei in ("index.html", "songs/index.json", "songs/stille-nacht.json"):
+        shutil.copy(WURZEL / "docs" / datei, z / datei)
+    r = subprocess.run([sys.executable, str(LIED), str(OHNE_GESANG), "--web", "--docs", str(z)], capture_output=True, text=True)
+    pruefe(r.returncode == 0, "Stück ohne Gesang in einen Ordner mit Startseite gebaut")
+    seite = (z / "index.html").read_text()
+    og = block_von(seite, "probestueck-ohne-gesang")
+    pruefe("Noten – ansehen und anhören:" in og and "durchsingen" not in og, "Startseite, Stück ohne Gesang: „Noten – ansehen und anhören:“")
+    sn = block_von(seite, "stille-nacht")
+    pruefe("Noten – ansehen, anhören, durchsingen:" in sn, "Startseite, Stück mit Gesang (Stille Nacht): „Noten – ansehen, anhören, durchsingen:“")
+
+
 def ohne_gesang(tmp):
     """Stück ohne Gesang (Konzept geschuetzte-stuecke.md, E-7 und E-8): zwei Gitarren, `melodie` ist eine Gitarre, kein
     Liedtext, keine Bundangaben in den Noten; Fingersatz, Lage und Halb-Barré stehen LilyPond-eigen in noten.ly."""
@@ -294,6 +315,7 @@ def ohne_gesang(tmp):
     pruefe(song["phrases"] == [{"from": 1, "to": 3, "name": "Takt 1–3"}, {"from": 3, "to": 5, "name": "Takt 3–5"},
                                {"from": 5, "to": 8, "name": "Takt 5–8"}],
            f"Teile ohne Liedtext heißen „Takt a–b“ – {song['phrases']}")
+    startseite_ohne_gesang(tmp)
     pruefe(song["length"] == 8.0 and song["pickup"] == 0 and song["tempo"] == 72 and song["key"] == "D-Dur",
            "Länge der Melodie-Gitarre, Tempo und Tonart aus den Noten")
     g1, g2 = parts["gitarre1"]["notes"], parts["gitarre2"]["notes"]
@@ -606,6 +628,8 @@ console.log(JSON.stringify(out));
                and "<li>1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte</li>" in seite and "<b>Gesang</b><small>Melodie</small>" in seite,
                "Block des Probestücks: Kurztitel, Titel ohne Jahr (gleiches Jahr), PDF mit Seitenzahl, Seitenliste, Kachel")
         pruefe("Frühere Jahre" not in seite, "gleiches Jahr: kein Aufklapper „Frühere Jahre“")
+        pruefe("Noten – ansehen, anhören, durchsingen:" in block_von(seite, "probestueck"),
+               "Startseite, Probestück mit Gesang: „Noten – ansehen, anhören, durchsingen:“")
         pruefe(seite.count("<!-- stuecke:anfang") == 1 and seite.count("<!-- stuecke:ende -->") == 1 and "Gesangstrainer öffnen" in seite,
                "Markierungen einmal, der Rest der Seite bleibt")
         r = bauen_schreibend(STUECK, z)

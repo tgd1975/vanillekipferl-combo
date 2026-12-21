@@ -31,16 +31,17 @@ sichtbar ist, bleibt der Bildschirm an (Wake Lock), und endet der Track (`ended`
 beim Sperren üblich) oder kommen keine Blöcke mehr, öffnet `Mikro` dasselbe Gerät von selbst neu (3 Versuche mit wachsender Pause, die Abnehmer
 bleiben angemeldet, der eigene Kontext fürs Mikrofon wird neu angelegt); beim Zurückkommen werden die AudioContexts fortgesetzt (ohne Fingertipp
 beim nächsten Tipp). Die Entscheidungen sind reine Funktionen (`mikroDefekt`, `wiederPlan`; Test `tests/mikro-dauer.test.mjs`); der Ablauf mit
-gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs`. Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“.
+gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs`. Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“. Hat der Eingang keine Kanäle (Firefox, wenn das Gerät Stille liefert), reicht der Worklet (`docs/js/mikro-worklet.js`) Stille
+weiter statt nichts – sonst hielte die Wache das für ein totes Mikrofon –, und beim Schließen sagt `Mikro` ihm, dass er aufhören soll.
 
 Das **Protokoll** (`docs/js/protokoll.js`, Test `tests/protokoll.test.mjs`) schreibt auf allen Seiten mit, was geschieht: Seite (sichtbar/versteckt,
 pagehide, Fehler, Geräteliste), Mikrofon (jedes `open()` mit allen Track-Einstellungen, Track-Ereignisse, „verloren“ mit Grund und Zustand, Neuöffnen,
 Kontexte), Blockstatistik alle 10 s (Lücken, Sprünge, stille Blöcke, Pegel, Uhren), Wake Lock, Hauptthread-Aussetzer, Mikro-Check (Rauschmessung,
 Proben) und je Aufnahme auf der Übungsseite alles zum Nachrechnen samt Pegel-, Ton-, Soll- und Schwellenspur und den fehlenden Noten. Es liegt als
 Ringpuffer (höchstens 600 Zeilen, rund 40 kB) im `localStorage` (`vk.protokoll`), enthält keine Abtastwerte und ändert nie das Verhalten (das Worklet
-zählt leere Eingänge nur mit). Der Besitzer kopiert es mit „Protokoll kopieren“ (Übungsseite: ⋯ Mehr; Gesangstrainer: ganz unten; Mikro-Check: letzter
-Schritt) in den Chat; „Aufnahme speichern (WAV)“ speichert die letzte Aufnahme. `tools/mikro-pruefen.cjs` prüft die Zeilen im Browser und kann mit
-`--experiment` einen stillen Eingang messen (`--protokoll <Datei>` schreibt das Protokoll). Handbuch: `docs/handbuch/mikrofon.html#protokoll`.
+zählt Schritte ohne Eingangskanäle nur mit, höchstens eine Zeile je Sekunde). Der Besitzer kopiert es mit „Protokoll kopieren“ (Übungsseite: ⋯ Mehr; Gesangstrainer: ganz unten; Mikro-Check: letzter
+Schritt) in den Chat; „Aufnahme speichern (WAV)“ speichert die letzte Aufnahme. `tools/mikro-pruefen.cjs` prüft die Zeilen im Browser, dazu den stillen Eingang
+(`--nur-stille`, `--protokoll <Datei>` schreibt das Protokoll). Handbuch: `docs/handbuch/mikrofon.html#protokoll`.
 
 Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite und
 Gesangstrainer: Bild auf, Pos1, Leertaste, Bild ab und Ende (Doppeldruck auf D); mit Stimme startet die Leertaste die Aufnahme, ohne
@@ -49,6 +50,14 @@ Stimme (Notenblatt) das Abspielen. Die Zuordnung Taste → Aktion steht ohne Bro
 Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-combo.json`](docs/pedal/vanillekipferl-combo.json), geprüft gegen
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
 `docs/handbuch/pedal.html`. Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md).
+
+Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufe 1 „Fragen“) übt am Bildschirm
+die Töne am Griffbrett der Gitarre, ohne Mikrofon und ohne Stück: „Wo ist überall ein A?“ (alle Stellen antippen, Kästchen zeigen die Zahl) und
+„Welcher Ton ist das?“ (Stelle in „VII. Lage · 3. Saite · Bund 10“, Knöpfe C D E F G A H), in der 0., 2., 5. und 7. Lage mit den sieben Stammtönen, in Runden
+von 10 Fragen mit Punkten, Serie und Sternen am Ende (noch nicht gemerkt). Bünde zählen vom Sattel, das Griffbrett steht wie die Tabulatur (hohes e oben,
+Sattel links). Die Logik ist für Bund 0–15, Lage 0–12 und alle zwölf Töne gebaut (spätere Stufen schalten sie frei) und steht ohne Browser in
+`docs/js/griffbrett.js` (Test `tests/lagen.test.mjs`: Ton jeder Stelle, Fragen, Punkte, Sterne, Einstellungen); `docs/lagen/lagen.js` zeichnet das SVG und führt
+die Runde. Gemerkt werden nur Lage, Aufgabe und Klang unter `vk.lagen` (`{v: 1, …}`). Handbuch `docs/handbuch/lagen.html`, Block „🎸 Lagentrainer“ auf der Startseite.
 
 ## Geschützte Stücke
 
@@ -78,6 +87,11 @@ Silbe oder Ersatz). Was nur für Stille Nacht gilt (Namen der Teile, Zweiklänge
 ```sh
 node --test tests/*.test.mjs
 ```
+
+Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
+Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).
+Die Rauschschätzung steigt nur, wenn es lange nirgends leiser war (ohne Tonhöhe 5 s, mit Tonhöhe 20 s; digitale Stille zählt nie); Tests für leisen
+Gesang, Brummen, Rauschsprünge und Stille: `tests/leise.test.mjs`.
 
 Die Rechnungen um Takt und Zeit der Übungsseite (Takt 1 = erster voller Takt, „Auftakt“, Einzählen, Metronom-Betonung,
 Einrasten, Tempo-Bereich) und die Schlüssel der gemerkten Einstellungen je Stück und Stimme samt einmaliger Übernahme
@@ -116,7 +130,7 @@ Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden.
 
 - [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`neues-stueck.md`](konzept/offen/neues-stueck.md),
   [`pedal.md`](konzept/offen/pedal.md), [`geschuetzte-stuecke.md`](konzept/offen/geschuetzte-stuecke.md),
-  [`stimmlage-messen.md`](konzept/offen/stimmlage-messen.md);
+  [`stimmlage-messen.md`](konzept/offen/stimmlage-messen.md), [`lagentrainer.md`](konzept/offen/lagentrainer.md);
 - [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 

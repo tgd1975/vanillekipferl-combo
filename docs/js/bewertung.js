@@ -4,8 +4,8 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median } from "./erkennung.js?v=d2d60c71";
-import { taktNr } from "./uebung.js?v=d2d60c71";
+import { median } from "./erkennung.js?v=03438455";
+import { taktNr } from "./uebung.js?v=03438455";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -78,6 +78,15 @@ export function zielNoten(part, from = 0, to = Infinity) {
 const ZU_ENDE = 1e-4;   // ganze Noten: Rundung der Notenlängen, keine Überlappung
 export function klingtNoch(part, n) {
   return part.notes.some((o) => o !== n && o.t < n.t - ZU_ENDE && o.t + o.d > n.t + ZU_ENDE);
+}
+
+// Obergrenze, bis zu der das Grundrauschen nachgeführt werden darf (Analysator.deckel). Wer ohne Pause zweistimmig spielt
+// (Arpeggio über klingendem Bass), würde die Schwelle sonst bis auf den eigenen Pegel anheben, und neue Anschläge fielen
+// darunter: für Saitenstimmen mit überlappenden Noten höchstens das Vierfache des gemessenen Rauschens (mindestens 0,004),
+// sonst keine Grenze (Dauerbrummen nach dem Mikro-Check wird so weiter als Rauschen nachgeführt).
+export function rauschdeckel(part, rauschen) {
+  if (part && part.kind === "fretted" && part.notes.some((n) => klingtNoch(part, n))) return Math.max(0.004, rauschen * 4);
+  return Infinity;
 }
 
 function hinweis(part, n, r) {

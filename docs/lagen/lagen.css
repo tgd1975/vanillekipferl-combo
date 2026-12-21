@@ -1,0 +1,128 @@
+/* Lagentrainer: gleiche Farben wie der Gesangstrainer, dazu die Farben des Griffbretts. Hell und dunkel. */
+:root {
+  --bg: #e9e2d6; --panel: #fffdf8; --ink: #2b2118; --muted: #6c5d4c;
+  --line: #e6dccb; --acc: #a85b17; --auf-akzent: #fff; --acc2: #e8c07a;
+  --ok-t: #1f7a3d; --near-t: #a45d08; --bad-t: #b3332a; --stern: #8f6300;   /* Text-Töne und Sterne: nur für Schrift */
+  --ok-fest: #1f7a3d; --near-fest: #a45d08; --bad-fest: #b3332a; --auf-fest: #fff;   /* Flächen der Stellen mit weißer Schrift, in beiden Schemata gleich */
+  --saite: #8a7a66; --bund: #9a8b75; --nut: #2b2118; --einlage: #e6dccb;           /* Griffbrett: Saiten, Bundstäbchen, Sattel, Punkteinlagen */
+}
+:root[data-thema="dunkel"] {
+  --bg: #15110d; --panel: #241d17; --ink: #f1e8da; --muted: #b4a48f;
+  --line: #3d3229; --acc: #e39a52; --auf-akzent: #1a120b; --acc2: #e8c07a;
+  --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e; --stern: #d99a00;
+  --saite: #a8987f; --bund: #7a6b5a; --nut: #f1e8da; --einlage: #3d3229;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+[hidden] { display: none !important; }
+
+.kopf { position: sticky; top: 0; z-index: 5; }   /* Aussehen der Leiste: ../kopf.css */
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 24px; }
+/* Einstellungen: immer eingeklappt, die Zeile zeigt die Wahl (wie im Gesangstrainer) */
+.wahl { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.wahl > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
+  padding: 8px 14px; min-height: 44px; font-size: .92rem; font-weight: 600; }
+.wahl > summary::-webkit-details-marker { display: none; }
+.wahl-zeile { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.aendern { flex: 0 0 auto; color: var(--acc); white-space: nowrap; font-weight: 600; }
+.aendern::after { content: " ▾"; }
+.wahl[open] .aendern::after { content: " ▴"; }
+.wahl[open] > summary { border-bottom: 1px solid var(--line); }
+.wahl-felder { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 14px; }
+.feld { display: flex; align-items: center; gap: 8px; }
+.feld > span { color: var(--muted); font-size: .88rem; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { font: inherit; font-size: .92rem; padding: 6px 12px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button.an { background: var(--acc); color: var(--auf-akzent); font-weight: 600; }
+
+.buehne { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; }
+.status { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .88rem; min-height: 1.4em; }
+.serie { color: var(--near-t); font-weight: 700; }
+.frage { margin: 4px 0 2px; font-size: 1.3rem; font-weight: 700; line-height: 1.25; text-align: center; }
+.frage b { color: var(--acc); font-size: 1.15em; }
+.kaestchen { margin: 2px 0 0; text-align: center; font-size: 1.6rem; letter-spacing: .3em; line-height: 1.2; color: var(--ink); }
+.kaestchen .voll { color: var(--ok-t); }
+
+/* Griffbrett (SVG, von lagen.js gezeichnet): Farben nur über Variablen, damit Hell und Dunkel ohne Neuzeichnen wechseln */
+.brettbox { margin-top: 6px; }
+.brett-kopf { margin: 0 0 2px; text-align: center; font-size: .9rem; font-weight: 600; color: var(--muted); }
+.brett-kopf b { color: var(--ink); }
+.griffbrett { display: flex; justify-content: center; }
+.griffbrett svg { display: block; max-width: 100%; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.griffbrett text { font-family: inherit; }
+.griffbrett .saite { stroke: var(--saite); }
+.griffbrett .bund { stroke: var(--bund); stroke-width: 2; }
+.griffbrett .sattel { stroke: var(--nut); stroke-width: 5; }
+.griffbrett .einlage { fill: var(--einlage); }
+.griffbrett .name { fill: var(--muted); font-size: 13px; font-weight: 600; }
+.griffbrett .nummer { fill: var(--muted); font-size: 13px; font-weight: 600; text-anchor: middle; }
+.griffbrett .stelle { outline: none; }
+.griffbrett .stelle.tipp { cursor: pointer; }
+.griffbrett .flaeche { fill: transparent; stroke: none; }
+.griffbrett .stelle.tipp:focus-visible .flaeche { stroke: var(--acc); stroke-width: 2; fill: color-mix(in srgb, var(--acc) 12%, transparent); }
+@media (hover: hover) { .griffbrett .stelle.tipp:hover .flaeche { fill: color-mix(in srgb, var(--acc) 12%, transparent); } }
+/* Markierungen auf einer Stelle: Kreis mit dem Ton, dazu ✓ oder ✗ (nie nur Farbe) */
+.griffbrett .marke circle.m { stroke: var(--auf-fest); stroke-width: 2; }
+.griffbrett .marke text { text-anchor: middle; dominant-baseline: central; font-weight: 700; }
+.griffbrett .marke .ton { fill: var(--auf-fest); }
+.griffbrett .marke.gefragt circle.m { fill: var(--acc); }
+.griffbrett .marke.gefragt .ton { fill: var(--auf-akzent); }
+.griffbrett .marke.richtig circle.m { fill: var(--ok-fest); }
+.griffbrett .marke.falsch circle.m { fill: var(--bad-fest); }
+.griffbrett .marke.antwort circle.m { fill: var(--near-fest); }
+.griffbrett .marke.zeig circle.m { fill: var(--panel); stroke: var(--ok-fest); stroke-dasharray: 4 3; }
+.griffbrett .marke.zeig .ton { fill: var(--ok-t); }
+.griffbrett .marke circle.zeichen { fill: var(--auf-fest); stroke: none; }
+.griffbrett .marke.richtig text.zeichen { fill: var(--ok-fest); }
+.griffbrett .marke.falsch text.zeichen { fill: var(--bad-fest); }
+
+.rat { text-align: center; font-size: 1.05rem; font-weight: 600; line-height: 1.3; min-height: 2.6em; margin: 6px 0 4px; }
+.rat.ok { color: var(--ok-t); }
+.rat.bad { color: var(--bad-t); }
+
+.tasten { display: flex; gap: 8px; margin: 4px 0 8px; }
+.tasten button { flex: 1 1 0; min-width: 0; min-height: 48px; font: inherit; font-size: 1.15rem; font-weight: 700; border-radius: 10px;
+  border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; padding: 0; }
+.tasten button.falsch { background: var(--bad-fest); border-color: var(--bad-fest); color: var(--auf-fest); }
+.tasten button.richtig { background: var(--ok-fest); border-color: var(--ok-fest); color: var(--auf-fest); }
+.tasten button:disabled { cursor: default; }
+.tasten button:disabled:not(.falsch):not(.richtig) { opacity: .45; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0 0; }
+.knoepfe button { flex: 1 1 0; font: inherit; font-weight: 600; padding: 10px 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); }
+.knoepfe button:disabled { opacity: .45; cursor: default; }
+
+/* Ende der Runde */
+.ende { margin-top: 8px; text-align: center; }
+.e-kopf { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 16px; }
+.e-punkte b { font-size: 2.2rem; line-height: 1.1; font-weight: 800; color: var(--acc); }
+.e-punkte small { color: var(--muted); font-size: .9rem; }
+.e-sterne { font-size: 2rem; letter-spacing: .1em; color: var(--stern); line-height: 1.1; }
+.e-zeile { margin: 4px 0; font-size: .95rem; line-height: 1.35; }
+.e-zeile b { font-weight: 700; }
+.e-zeile .gut { color: var(--ok-t); }
+.e-zeile .noch { color: var(--bad-t); }
+.e-knoepfe { margin-top: 10px; }
+body.ende-da .brett-kopf { margin-top: 2px; }
+
+/* Handy hochkant: alles in einem Bild, ohne Scrollen */
+@media (max-width: 760px) {
+  main.wrap { padding: 10px 10px 12px; }
+  .buehne { padding: 8px 8px 10px; }
+  .frage { font-size: 1.2rem; }
+  .kaestchen { font-size: 1.5rem; }
+}
+/* Handy quer: das Griffbrett links, Frage und Antworten rechts daneben */
+@media (max-height: 500px) and (min-width: 600px) {
+  .wrap { padding: 8px 10px 10px; }
+  .buehne { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 14px; align-content: start; padding: 8px 10px 10px; }
+  .brettbox { grid-column: 1; grid-row: 1 / span 7; margin-top: 0; }
+  .buehne > :not(.brettbox) { grid-column: 2; }
+  .frage { font-size: 1.1rem; margin-top: 0; }
+  .rat { min-height: 2.4em; font-size: 1rem; }
+}
+@media (pointer: coarse) {
+  .seg button { min-height: 44px; }
+}
