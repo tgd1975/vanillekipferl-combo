@@ -1,0 +1,65 @@
+# Probestück für tools/lied.py: 4/4 mit Viertel-Auftakt, Gesang, Gitarre, Schüttelei – ohne Klavier und E-Bass.
+# Gebaut von tests/probestueck.py in einen Wegwerf-Ordner; erscheint nie auf der Seite.
+kennung = "probestueck"
+jahr = 2026
+reihenfolge = 99
+kurztitel = "Probestück"
+
+notensatz = "notensatz.ly"
+viewer = "viewer.ly"
+karte = "schuettelei.html"
+
+melodie = "gesang"
+text = "verseOne"
+teile = [[1, 2], [2, 4]]
+seiten = ["1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte"]
+
+[[stimme]]
+kennung = "gesang"
+name = "Gesang"
+art = "gesang"
+variable = "melody"
+symbol = "🎤"
+kachel = "Gesang"
+unterzeile = "Melodie"
+
+[[stimme]]
+kennung = "gitarre"
+name = "Gitarre"
+art = "saiten"
+variable = "gtr"
+allein = true
+symbol = "🎸"
+kachel = "Gitarre"
+unterzeile = "Noten mit Bund"
+bund_in_noten = true
+saiten = [64, 59, 55, 50, 45, 40]
+saitennamen = ["e", "H", "G", "D", "A", "E"]
+
+[[stimme]]
+kennung = "schuettelei"
+name = "Schüttelei"
+art = "schuettler"
+variable = "shaker"
+symbol = "🥚"
+kachel = "Schüttelei"
+unterzeile = "für den Ei-Chef"
+
+[[blatt]]
+kennung = "partitur"
+name = "Partitur"
+
+[[blatt]]
+kennung = "gitarre"
+name = "Gitarre"
+stimmen = ["gitarre"]
+
+[[blatt]]
+kennung = "ueb-gesang"
+name = "Gesang (Übungsblatt)"
+stimmen = ["gesang"]
+
+[karte_inhalt]
+zeilen = [[1, 2], [3, 4]]
+hinweis = "Probe."
+erwachsene = "Probe."

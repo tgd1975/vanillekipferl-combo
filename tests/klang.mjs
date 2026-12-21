@@ -52,5 +52,5 @@ function addEvent(out, sr, e, rnd) {
   }
 }
 
-export const klangFuer = (part) => part.kind === "voice" ? "stimme" : part.id === "e-bass" ? "bass"
+export const klangFuer = (part) => part.kind === "voice" ? "stimme" : part.role === "bass" ? "bass"
   : part.kind === "fretted" ? "saite" : part.kind === "shaker" ? "schuettel" : "klavier";

@@ -133,10 +133,10 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; }
   .schrittname { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
   button.klein { min-height: 44px; padding: 0 14px; }
   .schrittliste button { min-height: 44px; align-items: center; }
-  /* Leiste unten: sieben Knöpfe mit mindestens 8px Abstand; die Beschriftung darf ein paar Pixel in die Lücke ragen */
+  /* Leiste unten: sieben Knöpfe mit mindestens 8px Abstand; lange Wörter brechen an weichen Trennstellen (&shy;) in zwei Zeilen um */
   .randleiste { gap: 8px; padding-left: 4px; padding-right: 4px; }
-  .randleiste button { min-height: 44px; min-width: 0; flex: 1 1 0; }
-  .randleiste button small { font-size: .64rem; }
+  .randleiste button { min-height: 44px; min-width: 0; flex: 1 1 0; justify-content: flex-start; }
+  .randleiste button small { font-size: .72rem; white-space: normal; hyphens: manual; text-align: center; line-height: 1.1; }
   .pop button.breit, .pop a.breit { display: flex; align-items: center; min-height: 44px; }
   .pop label.chk { min-height: 44px; gap: 10px; }
   .pop input[type=checkbox] { width: 22px; height: 22px; flex: none; }

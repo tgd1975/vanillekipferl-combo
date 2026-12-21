@@ -1,0 +1,842 @@
+#!/usr/bin/env python3
+"""Baut ein Stück der Vanillekipferl-Combo: PDF-Notensatz, SVG-Notenblätter, Schüttelei-Karte und Trainer-Daten.
+
+Ein Werkzeug für alle Stücke (Konzept konzept/offen/neues-stueck.md, Abschnitt 4). Ein Stück-Ordner enthält
+
+  lied.toml          Stückbeschreibung (was nicht aus den Noten hervorgeht); Name, Kachel, Saiten und Rolle der
+                     Stimmen kommen als Vorgabe aus besetzung.toml an der Repo-Wurzel
+  noten.ly           die Noten aller Stimmen (LilyPond-Variablen), `global` mit Tonart, Taktart, Auftakt, Tempo
+  notensatz.ly       Layout des Drucks (Partitur und Einzelstimmen); der \\header liefert Titel, Komponist, Dichter
+  viewer.ly          derselbe Satz als SVG für den Browser samt Übungsblättern
+  schuettelei.html   Schüttelei-Karte (bis zur Erzeugung aus den Noten von Hand)
+
+Gemeinsam für alle Stücke liegen unter tools/lilypond/ die Zeitmarken für den Viewer (zeitmarken.ily) und der Export
+der Notenereignisse (export.ily); `trainer.ly` entsteht beim Bauen aus der Stimmenliste.
+
+Ausgabe (Ziel = docs/ oder der Ordner von --docs):
+  <Ziel>/songs/<kennung>.json                Notenereignisse aller Stimmen für den Web-Trainer
+  <Ziel>/viewer/svg/<kennung>-<n>.svg        Notenblätter für den Viewer (Zuordnung Seite -> Blatt im JSON)
+  <Ziel>/viewer/<kennung>-schuettelei.html   Kopie der Schüttelei-Karte
+  <Ziel>/noten/<kennung>-notensatz.pdf       fertiger Notensatz (nur beim vollen Bau)
+  <Stück-Ordner>/pdf/<kennung>-notensatz.pdf dasselbe PDF (nur beim vollen Bau ohne --docs)
+
+Die einzige Quelle, in die das Werkzeug schreibt, ist noten.ly: Fehlt einer Note von Gitarre oder Ukulele (`bund_in_noten`)
+die Angabe von Saite und Bund, rechnet es den niedrigsten Bund aus, auf dem der Ton liegt, und schreibt sie zeichengenau
+wie von Hand an die Note (g'8.\\3\\fr "0", direkt nach der Dauer, vor Bögen). Vorhandene Angaben bleiben; passt eine nicht zum
+Ton, bricht der Bau mit Stimme und Takt ab. Mit --pruefen und --alle wird nicht geschrieben: fehlende Angaben sind ein Fehler.
+
+Voraussetzungen: LilyPond >= 2.24 (im PATH oder `uv run --with lilypond`), für das PDF Chrome/Chromium und pypdf.
+
+Aufruf, an der Repo-Wurzel:
+  uv run --with lilypond --with pypdf python tools/lied.py <Stück-Ordner>            alles
+  uv run --with lilypond python tools/lied.py <Stück-Ordner> --web                    nur docs/, ohne PDF und Chrome
+  ... --docs <Ziel>      schreibt statt nach docs/ in einen anderen Ordner (Wegwerf-Ordner für Probestück und Tests)
+  ... --pruefen          baut und prüft, schreibt nichts in die Quellen (fehlende Bundangaben sind dann ein Fehler)
+  uv run --with lilypond --with pypdf python tools/lied.py --alle                     alle Stücke (schreibt wie
+                                                                                      --pruefen nichts in die Quellen)
+"""
+import argparse
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from fractions import Fraction
+
+WURZEL = pathlib.Path(__file__).resolve().parent.parent
+GEMEINSAM = WURZEL / "tools" / "lilypond"
+DOCS = WURZEL / "docs"
+
+ARTEN = {"gesang": "voice", "saiten": "fretted", "tasten": "keys", "schuettler": "shaker"}
+ROLLEN = ("begleitung", "bass", "uebrige")
+NAME_TAKTE = 2   # Name eines Teils = Text der ersten NAME_TAKTE Takte, die im Teil beginnen
+
+
+def abbruch(text: str):
+    sys.exit(f"lied.py: {text}")
+
+
+# ---------------------------------------------------------------- Stückbeschreibung
+
+def gesperrte_kennungen() -> set:
+    """`index` (Liederliste) und die Namen der gemerkten Einstellungen aus docs/js/uebung.js – sonst verwechselt
+    `uebernehmeAlte` eine Stück-Kennung mit einem alten Schlüssel."""
+    namen = {"index"}
+    quelle = (DOCS / "js" / "uebung.js").read_text()
+    for liste in ("JE_STIMME", "JE_STUECK", "FUER_ALLE"):
+        m = re.search(r"export const " + liste + r"\s*=\s*\[([^\]]*)\]", quelle)
+        if not m:
+            abbruch(f"docs/js/uebung.js: {liste} nicht gefunden (die Sperrliste der Kennungen liest sie von dort)")
+        namen |= set(re.findall(r'"([^"]+)"', m.group(1)))
+    return namen
+
+
+def besetzung_vorgaben(s: dict):
+    """Vorgabe aus besetzung.toml (Repo-Wurzel) in jede Stimme von lied.toml einsetzen: was die Stimme selbst nennt,
+    gilt; was sie nicht nennt, kommt aus `[gesang.<vorgabe>]` oder `[instrument.<vorgabe>]` – <vorgabe> ist ihre
+    Kennung oder das Feld `vorgabe`. Stimmen ohne Eintrag (und ohne `vorgabe`) müssen alles selbst nennen."""
+    pfad = WURZEL / "besetzung.toml"
+    with open(pfad, "rb") as f:
+        b = tomllib.load(f)
+    alle = {**b.get("gesang", {}), **b.get("instrument", {})}
+    for st in s.get("stimme", []):
+        name = st.get("vorgabe", st.get("kennung"))
+        if name not in alle:
+            if "vorgabe" in st:
+                abbruch(f"lied.toml, Stimme {st.get('kennung')}: Vorgabe „{name}“ steht nicht in besetzung.toml")
+            continue
+        for k, v in alle[name].items():
+            st.setdefault(k, v)
+
+
+def lade_stueck(ordner: pathlib.Path) -> dict:
+    """lied.toml lesen und prüfen. Gibt die Beschreibung mit `ordner` zurück."""
+    pfad = ordner / "lied.toml"
+    if not pfad.is_file():
+        abbruch(f"{pfad} fehlt")
+    with open(pfad, "rb") as f:
+        s = tomllib.load(f)
+    s["ordner"] = ordner
+    besetzung_vorgaben(s)
+
+    def pflicht(d, schluessel, art, wo):
+        if schluessel not in d:
+            abbruch(f"{wo}: `{schluessel}` fehlt")
+        if not isinstance(d[schluessel], art):
+            abbruch(f"{wo}: `{schluessel}` hat den falschen Typ")
+        return d[schluessel]
+
+    wo = "lied.toml"
+    kennung = pflicht(s, "kennung", str, wo)
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", kennung):
+        abbruch(f"{wo}: Kennung „{kennung}“ ist nicht kurz und klein geschrieben (a–z, 0–9, Bindestriche)")
+    if kennung in gesperrte_kennungen():
+        abbruch(f"{wo}: Kennung „{kennung}“ ist vergeben (Liederliste oder Name einer gemerkten Einstellung)")
+    for k, art in (("jahr", int), ("reihenfolge", int), ("kurztitel", str), ("notensatz", str), ("viewer", str),
+                   ("melodie", str), ("text", str), ("teile", list), ("stimme", list), ("blatt", list)):
+        pflicht(s, k, art, wo)
+    for k in ("notensatz", "viewer"):
+        if not (ordner / s[k]).is_file():
+            abbruch(f"{wo}: `{k}` = {s[k]} – Datei fehlt im Stück-Ordner")
+    if not (ordner / "noten.ly").is_file():
+        abbruch(f"{ordner}/noten.ly fehlt")
+    ids = []
+    for i, st in enumerate(s["stimme"], 1):
+        w = f"{wo}, Stimme {i}"
+        sid = pflicht(st, "kennung", str, w)
+        w = f"{wo}, Stimme {sid}"
+        pflicht(st, "name", str, w)
+        if pflicht(st, "art", str, w) not in ARTEN:
+            abbruch(f"{w}: `art` muss eine von {', '.join(ARTEN)} sein")
+        var = pflicht(st, "variable", (str, list), w)
+        if st["art"] == "tasten":
+            if not (isinstance(var, list) and len(var) == 2):
+                abbruch(f"{w}: Tasten brauchen zwei Variablen (rechte und linke Hand)")
+        elif not isinstance(var, str):
+            abbruch(f"{w}: `variable` muss ein Name sein")
+        if st.get("rolle", "uebrige") not in ROLLEN:
+            abbruch(f"{w}: `rolle` muss eine von {', '.join(ROLLEN)} sein")
+        if st["art"] == "saiten":
+            pflicht(st, "saiten", list, w)
+            pflicht(st, "saitennamen", list, w)
+            pflicht(st, "bund_in_noten", bool, w)
+            if len(st["saiten"]) != len(st["saitennamen"]):
+                abbruch(f"{w}: `saiten` und `saitennamen` haben nicht gleich viele Einträge")
+        ids.append(sid)
+    if len(set(ids)) != len(ids):
+        abbruch(f"{wo}: Stimmen-Kennungen kommen doppelt vor")
+    if s["melodie"] not in ids or next(x for x in s["stimme"] if x["kennung"] == s["melodie"])["art"] != "gesang":
+        abbruch(f"{wo}: `melodie` = {s['melodie']} ist keine Gesangsstimme")
+    blaetter = []
+    for b in s["blatt"]:
+        bid = pflicht(b, "kennung", str, f"{wo}, Blatt")
+        pflicht(b, "name", str, f"{wo}, Blatt {bid}")
+        for sid in b.get("stimmen", []):
+            if sid not in ids:
+                abbruch(f"{wo}, Blatt {bid}: Stimme „{sid}“ gibt es nicht")
+        blaetter.append(bid)
+    if len(set(blaetter)) != len(blaetter):
+        abbruch(f"{wo}: Blatt-Kennungen kommen doppelt vor")
+    if any(b == "schuettelei" for b in blaetter):
+        abbruch(f"{wo}: das Blatt `schuettelei` ist die Karte und kommt nicht aus dem Notensatz")
+    for a in s["teile"]:
+        if not (isinstance(a, list) and len(a) == 2 and all(isinstance(x, int) for x in a) and 1 <= a[0] <= a[1]):
+            abbruch(f"{wo}: `teile` besteht aus Paaren [von, bis] ganzer Taktnummern")
+    if any(st["art"] == "schuettler" for st in s["stimme"]):
+        if not (ordner / pflicht(s, "karte", str, wo)).is_file():
+            abbruch(f"{wo}: `karte` = {s['karte']} – Datei fehlt im Stück-Ordner")
+    return s
+
+
+# ---------------------------------------------------------------- LilyPond-Quellen lesen
+
+def ohne_kommentare(text: str, behalte_stellen: bool = False) -> str:
+    """LilyPond-Text ohne `% …` und `%{ … %}` (Zeichenketten bleiben unberührt). Mit `behalte_stellen` werden die
+    Kommentare durch Leerzeichen ersetzt (Zeilenumbrüche bleiben): Zeilen und Spalten stimmen dann mit der Quelle."""
+    out, i, n, in_str = [], 0, len(text), False
+    while i < n:
+        c = text[i]
+        if in_str:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 1
+            elif c == '"':
+                in_str = False
+        elif c == '"':
+            in_str = True
+            out.append(c)
+        elif text.startswith("%{", i):
+            j = text.find("%}", i + 2)
+            ende = n if j < 0 else j + 2
+            if behalte_stellen:
+                out.append(re.sub(r"[^\n]", " ", text[i:ende]))
+            i = ende - 1
+        elif c == "%":
+            j = text.find("\n", i)
+            ende = n if j < 0 else j
+            if behalte_stellen:
+                out.append(" " * (ende - i))
+            i = ende - 1
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def klammer_bereich(text: str, anfang: int):
+    """(Anfang, Ende) des Inhalts der Klammer `{ … }`, die ab `anfang` zuerst aufgeht."""
+    i = text.index("{", anfang)
+    tiefe, in_str = 0, False
+    for j in range(i, len(text)):
+        c = text[j]
+        if c == '"' and text[j - 1] != "\\":
+            in_str = not in_str
+        elif not in_str:
+            tiefe += {"{": 1, "}": -1}.get(c, 0)
+            if tiefe == 0:
+                return i + 1, j
+    raise ValueError("Klammer nicht geschlossen")
+
+
+def klammer_inhalt(text: str, anfang: int) -> str:
+    a, b = klammer_bereich(text, anfang)
+    return text[a:b]
+
+
+def ly_variable_bereich(text: str, name: str):
+    """(Anfang, Ende) des Inhalts einer Variable aus noten.ly (bis zur schließenden Klammer)."""
+    m = re.search(r"^" + re.escape(name) + r"\s*=", text, re.M)
+    if not m:
+        abbruch(f"noten.ly: Variable `{name}` fehlt")
+    return klammer_bereich(text, m.end())
+
+
+def ly_variable(text: str, name: str) -> str:
+    """Rohtext einer Variable aus noten.ly (bis zur schließenden Klammer)."""
+    a, b = ly_variable_bereich(text, name)
+    return text[a:b]
+
+
+def notenlaenge(text: str) -> Fraction:
+    """LilyPond-Dauer wie `4.` oder `8*3` -> Länge in ganzen Noten."""
+    m = re.fullmatch(r"(\d+)(\.*)(?:\*(\d+)(?:/(\d+))?)?", text)
+    if not m:
+        abbruch(f"noten.ly: Dauer „{text}“ nicht lesbar")
+    d = Fraction(1, int(m.group(1)))
+    d = d * (2 - Fraction(1, 2 ** len(m.group(2))))
+    if m.group(3):
+        d = d * int(m.group(3)) / int(m.group(4) or 1)
+    return d
+
+
+def schlag_regel(zaehler: int, nenner: int):
+    """Schlag und Unterteilung aus \\time (Konzept 5.2) – dieselbe Regel wie `schlagRegel` in docs/js/uebung.js:
+    6/8, 9/8, 12/8 zählen in punktierten Vierteln (in drei unterteilt); 2/4, 3/4, 4/4, 2/2, 3/8 … in der Note des
+    Nenners (in zwei unterteilt). Andere Taktarten (5/4, 7/8 …) haben keine Regel: None."""
+    if nenner not in (1, 2, 4, 8, 16):
+        return None
+    if zaehler in (6, 9, 12) and nenner >= 8:
+        return Fraction(3, nenner), 3
+    if zaehler in (2, 3, 4):
+        return Fraction(1, nenner), 2
+    return None
+
+
+TONNAMEN = {"c": "C", "cis": "Cis", "des": "Des", "d": "D", "dis": "Dis", "es": "Es", "e": "E", "f": "F",
+            "fis": "Fis", "ges": "Ges", "g": "G", "gis": "Gis", "as": "As", "a": "A", "ais": "Ais",
+            "bes": "B", "b": "H"}
+
+
+def pruefe_noten_text(ly_text: str):
+    """Was LilyPond nicht meldet, was der Trainer aber nicht kann: Taktartwechsel und Wiederholungen."""
+    if len(re.findall(r"\\time\b", ly_text)) != 1:
+        abbruch("noten.ly: genau eine Taktart (\\time) in `global` erlaubt – Taktartwechsel gibt es nicht")
+    if re.search(r"\\repeat\b|\\alternative\b|\\bar\s*\"[^\"]*:[^\"]*\"", ly_text):
+        abbruch("noten.ly: Wiederholungszeichen (\\repeat, \\alternative, \\bar \"…:…\") werden nicht unterstützt – "
+                "die Takte ausschreiben")
+
+
+def taktart(ly_text: str) -> dict:
+    """Tonart, Taktart, Schlag und Auftakt (\\partial) aus `global` in noten.ly. Bricht ab, wo etwas fehlt oder
+    wechselt, statt still einen Ersatzwert zu nehmen. Das Tempo kommt aus dem Export (`tempo_aus_export`)."""
+    g = ly_variable(ly_text, "global")
+    zeiten = re.findall(r"\\time\s+(\d+)/(\d+)", g)
+    if len(zeiten) != 1:
+        abbruch(f"noten.ly: `global` braucht genau eine Taktart (\\time), gefunden: {len(zeiten)}")
+    zaehler, nenner = int(zeiten[0][0]), int(zeiten[0][1])
+    regel = schlag_regel(zaehler, nenner)
+    if not regel:
+        abbruch(f"noten.ly: Taktart {zaehler}/{nenner} hat keine Schlagregel "
+                "(erlaubt: 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8)")
+    schlag, unterteilung = regel
+    partial = re.findall(r"\\partial\s+([0-9.*/]+)", g)
+    if len(partial) > 1 or len(re.findall(r"\\partial", g)) != len(partial):
+        abbruch("noten.ly: `global` hat mehr als einen oder einen unlesbaren \\partial (Auftakt)")
+    auftakt = notenlaenge(partial[0]) if partial else Fraction(0)
+    if auftakt >= Fraction(zaehler, nenner):
+        abbruch("noten.ly: der Auftakt (\\partial) ist nicht kürzer als ein Takt")
+    tonart = re.search(r"\\key\s+([a-z]+)\s*\\(major|minor)", g)
+    if not tonart or tonart.group(1) not in TONNAMEN:
+        abbruch("noten.ly: `global` braucht eine Tonart (\\key c \\major, Notennamen nederlands)")
+    name = TONNAMEN[tonart.group(1)]
+    key = f"{name}-Dur" if tonart.group(2) == "major" else f"{name[0].lower()}{name[1:]}-Moll"
+    return {"key": key, "time": [zaehler, nenner], "barLength": Fraction(zaehler, nenner), "beatLength": schlag,
+            "subdivision": unterteilung, "pickup": auftakt}
+
+
+def kopfdaten(notensatz_text: str) -> dict:
+    """Titel, Komponist und Dichter aus dem ersten \\header von notensatz.ly."""
+    t = ohne_kommentare(notensatz_text)
+    m = re.search(r"\\header\s*\{", t)
+    if not m:
+        abbruch("notensatz.ly: der \\header fehlt")
+    kopf = klammer_inhalt(t, m.start())
+    out = {}
+    for feld in ("title", "composer", "poet"):
+        f = re.search(r"^\s*" + feld + r'\s*=\s*"((?:[^"\\]|\\.)*)"', kopf, re.M)
+        if f:
+            out[feld] = f.group(1)
+    if "title" not in out:
+        abbruch("notensatz.ly: im \\header fehlt `title`")
+    return out
+
+
+# ---------------------------------------------------------------- LilyPond und Chrome
+
+def find_lilypond() -> str:
+    exe = shutil.which("lilypond")
+    if exe:
+        return exe
+    try:
+        import lilypond  # pip-Paket mit mitgelieferten Binaries
+        return str(lilypond.executable())
+    except ImportError:
+        abbruch("LilyPond nicht gefunden – installieren oder mit `uv run --with lilypond` aufrufen.")
+
+
+def find_chrome() -> str:
+    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+        exe = shutil.which(name)
+        if exe:
+            return exe
+    abbruch("Chrome/Chromium nicht gefunden (wird für die Schüttelei-Karte im PDF gebraucht).")
+
+
+def lilypond_lauf(lilypond: str, args: list, ordner: pathlib.Path, cwd: pathlib.Path, was: str):
+    cmd = [lilypond, "-dno-point-and-click", "-I", str(ordner), "-I", str(GEMEINSAM)] + args
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+    if r.returncode != 0:
+        abbruch(f"LilyPond ({was}) ist mit Fehler beendet:\n" + "\n".join(r.stderr.strip().splitlines()[-25:]))
+
+
+def render_html(chrome: str, src: pathlib.Path, dst: pathlib.Path) -> pathlib.Path:
+    import os
+    args = [chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+            f"--print-to-pdf={dst}", src.as_uri()]
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        args.insert(1, "--no-sandbox")  # Chrome verweigert sonst als root
+    subprocess.run(args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return dst
+
+
+# ---------------------------------------------------------------- Trainer-Export
+
+def trainer_ly(s: dict) -> str:
+    """Die Stimmenliste für den Export der Notenereignisse (tools/lilypond/export.ily)."""
+    zeilen = []
+    for st in s["stimme"]:
+        for name, var in staves(st):
+            zeilen.append(f'    \\new Staff \\with {{ instrumentName = "{name}" }} {{ \\global \\{var} }}')
+    return ('% erzeugt von tools/lied.py – nicht von Hand ändern\n\\version "2.24.0"\n'
+            '\\include "export.ily"\n\\include "noten.ly"\n\n\\score {\n  <<\n' + "\n".join(zeilen)
+            + "\n  >>\n  \\layout { }\n}\n")
+
+
+def staves(st: dict):
+    """[(Notenzeilen-Name, Variable)] einer Stimme; Tasten: rechte und linke Hand."""
+    if st["art"] == "tasten":
+        return [(f"{st['kennung']}-rh", st["variable"][0]), (f"{st['kennung']}-lh", st["variable"][1])]
+    return [(st["kennung"], st["variable"])]
+
+
+def parse_notes_file(path: pathlib.Path):
+    """Export -> (Noten {t, d, m, pos, slurStart, slurEnd, tie}, Tempi [(t, Ganze Noten pro Minute)]); pos = (Zeile,
+    Spalte, Datei) des Tons in der Quelle."""
+    notes, by_t, tempi = [], {}, []
+    for line in path.read_text().splitlines():
+        f = line.split("\t")
+        t = round(float(f[0]), 6)
+        kind = f[1]
+        if kind == "note":
+            n = {"t": t, "d": round(float(f[4]), 6), "m": int(f[2]), "pos": (int(f[5]), int(f[6]), f[7])}
+            notes.append(n)
+            by_t.setdefault(t, []).append(n)
+        elif kind in ("slur", "tie"):
+            for n in by_t.get(t, []):
+                if kind == "tie":
+                    n["tie"] = True
+                elif f[2] == "-1":
+                    n["slurStart"] = True
+                else:
+                    n["slurEnd"] = True
+        elif kind == "tempo":
+            tempi.append((t, float(f[2])))
+        elif kind == "grace":
+            abbruch(f"{path.name}: Vorschlagnoten werden nicht unterstützt (bei t = {t})")
+    # Haltebögen zusammenführen
+    merged = []
+    for n in notes:
+        prev = next((p for p in reversed(merged)
+                     if p.get("tie") and p["m"] == n["m"] and abs(p["t"] + p["d"] - n["t"]) < 1e-6), None)
+        if prev:
+            prev["d"] = round(prev["d"] + n["d"], 6)
+            prev.pop("tie")
+            prev["slurEnd"] = prev.get("slurEnd") or n.get("slurEnd")
+            continue
+        merged.append(n)
+    return merged, tempi
+
+
+def tempo_aus_export(alle_tempi: list, schlag: Fraction) -> int:
+    """Tempo in Schlägen pro Minute aus den `tempo`-Zeilen des Exports (je Notenzeile eine). Bricht ab, wenn es
+    fehlt oder wechselt."""
+    verschieden = {(t, round(v, 4)) for t, v in alle_tempi}
+    if not verschieden:
+        abbruch("noten.ly: kein Tempo gefunden – `global` braucht \\tempo mit Metronomangabe (\\tempo 4 = 96)")
+    if len(verschieden) > 1:
+        abbruch("noten.ly: das Tempo wechselt (mehr als ein \\tempo) – Tempowechsel werden nicht unterstützt")
+    t, ganze_pro_minute = next(iter(verschieden))
+    if t > 1e-6:
+        abbruch("noten.ly: das \\tempo steht nicht am Anfang des Stücks")
+    return int(round(ganze_pro_minute / float(schlag)))
+
+
+def lyric_syllables(text: str):
+    """\\lyricmode-Text -> Silben; Silbe vor „--“ bekommt einen Bindestrich."""
+    toks = text.split()
+    out = []
+    for i, tok in enumerate(toks):
+        if tok in ("--", "__", "_"):
+            continue
+        nxt = toks[i + 1] if i + 1 < len(toks) else ""
+        out.append(tok + ("-" if nxt == "--" else ""))
+    return out
+
+
+def assign_lyrics(notes, syllables):
+    """Wie \\lyricsto: neue Silbe pro Note, außer innerhalb eines Bindebogens."""
+    k, plaetze, in_slur = 0, 0, False
+    for n in notes:
+        if not in_slur:
+            plaetze += 1
+            if k < len(syllables):
+                n["syl"] = syllables[k]
+                k += 1
+        if n.get("slurStart"):
+            in_slur = True
+        if n.get("slurEnd"):
+            in_slur = False
+    if k != len(syllables) or plaetze != len(syllables):
+        abbruch(f"Silbenzahl passt nicht: {plaetze} Noten außerhalb von Bindebögen, aber {len(syllables)} Silben "
+                "(meist fehlt ein Bindebogen ( ) oder ein --)")
+
+
+def mark_chord_tones(notes):
+    """Zweiklänge (z. B. E-Bass Takt 11): tiefster Ton wird gewertet, die anderen
+    stehen als "alt" daran (zählen ebenfalls als richtig) und bekommen "x" (nicht einzeln gewertet)."""
+    by_t = {}
+    for n in notes:
+        by_t.setdefault(n["t"], []).append(n)
+    for group in by_t.values():
+        if len(group) < 2:
+            continue
+        group.sort(key=lambda n: n["m"])
+        group[0]["alt"] = [n["m"] for n in group[1:]]
+        for n in group[1:]:
+            n["x"] = 1
+    notes.sort(key=lambda n: (n["t"], n["m"]))
+
+
+def takt_text(t: float, takt: dict) -> str:
+    pickup, bar = float(takt["pickup"]), float(takt["barLength"])
+    if t < pickup - 1e-6:
+        return "Auftakt"
+    return f"Takt {int((t - pickup) / bar + 1e-6) + 1}"
+
+
+# Ein Ton in der Quelle: Tonname mit Vorzeichen und Oktave, dann (nur außerhalb eines Akkords) die Dauer – dahinter
+# steht die Bundangabe, vor Bögen und Haltebögen.
+TON = re.compile(r"[a-g](?:is|es|s|ih|eh)*[,']*[!?]?")
+DAUER = re.compile(r"(?:\d+\.*(?:\*\d+(?:/\d+)?)*)?")
+BUNDANGABE = re.compile(r'\\(\d)\\fr "(\d+)"')
+
+
+def niedrigster_bund(saiten: list, midi: int):
+    """(Saite, Bund) mit dem niedrigsten Bund, auf dem der Ton liegt (bei Gleichstand die höhere Saite, also die mit
+    der kleineren Nummer); None, wenn der Ton unter allen leeren Saiten liegt."""
+    kandidaten = [(midi - m, i + 1) for i, m in enumerate(saiten) if midi >= m]
+    if not kandidaten:
+        return None
+    bund, saite = min(kandidaten)
+    return saite, bund
+
+
+def assign_frets(st: dict, notes, quelle: str, takt: dict):
+    """Saite und Bund jeder Note. Bei `bund_in_noten` stehen sie an den Noten in noten.ly; was dort fehlt, wird
+    berechnet (niedrigster Bund) und als Ergänzung zurückgegeben: [(Stelle in `quelle`, Text, Stimme, Takt)]. Eine
+    vorhandene Angabe, die nicht zum Ton passt, bricht ab; vorhandene Angaben bleiben, wie sie sind."""
+    saiten = {i + 1: m for i, m in enumerate(st["saiten"])}
+    name = st["name"]
+    ergaenzungen = []
+    if st["bund_in_noten"]:
+        ohne = ohne_kommentare(quelle, behalte_stellen=True)
+        von, bis = ly_variable_bereich(ohne, st["variable"])
+        zeilenanfang = [0] + [m.end() for m in re.finditer("\n", quelle)]
+        vorhanden, gesehen = 0, set()
+        for n in notes:
+            zeile, spalte, datei = n["pos"]
+            wo = f"{name}, {takt_text(n['t'], takt)}"
+            if datei != "noten.ly":
+                abbruch(f"{wo}: der Ton steht in {datei}, nicht in noten.ly – Bundangaben brauchen die Noten dort")
+            stelle = zeilenanfang[zeile - 1] + spalte
+            if not von <= stelle < bis:
+                abbruch(f"{wo}: der Ton steht nicht unmittelbar in `{st['variable']}` (Zeile {zeile}) – die Noten einer "
+                        "Stimme müssen in ihrer Variable selbst stehen, nicht über andere Variablen oder Wiederholungen")
+            if stelle in gesehen:
+                abbruch(f"{wo}: zwei Töne an derselben Stelle der Quelle (Zeile {zeile}) – Wiederholungen und "
+                        "wiederverwendete Variablen sind bei Saiteninstrumenten mit Bundangaben nicht möglich")
+            gesehen.add(stelle)
+            ton = TON.match(ohne, stelle)
+            if not ton:
+                abbruch(f"{wo}: an der Stelle des Tons (Zeile {zeile}, Spalte {spalte}) steht kein Tonname")
+            ende = DAUER.match(ohne, ton.end()).end()
+            angabe = BUNDANGABE.match(ohne, ende)
+            if angabe:
+                vorhanden += 1
+                sa, fr = int(angabe.group(1)), int(angabe.group(2))
+                if sa not in saiten or saiten[sa] + fr != n["m"]:
+                    abbruch(f"{wo}: Saite {sa} Bund {fr} passt nicht zum Ton (MIDI {n['m']})")
+            else:
+                gefunden = niedrigster_bund(st["saiten"], n["m"])
+                if not gefunden:
+                    abbruch(f"{wo}: der Ton (MIDI {n['m']}) liegt unter den Saiten")
+                sa, fr = gefunden
+                ergaenzungen.append((ende, f'\\{sa}\\fr "{fr}"', name, takt_text(n["t"], takt)))
+            n["s"], n["f"] = sa, fr
+        insgesamt = len(BUNDANGABE.findall(ohne[von:bis]))
+        if insgesamt != vorhanden:
+            abbruch(f"{name}: {insgesamt} Bundangaben in `{st['variable']}`, aber nur {vorhanden} stehen unmittelbar "
+                    'hinter einem Ton (nach der Dauer, vor Bögen: g\'8\\3\\fr "0"( …) – eine Angabe an einem Haltebogen-'
+                    "Ton, am Akkord oder an anderer Stelle gehört nicht dazu")
+    else:  # wie LilyPond-Tab – höchste freie Saite mit Bund >= 0 (Zweiklänge: oberer Ton zuerst)
+        used = {}
+        for n in sorted(notes, key=lambda n: (n["t"], -n["m"])):
+            taken = used.setdefault(n["t"], set())
+            for sa in sorted(saiten):
+                if sa not in taken and n["m"] - saiten[sa] >= 0:
+                    n["s"], n["f"] = sa, n["m"] - saiten[sa]
+                    taken.add(sa)
+                    break
+            else:
+                abbruch(f"{name}, {takt_text(n['t'], takt)}: Ton (MIDI {n['m']}) liegt unter den Saiten")
+    return ergaenzungen
+
+
+def bundangaben_schreiben(pfad: pathlib.Path, quelle: str, ergaenzungen: list, schreiben: bool):
+    """Die fehlenden Bundangaben in noten.ly eintragen – oder, ohne `schreiben` (--pruefen, --alle), als Fehler melden."""
+    if not ergaenzungen:
+        print("Bundangaben: nichts zu ergänzen")
+        return
+    je_stimme = {}
+    for _, _, stimme, takt in ergaenzungen:
+        je_stimme.setdefault(stimme, []).append(takt)
+    if not schreiben:
+        zeilen = [f"  {stimme}: {len(takte)} Noten ohne Bundangabe (erste in {takte[0]})" for stimme, takte in je_stimme.items()]
+        abbruch(f"{pfad.name}: Bundangaben fehlen – ein Bau ohne --pruefen und --alle ergänzt sie:\n" + "\n".join(zeilen))
+    text = quelle
+    for stelle, angabe, _, _ in sorted(ergaenzungen, key=lambda e: -e[0]):
+        text = text[:stelle] + angabe + text[stelle:]
+    with open(pfad, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+    print(f"Bundangaben: {len(ergaenzungen)} ergänzt in {pfad.name} (" +
+          ", ".join(f"{stimme} {len(takte)}" for stimme, takte in je_stimme.items()) + ")")
+
+
+def teile_mit_namen(melody, teile, bar_len, pickup=0.0):
+    """Teile mit Namen aus den Silben der Melodie, z. B. „Stille Nacht, heilige Nacht“ – nur die Zeile, die im Teil
+    beginnt (die ersten NAME_TAKTE Takte), nicht der Text des überlappenden Takts. Takt 1 ist der erste volle Takt;
+    ein Auftakt gehört zu Teil 1 (Teil 1 beginnt bei 0)."""
+    out = []
+    for a, b in teile:
+        ende = min(b, a + NAME_TAKTE - 1)
+        lo = 0.0 if a == 1 else pickup + (a - 1) * bar_len
+        syl = [n["syl"] for n in melody if "syl" in n and lo - 1e-6 <= n["t"] < pickup + ende * bar_len - 1e-6]
+        text = "".join(x[:-1] if x.endswith("-") else x + " " for x in syl).strip().rstrip(",.!")
+        out.append({"from": a, "to": b, "name": text[:1].upper() + text[1:]})
+    return out
+
+
+def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
+    """Notenereignisse aller Stimmen -> (Stimmen fürs JSON, Taktdaten samt Tempo). Fehlende Bundangaben trägt der
+    Bau in noten.ly ein (`schreiben`) oder meldet sie als Fehler."""
+    pfad = s["ordner"] / "noten.ly"
+    quelle = pfad.read_bytes().decode("utf-8")
+    ly_text = ohne_kommentare(quelle)
+    pruefe_noten_text(ly_text)
+    takt = taktart(ly_text)
+    work = tmp / "trainer"
+    work.mkdir()
+    (work / "trainer.ly").write_text(trainer_ly(s))
+    lilypond_lauf(lilypond, ["trainer.ly"], s["ordner"], work, "Export der Notenereignisse")
+    syllables = lyric_syllables(ly_variable(ly_text, s["text"]))
+    parts, alle_tempi, ergaenzungen = [], [], []
+    for st in s["stimme"]:
+        kind = ARTEN[st["art"]]
+        if kind == "keys":
+            notes = []
+            for name, _ in staves(st):
+                gruppe, tempi = parse_notes_file(work / f"trainer-{name}.notes")
+                alle_tempi += tempi
+                for n in gruppe:
+                    n["hand"] = name[-2:]
+                    notes.append(n)
+            notes.sort(key=lambda n: (n["t"], -n["m"]))
+        else:
+            notes, tempi = parse_notes_file(work / f"trainer-{st['kennung']}.notes")
+            alle_tempi += tempi
+        if not notes:
+            abbruch(f"{st['name']}: keine Noten in `{st['variable']}`")
+        if kind == "voice":
+            assign_lyrics(notes, syllables)
+        if kind == "fretted":
+            ergaenzungen += assign_frets(st, notes, quelle, takt)
+        if kind != "keys":
+            mark_chord_tones(notes)
+        for n in notes:
+            for k in ("slurStart", "slurEnd", "tie", "pos"):
+                n.pop(k, None)
+        part = {"id": st["kennung"], "name": st["name"], "kind": kind, "role": st.get("rolle", "uebrige")}
+        if st.get("allein"):
+            part["alone"] = True
+        part["notes"] = notes
+        if kind == "fretted":
+            part["strings"] = [{"n": i + 1, "name": nm, "m": m}
+                               for i, (nm, m) in enumerate(zip(st["saitennamen"], st["saiten"]))]
+        parts.append(part)
+    takt["tempo"] = tempo_aus_export(alle_tempi, takt["beatLength"])
+    if any(st["art"] == "saiten" and st["bund_in_noten"] for st in s["stimme"]):
+        bundangaben_schreiben(pfad, quelle, ergaenzungen, schreiben)
+    return parts, takt
+
+
+# ---------------------------------------------------------------- Viewer-Blätter
+
+MARKE = re.compile(r'<g transform="[^"]*">\s*<a xlink:href="vkblatt:([^"]*)">.*?</a>\s*</g>\n', re.S)
+
+
+def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path):
+    """viewer.ly -> SVG-Seiten nach <docs>/viewer/svg/, liefert die Blatt-Liste für das JSON."""
+    kennung = s["kennung"]
+    work = tmp / "viewer"
+    work.mkdir()
+    lilypond_lauf(lilypond, ["--svg", "-o", str(work / "viewer"), str(s["ordner"] / s["viewer"])],
+                  s["ordner"], work, "Notenblätter")
+    seiten = sorted(work.glob("viewer*.svg"), key=lambda f: int(m.group(1)) if (m := re.search(r"-(\d+)$", f.stem)) else 1)
+    if not seiten:
+        abbruch("LilyPond hat keine SVG-Seiten erzeugt")
+    out = docs / "viewer" / "svg"
+    out.mkdir(parents=True, exist_ok=True)
+    alt = re.compile(re.escape(kennung) + r"-\d+\.svg")
+    for f in out.iterdir():
+        if alt.fullmatch(f.name):      # nur genau <kennung>-<n>.svg
+            f.unlink()
+    soll = {b["kennung"]: b for b in s["blatt"]}
+    gesehen, sheets, cur = set(), [], None
+    for i, seite in enumerate(seiten, 1):
+        svg = seite.read_text()
+        marken = MARKE.findall(svg)
+        svg = MARKE.sub("", svg)
+        if len(marken) > 1:
+            abbruch(f"Seite {i} der Notenblätter: mehr als ein Blatt beginnt auf einer Seite ({', '.join(marken)})")
+        if marken:
+            bid = marken[0]
+            if not bid:
+                abbruch(f"Seite {i} der Notenblätter: ein Blatt hat keine Kennung (vkblatt im \\header des \\bookpart)")
+            if bid in gesehen:
+                abbruch(f"Blatt „{bid}“ kommt zweimal vor")
+            if bid not in soll:
+                abbruch(f"Blatt „{bid}“ (Seite {i}) steht nicht in lied.toml")
+            gesehen.add(bid)
+            b = soll[bid]
+            cur = {"id": bid, "title": b["name"], "pages": []}
+            if "stimmen" in b:
+                cur["parts"] = b["stimmen"]
+            sheets.append(cur)
+        if cur is None:
+            abbruch(f"Seite {i} der Notenblätter gehört zu keinem Blatt (das erste \\bookpart braucht vkblatt)")
+        name = f"{kennung}-{i}.svg"
+        (out / name).write_text(svg)
+        cur["pages"].append(f"svg/{name}")
+    fehlt = [b for b in soll if b not in gesehen]
+    if fehlt:
+        abbruch(f"lied.toml nennt Blätter, die im Notensatz nicht vorkommen: {', '.join(fehlt)}")
+    return sheets
+
+
+def karte_pruefen(s: dict, parts: list, takt: dict):
+    """Die Kartenzeilen decken alle Schüttler ab (ein Schüttler im Auftakt gehört zu Zeile 1)."""
+    inhalt = s.get("karte_inhalt")
+    schuettler = next((p for p in parts if p["kind"] == "shaker"), None)
+    if not inhalt or not schuettler:
+        return
+    zeilen = inhalt["zeilen"]
+    pickup, bar = float(takt["pickup"]), float(takt["barLength"])
+    for n in schuettler["notes"]:
+        nr = 1 if n["t"] < pickup - 1e-6 else int((n["t"] - pickup) / bar + 1e-6) + 1
+        if not any(a <= nr <= b for a, b in zeilen):
+            abbruch(f"Schüttelei-Karte: der Schüttler in Takt {nr} liegt in keiner Kartenzeile (lied.toml, karte_inhalt)")
+
+
+def seitenliste_pruefen(s: dict, seitenzahl: int):
+    """Die Seitenliste für die Startseite nennt jede Seite des PDFs genau einmal, in Ordnung und lückenlos."""
+    gelistet = []
+    for zeile in s.get("seiten", []):
+        for stueck in zeile.split(" · "):
+            m = re.match(r"(?:Seiten?\s+)?(\d+)(?:–(\d+))?\b", stueck.strip())
+            if not m:
+                abbruch(f"lied.toml, seiten: „{stueck}“ beginnt nicht mit einer Seitenzahl")
+            a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+            gelistet += list(range(a, b + 1))
+    if gelistet != list(range(1, seitenzahl + 1)):
+        abbruch(f"lied.toml, seiten: nennt {len(gelistet)} Seiten (bis Seite {max(gelistet, default=0)}) – "
+                f"das PDF hat {seitenzahl} Seiten; die Liste muss jede Seite einmal, in Reihenfolge und lückenlos nennen")
+
+
+# ---------------------------------------------------------------- Bauen
+
+def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schreiben: bool):
+    ordner, kennung = s["ordner"], s["kennung"]
+    lilypond = find_lilypond()
+    kopf = kopfdaten((ordner / s["notensatz"]).read_text())
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        parts, takt = export_trainer(lilypond, s, tmp, schreiben)
+        melodie = next(p for p in parts if p["id"] == s["melodie"])
+        sheets = export_viewer(lilypond, s, tmp, docs)
+        karte = f"{kennung}-schuettelei.html"        # je Stück, damit ein zweites Stück die Karte nicht ersetzt
+        schuettler = next((p for p in parts if p["kind"] == "shaker"), None)
+        if schuettler:
+            karte_pruefen(s, parts, takt)
+            sheets.append({"id": "schuettelei", "title": "Schüttelei-Karte", "html": karte, "parts": [schuettler["id"]]})
+            (docs / "viewer").mkdir(parents=True, exist_ok=True)
+            shutil.copy(ordner / s["karte"], docs / "viewer" / karte)
+        credits = " · ".join(kopf[k] for k in ("composer", "poet") if k in kopf)
+        bar, pickup = float(takt["barLength"]), float(takt["pickup"])
+        song = {
+            "id": kennung,
+            "title": kopf["title"],
+            "credits": credits,
+            "year": s["jahr"],
+            "key": takt["key"],
+            "time": takt["time"],
+            "barLength": bar,
+            "beatLength": float(takt["beatLength"]),
+            "subdivision": takt["subdivision"],
+            "pickup": pickup,
+            "tempo": takt["tempo"],
+            "length": max(n["t"] + n["d"] for n in melodie["notes"]),
+            "phrases": teile_mit_namen(melodie["notes"], s["teile"], bar, pickup),
+            "parts": parts,
+            "sheets": sheets,
+        }
+        dst = docs / "songs" / f"{kennung}.json"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(json.dumps(song, ensure_ascii=False, indent=1))
+        print("erzeugt:", dst)
+        print(f"erzeugt: {len(sheets)} Blätter in {docs / 'viewer' / 'svg'}")
+        if nur_web:
+            return
+        pdf_bauen(lilypond, s, tmp, docs, in_stueck_pdf)
+
+
+def pdf_bauen(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path, in_stueck_pdf: bool):
+    from pypdf import PdfReader, PdfWriter
+    ordner, kennung = s["ordner"], s["kennung"]
+    chrome = find_chrome() if "karte" in s else None
+    druck = tmp / "druck"
+    druck.mkdir()
+    lilypond_lauf(lilypond, ["-o", str(druck / "notensatz"), str(ordner / s["notensatz"])], ordner, druck, "Notensatz")
+    teile = [druck / "notensatz.pdf"]
+    if chrome:
+        teile.append(render_html(chrome, ordner / s["karte"], tmp / "schuettelei.pdf"))
+    writer = PdfWriter()
+    for p in teile:
+        writer.append(str(p))
+    fertig = tmp / f"{kennung}-notensatz.pdf"
+    with open(fertig, "wb") as fh:
+        writer.write(fh)
+    seitenzahl = len(PdfReader(str(fertig)).pages)
+    seitenliste_pruefen(s, seitenzahl)
+    ziele = [docs / "noten"]
+    if in_stueck_pdf:
+        ziele.append(ordner / "pdf")
+    for z in ziele:
+        z.mkdir(parents=True, exist_ok=True)
+        shutil.copy(fertig, z / fertig.name)
+        print("erzeugt:", z / fertig.name, f"({seitenzahl} Seiten)")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Baut ein Stück (PDF, Notenblätter, Karte, Trainer-Daten).")
+    ap.add_argument("ordner", nargs="?", help="Stück-Ordner mit lied.toml (fehlt bei --alle)")
+    ap.add_argument("--web", action="store_true", help="nur die Seite (Blätter, Daten, Karte), ohne PDF und Chrome")
+    ap.add_argument("--docs", metavar="ZIEL", help="statt nach docs/ in diesen Ordner schreiben")
+    ap.add_argument("--pruefen", action="store_true", help="bauen und prüfen, nichts in die Quellen schreiben")
+    ap.add_argument("--alle", action="store_true", help="alle Stücke neu bauen (schreibt nichts in die Quellen)")
+    a = ap.parse_args()
+    if a.alle == bool(a.ordner):
+        ap.error("entweder einen Stück-Ordner angeben oder --alle")
+    docs = pathlib.Path(a.docs).resolve() if a.docs else DOCS
+    if a.alle:
+        ordner = sorted(p.parent for p in WURZEL.glob("*/lied.toml"))
+        if not ordner:
+            abbruch("kein Stück mit lied.toml gefunden")
+    else:
+        ordner = [pathlib.Path(a.ordner).resolve()]
+    stuecke = [lade_stueck(o) for o in ordner]
+    kennungen = [s["kennung"] for s in stuecke]
+    if len(set(kennungen)) != len(kennungen):
+        abbruch("Stück-Kennungen kommen doppelt vor")
+    for s in stuecke:
+        print(f"== {s['kennung']} ({s['ordner'].name})")
+        bauen(s, docs, a.web, in_stueck_pdf=not a.docs, schreiben=not (a.pruefen or a.alle))
+    if a.pruefen or a.alle:
+        print("geprüft:", ", ".join(kennungen))
+
+
+if __name__ == "__main__":
+    main()

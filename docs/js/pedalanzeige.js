@@ -1,7 +1,7 @@
 // Fußpedal auf der Seite: hört auf die Tasten (js/pedal.js sagt, welche und wann), fängt sie ab und zeigt je Druck
 // kurz, was ausgelöst wurde – der Knopf leuchtet auf, unten in der Mitte steht etwa eine Sekunde ein kleiner Hinweis
 // („▶ Start“, „⏮ zurück – geht gerade nicht“). Stil in ../pedal.css. Konzept konzept/offen/pedal.md, Abschnitt 4.
-import { verarbeite } from "./pedal.js?v=874bdfa0";
+import { verarbeite } from "./pedal.js?v=1b5010fa";
 
 const HINWEIS_MS = 1000, LEUCHT_MS = 450;
 

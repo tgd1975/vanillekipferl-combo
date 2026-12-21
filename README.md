@@ -8,8 +8,13 @@ Notensätze der Familien-Weihnachtsband.
 |---|---|
 | Stille Nacht, heilige Nacht | [`stille-nacht-heilige-nacht-2026/`](stille-nacht-heilige-nacht-2026/) |
 
-Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), ein `build.py` zum Erzeugen der PDFs
-und die fertigen PDFs unter `pdf/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
+Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschreibung `lied.toml` und die fertigen PDFs
+unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,
+Instrumente mit Stimmung und Kachel): sie ist die Vorgabe für jede `lied.toml`, die nur nennt, wer mitspielt und was
+abweicht. Ein neues Stück beginnt aus der Vorlage [`tools/vorlage/`](tools/vorlage/) (Skill `neues-stueck`). Gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
+Trainer-Daten und Karte; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näheres im Kopf der Datei und im Skill
+`noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
+`tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
 Trainer-Daten unter `docs/songs/`) samt Gesangstrainer `docs/gesang/` (Töne treffen: Zufall, Sequenzen vom Anfänger bis zum Hobbychor, die Töne
 einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`, die Lieder in `LIEDER` in `docs/gesang/gesang.js`).
 Nach einer Sequenz oder einem Lied gibt es Punkte (0–100) und eine Manöverkritik aus den Messpunkten; Berechnung,
@@ -39,6 +44,15 @@ Vor jedem Commit, der etwas unter `docs/` ändert: `python3 tools/stempel.py`. D
 Stylesheets und Daten einen Versionsstempel (`?v=…`), damit Browser nach einem Update nicht alte und neue Dateien
 mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlagen fehl, wenn der Stempel veraltet ist.
 
+Das Werkzeug selbst prüft ein kleines Probestück (`tests/probestueck/`: 4/4 mit Viertel-Auftakt, Gesang, Gitarre,
+Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite). Weil es LilyPond braucht, läuft das nicht in
+`node --test`, sondern nach jedem Umbau an `tools/lied.py` und `tools/lilypond/`:
+
+```sh
+uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat    # baut in einen Wegwerf-Ordner, ca. 15 s
+uv run --with lilypond --with pypdf python tools/lied.py --alle 2>&1 | cat     # danach alle Stücke neu bauen
+```
+
 Echte Proben (im Mikro-Check „Probe aufnehmen“, Datei `probe-<stimme>-<ton>.wav`) unter `tests/proben/` ablegen –
 sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/erledigt/trainer.md).
 
@@ -63,3 +77,10 @@ Arbeitsweise für Claude (`.claude/`): Skill `konzept` (anlegen, führen, Ablage
 (offene Fragen als nummerierte Befunde, Entscheidungen E-n ins Konzept), Agent `konzept-pruefer` (liest ein Konzept
 unvoreingenommen gegen Code und Regeln), danach Skill `regie` mit den Agenten `umsetzer` und `pruefer` für die
 Umsetzung.
+
+Ein neues Stück: Skill `neues-stueck` (Ablauf, Fragen zur Besetzung als Formular, Vorlage) und der gespeicherte
+Workflow `neues-stueck` unter `.claude/workflows/` – der Umsetzer legt Ordner und Noten an, der Agent `notenlektor`
+(Musik: Lage, Silben, Takte, Akkorde, Griffe, Schüttler, Quelle) und der Agent `pruefer` (Technik) lesen gleichzeitig,
+höchstens drei Runden, höchstens zehn Agenten. `stueck-pruefen` macht dasselbe über ein vorhandenes Stück, ohne etwas
+zu ändern. Workflows laufen nur auf das Wort des Besitzers; `tests/arbeitsweise.test.mjs` prüft ihre Gestalt und
+die Verweise der Skills und Agenten statisch.

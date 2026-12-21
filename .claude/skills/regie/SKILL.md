@@ -16,6 +16,12 @@ Auch Kleinigkeiten (ein Tippfehler, eine Bundangabe, eine Farbe, ein Verweis) ge
 Haupt-Chat auf Fable oder Opus läuft: Stempeln, Testen und die Kontrolle nach dem Push kosten dort ein Vielfaches
 (Besitzer, 2026-12-21). Bei einer Kleinigkeit entfällt nur der `pruefer` – die Regie liest das Delta selbst.
 
+**Ein neues Stück** ist kein Schritt aus einem Konzept, sondern hat seinen eigenen Ablauf: Skill `neues-stueck`
+(Fragen zur Besetzung als Formular, Vorlage unter `tools/vorlage/`, Besetzung in `besetzung.toml`) und der Workflow
+`neues-stueck` (Umsetzer, dann Notenlektor und Prüfer gleichzeitig, höchstens drei Runden) – der Workflow läuft nur auf
+das Wort des Besitzers. Danach geht es wie hier weiter: gegenlesen, übernehmen, veröffentlichen (Abschnitte 3 und 4). Für
+eine größere Notenänderung an einem vorhandenen Stück prüft der Workflow `stueck-pruefen` mit Notenlektor und Prüfer.
+
 ## 1. Planen
 
 - Schritte aus dem Konzept unter `konzept/offen/<name>.md` (Abschnitt „Stufen der Umsetzung“; Konzepte entstehen und
@@ -26,7 +32,7 @@ Haupt-Chat auf Fable oder Opus läuft: Stempeln, Testen und die Kontrolle nach d
   mit dem Zweig des Umsetzers mit.
 - **Nacheinander ist der Normalfall.** Jede Änderung unter `docs/` ändert den Versionsstempel in denselben
   Dateien; zwei Zweige mit `docs/` kollidieren dort immer. Gleichzeitig nur, wenn höchstens einer `docs/` berührt
-  (auch nicht über `build.py`) und sie sonst keine Datei teilen, `TODO.md` eingeschlossen.
+  (auch nicht über `tools/lied.py`) und sie sonst keine Datei teilen, `TODO.md` eingeschlossen.
 - Vor dem Start `git status` im Haupt-Checkout: uncommittete Änderungen dort gehören einem anderen Chat oder dem
   Besitzer. Nicht anfassen, nicht stashen; berührt der Schritt dieselben Dateien, das dem Besitzer sagen und warten.
 

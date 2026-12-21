@@ -1,6 +1,7 @@
 % ============================================================================
 %  Stille Nacht, heilige Nacht – Noten aller Stimmen (C-Dur, 6/8)
-%  Wird eingebunden von stille-nacht.ly (PDF) und trainer.ly (Web-Trainer).
+%  Wird eingebunden von notensatz.ly (PDF), viewer.ly (Web-Viewer) und der trainer.ly, die tools/lied.py beim
+%  Bauen erzeugt (Web-Trainer).
 %
 %  Tonart C-Dur, weil der E-Bass die Basszeile aus dem Klavierheft unverändert spielt.
 %  Gitarre/Ukulele: g'8\3\fr "0" = Saite 3 (Kreis), Bund 0 (Zahl darüber).

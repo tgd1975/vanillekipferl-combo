@@ -1,6 +1,6 @@
 # Konzept: Neues Stück anlegen
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 von 6 am 2026-12-21)** · betrifft
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufen 1, 2, 4 und 6 von 6 am 2026-12-21)** · betrifft
 `stille-nacht-heilige-nacht-2026/build.py`, `tools/`, `docs/index.html`, `docs/viewer/`, `docs/js/kurs.js`,
 `docs/js/bewertung.js`, `docs/js/synth.js`, `docs/gesang/gesang.js`, `docs/handbuch/`, `tests/`, `.claude/`
 (Skills, Agenten, Workflows)
@@ -331,6 +331,124 @@ vorher.
 - Nicht geprüft: ein Stück mit Auftakt auf der echten Seite (Stille Nacht hat keinen; das Probestück kommt in Stufe 2) –
   die Rechnungen sind getestet, der Strich und die Notenzeilen im Blatt mit Auftakt nicht gesehen. Versionsstempel
   nicht gesetzt (setzt die Regie nach dem Merge auf `main`).
+
+**Stufe 2 (Werkzeug) umgesetzt am 2026-12-21** (Zweig `stueck-werkzeug`). Abweichungen und Einzelheiten:
+
+- `tools/lied.py <Stück-Ordner>` mit `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`; `build.py` und `trainer.ly` sind aus
+  dem Stück-Ordner weg. Weil Quellen erst in Stufe 4 beschrieben werden, hat `--pruefen` heute keine eigene Wirkung
+  (das Werkzeug schreibt nie in die Quellen); mit `--docs` schreibt der volle Bau das PDF nur nach `<Ziel>/noten/`,
+  nicht nach `<Stück-Ordner>/pdf/`.
+- Feste Dateinamen im Stück-Ordner: `stille-nacht.ly` heißt jetzt `notensatz.ly` (wie in Abschnitt 3), dazu `noten.ly`,
+  `viewer.ly`, `lied.toml`, `schuettelei.html`. Die Namen von Notensatz, Viewer und Karte stehen trotzdem in `lied.toml`.
+- Gemeinsames LilyPond unter `tools/lilypond/`: `zeitmarken.ily` (Zeitmarken und Blatt-Marke) und `export.ily` (Export der
+  Notenereignisse). `export.ily` ist ein eigener, kleiner Export statt des mitgelieferten `event-listener.ly`: dessen
+  `tempo`-Zeile liefert `Zahl ÷ Länge` statt der Länge der Schlagnote und taugt nicht zum Umrechnen; dazu gibt der eigene
+  Export Zeile und Spalte jeder Note aus (für die Bundangaben in Stufe 4). `trainer.ly` entsteht beim Bauen in einem
+  Wegwerf-Ordner.
+- Blatt-Kennung: jedes `\bookpart` trägt im `\header` `vkblatt = "<kennung>"` – bei den Blättern aus dem Druck in
+  `notensatz.ly` (das Feld ist im PDF unsichtbar), bei den Übungsblättern in `viewer.ly`; das Konzept sagte „je Blatt in
+  `viewer.ly`“, aber die Blätter aus dem Druck stehen nun einmal in `notensatz.ly`. Der Titelblock des Viewers
+  (`zeitmarken.ily`) schreibt daraus einen unsichtbaren Link `<a xlink:href="vkblatt:…">` ins SVG; das Werkzeug liest und
+  entfernt ihn wieder – die SVG-Seiten von Stille Nacht sind byte-gleich wie vorher. Fehlt das Feld, bricht der Bau ab.
+  Das Feld `subtitle` der Blätter im JSON entfällt (keine Seite liest es).
+- `lied.toml` enthält neben den Angaben dieser Stufe schon die für Stufe 3 (Kachel mit Symbol, Titel und Unterzeile,
+  Reihenfolge, Seitenliste) und Stufe 5 (`karte_inhalt`: Zeilen, Ersatzsilben, Hinweis, Absatz „Für Erwachsene“); gelesen und
+  geprüft werden davon heute nur die Seitenliste (gegen die Seitenzahl des PDFs, nur beim vollen Bau) und die Kartenzeilen
+  (decken sie alle Schüttler ab?). Die Saiten stehen vorerst je Stimme in `lied.toml`; `besetzung.toml` kommt in Stufe 6.
+- Aus dem Notensatz gelesen: Titel, Komponist und Dichter (`\header`), Tonart („C-Dur“, „a-Moll“), Taktart und Auftakt
+  (`global` in `noten.ly`); das Tempo kommt aus dem Export von LilyPond (`4 = 96`, `4. = 50`, `2 = 60`). Die Regex aus
+  Stufe 1 ist weg; `schlag_regel` steht weiter doppelt (Python und `uebung.js`), die Python-Seite lebt jetzt nur noch im
+  Werkzeug.
+- Abbrüche mit Meldung nach 4.1: Tempo fehlt oder wechselt, Taktartwechsel, Taktart ohne Schlagregel, Wiederholungszeichen
+  (`\repeat`, `\alternative`, Taktstriche mit `:`), Vorschlagnoten, Silbenzahl, Bundangabe passt nicht zum Ton (mit Stimme und
+  Takt), Blatt ohne oder mit doppelter oder unbekannter Kennung, Kartenzeilen ohne Schüttler, Seitenliste gegen PDF,
+  gesperrte Kennungen: `index` und die Namen aus `JE_STIMME`, `JE_STUECK` und `FUER_ALLE` in `docs/js/uebung.js` (das Werkzeug
+  liest sie von dort, es gibt keine zweite Liste). Verschärft gegenüber `build.py`: weniger Silben als Noten ist jetzt
+  auch ein Fehler (vorher blieben die letzten Noten still ohne Silbe).
+- Löschen alter Blätter nur genau `<kennung>-<n>.svg`. `chords`, `lyrics` und `parse_chords` sind weg (keine Seite las sie).
+- Rolle je Stimme: im JSON `role` (`begleitung`, `bass`, `uebrige`) und `alone` (übt für sich, nur wenn wahr), dazu `year`
+  am Stück. Die Spuren-Gruppen in `viewer.js`, `kurs.js` und `synth.js` hängen daran. Die Gruppe heißt intern jetzt
+  `begleitung` statt `klavier`; ein gemerktes `klavier` in `vk.ueben.spuren2…` wird als `begleitung` gelesen. Der Name im
+  Spuren-Fenster ist der Name der Stimme oder, bei mehreren, ihre Namen mit „ + “; fehlt die Rolle im Stück, fehlt der
+  Regler. `spurenFuer(part, name, song)` nimmt das Stück als dritte Angabe: ohne Begleitung und Bass gibt bei „im Tempo“ und
+  „Zusammensetzen“ das Metronom den Takt (Test `tests/spuren.test.mjs`).
+- Probestück `tests/probestueck/` (4/4, Viertel-Auftakt, `\tempo 4 = 96`, G-Dur, Gesang, Gitarre, Schüttelei) mit
+  `tests/probestueck.py`: baut voll in einen Wegwerf-Ordner und prüft Takt, Auftakt, Tempo, Tonart, Rollen, Blätter, das
+  Löschen, alle Abbrüche und – mit Node – Einzählen, Taktgitter und Metronom. Läuft nach jedem Umbau am Werkzeug (Skill
+  `noten-bauen`), nicht in `node --test`.
+- Belege für „dasselbe wie vorher“: die 16 SVG-Seiten und beide PDFs von Stille Nacht sind im Repo unverändert (Dateien byte-gleich; Text und
+  Seitenbilder der PDFs auch einzeln verglichen), die Karte ändert sich nur im Kommentar mit dem Bau-Befehl; das JSON unterscheidet sich nur durch `year`,
+  `role`/`alone` je Stimme und die entfallenen Felder `chords`, `lyrics` und `sheets[].subtitle`.
+- Bau-Befehle in den Skills `noten-bauen`, `seite-ansehen`, `veroeffentlichen`, den Agenten `pruefer` und `umsetzer`, `regie` und
+  den READMEs auf `tools/lied.py` umgestellt (Rest der Skills und Agenten bleibt für Stufe 6).
+- Nicht geprüft: Klang und Takt beim echten Abspielen im Browser (nur Rechnung und Gruppenzuordnung getestet), ein
+  Aufnahmelauf mit dem Probestück, Firefox und Handy. Versionsstempel nicht gesetzt (setzt die Regie nach dem Merge).
+
+**Stufe 4 (Bundangaben) umgesetzt am 2026-12-21** (Zweig `stueck-bund`, aufgesetzt auf `stueck-werkzeug`). Abweichungen und
+Einzelheiten:
+
+- Der Bau (`assign_frets` in `tools/lied.py`) liest für jede Note von Gitarre und Ukulelen ihre Stelle aus dem Export
+  (Zeile, Spalte, Datei), prüft die Angabe dahinter und schreibt fehlende (niedrigster Bund, bei Gleichstand die Saite mit
+  der kleineren Nummer – kommt bei den Stimmungen hier nicht vor) einmal je Bau in `noten.ly`, bevor Blätter und PDF
+  entstehen; die melden also schon den ergänzten Stand. Gemeldet wird „Bundangaben: 138 ergänzt in noten.ly (Gitarre 46,
+  …)“, sonst „nichts zu ergänzen“. Schreiben ohne Zeichenumwandlung (Zeilenenden bleiben).
+- `export.ily` gibt die Spalte jetzt als Zeichen ab 0 in der Zeile aus (vorher mit Tabulator-Erweiterung, die für die
+  Stelle in der Quelle falsch läge) und hängt den Dateinamen der Quelle als achte Angabe an; der Bau bricht ab, wenn ein
+  Ton nicht aus `noten.ly` stammt oder nicht unmittelbar in der Variable der Stimme steht (Töne über andere Variablen oder
+  Wiederholungen); zwei Töne an einer Stelle sind ebenfalls ein Abbruch, weil sich eine Angabe dort nicht eindeutig setzen
+  ließe.
+- Eine Angabe zählt nur, wenn sie unmittelbar hinter dem Ton steht (nach der Dauer, vor Bögen). Stehen in der Variable
+  mehr Angaben als so gefundene – etwa an der Fortsetzung eines Haltebogens oder am Akkord –, bricht der Bau ab, statt
+  sie still zu übergehen (mit der alten Zählung wäre das auch ein Fehler gewesen). Bei einem Haltebogen trägt nur der erste Ton
+  die Angabe. Bundangaben an Akkorden sind nicht geprüft.
+- `--pruefen` und `--alle` schreiben nie; fehlende Angaben sammelt der Bau über alle Stimmen und bricht dann mit einer
+  Zeile je Stimme (Zahl, erste Stelle) ab. Eine falsche Angabe bricht schon vorher mit Stimme und Takt ab, ohne dass
+  etwas geschrieben wird. `--docs` allein verhindert das Schreiben nicht (es lenkt nur die Ausgabe um).
+- Es gibt keine Obergrenze für den Bund: Ein Ton hoch über den Saiten bekommt einen hohen Bund, nur ein Ton unter der
+  tiefsten leeren Saite bricht ab (so wie die Tabulatur-Rechnung).
+- Abnahme (wiederholbar in `tests/probestueck.py`, Abschnitt „Bundangaben“): Probestück ohne Angaben → der Bau schreibt
+  `noten.ly` zeichengleich wie das Original und meldet 13; mit allen Angaben unverändert und dasselbe JSON; eine fehlende
+  Angabe, eine abweichend gesetzte, ein Haltebogen, eine falsche (Abbruch, nichts geschrieben), Angabe an der Haltebogen-
+  Fortsetzung (Abbruch); `--pruefen` und `--alle` (mit einer Kopie des Werkzeugs und eigener Wurzel, damit `--alle` nur
+  das Probestück findet) schreiben nichts. Mit Stille Nacht von Hand geprüft: 138 Angaben entfernt (Kommentare bleiben),
+  der Bau schreibt `noten.ly` Zeichen für Zeichen zurück und erzeugt dieselben Daten und Blätter wie vorher; `noten.ly`
+  von Stille Nacht ist im Zweig unverändert.
+
+**Stufe 6 (Arbeitsweise) umgesetzt am 2026-12-21** (Zweig `stueck-arbeit`, aufgesetzt auf `stueck-werkzeug`). Abweichungen und Einzelheiten:
+
+- `besetzung.toml` an der Repo-Wurzel hat `[gesang.<kennung>]` (Name, Art, `lage = [tiefster, höchster Ton]` mit deutschen
+  Tonnamen, Kachel) und `[instrument.<kennung>]` (Name, Art, Kachel, Saiten, `bund_in_noten`, Rolle, `allein`). `tools/lied.py`
+  liest sie in einer Funktion (`besetzung_vorgaben`, eine Zeile in `lade_stueck`): eine Stimme sucht ihren Eintrag unter ihrer
+  Kennung oder unter `vorgabe = "…"`, was sie selbst nennt, gilt vor der Vorgabe, eine Stimme ohne Eintrag nennt alles selbst
+  (so bleibt das Probestück unverändert). In `lied.toml` von Stille Nacht stehen nur noch Kennung und Variable je Stimme;
+  Daten und Blätter sind byte-gleich wie vorher (`diff -r` gegen einen Bau vor der Änderung). Die Lagen liest das Werkzeug nicht,
+  nur der Notenlektor.
+- Die Vorlage `tools/vorlage/` ist ein baubares kleines Stück (4/4, Viertel-Auftakt, Sopran, Gitarre, Schüttelei) statt einer
+  Datei mit Platzhaltern – so prüft jeder Umbau am Werkzeug auch sie (`tools/lied.py tools/vorlage --pruefen --docs …`).
+  Stellen zum Ersetzen heißen „ÄNDERN“ oder `<…>`. Die Gitarre steht dort wie in Stille Nacht (eine Oktave höher notiert,
+  `\transpose c c,`); das Probestück schreibt sie noch in Klanghöhe – beides baut.
+- Skills: `neues-stueck` neu; `noten-bauen` mit Schreibregeln und der Beschreibung, wie der Bau fehlende Bundangaben ergänzt
+  (so, wie Stufe 4 es gebaut hat);
+  `seite-ansehen`, `veroeffentlichen`, `probe-auswerten` mit dem Stück als Angabe (`probe.mjs` liest bis Stufe 5 fest
+  `stille-nacht.json`, das steht im Skill); `regie` verweist auf `neues-stueck`. Der Skill `neues-stueck` und `seite-ansehen`
+  nennen Startseite und Blöcke je Stück so, wie sie nach Stufe 3 aussehen.
+- Agenten: `notenlektor` neu (nur Lesen, Urteil „Freigabe“ oder „keine Freigabe“; Fragen an den Besitzer – etwa eine Lage-Überschreitung –
+  stehen getrennt von den Befunden und blockieren die Freigabe nicht); `umsetzer` mit dem Abschnitt „Ein neues Stück anlegen“;
+  `pruefer` baut jedes betroffene Stück, das Probestück und die Vorlage und sieht Startseite und Übungsseite an.
+- Workflows `.claude/workflows/neues-stueck.js` und `stueck-pruefen.js` (Format nach dem Skill `workflow-authoring`: `export const meta`,
+  `agent`, `parallel`, `phase`). `neues-stueck` nimmt `args` mit `kurzname`, `titel`, `ordner`, `kennung`, `quellen` und `entscheidungen`
+  (Antworten aus Schritt 2) und ruft die Agenten über `agentType` auf. Ein Workflow-Agent kann keinem anderen Agenten Nachrichten
+  schicken: Die Befunde gehen deshalb an einen **neuen** Umsetzer, der im vorhandenen Zweig und Worktree weiterarbeitet. Höchstens
+  3 Prüfrunden und neun Agenten (1 Umsetzer, 3 × 2 Prüfer, 2 × Nachbessern). `args.weiter` (`worktree`, `antworten`) führt den Zweig nach
+  Schritt 4 (Rückfragen) fort. `stueck-pruefen` nimmt `ordner` (und optional `zweig`, `worktree`, `quellen`).
+- **Nicht ausgeführt: die Abnahme.** Workflows laufen nur auf das Wort des Besitzers; der Probelauf im Wegwerf-Zweig mit dem Ton über der
+  Alt-Lage steht noch aus. Statt seiner prüft `tests/arbeitsweise.test.mjs` statisch (Teil von `node --test`): die Workflow-Skripte sind
+  gültige Skripte mit Kopf und passenden Phasen, die Agenten (`agentType`) und Skills, die sie nennen, gibt es, jede Skill- und Agent-Datei
+  trägt ihren Namen, die Pfade in Backticks existieren, die Vorlage ist vollständig. Mit nachgebildeten `agent()`/`parallel()` einmal
+  durchgespielt (Freigabe in Runde 1: 3 Agenten; nie Freigabe: 9 Agenten, 3 Runden; `weiter`; fehlende `args`).
+- `tests/probestueck.py` kopiert für den `--alle`-Abschnitt (Stufe 4) auch `besetzung.toml` in die Wurzel der Werkzeugkopie.
+- Nicht geprüft: ob die Agenten mit den neuen Anweisungen ein echtes Stück sauber anlegen (kein Probelauf); ob `agentType` für selbst
+  definierte Agenten im Workflow-Werkzeug wie erwartet aufgelöst wird.
 
 ## 10 Entscheidungen
 

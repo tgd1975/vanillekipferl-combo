@@ -1,0 +1,146 @@
+# Stückbeschreibung für tools/lied.py – nur, was nicht aus den Noten hervorgeht.
+# Titel, Komponist und Dichter stehen im \header von notensatz.ly; Tonart, Taktart und Auftakt in `global` von
+# noten.ly; das Tempo meldet LilyPond. Konzept: konzept/offen/neues-stueck.md, Abschnitt 4.2.
+
+kennung = "stille-nacht"        # kurz; kommt das Lied in einem anderen Jahr neu, bekommt sie das Jahr (stille-nacht-2027)
+jahr = 2026
+reihenfolge = 1                 # auf der Startseite (ab Stufe 3 der Liederliste)
+kurztitel = "Stille Nacht"      # Überschrift der Schüttelei-Karte
+
+notensatz = "notensatz.ly"      # Druck: Partitur und Einzelstimmen
+viewer = "viewer.ly"            # Web-Viewer: derselbe Satz als SVG samt Übungsblättern
+karte = "schuettelei.html"      # Schüttelei-Karte (bis Stufe 5 von Hand)
+
+melodie = "sopran"              # Melodie-Stimme: Silben und Namen der Teile
+text = "verseOne"               # Liedtext-Variable in noten.ly
+
+# Teile des Lernpfads (Takt von, Takt bis): je drei Takte, der letzte Takt gehört schon zum nächsten Teil. Der Name
+# ist der Text der Zeile, die im Teil beginnt.
+teile = [[1, 3], [3, 5], [5, 7], [7, 9], [9, 11], [11, 12]]
+
+# Seitenliste des PDFs für die Startseite (ab Stufe 3); beim vollen Bau geprüft gegen die Seitenzahl
+seiten = [
+  "Seiten 1–3 Partitur · 4 Gesang (Sopran, Alt 1, Alt 2, Bass)",
+  "5 Gitarre · 6 Ukulele (hohes g) · 7 Ukulele (low G) · 8 E-Bass · 9 Klavier · 10 Schüttelei-Bildkarte",
+]
+
+# Stimmen: wer mitspielt und in welcher Variable von noten.ly seine Noten stehen (bei Tasten zwei: rechte und linke
+# Hand). Name, Art, Kachel (Symbol, Titel, Unterzeile), Rolle beim Mitklingen, `allein`, Saiten und `bund_in_noten`
+# kommen als Vorgabe aus besetzung.toml an der Repo-Wurzel (Kennung = Eintrag dort, oder `vorgabe = "…"`); hier
+# stünde nur, was in diesem Stück abweicht.
+
+[[stimme]]
+kennung = "sopran"
+variable = "melody"
+
+[[stimme]]
+kennung = "alt1"
+variable = "alto"
+
+[[stimme]]
+kennung = "alt2"
+variable = "altoTwo"
+
+[[stimme]]
+kennung = "bass"
+variable = "mvoice"
+
+[[stimme]]
+kennung = "gitarre"
+variable = "gtr"
+
+[[stimme]]
+kennung = "uke-high"
+variable = "ukeHigh"
+
+[[stimme]]
+kennung = "uke-low"
+variable = "ukeLow"
+
+[[stimme]]
+kennung = "e-bass"
+variable = "bassMusic"
+
+[[stimme]]
+kennung = "klavier"
+variable = ["pianoRH", "pianoLH"]
+
+[[stimme]]
+kennung = "schuettelei"
+variable = "shaker"
+
+# Blätter im Viewer, in der Reihenfolge der Seiten im SVG-Export. Die Kennung steht im \header jedes \bookpart
+# (vkblatt) in notensatz.ly und viewer.ly. stimmen: für welche Stimmen „nur dieses Blatt“ gilt (ohne Angabe für alle).
+
+[[blatt]]
+kennung = "partitur"
+name = "Partitur"
+
+[[blatt]]
+kennung = "gesang"
+name = "Gesang"
+stimmen = ["sopran", "alt1", "alt2", "bass"]
+
+[[blatt]]
+kennung = "gitarre"
+name = "Gitarre"
+stimmen = ["gitarre", "bass"]
+
+[[blatt]]
+kennung = "uke-high"
+name = "Ukulele (hohes g)"
+stimmen = ["uke-high"]
+
+[[blatt]]
+kennung = "uke-low"
+name = "Ukulele (low G)"
+stimmen = ["uke-low"]
+
+[[blatt]]
+kennung = "e-bass"
+name = "E-Bass"
+stimmen = ["e-bass"]
+
+[[blatt]]
+kennung = "klavier"
+name = "Klavier"
+stimmen = ["klavier", "alt2"]
+
+[[blatt]]
+kennung = "ueb-sopran"
+name = "Sopran (Übungsblatt)"
+stimmen = ["sopran"]
+
+[[blatt]]
+kennung = "ueb-alt1"
+name = "Alt 1 (Übungsblatt)"
+stimmen = ["alt1"]
+
+[[blatt]]
+kennung = "ueb-alt2"
+name = "Alt 2 (Übungsblatt)"
+stimmen = ["alt2"]
+
+[[blatt]]
+kennung = "ueb-bass"
+name = "Bass (Übungsblatt)"
+stimmen = ["bass"]
+
+[[blatt]]
+kennung = "ueb-gitarre"
+name = "Gitarre (Übungsblatt)"
+stimmen = ["gitarre"]
+
+[[blatt]]
+kennung = "ueb-klavier"
+name = "Klavier (Übungsblatt)"
+stimmen = ["klavier"]
+
+# Schüttelei-Karte (wird ab Stufe 5 aus den Noten erzeugt; bis dahin prüft der Bau nur, dass die Zeilen alle
+# Schüttler abdecken). zeilen: Takt von, bis je Kartenzeile. ersatz: Silbe → Ersatz in Zeile n.
+[karte_inhalt]
+zeilen = [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12]]
+hinweis = "Ganz langsam – wie ein Schaukelstuhl: **hin … her … hin … her**.\nBei Strophe 2 und 3 genauso weiterschütteln."
+erwachsene = "Das Ei kommt auf beide Hauptschläge des 6/8-Takts (punktierte Viertel), also 2× pro Takt. Zeile 5: das letzte Ei fällt auf das lang gehaltene „Ruh“. Ganz am Schluss: einmal auf „Ruh!“, dann still halten. Für die Strophen 2–3 die Kartenzeilen einfach als Takt-Muster weiterverwenden (immer 4 pro Zeile). Mitzeigen hilft."
+[karte_inhalt.ersatz]
+5 = { "Ruh," = "Ruuuh" }

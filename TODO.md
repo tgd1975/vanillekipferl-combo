@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-25
+Nächste Kennung: TD-26
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 ## Für dich
 
+- [ ] TD-25 - **Workflow „neues Stück“ einmal probelaufen lassen:** im Chat „neues Stück: <Titel>“ sagen und auf die Fragen „los“ – der Workflow `neues-stueck` legt das Stück in einem Zweig an, Notenlektor und Prüfer prüfen; bisher nur trocken geprüft (Abnahme aus Stufe 6, braucht dein Wort; am besten gleich mit einem echten neuen Stück). *(Regie)*
 - [ ] TD-24 - **Fußpedal ausprobieren:** sobald TD-23 veröffentlicht ist, `docs/pedal/vanillekipferl-combo.json` (Download im Handbuch, Kapitel „Fußpedal“) mit der Pedal-App hochladen – Achtung, ersetzt alle Profile am Pedal – und am Rechner, Handy und Tablet auf der Übungsseite und im Gesangstrainer A–D durchdrücken. *(Regie)*
 - [ ] TD-22 - **Layout am eigenen Handy ausprobieren:** nach jeder veröffentlichten Layout-Stufe (TD-12 bis TD-15) auf https://tgd1975.github.io/vanillekipferl-combo/docs/ hochkant und quer – trifft der Daumen alles, ist der Titel einzeilig, passt die Kurve im Gesangstrainer ins Bild? Auffälliges in den Chat. *(Regie)*
 - [ ] TD-8 - **Mikro-Check in Firefox noch einmal durchgehen:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ (Stimme wählen, 🎙️ Mikro-Check), sobald der Zweig `mikrocheck` veröffentlicht ist – Schritt 3 (Gesang): zeigt die Nadel, ob du zu hoch oder zu tief bist; Schritt 4 „mit Kopfhörern“: schlägt der Pegelbalken beim Klatschen aus, blinkt „👏 Klatscher gehört“, werden die Punkte grün? Kommt wieder „Nur … von 8“, bitte die Diagnosezeile und den Text der roten Meldung (mit „Abstand zum nächsten Klick“) in den Chat. *(Mikro-Check)*
@@ -22,18 +23,14 @@ nach dem Übernehmen ab.
 
 ### Layout ([konzept/offen/layout.md](konzept/offen/layout.md))
 
-- [ ] TD-12 - **Stufe 1 (Kopf und Daumen):** gleiche Kopfleiste überall, 44px-Ziele, Messskript `tools/layout-pruefen.cjs`. *(Regie)*
 - [ ] TD-13 - **Stufe 2 (Gesang):** Einstellungen eingeklappt, Knöpfe über der Kurve. *(Regie)*
 - [ ] TD-14 - **Stufe 3 (Übung quer):** Kopf und Schritt-Zeile in einer Zeile, keine leeren Streifenplätze. *(Regie)*
 - [ ] TD-15 - **Stufe 4 (Startseite):** „weiter üben“ mit `vk.zuletzt`, Kacheln zweispaltig, PDF-Liste aufklappbar. *(Regie)*
 
 ### Neues Stück ([konzept/offen/neues-stueck.md](konzept/offen/neues-stueck.md))
 
-- [ ] TD-17 - **Stufe 2 (Werkzeug):** `tools/lied.py`, `lied.toml`, Rollen je Stimme, Probestück. *(Regie)*
 - [ ] TD-18 - **Stufe 3 (Liederliste):** `docs/songs/index.json`, Startseite und Gesangstrainer aus der Liste. *(Regie)*
-- [ ] TD-19 - **Stufe 4 (Bundangaben):** fehlende Saite/Bund berechnen und in `noten.ly` schreiben. *(Regie)*
 - [ ] TD-20 - **Stufe 5 (Karte und Prüfen):** Schüttelei-Karte erzeugt, Tests über alle Stücke, `probe.mjs`. *(Regie)*
-- [ ] TD-21 - **Stufe 6 (Arbeitsweise):** `besetzung.toml`, Skill `neues-stueck`, Agent `notenlektor`, Workflows. *(Regie)*
 
 ### Pedal ([konzept/offen/pedal.md](konzept/offen/pedal.md))
 
@@ -41,6 +38,10 @@ nach dem Übernehmen ab.
 
 ## Erledigt
 
+- [x] TD-12 - **Layout Stufe 1 (Kopf und Daumen):** dunkle Kopfleiste überall (`docs/kopf.css`) mit „?“ und Hell/Dunkel, 44px-Ziele am Handy, Messskript `tools/layout-pruefen.cjs` – auf main und veröffentlicht. [2026-12-21]
+- [x] TD-21 - **Neues Stück Stufe 6 (Arbeitsweise):** `besetzung.toml`, Vorlage `tools/vorlage/`, Skill `neues-stueck`, Agent `notenlektor`, Workflows `neues-stueck` und `stueck-pruefen` – auf main; Probelauf offen (TD-25). [2026-12-21]
+- [x] TD-19 - **Neues Stück Stufe 4 (Bundangaben):** `tools/lied.py` ergänzt fehlende Saite/Bund in `noten.ly`, prüft vorhandene – auf main. [2026-12-21]
+- [x] TD-17 - **Neues Stück Stufe 2 (Werkzeug):** `tools/lied.py` statt `build.py`, `lied.toml`, Rollen je Stimme, Probestück `tests/probestueck/` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-11 - **Kontrast Stufe 3 (feste Farben):** „fertig“, Aufnahme-Knopf, Zeichen über der Schüttelei-Karte, Fehlermeldung als Variablen; Konzept nach [konzept/erledigt/kontrast.md](konzept/erledigt/kontrast.md) – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-10 - **Kontrast Stufe 2 (Text):** Text-Töne `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell, Kästen im Gesangstrainer – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-16 - **Neues Stück Stufe 1 (Fehler):** Karte und Einstellungen je Stück, Taktart, Tempo, Auftakt, Modul `docs/js/uebung.js` – auf main und veröffentlicht. [2026-12-21]

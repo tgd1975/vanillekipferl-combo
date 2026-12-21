@@ -45,7 +45,7 @@ Mikro-Check und Handbuch kamen vier weitere Befunde dazu (L-10 ist damit erledig
 | Nr. | Befund | Wo | Folge |
 |---|---|---|---|
 | L-11 (Gesang breiter als der Bildschirm) | Bei „Sequenz“ und „Lied“ ist die Seite am Handy 425 bzw. 421px breit statt 390px: das Auswahlfeld lässt sich wegen der langen Namen nicht schmaler machen; mobiles Chrome zoomt heraus und alles wirkt kleiner. | `gesang.css`, `.feld select` | **Behoben in Stufe 1** (`min-width: 0`); ohne das ist „Start im Bild“ (Stufe 2) nicht messbar. |
-| L-12 (Leiste unten ohne Abstand) | Die sieben Knöpfe der Leiste unten liegen mit 2px Abstand nebeneinander; Leitlinie 3 verlangt 8px. | `viewer.css`, Medienabfrage `max-width: 760px` | **Behoben in Stufe 1**: 8px Abstand, Beschriftung .64rem statt .72rem. Bei 390px ist ein Knopf nur noch rund 47px breit; „Aufnehmen“ und „Anfangston“ ragen in der Systemschrift des Messrechners um bis zu 4px in die Lücke – auf dem echten Handy ansehen (Frage für den Besitzer). |
+| L-12 (Leiste unten ohne Abstand) | Die sieben Knöpfe der Leiste unten liegen mit 2px Abstand nebeneinander; Leitlinie 3 verlangt 8px. | `viewer.css`, Medienabfrage `max-width: 760px` | **Behoben in Stufe 1**: 8px Abstand; bei 390px ist ein Knopf nur noch 48px breit. Die Beschriftung behält Wortlaut und Größe (.72rem); lange Wörter brechen an weichen Trennstellen in zwei Zeilen um („Auf-nehmen“, „Ab-spielen“, „Anfangs-ton“, „Schlei-fe“, „Stim-men“, „Tempo / 50“), die Symbole stehen oben in einer Linie. Die Leiste wird dadurch am Handy hochkant rund 10px höher (62 → 72px). Das Messskript prüft jetzt auch, dass keine Beschriftung über ihre Fläche ragt. |
 | L-13 (Streifen als Tippfläche) | Antippen eines Streifens über der Notenzeile zeigt den Hinweis; die Fläche ist hochkant 30px, quer 42px hoch. Das Messskript erfasst nur Knöpfe, Links und Eingabefelder und nennt die Streifenhöhe als Hinweis. | `streifen.js` | **Offen**; ein höherer Streifen kostet Blatthöhe, der Hinweis lässt sich auch über die Zusammenfassung erreichen – gehört in Stufe 3 (Übung quer, E-4). |
 | L-14 (Namen am Handy abgeschnitten) | Mit 88px Platz für den Titel passt „Schüttelei“, aber „Tenor-Ukulele“ (Stimmen „hohes g“ und „low G“) wird am Handy zu „Tenor-Ukul…“; das Eingeklammerte steht nur im Tooltip. | Kopfleiste, `part.name` | **Offen**: Kurzname je Stimme („Ukulele“) im Lied-JSON wäre die saubere Lösung; das ist Sache des Werkzeugs (`neues-stueck.md`, Stufe 2). |
 
@@ -162,9 +162,9 @@ Stufe nach.
 
 | Seite | Kopf | Kopf plus Schritt-Zeile | Leiste unten | Meldungen |
 |---|---|---|---|---|
-| Übung sopran | 77,5 → **56** | 125,3 → **109** | 63,4 → 61,6 | – |
-| Übung gitarre / Schüttelei | 59,1 → 56 | 107 → 109 | 63,4 → 61,6 | – |
-| Übung ohne Stimme | 44,9 → 56 | 44,9 → 56 | 63,4 → 61,6 | – |
+| Übung sopran | 77,5 → **56** | 125,3 → **109** | 63,4 → 72,1 | – |
+| Übung gitarre / Schüttelei | 59,1 → 56 | 107 → 109 | 63,4 → 72,1 | – |
+| Übung ohne Stimme | 44,9 → 56 | 44,9 → 56 | 63,4 → 72,1 | – |
 | Gesang | 79,3 → **56** | – | – | – |
 | Startseite | – → 56 (neue Leiste) | – | – | – |
 | alle Seiten und Zustände zusammen (je Zustand gezählt) | | | | 251 Flächen unter 44px und 95 Abstände unter 8px → **keine** |

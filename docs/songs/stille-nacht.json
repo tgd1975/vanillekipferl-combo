@@ -2,6 +2,7 @@
  "id": "stille-nacht",
  "title": "Stille Nacht, heilige Nacht",
  "credits": "Melodie: Franz Xaver Gruber (1818) · Text: Joseph Mohr (1816)",
+ "year": 2026,
  "key": "C-Dur",
  "time": [
   6,
@@ -13,234 +14,6 @@
  "pickup": 0.0,
  "tempo": 50,
  "length": 9.0,
- "chords": [
-  {
-   "t": 0.0,
-   "name": "C"
-  },
-  {
-   "t": 0.75,
-   "name": "C"
-  },
-  {
-   "t": 1.5,
-   "name": "G7"
-  },
-  {
-   "t": 2.25,
-   "name": "C"
-  },
-  {
-   "t": 3.0,
-   "name": "F"
-  },
-  {
-   "t": 3.75,
-   "name": "C"
-  },
-  {
-   "t": 4.5,
-   "name": "F"
-  },
-  {
-   "t": 5.25,
-   "name": "C"
-  },
-  {
-   "t": 6.0,
-   "name": "G7"
-  },
-  {
-   "t": 6.75,
-   "name": "C"
-  },
-  {
-   "t": 7.5,
-   "name": "C"
-  },
-  {
-   "t": 7.875,
-   "name": "G7"
-  },
-  {
-   "t": 8.25,
-   "name": "C"
-  }
- ],
- "lyrics": [
-  {
-   "t": 0.0,
-   "syl": "Stil-"
-  },
-  {
-   "t": 0.25,
-   "syl": "le"
-  },
-  {
-   "t": 0.375,
-   "syl": "Nacht,"
-  },
-  {
-   "t": 0.75,
-   "syl": "hei-"
-  },
-  {
-   "t": 0.9375,
-   "syl": "li-"
-  },
-  {
-   "t": 1.0,
-   "syl": "ge"
-  },
-  {
-   "t": 1.125,
-   "syl": "Nacht!"
-  },
-  {
-   "t": 1.5,
-   "syl": "Al-"
-  },
-  {
-   "t": 1.75,
-   "syl": "les"
-  },
-  {
-   "t": 1.875,
-   "syl": "schläft,"
-  },
-  {
-   "t": 2.25,
-   "syl": "ein-"
-  },
-  {
-   "t": 2.5,
-   "syl": "sam"
-  },
-  {
-   "t": 2.625,
-   "syl": "wacht"
-  },
-  {
-   "t": 3.0,
-   "syl": "nur"
-  },
-  {
-   "t": 3.25,
-   "syl": "das"
-  },
-  {
-   "t": 3.375,
-   "syl": "trau-"
-  },
-  {
-   "t": 3.5625,
-   "syl": "te"
-  },
-  {
-   "t": 3.625,
-   "syl": "hoch-"
-  },
-  {
-   "t": 3.75,
-   "syl": "hei-"
-  },
-  {
-   "t": 3.9375,
-   "syl": "li-"
-  },
-  {
-   "t": 4.0,
-   "syl": "ge"
-  },
-  {
-   "t": 4.125,
-   "syl": "Paar."
-  },
-  {
-   "t": 4.5,
-   "syl": "Hol-"
-  },
-  {
-   "t": 4.75,
-   "syl": "der"
-  },
-  {
-   "t": 4.875,
-   "syl": "Kna-"
-  },
-  {
-   "t": 5.0625,
-   "syl": "be"
-  },
-  {
-   "t": 5.125,
-   "syl": "im"
-  },
-  {
-   "t": 5.25,
-   "syl": "lo-"
-  },
-  {
-   "t": 5.4375,
-   "syl": "cki-"
-  },
-  {
-   "t": 5.5,
-   "syl": "gen"
-  },
-  {
-   "t": 5.625,
-   "syl": "Haar,"
-  },
-  {
-   "t": 6.0,
-   "syl": "schlaf"
-  },
-  {
-   "t": 6.25,
-   "syl": "in"
-  },
-  {
-   "t": 6.375,
-   "syl": "himm-"
-  },
-  {
-   "t": 6.5625,
-   "syl": "li-"
-  },
-  {
-   "t": 6.625,
-   "syl": "scher"
-  },
-  {
-   "t": 6.75,
-   "syl": "Ruh,"
-  },
-  {
-   "t": 7.5,
-   "syl": "schlaf"
-  },
-  {
-   "t": 7.75,
-   "syl": "in"
-  },
-  {
-   "t": 7.875,
-   "syl": "himm-"
-  },
-  {
-   "t": 8.0625,
-   "syl": "li-"
-  },
-  {
-   "t": 8.125,
-   "syl": "scher"
-  },
-  {
-   "t": 8.25,
-   "syl": "Ruh!"
-  }
- ],
  "phrases": [
   {
    "from": 1,
@@ -278,6 +51,7 @@
    "id": "sopran",
    "name": "Sopran (Melodie)",
    "kind": "voice",
+   "role": "uebrige",
    "notes": [
     {
      "t": 0.0,
@@ -558,6 +332,7 @@
    "id": "alt1",
    "name": "Alt 1",
    "kind": "voice",
+   "role": "uebrige",
    "notes": [
     {
      "t": 0.0,
@@ -838,6 +613,7 @@
    "id": "alt2",
    "name": "Alt 2",
    "kind": "voice",
+   "role": "uebrige",
    "notes": [
     {
      "t": 0.0,
@@ -1113,6 +889,7 @@
    "id": "bass",
    "name": "Bass (Gesang)",
    "kind": "voice",
+   "role": "uebrige",
    "notes": [
     {
      "t": 0.0,
@@ -1383,6 +1160,8 @@
    "id": "gitarre",
    "name": "Gitarre",
    "kind": "fretted",
+   "role": "uebrige",
+   "alone": true,
    "notes": [
     {
      "t": 0.0,
@@ -1744,6 +1523,7 @@
    "id": "uke-high",
    "name": "Tenor-Ukulele (hohes g)",
    "kind": "fretted",
+   "role": "uebrige",
    "notes": [
     {
      "t": 0.0,
@@ -2095,6 +1875,7 @@
    "id": "uke-low",
    "name": "Tenor-Ukulele (low G)",
    "kind": "fretted",
+   "role": "uebrige",
    "notes": [
     {
      "t": 0.0,
@@ -2446,6 +2227,7 @@
    "id": "e-bass",
    "name": "E-Bass",
    "kind": "fretted",
+   "role": "bass",
    "notes": [
     {
      "t": 0.0,
@@ -2910,6 +2692,8 @@
    "id": "klavier",
    "name": "Klavier",
    "kind": "keys",
+   "role": "begleitung",
+   "alone": true,
    "notes": [
     {
      "t": 0.0,
@@ -3643,6 +3427,7 @@
    "id": "schuettelei",
    "name": "Schüttelei",
    "kind": "shaker",
+   "role": "uebrige",
    "notes": [
     {
      "t": 0.0,
@@ -3766,7 +3551,6 @@
   {
    "id": "partitur",
    "title": "Partitur",
-   "subtitle": "Partitur",
    "pages": [
     "svg/stille-nacht-1.svg",
     "svg/stille-nacht-2.svg",
@@ -3776,7 +3560,6 @@
   {
    "id": "gesang",
    "title": "Gesang",
-   "subtitle": "Gesang – Sopran (Melodie), Alt 1, Alt 2, Bass",
    "pages": [
     "svg/stille-nacht-4.svg",
     "svg/stille-nacht-5.svg"
@@ -3791,7 +3574,6 @@
   {
    "id": "gitarre",
    "title": "Gitarre",
-   "subtitle": "Gitarre (mit Bass-Gesang zum Mitsingen)",
    "pages": [
     "svg/stille-nacht-6.svg"
    ],
@@ -3803,7 +3585,6 @@
   {
    "id": "uke-high",
    "title": "Ukulele (hohes g)",
-   "subtitle": "Tenor-Ukulele – normale Stimmung (hohes g)",
    "pages": [
     "svg/stille-nacht-7.svg"
    ],
@@ -3814,7 +3595,6 @@
   {
    "id": "uke-low",
    "title": "Ukulele (low G)",
-   "subtitle": "Tenor-Ukulele – low G",
    "pages": [
     "svg/stille-nacht-8.svg"
    ],
@@ -3825,7 +3605,6 @@
   {
    "id": "e-bass",
    "title": "E-Bass",
-   "subtitle": "E-Bass (Noten und Tabulatur)",
    "pages": [
     "svg/stille-nacht-9.svg"
    ],
@@ -3836,7 +3615,6 @@
   {
    "id": "klavier",
    "title": "Klavier",
-   "subtitle": "Klavier (mit Alt 2 zum Mitsingen)",
    "pages": [
     "svg/stille-nacht-10.svg"
    ],
@@ -3848,7 +3626,6 @@
   {
    "id": "ueb-sopran",
    "title": "Sopran (Übungsblatt)",
-   "subtitle": "Übungsblatt Sopran (Melodie)",
    "pages": [
     "svg/stille-nacht-11.svg"
    ],
@@ -3859,7 +3636,6 @@
   {
    "id": "ueb-alt1",
    "title": "Alt 1 (Übungsblatt)",
-   "subtitle": "Übungsblatt Alt 1",
    "pages": [
     "svg/stille-nacht-12.svg"
    ],
@@ -3870,7 +3646,6 @@
   {
    "id": "ueb-alt2",
    "title": "Alt 2 (Übungsblatt)",
-   "subtitle": "Übungsblatt Alt 2",
    "pages": [
     "svg/stille-nacht-13.svg"
    ],
@@ -3881,7 +3656,6 @@
   {
    "id": "ueb-bass",
    "title": "Bass (Übungsblatt)",
-   "subtitle": "Übungsblatt Männerstimme",
    "pages": [
     "svg/stille-nacht-14.svg"
    ],
@@ -3892,7 +3666,6 @@
   {
    "id": "ueb-gitarre",
    "title": "Gitarre (Übungsblatt)",
-   "subtitle": "Übungsblatt Gitarre",
    "pages": [
     "svg/stille-nacht-15.svg"
    ],
@@ -3903,7 +3676,6 @@
   {
    "id": "ueb-klavier",
    "title": "Klavier (Übungsblatt)",
-   "subtitle": "Übungsblatt Klavier",
    "pages": [
     "svg/stille-nacht-16.svg"
    ],

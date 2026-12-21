@@ -20,22 +20,32 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
 - Die Konzeptdatei und der Schritt aus dem Auftrag (unter `konzept/offen/` oder, wenn der Zweig sie verschiebt,
   `konzept/erledigt/`; Entscheidungen im Abschnitt „Entscheidungen“, beim Trainer Abschnitt 8);
   `README.md` und das README des Stück-Ordners.
-- Die Skills in `.claude/skills/` (`noten-bauen`, `seite-ansehen`, `veroeffentlichen`, `probe-auswerten`) – dort
-  stehen die Befehle und die Stolpersteine.
+- Die Skills in `.claude/skills/` (`noten-bauen`, `seite-ansehen`, `veroeffentlichen`, `probe-auswerten`,
+  `neues-stueck`) – dort stehen die Befehle und die Stolpersteine.
+- Ein Zweig kann ein neues Stück bringen (Ordner `<titel>-<jahr>/` aus `tools/vorlage/`) – dann prüfst du es wie
+  jedes andere; ob die Musik stimmt (Lage, Silben, Griffe, Quelle), prüft der Agent `notenlektor`, nicht du.
 
 ## Was du prüfst
 
 1. **Auftrag:** Tut der Zweig, was der Schritt verlangt – vollständig, ohne Zusätzliches? Sind die Entscheidungen
    des Konzepts eingehalten? Abweichungen im Bericht des Umsetzers genannt und im Konzept nachgetragen?
-2. **Erzeugtes passt zur Quelle:** in der Kopie
-   `cd stille-nacht-heilige-nacht-2026 && uv run --with lilypond python build.py --web 2>&1 | cat` (ca. 50 s), dann
-   `diff -r` gegen einen zweiten, unberührten Export für `docs/songs` und `docs/viewer` – kein Unterschied. Ein
-   Unterschied heißt: von Hand geändert oder nicht neu gebaut, [blockiert]. Ändert der Zweig das Druckbild
-   (`noten.ly`, `stille-nacht.ly`, `schuettelei.html`), muss auch `pdf/` und `docs/noten/` im Diff stehen.
+2. **Erzeugtes passt zur Quelle, für jedes Stück:** in der Kopie jedes Stück, das der Zweig ändert oder neu anlegt
+   (`git diff --stat main...<zweig>` nennt die Ordner), `uv run --with lilypond python tools/lied.py <Stück-Ordner> --web 2>&1 | cat`
+   (ca. 30 s je Stück; alle Stücke: `--alle`; das Werkzeug ergänzt dabei fehlende Bundangaben in `noten.ly` –
+   steht danach ein Unterschied in `noten.ly`, fehlten sie im Zweig), dann `diff -r` gegen einen zweiten, unberührten Export für `docs/songs` und `docs/viewer` – kein
+   Unterschied. Ein Unterschied heißt: von Hand geändert oder nicht neu gebaut, [blockiert]. Ändert der Zweig das
+   Druckbild (`noten.ly`, `notensatz.ly`, `schuettelei.html`), muss auch `pdf/` und `docs/noten/` im Diff stehen.
+   Ändert der Zweig `tools/lied.py` oder `tools/lilypond/`: zusätzlich das Probestück –
+   `uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat` (ca. 15 s, baut in einen
+   Wegwerf-Ordner, muss mit „Probestück: alles ok“ enden) und `--alle`. Ändert er die Struktur eines Stück-Ordners
+   oder `besetzung.toml`, baut zusätzlich die Vorlage (`tools/lied.py tools/vorlage --pruefen --docs <Wegwerf>`).
+   Bringt er ein neues Stück: Kennung, Jahr, Reihenfolge, Teile, Blätter, Seitenliste und Karte in `lied.toml`
+   stimmig, Stimmen ohne eigene Angaben nehmen die Vorgabe aus `besetzung.toml`, README des Stück-Ordners nach
+   `tools/vorlage/README.md` ausgefüllt, Zeile in der Stückliste des README an der Wurzel.
 3. **Stempel und Tests:** in der Kopie `python3 tools/stempel.py --check` und `node --test tests/*.test.mjs`
    (ca. 25 s). Neue Dateien unter `docs/`, die andere laden: von `INHALT`, `QUELLEN` und `MUSTER` in
    `tools/stempel.py` erfasst (im Verweis steht `?v=`)? Neues Verhalten in Erkennung oder Bewertung hat einen Test;
-   keine Toleranz im Test und keine Prüfung in `build.py` gelockert.
+   keine Toleranz im Test und keine Prüfung in `tools/lied.py` gelockert.
 4. **Grundsätze:** nichts von fremden Servern, kein Build-Schritt für JavaScript; `docs/js/erkennung.js` und
    `docs/js/bewertung.js` bleiben reine Funktionen ohne Browser; Mikrofon-Fehler nie per `alert`; alter Stand im
    `localStorage` (Schlüssel `vk.…`) bleibt lesbar oder wird still verworfen; `docs/trainer/` leitet weiter auf
@@ -43,7 +53,8 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
 5. **Alle Arten von Stimmen:** eine Änderung an Übungsseite, Streifen oder Bewertung betrifft Gesang (Oktave
    frei), Saiten mit Bund, Klavier (nur Timing) und Schüttelei (Bildkarte, kein Streifen). Ist jede bedacht oder
    bewusst ausgenommen?
-6. **Bilder** bei sichtbaren Änderungen: selbst erzeugen, nicht nur die des Umsetzers ansehen – aus der Kopie
+6. **Bilder** bei sichtbaren Änderungen und bei jedem neuen oder geänderten Stück (**Startseite und Übungsseite**,
+   das Probestück bei Umbauten am Werkzeug – nach `seite-ansehen`, in einer Kopie gebaut): selbst erzeugen, nicht nur die des Umsetzers ansehen – aus der Kopie
    nach Skill `seite-ansehen`, eigener Port (nicht 8765), hell **und** dunkel, dazu einmal `--window-size=390,844`
    (Handy). Mit Read ansehen: Noten, Liedtext und Akkorde lesbar, im dunklen Schema nichts schwarz auf dunkel,
    Platz für den Streifen über jeder Notenzeile, nichts überlappt. Den Server danach beenden – nur den eigenen.

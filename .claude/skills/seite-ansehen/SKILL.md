@@ -5,7 +5,10 @@ description: Die Website (Startseite, Übungsseite mit Notenblatt, Mikro-Check, 
 
 # Seite lokal ansehen
 
-Die Seite besteht aus ES-Modulen und lädt JSON – sie läuft nur über HTTP, nicht als `file://`.
+Die Seite besteht aus ES-Modulen und lädt JSON – sie läuft nur über HTTP, nicht als `file://`. **Das Stück ist eine
+Angabe:** `<kennung>` steht für die Kennung des Stücks, das gerade geändert oder geprüft wird (`kennung` in dessen
+`lied.toml`, auch der Dateiname unter `docs/songs/`; derzeit `stille-nacht`). Bei einer Änderung, die alle Stücke
+betrifft, mindestens das neueste Stück und eines mit anderer Taktart oder Auftakt ansehen (Probestück, unten).
 
 ## Starten
 
@@ -17,13 +20,23 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 | Seite | Adresse |
 |---|---|
-| Startseite (Kacheln je Stimme) | `http://127.0.0.1:8765/docs/` |
-| Üben am Notenblatt | `http://127.0.0.1:8765/docs/viewer/?song=stille-nacht&part=<stimme>` |
-| Noten-Viewer ohne Stimme | `http://127.0.0.1:8765/docs/viewer/?song=stille-nacht` |
-| Schüttelei (Bildkarte) | `…/docs/viewer/?song=stille-nacht&part=schuettelei` |
+| Startseite (ein Block je Stück, Kacheln je Stimme) | `http://127.0.0.1:8765/docs/` |
+| Üben am Notenblatt | `http://127.0.0.1:8765/docs/viewer/?song=<kennung>&part=<stimme>` |
+| Noten-Viewer ohne Stimme | `http://127.0.0.1:8765/docs/viewer/?song=<kennung>` |
+| Schüttelei (Bildkarte) | `…/docs/viewer/?song=<kennung>&part=schuettelei` |
 
-Stimmen: `sopran`, `alt1`, `alt2`, `bass`, `gitarre`, `uke-high`, `uke-low`, `e-bass`, `klavier`, `schuettelei`.
-Sie stehen für vier Arten mit eigener Darstellung – wer das Layout ändert, schaut je eine an: Gesang (`sopran`),
+Das Probestück (4/4 mit Auftakt, ohne Klavier und E-Bass) liegt nicht in `docs/`; dasselbe gilt für ein neues Stück,
+das noch nicht gebaut ist – `tools/lied.py <Stück-Ordner> --web --docs …` baut jedes Stück so in eine Kopie. Zum Ansehen `docs/` in den
+Scratchpad kopieren, das Probestück dorthin bauen und dort servern (`--docs` schreibt nur in diesen Ordner):
+
+```sh
+S=<Scratchpad>; mkdir -p $S/seite && cp -r docs $S/seite/docs
+uv run --with lilypond --with pypdf python tools/lied.py tests/probestueck --web --docs $S/seite/docs 2>&1 | cat
+(cd $S/seite && python3 -m http.server <eigener Port> --bind 127.0.0.1)    # …/docs/viewer/?song=probestueck&part=gesang
+```
+
+Stimmen: die Kennungen aus `lied.toml` des Stücks (Stille Nacht: `sopran`, `alt1`, `alt2`, `bass`, `gitarre`,
+`uke-high`, `uke-low`, `e-bass`, `klavier`, `schuettelei`; Vorgaben in `besetzung.toml`). Sie stehen für vier Arten mit eigener Darstellung – wer das Layout ändert, schaut je eine an: Gesang (`sopran`),
 Saiten mit Bund (`gitarre`), Tasten (`klavier`, nur Timing), Schüttelei.
 
 ## Bildschirmfotos in hell und dunkel
@@ -33,7 +46,7 @@ Notenblätter hell auf dunkel umgefärbt):
 
 ```sh
 S=<Scratchpad>
-URL="http://127.0.0.1:8765/docs/viewer/?song=stille-nacht&part=sopran"
+URL="http://127.0.0.1:8765/docs/viewer/?song=<kennung>&part=<stimme>"
 google-chrome --headless=new --disable-gpu --window-size=1280,900 --virtual-time-budget=5000 \
   --screenshot=$S/hell.png "$URL" 2>$S/chrome.log
 google-chrome --headless=new --disable-gpu --force-dark-mode --window-size=1280,900 --virtual-time-budget=5000 \
@@ -46,6 +59,8 @@ Dann beide Bilder mit Read ansehen. Für das Handy-Layout `--window-size=390,844
 - der Platz für den Rückmelde-Streifen liegt über **jeder** Notenzeile und verdeckt nichts
 - der orange Strich steht an der ersten Note
 - Kopfzeile, Schritt-Zeile und Knopfleiste überlappen nicht
+- Startseite: jedes Stück hat seinen Block (Titel samt Jahr, Kacheln der Stimmen, Noten-Knöpfe), die Reihenfolge
+  stimmt, nichts fehlt, was `lied.toml` nennt; hell und dunkel lesbar
 
 ## Was so nicht geht
 

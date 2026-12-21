@@ -1,0 +1,65 @@
+# Stückbeschreibung – nur, was nicht aus den Noten hervorgeht. Vorlage: tools/vorlage/ (Skill neues-stueck).
+# Titel, Komponist und Dichter stehen im \header von notensatz.ly; Tonart, Taktart und Auftakt in `global` von
+# noten.ly; das Tempo meldet LilyPond. Name, Kachel, Saiten und Rolle jeder Stimme kommen als Vorgabe aus
+# besetzung.toml (Repo-Wurzel) – hier steht nur, wer mitspielt und was in diesem Stück anders ist.
+# Konzept: konzept/offen/neues-stueck.md, Abschnitt 4.2.
+
+kennung = "vorlage"             # ÄNDERN: kurz, klein, a–z/0–9/Bindestriche; kommt das Lied in einem anderen Jahr neu: mit Jahr (stille-nacht-2027)
+jahr = 2026                     # ÄNDERN
+reihenfolge = 10                # ÄNDERN: auf der Startseite (kleiner steht weiter oben)
+kurztitel = "Titel"             # ÄNDERN: Überschrift der Schüttelei-Karte
+
+notensatz = "notensatz.ly"      # Druck: Partitur und Einzelstimmen
+viewer = "viewer.ly"            # Web-Viewer: derselbe Satz als SVG samt Übungsblättern
+karte = "schuettelei.html"      # Schüttelei-Karte
+
+melodie = "sopran"              # Melodie-Stimme: Silben und Namen der Teile
+text = "verseOne"               # Liedtext-Variable in noten.ly
+
+# Teile des Lernpfads (Takt von, Takt bis): je zwei bis drei Takte, der letzte Takt gehört schon zum nächsten Teil.
+# ÄNDERN: passend zur Taktzahl des Stücks.
+teile = [[1, 2], [2, 4]]
+
+# Seitenliste des PDFs für die Startseite; beim vollen Bau geprüft gegen die Seitenzahl. ÄNDERN mit den Blättern.
+seiten = ["1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte"]
+
+# Stimmen: Kennung wie in besetzung.toml (sopran, alt1, alt2, bass, gitarre, uke-high, uke-low, e-bass, klavier,
+# schuettelei) und die Variable in noten.ly. Weg damit, wer nicht mitspielt; abweichende Angaben (andere Saiten,
+# `rolle`, `allein`, `name` …) stehen hier in der Stimme und gelten vor der Vorgabe. Eine eigene Stimme ohne Eintrag
+# in besetzung.toml nennt alles selbst (name, art, symbol, kachel, unterzeile, ggf. saiten, saitennamen, bund_in_noten).
+
+[[stimme]]
+kennung = "sopran"
+variable = "melody"
+
+[[stimme]]
+kennung = "gitarre"
+variable = "gtr"
+
+[[stimme]]
+kennung = "schuettelei"
+variable = "shaker"
+
+# Blätter im Viewer, in der Reihenfolge der Seiten im SVG-Export. Die Kennung steht im \header jedes \bookpart
+# (vkblatt) in notensatz.ly und viewer.ly. stimmen: für welche Stimmen „nur dieses Blatt“ gilt (ohne Angabe für alle).
+
+[[blatt]]
+kennung = "partitur"
+name = "Partitur"
+
+[[blatt]]
+kennung = "gitarre"
+name = "Gitarre"
+stimmen = ["gitarre"]
+
+[[blatt]]
+kennung = "ueb-sopran"
+name = "Sopran (Übungsblatt)"
+stimmen = ["sopran"]
+
+# Schüttelei-Karte: zeilen = Takt von, bis je Kartenzeile (alle Schüttler müssen in einer Zeile liegen);
+# ersatz: Silbe → Ersatz in Zeile n (z. B. 5 = { "Ruh," = "Ruuuh" }); hinweis und erwachsene: freier Text.
+[karte_inhalt]
+zeilen = [[1, 2], [3, 4]]
+hinweis = "ÄNDERN: Hinweis für den Ei-Chef."
+erwachsene = "ÄNDERN: Absatz „Für Erwachsene“."
