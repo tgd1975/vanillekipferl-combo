@@ -7,13 +7,16 @@ am Werkzeug und in jedem Lauf des Agenten `pruefer`:
 
   uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat
 
-Geprüft wird: Taktart, Auftakt, Tempo und Tonart aus den Quellen, Rolle je Stimme, Blätter mit Kennung, Karte, PDF,
+Geprüft wird: Taktart, Auftakt, Tempo und Tonart aus den Quellen, Rolle je Stimme, Blätter mit Kennung, die erzeugte
+Schüttelei-Karte (Zellen, Eier, Ersatz, „…“, Auftakt, Warnung, Abbrüche; dazu die Node-Tests über alle Stücke gegen das
+Probestück), PDF,
 das Löschen nur genau passender Blätter, die Abbrüche des Baus (nach Konzept 4.1), die Bundangaben (Konzept 4.4: der Bau
 ergänzt fehlende zeichengenau, lässt vorhandene in Ruhe, bricht bei einer falschen ab; --pruefen und --alle schreiben
 nichts) und – mit Node – dass bei „im Tempo“ das Metronom für Sänger den Takt gibt und Einzählen und Taktgitter zum
 Auftakt passen.
 """
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -61,6 +64,19 @@ ANGABE = re.compile(r'\\\d\\fr "\d+"')
 def ohne_angaben(text):
     """noten.ly ohne alle Bundangaben (Kommentarzeilen bleiben)."""
     return "".join(z if z.startswith("%") else ANGABE.sub("", z) for z in text.splitlines(True))
+
+
+ZELLE = re.compile(r'<div class="cell"><div class="top">(.*?)</div><div class="([^"]*)">([^<]*)</div></div>')
+
+
+def karte_lesen(pfad):
+    """Die erzeugte Karte: ([[(Text, hat_Ei)] je Zeile], Satz mit den Zahlen)."""
+    html = pathlib.Path(pfad).read_text()
+    zeilen = []
+    for chunk in html.split('<div class="row">')[1:]:
+        zeilen.append([(z[2], '<svg class="egg"' in z[0]) for z in ZELLE.findall(chunk) if "stop" not in z[1].split()])
+    satz = re.search(r'<div class="end">(.*?)</div>', html, re.S)
+    return zeilen, satz.group(1) if satz else ""
 
 
 def bricht_ab(tmp, name, aenderung, meldung, *schalter):
@@ -118,6 +134,51 @@ def main():
         pruefe((docs / "viewer" / "probestueck-schuettelei.html").is_file(), "Karte unter dem Namen des Stücks")
         pruefe((docs / "noten" / "probestueck-notensatz.pdf").is_file(), "PDF in docs/noten/")
         pruefe(not (STUECK / "pdf").exists(), "mit --docs kein pdf/ im Stück-Ordner")
+
+        print("Schüttelei-Karte (Konzept 6.3)")
+        zeilen, satz = karte_lesen(docs / "viewer" / "probestueck-schuettelei.html")
+        texte = [[t for t, _ in z] for z in zeilen]
+        eier = [[t for t, e in z if e] for z in zeilen]
+        pruefe(texte == [["Ein", "Lied,", "das", "klingt", "so", "schöön", "wir", "sin"], ["gen", "es", "zu", "sam", "men"]],
+               f"Karte: zwei Zeilen, eine Zelle je Silbe, Ersatz „schöön“ statt „schön,“ – {texte}")
+        pruefe(eier == [["Lied,", "klingt", "schöön", "wir"], ["gen", "zu", "men"]], f"Karte: Ei auf den Silben der Schüttler – {eier}")
+        pruefe(sum(len(e) for e in eier) == len(parts["schuettelei"]["notes"]), "Karte: Zahl der Eier = Zahl der Schüttler")
+        pruefe(satz.startswith("Jede Zeile hat <b>4 Eier</b> – nur die letzte hat 3, dann <b>Ei ganz still halten</b>. Probe."),
+               f"Karte: Satz mit gerechneter Eierzahl, danach der freie Text – {satz}")
+        html = (docs / "viewer" / "probestueck-schuettelei.html").read_text()
+        pruefe("<h1>Probestück – Schüttelei</h1>" in html and "Bildkarte für den Ei-Chef" in html and "✋" in html
+               and "Für Erwachsene:</b> Probe." in html, "Karte: Überschrift aus dem Kurztitel, gleiche Unterzeile, Hand, Absatz für Erwachsene")
+
+        def karte_von(name, aenderung, *schalter):
+            ordner = kopie(tmp, name, aenderung)
+            r = bauen(ordner, tmp / f"docs-{name}", "--web", *schalter)
+            return r, tmp / f"docs-{name}" / "viewer" / "probestueck-schuettelei.html"
+
+        r, k = karte_von("karte-gehalten", {"noten.ly": ("r4 | c4-> r c r | c4-> r c r |", "r4 | c4-> r c r | c4-> c r r |")})
+        z, _ = karte_lesen(k) if r.returncode == 0 else ([[]], "")
+        pruefe(r.returncode == 0 and z[0][6:8] == [("…", True), ("wir", False)] and z[0][5] == ("schöön", True),
+               f"Karte: ein Schüttler in der gehaltenen Silbe gibt eine Zelle „…“ mit Ei – {z[0]}")
+        r, k = karte_von("karte-auftakt", {"noten.ly": ("shaker = { r4 |", "shaker = { c4 |")})
+        z, satz2 = karte_lesen(k) if r.returncode == 0 else ([[]], "")
+        pruefe(r.returncode == 0 and z[0][0] == ("Ein", True) and "nur die letzte hat 3" in satz2 and "<b>5 Eier</b>" in satz2,
+               f"Karte: ein Schüttler im Auftakt gehört zu Zeile 1 – {z[0][:2]}")
+        r, k = karte_von("karte-lang", {"lied.toml": ("zeilen = [[1, 2], [3, 4]]", "zeilen = [[1, 4]]")})
+        pruefe(r.returncode == 0 and "Warnung: Schüttelei-Karte: Zeile 1 hat 14 Zellen" in r.stdout and k.is_file(),
+               "Karte: mehr als zehn Zellen in einer Zeile warnen, der Bau läuft weiter")
+        r, k = karte_von("karte-ohne", {"lied.toml": ('[[stimme]]\nkennung = "schuettelei"\nname = "Schüttelei"\nart = "schuettler"\nvariable = "shaker"\nsymbol = "🥚"\nkachel = "Schüttelei"\nunterzeile = "für den Ei-Chef"\n', "")})
+        sj = json.loads((tmp / "docs-karte-ohne" / "songs" / "probestueck.json").read_text()) if r.returncode == 0 else {"sheets": [1], "parts": [1]}
+        pruefe(r.returncode == 0 and not k.exists() and not any(b.get("id") == "schuettelei" for b in sj["sheets"])
+               and not any(p.get("kind") == "shaker" for p in sj["parts"]), "ohne Schüttelei-Stimme: weder Karte noch Blatt")
+        bricht_ab(tmp, "karte-ersatz", {"lied.toml": ('1 = { "schön," = "schöön" }', '1 = { "nix" = "x" }')}, "„nix“ kommt in Zeile 1 nicht vor")
+        bricht_ab(tmp, "karte-alt", {"lied.toml": ('melodie = "gesang"', 'karte = "schuettelei.html"\nmelodie = "gesang"')}, "`karte` entfällt")
+        bricht_ab(tmp, "karte-fehlt", {"lied.toml": ("[karte_inhalt]\nzeilen = [[1, 2], [3, 4]]\n", "[karte_inhalt]\n")}, "karte_inhalt: `zeilen` fehlt")
+
+        print("Node: die Tests über alle Stücke gegen das Probestück (Aufbau, Karte, künstliche Aufnahmen)")
+        r = subprocess.run(["node", "--test", "tests/stuecke.test.mjs", "tests/trainer.test.mjs"], cwd=WURZEL, capture_output=True, text=True,
+                           env={**os.environ, "VK_DOCS": str(docs), "VK_STUECKE": str(STUECK)})
+        pruefe(r.returncode == 0, "node --test (stuecke, trainer) mit dem Probestück besteht")
+        if r.returncode != 0:
+            print((r.stdout + r.stderr)[-2500:])
 
         print("Node: Einzählen, Taktgitter und Metronom mit dem gebauten JSON")
         js = f"""

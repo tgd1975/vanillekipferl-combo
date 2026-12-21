@@ -64,7 +64,7 @@ noch einmal, was schon entschieden ist.
 
 `tools/vorlage/` ist ein kleines, baubares Stück (4/4, Viertel-Auftakt, Sopran, Gitarre, Schüttelei) mit allen
 Dateien eines Stück-Ordners: `noten.ly` (mit den Schreibregeln im Kopf, Skill `noten-bauen`), `notensatz.ly`,
-`viewer.ly`, `lied.toml`, `schuettelei.html`, `README.md`. Der Umsetzer kopiert sie nach `<titel>-<jahr>/` und ersetzt
+`viewer.ly`, `lied.toml`, `README.md` (die Schüttelei-Karte erzeugt das Werkzeug aus den Noten). Der Umsetzer kopiert sie nach `<titel>-<jahr>/` und ersetzt
 Titel, Töne, Text, Stimmen, Teile, Blätter und Karte; was „ÄNDERN“ heißt, muss neu sein. Name, Kachel, Saiten und Rolle
 jeder Stimme kommen aus `besetzung.toml` – in `lied.toml` stehen nur Kennung und Variable. Die Vorlage selbst baut:
 `uv run --with lilypond --with pypdf python tools/lied.py tools/vorlage --pruefen --docs <Scratchpad>/x 2>&1 | cat`.

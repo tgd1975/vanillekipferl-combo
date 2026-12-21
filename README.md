@@ -12,7 +12,7 @@ Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschrei
 unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,
 Instrumente mit Stimmung und Kachel): sie ist die Vorgabe für jede `lied.toml`, die nur nennt, wer mitspielt und was
 abweicht. Ein neues Stück beginnt aus der Vorlage [`tools/vorlage/`](tools/vorlage/) (Skill `neues-stueck`). Gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
-Trainer-Daten und Karte; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näheres im Kopf der Datei und im Skill
+Trainer-Daten und die Schüttelei-Karte, die `tools/karte.py` aus der Schüttelei-Stimme und dem Liedtext erzeugt; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näheres im Kopf der Datei und im Skill
 `noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
 `tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
 Trainer-Daten unter `docs/songs/`) samt Gesangstrainer `docs/gesang/` (Töne treffen: Zufall, Sequenzen vom Anfänger bis zum Hobbychor, die Töne
@@ -23,7 +23,10 @@ Grenzwerte und Texte in `docs/js/kritik.js`, Konzept [`konzept/erledigt/gesang-k
 ## Trainer prüfen
 
 Erkennung und Bewertung des Mikrofon-Trainers (`docs/js/erkennung.js`, `docs/js/bewertung.js`) laufen ohne Browser
-und werden mit künstlichen Aufnahmen aller Stimmen geprüft:
+und werden mit künstlichen Aufnahmen aller Stimmen **jedes Stücks** unter `docs/songs/` geprüft; dieselben Tests prüfen
+den Aufbau jedes Stücks (Stimmen, Blätter, Teile) und seine Schüttelei-Karte (ein Ei je Schüttler, Text je Zelle =
+Silbe oder Ersatz). Was nur für Stille Nacht gilt (Namen der Teile, Zweiklänge im E-Bass, „Ruuuh“), steht in
+`tests/stille-nacht.test.mjs`; die Hilfen über alle Stücke in `tests/stuecke.mjs`:
 
 ```sh
 node --test tests/*.test.mjs
@@ -38,8 +41,9 @@ Stylesheets und Daten einen Versionsstempel (`?v=…`), damit Browser nach einem
 mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlagen fehl, wenn der Stempel veraltet ist.
 
 Das Werkzeug selbst prüft ein kleines Probestück (`tests/probestueck/`: 4/4 mit Viertel-Auftakt, Gesang, Gitarre,
-Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite). Weil es LilyPond braucht, läuft das nicht in
-`node --test`, sondern nach jedem Umbau an `tools/lied.py` und `tools/lilypond/`:
+Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite) samt seiner erzeugten Karte; dazu lässt es die Node-Tests
+über alle Stücke gegen das gebaute Probestück laufen. Weil es LilyPond braucht, läuft das nicht in
+`node --test`, sondern nach jedem Umbau an `tools/lied.py`, `tools/karte.py` und `tools/lilypond/`:
 
 ```sh
 uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat    # baut in einen Wegwerf-Ordner, ca. 15 s

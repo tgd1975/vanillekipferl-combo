@@ -10,8 +10,7 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
 | `noten.ly` | **die Noten** aller Stimmen (LilyPond-Variablen) – hier wird geändert; `global` trägt Tonart, Taktart, Auftakt und Tempo |
 | `notensatz.ly` | Layout der PDF-Ausgabe: Partitur und Einzelstimmen (bindet `noten.ly` ein); der `\header` liefert Titel, Komponist und Dichter, jedes `\bookpart` die Kennung seines Blatts (`vkblatt`) |
 | `viewer.ly` | Notensatz als SVG mit Zeitmarken je Note für den Web-Viewer (bindet `notensatz.ly` und `tools/lilypond/zeitmarken.ily` ein), dazu die Übungsblätter |
-| `lied.toml` | Stückbeschreibung: Kennung, Stimmen (nur Kennung und Variable – Name, Rolle, Saiten und Kachel kommen als Vorgabe aus `besetzung.toml` an der Repo-Wurzel), Teile des Lernpfads, Blätter, Seitenliste, Karte |
-| `schuettelei.html` | Bildkarte für die Schüttelei (Ei über der Silbe = einmal schütteln) |
+| `lied.toml` | Stückbeschreibung: Kennung, Stimmen (nur Kennung und Variable – Name, Rolle, Saiten und Kachel kommen als Vorgabe aus `besetzung.toml` an der Repo-Wurzel), Teile des Lernpfads, Blätter, Seitenliste, Texte der Schüttelei-Karte (`karte_inhalt`) |
 | `pdf/stille-nacht-notensatz.pdf` | fertiger Notensatz zum Ausdrucken (erzeugt von `tools/lied.py`) |
 
 ## Seiten im Notensatz
@@ -52,6 +51,11 @@ Die Daten erzeugt `tools/lied.py` aus den Quellen dieses Ordners (Konzept [`../k
   aus `global` in `noten.ly`, Tempo in Schlägen (meldet LilyPond), Rolle je Stimme (`role`: Begleitung, Bass, übrige;
   `alone`: übt für sich) aus `lied.toml`. Bricht ab, wo etwas fehlt oder nicht passt (kein Tempo, Taktart- oder
   Tempowechsel, Wiederholungszeichen, Silbenzahl, Bundangabe, Blatt ohne Kennung …).
+- `docs/viewer/stille-nacht-schuettelei.html` – die Schüttelei-Karte, erzeugt von `tools/karte.py` aus der Schüttelei-Stimme
+  (`shaker` in `noten.ly`) und dem Liedtext der Melodie: eine nummerierte Zeile je Eintrag in `karte_inhalt.zeilen`
+  (`lied.toml`), eine Zelle je Silbe, ein Ei über jeder Silbe, auf die ein Schüttler fällt, ein „…“ mit Ei, wo er in eine
+  gehaltene Silbe fällt; „Ruuuh“ statt „Ruh,“ in Zeile 5 steht unter `karte_inhalt.ersatz`. Dieselbe Datei druckt Chrome
+  als Seite 10 des PDFs. Zeilen, Ersatz und die freien Texte ändert man in `lied.toml`, nie die HTML-Datei.
 - `docs/viewer/svg/` – die Notenblätter aus `viewer.ly`: derselbe Satz wie im Druck, aber mit Platz über jeder
   Notenzeile für den Streifen und mit einem eigenen Übungsblatt je Gesangsstimme sowie für Gitarre und Klavier. Jeder Notenkopf, jede Pause und jeder
   Taktstrich trägt `data-t` (Zeitpunkt) und `data-sys` (Notenzeile); daraus berechnet die Seite Strich und Streifen.
@@ -64,5 +68,5 @@ uv run --with lilypond --with pypdf python tools/lied.py stille-nacht-heilige-na
 uv run --with lilypond python tools/lied.py stille-nacht-heilige-nacht-2026 --web | cat           # nur docs/ (SVG-Blätter und Trainer-JSON)
 ```
 
-Für die Bildkarte wird Chrome/Chromium (headless) verwendet. Nach Änderungen an `noten.ly`
+Für die Karte im PDF wird Chrome/Chromium (headless) verwendet. Nach Änderungen an `noten.ly`
 `tools/lied.py` laufen lassen und `pdf/` sowie `docs/` mit committen.

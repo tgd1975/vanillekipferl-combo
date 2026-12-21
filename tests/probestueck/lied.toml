@@ -62,3 +62,5 @@ stimmen = ["gesang"]
 zeilen = [[1, 2], [3, 4]]
 hinweis = "Probe."
 erwachsene = "Probe."
+[karte_inhalt.ersatz]
+1 = { "schön," = "schöön" }

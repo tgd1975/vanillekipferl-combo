@@ -34,7 +34,7 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
    (ca. 30 s je Stück; alle Stücke: `--alle`; das Werkzeug ergänzt dabei fehlende Bundangaben in `noten.ly` –
    steht danach ein Unterschied in `noten.ly`, fehlten sie im Zweig), dann `diff -r` gegen einen zweiten, unberührten Export für `docs/songs` und `docs/viewer` – kein
    Unterschied. Ein Unterschied heißt: von Hand geändert oder nicht neu gebaut, [blockiert]. Ändert der Zweig das
-   Druckbild (`noten.ly`, `notensatz.ly`, `schuettelei.html`), muss auch `pdf/` und `docs/noten/` im Diff stehen.
+   Druckbild (`noten.ly`, `notensatz.ly`, `[karte_inhalt]` in `lied.toml`), muss auch `pdf/` und `docs/noten/` im Diff stehen.
    Ändert der Zweig `tools/lied.py` oder `tools/lilypond/`: zusätzlich das Probestück –
    `uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat` (ca. 15 s, baut in einen
    Wegwerf-Ordner, muss mit „Probestück: alles ok“ enden) und `--alle`. Ändert er die Struktur eines Stück-Ordners
