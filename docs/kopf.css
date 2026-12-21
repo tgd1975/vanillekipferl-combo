@@ -1,0 +1,53 @@
+/* Kopfleiste – dieselbe auf allen Seiten (Konzept Layout, 4.1): links zurück, Titel in einer Zeile, rechts „?“, Hell/Dunkel,
+   Mikrofon-Ampel und „fertig“, wo es sie gibt. Dunkel in beiden Schemata. Jede Seite lädt diese Datei vor ihrem eigenen
+   Stylesheet; die Seite entscheidet selbst, ob die Leiste klebt (Übung: der Wrapper .kopfbereich, Gesang: gesang.css). */
+:root {
+  --kopf-bg: #2b2118; --kopf-ink: #fff; --kopf-akz: #e8c07a; --kopf-rand: rgba(255, 255, 255, .25);
+  --kz: 38px;   /* Höhe der Bedienflächen in der Leiste; auf Touch-Geräten 44px (Leitlinie 3) */
+}
+:root[data-thema="dunkel"] { --kopf-bg: #0d0a07; --kopf-ink: #f1e8da; }
+@media (pointer: coarse) { :root { --kz: 44px; } }
+
+.kopf { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--kopf-bg); color: var(--kopf-ink); }
+.kopf > * { flex: none; }
+.kopf .zur, .kopf .hilfe, .kopf .thema-kopf, .kopf .ampel, .kopf .fertig {
+  display: inline-flex; align-items: center; justify-content: center; min-width: var(--kz); min-height: var(--kz);
+  font: inherit; color: var(--kopf-ink); text-decoration: none; cursor: pointer; }
+.kopf .zur { color: var(--kopf-akz); font-size: 1.4rem; line-height: 1; }
+.kopf .hilfe, .kopf .thema-kopf, .kopf .ampel { background: transparent; border: 1px solid var(--kopf-rand); border-radius: 20px; }
+.kopf .hilfe { font-size: 1.1rem; font-weight: 700; }
+.kopf .thema-kopf { padding: 0 12px; font-size: .9rem; white-space: nowrap; }
+.kopf .fertig { background: transparent; border: 1px solid var(--kopf-rand); border-radius: 8px; padding: 0 10px; font-size: .95rem; font-weight: 600; }
+.kopf a:focus-visible, .kopf button:focus-visible { outline: 2px solid var(--kopf-akz); outline-offset: 2px; }
+
+/* Titel: eine Zeile. Der Name steht immer da; Stück/Untertitel (<small>) ab 600px daneben, am Handy nur im Tooltip (title)
+   und für Vorleser. */
+.kopf-titel { flex: 1 1 0; min-width: 0; margin: 0; font-size: 1.1rem; font-weight: 700; line-height: 1.15;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 2px; }
+.kopf-titel small { font-weight: 400; font-size: .8rem; opacity: .75; margin-left: 10px; }
+@media (max-width: 599px) {
+  .kopf-titel { font-size: 1rem; }
+  .kopf-titel small { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); }
+}
+
+/* Hell/Dunkel: thema.js legt kurze Form (Symbol) und lange Form (Symbol und Wort) hinein; am Handy zählt nur das Symbol */
+.thema-kopf .t-kurz { display: none; }
+@media (max-width: 599px), (max-height: 500px) {
+  .thema-kopf .t-lang { display: none; }
+  .thema-kopf .t-kurz { display: inline; font-size: 1.15rem; }
+  .kopf .thema-kopf { padding: 0; }
+}
+
+/* Mikrofon-Ampel: Punkt (Zustand) und 🎙; das Wort nur auf breiten Seiten, am Handy für Vorleser (Zustand wird gelesen) */
+.ampel { position: relative; padding: 0 10px 0 24px; font-size: 1rem; }
+.ampel .punkt { position: absolute; left: 8px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: #8a7d6d; }
+.ampel.gruen .punkt { background: #3fcf6e; box-shadow: 0 0 0 3px rgba(63,207,110,.25); }
+.ampel.gelb .punkt { background: #f0b429; }
+.ampel.rot .punkt { background: #ff5c4d; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+.ampel-text { margin-left: 4px; font-size: .9rem; }
+@media (max-width: 599px) {
+  .ampel-text { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); }
+  .ampel.rot .ampel-text { position: static; width: auto; height: auto; overflow: visible; clip: auto; margin-left: 4px; }
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

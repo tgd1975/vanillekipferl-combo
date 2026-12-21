@@ -52,7 +52,8 @@ sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/er
 ## Gestaltung
 
 Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: [`GESTALTUNG.md`](GESTALTUNG.md) –
-samt Abweichungen im Bestand (G-1 bis G-10; G-1 bis G-5 und G-8 behoben, Letzteres soweit es Kontrast betrifft) und einer Prüfliste für jede sichtbare Änderung.
+samt Abweichungen im Bestand (G-1 bis G-10; G-1 bis G-5, G-7 und G-8 behoben, Letzteres soweit es Kontrast betrifft) und einer Prüfliste für jede sichtbare Änderung.
+Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px) misst `tools/layout-pruefen.cjs` (Konzept [`konzept/offen/layout.md`](konzept/offen/layout.md), Skill `seite-ansehen`).
 `tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/erledigt/kontrast.md`](konzept/erledigt/kontrast.md)).
 
 ## Konzepte

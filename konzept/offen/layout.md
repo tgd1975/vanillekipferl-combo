@@ -1,6 +1,6 @@
 # Konzept: Layout – Übersicht und Bedienung
 
-Stand: 2026-12-21 · Status: **entschieden (Abschnitt 7), noch nicht umgesetzt** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 von 4 am 2026-12-21)** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
 (`index.html`, `viewer.css`, `viewer.js`, `streifen.js`), `docs/gesang/` (`index.html`, `gesang.css`, `gesang.js`),
 `docs/handbuch/`, `tools/`, `GESTALTUNG.md`
 
@@ -38,6 +38,19 @@ dunkel; Messungen nachgeprüft vom Agenten `konzept-pruefer`. 44px ist die übli
 | L-8 (Kopf uneinheitlich) | Übung und Gesang: dunkle Kopfleiste mit „←“. Handbuch: helle Kopfzeile mit „← Startseite“. Startseite: Hell/Dunkel schwebt oben rechts. | alle Seiten | „Zurück“ und Hell/Dunkel stehen nicht überall an derselben Stelle. |
 | L-9 (Hilfe versteckt) | Das Handbuch ist auf der Übungsseite nur über „⋯ Mehr“ erreichbar, im Gesangstrainer gar nicht (nur „So funktioniert's“ ganz unten). | `viewer.js` (Popup „Mehr“), `docs/gesang/index.html` | Wer nicht weiterweiß, findet die Erklärung nicht. |
 | L-10 (nicht angesehen) | Popups und Schrittliste am Handy (Breite `min(340px, 100vw − 16px)`, über der Leiste unten, quer), Mikro-Check-Dialog, Noten-Viewer ohne Stimme, Schüttelei, Handbuch am Handy wurden nicht vermessen. | – | Stufe 1 misst sie mit; was dort auffällt, kommt als Befund dazu. |
+
+Nachgetragen mit Stufe 1 (am 2026-12-21, Messskript `tools/layout-pruefen.cjs`): Beim Vermessen von Popups, Schrittliste,
+Mikro-Check und Handbuch kamen vier weitere Befunde dazu (L-10 ist damit erledigt):
+
+| Nr. | Befund | Wo | Folge |
+|---|---|---|---|
+| L-11 (Gesang breiter als der Bildschirm) | Bei „Sequenz“ und „Lied“ ist die Seite am Handy 425 bzw. 421px breit statt 390px: das Auswahlfeld lässt sich wegen der langen Namen nicht schmaler machen; mobiles Chrome zoomt heraus und alles wirkt kleiner. | `gesang.css`, `.feld select` | **Behoben in Stufe 1** (`min-width: 0`); ohne das ist „Start im Bild“ (Stufe 2) nicht messbar. |
+| L-12 (Leiste unten ohne Abstand) | Die sieben Knöpfe der Leiste unten liegen mit 2px Abstand nebeneinander; Leitlinie 3 verlangt 8px. | `viewer.css`, Medienabfrage `max-width: 760px` | **Behoben in Stufe 1**: 8px Abstand; bei 390px ist ein Knopf nur noch 48px breit. Die Beschriftung behält Wortlaut und Größe (.72rem); lange Wörter brechen an weichen Trennstellen in zwei Zeilen um („Auf-nehmen“, „Ab-spielen“, „Anfangs-ton“, „Schlei-fe“, „Stim-men“, „Tempo / 50“), die Symbole stehen oben in einer Linie. Die Leiste wird dadurch am Handy hochkant rund 10px höher (62 → 72px). Das Messskript prüft jetzt auch, dass keine Beschriftung über ihre Fläche ragt. |
+| L-13 (Streifen als Tippfläche) | Antippen eines Streifens über der Notenzeile zeigt den Hinweis; die Fläche ist hochkant 30px, quer 42px hoch. Das Messskript erfasst nur Knöpfe, Links und Eingabefelder und nennt die Streifenhöhe als Hinweis. | `streifen.js` | **Offen**; ein höherer Streifen kostet Blatthöhe, der Hinweis lässt sich auch über die Zusammenfassung erreichen – gehört in Stufe 3 (Übung quer, E-4). |
+| L-14 (Namen am Handy abgeschnitten) | Mit 88px Platz für den Titel passt „Schüttelei“, aber „Tenor-Ukulele“ (Stimmen „hohes g“ und „low G“) wird am Handy zu „Tenor-Ukul…“; das Eingeklammerte steht nur im Tooltip. | Kopfleiste, `part.name` | **Offen**: Kurzname je Stimme („Ukulele“) im Lied-JSON wäre die saubere Lösung; das ist Sache des Werkzeugs (`neues-stueck.md`, Stufe 2). |
+
+Nicht gemessen (braucht Ton oder Klicks): Mikro-Check ab Schritt 3, Stimmgerät-Dialog. Beide nutzen dieselben Klassen
+(`.mc-btn`, `.mc-x`, `.sg-saiten`), die im Stil mit 44px gesetzt sind.
 
 Was gut ist und bleibt: das ruhige Blatt mit Randleiste am Rechner, die Leiste unten am Handy, der Lernpfad in einer
 Zeile, die Kacheln als großer erster Schritt, die Gruppierung im Gesangstrainer am Rechner.
@@ -143,6 +156,46 @@ Stufe nach.
 | Stufe 2 (Gesang) | 4.4 | Bei 390×844 liegen Anzeige, „Start“ und die ganze Kurve ohne Scrollen im Bild, in allen vier Übungen |
 | Stufe 3 (Übung quer) | 4.3 | Bei 844×390: Kopf und Leiste zusammen ≤ 100px; vor der ersten Aufnahme keine graue Grundlinie |
 | Stufe 4 (Startseite) | 4.2 samt `vk.zuletzt` | Bei 390×844 ist „weiter üben“ bzw. die erste Kachelreihe ohne Scrollen sichtbar und alle Kacheln eines Stücks nach höchstens einer Bildschirmhöhe |
+
+**Stufe 1 (Kopf und Daumen) umgesetzt am 2026-12-21** (Zweig `layout-kopf`, noch nicht in `main`). Gemessen mit
+`tools/layout-pruefen.cjs` bei 390×844 (vorher `main`, nachher Zweig):
+
+| Seite | Kopf | Kopf plus Schritt-Zeile | Leiste unten | Meldungen |
+|---|---|---|---|---|
+| Übung sopran | 77,5 → **56** | 125,3 → **109** | 63,4 → 72,1 | – |
+| Übung gitarre / Schüttelei | 59,1 → 56 | 107 → 109 | 63,4 → 72,1 | – |
+| Übung ohne Stimme | 44,9 → 56 | 44,9 → 56 | 63,4 → 72,1 | – |
+| Gesang | 79,3 → **56** | – | – | – |
+| Startseite | – → 56 (neue Leiste) | – | – | – |
+| alle Seiten und Zustände zusammen (je Zustand gezählt) | | | | 251 Flächen unter 44px und 95 Abstände unter 8px → **keine** |
+
+Quer (844×390): Kopf 47 → 52, Kopf plus Schritt-Zeile 88,9 → 105, Leiste 55,4 → 53,6, Kopf plus Leiste 144 → **159px** – die
+44px-Flächen machen die Übung quer vorübergehend 15px flacher im Blatt; Stufe 3 (E-5) holt das mit der einen Zeile wieder
+herein. Auch dort meldet das Skript nichts. Titel: überall eine Zeile; Startseite erste Kachelreihe ab 430 statt 468px, im
+Bild bleiben 6 von 10 Kacheln (Stufe 4). Gesang „Start“ liegt jetzt bei 1164–1209px statt 1126–1172px (die Einstellungen
+haben 44px hohe Segmente; Stufe 2 holt es herein).
+
+Abweichungen und Einzelheiten:
+
+- Die Kopfleiste steht in einer **neuen Datei `docs/kopf.css`** (statt in `style.css`): der Gesangstrainer lädt `style.css`
+  nicht. Sie ersetzt die kopierten Regeln in `viewer.css` und `gesang.css` (G-7) und die helle Kopfzeile des Handbuchs. Die
+  Variablen `--u-bar`, `--u-bar-ink`, `--bar`, `--bar-ink` sind durch `--kopf-bg`, `--kopf-ink`, `--kopf-akz` ersetzt.
+  `tools/stempel.py` kennt die Datei (Liste `INHALT`); der Stempel selbst ist in diesem Zweig noch nicht gesetzt.
+- Startseite: Kopfleiste ohne „←“ (es gibt kein Davor), Titel „Vanillekipferl-Combo“ mit „Familien-Weihnachtsband“ klein daneben;
+  der große Titel darunter bleibt und ist am Handy einzeilig (1,5rem). Der Link „📖 Handbuch“ im Untertitel bleibt (Tippfläche
+  44px über Innenabstand, ohne die Zeile höher zu machen), zusätzlich öffnet „?“ den Überblick.
+- Handbuch: dunkle Leiste mit „←“, „Handbuch“ und Hell/Dunkel; **„?“ entfällt** dort (das Handbuch ist die Hilfe). Der Titel am
+  Handy ist nur der Name, bei Stimmen mit Klammer („Sopran (Melodie)“) steht das Eingeklammerte mit dem Stück klein daneben.
+- Hell/Dunkel: kurze Form (nur Symbol) bei Breite unter 600px oder Höhe unter 500px, sonst Symbol und Wort; `aria-label`
+  trägt den Namen für Vorleser. Die Ampel im Gesangstrainer zeigt am Handy nur Punkt und 🎙, das Wort nur bei „stumm?“ und
+  „Mikrofon weg“. Die Leiste klebt auf Übung und Gesang, auf Startseite und Handbuch nicht.
+- Die Segmente einer Wahl (`.seg`) zählen als ein Bedienelement und liegen weiter Rand an Rand; die Tonfolge im
+  Gesangstrainer und die Leiste unten haben 8px Abstand. Das Messskript startet seinen Server selbst und zählt Fließtext-Links
+  im Handbuch nicht.
+- Technik: `tests/kopf.test.mjs` prüft Aufbau und „?“-Ziel jeder Seite, die kurze und lange Form und die Touch-Blöcke der
+  Stylesheets; `tests/kontrast.test.mjs` hat Paare für die Kopfleiste. Handbuch (Übersicht „Die Kopfleiste“, `ueben.html`-Skizze und
+  Legende, `gesang.html`, `einstellungen.html`), `GESTALTUNG.md` (2, 3.1, 7.1, 7.3, 10, 11, G-7, 14) und der Skill `seite-ansehen`
+  sind nachgezogen.
 
 Reihenfolge zu den anderen Konzepten:
 - Stufe 1 kommt **nach** Stufe 1 von `kontrast.md` – beide ändern dieselben Regeln (Kopfleiste, `.thema-kopf`,

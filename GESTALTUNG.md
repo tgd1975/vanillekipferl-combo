@@ -1,6 +1,6 @@
 # Gestaltung – Vanillekipferl-Combo
 
-Stand: 2026-12-21 · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
+Stand: 2026-12-21 (Kopfleiste und Daumengröße: Konzept Layout, Stufe 1) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
 
 Diese Richtlinie beschreibt, wie die Seite heute aussieht, und legt fest, wie neue Teile aussehen sollen. Grundlage
 sind die vorhandenen Stylesheets; wo der Bestand von der Richtlinie abweicht, steht das in Abschnitt 13 – dort
@@ -26,12 +26,13 @@ wird nichts stillschweigend als Regel übernommen.
 
 | Datei | Inhalt |
 |---|---|
-| `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite, Knopf `.btn`, Kacheln, Hell/Dunkel-Knopf `.thema` |
+| `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite, Knopf `.btn`, Kacheln |
+| `docs/kopf.css` | Kopfleiste für **alle** Seiten (`.kopf`, `.kopf-titel`, `.zur`, `.hilfe`, `.thema-kopf`, `.ampel`, `.fertig`), ihre Farben `--kopf-*` und die Höhe der Bedienflächen `--kz` (38px, auf Touch-Geräten 44px) |
 | `docs/viewer/viewer.css` | Übungsseite: Farben `--u-*`, Rückmeldung `--st-*`, Kopf, Schritt-Zeile, Randleiste, Notenblatt, Popups |
 | `docs/gesang/gesang.css` | Gesangstrainer: eigener Farbsatz (gleiche Werte wie die Übungsseite), Segmentwahl, Anzeige, Tonfolge, Kritik |
 | `docs/handbuch/handbuch.css` | Handbuch auf Grundlage von `style.css`: Text-Farben für Rückmeldung, Tabellen, Tipp-Kästen, Skizzen |
 | `docs/js/mikrocheck.js` | Mikro-Check als `<dialog>` mit eigenem, eingebettetem CSS (`--mc-*`) |
-| `docs/js/thema.js` | Hell/Dunkel: setzt `<html data-thema="hell|dunkel">` und `color-scheme`, merkt die Wahl in `localStorage` (`vk.thema`), meldet Wechsel als Ereignis `vk-thema` |
+| `docs/js/thema.js` | Hell/Dunkel: setzt `<html data-thema="hell|dunkel">` und `color-scheme`, merkt die Wahl in `localStorage` (`vk.thema`), meldet Wechsel als Ereignis `vk-thema`; beschriftet den Knopf in kurzer (Symbol) und langer Form (Symbol und Wort) |
 
 Regeln:
 
@@ -40,7 +41,8 @@ Regeln:
   `vk-thema` neu (Vorbild: `docs/viewer/streifen.js`, `leseFarben` in `docs/gesang/gesang.js`).
 - `thema.js` wird als klassisches Skript im `<head>` vor dem Stylesheet geladen, damit nichts in der falschen Farbe
   aufblitzt. Jede Seite hat `<meta name="color-scheme" content="light dark">`.
-- Jede Seite bietet den Hell/Dunkel-Knopf (`data-thema-knopf`); Beschriftung setzt `thema.js` („☾ Dunkel“ / „☀ Hell“).
+- Jede Seite bietet den Hell/Dunkel-Knopf (`data-thema-knopf`) in der Kopfleiste; Beschriftung setzt `thema.js`: am Rechner „☾ Dunkel“ / „☀ Hell“
+  (`.t-lang`), am Handy (unter 600px Breite oder unter 500px Höhe) nur das Symbol (`.t-kurz`); den Namen für Vorleser trägt `aria-label`.
 - Verweise auf CSS und JS tragen den Versionsstempel (`python3 tools/stempel.py`).
 - Klassen- und Variablennamen sind deutsch und kurz: `kopf`, `randleiste`, `leise`, `prim`, `an`, `akt`, `nur-stimme`.
 
@@ -52,8 +54,8 @@ Regeln:
 |---|---|---|---|
 | Seitengrund | `--bg` · `--u-bg` · `--bg` | `#fbf7ef` (Start) / `#e9e2d6` (Übung, Gesang) | `#15110d` (Übung, Gesang); Start: `#000` |
 | Fläche (Karte, Panel) | `--card` · `--u-panel` · `--panel` | `#ffffff` / `#fffdf8` | `#241d17`; Start: `#15110d` |
-| Kopfleiste | – · `--u-bar` · `--bar` | `#2b2118` | `#0d0a07` |
-| Schrift auf Kopfleiste | – · `--u-bar-ink` · `--bar-ink` | `#ffffff` | `#f1e8da` |
+| Kopfleiste | `--kopf-bg` (`kopf.css`, alle Seiten) | `#2b2118` | `#0d0a07` |
+| Schrift auf Kopfleiste | `--kopf-ink` | `#ffffff` | `#f1e8da` |
 | Schrift | `--ink` · `--u-ink` · `--ink` | `#2b2118` | `#f1e8da`; Start: `#ffffff` |
 | Nebenschrift | `--muted` · `--u-muted` · `--muted` (Mikro-Check `--mc-muted`) | `#6c5d4c` (4,93:1 auf `#e9e2d6`, 6,25:1 auf `#fffdf8`) | `#b4a48f` (6,85:1 auf `#241d17`); Start: `#c4b6a3` |
 | Linie, Rahmen | `--line` · `--u-line` · `--line` | `#e6dccb` | `#3d3229` |
@@ -68,7 +70,7 @@ Bedeutung:
   aktive Segmentwahl, aktueller Ton in der Tonfolge, Handbuch-Seite in der Navigation, Links. Pro Bereich höchstens
   ein Hauptknopf. Schrift auf einer Akzent-Fläche ist immer `--auf-akzent`, nie ein fester Wert (E-1: dunkel dunkle
   Schrift auf dem Orange). Akzent als Text (Links, große Zahlen) bleibt `--accent`/`--u-acc`/`--acc`.
-- **Akzent hell** steht nur auf der dunklen Kopfleiste (Zurück-Pfeil) und für Hervorhebungen (Einzählen, Band).
+- **Akzent hell** (`--kopf-akz` auf der Kopfleiste, sonst `--accent2`/`--u-acc2`/`--acc2`) steht nur auf der dunklen Kopfleiste (Zurück-Pfeil, Fokusring) und für Hervorhebungen (Einzählen, Band).
 - Das Notenblatt ist hell rein schwarz auf weiß, dunkel rein weiß auf schwarz – die SVG-Noten zeichnen mit
   `currentColor`. Die Schüttelei-Karte (fertiges HTML) wird dunkel per `filter: invert(1) hue-rotate(180deg)` umgekehrt.
 
@@ -126,7 +128,7 @@ anlegen, Kontrast messen (Abschnitt 11), in diese Tabelle eintragen.
 | Große Zahl | 2.2rem / 800 (Handy 1.7rem) | Ziel-/Ist-Ton, Punkte der Kritik |
 | Seitentitel Handbuch | 1.9rem (Handy 1.55rem) | `.hb main h1` |
 | Abschnitt | 1.35rem | `.hb main h2` |
-| Unterabschnitt, Kopfleiste | 1.05–1.25rem / 700 | `h3`, `.kopf h1` (1.1rem) |
+| Unterabschnitt, Kopfleiste | 1.05–1.25rem / 700 | `h3`, `.kopf-titel` (1.1rem, am Handy 1rem) |
 | Text | 1rem / 400 | Fließtext, Knöpfe der Tonfolge |
 | Neben-/Knopftext | .9–.92rem / 600 | Knöpfe `.klein`, Segmentwahl, Metazeilen |
 | Hinweis | .85rem / 400, `--muted` | Hinweise, Diagnose, Leiste |
@@ -176,8 +178,14 @@ Rahmen: 1px `--line`. Aktiv/ausgewählt: Rahmen in Akzent, bei Kacheln der Randl
 | Knopf | `.btn`, `.knoepfe button` | Rahmen `--line`, Grund transparent/Fläche, 600, `10px 16px` | weitere Handlungen |
 | Klein | `button.klein` | wie Knopf, `5px 12px`, .9rem | Schritt-Zeile („nochmal“, „weiter ▶“) |
 | Breit | `.pop .breit` | volle Breite, linksbündig | Listen von Handlungen im Popup |
-| Pille | `.thema`, `.thema-kopf`, `.ampel` | Radius 20px; auf der Kopfleiste transparent mit Rahmen `rgba(255,255,255,.25)` | Umschalter, Zustand |
+| Pille | `.thema-kopf`, `.hilfe`, `.ampel` | Radius 20px; auf der Kopfleiste transparent mit Rahmen `rgba(255,255,255,.25)` | Umschalter, Hilfe, Zustand |
 | Leiste | `.randleiste button` | Symbol 1.35rem über Beschriftung .72rem, 78px breit | Wiedergabe, Aufnahme, Einstellungen |
+
+**Daumengröße** (Leitlinie 3 des Konzepts Layout): Auf Touch-Geräten (`@media (pointer: coarse)`) ist jede antippbare Fläche –
+Knöpfe, Links außerhalb von Fließtext, Segmente, Einträge in Popups und Listen, Auswahlfelder, Kästchen samt Beschriftung –
+mindestens 44px hoch, und nebeneinanderliegende Knöpfe mit verschiedener Wirkung haben mindestens 8px Abstand (Segmente einer
+Wahl, `.seg`, zählen als ein Bedienelement). Jedes Stylesheet hat dafür am Ende einen Block `@media (pointer: coarse)`; die
+Kopfleiste nimmt `--kz`. Fließtext-Links im Handbuch sind ausgenommen. Gemessen mit `tools/layout-pruefen.cjs`.
 
 Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .45`, Aufmerksamkeit `.blink`
 (Ring `0 0 0 3px var(--acc2)`). Aufnahme ist der einzige Knopf in Rot (`.rec`); läuft sie, ist er mit `--bad-fest` gefüllt, die Schrift weiß (`--auf-fest`); „fertig“ an ebenso mit `--ok-fest`.
@@ -191,15 +199,28 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   (`#9a5416`, Weiß darauf 5,75:1), dunkel heller (`#d98a45`, `#1a120b` darauf 6,76:1); Fortschritt als Pille `.stand`
   darunter – hell dunkel unterlegt `rgba(0,0,0,.18)` (Weiß darauf 6,78:1), dunkel hell aufgehellt `rgba(255,255,255,.22)`
   (7,15:1).
-- **Popup** (`.pop`): fest positioniert, höchstens 340px breit, Überschriften als kleine Großbuchstaben.
-- **Dialog** (Mikro-Check): `<dialog>` mit abgedunkeltem Hintergrund.
+- **Popup** (`.pop`): fest positioniert, höchstens 340px breit, Überschriften als kleine Großbuchstaben; Einträge, Kästchen,
+  Schieber und Auswahl auf Touch-Geräten 44px hoch.
+- **Dialog** (Mikro-Check): `<dialog>` mit abgedunkeltem Hintergrund; Knöpfe auf Touch-Geräten 44px hoch.
 - **Tipp** (`.tipp`): Fläche mit 4px-Akzentrand links; Warnung (`.tipp.warn`) mit Rot.
 
 ### 7.3 Kopfleiste
 
-Dunkle Leiste (`--u-bar`/`--bar`), klebt oben. Reihenfolge links nach rechts: ← zurück (Akzent hell),
-Titel mit Untertitel (`h1` + `small`, .78rem, 70 % Deckkraft), Platzhalter, Hell/Dunkel, Ampel, ggf. „fertig“.
-Übungsseite und Gesangstrainer gleich; das Handbuch hat statt Leiste eine helle Kopfzeile mit Linie.
+Dunkle Leiste (`--kopf-bg`, `kopf.css`) auf **jeder** Seite – Startseite, Übung, Gesangstrainer, Handbuch (E-8); die
+Startseite behält ihren großen Titel als Überschrift darunter. Übung und Gesang kleben oben, Startseite und Handbuch nicht.
+Reihenfolge links nach rechts:
+
+1. **← zurück** (Akzent hell, `.zur`) – auf der Startseite entfällt er;
+2. **Titel in einer Zeile** (`.kopf-titel`): der Name („Sopran“, „Gesangstrainer“, „Handbuch“), ab 600px Breite daneben klein
+   (`<small>`, .8rem, 75 % Deckkraft) das Stück bzw. der Untertitel; am Handy steht es nur im Tooltip (`title`) und für Vorleser.
+   Ein zu langer Name wird mit „…“ gekürzt, nie umgebrochen;
+3. **?** (`.hilfe`): öffnet das passende Handbuch-Kapitel in neuem Tab – Übung `ueben.html`, Gesang `gesang.html`, Startseite
+   der Überblick; im Handbuch selbst entfällt es;
+4. **Hell/Dunkel** (`.thema-kopf`): am Rechner mit Wort, am Handy nur ☾/☀;
+5. **Mikrofon-Ampel** (`.ampel`): Punkt und 🎙; im Gesangstrainer ab 600px mit Wort, am Handy nur bei „stumm?“/„Mikrofon weg“;
+6. **fertig** (`.fertig`, nur Übung mit Stimme).
+
+Alle Flächen sind auf Touch-Geräten 44px hoch (`--kz`), Abstand 8px, Leiste 56px hoch. Fokus: 2px Ring in `--kopf-akz`.
 
 ### 7.4 Rückmeldung am Notenblatt
 
@@ -250,12 +271,14 @@ Feste Zuordnung – nicht umdeuten:
 | Grenze | Wirkung |
 |---|---|
 | `max-width: 760px` oder `max-height: 500px` | Übungsseite: Randleiste wird Leiste unten (`env(safe-area-inset-bottom)` beachten), Hinweis in der Schritt-Zeile entfällt |
-| `max-height: 500px` | Handy quer: Kopf und Schritt-Zeile schmaler, Untertitel weg |
+| `max-height: 500px` | Handy quer: Kopf und Schritt-Zeile schmaler; Hell/Dunkel nur als Symbol |
+| `max-width: 599px` | Kopfleiste: Titel nur der Name, Hell/Dunkel nur Symbol, Ampel ohne Wort |
+| `pointer: coarse` | Touch: Bedienflächen 44px, Abstände 8px (Konzept Layout, Leitlinie 3) |
 | `max-width: 600px` | Handbuch: Tabellen als Karten, kleinere Titel |
 | `max-width: 560px` | Gesangstrainer: große Zahlen 1.7rem, Felder volle Breite |
-| `max-width: 520px` | Hell/Dunkel-Knopf schmaler |
 
-Regeln: Bedienflächen mindestens 40px hoch (Randleiste, Knöpfe 10px Innenabstand), unten genug Platz unter dem
+Regeln: Bedienflächen auf Touch-Geräten mindestens 44px hoch, am Rechner mindestens 38px (Kopfleiste) bzw. 40px (Randleiste, Knöpfe 10px Innenabstand);
+die Leiste unten hat sieben Knöpfe mit 8px Abstand (je 48px breit bei 390px); lange Beschriftungen brechen an weichen Trennstellen (`&shy;`) in zwei Zeilen um, die Symbole stehen oben in einer Linie, unten genug Platz unter dem
 Blatt für die feste Leiste (`padding-bottom: 90px`). Tabellen und Tonfolgen scrollen waagrecht, statt zu quetschen.
 Neue Grenzen nur, wenn keine vorhandene passt.
 
@@ -264,7 +287,9 @@ Neue Grenzen nur, wenn keine vorhandene passt.
 - Kontrast nach WCAG 2.2 AA: Fließtext ≥ 4,5:1, große/fette Schrift ab 18,7px fett und Grafik ≥ 3:1.
   Messwerte des Bestands in Abschnitt 13. `tests/kontrast.test.mjs` prüft die Paare aus den Stylesheets (Liste `PAARE`
   im Test; neue Farbpaare dort eintragen).
-- Jeder Knopf ohne Text hat `title` und `aria-label`; versteckter Text mit `.sr`.
+- Jeder Knopf ohne Text hat `title` und `aria-label`; versteckter Text mit `.sr`. Was am Handy nur als Symbol erscheint
+  („?“, ☾/☀, 🎙), behält seinen Namen für Vorleser; der Titel der Kopfleiste trägt Stück und Untertitel im `title`.
+- Touch: jede antippbare Fläche 44px hoch (Abschnitt 7.1), gemessen mit `tools/layout-pruefen.cjs`.
 - Fokus sichtbar lassen: kein `outline: none` ohne Ersatz; eigene Hover-Wirkung gilt auch für `:focus-visible`.
 - Zustand nie nur über Farbe (Abschnitt 3.2).
 - `[hidden]` blendet aus (`display: none !important`), auch gegen Flex-Regeln.
@@ -293,7 +318,7 @@ als Konzept oder Auftrag zu klären.
 | G-4 (Akzent hell knapp) | Weiß auf `#b5651d` 4,34:1, Akzent-Link auf `#fbf7ef` 4,06:1 – knapp unter 4,5 für normalen Text (Kacheln: „Melodie“, „Gesang“ in .8rem). | `style.css` | **Behoben 2026-12-21** (Konzept Kontrast, Stufe 1): Akzent hell `#a85b17` in allen Farbsätzen (Weiß darauf 5,03:1, als Link 4,71:1); Kachel-Zusatz ohne Durchsichtigkeit; Stand-Pille hell `rgba(0,0,0,.18)` (6,78:1). |
 | G-5 (Nebenschrift auf Grund) | `--muted` `#7a6a58` auf dem Grund `#e9e2d6` 4,05:1 – betroffen war der Gesangstrainer (Kästen, Ist-Zeile, „So funktioniert's“); auf der Übungsseite steht die Nebenschrift auf der Panel-Fläche. | `gesang.css`, alle Farbsätze | **Behoben 2026-12-21** (Stufe 2): `--muted` hell `#6c5d4c` in allen Bereichen (4,93:1 auf `#e9e2d6`, 6,25:1 auf `#fffdf8`); dunkel unverändert. |
 | G-6 (drei Farbsätze) | Dieselben Rollen heißen `--accent`/`--u-acc`/`--acc`/`--mc-acc`; Werte doppelt gepflegt. Die Startseite weicht dunkel ab (Grund `#000`, Akzent `#c8752a`, Schrift `#fff`, Nebenschrift `#c4b6a3`). | alle CSS, `mikrocheck.js` | ein Satz in `style.css`, Bereiche nur mit Ergänzungen; Startseite dunkel angleichen. |
-| G-7 (Kopf doppelt) | Kopfleiste, Ampel, Hell/Dunkel-Knopf in `viewer.css` und `gesang.css` kopiert; Ampel einmal 1rem, einmal .9rem. | `viewer.css`, `gesang.css` | gemeinsame Regeln nach `style.css`. |
+| G-7 (Kopf doppelt) | Kopfleiste, Ampel, Hell/Dunkel-Knopf in `viewer.css` und `gesang.css` kopiert; Ampel einmal 1rem, einmal .9rem. | `viewer.css`, `gesang.css` | **Behoben 2026-12-21** (Konzept Layout, Stufe 1): eine Kopfleiste für alle Seiten in `docs/kopf.css`, Ampel überall 1rem. Statt nach `style.css` in eine eigene Datei, weil der Gesangstrainer `style.css` nicht lädt. |
 | G-8 (feste Farben) | Feste Werte statt Variablen: Aufnahme `#d4453b`, „fertig an“ `#2e9d4f` (Weiß darauf 3,47:1), Zeichen der Schüttelei (`viewer.js`), Fehlermeldung `#c00` (`viewer.js`). | `viewer.css`, `viewer.js` | **Behoben 2026-12-21, soweit es Kontrast betrifft** (Konzept Kontrast, Stufe 3): „fertig“ an Weiß auf `--ok-fest` `#1f7a3d` (5,37:1), Aufnahme-Knopf an Weiß auf `--bad-fest` `#b3332a` (6,13:1), beide hell und dunkel; Zeichen über der Karte `--*-fest` (hell 5,37 / 5,06 / 6,13:1 auf Weiß, dunkel nach dem Filter 8,32 / 7,94 / 10,07:1); Fehlermeldung `--bad-t` über die Klasse `.ladefehler`; Aufnahme-Zeichen ⏺ im Ruhezustand `--rec-symbol` `#d4453b` (unverändert; 4,38:1 hell, 3,73:1 dunkel, Symbol ≥ 3:1). Es gibt keine festen Farbwerte mehr in `viewer.css`/`viewer.js` für Schrift und Knöpfe. |
 | G-9 (Fokus) | Nur die Kacheln haben eine eigene `:focus-visible`-Wirkung; andere Knöpfe verlassen sich auf den Browser-Rahmen, der auf der dunklen Kopfleiste kaum sichtbar ist. | alle CSS | einheitlich `outline: 2px solid var(--accent); outline-offset: 2px`, auf der Kopfleiste `var(--u-acc2)` (9,2:1). |
 | G-10 (Bewegung) | Kein `prefers-reduced-motion`; die rote Ampel blinkt dauerhaft. | `viewer.css`, `gesang.css` | Blinken und Kachel-Hub bei reduzierter Bewegung abschalten. |
@@ -305,5 +330,6 @@ als Konzept oder Auftrag zu klären.
 - [ ] Bewertung mit Zeichen oder Wort, nicht nur Farbe.
 - [ ] Vorhandenen Baustein verwendet (Abschnitt 7) statt neuen zu erfinden; neue Bausteine hier eintragen.
 - [ ] Bildschirmfotos hell, dunkel und Handy hochkant/quer angesehen (Skill `seite-ansehen`).
+- [ ] Touch: `tools/layout-pruefen.cjs` meldet nichts (Fläche ≥ 44px, Abstand ≥ 8px).
 - [ ] Texte: du, „…“, –, ·.
 - [ ] `python3 tools/stempel.py` und `node --test tests/*.test.mjs`.
