@@ -12,8 +12,9 @@ starten; deshalb liegt die Regie immer im Haupt-Chat.
 Anders als in Projekten mit Pull Requests gibt es hier keine CI: Geprüft wird lokal, und `main` ist zugleich die
 veröffentlichte Seite. Deshalb liefert der Umsetzer nur einen Zweig; übernehmen und pushen macht die Regie.
 
-Kleinigkeiten (ein Tippfehler, eine Bundangabe, eine Farbe) setzt der Haupt-Chat selbst um – die Regie lohnt sich
-ab einem Schritt, der mehrere Dateien und eine Prüfung braucht.
+Auch Kleinigkeiten (ein Tippfehler, eine Bundangabe, eine Farbe, ein Verweis) gehen an den `umsetzer`, solange der
+Haupt-Chat auf Fable oder Opus läuft: Stempeln, Testen und die Kontrolle nach dem Push kosten dort ein Vielfaches
+(Besitzer, 2026-12-21). Bei einer Kleinigkeit entfällt nur der `pruefer` – die Regie liest das Delta selbst.
 
 ## 1. Planen
 
