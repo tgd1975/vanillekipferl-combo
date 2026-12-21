@@ -3,7 +3,7 @@
 // hier nur Zeichnen, Tippen und der Ablauf. Gemerkt wird alles unter `vk.lagen`: Lage, Aufgabe, Klang und der Stand der Stellen
 // und die Bestwerte der Gitarre. Drei Ansichten: Üben (die Runde), Lagen (Kacheln mit Sternen), Mein Griffbrett (die Karte).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=f353b706";
+import * as G from "../js/griffbrett.js?v=cd3173c6";
 
 const LAGEN_ANGEBOT = [0, 2, 5, 7];     // Stufe 3 schaltet alle Lagen frei; die Logik kann sie schon
 const VORRAT = G.STAMMTOENE;            // Stufe 3: „alle zwölf“
@@ -26,12 +26,12 @@ const merkeStand = () => G.schreibeStand(speicher, stand);
 const OBEN = 6, UNTEN = 22, LINKS = 48, RAND = 6;
 // Höhe einer Stelle (Tippfläche): mindestens 44px; auf hohen Bildschirmen bis 56px, damit das Griffbrett den Platz nutzt, ohne dass
 // die Seite scrollt (die übrigen Teile der Seite brauchen rund 700px)
-// Am Rundenende (das Griffbrett zeigt nur, wo es hakt, nichts wird getippt) genügen 30px; die Zeile wird so hoch, wie der Platz unter dem
+// Am Rundenende (das Griffbrett zeigt nur, wo es hakt, nichts wird getippt) genügen 24px; die Zeile wird so hoch, wie der Platz unter dem
 // Griffbrett es lässt.
 const zeilenHoehe = (ende = false) => {
   if (!ende) return Math.max(44, Math.min(56, 46 + Math.floor((window.innerHeight - 700) / 6)));
   const oben = $("brett").getBoundingClientRect().top;
-  return Math.max(30, Math.min(56, Math.floor((window.innerHeight - oben - OBEN - UNTEN - 16) / 6)));
+  return Math.max(24, Math.min(56, Math.floor((window.innerHeight - oben - OBEN - UNTEN - 16) / 6)));
 };
 const DICKE = [1, 1.3, 1.7, 2.2, 2.7, 3.2];   // Saitenstärke, Saite 1 bis 6
 const key = (s) => `${s.saite}.${s.bund}`;
@@ -302,7 +302,7 @@ function zeichneKacheln() {
 
 // ------------------------------------------------------------------ Mein Griffbrett (nur zum Ansehen, E-6)
 // Das ganze Griffbrett, Bund 0 bis 15, jede Stelle nach ihrem Stand; Stellen außerhalb des Tonvorrats bleiben blass (E-4).
-// Der Stand steht nicht nur in der Farbe: sitzt = große Scheibe mit ✓, unsicher = Scheibe mit ✗, geht = kleinere Scheibe, neu = leerer Ring.
+// Der Stand steht nicht nur in der Farbe: sitzt = Scheibe mit ✓, geht = etwas kleinere Scheibe mit ~, unsicher = Scheibe mit ✗, neu = leerer Ring.
 const STAND_ART = { sitzt: "sitzt", geht: "geht", unsicher: "unsicher", neu: "neu" };
 function zeichneKarte() {
   const box = $("karte"), breite = Math.floor(box.getBoundingClientRect().width) || 340;
@@ -322,9 +322,9 @@ function zeichneKarte() {
     const ton = G.tonAn(st), k = VORRAT.includes(ton) ? G.standAn(stand, st) : null, cx = x(st.bund), cy = y(st.saite);
     const name = `${st.saite}. Saite, ${G.bundText(st.bund) === "leer" ? "leer" : "Bund " + st.bund}, ${G.tonText(ton)}`;
     if (!k) { s += `<g class="k-fremd"><title>${html(name)}</title><circle cx="${cx}" cy="${cy}" r="${Math.max(2, Math.round(r * 0.25))}"/></g>`; continue; }
-    const rr = k === "geht" ? Math.round(r * 0.72) : r, schrift = Math.max(9, Math.round(r * 1.2));
+    const rr = k === "geht" ? Math.round(r * 0.85) : r, schrift = Math.max(9, Math.round(r * 1.2));
     s += `<g class="k-${STAND_ART[k]}"><title>${html(name)} – ${html(G.STAND_TEXT[k])}</title><circle cx="${cx}" cy="${cy}" r="${rr}"/>` +
-      (k === "sitzt" ? `<text style="font-size:${schrift}px" x="${cx}" y="${cy + 1}">✓</text>` : k === "unsicher" ? `<text style="font-size:${schrift}px" x="${cx}" y="${cy + 1}">✗</text>` : "") + `</g>`;
+      `<text style="font-size:${k === "geht" ? Math.round(schrift * 1.5) : schrift}px" x="${cx}" y="${cy + 1}">${{ sitzt: "✓", unsicher: "✗", geht: "~" }[k] || ""}</text>` + `</g>`;
   }
   box.innerHTML = s + "</svg>";
   $("karteZeile").textContent = `${G.sitzenText(z)} · Stammtöne`;
@@ -333,7 +333,7 @@ function zeichneLegende() {
   const dot = (k, inh = "") => `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g class="k-${k}"><circle cx="11" cy="11" r="${k === "geht" ? 7 : 9}"/>${inh}</g></svg>`;
   $("legende").innerHTML = [
     ["sitzt", dot("sitzt", '<text style="font-size:12px" x="11" y="12">✓</text>'), "sitzt"],
-    ["geht", dot("geht"), "geht"],
+    ["geht", dot("geht", '<text style="font-size:17px" x="11" y="12">~</text>'), "geht"],
     ["unsicher", dot("unsicher", '<text style="font-size:12px" x="11" y="12">✗</text>'), "unsicher"],
     ["neu", dot("neu"), "noch nie gefragt"],
     ["fremd", `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g class="k-fremd"><circle cx="11" cy="11" r="3"/></g></svg>`, "nicht im Tonvorrat"],
