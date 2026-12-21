@@ -15,9 +15,12 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
    `docs/viewer/svg/`, PDFs; nach einem Umbau am Werkzeug selbst auch das Probestück und `--alle`). Gilt für jedes
    Stück; kommt ein neues dazu, steht es nach dem Push gleich auf der Startseite (kein Entwurf) – darum erst
    veröffentlichen, wenn Notenlektor und Prüfer freigegeben haben (Skill `neues-stueck`).
-1a. **Geschütztes Stück:** bevor etwas committet wird, `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` von den Noten nichts lesbar
-   sein, im Verlauf nie eine offene Datei. Die Quellen liegen im privaten Repo und werden **dort** committet und gepusht (zuerst); ins öffentliche gehen nur die
-   `.enc`-Dateien, Liste und Startseite. Das Passwort steht nie in einem Commit-Text, einer Datei oder einem Bild.
+1a. **Geschütztes Stück** (E-9): Die Quellen liegen im privaten Repo und werden **dort** committet und nach `main` gepusht – das ist die Veröffentlichung. Die Action
+   „Geschützte Stücke veröffentlichen“ (`.github/workflows/veroeffentlichen.yml` im privaten Repo) baut dann verschlüsselt, stempelt, testet mit Passwort und pusht
+   die `.enc`-Dateien, Liste, Startseite und Stempel als Commit von `github-actions[bot]` ins öffentliche `main`. **Lokal schreibt niemand ein geschütztes Stück ins
+   öffentliche `docs/`** (das Werkzeug bricht ab); geprüft wird an einer offenen Scratch-Fassung (`--docs <Scratchpad>/…`, Skill `seite-ansehen`). Vor dem Commit im
+   öffentlichen Repo `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` von den Noten nichts lesbar sein, im Verlauf nie eine offene Datei. Das
+   Passwort steht nie in einem Commit-Text, einer Datei oder einem Bild.
 2. Versionsstempel setzen – **nach** der letzten Änderung unter `docs/`, sonst ist er wieder veraltet:
 
    ```sh
@@ -49,6 +52,14 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 - Ein Push auf `main` **ist** die Veröffentlichung – die Familie übt mit dieser Seite. Deshalb nie mit roten Tests.
 
 ## Kontrolle nach dem Push
+
+**Geschütztes Stück:** zuerst die Action: `gh run list -R tgd1975/vanillekipferl-combo-privat --limit 3`, dann `gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status`
+(Bau, Tests und Push dauern einige Minuten; bei Rot `gh run view <id> --log-failed`, nichts doppelt anstoßen). Hat sie einen Commit von `github-actions[bot]` auf das
+öffentliche `main` gebracht, weiter wie unten; „nichts zu tun“ heißt, der öffentliche Stand war schon aktuell. Das Passwort steht im Log nur als `***`.
+
+Hat die Übernahme das Werkzeug (`tools/`, `tools/lilypond/`), das Startseiten-Markup (`stueck_block`), das Datenformat oder `schutz.js` geändert und liegt schon ein
+geschütztes Stück in `docs/`, danach sofort `gh workflow run veroeffentlichen.yml -R tgd1975/vanillekipferl-combo-privat` und mit `gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status`
+abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Vor eigenem Stempeln und Pushen `git pull` (die Action pusht ins öffentliche `main`).
 
 Pages braucht meist ein bis zwei Minuten. Fertig ist es, wenn die ausgelieferte Seite den neuen Stempel trägt:
 

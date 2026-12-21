@@ -64,16 +64,17 @@ noch einmal, was schon entschieden ist.
 
 Dürfen die Noten nicht öffentlich sein (Titelseite: „Verbreitung auf anderen Websites untersagt“), liegt das Stück **nicht** im
 öffentlichen Repo: Quellen im privaten Repo `vanillekipferl-combo-privat` (neben diesem ausgecheckt, `../vanillekipferl-combo-privat/<titel>-<jahr>/`),
-verschlüsselte Ausgabe in `docs/` – Konzept `konzept/offen/geschuetzte-stuecke.md`, Werkzeug `tools/schutz.py`. Beim Entscheiden
+verschlüsselte Ausgabe in `docs/`, die allein die Action des privaten Repos erzeugt (E-9) – Konzept `konzept/erledigt/geschuetzte-stuecke.md`, Werkzeug `tools/schutz.py`. Beim Entscheiden
 kommt dazu: Arrangeur samt Link (Nennung ist Pflicht und bleibt sichtbar: `arrangeur`, `arrangeur_link` in `lied.toml`). Das Passwort der Combo
 steht nur in `geheim.toml` im privaten Repo; **kein Agent und kein Chat liest es** – das Werkzeug liest es selbst.
 
 Der Workflow bekommt dafür zwei Felder mehr: `"geschuetzt": true` und (nur wenn das private Repo woanders liegt) `"privat": "<Pfad>"`;
 `ordner` bleibt der Name `<titel>-<jahr>`. Der Umsetzer legt dann **zwei** Worktrees auf Zweigen gleichen Namens an – den öffentlichen
 `../vanillekipferl-combo-<kurzname>` und den privaten `../vanillekipferl-combo-privat-<kurzname>` – und legt den Stück-Ordner im privaten an; Quellen-Commits
-gehen ins private Repo, die verschlüsselte Ausgabe in den öffentlichen Zweig. Notenlektor und Prüfer lesen den privaten Worktree. Das Ergebnis des
-Workflows nennt beide Worktrees (`privatWorktree`). Nach der Freigabe übernimmt die Regie **beide** Zweige (je Repo `git merge`, Skill `regie`), pusht das
-private Repo für sich und das öffentliche erst danach (Skill `veroeffentlichen`).
+gehen ins private Repo; in den öffentlichen Zweig kommen keine `.enc`-Dateien (gebaut wird zum Prüfen nur in einen Scratch-Ordner, `--docs`), nur die Zeile im README und
+`TODO.md`. Notenlektor und Prüfer lesen den privaten Worktree. Das Ergebnis des Workflows nennt beide Worktrees (`privatWorktree`). Nach der Freigabe übernimmt die Regie
+**beide** Zweige (je Repo `git merge`, Skill `regie`): das private Repo zuerst – der Push auf dessen `main` **ist** die Veröffentlichung, die Action dort liefert das Stück
+verschlüsselt ins öffentliche `main` (`gh run watch -R tgd1975/vanillekipferl-combo-privat`) –, den öffentlichen Zweig danach (Skill `veroeffentlichen`).
 
 ```json
 {
@@ -122,7 +123,8 @@ Der Workflow `stueck-pruefen` (Notenlektor und Prüfer gleichzeitig über ein vo
 genauso nur auf das Wort des Besitzers, etwa nach größeren Notenänderungen oder vor dem Auftritt:
 `args: {"ordner": "stille-nacht-heilige-nacht-2026"}`. Bei einem geschützten Stück ist `ordner` der Pfad im privaten Repo
 (`"../vanillekipferl-combo-privat/canon-in-d-2026"`) und `"geschuetzt": true` kommt dazu; die Prüfer bauen dann mit dem Passwort, das das
-Werkzeug selbst liest, und vergleichen die verschlüsselten Dateien mit `docs/` (der Bau ist bestimmt: kein Unterschied).
+Werkzeug selbst liest, in einen Scratch-Ordner (`--docs`); ein Vergleich mit den verschlüsselten Dateien in `docs/` ist nach dem Lauf der Action möglich
+(der Bau ist bestimmt: kein Unterschied).
 
 ## Ohne Workflow: mit den Agenten einzeln
 

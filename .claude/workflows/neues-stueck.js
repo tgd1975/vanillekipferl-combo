@@ -19,7 +19,7 @@ export const meta = {
 //   quellen         Wo Klavierheft, Liedtext, Akkorde, Aufnahme liegen (Pfade)
 //   entscheidungen  Die Antworten des Besitzers aus Schritt 2, wörtlich
 //   geschuetzt      true: geschütztes Stück (fremdes Arrangement) – Quellen im privaten Repo, im öffentlichen nur Verschlüsseltes
-//                   (Konzept konzept/offen/geschuetzte-stuecke.md; Skill neues-stueck, Abschnitt „Ein geschütztes Stück“)
+//                   (Konzept konzept/erledigt/geschuetzte-stuecke.md; Skill neues-stueck, Abschnitt „Ein geschütztes Stück“)
 //   privat          nur mit geschuetzt: Pfad des privaten Repos (Vorgabe ../vanillekipferl-combo-privat); der Umsetzer legt dort den
 //                   Worktree ../vanillekipferl-combo-privat-<kurzname> auf einem Zweig gleichen Namens an
 //   weiter          { worktree, antworten, privatWorktree? } – dasselbe Stück nach Rückfragen weiterführen statt neu anlegen
@@ -32,18 +32,19 @@ for (const k of ['kurzname', 'titel', 'ordner', 'kennung', 'quellen', 'entscheid
 }
 const WORKTREE = (a.weiter && a.weiter.worktree) || `../vanillekipferl-combo-${a.kurzname}`
 
-// Geschütztes Stück: Quellen im privaten Repo (eigener Worktree dort), Ausgabe verschlüsselt im öffentlichen Zweig
+// Geschütztes Stück: Quellen im privaten Repo (eigener Worktree dort); die verschlüsselte Ausgabe erzeugt nur die CI des privaten Repos (E-9)
 const GESCHUETZT = a.geschuetzt === true
 if (a.privat !== undefined && (!GESCHUETZT || typeof a.privat !== 'string')) throw new Error('args.privat gibt es nur zusammen mit geschuetzt: true (Text erwartet)')
 const PRIVAT = a.privat || '../vanillekipferl-combo-privat'
 const PRIVAT_WORKTREE = (a.weiter && a.weiter.privatWorktree) || `${PRIVAT}-${a.kurzname}`
 const ORDNER_PFAD = GESCHUETZT ? `${PRIVAT_WORKTREE}/${a.ordner}` : `${a.ordner}/`
 const SCHUTZ = !GESCHUETZT ? '' :
-  `\nGESCHÜTZTES STÜCK (Konzept konzept/offen/geschuetzte-stuecke.md, Abschnitt „Ein geschütztes Stück“ deiner Definition): ` +
+  `\nGESCHÜTZTES STÜCK (Konzept konzept/erledigt/geschuetzte-stuecke.md, Abschnitt „Ein geschütztes Stück“ deiner Definition): ` +
   `lied.toml trägt geschuetzt = true. Die Quellen liegen NICHT im öffentlichen Repo, sondern im privaten (${PRIVAT}, Worktree ${PRIVAT_WORKTREE} ` +
-  `auf einem Zweig ${a.kurzname}); der Stück-Ordner ist ${ORDNER_PFAD}. Gebaut wird aus dem öffentlichen Worktree: ` +
-  `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ${ORDNER_PFAD} 2>&1 | cat – das Werkzeug liest das Passwort ` +
-  `selbst und schreibt nach docs/ nur .enc-Dateien. Quellen-Commits gehen ins private Repo, die verschlüsselte Ausgabe in den öffentlichen Zweig. ` +
+  `auf einem Zweig ${a.kurzname}); der Stück-Ordner ist ${ORDNER_PFAD}. Gebaut wird aus dem öffentlichen Worktree – nur in einen Scratch-Ordner, nie nach docs/: ` +
+  `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ${ORDNER_PFAD} --pruefen --docs <Scratchpad>/seite/docs 2>&1 | cat – das Werkzeug liest das Passwort ` +
+  `selbst und schreibt nur .enc-Dateien; ohne --docs bricht es ab: geschützte Stücke veröffentlicht die CI des privaten Repos (E-9), sobald die Quellen auf main des ` +
+  `privaten Repos liegen. Quellen-Commits gehen ins private Repo, in den öffentlichen Zweig kommen keine .enc-Dateien, keine Liste, keine Startseite (nur README-Zeile und TODO.md). ` +
   `Das Passwort (geheim.toml) liest, nennt und schreibst du nie – nicht in Befehle, Berichte, Bilder; Tests und Bilder laufen mit einem ` +
   `Probe-Passwort (--geheim <Scratchpad>/geheim-probe.toml, Kopie von docs/ im Scratchpad). Nichts von den Noten in das öffentliche Repo.\n`
 
@@ -195,6 +196,6 @@ return {
   umsetzerBericht: umsetzer ? umsetzer.bericht : null,
   hinweis: freigabe
     ? 'Beide haben freigegeben. Offene Fragen (falls vorhanden) zuerst dem Besitzer stellen; dann gegenlesen, übernehmen und veröffentlichen (Skill regie, Skill veroeffentlichen)' +
-      (GESCHUETZT ? ' – bei einem geschützten Stück zuerst den privaten Zweig im privaten Repo, danach den öffentlichen.' : '.')
+      (GESCHUETZT ? ' – bei einem geschützten Stück den privaten Zweig nach main des privaten Repos (die CI dort veröffentlicht verschlüsselt: gh run watch -R tgd1975/vanillekipferl-combo-privat), den öffentlichen für sich.' : '.')
     : 'Keine Freigabe: Befunde und Fragen auswerten, dem Besitzer nur stellen, was er entscheiden muss, danach mit args.weiter fortsetzen.',
 }

@@ -42,19 +42,23 @@ Aufruf, an der Repo-Wurzel:
   uv run --with lilypond --with pypdf python tools/lied.py <Stück-Ordner>            alles
   uv run --with lilypond python tools/lied.py <Stück-Ordner> --web                    nur docs/, ohne PDF und Chrome
   ... --docs <Ziel>      schreibt statt nach docs/ in einen anderen Ordner (Wegwerf-Ordner für Probestück und Tests)
+  ... --ci-veroeffentlichen   nur die CI des privaten Repos: ein geschütztes Stück darf ins öffentliche docs/ (siehe unten)
   ... --pruefen          baut und prüft, schreibt nichts in die Quellen (fehlende Bundangaben sind dann ein Fehler)
   uv run --with lilypond --with pypdf python tools/lied.py --alle                     alle Stücke (schreibt wie
                                                                                       --pruefen nichts in die Quellen)
 
-Geschützte Stücke (Konzept konzept/offen/geschuetzte-stuecke.md): ihre Quellen liegen im privaten Repo
+Geschützte Stücke (Konzept konzept/erledigt/geschuetzte-stuecke.md): ihre Quellen liegen im privaten Repo
 (../vanillekipferl-combo-privat/<titel>-<jahr>/, mit --privat ein anderer Ort); das Passwort steht dort in geheim.toml (im
 Stück-Ordner oder darüber gesucht, mit --geheim <Datei> ausdrücklich) und wird nie ausgegeben. Der Bau braucht dann das Paket
-`cryptography` (`uv run --with cryptography …`). `--alle` baut die Stücke des privaten Repos mit, wenn es da ist; sonst bleiben
-ihre verschlüsselten Dateien und Einträge in docs/ unverändert.
+`cryptography` (`uv run --with cryptography …`). Ins öffentliche docs/ schreibt ein geschütztes Stück nur die GitHub Action des
+privaten Repos (E-9): sie setzt `--ci-veroeffentlichen` (und GITHUB_ACTIONS=true); ohne den Schalter bricht der Bau ab. Zum
+Ansehen und Prüfen mit `--docs <Scratch-Ordner>` bauen – dahin darf jedes Stück. `--alle` ohne den Schalter lässt die geschützten
+Stücke im öffentlichen docs/ unverändert; mit `--docs` baut es die des privaten Repos mit, wenn es da ist.
 """
 import argparse
 import html
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -72,6 +76,8 @@ WURZEL = pathlib.Path(__file__).resolve().parent.parent
 GEMEINSAM = WURZEL / "tools" / "lilypond"
 DOCS = WURZEL / "docs"
 PRIVAT = WURZEL.parent / "vanillekipferl-combo-privat"   # das private Repo mit den geschützten Stücken, neben diesem
+HINWEIS_CI = ("geschützte Stücke veröffentlicht die CI des privaten Repos – Quellen nach main des privaten Repos pushen; "
+              "zum Ansehen mit --docs <Scratch-Ordner> bauen")
 
 ARTEN = {"gesang": "voice", "saiten": "fretted", "tasten": "keys", "schuettler": "shaker"}
 ROLLEN = ("begleitung", "bass", "uebrige")
@@ -1096,30 +1102,43 @@ def pdf_bauen(lilypond: str, s: dict, tmp: pathlib.Path, aus: Ausgabe, in_stueck
 
 def main():
     ap = argparse.ArgumentParser(description="Baut ein Stück (PDF, Notenblätter, Karte, Trainer-Daten).")
-    ap.add_argument("ordner", nargs="?", help="Stück-Ordner mit lied.toml (fehlt bei --alle)")
+    ap.add_argument("ordner", nargs="*", help="Stück-Ordner mit lied.toml (fehlt bei --alle; mehrere sind erlaubt)")
     ap.add_argument("--web", action="store_true", help="nur die Seite (Blätter, Daten, Karte), ohne PDF und Chrome")
     ap.add_argument("--docs", metavar="ZIEL", help="statt nach docs/ in diesen Ordner schreiben")
     ap.add_argument("--pruefen", action="store_true", help="bauen und prüfen, nichts in die Quellen schreiben")
     ap.add_argument("--alle", action="store_true", help="alle Stücke neu bauen (schreibt nichts in die Quellen)")
     ap.add_argument("--privat", metavar="ORDNER", help=f"das private Repo mit den geschützten Stücken (Vorgabe: {PRIVAT.name} neben diesem Repo)")
+    ap.add_argument("--ci-veroeffentlichen", action="store_true", dest="ci",
+                    help="nur für die GitHub Action des privaten Repos: geschützte Stücke dürfen (verschlüsselt) ins öffentliche docs/")
     ap.add_argument("--geheim", metavar="DATEI", help="geheim.toml mit dem Passwort geschützter Stücke (Vorgabe: im Stück-Ordner oder darüber gesucht)")
     a = ap.parse_args()
     if a.alle == bool(a.ordner):
         ap.error("entweder einen Stück-Ordner angeben oder --alle")
     docs = pathlib.Path(a.docs).resolve() if a.docs else DOCS
     geheim = pathlib.Path(a.geheim).resolve() if a.geheim else None
+    if a.ci and os.environ.get("GITHUB_ACTIONS") != "true":
+        abbruch("--ci-veroeffentlichen setzt nur die GitHub Action des privaten Repos (GITHUB_ACTIONS=true). " + HINWEIS_CI)
+    ins_oeffentliche = docs == DOCS
     if a.alle:
         ordner = sorted(p.parent for p in WURZEL.glob("*/lied.toml"))
         privat = pathlib.Path(a.privat).resolve() if a.privat else PRIVAT
-        if privat.is_dir():
+        if ins_oeffentliche and not a.ci:       # E-9: geschützte Stücke schreibt nur die CI ins öffentliche docs/
+            print("geschützte Stücke übersprungen – sie veröffentlicht die CI des privaten Repos; docs/ bleibt für sie unverändert")
+        elif privat.is_dir():
             ordner += sorted(p.parent for p in privat.glob("*/lied.toml"))
         else:
             print(f"privates Repo nicht gefunden ({privat}) – geschützte Stücke bleiben in docs/ unverändert")
         if not ordner:
             abbruch("kein Stück mit lied.toml gefunden")
     else:
-        ordner = [pathlib.Path(a.ordner).resolve()]
+        ordner = [pathlib.Path(o).resolve() for o in a.ordner]
     stuecke = [lade_stueck(o) for o in ordner]
+    geschuetzte = [s["kennung"] for s in stuecke if s.get("geschuetzt")]
+    if geschuetzte and ins_oeffentliche and not a.ci:
+        abbruch(f"{', '.join(geschuetzte)}: " + HINWEIS_CI)
+    if a.ci and (offene := [s["kennung"] for s in stuecke if not s.get("geschuetzt")]):
+        abbruch(f"--ci-veroeffentlichen gilt nur für geschützte Stücke; {', '.join(offene)} {'ist' if len(offene) == 1 else 'sind'} nicht geschützt "
+                "(offene Stücke gehören ins öffentliche Repo)")
     kennungen = [s["kennung"] for s in stuecke]
     if len(set(kennungen)) != len(kennungen):
         abbruch("Stück-Kennungen kommen doppelt vor")

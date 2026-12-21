@@ -97,20 +97,25 @@ Der Bau liest `noten.ly` mit LilyPond und mit einigen Prüfungen; diese Regeln h
 
 Ein Stück mit `geschuetzt = true` in `lied.toml` liegt im **privaten Repo** (`../vanillekipferl-combo-privat/<titel>-<jahr>/`, ein Worktree
 davon beim Arbeiten auf einem Zweig) – nie im öffentlichen. Gebaut wird trotzdem mit dem Werkzeug dieses Repos, aus dem öffentlichen Checkout, mit dem Pfad
-des Stück-Ordners; zusätzlich braucht der Bau das Paket `cryptography`:
+des Stück-Ordners; zusätzlich braucht der Bau das Paket `cryptography`. **Lokal nur zum Ansehen und Prüfen, in einen Scratch-Ordner** (E-9) – ins öffentliche `docs/`
+schreibt ein geschütztes Stück allein die Action des privaten Repos (`--ci-veroeffentlichen`, nur mit `GITHUB_ACTIONS=true`); ohne `--docs` bricht das Werkzeug ab
+(„geschützte Stücke veröffentlicht die CI des privaten Repos – Quellen nach main des privaten Repos pushen; zum Ansehen mit --docs <Scratch-Ordner> bauen“):
 
 ```sh
-uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../vanillekipferl-combo-privat/<Stück-Ordner> 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
+uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../vanillekipferl-combo-privat/<Stück-Ordner> --pruefen --docs $S/seite/docs 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
 ```
 
 - Das Werkzeug liest das Passwort aus `geheim.toml` (im Stück-Ordner, sonst nach oben gesucht – im privaten Repo liegt sie an der Wurzel;
-  `--geheim <Datei>` nennt eine andere) und schreibt nach `docs/` **nur verschlüsselt**: `songs/<kennung>.json.enc`, `viewer/svg/<kennung>-<n>.svg.enc`,
+  `--geheim <Datei>` nennt eine andere) und schreibt **nur verschlüsselt**: `songs/<kennung>.json.enc`, `viewer/svg/<kennung>-<n>.svg.enc`,
   `viewer/<kennung>-schuettelei.html.enc`, `noten/<kennung>-notensatz.pdf.enc` (Format in `tools/schutz.py`, AES-256-GCM, Schlüssel aus dem Passwort). Liste und
   Startseite zeigen Titel, Arrangeur, Kacheln (mit 🔒) und Seitenliste weiter offen. Das Klartext-PDF landet in `pdf/` des (privaten) Stück-Ordners.
 - Ein Neubau ohne Notenänderung ergibt dieselben Bytes: im Git erscheint kein Unterschied. Wechselt `geschuetzt`, räumt der Bau die jeweils andere Fassung weg.
 - **Das Passwort steht nie** in Befehlen, Tests, Commits, Berichten, Bildern – nicht `cat`en, nicht kopieren. Tests und Bilder bauen mit einem Probe-Passwort in eine Kopie
   (`--geheim <Scratchpad>/geheim-probe.toml --docs <Scratchpad>/seite/docs`).
-- `--alle` baut die Stücke des privaten Repos mit, wenn es neben diesem liegt (`--privat <Ordner>` sonst); ohne privates Repo bleiben geschützte Einträge und Dateien in `docs/` unverändert.
+- `--alle` ohne `--docs` lässt geschützte Stücke im öffentlichen `docs/` unverändert (E-9); mit `--docs <Ordner>` baut es die des privaten Repos mit, wenn es neben diesem liegt
+  (`--privat <Ordner>` sonst); ohne privates Repo bleiben geschützte Einträge und Dateien unverändert.
+- **Veröffentlichen** heißt: Quellen nach `main` des privaten Repos pushen; die Action dort (`gh run list/watch -R tgd1975/vanillekipferl-combo-privat`) baut mit `--ci-veroeffentlichen`
+  und legt `.enc`-Dateien, Liste, Startseite und Stempel im öffentlichen `main` ab (Skill `veroeffentlichen`).
 - Das Probestück für das Werkzeug samt geschützter Fassung: `uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat` (ca. 2 Minuten).
 
 ## Ablauf

@@ -1,8 +1,8 @@
-// Die Passwortabfrage für geschützte Stücke (Konzept konzept/offen/geschuetzte-stuecke.md, E-5): ein Dialog, der nach
+// Die Passwortabfrage für geschützte Stücke (Konzept konzept/erledigt/geschuetzte-stuecke.md, E-5): ein Dialog, der nach
 // dem Passwort fragt, ein falsches meldet und nichts anzeigt, bis es stimmt. Die Entschlüsselung selbst steht in schutz.js.
 // Farben wie der Mikro-Check (`.mc`), hell und dunkel; ohne feste Farben im Skript außerhalb dieses CSS.
 
-import { ladeBytes, Abgebrochen, verstaendlich } from "./schutz.js?v=203dd536";
+import { ladeBytes, Abgebrochen, verstaendlich } from "./schutz.js?v=0ed0da91";
 
 const CSS = `
 .sa { border: 0; border-radius: 16px; padding: 0; width: min(420px, 94vw); background: var(--sa-bg); color: var(--sa-ink);

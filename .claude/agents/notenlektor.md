@@ -20,8 +20,8 @@ S=<Scratchpad>/lektor-<kurzname> && mkdir -p "$S" && git archive <zweig oder mai
 Liegt der Stück-Ordner im privaten Repo (`../vanillekipferl-combo-privat/…` oder dessen Worktree
 `../vanillekipferl-combo-privat-<kurzname>/…`; der Auftrag nennt den Pfad), liest du die Quellen dort – `noten.ly`, `lied.toml`, README –
 und baust in einer Kopie im Scratchpad: `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Pfad des Stück-Ordners> --pruefen --docs <Scratchpad>/x`
-(das Werkzeug liest das Passwort aus `geheim.toml` selbst; du liest, kopierst und nennst es nie). In `docs/` liegt von diesem Stück nur
-Verschlüsseltes – daraus liest du keine Noten. Schreib nichts in den privaten Worktree und kopiere nichts daraus ins öffentliche Repo.
+(das Werkzeug liest das Passwort aus `geheim.toml` selbst; du liest, kopierst und nennst es nie; ohne `--docs` bricht es ab, denn geschützte Stücke
+veröffentlicht die CI des privaten Repos). In `docs/` liegt von diesem Stück – wenn überhaupt – nur Verschlüsseltes, das die CI dort ablegt – daraus liest du keine Noten. Schreib nichts in den privaten Worktree und kopiere nichts daraus ins öffentliche Repo.
 
 ## Unterlagen
 

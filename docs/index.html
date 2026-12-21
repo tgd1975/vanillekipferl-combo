@@ -5,10 +5,10 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=203dd536"></script>
+<script src="js/thema.js?v=0ed0da91"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=203dd536">
-<link rel="stylesheet" href="kopf.css?v=203dd536">
+<link rel="stylesheet" href="style.css?v=0ed0da91">
+<link rel="stylesheet" href="kopf.css?v=0ed0da91">
 </head>
 <body>
 <header class="kopf">
@@ -69,6 +69,33 @@
       </ul>
     </details>
   </section>
+
+  <section class="song" id="canon" data-song="canon" data-kurztitel="Canon in D" data-geschuetzt>
+    <h2>Canon in D</h2>
+    <p class="meta">Johann Pachelbel (1653–1706) · Satz: <a href="https://www.free-scores.com/Download-PDF-Sheet-Music-ralfbehrens.htm" target="_blank" rel="noopener">Ralf Behrens</a> · D-Dur, 4/4</p>
+
+    <h3 class="cta">🎵 Üben mit dem Trainer – wähle deine Stimme:</h3>
+    <div class="tiles">
+      <a class="tile" href="viewer/?song=canon&amp;part=gitarre1"><span class="ico">🎸</span><b>Gitarre 1</b><small>Melodie</small><span class="schloss" role="img" aria-label="geschützt – nur mit Passwort" title="Nur für die Combo – mit Passwort">🔒</span></a>
+      <a class="tile" href="viewer/?song=canon&amp;part=gitarre2"><span class="ico">🎸</span><b>Gitarre 2</b><small>Begleitung</small><span class="schloss" role="img" aria-label="geschützt – nur mit Passwort" title="Nur für die Combo – mit Passwort">🔒</span></a>
+    </div>
+
+    <h3 class="cta">📄 Noten – ansehen und anhören:</h3>
+    <div class="links">
+      <a class="btn primary" href="viewer/?song=canon&amp;sheet=partitur">Gesamtsicht (Partitur)</a>
+      <a class="btn" href="noten/canon-notensatz.pdf.enc" data-geschuetzt data-name="canon-notensatz.pdf">zum Ausdrucken (PDF, 7 Seiten)</a>
+    </div>
+    <div class="links blaetter">
+      <a class="btn" href="viewer/?song=canon&amp;sheet=gitarre1">Gitarre 1 (Melodie)</a>
+      <a class="btn" href="viewer/?song=canon&amp;sheet=gitarre2">Gitarre 2 (Begleitung)</a>
+    </div>
+    <details class="pdf-liste">
+      <summary>Was steht im PDF?</summary>
+      <ul class="pages">
+        <li>1–3 Partitur · 4–5 Gitarre 1 (Melodie) · 6–7 Gitarre 2 (Begleitung)</li>
+      </ul>
+    </details>
+  </section>
   <!-- stuecke:ende -->
 
   <section class="song gesangstrainer">
@@ -98,8 +125,8 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=203dd536";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=203dd536";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=0ed0da91";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=0ed0da91";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   for (const a of document.querySelectorAll("a[data-geschuetzt]")) {
     a.addEventListener("click", (e) => { e.preventDefault(); oeffneGeschuetzt(a.href, { name: a.dataset.name }); });
