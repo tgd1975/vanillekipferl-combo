@@ -58,7 +58,7 @@ Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-co
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
 `docs/handbuch/pedal.html`. Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md).
 
-Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufen 1 „Fragen“, 2 „Stand und Landkarte“, 3 „Alle Töne, alle Lagen“, 4 „Blitzrunde und Abzeichen“, 5 „E-Bass und Ukulele“ und 6 „Merkhilfen“) übt am Bildschirm
+Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/erledigt/lagentrainer.md`](konzept/erledigt/lagentrainer.md), Stufen 1 „Fragen“, 2 „Stand und Landkarte“, 3 „Alle Töne, alle Lagen“, 4 „Blitzrunde und Abzeichen“, 5 „E-Bass und Ukulele“ und 6 „Merkhilfen“) übt am Bildschirm
 die Töne am Griffbrett von Gitarre, E-Bass und Ukulele, ohne Mikrofon und ohne Stück: „Wo ist überall ein A?“ (alle Stellen antippen, Kästchen zeigen die Zahl) und
 „Welcher Ton ist das?“ (Stelle in „VII. Lage · 3. Saite · Bund 10“, Knöpfe C D E F G A H), in allen 13 Lagen (0. bis 12., die 12. bis Bund 15) mit den sieben Stammtönen oder allen zwölf Tönen, in Runden
 von 10 Fragen mit Punkten, Serie und Sternen am Ende. Bünde zählen vom Sattel, das Griffbrett steht wie die Tabulatur (hohes e oben,
@@ -180,9 +180,8 @@ Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (
 Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden. Die Dateien liegen unter `konzept/`
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
-- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md),
-  [`lagentrainer.md`](konzept/offen/lagentrainer.md);
-- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md);
+- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md);
+- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md), [`lagentrainer.md`](konzept/erledigt/lagentrainer.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 
 Arbeitsweise für Claude (`.claude/`): Skill `konzept` (anlegen, führen, Ablage wechseln), Skill `entscheidungsrunde`

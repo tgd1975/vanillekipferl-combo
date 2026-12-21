@@ -1,6 +1,6 @@
 # Konzept: Lagentrainer – die Töne am Griffbrett
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1, 2, 3, 4 und 6 umgesetzt; Stufe 5 im Zweig lagen-instrumente)** · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
+Stand: 2026-12-21 · Status: **umgesetzt** (Stufe 1–6, TD-35 bis TD-38, TD-42, TD-44, 2026-12-21) · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
 `docs/handbuch/`, `tests/`, `tools/` (Stempel, Layout-Prüfung), `README.md`
 
 ## 1 Ziel
@@ -259,3 +259,26 @@ Technik, von Claude entschieden (Widerspruch jederzeit): Handbuch-Kapitel schon 
 Seite erweitern; ein Schlüssel `vk.lagen` mit Versionsnummer; Zählweise bei „Finden“ und Gewichte (Abschnitt 4);
 eigene Sternfunktion statt Import; Rückfrage beim Zurücksetzen im Seitentext; Notenbild und Mikrofon nur als spätere
 Ideen; Stand ab Stufe 2 je Instrument abgelegt; Bestwerte Sterne und Punkte je für sich (Maximum je Lage, Aufgabe, Tonvorrat), Lagen-Kacheln mit drei Sternzeilen (Finden, Benennen, Beides); die Uhr steht auch in den Ansichten „Lagen“ und „Griffbrett“; ein Fehltipp auf einen Ton außerhalb des Tonvorrats wird gemerkt, bleibt auf der Karte aber blass; Stand zurücksetzen in den Einstellungen; „gemischt“ zählt einen Stern in irgendeiner Aufgabe und mit irgendeinem Tonvorrat und zieht die Lage nach dem mittleren Stellengewicht; Tastatur für Vorzeichen: Umschalt + Buchstabe = Kreuz, B = B; Blitzrunde: zweiter Knopf „⚡ Blitzrunde“ im Startbild, immer „Benennen“, nicht bei „gemischt“, gezählt werden richtige Antworten, keine Sterne, eine bei Zeitablauf offene Frage zählt nicht; sechs Abzeichen („0. Lage sitzt“ und „Vier Lagen“ je Tonvorrat, „Vier Lagen“ zählt die überlappenden Stellen je einmal: 42 bzw. 66), hinter dem Knopf „🏅 Abzeichen“ in der Lagen-Übersicht; in der Blitzrunde geht es nach einer richtigen Antwort nach 0,25 s weiter, nach einer falschen zeigt sie 1,2 s den richtigen Ton bei stehender Uhr, ohne „Weiter“ und „Zeig’s mir“; ein Abzeichen, das der Stand schon hergibt, kommt mit der nächsten Antwort und dem Datum dieses Tages; Fokus-Lagen 0, 2, 5, 7 auch für E-Bass und Ukulele; bei „Benennen“ gibt eine falsche Antwort 6 Punkte ohne Tempo (sonst lohnte schnelles Raten), bei „Finden“ zählt das Tempo auch nach einem Fehltipp; schon Stufe 1 merkt Lage, Aufgabe und Klang unter `vk.lagen`.
+
+## Umgesetzt am 2026-12-21
+
+Alle sechs Stufen auf `main` und veröffentlicht, in der Reihenfolge 1, 2, 6, 3, 4, 5 (Stufe 6 lief neben Stufe 2,
+E-18). Abweichungen von der Planung:
+
+- **Startbild** (E-22): Jede Lage beginnt mit „Bereit für die … Lage?“ und „Runde starten“ – im ersten Entwurf gab
+  es kein „vor der Runde“, die Merkhilfe brauchte es.
+- **Stand** (E-19): Eine erste richtige Antwort zählt als „geht“; „geht“ trägt auf der Karte ein „~“ (E-20).
+- **Abzeichen:** sechs statt vier, weil „0. Lage sitzt“ und „Vier Lagen“ je Tonvorrat getrennt zählen (E-4); bei
+  E-Bass und Ukulele mit 64 Stellen statt 96. Sie liegen hinter dem Knopf „🏅 Abzeichen“ in der Lagen-Übersicht.
+- **Blitzrunde:** immer „Welcher Ton ist das?“, nicht bei „gemischt“; ihre Antworten zählen für den Stand (E-26).
+  Die Prüfung fand, dass die Uhr nach einem Fehler stehen blieb – behoben, mit Test und Layout-Zustand.
+- **Merkhilfe:** Zusatz „Auf der G-Saite liegt das H schon auf Bund 4“ auch in der II. Lage (E-23); bei Bass und
+  Ukulele ein Satz zur dünnsten Saite und die englischen Merksätze (E-28); beim hohen g nur die Oktav-Regel von der
+  C-Saite aus.
+- **Instrument aus der Adresse:** Die Knöpfe der Startseite öffnen mit `?instrument=…`; die Seite merkt es und nimmt
+  den Parameter aus der Adresse, damit ein Neuladen der Wahl in den Einstellungen folgt.
+- **Kleines iPhone (375×667):** in die Layout-Prüfung aufgenommen; am Rundenende darf das Griffbrett (nur zum
+  Ansehen) bis auf 20 px je Saite schrumpfen. Quer scrollt die Seite, wie der Gesangstrainer.
+
+Nicht geprüft: echtes Handy mit Bass und Ukulele, Firefox, Klang auf Handylautsprechern. Die Gitarre hat der
+Besitzer am Handy ausprobiert (TD-43).

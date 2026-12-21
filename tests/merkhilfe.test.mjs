@@ -1,4 +1,4 @@
-// Lagentrainer, Stufe 6 (Merkhilfen; Konzept konzept/offen/lagentrainer.md, Abschnitt 5a, E-16 bis E-18): die Logik in
+// Lagentrainer, Stufe 6 (Merkhilfen; Konzept konzept/erledigt/lagentrainer.md, Abschnitt 5a, E-16 bis E-18): die Logik in
 // docs/js/merkhilfe.js ohne Browser – jeder Tonname stimmt mit der Stelle am Griffbrett überein, die Regeln für jede Lage gelten
 // an jeder Stelle der Lagen 0–12, die Merkhilfe ist während einer Frage nicht erreichbar – und der Aufbau des Kastens auf der Seite.
 import test from "node:test";

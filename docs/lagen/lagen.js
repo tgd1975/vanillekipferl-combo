@@ -1,12 +1,12 @@
-// Lagentrainer: das Griffbrett zeichnen, tippen, Runde von 10 Fragen, Blitzrunde und Abzeichen (Konzept konzept/offen/lagentrainer.md, Stufen 1 bis 5).
+// Lagentrainer: das Griffbrett zeichnen, tippen, Runde von 10 Fragen, Blitzrunde und Abzeichen (Konzept konzept/erledigt/lagentrainer.md, Stufen 1 bis 5).
 // Alle Regeln – Töne, Fragen nach Gewicht, Punkte, Sterne, Stand je Stelle – stehen in ../js/griffbrett.js (ohne Browser geprüft);
 // hier nur Zeichnen, Tippen und der Ablauf. Gemerkt wird alles unter `vk.lagen`: Instrument (Gitarre, E-Bass, Ukulele – E-13), bei der Ukulele hohes g
 // oder low G (E-14), Lage, Aufgabe, Klang und je Instrument der Stand der Stellen und die Bestwerte; dazu der Tonvorrat (Stammtöne oder alle zwölf, E-3).
 // Das Instrument kommt auch aus der Adresse (`?instrument=e-bass`, von den Knöpfen der Startseite). Drei Ansichten: Üben (die Runde), Lagen
 // (Kacheln mit Sternen), Mein Griffbrett (die Karte).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=c9b626f4";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=c9b626f4";
+import * as G from "../js/griffbrett.js?v=8b1cbedd";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=8b1cbedd";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort

@@ -1,4 +1,4 @@
-// Lagentrainer Stufe 4 (Konzept konzept/offen/lagentrainer.md, Abschnitt 5, E-4, E-7, E-8): Blitzrunde mit Bestwert und Abzeichen –
+// Lagentrainer Stufe 4 (Konzept konzept/erledigt/lagentrainer.md, Abschnitt 5, E-4, E-7, E-8): Blitzrunde mit Bestwert und Abzeichen –
 // die Logik in docs/js/griffbrett.js ohne Browser, der Aufbau der Seite aus den Quelltexten.
 import test from "node:test";
 import assert from "node:assert/strict";

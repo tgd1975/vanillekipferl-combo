@@ -1,4 +1,4 @@
-// Lagentrainer, Stufe 5 (E-Bass und Ukulele; Konzept konzept/offen/lagentrainer.md, Abschnitt 6a, E-13 bis E-15): die Logik in
+// Lagentrainer, Stufe 5 (E-Bass und Ukulele; Konzept konzept/erledigt/lagentrainer.md, Abschnitt 6a, E-13 bis E-15): die Logik in
 // docs/js/griffbrett.js und docs/js/merkhilfe.js ohne Browser mit der Stimmung als Parameter – jede Stelle Bund 0–15 gegen besetzung.toml,
 // hohes g und low G verlangen dieselben Stellen, der Stand je Instrument, ein Gitarrenstand aus Stufe 2–4 bleibt erhalten, die Merkhilfe
 // sagt für Bass und Ukulele nur, was stimmt – und der Aufbau der Seite (Knöpfe je Instrument, Einstellungen, Adresse).

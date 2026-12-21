@@ -1,4 +1,4 @@
-// Lagentrainer: die Logik ohne Browser (Konzept konzept/offen/lagentrainer.md, Abschnitte 2, 4 und 6).
+// Lagentrainer: die Logik ohne Browser (Konzept konzept/erledigt/lagentrainer.md, Abschnitte 2, 4 und 6).
 // Stelle = { saite, bund }: Saite 1 = die dünnste (Gitarre hohes e … 6 = tiefes E), Bund vom Sattel gezählt (0 = leere Saite, E-1).
 // Die Stimmung (Stufe 5, Abschnitt 6a) kommt als letzter Parameter mit: Vorgabe die Gitarre, damit alle Aufrufe der Stufen 1 bis 4 gelten;
 // E-Bass und Ukulele haben vier Saiten.

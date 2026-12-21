@@ -1,10 +1,10 @@
-// Lagentrainer: die Merkhilfe je Lage, ohne Browser (Konzept konzept/offen/lagentrainer.md, Abschnitt 5a, E-16 bis E-18).
+// Lagentrainer: die Merkhilfe je Lage, ohne Browser (Konzept konzept/erledigt/lagentrainer.md, Abschnitt 5a, E-16 bis E-18).
 // Jeder Tonname kommt aus der Stimmung (`stimmung`, Vorgabe: die Gitarre aus griffbrett.js; seit Stufe 5 auch E-Bass und Ukulele; eine Liste
 // leerer Saiten als MIDI-Töne geht auch), nie aus einem getippten Text – so laufen
 // Merkhilfe und Fragen nicht auseinander (tests/merkhilfe.test.mjs vergleicht jede Zeile mit der Stelle am Griffbrett). Fest sind
 // nur Sätze wie „Eine Alte Dame Geht Heute Einkaufen“ und „die nächste leere Saite“. Die Seite (docs/lagen/merkhilfe-kasten.js)
 // zeigt den Kasten nur, wo er erreichbar ist (`erreichbar`).
-import { GITARRE, STAMMTOENE, GEMISCHT, klasse, istStammton, tonName, tonPaar, lageBuende, lageName } from "./griffbrett.js?v=c9b626f4";
+import { GITARRE, STAMMTOENE, GEMISCHT, klasse, istStammton, tonName, tonPaar, lageBuende, lageName } from "./griffbrett.js?v=8b1cbedd";
 
 export const MERKSATZ = "Eine Alte Dame Geht Heute Einkaufen";   // E A D G H E: die leeren Saiten der Gitarre, 6. → 1. Saite
 export const MERKSATZ_BASS = "Eddie Ate Dynamite, Good-Bye";       // E A D G: die leeren Saiten des E-Basses, 4. → 1. Saite (E-28)

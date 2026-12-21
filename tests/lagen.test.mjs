@@ -1,4 +1,4 @@
-// Lagentrainer (Konzept konzept/offen/lagentrainer.md, Stufe 1): die Logik in docs/js/griffbrett.js ohne Browser –
+// Lagentrainer (Konzept konzept/erledigt/lagentrainer.md, Stufe 1): die Logik in docs/js/griffbrett.js ohne Browser –
 // Ton jeder Stelle, Stellen einer Lage, Fragen ziehen, Punkte, Sterne, Runde, Einstellungen – und der Aufbau der Seite.
 import test from "node:test";
 import assert from "node:assert/strict";

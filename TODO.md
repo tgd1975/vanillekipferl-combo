@@ -1,19 +1,18 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-48
+Nächste Kennung: TD-49
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
 Überschriften ohne offene Zeile entfallen.
 
-## In Umsetzung
+## Für dich
 
-Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
-
-- [ ] TD-42 - **Lagentrainer Stufe 5 (E-Bass und Ukulele):** Stimmung als Parameter, vier Saiten, Knöpfe je Instrument auf der Startseite, Stand je Instrument, eine Ukulele (hohes g / low G) – Zweig `lagen-instrumente`. *(Regie)*
+- [ ] TD-48 - **Lagentrainer mit E-Bass und Ukulele am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im Block „🎸 Lagentrainer“ die Knöpfe „E-Bass“ und „Ukulele“ – ein paar Runden, Merkhilfe der 0. Lage lesen, bei der Ukulele hohes g / low G umschalten; ist der Bass am Handylautsprecher hörbar? Was stört, in den Chat. Bisher nur im Chrome ohne Fenster geprüft. *(Lagentrainer)*
 
 ## Erledigt
 
+- [x] TD-42 - **Lagentrainer Stufe 5 (E-Bass und Ukulele):** Knöpfe je Instrument auf der Startseite, vier Saiten, Stand je Instrument, eine Ukulele mit hohes g / low G, Merkhilfe mit Merksätzen – auf main und online (Zweig `lagen-instrumente`); Konzept nach `konzept/erledigt/`. [2026-12-21]
 - [x] TD-47 - **Stimmgerät mit echtem Instrument ausprobiert:** laut Besitzer passt es. [2026-12-21]
 - [x] TD-46 - **Stimmgerät als eigene Seite:** `docs/stimmen/` für Gitarre, Ukulele (hohes g / low G) und E-Bass, Kammerton 440 oder 443 Hz, Block „🎚 Stimmgerät“ auf der Startseite – auf main und online (Zweig `stimmgeraet`). [2026-12-21]
 - [x] TD-25 - **Probelauf „neues Stück“:** Canon in D lief über den Skill `neues-stueck` (Fragen als Formular, Umsetzer, Notenlektor, Prüfer); das Workflow-Skript selbst wurde dabei nicht aufgerufen. [2026-12-21]
