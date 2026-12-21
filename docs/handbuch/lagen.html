@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=0547328a"></script>
+<script src="../js/thema.js?v=229f224e"></script>
 <title>Der Lagentrainer · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=0547328a">
-<link rel="stylesheet" href="../kopf.css?v=0547328a">
-<link rel="stylesheet" href="handbuch.css?v=0547328a">
+<link rel="stylesheet" href="../style.css?v=229f224e">
+<link rel="stylesheet" href="../kopf.css?v=229f224e">
+<link rel="stylesheet" href="handbuch.css?v=229f224e">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -76,7 +76,7 @@
     <p>Beim Öffnen der Seite und nach jedem Wechsel der Lage – auch über die Einstellungen oder eine Kachel in „Lagen“ – steht zuerst das
       <b>Startbild</b>: das Griffbrett der Lage, die <span class="k">💡 Merkhilfe</span> (zu) und der große Knopf <span class="k">Runde starten</span>
       (am Rechner auch <kbd>Enter</kbd>). Erst der Knopf beginnt mit Frage 1 und startet die Uhr; vorher kannst du in Ruhe schauen. <span class="k">Noch einmal</span>
-      am Ende einer Runde beginnt sofort eine neue Runde.</p>
+      am Ende einer Runde beginnt sofort eine neue Runde. Daneben steht <span class="k">⚡ Blitzrunde</span> (<a href="#blitz">unten</a>).</p>
     <p>Eine Runde sind <b>10 Fragen</b> in einer Lage. Oben steht, bei welcher Frage du bist und wie viele Punkte du hast;
       ab der dritten Antwort ohne Fehler in Folge steht dort „3 in Folge“ – ein Fehler setzt das zurück.</p>
     <ul>
@@ -110,7 +110,8 @@
 
     <h2 id="uebersicht">Lagen und „Mein Griffbrett“</h2>
     <p>In der Leiste über dem Griffbrett führen zwei Knöpfe zu den beiden Übersichten; <span class="k">← Üben</span> bringt dich
-      zurück zu deiner Runde (die Uhr steht, solange du dort bist).</p>
+      zurück zu deiner Runde (die Uhr steht, solange du dort bist). In „Lagen“ führt außerdem <span class="k">🏅 Abzeichen</span> zu deinen
+      <a href="#abzeichen">Abzeichen</a>.</p>
     <ul>
       <li><span class="k">Lagen</span>: je Lage eine Kachel. Die vier großen (0., 2., 5., 7. Lage) zeigen „so viele Stellen sitzen“, einen Balken
         (grün: sitzt, orange: geht, rot: unsicher, leer: noch nie gefragt) und deine Sterne für Finden, Benennen und beides; die neun
@@ -127,6 +128,36 @@
         nummeriert.</li>
     </ul>
 
+    <h2 id="blitz">Blitzrunde</h2>
+    <p>Die <span class="k">⚡ Blitzrunde</span> ist ein eigener Modus, den du im Startbild ausdrücklich wählst – in der normalen Runde läuft nie eine Uhr gegen dich.
+      Sie dauert <b>60 Sekunden</b>: Du benennst so viele Töne wie möglich in der gewählten Lage und mit dem gewählten Tonvorrat (immer als
+      „Benennen“, egal, welche Aufgabe eingestellt ist). <b>Ein Fehler kostet 3 Sekunden.</b> Oben läuft die Restzeit samt Balken, die letzten 10 Sekunden
+      färben ihn rot; daneben stehen deine richtigen Antworten und die Fehler.</p>
+    <ul>
+      <li>Eine richtige Antwort geht gleich weiter. Nach einem Fehler zeigt die Seite kurz den richtigen Ton – dabei steht die Uhr – und macht dann von selbst weiter
+        (<kbd>Enter</kbd> überspringt die Wartezeit). Es gibt kein <span class="k">Weiter</span> und kein <span class="k">Zeig’s mir</span>. Steht die Seite im Hintergrund oder
+        öffnest du „Lagen“ oder „Griffbrett“, steht auch die Uhr.</li>
+      <li>Am Ende steht die Zahl der richtigen Antworten, dein <b>Bestwert</b> für diese Lage und diesen Tonvorrat („Bestwert: 23“; <b>Neuer Bestwert!</b>, wenn du ihn übertroffen hast),
+        <span class="ok">✓ was saß</span> und <span class="bad">✗ was noch nicht</span>. <span class="k">Noch einmal</span> beginnt gleich die nächste Blitzrunde.
+        Bei „gemischt“ gibt es keine Blitzrunde: Der Bestwert gilt je Lage.</li>
+      <li>Die Antworten zählen für den Stand der Stellen wie in jeder Runde (und damit für die <a href="#abzeichen">Abzeichen</a>), geben aber keine Sterne. Wie sonst kommt das
+        Unsichere öfter dran.</li>
+    </ul>
+
+    <h2 id="abzeichen">Abzeichen</h2>
+    <p>Abzeichen gibt es nur für große Meilensteine, jedes mit dem Datum, an dem du es erreicht hast. Sie stehen unter <span class="k">Lagen</span> → <span class="k">🏅 Abzeichen</span>;
+      erreichte mit grünem Haken und Datum, offene mit einem leeren Ring und dem, was noch fehlt („18 von 30 sitzen“). Ein neues Abzeichen zeigt die Seite am Ende der Runde.</p>
+    <div class="tab"><table>
+      <tr><th>Abzeichen</th><th>Wann</th></tr>
+      <tr><td>0. Lage sitzt</td><td class="lang">alle Stellen der 0. Lage sitzen – je Tonvorrat eines: <b>Stammtöne</b> (18 Stellen) und <b>alle zwölf</b> (30 Stellen)</td></tr>
+      <tr><td>Vier Lagen</td><td class="lang">die 0., 2., 5. und 7. Lage sitzen – ebenfalls je Tonvorrat eines (Stammtöne bzw. alle zwölf)</td></tr>
+      <tr><td>Mit Vorzeichen</td><td class="lang">eine Lage mit allen zwölf Tönen auf ★★★ (in irgendeiner Aufgabe; „gemischt“ zählt nicht)</td></tr>
+      <tr><td>Ganzes Griffbrett</td><td class="lang">alle 96 Stellen sitzen</td></tr>
+    </table></div>
+    <p>„Sitzt“ ist der <a href="#stand">Stand je Stelle</a>: die letzten drei Antworten richtig, im Schnitt unter 3 Sekunden. Mit allen zwölf Tönen sitzen auch die Stammtöne, die beiden Abzeichen kommen dann
+      zusammen. <b>Einmal erreicht, bleibt ein Abzeichen</b> – auch wenn eine Stelle später wieder unsicher wird; nur „Stand zurücksetzen“ löscht es. Einen Tageszähler oder eine Rangliste gibt es nicht.
+      Wer schon vor dieser Neuerung alles gekonnt hat, bekommt das Abzeichen mit der nächsten Antwort (mit dem Datum von heute).</p>
+
     <h2 id="einstellungen">Einstellungen</h2>
     <p>Wie im Gesangstrainer sind die Einstellungen eingeklappt; die Zeile darüber zeigt deine Wahl („0. Lage · beides · Klang an“, mit allen zwölf Tönen
       „0. Lage · beides · alle zwölf Töne · Klang an“), <span class="k">ändern ▾</span> klappt sie auf. Eine andere Lage, Aufgabe oder ein anderer Tonvorrat beginnt eine neue Runde (zuerst das Startbild).</p>
@@ -137,7 +168,7 @@
       <tr><td>Aufgabe</td><td class="lang">Finden, Benennen oder beides im Wechsel</td><td>ja</td></tr>
       <tr><td>Töne</td><td class="lang">Stammtöne (C D E F G A H) oder alle zwölf (mit Vorzeichen)</td><td>ja</td></tr>
       <tr><td>Klang</td><td class="lang">an: richtige Stellen klingen wie eine gezupfte Saite; aus: still</td><td>ja</td></tr>
-      <tr><td>Stand</td><td class="lang"><span class="k">Stand zurücksetzen</span>: löscht den Stand aller Stellen und alle Sterne</td><td>–</td></tr>
+      <tr><td>Stand</td><td class="lang"><span class="k">Stand zurücksetzen</span>: löscht den Stand aller Stellen, alle Sterne, die Blitz-Bestwerte und die Abzeichen</td><td>–</td></tr>
     </table></div>
     <p>Beim Zurücksetzen fragt die Seite nach: Es erscheint ein Text mit dem zweiten Knopf <span class="k">Wirklich löschen</span>
       (und <span class="k">Abbrechen</span>). Lage, Aufgabe, Töne und Klang bleiben. Der Stand liegt wie alles auf der Seite nur auf diesem
@@ -187,6 +218,6 @@
     <a href="einstellungen.html">Alle Einstellungen →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=0547328a"></script>
+<script src="handbuch.js?v=229f224e"></script>
 </body>
 </html>

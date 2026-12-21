@@ -1,13 +1,14 @@
-// Lagentrainer: das Griffbrett zeichnen, tippen, Runde von 10 Fragen (Konzept konzept/offen/lagentrainer.md, Stufen 1 bis 3).
+// Lagentrainer: das Griffbrett zeichnen, tippen, Runde von 10 Fragen, Blitzrunde und Abzeichen (Konzept konzept/offen/lagentrainer.md, Stufen 1 bis 4).
 // Alle Regeln – Töne, Fragen nach Gewicht, Punkte, Sterne, Stand je Stelle – stehen in ../js/griffbrett.js (ohne Browser geprüft);
 // hier nur Zeichnen, Tippen und der Ablauf. Gemerkt wird alles unter `vk.lagen`: Lage, Aufgabe, Klang und der Stand der Stellen
 // und die Bestwerte der Gitarre; dazu der Tonvorrat (Stammtöne oder alle zwölf, E-3). Drei Ansichten: Üben (die Runde), Lagen (Kacheln mit Sternen), Mein Griffbrett (die Karte).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=0547328a";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=0547328a";
+import * as G from "../js/griffbrett.js?v=229f224e";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=229f224e";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
+const BLITZ_RICHTIG = 250, BLITZ_FALSCH = 1200;   // Blitzrunde: so lange bleibt die Rückmeldung stehen (nach einem Fehler steht die Uhr)
 const $ = (id) => document.getElementById(id);
 const merkhilfe = merkhilfeKasten($("merkhilfe"));   // aufklappbarer Kasten, nur vor und nach der Runde (merkhilfe-kasten.js)
 const html = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -25,6 +26,8 @@ const vorratKey = () => cfg.toene;
 const doppelt = () => cfg.toene === "alle";
 let stand = G.leseStand(speicher);                       // Stand je Stelle und Bestwerte der Gitarre
 const merkeStand = () => G.schreibeStand(speicher, stand);
+// Neu erreichte Abzeichen (nach jeder Antwort und am Rundenende) merkt die Runde für die Anzeige am Ende
+const abzeichenPruefen = () => { const neu = G.pruefeAbzeichen(stand, G.heuteIso()); if (neu.length && R) R.neu.push(...neu); };
 
 // ------------------------------------------------------------------ Griffbrett zeichnen
 const OBEN = 6, UNTEN = 22, LINKS = 48, RAND = 6;
@@ -148,7 +151,14 @@ const sek = () => R.uhr.sekunden(jetzt());
 function rundeAnlegen(phase) {
   return { lage: cfg.lage, lagen: cfg.lage === G.GEMISCHT ? G.lagenMitStern(stand) : [cfg.lage], aufgabe: cfg.aufgabe, toene: cfg.toene,
     nr: 0, ergebnisse: [], serie: 0, punkte: 0, letzte: null, st: null, phase, timer: null,
-    ersteArt: Math.random() < 0.5 ? "finden" : "benennen", uhr: new G.Uhr() };
+    ersteArt: Math.random() < 0.5 ? "finden" : "benennen", uhr: new G.Uhr(),
+    blitz: false, richtig: 0, fehler: 0, neu: [] };   // Blitzrunde: richtige Antworten, Fehler; neu: die in dieser Runde erreichten Abzeichen
+}
+// Die Uhr der Runde läuft nur in der Ansicht „Üben“ und bei sichtbarer Seite; in der Blitzrunde auch nicht während der Rückmeldung nach einem Fehler
+function uhrStarten() {
+  if (document.hidden || ansicht !== "ueben") return;
+  if (R.blitz && (R.phase === "weiter" || R.phase === "ende")) return;
+  R.uhr.start(jetzt());
 }
 // „in der II. Lage“ bzw. „in den Lagen II. · XI.“
 const lagenListe = (lagen) => (lagen.length === 1 ? `in der ${G.lageName(lagen[0])}` : `in den Lagen ${lagen.map((l) => (l === 0 ? "0." : `${G.roemisch(l)}.`)).join(" · ")}`);
@@ -157,7 +167,7 @@ function neueRunde() {
   if (R && R.timer) clearTimeout(R.timer);
   R = rundeAnlegen("frage");
   if (R.lage === G.GEMISCHT && !R.lagen.length) return bereitStellen();   // ohne Stern gibt es nichts zu mischen: das Startbild erklärt es
-  if (!document.hidden && ansicht === "ueben") R.uhr.start(jetzt());
+  uhrStarten();
   naechsteFrage();
 }
 
@@ -170,7 +180,7 @@ function bereitStellen() {
   const gemischt = R.lage === G.GEMISCHT;
   marken = new Map();
   $("stand").textContent = `Bereit · ${G.REGELN.runde} Fragen`;
-  $("punkte").textContent = ""; $("serie").hidden = true;
+  $("punkte").textContent = ""; $("serie").hidden = true; blitzAnzeige(false);
   $("frage").textContent = gemischt ? "Bereit für die gemischte Runde?" : `Bereit für die ${G.lageName(R.lage)}?`;
   $("kaestchen").hidden = true;
   $("brettKopf").textContent = gemischt ? "" : G.lageUeberschrift(R.lage);
@@ -178,6 +188,10 @@ function bereitStellen() {
   else if (R.lagen.length) rat(`Gefragt wird ${lagenListe(R.lagen)} – dort hast du schon einen Stern. Sieh dir vorher die Merkhilfe an.`);
   else rat("„gemischt“ fragt in allen Lagen, in denen du schon einen Stern hast – und das ist noch keine. Spiel zuerst eine Runde in einer Lage: ab 60 % ohne Fehler gibt es ★.");
   $("startRundeBtn").disabled = !R.lagen.length;
+  // Blitzrunde (E-4): nur in einer Lage, nicht bei „gemischt“; die Zeile darunter nennt die Regel und den Bestwert für diese Lage und diesen Tonvorrat
+  const blitz = G.blitzMoeglich(R.lage), best = blitz ? G.blitzBest(stand, R.lage, R.toene) : null;
+  $("blitzBtn").hidden = !blitz; $("blitzInfo").hidden = !blitz;
+  if (blitz) $("blitzInfo").textContent = `⚡ ${G.BLITZ.sekunden} Sekunden, Fehler −${G.BLITZ.strafe} s · ${best ? `Bestwert: ${best}` : "noch kein Bestwert"}`;
   for (const id of ["aufgabeBox", "rat", "startBox"]) $(id).hidden = false;
   for (const id of ["tasten", "knoepfe", "ende"]) $(id).hidden = true;
   zeichneBrett(false);
@@ -187,16 +201,84 @@ function bereitStellen() {
 }
 function startRunde() {
   if (!R || R.phase !== "bereit" || !R.lagen.length) return;
-  $("startBox").hidden = true;
+  $("startBox").hidden = true; $("blitzInfo").hidden = true;
   R.lagen = R.lage === G.GEMISCHT ? G.lagenMitStern(stand) : R.lagen;
   R.uhr = new G.Uhr();
-  if (!document.hidden && ansicht === "ueben") R.uhr.start(jetzt());
+  uhrStarten();
   naechsteFrage();
+}
+
+// ------------------------------------------------------------------ Blitzrunde (E-4)
+// 60 Sekunden, so viele „Benennen“-Fragen wie möglich in der gewählten Lage und dem gewählten Tonvorrat; ein Fehler kostet 3 Sekunden.
+// Eine richtige Antwort geht nach einem Atemzug weiter, nach einem Fehler steht die Uhr, bis die Rückmeldung (der richtige Ton) gezeigt ist.
+// Die Antworten zählen für den Stand je Stelle wie in jeder Runde (und damit für die Abzeichen), nicht aber für die Sterne.
+function blitzStarten() {
+  if (!G.blitzMoeglich(cfg.lage)) return;
+  if (R && R.timer) clearTimeout(R.timer);
+  R = rundeAnlegen("frage");
+  R.blitz = true; R.aufgabe = "benennen";
+  $("startBox").hidden = true; $("blitzInfo").hidden = true;
+  uhrStarten();
+  naechsteFrage();
+}
+const blitzRest = () => G.blitzRest(sek(), R.fehler);
+// Die Leiste in der Blitzrunde: links die Restzeit (groß), rechts „14 richtig · 1 Fehler“; dazu der Balken
+function blitzStatus() {
+  const rest = blitzRest(), s = $("stand");
+  s.textContent = `⚡ ${Math.ceil(rest)} s`; s.classList.add("blitz");
+  $("punkte").textContent = `${R.richtig} richtig${R.fehler ? ` · ${R.fehler} Fehler` : ""}`;
+  $("serie").hidden = true;
+  blitzAnzeige(true, rest);
+}
+function blitzAnzeige(da, rest = G.BLITZ.sekunden) {
+  const b = $("blitzUhr");
+  b.hidden = !da;
+  if (!da) { $("stand").classList.remove("blitz"); return; }
+  b.firstElementChild.style.width = `${Math.max(0, Math.min(100, (100 * rest) / G.BLITZ.sekunden))}%`;
+  b.classList.toggle("knapp", rest <= 10);
+  b.setAttribute("aria-label", `Blitzrunde: noch ${Math.ceil(rest)} Sekunden`);
+}
+// Ein Takt von 100 ms: Anzeige nachführen und die Runde beenden, wenn die Zeit um ist (auch mitten in einer Frage)
+setInterval(() => {
+  if (!R || !R.blitz || (R.phase !== "frage" && R.phase !== "pause")) return;
+  blitzStatus();
+  if (blitzRest() <= 0) blitzEnde();
+}, 100);
+function blitzAbschliessen(richtig) {
+  const e = G.ergebnis(R.st);
+  R.ergebnisse.push(e); R.nr++; R.letzte = R.st.frage;
+  G.lerne(stand, e); abzeichenPruefen(); merkeStand();
+  if (R.timer) clearTimeout(R.timer);
+  if (richtig) { R.richtig++; R.phase = "pause"; blitzStatus(); R.timer = setTimeout(blitzWeiter, BLITZ_RICHTIG); return; }
+  R.fehler++; R.uhr.halt(jetzt()); blitzStatus();
+  if (blitzRest() <= 0) return blitzEnde();
+  R.phase = "weiter"; R.timer = setTimeout(blitzWeiter, BLITZ_FALSCH);
+}
+function blitzWeiter() {
+  if (!R || !R.blitz || (R.phase !== "pause" && R.phase !== "weiter")) return;
+  if (R.timer) { clearTimeout(R.timer); R.timer = null; }
+  uhrStarten();   // nach einem Fehler läuft die Uhr erst jetzt wieder
+  if (blitzRest() <= 0) return blitzEnde();
+  naechsteFrage();
+}
+function blitzEnde() {
+  if (R.timer) { clearTimeout(R.timer); R.timer = null; }
+  R.uhr.halt(jetzt()); R.phase = "ende";
+  const a = G.rundeAuswerten(R.ergebnisse);
+  const b = G.merkeBlitz(stand, R.lage, R.toene, R.richtig);
+  abzeichenPruefen(); merkeStand();
+  $("ePunkte").textContent = R.richtig;
+  $("eVon").textContent = "richtig";
+  $("eSterne").textContent = "⚡"; $("eSterne").setAttribute("aria-label", "Blitzrunde");
+  $("eText").textContent = `In ${G.BLITZ.sekunden} Sekunden · ${R.fehler ? `${R.fehler} Fehler (−${R.fehler * G.BLITZ.strafe} s)` : "kein Fehler"}`;
+  $("eBest").innerHTML = b.rekord ? `<b>Neuer Bestwert!</b> ${R.richtig} richtig${b.davor ? ` (vorher ${b.davor})` : ""}` : b.best ? `Bestwert: <b>${b.best}</b> richtig` : "Noch kein Bestwert – ab einer richtigen Antwort zählt er.";
+  endeRest(a);
 }
 
 function naechsteFrage() {
   if (R.timer) { clearTimeout(R.timer); R.timer = null; }
-  if (R.nr >= G.REGELN.runde) return ende();
+  if (!R.blitz && R.nr >= G.REGELN.runde) return ende();
+  if (R.blitz && blitzRest() <= 0) return blitzEnde();
   const art = G.naechsteArt(R.aufgabe, R.nr, Math.random, R.ersteArt);
   const frage = G.neueFrage({ lage: R.lage, lagen: R.lagen, art, vorrat: G.vorratVon(R.toene), gewicht: G.gewichtAus(stand), letzte: R.letzte });
   R.st = G.starteFrage(frage, sek());
@@ -210,7 +292,7 @@ function rat(text, art = "") { const e = $("rat"); e.textContent = text; e.class
 
 function anzeigen() {
   const f = R.st.frage, benennen = f.art === "benennen";
-  status(`Frage ${Math.min(R.nr + 1, G.REGELN.runde)} von ${G.REGELN.runde}`);
+  if (R.blitz) blitzStatus(); else status(`Frage ${Math.min(R.nr + 1, G.REGELN.runde)} von ${G.REGELN.runde}`);
   $("frage").innerHTML = benennen ? html(G.frageText(f.lage, f.stelle)) : `Wo ist überall ein <b>${html(G.frageName(f))}</b>?`;
   kaestchen();
   $("brettKopf").textContent = G.lageUeberschrift(f.lage);
@@ -220,13 +302,14 @@ function anzeigen() {
   stellungKnoepfe();
   rat(benennen ? "Welcher Ton liegt an dieser Stelle?" : `Tippe alle Stellen mit einem ${G.frageName(f)} an.`);
   alles(true);
+  if (R.blitz) { $("knoepfe").hidden = true; blitzStatus(); }   // in der Blitzrunde gibt es kein „Weiter“ und kein „Zeig’s mir“: es geht von selbst weiter
   zeichneBrett(!benennen);   // zuletzt: die Zeilenhöhe hängt vom Platz ab, den Knöpfe und Rückmeldung lassen
 }
 
 // Die Leiste oben: Frage, Punkte, Serie (und rechts die Knöpfe zu „Lagen“ und „Griffbrett“)
 function status(text) {
-  $("stand").textContent = text;
-  $("punkte").textContent = `${R.punkte} Punkte`;
+  $("stand").textContent = text; blitzAnzeige(false);
+  $("punkte").textContent = R.blitz ? `${R.richtig} richtig` : `${R.punkte} Punkte`;
   const s = $("serie");
   s.hidden = R.serie < G.REGELN.serieAb;
   s.textContent = ` · ${R.serie} in Folge`;
@@ -258,11 +341,12 @@ function stellungKnoepfe() {
 
 // Eine Frage ist fertig: Ergebnis merken; richtige Antworten gehen von selbst weiter, bei Fehler und „Zeig’s mir“ wartet es auf „Weiter“
 function abschliessen(vonSelbst) {
+  if (R.blitz) return blitzAbschliessen(vonSelbst);   // richtig = von selbst weiter
   const e = G.ergebnis(R.st);
   R.ergebnisse.push(e); R.nr++; R.punkte += e.punkte;
   R.serie = G.serieNach(R.serie, G.fehlerfrei(e)); R.letzte = R.st.frage;
   R.phase = vonSelbst ? "pause" : "weiter";
-  G.lerne(stand, e); merkeStand();   // der Stand jeder Stelle wächst mit jeder Antwort, auch wenn die Runde nicht zu Ende gespielt wird
+  G.lerne(stand, e); abzeichenPruefen(); merkeStand();   // der Stand jeder Stelle wächst mit jeder Antwort, auch wenn die Runde nicht zu Ende gespielt wird
   status(`Frage ${Math.min(R.nr, G.REGELN.runde)} von ${G.REGELN.runde}`);
   stellungKnoepfe();
   if (vonSelbst) R.timer = setTimeout(naechsteFrage, PAUSE);
@@ -307,12 +391,13 @@ function antworte(k) {
   } else {
     knopf.className = "falsch";
     markiere(f.stelle, { art: "antwort", text: G.tonName(f.ton) });
-    rat(`✗ Das ist ${G.tonText(f.ton)}, nicht ${G.tonText(k)}.`, "bad");
+    rat(`✗ Das ist ${G.tonText(f.ton)}, nicht ${G.tonText(k)}.${R.blitz ? ` −${G.BLITZ.strafe} s` : ""}`, "bad");
     abschliessen(false);
   }
 }
 
 function weiter() {
+  if (R.blitz) return blitzWeiter();
   if (R.phase === "pause" || R.phase === "weiter") naechsteFrage();
 }
 
@@ -329,13 +414,21 @@ function ende() {
   const b = G.merkeBeste(stand, R.lage, R.aufgabe, R.toene, a);
   merkeStand();
   $("eBest").innerHTML = `${b.rekord && b.davor ? "<b>Neuer Bestwert!</b> " : ""}Bestes hier: <span class="stern">${G.sterneText(b.sterne)}</span> · ${b.punkte} Punkte`;
-  status("Runde zu Ende");
+  abzeichenPruefen(); merkeStand();   // „Mit Vorzeichen“ hängt an den Sternen, die eben gemerkt wurden
+  endeRest(a);
+}
+// Der gemeinsame Rest des Endes (Rundenende und Blitzrunde): was saß, was noch nicht, neue Abzeichen, das Griffbrett mit den Fehlern
+function endeRest(a) {
+  status(R.blitz ? "Blitzrunde zu Ende" : "Runde zu Ende");
   const sass = $("eSass"), noch = $("eNoch");
   sass.hidden = !a.sass.length;
   sass.innerHTML = `<b class="gut">✓ Das saß:</b> ${a.sass.map((k) => html(G.tonPaar(k))).join(" · ")}`;
   noch.hidden = !a.nochNicht.length;
   noch.innerHTML = `<b class="noch">✗ Das noch nicht:</b> ` + a.nochNicht.map((x) =>
     `<b>${html(G.tonPaar(x.ton))}</b> (${x.stellen.map((s) => html(G.stellenText(s))).join("; ")})`).join(" · ");
+  const abz = $("eAbz");
+  abz.hidden = !R.neu.length;
+  abz.textContent = R.neu.length ? `🏅 ${R.neu.length === 1 ? "Neues Abzeichen" : "Neue Abzeichen"}: ${R.neu.map((id) => G.ABZEICHEN.find((x) => x.id === id).titel).join(" · ")}` : "";
   $("naechsteBtn").hidden = R.lage === G.GEMISCHT;   // bei „gemischt“ gibt es keine nächste Lage
   // Das Griffbrett zeigt, wo es noch hakt: die Stellen mit Fehlern, mit dem Ton, der dort wirklich liegt
   marken = new Map();
@@ -380,6 +473,23 @@ function zeichneKacheln() {
     `aria-label="gemischt: ${mit.length ? `Fragen aus ${mit.length} ${mit.length === 1 ? "Lage" : "Lagen"} mit Stern` : "braucht erst einen Stern in einer Lage"}, ${gn ? sterneLabel(gn) : "noch nicht gespielt"}">` +
     `<b class="k-name">gemischt</b><span class="k-stand">${mit.length ? `${mit.length} ${mit.length === 1 ? "Lage" : "Lagen"} mit Stern` : "braucht erst einen Stern"}</span>` +
     `<span class="sterne${gn ? "" : " leer"}" aria-hidden="true">${G.sterneText(gn)}</span></button>`;
+  const az = G.abzeichenZahl(stand), knopf = $("zuAbzeichen");
+  knopf.textContent = `🏅 Abzeichen ${az}/${G.ABZEICHEN.length}`;
+  knopf.setAttribute("aria-label", `Abzeichen: ${az} von ${G.ABZEICHEN.length} erreicht`);
+}
+
+// ------------------------------------------------------------------ Abzeichen (E-7): nur Meilensteine, jedes mit Datum
+// Erreicht heißt: einmal erreicht, mit dem Datum – auch wenn eine Stelle später wieder unsicher wird. Offene Abzeichen zeigen, wie weit es ist.
+function zeichneAbzeichen() {
+  const az = G.abzeichenZahl(stand), frisch = new Set(R ? R.neu : []);
+  $("abzeichenTitel").textContent = `Abzeichen · ${az} von ${G.ABZEICHEN.length}`;
+  $("abzeichenTitel").setAttribute("aria-label", `Abzeichen: ${az} von ${G.ABZEICHEN.length} erreicht`);
+  $("abzeichenListe").innerHTML = G.ABZEICHEN.map((a) => {
+    const datum = stand.abzeichen[a.id], f = G.abzeichenLage(stand, a);
+    return `<li class="abz ${datum ? "da" : "offen"}${frisch.has(a.id) ? " frisch" : ""}"><span class="abz-zeichen" aria-hidden="true">${datum ? "✓" : ""}</span>` +
+      `<span class="abz-text"><span class="abz-kopf"><b>${html(a.titel)}</b><span class="abz-stand">${datum ? `erreicht am ${html(G.datumText(datum))}` : html(f.fortschritt)}</span></span>` +
+      `<span class="abz-was">${html(f.was)}</span></span></li>`;
+  }).join("");
 }
 
 // ------------------------------------------------------------------ Mein Griffbrett (nur zum Ansehen, E-6)
@@ -428,6 +538,7 @@ let ansicht = "ueben";
 function ansichtenZeigen() {
   if (ansicht === "lagen") zeichneKacheln();
   if (ansicht === "karte") zeichneKarte();
+  if (ansicht === "abzeichen") zeichneAbzeichen();
 }
 function zeigeAnsicht(neu) {
   if (neu === ansicht) return;
@@ -435,13 +546,14 @@ function zeigeAnsicht(neu) {
   $("buehne").hidden = neu !== "ueben";
   $("lagenAnsicht").hidden = neu !== "lagen";
   $("karteAnsicht").hidden = neu !== "karte";
+  $("abzeichenAnsicht").hidden = neu !== "abzeichen";
   // Außerhalb der Runde steht die Uhr (wie bei einem versteckten Tab)
-  if (R) { if (neu === "ueben") { if (!document.hidden) R.uhr.start(jetzt()); } else R.uhr.halt(jetzt()); }
+  if (R) { if (neu === "ueben") uhrStarten(); else R.uhr.halt(jetzt()); }
   ansichtenZeigen();
   merkhilfe.zeigen(neu === "ueben" ? R.phase : "ansicht", R.lage, doppelt());   // der Kasten steht außerhalb der Bühne: in „Lagen“ und „Griffbrett“ nicht da
   if (neu === "ueben" && R) zeichneBrett(R.phase === "frage" && R.st.frage.art === "finden");
   window.scrollTo(0, 0);
-  const ziel = neu === "ueben" ? $("zuLagen") : neu === "lagen" ? $("lagenZurueck") : $("karteZurueck");
+  const ziel = neu === "ueben" ? $("zuLagen") : neu === "lagen" ? $("lagenZurueck") : neu === "abzeichen" ? $("abzeichenZurueck") : $("karteZurueck");
   ziel.focus({ preventScroll: true });
 }
 function waehleLage(lage) {
@@ -510,9 +622,10 @@ function aufbauen() {
   });
   $("zeigBtn").addEventListener("click", zeigsMir);
   $("weiterBtn").addEventListener("click", weiter);
-  $("nochmalBtn").addEventListener("click", neueRunde);
+  $("nochmalBtn").addEventListener("click", () => (R.blitz ? blitzStarten() : neueRunde()));
   $("naechsteBtn").addEventListener("click", naechsteLage);
   $("startRundeBtn").addEventListener("click", startRunde);
+  $("blitzBtn").addEventListener("click", () => { if (R.phase === "bereit") blitzStarten(); });
   const lageWahl = (e) => { const b = e.target.closest("button[data-v]"); if (b) waehle(b.dataset.v === G.GEMISCHT ? G.GEMISCHT : +b.dataset.v); };
   for (const id of ["lage", "lage2", "lageMehr"]) $(id).addEventListener("click", lageWahl);
   $("mehrBtn").addEventListener("click", () => { mehrOffen = !mehrOffen; einstellungenZeigen(); });
@@ -520,9 +633,9 @@ function aufbauen() {
     const b = e.target.closest("button");
     if (!b || !G.TOENE.includes(b.dataset.v) || b.dataset.v === cfg.toene) return;
     merke({ toene: b.dataset.v }); einstellungenZeigen(); baueTasten();
-    if (R.phase === "bereit") bereitStellen(); else neueRunde();
+    if (R.phase === "bereit" || R.blitz) bereitStellen(); else neueRunde();
   });
-  $("aufgabe").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && G.AUFGABEN.includes(b.dataset.v)) { merke({ aufgabe: b.dataset.v }); einstellungenZeigen(); if (R.phase === "bereit") bereitStellen(); else neueRunde(); } });
+  $("aufgabe").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && G.AUFGABEN.includes(b.dataset.v)) { merke({ aufgabe: b.dataset.v }); einstellungenZeigen(); if (R.phase === "bereit" || R.blitz) bereitStellen(); else neueRunde(); } });
   $("klang").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { merke({ klang: b.dataset.v === "an" }); einstellungenZeigen(); } });
   // Stand zurücksetzen: Rückfrage im Text, die Einstellungen zuklappen nehmen sie zurück
   $("resetBtn").addEventListener("click", () => rueckfrage(true));
@@ -534,6 +647,8 @@ function aufbauen() {
   $("zuKarte").addEventListener("click", () => zeigeAnsicht("karte"));
   $("lagenZurueck").addEventListener("click", () => zeigeAnsicht("ueben"));
   $("karteZurueck").addEventListener("click", () => zeigeAnsicht("ueben"));
+  $("abzeichenZurueck").addEventListener("click", () => zeigeAnsicht("lagen"));
+  $("zuAbzeichen").addEventListener("click", () => zeigeAnsicht("abzeichen"));
   $("lagenAnsicht").addEventListener("click", (e) => { const k = e.target.closest("button[data-lage]"); if (k) waehleLage(k.dataset.lage === G.GEMISCHT ? G.GEMISCHT : +k.dataset.lage); });
   // Tasten: C D E F G A H nennen den Ton, mit allen zwölf Tönen auch B und Umschalt + C D F G A (Cis Dis Fis Gis Ais); Enter oder Leertaste geht weiter
   document.addEventListener("keydown", (e) => {
@@ -544,7 +659,7 @@ function aufbauen() {
     if ((e.key === "Enter" || e.key === " ") && (R.phase === "pause" || R.phase === "weiter") && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)) { e.preventDefault(); weiter(); }
   });
   // Ist die Seite nicht sichtbar (anderer Tab, Bildschirm aus), steht die Uhr
-  document.addEventListener("visibilitychange", () => { if (document.hidden || ansicht !== "ueben") R.uhr.halt(jetzt()); else R.uhr.start(jetzt()); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden || ansicht !== "ueben") R.uhr.halt(jetzt()); else uhrStarten(); });
   // Neu zeichnen, wenn sich die Breite ändert (Drehen, Fenster); die Markierungen bleiben
   let breite = 0;
   new ResizeObserver(() => {

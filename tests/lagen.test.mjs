@@ -475,7 +475,7 @@ test("Stand und Bestwerte überleben das Neuladen: schreiben, mit neuem Lesen wi
   const sp = speicher();
   G.schreibeEinstellung(sp, { lage: 5, aufgabe: "finden", klang: false });
   const s = G.leseStand(sp);
-  assert.deepEqual(s, { stellen: {}, beste: {} });
+  assert.deepEqual(s, { stellen: {}, beste: {}, blitz: {}, abzeichen: {} });
   const st = { saite: 3, bund: 10 };
   for (let i = 0; i < 3; i++) G.lerne(s, { antworten: [{ stelle: st, richtig: true, zeit: 1.5 }] });
   G.lerne(s, { antworten: [{ stelle: { saite: 1, bund: 1 }, richtig: false, zeit: null }] });
@@ -483,7 +483,7 @@ test("Stand und Bestwerte überleben das Neuladen: schreiben, mit neuem Lesen wi
   assert.ok(G.schreibeStand(sp, s));
   const roh = JSON.parse(sp.m.get("vk.lagen"));
   assert.deepEqual(roh, { v: 1, lage: 5, aufgabe: "finden", klang: false,
-    instrumente: { gitarre: { stellen: { "3.10": [[1, 1.5], [1, 1.5], [1, 1.5]], "1.1": [[0, null]] }, beste: { "5.beides.stamm": { sterne: 3, punkte: 148 } } } } });
+    instrumente: { gitarre: { stellen: { "3.10": [[1, 1.5], [1, 1.5], [1, 1.5]], "1.1": [[0, null]] }, beste: { "5.beides.stamm": { sterne: 3, punkte: 148 } }, blitz: {}, abzeichen: {} } } });
   const neu = G.leseStand(sp);                                         // „Neuladen“: alles frisch aus dem Speicher gelesen
   assert.equal(G.standAn(neu, st), "sitzt"); assert.equal(G.standAn(neu, { saite: 1, bund: 1 }), "unsicher");
   assert.deepEqual(G.besteAn(neu, 5, "beides"), { sterne: 3, punkte: 148 });
@@ -526,7 +526,7 @@ test("Stand: Kaputtes und Gesperrtes wird still ersetzt, nie geworfen", () => {
   // ein kaputter Eintrag wird beim nächsten Schreiben ersetzt, ohne dass etwas hängen bleibt
   const sp = speicher({ "vk.lagen": "{" });
   assert.ok(G.schreibeStand(sp, G.leererStand()));
-  assert.deepEqual(JSON.parse(sp.m.get("vk.lagen")), { v: 1, instrumente: { gitarre: { stellen: {}, beste: {} } } });
+  assert.deepEqual(JSON.parse(sp.m.get("vk.lagen")), { v: 1, instrumente: { gitarre: { stellen: {}, beste: {}, blitz: {}, abzeichen: {} } } });
 });
 
 test("Stand zurücksetzen: Stellen und Bestwerte des Instruments weg, Lage, Aufgabe, Klang und andere Instrumente bleiben", () => {

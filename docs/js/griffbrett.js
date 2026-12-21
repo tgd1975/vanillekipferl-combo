@@ -293,7 +293,7 @@ export function standVon(antworten) {
   return zwei.every((a) => a[0] === 1) ? "geht" : "unsicher";
 }
 
-export const leererStand = () => ({ stellen: {}, beste: {} });
+export const leererStand = () => ({ stellen: {}, beste: {}, blitz: {}, abzeichen: {} });
 export const standAn = (stand, stelle) => standVon(stand.stellen[stellenKey(stelle)]);
 // Das Gewicht einer Stelle für `neueFrage`: neu 3, unsicher 4, geht 2, sitzt 1
 export const gewichtAus = (stand) => (stelle) => GEWICHT[standAn(stand, stelle)];
@@ -338,11 +338,70 @@ export function zaehle(stand, liste = alleStellen(), vorrat = STAMMTOENE) {
 }
 export const sitzenText = ({ sitzen, gesamt }) => `${sitzen} von ${gesamt} Stellen sitzen`;
 
+// ---------------------------------------------------------------- Blitzrunde (Abschnitt 5, E-4)
+// 60 Sekunden, so viele „Benennen“-Fragen wie möglich in einer Lage; ein Fehler kostet 3 Sekunden. Gezählt werden die richtigen Antworten;
+// der Bestwert gilt je Lage und Tonvorrat („5.stamm“) und liegt im Stand des Instruments unter `blitz`. Die Uhr ist die `Uhr` oben (sie steht,
+// wenn die Seite nicht sichtbar ist) – die Zeit der Rückmeldung nach einem Fehler läuft nicht mit.
+export const BLITZ = { sekunden: 60, strafe: 3 };
+// Wie viele Sekunden noch bleiben: die Uhr der Runde in Sekunden und die Zahl der Fehler
+export const blitzRest = (uhrSek, fehler) => Math.max(0, BLITZ.sekunden - uhrSek - BLITZ.strafe * fehler);
+export const blitzKey = (lage, vorrat = "stamm") => `${lage}.${vorrat}`;
+export const blitzBest = (stand, lage, vorrat = "stamm") => stand.blitz?.[blitzKey(lage, vorrat)] ?? null;
+// Den Bestwert merken (nur, wenn er höher ist; 0 richtige zählen nicht). → { best, rekord, davor }: rekord heißt „über dem alten“, auch beim ersten
+export function merkeBlitz(stand, lage, vorrat, richtig) {
+  if (!stand.blitz) stand.blitz = {};
+  const k = blitzKey(lage, vorrat), davor = stand.blitz[k] ?? null;
+  const rekord = richtig > 0 && (davor === null || richtig > davor);
+  if (rekord) stand.blitz[k] = richtig;
+  return { best: stand.blitz[k] ?? null, rekord, davor };
+}
+// Ist eine Blitzrunde für diese Wahl möglich? „gemischt“ hat keine (der Bestwert gilt je Lage)
+export const blitzMoeglich = (lage) => Number.isInteger(lage) && lage >= 0 && lage <= MAX_LAGE;
+
+// ---------------------------------------------------------------- Abzeichen (Abschnitt 5, E-4, E-7)
+// Nur Meilensteine, jedes mit Datum; einmal erreicht bleibt es, auch wenn eine Stelle später wieder unsicher wird (es liegt im Stand unter
+// `abzeichen`, „id“ → „JJJJ-MM-TT“, und wird nur durch „Stand zurücksetzen“ gelöscht). „sitzt“ ist der Stand je Stelle aus Abschnitt 4.
+//   „0. Lage sitzt“ und „Vier Lagen“ zählen je Tonvorrat getrennt (Stammtöne bzw. alle zwölf; mit allen zwölf sitzen auch die Stammtöne,
+//   beide Abzeichen kommen dann zusammen); „Mit Vorzeichen“ und „Ganzes Griffbrett“ sind ihrem Wesen nach „alle zwölf“.
+export const ABZEICHEN = [
+  ...TOENE.map((v) => ({ id: `lage0.${v}`, art: "lagen", lagen: [0], vorrat: v, titel: `0. Lage sitzt · ${TOENE_NAMEN[v]}` })),
+  ...TOENE.map((v) => ({ id: `vier.${v}`, art: "lagen", lagen: FOKUS_LAGEN, vorrat: v, titel: `Vier Lagen · ${TOENE_NAMEN[v]}` })),
+  { id: "vorzeichen", art: "sterne", titel: "Mit Vorzeichen" },
+  { id: "brett", art: "brett", titel: "Ganzes Griffbrett" },
+];
+const stellenVon = (lagen) => {
+  const gesehen = new Set(), liste = [];
+  for (const l of lagen) for (const s of stellen(l)) if (!gesehen.has(stellenKey(s))) { gesehen.add(stellenKey(s)); liste.push(s); }
+  return liste;
+};
+// Wie weit ein Abzeichen ist: { erreicht (jetzt), zahl: "n von m" bzw. null, was: die Bedingung in Worten, fortschritt: kurzer Text }
+export function abzeichenLage(stand, a) {
+  if (a.art === "sterne") {
+    const best = Math.max(0, ...ALLE_LAGEN.flatMap((l) => AUFGABEN.map((aufg) => besteAn(stand, l, aufg, "alle")?.sterne ?? 0)));
+    return { erreicht: best >= 3, was: "Eine Lage, alle zwölf Töne auf ★★★.", fortschritt: best ? `bisher ${sterneText(best)}` : "noch keine Runde mit allen zwölf Tönen" };
+  }
+  const liste = a.art === "brett" ? alleStellen() : stellenVon(a.lagen);
+  const z = zaehle(stand, liste, vorratVon(a.art === "brett" ? "alle" : a.vorrat));
+  const wo = a.art === "brett" ? "Das ganze Griffbrett" : a.lagen.length === 1 ? lageName(a.lagen[0]) : "0., 2., 5., 7. Lage";
+  return { erreicht: z.gesamt > 0 && z.sitzen === z.gesamt, was: `${wo}: alle ${z.gesamt} Stellen sitzen.`, fortschritt: `${z.sitzen} von ${z.gesamt} sitzen` };
+}
+// Nach jeder Antwort und am Rundenende: neu erreichte Abzeichen mit dem Datum `heute` („JJJJ-MM-TT“) eintragen. → die Kennungen der neuen
+export function pruefeAbzeichen(stand, heute) {
+  if (!stand.abzeichen) stand.abzeichen = {};
+  const neu = [];
+  for (const a of ABZEICHEN) if (!stand.abzeichen[a.id] && abzeichenLage(stand, a).erreicht) { stand.abzeichen[a.id] = heute; neu.push(a.id); }
+  return neu;
+}
+export const abzeichenZahl = (stand) => ABZEICHEN.filter((a) => stand.abzeichen?.[a.id]).length;
+export const heuteIso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const datumText = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? `${+m[3]}.${+m[2]}.${m[1]}` : ""; };
+
 // ---------------------------------------------------------------- Einstellungen und Stand (localStorage `vk.lagen`, { v: 1, … })
 // Der Speicher kommt als Parameter (wie kurs.js): ohne Browser prüfbar; ist er gesperrt, gilt die Wahl bis zum Neuladen.
 // Ein Schlüssel für alles: Einstellungen (lage, aufgabe, töne, klang) und je Instrument der Stand unter `instrumente` –
-//   { v: 1, lage, aufgabe, toene, klang, instrumente: { gitarre: { stellen: { "3.10": [[1, 1.8], [0, null], …] }, beste: { "5.beides.stamm": { sterne, punkte } } } } }
-// – damit E-Bass und Ukulele (Stufe 5) und die Abzeichen (Stufe 4) nichts umbauen müssen. Geschrieben wird immer der ganze Stand
+//   { v: 1, lage, aufgabe, toene, klang, instrumente: { gitarre: { stellen: { "3.10": [[1, 1.8], [0, null], …] }, beste: { "5.beides.stamm": { sterne, punkte } },
+//     blitz: { "5.stamm": 23 }, abzeichen: { "lage0.stamm": "2026-12-21" } } } }
+// – damit E-Bass und Ukulele (Stufe 5) nichts umbauen müssen. Der Stand aus Stufe 2 und 3 (ohne `blitz` und `abzeichen`) bleibt lesbar. Geschrieben wird immer der ganze Stand
 // samt allem Unbekannten, nie ein Teil davon; Kaputtes wird still durch die Vorgabe ersetzt.
 export const KEY = "vk.lagen";
 export const INSTRUMENT = "gitarre";
@@ -371,6 +430,7 @@ export function schreibeEinstellung(speicher, teil) {
 
 // Der Stand eines Instruments, geprüft: nur wohlgeformte Einträge bleiben (Stelle „saite.bund“ im Bereich, höchstens drei Antworten)
 const STELLE_KEY = /^([1-6])\.(\d|1[0-5])$/, BESTE_KEY = /^(\d|1[0-2]|gemischt)\.(finden|benennen|beides)\.(stamm|alle)$/;
+const BLITZ_KEY = /^(\d|1[0-2])\.(stamm|alle)$/, ABZEICHEN_KEY = /^[a-z0-9]+(\.[a-z]+)?$/, DATUM = /^\d{4}-\d{2}-\d{2}$/;
 function bereinige(o) {
   const aus = leererStand();
   if (!o || typeof o !== "object" || Array.isArray(o)) return aus;
@@ -384,6 +444,10 @@ function bereinige(o) {
     if (!BESTE_KEY.test(k) || !b || !Number.isInteger(b.sterne) || b.sterne < 0 || b.sterne > 3 || !Number.isFinite(b.punkte) || b.punkte < 0) continue;
     aus.beste[k] = { sterne: b.sterne, punkte: Math.round(b.punkte) };
   }
+  for (const [k, n] of Object.entries(o.blitz && typeof o.blitz === "object" && !Array.isArray(o.blitz) ? o.blitz : {}))
+    if (BLITZ_KEY.test(k) && Number.isInteger(n) && n >= 1 && n <= 9999) aus.blitz[k] = n;
+  for (const [k, d] of Object.entries(o.abzeichen && typeof o.abzeichen === "object" && !Array.isArray(o.abzeichen) ? o.abzeichen : {}))
+    if (ABZEICHEN_KEY.test(k) && typeof d === "string" && DATUM.test(d)) aus.abzeichen[k] = d;
   return aus;
 }
 export function leseStand(speicher, instrument = INSTRUMENT) {
@@ -392,9 +456,9 @@ export function leseStand(speicher, instrument = INSTRUMENT) {
 }
 export function schreibeStand(speicher, st, instrument = INSTRUMENT) {
   const o = rohstand(speicher), i = o.instrumente && typeof o.instrumente === "object" && !Array.isArray(o.instrumente) ? o.instrumente : {};
-  try { speicher.setItem(KEY, JSON.stringify({ ...o, instrumente: { ...i, [instrument]: { ...(i[instrument] || {}), stellen: st.stellen, beste: st.beste } } })); return true; } catch { return false; }
+  try { speicher.setItem(KEY, JSON.stringify({ ...o, instrumente: { ...i, [instrument]: { ...(i[instrument] || {}), stellen: st.stellen, beste: st.beste, blitz: st.blitz || {}, abzeichen: st.abzeichen || {} } } })); return true; } catch { return false; }
 }
-// „Stand zurücksetzen“: Stellen, Bestwerte (und später Abzeichen) des Instruments weg; Lage, Aufgabe und Klang bleiben
+// „Stand zurücksetzen“: Stellen, Bestwerte, Blitz-Bestwerte und Abzeichen des Instruments weg; Lage, Aufgabe und Klang bleiben
 export function loescheStand(speicher, instrument = INSTRUMENT) {
   const o = rohstand(speicher), i = o.instrumente && typeof o.instrumente === "object" && !Array.isArray(o.instrumente) ? { ...o.instrumente } : {};
   delete i[instrument];

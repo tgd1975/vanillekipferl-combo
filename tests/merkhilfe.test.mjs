@@ -233,8 +233,8 @@ test("Startbild (E-22): die Seite beginnt in der Phase „bereit“; „Runde st
   assert.match(js, /for \(const id of \["lage", "lage2", "lageMehr"\]\) \$\(id\)\.addEventListener\("click", lageWahl\)/);
   assert.match(js, /function waehleLage[\s\S]*?bereitStellen\(\); \}/);
   assert.match(js, /function naechsteLage[\s\S]*?bereitStellen\(\); \}/);
-  // „Noch einmal“ beginnt direkt
-  assert.match(js, /\$\("nochmalBtn"\)\.addEventListener\("click", neueRunde\)/);
+  // „Noch einmal“ beginnt direkt (nach einer Blitzrunde wieder eine Blitzrunde)
+  assert.match(js, /\$\("nochmalBtn"\)\.addEventListener\("click", \(\) => \(R\.blitz \? blitzStarten\(\) : neueRunde\(\)\)\)/);
   // Uhr und Frage 1 beginnen erst mit dem Knopf: startRunde legt eine frische Uhr an, bereitStellen startet keine
   const bereit = /function bereitStellen\(\) \{[\s\S]*?\n\}\n/.exec(js)[0], start = /function startRunde\(\) \{[\s\S]*?\n\}\n/.exec(js)[0];
   assert.ok(!/naechsteFrage\(|uhr\.start/.test(bereit), "das Startbild stellt keine Frage und startet keine Uhr");
