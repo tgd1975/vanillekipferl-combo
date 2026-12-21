@@ -400,17 +400,19 @@ test("Mikro: Blöcke zählen in die Sammelzeile, eine Lücke über 500 ms schrei
   const { Mikro } = await import("../docs/js/mikro.js");
   const m = new Mikro(u.ctx);
   await m.open("g");
-  protokoll.ausstehend = [];
-  const block = (wert) => u.knoten.at(-1).onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(1024).fill(wert) }, playbackTime: 1 });
-  block(0.1); block(0.1);
-  await warte(600); block(0.1);                  // 600 ms Lücke
-  await warte(600); block(0.1);                  // gleich wieder: gedrosselt (weniger als 1 s)
-  m._sammelzeile();
-  const t = protText();
-  assert.equal((t.match(/Lücke: \d+ ms zwischen zwei Blöcken/g) || []).length, 1);
-  assert.match(t, /Lücke: 6\d\d ms zwischen zwei Blöcken am Hauptthread/);
-  assert.match(t, /block +Blöcke 4, größte Lücke 6\d\d ms, Sprünge \d+ \(.* ms fehlen\), digital still 0 %, Spitze -20\.0 dBFS, Ø RMS -20\.0 dBFS, leere Worklet-Schritte 0, letzter Block vor \d+ ms; Audio-Uhr Rückstand/);
-  m.close();
+  // close() im finally: scheitert eine Prüfung, hielte der offene Wach-Zeitgeber die Testdatei sonst ewig am Leben (CI lief 30 min in den Abbruch)
+  try {
+    protokoll.ausstehend = [];
+    const block = (wert) => u.knoten.at(-1).onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(1024).fill(wert) }, playbackTime: 1 });
+    block(0.1); block(0.1);
+    await warte(600); block(0.1);                  // 600 ms Lücke
+    await warte(600); block(0.1);                  // gleich wieder: gedrosselt (weniger als 1 s)
+    m._sammelzeile();
+    const t = protText();
+    assert.equal((t.match(/Lücke: \d+ ms zwischen zwei Blöcken/g) || []).length, 1, t);
+    assert.match(t, /Lücke: 6\d\d ms zwischen zwei Blöcken am Hauptthread/);
+    assert.match(t, /block +Blöcke 4, größte Lücke 6\d\d ms, Sprünge \d+ \(.* ms fehlen\), digital still 0 %, Spitze -20\.0 dBFS, Ø RMS -20\.0 dBFS, leere Worklet-Schritte 0, letzter Block vor \d+ ms; Audio-Uhr Rückstand/);
+  } finally { m.close(); }
 });
 
 test("Worklet: Blöcke mit Schritten ohne Kanäle sind Stille für alle Abnehmer; das Protokoll schreibt höchstens eine Zeile je Sekunde und zählt weiter", async () => {
