@@ -1,0 +1,109 @@
+# Die Besetzung der Vanillekipferl-Combo – einmal beschrieben, für jedes Stück die Vorgabe.
+# Konzept: konzept/offen/neues-stueck.md, Abschnitt 8.3 (E-9 (Stimmlagen)).
+#
+# lied.toml nennt je Stimme nur die Kennung und die Variable in noten.ly; alles, was hier steht, gilt als Vorgabe
+# und wird dort nur genannt, wenn das Stück abweicht (andere Saiten, anderer Name, andere Rolle). Gelesen von
+# tools/lied.py (Vorgabe für die Stimmen) und vom Agenten notenlektor (Lagen).
+#
+# Eine Stimme von lied.toml sucht ihre Vorgabe unter ihrer Kennung; `vorgabe = "uke-low"` in der Stimme nimmt eine
+# andere. Keine Namen von Personen: hier steht, was die Stimme kann, nicht wer sie singt.
+#
+# Lagen (nur Gesang): `lage = [tiefster, höchster Ton]` in LilyPond-Schreibweise mit deutschen Tonnamen
+# (h statt LilyPond-„b“, c' = eingestrichenes c), gemeint als klingende Töne, wie sie in der Gesangszeile notiert
+# sind. Die Startwerte stammen von Stille Nacht (gemessen, README des Stücks); der Besitzer kann sie jederzeit
+# ändern. Ein Ton außerhalb ist eine Frage an den Besitzer, kein Fehler. Die Übungsbereiche des Gesangstrainers
+# (`LAGEN` in docs/js/tonziel.js) sind etwas anderes und bleiben getrennt.
+#
+# Instrumente: Stimmung der leeren Saiten als MIDI-Töne (Saite 1 zuerst), Kachel auf der Startseite (symbol, kachel,
+# unterzeile), Rolle beim Mitklingen (begleitung | bass | uebrige, Standard uebrige) und `allein` (übt für sich).
+# `bund_in_noten`: Saite und Bund stehen als \N\fr "n" an den Noten (sonst rechnet das Werkzeug wie die Tabulatur).
+
+[gesang.sopran]
+name = "Sopran (Melodie)"
+art = "gesang"
+lage = ["c'", "f''"]
+symbol = "🎤"
+kachel = "Sopran"
+unterzeile = "Melodie"
+
+[gesang.alt1]
+name = "Alt 1"
+art = "gesang"
+lage = ["h", "d''"]
+symbol = "🎤"
+kachel = "Alt 1"
+unterzeile = "Gesang"
+
+[gesang.alt2]
+name = "Alt 2"
+art = "gesang"
+lage = ["h", "e'"]
+symbol = "🎤"
+kachel = "Alt 2"
+unterzeile = "Gesang"
+
+[gesang.bass]
+name = "Bass (Gesang)"
+art = "gesang"
+lage = ["F", "d"]
+symbol = "🎤"
+kachel = "Bass"
+unterzeile = "Gesang"
+
+[instrument.gitarre]
+name = "Gitarre"
+art = "saiten"
+allein = true
+symbol = "🎸"
+kachel = "Gitarre"
+unterzeile = "Noten mit Bund"
+bund_in_noten = true
+saiten = [64, 59, 55, 50, 45, 40]
+saitennamen = ["e", "H", "G", "D", "A", "E"]
+
+[instrument.uke-high]
+name = "Tenor-Ukulele (hohes g)"
+art = "saiten"
+symbol = "🪕"
+kachel = "Ukulele"
+unterzeile = "hohes g"
+bund_in_noten = true
+saiten = [69, 64, 60, 67]
+saitennamen = ["A", "E", "C", "g"]
+
+[instrument.uke-low]
+name = "Tenor-Ukulele (low G)"
+art = "saiten"
+symbol = "🪕"
+kachel = "Ukulele"
+unterzeile = "low G"
+bund_in_noten = true
+saiten = [69, 64, 60, 55]
+saitennamen = ["A", "E", "C", "G"]
+
+[instrument.e-bass]
+name = "E-Bass"
+art = "saiten"
+rolle = "bass"
+symbol = "🎸"
+kachel = "E-Bass"
+unterzeile = "Tab"
+bund_in_noten = false
+saiten = [43, 38, 33, 28]
+saitennamen = ["G", "D", "A", "E"]
+
+[instrument.klavier]
+name = "Klavier"
+art = "tasten"
+rolle = "begleitung"
+allein = true
+symbol = "🎹"
+kachel = "Klavier"
+unterzeile = "Rückmeldung zum Timing"
+
+[instrument.schuettelei]
+name = "Schüttelei"
+art = "schuettler"
+symbol = "🥚"
+kachel = "Schüttelei"
+unterzeile = "für den Ei-Chef"

@@ -17,7 +17,8 @@ Grün und meldest dich. Mit dem Besitzer sprichst du nicht direkt: Fragen und Er
 2. Je nach Art der Arbeit den Skill in `.claude/skills/`, lies die `SKILL.md`:
    `veroeffentlichen` (immer – nur die Abschnitte bis „Vor dem Commit“, pushen tust du nicht),
    `seite-ansehen` (alles Sichtbare unter `docs/`), `noten-bauen` (Noten, `tools/lied.py`),
-   `probe-auswerten` (Erkennung und Bewertung mit echten Aufnahmen).
+   `probe-auswerten` (Erkennung und Bewertung mit echten Aufnahmen), `neues-stueck` (ein Stück anlegen: Ablauf,
+   Vorlage, Fragen).
 
 Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden gilt, rollst du nicht neu auf. Das Konzept
 änderst du nur dort, wo der Auftrag es verlangt („Umgesetzt am …“, Abweichungen, Statuszeile); verschieben nach
@@ -44,6 +45,27 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
 7. **Halt – Bericht, dann Ende.** Sobald alles grün ist (oder nach zwei erfolglosen Reparaturen rot), meldest du
    und hörst auf. Nicht in `main` mergen, nicht pushen, den Worktree stehen lassen.
 8. Die Regie setzt dich mit einer Nachricht fort: Befunde (beheben, committen, wieder Halt) oder das Ende.
+
+## Ein neues Stück anlegen
+
+Lautet der Auftrag „Stück <Titel> anlegen“ (meist über den Workflow `neues-stueck`), gibt es kein Konzept; die
+Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stück-Ordners.
+
+1. Stück-Ordner `<titel>-<jahr>/` an der Repo-Wurzel aus der Vorlage `tools/vorlage/` anlegen (`cp -r`) und alles
+   ersetzen, was dort „ÄNDERN“ oder `<…>` heißt: Titel, Komponist, Dichter, Tonart, Taktart, Auftakt, Tempo, Töne,
+   Text, Stimmen, Teile, Blätter, Karte, Seitenliste. Stimmen, die nicht mitspielen, aus `noten.ly`, `notensatz.ly`,
+   `viewer.ly` und `lied.toml` streichen; Stimmen aus `besetzung.toml` dazu, wenn sie fehlen. Name, Kachel, Saiten und
+   Rolle kommen als Vorgabe aus `besetzung.toml` – in `lied.toml` steht nur Kennung und Variable.
+2. **Noten aus den Quellen übertragen** (Foto oder PDF des Klavierhefts, Text, Akkorde): die Quelle mit Read ansehen,
+   Takt für Takt nach `noten.ly` schreiben, nach den Schreibregeln im Skill `noten-bauen`. Liedtext und Silben aus
+   der Quelle, nie aus dem Gedächtnis. Was in der Quelle nicht lesbar oder zweifelhaft ist (undeutliche Note,
+   fehlender Takt), nicht raten: im Bericht als Frage nennen.
+3. Bauen mit `tools/lied.py <Stück-Ordner>`; die Prüfungen des Baus sind die ersten Gegenleser – Meldungen beheben,
+   nie die Prüfung lockern. Auf der Seite ansehen (Startseite, Übungsseite je einer Stimme jeder Art, hell und dunkel).
+4. Wird die Lage einer Gesangsstimme (`besetzung.toml`) überschritten, ist das eine Frage an den Besitzer: Stimme,
+   Takt, Ton im Bericht nennen, Töne nicht eigenmächtig umsetzen und `besetzung.toml` nicht ändern.
+5. README des Stück-Ordners nach `tools/vorlage/README.md` und die Zeile in der Tabelle der Stücke im README an der
+   Wurzel. Ein neues Stück hat keine Konzeptdatei und keine Zeile in `TODO.md`, außer der Auftrag nennt sie.
 
 ## Selbst entscheiden oder fragen
 

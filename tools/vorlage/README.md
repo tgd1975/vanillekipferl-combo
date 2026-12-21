@@ -1,0 +1,42 @@
+# <Titel des Stücks>
+
+Melodie: <Name> (<Jahr>) · Text: <Name> (<Jahr>)
+Arrangement für die Vanillekipferl-Combo, <Anlass und Jahr> – **<Tonart>, <Taktart>**.
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `noten.ly` | **die Noten** aller Stimmen (LilyPond-Variablen) – hier wird geändert; `global` trägt Tonart, Taktart, Auftakt und Tempo |
+| `notensatz.ly` | Layout der PDF-Ausgabe: Partitur und Einzelstimmen (bindet `noten.ly` ein); der `\header` liefert Titel, Komponist und Dichter, jedes `\bookpart` die Kennung seines Blatts (`vkblatt`) |
+| `viewer.ly` | Notensatz als SVG mit Zeitmarken je Note für den Web-Viewer, dazu die Übungsblätter |
+| `lied.toml` | Stückbeschreibung: Kennung, Stimmen (Variable; alles andere als Vorgabe aus `besetzung.toml`), Teile des Lernpfads, Blätter, Seitenliste, Karte |
+| `schuettelei.html` | Bildkarte für die Schüttelei |
+| `pdf/<kennung>-notensatz.pdf` | fertiger Notensatz zum Ausdrucken (erzeugt von `tools/lied.py`) |
+
+## Seiten im Notensatz
+
+<Seitenliste wie in `lied.toml`, `seiten`>
+
+## Besetzung und Entscheidungen
+
+Hier steht, was beim Anlegen mit dem Besitzer geklärt wurde (Skill `neues-stueck`, Schritt 2) – jede Entscheidung
+mit Datum, damit sie nicht noch einmal aufgerollt wird:
+
+- **Quelle:** <Klavierheft, Aufnahme, Liedtext, Akkorde – woher die Noten stammen, Abweichungen davon>
+- **Tonart <…>** – <Grund; Lagen gegen `besetzung.toml` geprüft>
+- **Wer singt und spielt was:** <Sopran, Alt 1, Alt 2, Bass, Gitarre, Ukulele, E-Bass, Klavier, Schüttelei>
+- **Tempo:** <`\tempo` in `global`>
+- **Teile des Lernpfads:** <`teile` in `lied.toml`>
+- **Schüttelei:** <Muster>
+- **Lage überschritten:** <Ton, Stimme, Entscheidung des Besitzers>
+
+## PDFs und Trainer-Daten neu erzeugen
+
+```sh
+# an der Repo-Wurzel
+uv run --with lilypond --with pypdf python tools/lied.py <Stück-Ordner> | cat    # alles (PDF braucht Chrome/Chromium)
+uv run --with lilypond python tools/lied.py <Stück-Ordner> --web | cat           # nur docs/
+```
+
+Nach Änderungen an `noten.ly` `tools/lied.py` laufen lassen und `pdf/` sowie `docs/` mit committen.

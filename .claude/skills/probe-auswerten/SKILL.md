@@ -8,6 +8,14 @@ description: Eine Fehlbewertung des Mikrofon-Trainers mit echten Aufnahmen aufkl
 Bisher ist die Erkennung nur mit künstlichen Tönen geprüft (`tests/klang.mjs`). Jede echte Probe ist deshalb
 wertvoll: sie zeigt, was Mikrofon, Raum und Instrument wirklich liefern.
 
+**Das Stück ist eine Angabe:** Eine Probe gehört zu einer Stimme und einem Ton, die Bewertung aber läuft gegen die
+Noten eines Stücks (`docs/songs/<kennung>.json`). Der Besitzer nennt das Stück, in dem es falsch war („im neuen Lied
+…“); fehlt es, danach fragen – ohne Angabe gilt das erste Stück der Liederliste, nicht automatisch Stille Nacht.
+Probe-Dateien selbst tragen kein Stück im Namen (`probe-<stimme>-<ton>.wav`), sie prüfen die Erkennung eines Tons.
+`probe.mjs` nimmt das Stück als Angabe (Konzept `neues-stueck`, Stufe 5); solange es noch fest
+`docs/songs/stille-nacht.json` liest, passt die Stimme der Probe nur, wenn sie in Stille Nacht vorkommt – das im
+Bericht sagen.
+
 ## Was der Besitzer schickt
 
 - **Diagnosezeile** (Ende des Mikro-Checks), z. B.

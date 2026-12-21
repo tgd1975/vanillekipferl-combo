@@ -23,116 +23,50 @@ seiten = [
   "5 Gitarre · 6 Ukulele (hohes g) · 7 Ukulele (low G) · 8 E-Bass · 9 Klavier · 10 Schüttelei-Bildkarte",
 ]
 
-# Stimmen. art: gesang | saiten | tasten | schuettler. variable: Variable in noten.ly (bei Tasten zwei: rechte und
-# linke Hand). rolle beim Mitklingen: begleitung | bass | uebrige (Standard). allein: übt für sich, es klingt nur die
-# eigene Stimme. symbol, kachel (Titel) und unterzeile: Kachel auf der Startseite. saiten: leere Saiten als MIDI-Töne, Saite 1 zuerst;
-# bund_in_noten: Saite und Bund stehen als \N\fr "n" an den Noten (sonst rechnet das Werkzeug wie die Tabulatur).
+# Stimmen: wer mitspielt und in welcher Variable von noten.ly seine Noten stehen (bei Tasten zwei: rechte und linke
+# Hand). Name, Art, Kachel (Symbol, Titel, Unterzeile), Rolle beim Mitklingen, `allein`, Saiten und `bund_in_noten`
+# kommen als Vorgabe aus besetzung.toml an der Repo-Wurzel (Kennung = Eintrag dort, oder `vorgabe = "…"`); hier
+# stünde nur, was in diesem Stück abweicht.
 
 [[stimme]]
 kennung = "sopran"
-name = "Sopran (Melodie)"
-art = "gesang"
 variable = "melody"
-symbol = "🎤"
-kachel = "Sopran"
-unterzeile = "Melodie"
 
 [[stimme]]
 kennung = "alt1"
-name = "Alt 1"
-art = "gesang"
 variable = "alto"
-symbol = "🎤"
-kachel = "Alt 1"
-unterzeile = "Gesang"
 
 [[stimme]]
 kennung = "alt2"
-name = "Alt 2"
-art = "gesang"
 variable = "altoTwo"
-symbol = "🎤"
-kachel = "Alt 2"
-unterzeile = "Gesang"
 
 [[stimme]]
 kennung = "bass"
-name = "Bass (Gesang)"
-art = "gesang"
 variable = "mvoice"
-symbol = "🎤"
-kachel = "Bass"
-unterzeile = "Gesang"
 
 [[stimme]]
 kennung = "gitarre"
-name = "Gitarre"
-art = "saiten"
 variable = "gtr"
-allein = true
-symbol = "🎸"
-kachel = "Gitarre"
-unterzeile = "Noten mit Bund"
-bund_in_noten = true
-saiten = [64, 59, 55, 50, 45, 40]
-saitennamen = ["e", "H", "G", "D", "A", "E"]
 
 [[stimme]]
 kennung = "uke-high"
-name = "Tenor-Ukulele (hohes g)"
-art = "saiten"
 variable = "ukeHigh"
-symbol = "🪕"
-unterzeile = "hohes g"
-kachel = "Ukulele"
-bund_in_noten = true
-saiten = [69, 64, 60, 67]
-saitennamen = ["A", "E", "C", "g"]
 
 [[stimme]]
 kennung = "uke-low"
-name = "Tenor-Ukulele (low G)"
-art = "saiten"
 variable = "ukeLow"
-symbol = "🪕"
-unterzeile = "low G"
-kachel = "Ukulele"
-bund_in_noten = true
-saiten = [69, 64, 60, 55]
-saitennamen = ["A", "E", "C", "G"]
 
 [[stimme]]
 kennung = "e-bass"
-name = "E-Bass"
-art = "saiten"
 variable = "bassMusic"
-rolle = "bass"
-symbol = "🎸"
-kachel = "E-Bass"
-unterzeile = "Tab"
-bund_in_noten = false
-saiten = [43, 38, 33, 28]
-saitennamen = ["G", "D", "A", "E"]
 
 [[stimme]]
 kennung = "klavier"
-name = "Klavier"
-art = "tasten"
 variable = ["pianoRH", "pianoLH"]
-rolle = "begleitung"
-allein = true
-symbol = "🎹"
-kachel = "Klavier"
-unterzeile = "Rückmeldung zum Timing"
 
 [[stimme]]
 kennung = "schuettelei"
-name = "Schüttelei"
-art = "schuettler"
 variable = "shaker"
-symbol = "🥚"
-kachel = "Schüttelei"
-unterzeile = "für den Ei-Chef"
 
 # Blätter im Viewer, in der Reihenfolge der Seiten im SVG-Export. Die Kennung steht im \header jedes \bookpart
 # (vkblatt) in notensatz.ly und viewer.ly. stimmen: für welche Stimmen „nur dieses Blatt“ gilt (ohne Angabe für alle).
