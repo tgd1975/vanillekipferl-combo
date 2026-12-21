@@ -142,6 +142,7 @@ async function stilleEingang(B, basis) {
   await p.click("#recBtn");
   pruefe("Stiller Eingang: Aufnahme läuft", await bis(p, () => document.querySelector("#recBtn").classList.contains("an") && window.__vk.gum.length === 1 && window.__vk.blocks > 20, null, 8000));
   await warte(1000);
+  await p.evaluate(() => window[Symbol.for("vk.protokoll")].schreibe("test", "MARKE-STILLE"));   // das Protokoll liegt im localStorage und überlebt Seiten desselben Laufs
   const zahlen = () => p.evaluate(() => ({ blocks: window.__vk.blocks, leer: window.__vk.leerSumme, gum: window.__vk.gum.length, t: performance.now(), an: document.querySelector("#recBtn").classList.contains("an") }));
   const a1 = await zahlen();
   await p.evaluate(() => { window.__vk.streams.at(-1).getAudioTracks()[0].enabled = false; });
@@ -158,11 +159,11 @@ async function stilleEingang(B, basis) {
   pruefe("Stiller Eingang: kein neuer getUserMedia-Aufruf", a3.gum === a1.gum, `${a1.gum} → ${a3.gum}`);
   pruefe("Stiller Eingang: die Aufnahme läuft weiter, auch nach dem Wiedereinschalten", dann.rec && a3.an);
   pruefe("Stiller Eingang: nach dem Wiedereinschalten kommen weiter Blöcke", a3.blocks - a2.blocks > 60, `${a3.blocks - a2.blocks}`);
-  const prot = await protokollText(p);
+  const prot = (await protokollText(p)).split("MARKE-STILLE").pop();
   pruefe("Stiller Eingang: Protokoll ohne „verloren“ und ohne Neuöffnen", !/verloren:/.test(prot) && !/Neuöffnen/.test(prot), prot.split("\n").filter((z) => /verloren|Neuöffnen/.test(z)).join(" | "));
   if (BROWSER === "firefox") pruefe("Stiller Eingang (Firefox: Eingang ohne Kanäle): Protokoll nennt „als Stille weitergereicht“, der Worklet zählt leere Schritte", /Eingang ohne Kanäle – als Stille weitergereicht, \d+ Schritte/.test(prot) && a2.leer - a1.leer > 100, `leer ${a2.leer - a1.leer}`);
   else console.log(`  (hinweis Chrome: Eingang liefert Stille mit Kanälen; leere Worklet-Schritte ${a2.leer - a1.leer}, Zeile „Eingang ohne Kanäle“ ${/Eingang ohne Kanäle/.test(prot) ? "da" : "nicht da"})`);
-  if (arg("--protokoll")) { fs.writeFileSync(arg("--protokoll"), prot + "\n"); console.log(`Protokoll geschrieben: ${arg("--protokoll")}`); }
+  if (arg("--protokoll")) { fs.writeFileSync(arg("--protokoll"), (await protokollText(p)) + "\n"); console.log(`Protokoll geschrieben: ${arg("--protokoll")}`); }
   await p.close();
 }
 
