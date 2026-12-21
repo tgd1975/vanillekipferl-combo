@@ -1,4 +1,4 @@
-// Stimmlage messen (Konzept konzept/offen/stimmlage-messen.md): Chorlagen, Vorschlag, Ergebnis, Ablauf der Messung und die
+// Stimmlage messen (Konzept konzept/erledigt/stimmlage-messen.md): Chorlagen, Vorschlag, Ergebnis, Ablauf der Messung und die
 // Erkennung über die ganze Spanne (großes C bis c''') mit künstlichen Tönen – gestuft und gleitend, ohne Oktavfehler.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -239,15 +239,18 @@ test("Erkennung gleitend: ein Glissando von MIDI 36 bis 84, der Bereich folgt de
   assert.deepEqual(fehler, []);
 });
 
-test("Rechenzeit: ein Messpunkt mit dem gewählten Bereich braucht unter 3 ms (48 kHz, am Rechner)", async () => {
-  /* Der Rechner ist beim Testlauf oft voll (andere Tests und Programme im selben Lauf) und dehnt jede Zeit auf ein Mehrfaches.
-   * Darum je Zielton: jeder Messpunkt einzeln mit der Uhr, gezählt wird das schnellste Zehntel, und ein Durchgang, der die
-   * Grenze verfehlt, wird nach einer Pause wiederholt (höchstens sechsmal, der beste Wert je Ton zählt). Die Grenze bleibt bei
-   * 3 ms; ein Umbau, der die Rechnung verteuert, fällt in jedem Durchgang durch. */
+test("Rechenzeit: ein Messpunkt mit dem gewählten Bereich ist nicht teurer als einer der Bass-Übung (48 kHz)", async () => {
+  /* Eine feste Grenze in Millisekunden hängt an der Last des Rechners: läuft der Gesamtlauf neben anderen Programmen, rechnen
+   * die Kerne bis zu viermal langsamer, und 3 ms wurden zufällig verfehlt. Verglichen wird darum mit der Übung „Bass“ des
+   * Gesangstrainers (Bereich aus gesang.js: Lage ±14 Halbtöne), die heute schon am Handy läuft – beide im selben Moment
+   * gemessen, je Messpunkt das schnellste Zehntel. Am leeren Rechner kostet die Messung 0,2- bis 0,8-mal so viel; der Umbau,
+   * vor dem der Test schützt (ein Bereich über die ganze Spanne nach der Formel von gesang.js), kostet etwa 25-mal so viel.
+   * Ein Durchgang, der die Grenze verfehlt, wird nach einer Pause wiederholt (höchstens sechsmal, der beste Wert je Ton zählt). */
   const sr = 48000, hop = Math.round(MESS.hop * sr), ziele = [28, 36, 43, 50, 57, 64, 72, 84, 96], beste = new Map();
-  const messeTon = (ziel) => {
-    const ana = new Analysator({ sr, range: bereichFuer(ziel) }); ana.setNoise(0.0008);
-    const roh = stimme(sr, 1.2, () => ziel);
+  const bass = { fmin: Math.max(30, midiToHz(LAGEN.bass.lo - 14) * 0.95), fmax: midiToHz(LAGEN.bass.hi + 14) * 1.05 };
+  const messe = (range, ton) => {
+    const ana = new Analysator({ sr, range }); ana.setNoise(0.0008);
+    const roh = stimme(sr, 1.2, () => ton);
     messen(ana, roh.subarray(0, sr * 0.6));              // Fenster füllen, Anlauf des JIT
     const gemessen = roh.subarray(Math.round(sr * 0.6)), zeiten = [];
     for (let k = 0; k + hop <= gemessen.length; k += hop) {
@@ -258,14 +261,15 @@ test("Rechenzeit: ein Messpunkt mit dem gewählten Bereich braucht unter 3 ms (4
     const schnell = zeiten.slice(0, Math.max(3, Math.ceil(zeiten.length / 10)));
     return schnell.reduce((a, b) => a + b, 0) / schnell.length;
   };
-  let langsam = [];
+  const verhaeltnis = (ziel) => messe(bereichFuer(ziel), ziel) / messe(bass, 48);
+  let teuer = [];
   for (let durchgang = 0; durchgang < 6; durchgang++) {
     if (durchgang) await new Promise((fertig) => setTimeout(fertig, 1500));
-    for (const ziel of ziele) if (!(beste.get(ziel) < 3)) beste.set(ziel, Math.min(beste.get(ziel) ?? Infinity, messeTon(ziel)));
-    langsam = ziele.filter((z) => !(beste.get(z) < 3)).map((z) => `${noteName(z)}: ${beste.get(z).toFixed(2)} ms`);
-    if (!langsam.length) break;
+    for (const ziel of ziele) if (!(beste.get(ziel) <= 1)) beste.set(ziel, Math.min(beste.get(ziel) ?? Infinity, verhaeltnis(ziel)));
+    teuer = ziele.filter((z) => !(beste.get(z) <= 1)).map((z) => `${noteName(z)}: ${beste.get(z).toFixed(2)}× Bass-Übung`);
+    if (!teuer.length) break;
   }
-  assert.deepEqual(langsam, []);
+  assert.deepEqual(teuer, []);
 });
 
 // ------------------------------------------------------------------ ganze Messung mit künstlicher Stimme (Regelkreis)
