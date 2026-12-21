@@ -1,9 +1,16 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-35
+Nächste Kennung: TD-39
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
-wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erledigt“ (neueste zuerst), nie gelöscht.
+wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
+
+- [ ] TD-35 - **Lagentrainer Stufe 1 (Fragen):** Seite `docs/lagen/` mit Griffbrett, „Wo ist überall …?“ und „Welcher Ton ist das?“, Lagen 0, 2, 5, 7, Stammtöne, Runde mit Punkten und Sternen, Block auf der Startseite, Handbuch-Kapitel – Zweig `lagen-fragen`. *(Regie)*
+- [ ] TD-36 - **Lagentrainer Stufe 2 (Stand und Landkarte):** Stand je Stelle gemerkt, Fragen nach Gewicht, Sterne je Lage, Lagen-Übersicht, „Mein Griffbrett“, Zurücksetzen – Zweig `lagen-stand`. *(Regie)*
+- [ ] TD-37 - **Lagentrainer Stufe 3 (Alle Töne, alle Lagen):** Vorzeichen mit Doppelnamen, Lagen 1, 3, 4, 6, 8–12, „gemischt“ – Zweig `lagen-toene`. *(Regie)*
+- [ ] TD-38 - **Lagentrainer Stufe 4 (Blitzrunde und Abzeichen):** Blitzrunde mit Bestwert, Abzeichen – Zweig `lagen-blitz`. *(Regie)*
+
+## Erledigt“ (neueste zuerst), nie gelöscht.
 Überschriften ohne offene Zeile entfallen.
 
 ## Für dich
