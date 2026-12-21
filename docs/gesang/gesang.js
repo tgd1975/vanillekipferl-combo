@@ -216,6 +216,8 @@ async function mikEin() {
   SY.ensure();
   if (SY.ctx.state === "suspended") await SY.ctx.resume();
   mikroAnlegen();
+  // offen, aber gerade ohne Signal (Wiederverbinden nach Sperre oder Ausfall): nichts starten, das ins Leere hört
+  if (G.mik.verbindet) { melden("Mikrofon verbindet sich gerade neu – gleich nochmal.", "bad"); return false; }
   if (!G.mik.offen) {
     const e = einstellungen.laden();
     if (!e.geprueft) { await pruefen(); return G.mik.offen; }

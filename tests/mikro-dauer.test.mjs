@@ -238,3 +238,95 @@ test("Mikro: eigener Kontext fürs Mikrofon (Firefox, andere Abtastrate) wird be
   assert.equal(eigene[1].closed, true);
   delete globalThis.AudioContext;
 });
+
+// ---------------------------------------------------------------- Aufräumen und Ereignisse bei überholtem oder gescheitertem open()
+// Wie umgebung(), aber mit Zählern für alles, was aufgebaut und wieder abgebaut wird
+function zaehlend() {
+  const u = umgebung();
+  u.offeneKnoten = 0; u.offeneStreams = 0; u.hoerer = 0;
+  const alt = navigator.mediaDevices.getUserMedia;
+  navigator.mediaDevices.getUserMedia = async (c) => {
+    const s = await alt(c); u.offeneStreams++;
+    const t = u.tracks.at(-1), stop = t.stop.bind(t); let zu = false;
+    t.stop = () => { if (!zu) { zu = true; u.offeneStreams--; } stop(); };
+    return s;
+  };
+  u.ctx.createScriptProcessor = () => {
+    u.offeneKnoten++; let zu = false;
+    const n = { connect() {}, disconnect() { if (!zu) { zu = true; u.offeneKnoten--; } } };
+    u.knoten.push(n); return n;
+  };
+  const ad = u.ctx.addEventListener.bind(u.ctx), rm = u.ctx.removeEventListener.bind(u.ctx);
+  u.ctx.addEventListener = (t, f, o) => { if (t === "statechange") u.hoerer++; return ad(t, f, o); };
+  u.ctx.removeEventListener = (t, f, o) => { if (t === "statechange") u.hoerer--; return rm(t, f, o); };
+  return u;
+}
+
+test("Mikro: close() während eines Wiederöffnens lässt nichts zurück (Knoten, Stream, Hörer)", async () => {
+  const u = zaehlend();
+  const { Mikro } = await import("../docs/js/mikro.js");
+  const m = new Mikro(u.ctx);
+  await m.open("gerät-1");
+  u.ctx.state = "suspended"; u.ctx.resume = () => new Promise(() => {});   // das Wiederöffnen hängt in resume()
+  u.tracks[0].beenden();
+  await warte(700);
+  assert.equal(u.aufrufe.length, 2, "Wiederöffnen läuft");
+  m.close();
+  await warte(2200);
+  assert.equal(u.offeneStreams, 0, "kein Stream offen");
+  assert.equal(u.offeneKnoten, 0, "kein Knoten verbunden");
+  assert.equal(m.offen, false); assert.equal(m.node, null); assert.equal(m.stream, null);
+  assert.equal(u.hoerer, 0, "statechange-Hörer entfernt");
+});
+
+test("Mikro: ein zweites open() während eines Wiederöffnens überholt es sauber", async () => {
+  const u = zaehlend();
+  const { Mikro } = await import("../docs/js/mikro.js");
+  const m = new Mikro(u.ctx);
+  await m.open("gerät-1");
+  const echt = u.ctx.resume; u.ctx.state = "suspended"; u.ctx.resume = () => new Promise(() => {});
+  u.tracks[0].beenden();
+  await warte(700);
+  u.ctx.resume = echt; u.ctx.state = "running";
+  await m.open("gerät-2");
+  await warte(2200);
+  assert.equal(u.offeneStreams, 1, "genau ein Stream offen");
+  assert.equal(u.offeneKnoten, 1, "genau ein Knoten verbunden");
+  assert.equal(m.deviceId, "gerät-2");
+  m.close();
+  assert.equal(u.offeneStreams, 0); assert.equal(u.offeneKnoten, 0); assert.equal(u.hoerer, 0);
+});
+
+test("Mikro: scheitert ein Gerätewechsel, kommt „zu“ (Wake Lock lässt los); ein frisches open() meldet nichts", async () => {
+  const u = umgebung();
+  const { Mikro } = await import("../docs/js/mikro.js");
+  const m = new Mikro(u.ctx);
+  const ev = []; m.onEreignis((e) => ev.push(e.art));
+  await m.open("gerät-1");
+  u.fehler = "NotReadableError";
+  await assert.rejects(m.open("gerät-2"));
+  assert.deepEqual(ev, ["offen", "zu"]);
+  assert.equal(m.offen, false);
+  await assert.rejects(m.open("gerät-2"));
+  assert.deepEqual(ev, ["offen", "zu"], "war nicht offen: kein zweites „zu“");
+  m.close();
+});
+
+test("Mikro: im Wiederverbinden gilt es als „verbindet“, die Ampel zeigt gelb statt altem Grün; danach nicht mehr", async () => {
+  const u = umgebung();
+  const { Mikro } = await import("../docs/js/mikro.js");
+  const m = new Mikro(u.ctx);
+  await m.open("gerät-1");
+  block(u); m.zustand();
+  assert.equal(m.zustand(), "hoert");
+  assert.equal(m.verbindet, false);
+  u.fehler = "NotReadableError";
+  u.tracks[0].beenden();
+  await warte(700);
+  assert.equal(m.verbindet, true);
+  assert.equal(m.zustand(), "leise", "kein altes Grün");
+  u.fehler = null;
+  await warte(2200);
+  assert.equal(m.verbindet, false); assert.equal(m.offen, true);
+  m.close();
+});

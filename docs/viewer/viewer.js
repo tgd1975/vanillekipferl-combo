@@ -448,6 +448,8 @@ function mikroAnlegen() {
 async function micEin(still) {
   SY.ensure();
   mikroAnlegen();
+  // offen, aber gerade ohne Signal (Wiederverbinden nach Sperre oder Ausfall): nichts starten, das ins Leere hört
+  if (V.mik.verbindet) { if (!still) hinweis("Mikrofon verbindet sich gerade neu – gleich nochmal.", "bad"); return false; }
   if (!V.mik.offen) {
     const e = einstellungen.laden();
     if (!e.geprueft) { if (still) return false; await openCheck(); return V.mik.offen; }
