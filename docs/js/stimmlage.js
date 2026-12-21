@@ -1,9 +1,9 @@
-// Stimmlage messen (Konzept konzept/offen/stimmlage-messen.md): die sechs Chorlagen, der Vorschlag nach Übereinstimmung,
+// Stimmlage messen (Konzept konzept/erledigt/stimmlage-messen.md): die sechs Chorlagen, der Vorschlag nach Übereinstimmung,
 // das Ergebnis und der Ablauf der Messung (Sprechlage, hinunter, hinauf). Reine Funktionen und eine Zustandsmaschine
 // ohne Browser: Ton vorspielen und Erkennungsbereich setzen erledigt der Aufrufer über `io` (Tests: node --test tests/).
-import { median, midiToHz } from "./erkennung.js?v=8b18015b";
-import { Halten } from "./tonziel.js?v=8b18015b";
-import { noteName } from "./bewertung.js?v=8b18015b";
+import { median, midiToHz } from "./erkennung.js?v=422b992a";
+import { Halten } from "./tonziel.js?v=422b992a";
+import { noteName } from "./bewertung.js?v=422b992a";
 
 // Weite Chorlagen für das Ergebnis (E-4, Startwerte; MIDI). Die Übungslagen im Trainer (`LAGEN` in tonziel.js) sind
 // schmaler: bequeme Bereiche zum Üben, keine Grenzen einer Stimme.
@@ -73,24 +73,49 @@ export function vorschlag(bequem) {
   return { rang, art: "danach", erste: a, zweite: b, text: `Am ehesten ${a.name}, danach ${b.name}.` };
 }
 
-/* Ergebnis der Messung. unten/oben: die gehaltenen Töne (MIDI) je Richtung; startUnten/startOben: wo die Richtung begann.
- * Hat eine Richtung nichts gebracht, gilt ihr Startton als Grenze und ein Satz sagt es. */
-export function ergebnisRechnen({ sprech, unten = [], oben = [], startUnten, startOben }) {
-  const hinweise = [], grenzen = [];
-  if (!unten.length) { grenzen.push(startUnten); hinweise.push(`Nach unten habe ich keinen Ton gehört – die Grenze ist der Startton ${noteName(startUnten)}.`); }
-  if (!oben.length) { grenzen.push(startOben); hinweise.push(`Nach oben habe ich keinen Ton gehört – die Grenze ist der Startton ${noteName(startOben)}.`); }
-  const alle = [...unten, ...oben, ...grenzen], lo = Math.min(...alle), hi = Math.max(...alle);
+/* Ergebnis aus Umfang und Sprechlage (MIDI): bequem, Vorschlag und die Zeilen der Anzeige. hinweise: Sätze zu Richtungen ohne Ton. */
+export function ergebnisAus({ lo, hi, sprech, hinweise = [], datum = null }) {
   const zuWenig = hi - lo < MESS.minUmfang;
   const bequem = zuWenig ? null : { lo: lo + MESS.bequemRand, hi: hi - MESS.bequemRand };
   const sp = Math.round(sprech);
   return {
-    sprech: sp, lo, hi, bequem, zuWenig, hinweise,
+    sprech: sp, lo, hi, bequem, zuWenig, hinweise, datum,
     vorschlag: bequem ? vorschlag(bequem) : null,
     // die Zeile: „Dein Umfang: c – a'“ fett, der Rest gewöhnlich
     umfangText: `Dein Umfang: ${noteName(lo)} – ${noteName(hi)}`,
     restText: `${bequem ? ` · bequem: ${noteName(bequem.lo)} – ${noteName(bequem.hi)}` : ""} · Sprechlage: ${noteName(sp)}`,
   };
 }
+
+/* Ergebnis der Messung. unten/oben: die gehaltenen Töne (MIDI) je Richtung; startUnten/startOben: wo die Richtung begann.
+ * Hat eine Richtung nichts gebracht, gilt ihr Startton als Grenze und ein Satz sagt es. */
+export function ergebnisRechnen({ sprech, unten = [], oben = [], startUnten, startOben, datum = null }) {
+  const hinweise = [], grenzen = [];
+  if (!unten.length) { grenzen.push(startUnten); hinweise.push(`Nach unten habe ich keinen Ton gehört – die Grenze ist der Startton ${noteName(startUnten)}.`); }
+  if (!oben.length) { grenzen.push(startOben); hinweise.push(`Nach oben habe ich keinen Ton gehört – die Grenze ist der Startton ${noteName(startOben)}.`); }
+  const alle = [...unten, ...oben, ...grenzen];
+  return ergebnisAus({ lo: Math.min(...alle), hi: Math.max(...alle), sprech, hinweise, datum });
+}
+
+// ------------------------------------------------------------------ Gemerkte Messung (Stufe 2, E-6: nur die letzte)
+export const STIMMLAGE_KEY = "vk.gesang.stimmlage";
+const ganz = (x) => Number.isInteger(x);
+// Text aus dem Speicher → { lo, hi, sprech, datum } oder null (fehlt, kaputt, unsinnig = „noch nicht gemessen“)
+export function messungLesen(text) {
+  let d; try { d = JSON.parse(text); } catch { return null; }
+  if (!d || typeof d !== "object") return null;
+  const { lo, hi, sprech, datum } = d;
+  if (!ganz(lo) || !ganz(hi) || !ganz(sprech) || lo < 0 || hi > 127 || lo >= hi) return null;
+  if (typeof datum !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(datum) || Number.isNaN(Date.parse(datum))) return null;
+  return { lo, hi, sprech, datum };
+}
+// Ergebnis → Text für den Speicher: tiefster und höchster Ton, Sprechlage (alles MIDI) und Datum (lokal, JJJJ-MM-TT)
+export function messungText(e, jetzt = new Date()) {
+  const z = (n) => String(n).padStart(2, "0");
+  return JSON.stringify({ lo: e.lo, hi: e.hi, sprech: e.sprech, datum: `${jetzt.getFullYear()}-${z(jetzt.getMonth() + 1)}-${z(jetzt.getDate())}` });
+}
+// Datum für die Anzeige: „21.12.2026“
+export const datumText = (iso) => { const [j, m, t] = iso.split("-"); return `${+t}.${+m}.${j}`; };
 
 /* Der Ablauf. io: { spiele(m) – Ton vorspielen; bereich({fmin, fmax}) – Erkennungsbereich setzen }.
  * Zeiten in Sekunden der Audio-Uhr: starten/knopf/nochmal/tick mit `now`, frame mit der Zeit des Messpunkts.
