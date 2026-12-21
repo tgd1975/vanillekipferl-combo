@@ -46,7 +46,7 @@ unterzeile = "Gesang"
 [gesang.bass]
 name = "Bass (Gesang)"
 art = "gesang"
-lage = ["F", "d"]
+lage = ["G", "d"]
 symbol = "🎤"
 kachel = "Bass"
 unterzeile = "Gesang"
