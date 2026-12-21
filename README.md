@@ -31,6 +31,19 @@ Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-co
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
 `docs/handbuch/pedal.html`. Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md).
 
+## Geschützte Stücke
+
+Ein fremdes Arrangement, dessen Noten nicht öffentlich sein dürfen, liegt **nicht** hier, sondern im privaten Repo
+`vanillekipferl-combo-privat` (neben diesem ausgecheckt; dort auch `geheim.toml` mit dem Passwort der Combo – es steht nirgends in
+diesem Repo). Gebaut wird mit demselben Werkzeug: `lied.toml` trägt `geschuetzt = true` (und `arrangeur`, `arrangeur_link`),
+`tools/lied.py <Pfad im privaten Repo>` schreibt nach `docs/` nur **verschlüsselte** Dateien (`.enc`: Trainer-Daten, Notenblätter,
+Schüttelei-Karte, PDF; AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort, Format und Bau in `tools/schutz.py`, Entschlüsseln im Browser in
+`docs/js/schutz.js`, Passwortabfrage in `docs/js/schutzabfrage.js`). Titel, Arrangeur mit Link, Kacheln (🔒) und Seitenliste bleiben auf der
+Startseite sichtbar; die Seite fragt beim ersten Öffnen nach dem Passwort und merkt es im Browser (`vk.passwort`). Ein Neubau ohne Notenänderung
+ändert keine Datei; wer das private Repo nicht hat, baut die öffentlichen Stücke wie bisher (`--alle` lässt geschützte Einträge stehen).
+`tests/geschuetzt.test.mjs` prüft, dass in `docs/` und im Verlauf nichts Lesbares liegt. Konzept
+[`konzept/offen/geschuetzte-stuecke.md`](konzept/offen/geschuetzte-stuecke.md), Handbuch `docs/handbuch/index.html#geschuetzt`.
+
 ## Trainer prüfen
 
 Erkennung und Bewertung des Mikrofon-Trainers (`docs/js/erkennung.js`, `docs/js/bewertung.js`) laufen ohne Browser
@@ -52,13 +65,14 @@ Stylesheets und Daten einen Versionsstempel (`?v=…`), damit Browser nach einem
 mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlagen fehl, wenn der Stempel veraltet ist.
 
 Das Werkzeug selbst prüft ein kleines Probestück (`tests/probestueck/`: 4/4 mit Viertel-Auftakt, Gesang, Gitarre,
-Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite) samt seiner erzeugten Karte; dazu lässt es die Node-Tests
+Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite) samt seiner erzeugten Karte – auch als **geschützte** Fassung mit einem
+Probe-Passwort (verschlüsselt, bestimmt, nichts Lesbares in `docs/`, `--alle` ohne privates Repo); dazu lässt es die Node-Tests
 über alle Stücke gegen das gebaute Probestück laufen. Weil es LilyPond braucht, läuft das nicht in
 `node --test`, sondern nach jedem Umbau an `tools/lied.py`, `tools/karte.py` und `tools/lilypond/`:
 
 ```sh
-uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat    # baut in einen Wegwerf-Ordner, ca. 15 s
-uv run --with lilypond --with pypdf python tools/lied.py --alle 2>&1 | cat     # danach alle Stücke neu bauen
+uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat    # baut in einen Wegwerf-Ordner, ca. 2 min
+uv run --with lilypond --with pypdf --with cryptography python tools/lied.py --alle 2>&1 | cat     # danach alle Stücke neu bauen
 ```
 
 Echte Proben (im Mikro-Check „Probe aufnehmen“, Datei `probe-<stimme>-<ton>.wav`) unter `tests/proben/` ablegen –
@@ -77,7 +91,7 @@ Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden.
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
 - [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`neues-stueck.md`](konzept/offen/neues-stueck.md),
-  [`pedal.md`](konzept/offen/pedal.md);
+  [`pedal.md`](konzept/offen/pedal.md), [`geschuetzte-stuecke.md`](konzept/offen/geschuetzte-stuecke.md);
 - [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 

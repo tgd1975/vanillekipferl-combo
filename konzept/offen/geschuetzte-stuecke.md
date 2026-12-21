@@ -40,3 +40,28 @@ Nicht Ziel:
 | 1 (Verschlüsselung) | E-1 bis E-6: `lied.py` baut ein Stück aus einem Pfad außerhalb des Repos; `geschuetzt = true` in `lied.toml` verschlüsselt seine Ausgabe; Startseite, Übungsseite, Noten-Viewer und PDF-Link entschlüsseln nach Passworteingabe; Workflows `neues-stueck` und `stueck-pruefen` und die Agenten kennen Stück-Ordner im privaten Repo. | Ein geschütztes Probestück läuft mit dem Probe-Passwort auf allen Seiten; ohne Passwort ist in `docs/` und im Git-Verlauf keine Note lesbar (Test); Stille Nacht unverändert. |
 | 2 (Instrumentalstück) | E-7, E-8 in `tools/lied.py`, Vorlage und Skill `noten-bauen`. | Ein Probestück ohne Gesang mit Lagen-Bundangabe baut, Teile „Takt a–b“, Trainer bewertet die Töne richtig. |
 | 3 (Canon in D) | Stück im privaten Repo nach Skill `neues-stueck` (Workflow auf das Wort des Besitzers), Gitarre 1 nach den Scans des Besitzers, Gitarre 2 selbst gesetzt. | Freigabe von Notenlektor und Prüfer, auf der Seite mit Passwort spielbar. |
+
+## 4 Umgesetzt – Stufe 1 (Verschlüsselung), 2026-12-21, Zweig `geschuetzt`
+
+- **Format** (`tools/schutz.py`, Gegenstück `docs/js/schutz.js`): Datei `<name>.enc` = „VKE1“ · Iterationen (600 000) · Salz (aus der Kennung des Stücks
+  gerechnet) · IV · AES-256-GCM, Schlüssel PBKDF2-HMAC-SHA256 aus dem Passwort. Der IV ist ein synthetischer (HMAC über Dateiname und Klartext): derselbe Inhalt
+  ergibt dieselben Bytes, ein Neubau ohne Notenänderung ändert nichts im Git; zwei Klartexte teilen nie einen IV. Das Format ist durch eine Probedatei
+  (`tests/schutz/probe.txt.enc`) festgelegt – Python schreibt, der Browser-Code liest, beide Tests prüfen es.
+- **Dateien:** `docs/songs/<kennung>.json.enc`, `docs/viewer/svg/<kennung>-<n>.svg.enc`, `docs/viewer/<kennung>-schuettelei.html.enc`,
+  `docs/noten/<kennung>-notensatz.pdf.enc`. Wechselt ein Stück zwischen offen und geschützt, räumt der Bau die andere Fassung weg.
+- **lied.toml:** `geschuetzt = true`; `arrangeur`, `arrangeur_link` (Nennung mit Link, auch für offene Stücke nutzbar). Liste `docs/songs/index.json`: `protected: true`,
+  `arranger {name, url}`, `pdf.file` mit `.enc`. Startseite: 🔒 an jeder Kachel, „Satz: <Name>“ mit Link in der Metazeile, PDF-Knopf entschlüsselt beim Klicken.
+- **Passwort finden:** `geheim.toml` (`passwort = "…"`) im Stück-Ordner oder nach oben gesucht – im privaten Repo liegt sie an der Wurzel –, oder `--geheim <Datei>`.
+  `--privat <Ordner>` nennt das private Repo für `--alle` (Vorgabe: `../vanillekipferl-combo-privat`); fehlt es, bleiben geschützte Einträge und Dateien in `docs/` stehen (E-6).
+  Der Bau braucht das Paket `cryptography` (`uv run --with cryptography …`).
+- **Seiten:** Übungsseite und Noten-Viewer fragen beim Laden der Daten nach dem Passwort (Dialog, „Dieses Stück ist nur für die Combo. Passwort:“), melden ein falsches, merken ein
+  richtiges im `localStorage` (`vk.passwort`); bei „Abbrechen“ bleibt die Seite leer mit „Passwort eingeben“ und „Zur Startseite“. Der Gesangstrainer fragt **nicht**: er nimmt ein geschütztes
+  Lied nur mit schon gemerktem Passwort.
+- **Tests:** `tests/schutz.test.mjs` (Entschlüsseln, falsches Passwort, verfälschte Dateien, gemerktes Passwort, eine Abfrage für mehrere Dateien),
+  `tests/geschuetzt.test.mjs` (in `docs/` keine Quelle, keine offene Fassung, keine Tonhöhen, kein SVG, kein PDF, nichts im Verlauf; mit Probe-Passwort zusätzlich, dass die
+  verschlüsselten Dateien wirklich die Noten enthalten), `tests/probestueck.py` (geschützte Fassung des Probestücks mit Probe-Passwort: bestimmt, entschlüsselt gleich der offenen Fassung,
+  `--alle` mit und ohne privates Repo, Node-Tests über das Ergebnis, der Leck-Test schlägt bei absichtlichem Leck an).
+- **Arbeitsweise:** Workflows `neues-stueck` (Felder `geschuetzt`, `privat`) und `stueck-pruefen`, Agenten `umsetzer`, `notenlektor`, `pruefer`, Skills `neues-stueck`, `noten-bauen`,
+  `seite-ansehen`, `veroeffentlichen`, `regie`: Quellen-Commits im privaten Repo (eigener Zweig und Worktree dort), verschlüsselte Ausgabe im Zweig des öffentlichen; das Passwort liest kein Agent.
+- **Abweichungen** von E-1 bis E-6: keine. Offen für den Besitzer: Wortlaut des Handbuch-Absatzes und der Meldungen („Falsches Passwort.“, „Ohne Passwort bleiben die Noten zu“);
+  ob der Gesangstrainer geschützte Lieder anbieten und dafür auch fragen soll. Nicht prüfbar ohne den Besitzer: PDF öffnen in Firefox und am Handy, die Abfrage in Safari.
