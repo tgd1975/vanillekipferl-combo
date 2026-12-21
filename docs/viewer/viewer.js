@@ -6,14 +6,14 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=3d1965a7";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=3d1965a7";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=3d1965a7";
-import { mikroCheck } from "../js/mikrocheck.js?v=3d1965a7";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=3d1965a7";
-import * as K from "../js/kurs.js?v=3d1965a7";
-import * as ST from "./streifen.js?v=3d1965a7";
-import * as U from "../js/uebung.js?v=3d1965a7";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=874bdfa0";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=874bdfa0";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=874bdfa0";
+import { mikroCheck } from "../js/mikrocheck.js?v=874bdfa0";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=874bdfa0";
+import * as K from "../js/kurs.js?v=874bdfa0";
+import * as ST from "./streifen.js?v=874bdfa0";
+import * as U from "../js/uebung.js?v=874bdfa0";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -718,12 +718,19 @@ function ladeAufnahme() {
 // ------------------------------------------------------------------ Schüttelei-Karte
 // Die Bildkarte (HTML) hat ein Ei je Schüttler, in der Reihenfolge der Noten. Beim Abspielen leuchtet das Ei,
 // das gerade dran ist; nach dem Aufnehmen bekommt jedes Ei sein Zeichen (✓ grün, ⏱ orange, – rot).
+// Die Karte ist eine eigene Seite im Rahmen und sieht die Variablen der Übungsseite nicht: die festen Töne (--*-fest, in
+// beiden Schemata gleich, siehe viewer.css) werden beim Verbinden hineingereicht. Dunkel kehrt der Filter der Karte
+// (viewer.css) Grund und Zeichen um: Weiß wird Schwarz, die dunklen Töne werden hell (Test: tests/kontrast.test.mjs).
+const karteCss = () => {
+  const f = getComputedStyle(document.documentElement), w = (n) => f.getPropertyValue(n).trim();
+  return `:root { --vk-ok: ${w("--ok-fest")}; --vk-near: ${w("--near-fest")}; --vk-bad: ${w("--bad-fest")}; }${KARTE_CSS}`;
+};
 const KARTE_CSS = `
 .egg { transition: transform .12s, filter .12s; transform-origin: 50% 70%; cursor: pointer; }
 .egg.vk-jetzt { transform: scale(1.35); filter: drop-shadow(0 0 6px #ffb000) drop-shadow(0 0 2px #ffb000); }
 .top { position: relative; }
 .vk-z { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font: 800 18px/1 system-ui, sans-serif; }
-.vk-z.ok { color: #2e9d4f; } .vk-z.near { color: #e08a1e; } .vk-z.bad { color: #d4453b; }
+.vk-z.ok { color: var(--vk-ok); } .vk-z.near { color: var(--vk-near); } .vk-z.bad { color: var(--vk-bad); }
 .egg.vk-bad { opacity: .45; }`;
 
 function karteVerbinden(fr) {
@@ -734,7 +741,7 @@ function karteVerbinden(fr) {
   const eier = [...doc.querySelectorAll(".row .egg")];
   const ziel = zielNoten(V.part);
   if (!eier.length || eier.length !== ziel.length) return;   // Karte passt nicht zu den Noten: lieber nichts anzeigen
-  const st = doc.createElement("style"); st.textContent = KARTE_CSS; doc.head.appendChild(st);
+  const st = doc.createElement("style"); st.textContent = karteCss(); doc.head.appendChild(st);
   V.karte = { doc, eier, ziel: ziel.map((n) => ({ n, i: V.part.notes.indexOf(n) })) };
   eier.forEach((e, k) => e.addEventListener("click", () => seek(V.karte.ziel[k].n.t)));
   karteZeichnen(); karteJetzt();
@@ -892,6 +899,6 @@ function hinweis(text, art = "") {
 }
 
 init().catch((e) => {
-  document.body.insertAdjacentHTML("beforeend", `<p style="color:#c00;padding:16px">Fehler beim Laden: ${e.message}</p>`);
+  document.body.insertAdjacentHTML("beforeend", `<p class="ladefehler">Fehler beim Laden: ${e.message}</p>`);
   console.error(e);
 });

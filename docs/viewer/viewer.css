@@ -5,6 +5,10 @@
   --st-ok: #2e9d4f; --st-near: #e08a1e; --st-bad: #d4453b; --st-leer: #c9bfb0; --st-bg: rgba(60, 40, 20, .06);
   --ok-t: #1f7a3d; --near-t: #a45d08; --bad-t: #b3332a; --stern: #8f6300; /* Text-Töne, nur für Schrift (nie im Canvas) */
   --st-ink: #2b2118; --st-linie: #1d2a6b; --st-mitte: rgba(0, 0, 0, .25);
+  /* feste Töne, in beiden Schemata gleich: Weiß auf „fertig“/Aufnahme an (--auf-fest) und die Zeichen über der Schüttelei-Karte,
+     die auch dunkel auf Weiß stehen (Karte wird per Filter umgekehrt, die Zeichen mit); Werte wie die hellen Text-Töne */
+  --ok-fest: #1f7a3d; --near-fest: #a45d08; --bad-fest: #b3332a; --auf-fest: #fff;
+  --rec-symbol: #d4453b; /* Aufnahme-Zeichen ⏺ im Ruhezustand: Symbol auf der Knopf-Fläche, 3:1 genügt */
   --cursor: rgba(230, 120, 0, .9); --band: rgba(232, 192, 122, .22);
 }
 /* dunkel: Notenblatt rein weiß auf rein schwarz (die Noten zeichnen mit currentColor), der Rest dunkelbraun */
@@ -39,7 +43,7 @@ body:not(.mit-stimme) .nur-stimme { display: none !important; }
 @media (max-width: 520px) { .thema-kopf { padding: 5px 9px; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .fertig { background: transparent; border: 1px solid rgba(255,255,255,.25); color: var(--u-bar-ink); border-radius: 8px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
-.fertig.an { background: #2e9d4f; border-color: #2e9d4f; color: #fff; }
+.fertig.an { background: var(--ok-fest); border-color: var(--ok-fest); color: var(--auf-fest); }
 
 /* ---------------------------------------------------------------- Lernpfad-Zeile */
 .schrittzeile { background: var(--u-panel); border-bottom: 1px solid var(--u-line); position: relative; }
@@ -60,6 +64,7 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 .schrittliste button b { color: var(--stern); white-space: nowrap; }
 .zusammenfassung { background: var(--u-panel); border-bottom: 1px solid var(--u-line); padding: 8px 14px; font-weight: 600; }
 .zusammenfassung.bad { color: var(--bad-t); }
+.ladefehler { color: var(--bad-t); padding: 16px; }
 .zusammenfassung .sterne { margin-right: 4px; }
 
 /* ---------------------------------------------------------------- Randleiste + Blatt */
@@ -70,9 +75,9 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 .randleiste button b { font-size: 1.35rem; line-height: 1.1; font-weight: 400; }
 .randleiste button small { font-size: .72rem; color: var(--u-muted); white-space: nowrap; }
 .randleiste button.an { border-color: var(--u-acc); box-shadow: inset 0 0 0 1px var(--u-acc); }
-.randleiste button.rec b { color: #d4453b; }
-.randleiste button.rec.an { background: #d4453b; border-color: #d4453b; }
-.randleiste button.rec.an b, .randleiste button.rec.an small { color: #fff; }
+.randleiste button.rec b { color: var(--rec-symbol); }
+.randleiste button.rec.an { background: var(--bad-fest); border-color: var(--bad-fest); }
+.randleiste button.rec.an b, .randleiste button.rec.an small { color: var(--auf-fest); }
 
 .pages { flex: 1; min-width: 0; padding: 14px 14px 40px 4px; overflow-x: auto; }
 .pages-inner { margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }

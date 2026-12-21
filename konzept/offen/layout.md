@@ -12,7 +12,7 @@ antippt, lässt sich mit dem Daumen treffen. Vorgabe des Besitzers: „usability
 wichtig“.
 
 Nicht Ziel:
-- Farben und Kontrast – [`kontrast.md`](kontrast.md) (entschieden); die Noten bleiben reines Schwarz/Weiß, Band
+- Farben und Kontrast – [`kontrast.md`](../erledigt/kontrast.md) (umgesetzt); die Noten bleiben reines Schwarz/Weiß, Band
   und Wiedergabe-Strich bleiben (dort E-6);
 - Ablauf des Lernpfads, Bewertung, Mikro-Check-Ablauf – [`../erledigt/trainer.md`](../erledigt/trainer.md);
 - Reihenfolge und Einklappen mehrerer Stücke auf der Startseite – entschieden in [`neues-stueck.md`](neues-stueck.md)
