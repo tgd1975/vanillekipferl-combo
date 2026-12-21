@@ -18,7 +18,9 @@ STEMPEL = re.compile(r"\?v=[0-9a-f]{8}")
 # Dateien, deren Inhalt in den Stempel eingeht
 INHALT = ["js/*.js", "viewer/*.js", "viewer/*.css", "viewer/*.html", "viewer/svg/*.svg", "gesang/*.js", "gesang/*.css",
           "gesang/*.html", "handbuch/*.css", "handbuch/*.js",
-          "handbuch/*.html", "style.css", "kopf.css", "pedal.css", "index.html", "songs/*.json"]
+          "handbuch/*.html", "style.css", "kopf.css", "pedal.css", "index.html", "songs/*.json",
+          # verschlüsselte Dateien geschützter Stücke (Binärdaten, Konzept geschuetzte-stuecke.md): nach Bytes
+          "songs/*.enc", "viewer/svg/*.enc", "viewer/*.enc"]
 # Dateien, in denen Verweise gestempelt werden
 QUELLEN = ["index.html", "viewer/index.html", "gesang/index.html", "handbuch/*.html", "js/*.js", "viewer/*.js",
            "gesang/*.js"]
@@ -38,7 +40,10 @@ def stempel():
     h = hashlib.sha1()
     for p in dateien(INHALT):
         h.update(str(p.relative_to(DOCS)).encode())
-        h.update(STEMPEL.sub("", p.read_text(encoding="utf-8")).encode())
+        if p.suffix == ".enc":
+            h.update(p.read_bytes())
+        else:
+            h.update(STEMPEL.sub("", p.read_text(encoding="utf-8")).encode())
     return h.hexdigest()[:8]
 
 

@@ -68,6 +68,37 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
 5. README des Stück-Ordners nach `tools/vorlage/README.md` und die Zeile in der Tabelle der Stücke im README an der
    Wurzel. Ein neues Stück hat keine Konzeptdatei und keine Zeile in `TODO.md`, außer der Auftrag nennt sie.
 
+## Ein geschütztes Stück anlegen oder ändern
+
+Nennt der Auftrag das Stück „geschützt“ (Feld `geschuetzt`/`privat`) oder steht `geschuetzt = true` in seiner `lied.toml`, liegen
+die Quellen nicht im öffentlichen Repo – dessen Seite und Verlauf sind öffentlich (Konzept `konzept/offen/geschuetzte-stuecke.md`).
+Quellen und Ausgabe gehen in **zwei Repos auf Zweigen gleichen Namens**:
+
+1. Zwei Worktrees: der öffentliche wie oben, dazu der private
+   `git -C ../vanillekipferl-combo-privat worktree add ../vanillekipferl-combo-privat-<kurzname> -b <kurzname> main`
+   (das private Repo liegt neben dem öffentlichen; nennt der Auftrag `privat`, gilt dieser Pfad). Dessen Haupt-Checkout und
+   fremde Zweige fasst du so wenig an wie die des öffentlichen Repos.
+2. Der Stück-Ordner `<titel>-<jahr>/` (aus `tools/vorlage/`, mit `geschuetzt = true` in `lied.toml`, bei fremdem Arrangement
+   `arrangeur` und `arrangeur_link`) entsteht im **privaten** Worktree – nie im öffentlichen Repo, auch nicht kurz. Das README des Stücks und
+   die Entscheidungen des Besitzers stehen dort.
+3. Gebaut wird aus dem **öffentlichen** Worktree, mit dem Pfad des Stück-Ordners:
+   `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../vanillekipferl-combo-privat-<kurzname>/<Stück-Ordner> 2>&1 | cat`.
+   Das Werkzeug findet `geheim.toml` im privaten Worktree selbst (nach oben gesucht) und schreibt nach `docs/` nur
+   verschlüsselte Dateien (`.enc`); `pdf/` mit dem Klartext-PDF landet im privaten Stück-Ordner.
+4. Zwei Commit-Folgen: im **privaten** Zweig die Quellen (`noten.ly`, `notensatz.ly`, `viewer.ly`, `lied.toml`, `README.md`, `pdf/`),
+   im **öffentlichen** Zweig die erzeugten `.enc`-Dateien, Liste und Startseite, Stempel, die Zeile im README an der Wurzel (Ordner
+   „privates Repo“, kein Link) und `TODO.md`. Quelle und Erzeugtes gehören zusammen: beide Zweige im selben Zug. Nicht pushen,
+   nicht mergen – auch nicht im privaten Repo.
+5. **Das Passwort** (`passwort` in `geheim.toml` des privaten Repos) liest du nie: nicht mit `cat`, nicht in Befehle, Tests,
+   Commits, Berichte oder Bilder. Das Werkzeug liest es selbst und gibt es nicht aus. Tests und Bilder laufen mit dem
+   **Probe-Passwort**: eine Datei `<Scratchpad>/geheim-probe.toml` mit `passwort = "Probe-Passwort-nur-fuer-Tests"`, gebaut in eine Kopie
+   von `docs/` im Scratchpad (`… tools/lied.py <Stück-Ordner> --pruefen --docs <Scratchpad>/seite/docs --geheim <Scratchpad>/geheim-probe.toml`),
+   `VK_PASSWORT` setzen und dort ansehen (Skript `seite-ansehen`: im Browser das Probe-Passwort eintippen).
+6. Vor dem Commit im öffentlichen Zweig zusätzlich: `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` nichts
+   Lesbares von den Noten liegen, im Verlauf nie eine offene Datei.
+7. Der Bericht nennt beide Zweige und Worktrees (`../vanillekipferl-combo-<kurzname>` und `../vanillekipferl-combo-privat-<kurzname>`) und beide
+   Commit-Bereiche. Die Regie übernimmt jedes Repo für sich.
+
 ## Selbst entscheiden oder fragen
 
 - **Technik** (Dateiaufteilung, Testart, Hilfsfunktion, Reihenfolge der Commits): selbst entscheiden und im
@@ -85,6 +116,9 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
 - eine Prüfung in `tools/lied.py` oder eine Toleranz im Test lockern, damit etwas durchgeht;
 - das Format gemerkter Daten im `localStorage` (Schlüssel `vk.…`) so ändern, dass alte Einträge die Seite stören –
   alter Stand muss weiter lesbar sein oder still verworfen werden;
+- das Passwort der Combo (`geheim.toml` im privaten Repo) lesen, ausgeben oder irgendwohin schreiben – und die Quellen eines
+  geschützten Stücks oder offene Fassungen seiner Noten ins öffentliche Repo, auch nicht in einen Commit, den du wieder
+  entfernst (der Verlauf ist öffentlich);
 - Aufnahmen mit der Stimme eines Familienmitglieds committen (das Repo ist öffentlich) – nur nach einem Ja des
   Besitzers, das im Auftrag steht;
 - etwas als geprüft melden, das du nicht geprüft hast: echtes Mikrofon, echtes Instrument, Firefox und Handy
@@ -96,6 +130,7 @@ Kurz, auf Deutsch, in dieser Form:
 
 ```text
 Schritt: <ID> (<Name>) – Zweig <kurzname>, Worktree ../vanillekipferl-combo-<kurzname>, <n> Commits (<erster>..<letzter>)
+          (geschütztes Stück: dazu Zweig <kurzname> im privaten Repo, Worktree ../vanillekipferl-combo-privat-<kurzname>, <n> Commits)
 Geändert: <ein bis fünf Zeilen>
 Abweichungen vom Auftrag: <keine | was und warum>
 Geprüft: Tests <n> grün | rot (<welcher>), Stempel aktuell, Build ohne Unterschied; nicht prüfbar: <was>

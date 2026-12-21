@@ -4,8 +4,8 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median } from "./erkennung.js?v=4919ce6b";
-import { taktNr } from "./uebung.js?v=4919ce6b";
+import { median } from "./erkennung.js?v=452fba1a";
+import { taktNr } from "./uebung.js?v=452fba1a";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -39,7 +39,8 @@ export function abstandText(semis) {
 }
 
 function griff(part, n) {
-  const st = (part.strings || []).find((s) => s.n === n.s);
+  // `noGrip` (lied.toml: griff_nennen = false): die Noten nennen Lage und Finger, nicht Saite und Bund – der Hinweis nennt den Ton
+  const st = part.noGrip ? null : (part.strings || []).find((s) => s.n === n.s);
   if (!st) return noteName(n.m);
   return n.f === 0 ? `${st.name}-Saite leer` : `${st.name}-Saite, Bund ${n.f}`;
 }
@@ -93,7 +94,7 @@ function hinweis(part, n, r) {
     return k === "fretted" ? `etwas ${dir} – Saite nachstimmen?` : `etwas ${dir}`;
   }
   if (k === "fretted" && r.heard != null) {
-    const st = (part.strings || []).find((s) => s.n === n.s);
+    const st = part.noGrip ? null : (part.strings || []).find((s) => s.n === n.s);
     const f = st ? Math.round(r.heard) - st.m : -1;
     if (st && f >= 0 && f <= 15 && f !== n.f) {
       return `${st.name}-Saite Bund ${f} gehört – gemeint ist ${n.f === 0 ? "leer" : "Bund " + n.f}`;

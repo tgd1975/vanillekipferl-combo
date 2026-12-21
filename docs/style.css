@@ -60,6 +60,8 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 .song.gesangstrainer h2 { font-size: 1.3rem; }
 .song.gesangstrainer p:not(.meta) { margin: 0 0 12px; }
 .tile .stand { margin-top: 4px; font-size: .75rem; background: rgba(0,0,0,.18); border-radius: 10px; padding: 1px 8px; }
+.tile { position: relative; }
+.tile .schloss { position: absolute; top: 5px; right: 7px; font-size: .85rem; line-height: 1; }   /* geschütztes Stück: nur mit Passwort */
 /* dunkel: schwarzer Grund, helle Schrift */
 :root[data-thema="dunkel"] { --bg: #000; --card: #15110d; --ink: #fff; --muted: #c4b6a3; --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e; --stern: #d99a00; --accent: #c8752a; --auf-akzent: #1a120b; --line: #3d3229; }
 :root[data-thema="dunkel"] .btn:not(.primary) { background: var(--card); color: var(--ink); }   /* `.btn.primary` behält die Akzent-Fläche */

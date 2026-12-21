@@ -87,3 +87,76 @@ test("Skill neues-stueck nennt die Vorlage, und die Vorlage hat alle Dateien ein
   }
   assert.match(lies(".claude", "skills", "neues-stueck", "SKILL.md"), /tools\/vorlage\//);
 });
+
+// ---------------------------------------------------------------- Geschützte Stücke (Konzept geschuetzte-stuecke.md, Stufe 1)
+
+/** Läuft das Skript eines Workflows mit künstlichen Agenten; gibt Ergebnis und alle Aufträge (Text, Agent-Art) zurück. */
+async function workflowLaufen(datei, args) {
+  const quelle = lies(".claude", "workflows", datei).replace(/^export const meta/m, "const meta");
+  const auftraege = [];
+  const agent = async (text, opt) => {
+    auftraege.push({ text, art: opt.agentType });
+    if (opt.agentType === "umsetzer") return { zweig: args.kurzname, worktree: `../vanillekipferl-combo-${args.kurzname}`, bericht: "ok", fragen: [] };
+    return { urteil: "Freigabe", befunde: [], fragen: [] };
+  };
+  const lauf = new AsyncFunction("agent", "parallel", "pipeline", "log", "phase", "args", "budget", "workflow", quelle);
+  const ergebnis = await lauf(agent, (fs) => Promise.all(fs.map((f) => f())), null, () => {}, () => {}, args, null, null);
+  return { ergebnis, auftraege };
+}
+
+const ARGS = { kurzname: "stueck-canon", titel: "Canon in D", ordner: "canon-in-d-2026", kennung: "canon-in-d", quellen: "Scans", entscheidungen: "nur zwei Gitarren" };
+
+test("Workflow neues-stueck, geschütztes Stück: Quellen im privaten Worktree, Bau mit cryptography, Passwort tabu", async () => {
+  const { ergebnis, auftraege } = await workflowLaufen("neues-stueck.js", { ...ARGS, geschuetzt: true });
+  assert.equal(ergebnis.privatWorktree, "../vanillekipferl-combo-privat-stueck-canon");
+  assert.equal(ergebnis.freigabe, true);
+  assert.deepEqual(auftraege.map((x) => x.art), ["umsetzer", "notenlektor", "pruefer"]);
+  for (const x of auftraege) {
+    assert.ok(x.text.includes("../vanillekipferl-combo-privat-stueck-canon/canon-in-d-2026"), `${x.art}: Pfad im privaten Worktree`);
+    assert.match(x.text, /GESCHÜTZTES STÜCK/);
+    assert.match(x.text, /--with cryptography/);
+    assert.match(x.text, /Passwort \(geheim\.toml\) liest, nennt und schreibst du nie/);
+  }
+  assert.match(auftraege[0].text, /git -C|Worktree ..\/vanillekipferl-combo-privat-stueck-canon/);
+  // anderer Ort des privaten Repos
+  const r2 = await workflowLaufen("neues-stueck.js", { ...ARGS, geschuetzt: true, privat: "/daten/privat" });
+  assert.equal(r2.ergebnis.privatWorktree, "/daten/privat-stueck-canon");
+  assert.ok(r2.auftraege[0].text.includes("/daten/privat-stueck-canon/canon-in-d-2026"));
+});
+
+test("Workflow neues-stueck, öffentliches Stück: nichts vom privaten Repo, Ordner wie bisher", async () => {
+  const { ergebnis, auftraege } = await workflowLaufen("neues-stueck.js", ARGS);
+  assert.equal(ergebnis.privatWorktree, null);
+  for (const x of auftraege) {
+    assert.ok(!/GESCHÜTZT|vanillekipferl-combo-privat|cryptography/.test(x.text), `${x.art}: erwähnt Geschütztes`);
+    assert.ok(x.text.includes("canon-in-d-2026/"));
+  }
+  await assert.rejects(workflowLaufen("neues-stueck.js", { ...ARGS, privat: "../x" }), /geschuetzt: true/);
+});
+
+test("Workflow stueck-pruefen, geschütztes Stück: beide Prüfer bekommen den Hinweis auf das private Repo und das Passwort-Verbot", async () => {
+  const args = { ordner: "../vanillekipferl-combo-privat/canon-in-d-2026", geschuetzt: true };
+  const { auftraege } = await workflowLaufen("stueck-pruefen.js", { ...args, kurzname: "x" });
+  assert.deepEqual(auftraege.map((x) => x.art).sort(), ["notenlektor", "pruefer"]);
+  for (const x of auftraege) {
+    assert.match(x.text, /GESCHÜTZTES STÜCK/);
+    assert.match(x.text, /nie geheim\.toml/);
+    assert.ok(x.text.includes("../vanillekipferl-combo-privat/canon-in-d-2026"));
+  }
+  const offen = await workflowLaufen("stueck-pruefen.js", { ordner: "stille-nacht-heilige-nacht-2026", kurzname: "x" });
+  for (const x of offen.auftraege) assert.ok(!/GESCHÜTZT/.test(x.text));
+});
+
+test("Agenten und Skills kennen Stück-Ordner im privaten Repo und das Passwort-Verbot", () => {
+  for (const a of ["umsetzer", "notenlektor", "pruefer"]) {
+    const t = lies(".claude", "agents", a + ".md");
+    assert.match(t, /vanillekipferl-combo-privat/, `Agent ${a}: privates Repo`);
+    assert.match(t, /geheim\.toml/, `Agent ${a}: Passwort`);
+    assert.match(t, /cryptography/, `Agent ${a}: Bau mit cryptography`);
+  }
+  assert.match(lies(".claude", "agents", "umsetzer.md"), /zwei Repos auf Zweigen gleichen Namens/);
+  for (const s of ["neues-stueck", "noten-bauen", "veroeffentlichen", "regie", "seite-ansehen"]) {
+    assert.match(lies(".claude", "skills", s, "SKILL.md"), /geschütz|geschuetzt/i, `Skill ${s}`);
+  }
+  assert.match(lies(".claude", "skills", "neues-stueck", "SKILL.md"), /"geschuetzt": true/);
+});

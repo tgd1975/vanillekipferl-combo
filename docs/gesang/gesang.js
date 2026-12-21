@@ -3,18 +3,20 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=4919ce6b";
-import { mikroCheck } from "../js/mikrocheck.js?v=4919ce6b";
-import { wachHalter } from "../js/wach.js?v=4919ce6b";
-import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=4919ce6b";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=4919ce6b";
-import { noteName } from "../js/bewertung.js?v=4919ce6b";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=4919ce6b";
-import { mitKopfhoerern } from "../js/kurs.js?v=4919ce6b";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=4919ce6b";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=4919ce6b";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=4919ce6b";
-import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=4919ce6b";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=452fba1a";
+import { mikroCheck } from "../js/mikrocheck.js?v=452fba1a";
+import { wachHalter } from "../js/wach.js?v=452fba1a";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=452fba1a";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=452fba1a";
+import { noteName } from "../js/bewertung.js?v=452fba1a";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=452fba1a";
+import { mitKopfhoerern } from "../js/kurs.js?v=452fba1a";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=452fba1a";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=452fba1a";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=452fba1a";
+import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=452fba1a";
+import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=452fba1a";
+import { abfrage, meldung } from "../js/schutzabfrage.js?v=452fba1a";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -93,7 +95,11 @@ function knoepfeSetzen() {
     $("vorspielen").querySelectorAll("button").forEach((b) => b.classList.toggle("an", b.dataset.v === cfg.vorspielen));
     speichern(); geaendert("seq"); e.target.blur();
   };
-  $("lied").onchange = (e) => { cfg.lied = e.target.value; cfg.teil = "ganz"; speichern(); liedListen(); geaendert("lied"); };
+  $("lied").onchange = async (e) => {
+    const wert = e.target.value;
+    if (!(await liedBereit(wert.split(":")[0]))) { e.target.value = cfg.lied; return; }   // Passwort abgebrochen: beim bisherigen Lied bleiben
+    cfg.lied = wert; cfg.teil = "ganz"; speichern(); liedListen(); geaendert("lied");
+  };
   $("teil").onchange = (e) => { cfg.teil = e.target.value; speichern(); geaendert("teil"); };
   uebungKlasse(); wahlZeigen();
 }
@@ -116,26 +122,47 @@ const seqAkt = () => SEQUENZEN.find((q) => q.id === cfg.seq) || SEQUENZEN[0];
 const reiheArt = () => cfg.uebung === "sequenz" || cfg.uebung === "lied";
 
 // ------------------------------------------------------------------ Lieder
-// Welche Lieder es gibt, steht in der Liederliste (docs/songs/index.json): alle Stücke mit Gesangsstimmen, neuestes Jahr zuerst
+// Welche Lieder es gibt, steht in der Liederliste (docs/songs/index.json): alle Stücke mit Gesangsstimmen, neuestes Jahr zuerst.
+// Ein geschütztes Stück (🔒, verschlüsselt) steht mit in der Auswahl; seine Daten lädt die Seite still, wenn das Passwort schon
+// gemerkt ist, sonst beim Auswählen mit der Passwortabfrage (liedBereit).
+const VER_Q = new URL(import.meta.url).search.replace("?", "&");
+const songLaden = (s, optionen) => ladeJson(songUrl("../", s, s.id, `?x=1${VER_Q}`), optionen);
+
+/** Sind die Daten des Stücks da? Ein geschütztes holt sie mit Passwortabfrage; false, wenn die Person abbricht oder es nicht geht. */
+async function liedBereit(kennung) {
+  if (G.songs[kennung]) return true;
+  const s = G.lieder.find((x) => x.id === kennung);
+  if (!s || !s.protected) return false;
+  try {
+    G.songs[kennung] = await songLaden(s, { abfrage });
+    return true;
+  } catch (e) {
+    if (!(e instanceof Abgebrochen)) { console.error(e); await meldung(verstaendlich(e)); }
+    return false;
+  }
+}
+
 async function liederLaden() {
-  const ver = new URL(import.meta.url).search.replace("?", "&");
-  try { G.liste = await ladeListe("../", ver ? `?x=1${ver}` : ""); } catch { G.liste = { stuecke: [] }; }
+  try { G.liste = await ladeListe("../", VER_Q ? `?x=1${VER_Q}` : ""); } catch { G.liste = { stuecke: [] }; }
   G.lieder = gesangsStuecke(G.liste);
   await Promise.all(G.lieder.map(async (s) => {
-    try { G.songs[s.id] = await (await fetch(`../songs/${s.id}.json?x=1${ver}`)).json(); } catch { /* dann ohne dieses Lied */ }
+    // ein geschütztes Stück nur still mit dem schon gemerkten Passwort; ohne es kommt die Abfrage erst beim Auswählen
+    try { G.songs[s.id] = await songLaden(s, {}); } catch { /* offen: dann ohne dieses Lied; geschützt: beim Auswählen */ }
   }));
   if (cfg.lied.startsWith(":") && G.lieder[0]) cfg.lied = G.lieder[0].id + cfg.lied;   // Aufruf mit Stimme, aber ohne Stück
+  const [sid] = cfg.lied.split(":");
+  if (URLQ.get("part") && !(await liedBereit(sid))) cfg.lied = "";   // Aufruf von der Übungsseite: dort ist das Passwort meist gemerkt, sonst fragen
   liedListen();
 }
 
 function liedListen() {
-  const opts = [];
-  for (const s of G.lieder) {
-    const song = G.songs[s.id]; if (!song) continue;
-    for (const p of song.parts) if (p.kind === "voice") opts.push(`<option value="${s.id}:${p.id}">${liedTitel(s, G.liste)} – ${p.name}</option>`);
+  const opts = liedOptionen(G.liste, (k) => !!G.songs[k]);
+  $("lied").innerHTML = opts.map((o) => `<option value="${o.wert}">${o.text}</option>`).join("") || `<option value="">(Lied nicht geladen)</option>`;
+  // Gemerktes Lied, dessen Daten (geschützt, ohne Passwort) nicht da sind: das erste Lied, das da ist
+  if (![...$("lied").options].some((o) => o.value === cfg.lied) || !G.songs[cfg.lied.split(":")[0]]) {
+    const da = opts.find((o) => G.songs[o.stueck]);
+    cfg.lied = da ? da.wert : $("lied").options[0].value;
   }
-  $("lied").innerHTML = opts.join("") || `<option value="">(Lied nicht geladen)</option>`;
-  if (![...$("lied").options].some((o) => o.value === cfg.lied)) cfg.lied = $("lied").options[0].value;
   $("lied").value = cfg.lied;
   const w = liedWahl(), teile = [`<option value="ganz">ganzes Lied</option>`];
   if (w) {
@@ -255,6 +282,11 @@ function verbinden() {
 
 // ------------------------------------------------------------------ Ablauf
 async function starten() {
+  if (cfg.uebung === "lied" && !liedWahl()) {   // nur geschützte Lieder, noch ohne Passwort: erst fragen
+    const w = $("lied").value;
+    if (!w || !(await liedBereit(w.split(":")[0]))) return;
+    cfg.lied = w; speichern(); liedListen(); geaendert("lied");
+  }
   if (!(await mikEin())) return;
   kritikWeg();
   G.laeuft = true;
