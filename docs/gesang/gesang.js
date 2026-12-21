@@ -11,6 +11,7 @@ import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=874bdf
 import { mitKopfhoerern } from "../js/kurs.js?v=874bdfa0";
 import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=874bdfa0";
 import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=874bdfa0";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=874bdfa0";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -605,6 +606,41 @@ function bild() {
   requestAnimationFrame(bild);
 }
 
+// ------------------------------------------------------------------ Fußpedal
+// Was die Pedaltasten hier tun (Belegung und Regeln: js/pedal.js, Konzept konzept/offen/pedal.md, Abschnitt 3). Jede Funktion
+// antwortet false (geht gerade nicht) oder mit dem Knopf, der aufleuchten soll, und ggf. dem Gesicht des Hinweises.
+function pedalSeite() {
+  const nochmalGeht = () => G.ziel != null && cfg.uebung !== "frei";
+  return {
+    // A: den Ton nochmal anhören (wie „🔊 Ton nochmal“)
+    zurueck() {
+      if (!nochmalGeht()) return false;
+      nochmal();
+      return { aktion: "nochmal", knopf: "nochBtn" };
+    },
+    // B: die Übung von vorn – Zufall, Sequenz, Lied und Frei singen; läuft nichts, wie C
+    neustart() {
+      const lief = G.laeuft;
+      if (lief) stoppen();
+      starten();
+      return { aktion: lief ? "neustart" : "start", knopf: "startBtn" };
+    },
+    // C: Start/Stopp
+    startstopp() {
+      if (G.laeuft) { stoppen(); return { aktion: "stopp", knopf: "startBtn" }; }
+      starten();
+      return { aktion: "start", knopf: "startBtn" };
+    },
+    // D: nächster Ton (wie „⏭ nächster Ton“ bzw. „auslassen“), nur während geübt wird
+    weiter() {
+      if (!G.laeuft || cfg.uebung === "frei") return false;
+      auslassen();
+      return { knopf: "weiterBtn" };
+    },
+    // „fertig“ gibt es nur auf der Übungsseite
+  };
+}
+
 // ------------------------------------------------------------------ Bedienung
 function init() {
   knoepfeSetzen(); leseFarben(); knoepfe();
@@ -635,12 +671,14 @@ function init() {
     if (cfg.uebung !== "treffen") { SY.tone(SY.master, SY.ctx.currentTime + 0.05, m, VOR, "voice", 0.9); return; }
     if (!G.laeuft) { G.ziel = m; await starten(); } else neuerTon(m);
   });
+  // Tasten: n = nächster Ton, t = Ton nochmal. Die Leertaste und die übrigen Tasten des Fußpedals (Bild auf/ab, Pos1, Ende)
+  // laufen über js/pedal.js (nicht in Feldern, nicht bei offenem Mikro-Check)
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, select, textarea, dialog")) return;
-    if (e.code === "Space") { e.preventDefault(); G.laeuft ? stoppen() : starten(); }
-    else if (e.key === "n" || e.key === "N") auslassen();
+    if (e.key === "n" || e.key === "N") auslassen();
     else if (e.key === "t" || e.key === "T") nochmal();
   });
+  pedalAnbinden(pedalSeite());
   stoppen();
   requestAnimationFrame(bild);
   liederLaden();

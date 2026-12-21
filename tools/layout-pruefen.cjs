@@ -37,7 +37,7 @@ function server() {
 // ------------------------------------------------------------------ Seiten und Zustände
 const SN = "/docs/viewer/?song=stille-nacht";
 const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout(300); };
-const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "einstellungen"];
+const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "pedal", "einstellungen"];
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile" },
   { name: "Übung sopran", url: `${SN}&part=sopran`, warte: "#pages svg", zeilen: true },

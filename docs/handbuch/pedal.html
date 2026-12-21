@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script src="../js/thema.js?v=874bdfa0"></script>
+<title>Das Fußpedal · Handbuch · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../style.css?v=874bdfa0">
+<link rel="stylesheet" href="../kopf.css">
+<link rel="stylesheet" href="handbuch.css?v=874bdfa0">
+</head>
+<body class="hb">
+<header class="kopf">
+  <a class="zur" href="../" title="zur Startseite" aria-label="zur Startseite">←</a>
+  <p class="kopf-titel">Handbuch<small>Vanillekipferl-Combo</small></p>
+  <button class="thema-kopf" data-thema-knopf type="button"></button>
+</header>
+<div class="wrap">
+  <nav class="hb-nav">
+    <a href="./">Überblick</a>
+    <a href="ueben.html">Übungsseite</a>
+    <a href="lernpfad.html">Lernpfad</a>
+    <a href="rueckmeldung.html">Rückmeldung</a>
+    <a href="mikrofon.html">Mikrofon und Stimmgerät</a>
+    <a href="gesang.html">Gesangstrainer</a>
+    <a href="pedal.html" aria-current="page">Fußpedal</a>
+    <a href="einstellungen.html">Alle Einstellungen</a>
+  </nav>
+  <main>
+    <h1>Das Fußpedal</h1>
+    <p class="lead">Wer übt, hat die Hände am Instrument. Mit dem 4-Tasten-Pedal
+      (<a href="https://github.com/tgd1975/AwesomeStudioPedal">AwesomeStudioPedal</a>) startest und stoppst du die
+      Übung, gehst weiter oder zurück und beginnst von vorn – ohne Bildschirm und Maus zu berühren. Bei jedem Tritt zeigt
+      die Seite kurz, was ausgelöst wurde.</p>
+
+    <h2 id="belegung">Was die vier Tasten tun</h2>
+    <p>Das Pedal meldet sich per Bluetooth wie eine Tastatur. Die Seite hört nur auf diese fünf Tasten – mit einer
+      normalen Tastatur geht dasselbe. Die Bedeutung folgt der Seite:</p>
+    <div class="tab"><table>
+      <tr><th>Pedal</th><th>Taste</th><th>Übungsseite (mit Stimme)</th><th>Gesangstrainer</th></tr>
+      <tr><td><b>A</b></td><td><kbd>Bild auf</kbd></td><td class="lang"><span class="k">⏮ zurück</span>: voriger Schritt im
+          <a href="lernpfad.html">Lernpfad</a></td><td class="lang"><span class="k">🔊 Ton nochmal</span></td></tr>
+      <tr><td><b>B</b></td><td><kbd>Pos1</kbd></td><td class="lang"><span class="k">↻ Neustart</span>: beendet, was läuft, und
+          beginnt den Abschnitt von vorn – anhören bleibt anhören, aufnehmen bleibt aufnehmen. Läuft nichts, wie C.</td>
+        <td class="lang"><span class="k">↻ Neustart</span>: die Übung (Zufall, Sequenz, Lied) von vorn</td></tr>
+      <tr><td><b>C</b></td><td><kbd>Leertaste</kbd></td><td class="lang"><span class="k">▶ Start</span> / <span class="k">■ Stopp</span>
+          der Hauptsache des Schritts: das, was der Schritt verlangt – <span class="k">⏺ Aufnehmen</span> oder
+          <span class="k">▶ Abspielen</span> (beim freien Üben Abspielen)</td>
+        <td class="lang"><span class="k">▶ Start</span> / <span class="k">■ Stopp</span></td></tr>
+      <tr><td><b>D</b></td><td><kbd>Bild ab</kbd></td><td class="lang"><span class="k">⏭ weiter</span>: nächster Schritt</td>
+        <td class="lang"><span class="k">⏭ weiter</span>: nächster Ton</td></tr>
+      <tr><td><b>D</b> zweimal schnell</td><td><kbd>Ende</kbd></td><td class="lang"><span class="k">✓ fertig</span> für das Stück
+          umschalten (wie der Knopf oben rechts)</td><td class="lang">–</td></tr>
+    </table></div>
+
+    <h3 id="regeln">Regeln</h3>
+    <ul>
+      <li><b>Läuft gerade etwas</b> (Abspielen oder Aufnehmen), beendet <span class="k">⏮ zurück</span> oder
+        <span class="k">⏭ weiter</span> es zuerst und wechselt dann den Schritt. <span class="k">↻ Neustart</span> verwirft
+        eine angefangene Aufnahme, statt sie zu bewerten.</li>
+      <li><b>Wo die Tasten gelten:</b> auf der <a href="ueben.html">Übungsseite</a> mit gewählter Stimme und im
+        <a href="gesang.html">Gesangstrainer</a>. Nicht gelten sie auf der Startseite, im Noten-Viewer ohne Stimme und im
+        Handbuch; auch nicht, solange ein Eingabefeld oder eine Auswahlliste den Fokus hat, ein Fenster der Knopfleiste offen
+        ist oder der <a href="mikrofon.html#check">Mikro-Check</a> läuft. <kbd>Esc</kbd> schließt wie bisher.</li>
+      <li><b>Die Seite scrollt nicht:</b> Bild auf/ab und Pos1 ändern am Notenblatt nichts, auch wenn ein Knopf den Fokus hat.</li>
+      <li><b>Die Tasten der Tastatur bleiben:</b> <kbd>R</kbd> nimmt auf, <kbd>N</kbd> und <kbd>T</kbd> im Gesangstrainer wie bisher.</li>
+      <li><b>Kleine Verzögerung:</b> Das Pedal schickt einen einfachen Tritt erst nach 300 Millisekunden, damit es einen
+        Doppeltritt erkennen kann. Beim Aufnehmen merkst du das nicht – der Trainer zählt ohnehin ein.</li>
+    </ul>
+
+    <h2 id="rueckmeldung">Was du auf der Seite siehst</h2>
+    <p>Bei jedem Tritt leuchtet der ausgelöste Knopf kurz auf, und unten in der Mitte steht etwa eine Sekunde lang ein
+      Hinweis: <span class="k">⏮ zurück</span>, <span class="k">↻ Neustart</span>, <span class="k">▶ Start</span>,
+      <span class="k">■ Stopp</span>, <span class="k">⏭ weiter</span>, <span class="k">✓ fertig</span> (<span class="k">☐ nicht
+      fertig</span>, wenn du es wieder aufhebst), im Gesangstrainer <span class="k">🔊 Ton nochmal</span>. So siehst du auch
+      von weitem, dass der Fuß angekommen ist.</p>
+    <p>Geht etwas gerade nicht – <span class="k">zurück</span> im ersten Schritt, <span class="k">weiter</span> im letzten oder
+      beim freien Üben, <span class="k">Ton nochmal</span> ohne Ton –, steht das Wort durchgestrichen da, mit
+      „– geht gerade nicht“. Dann ist nichts geschehen.</p>
+
+    <h2 id="datei">Das Pedal einrichten</h2>
+    <p>Die fertige Belegung zum Hochladen:</p>
+    <p><a class="btn primary" href="../pedal/vanillekipferl-combo.json" download>⬇ vanillekipferl-combo.json</a></p>
+    <ol class="schritte">
+      <li><b>Datei laden.</b> Mit dem Knopf oben auf das Gerät, von dem aus du das Pedal einrichtest (Handy oder Rechner mit der Pedal-App).</li>
+      <li><b>In der Pedal-App importieren.</b> App öffnen, <span class="k">Connect to pedal</span> und das Pedal wählen,
+        dann in der Profilübersicht das Symbol <span class="k">↑ Import</span> antippen und die Datei auswählen. Die App prüft
+        sie und zeigt das Profil „01 Vanillekipferl“ mit den Tasten A bis D.</li>
+      <li><b>Auf das Pedal hochladen.</b> Zurück auf dem Startbildschirm <span class="k">Upload</span>, dann
+        <span class="k">Upload Profiles</span>. Das Pedal bestätigt mit drei kurzen Blinkzeichen.</li>
+      <li><b>Pedal mit dem Gerät koppeln,</b> auf dem du übst (Bluetooth-Einstellungen: das Pedal erscheint als Tastatur),
+        die Übungsseite öffnen und einen Tritt probieren.</li>
+    </ol>
+    <div class="tipp warn">
+      <p><b>Achtung:</b> Das Hochladen ersetzt alle Profile am Pedal – auch die, die schon darauf sind. Willst du sie
+        behalten, sichere sie vorher in der App (<span class="k">Share</span> in der Profilübersicht).</p>
+    </div>
+    <p>Die Datei lässt sich auch im
+      <a href="https://tgd1975.github.io/AwesomeStudioPedal/tools/config-builder/">Profile Builder</a> des Pedal-Projekts im
+      Browser öffnen („Load existing file“), ansehen und ändern; hochgeladen wird sie trotzdem mit der App.</p>
+    <div class="tipp">
+      <p>Warum diese Tasten? Bild auf/ab, Pos1, Ende und Leertaste kommen auf jedem Gerät gleich an. Buchstaben hängen an der
+        Tastaturbelegung des Geräts, Medientasten fängt oft das Betriebssystem ab. Ein langer Druck ist nicht belegt,
+        weil er zusätzlich die Taste des kurzen Drucks schickt.</p>
+    </div>
+  </main>
+  <nav class="hb-fuss">
+    <a href="gesang.html">← Gesangstrainer</a>
+    <a href="einstellungen.html">Alle Einstellungen →</a>
+  </nav>
+</div>
+<script src="handbuch.js?v=874bdfa0"></script>
+</body>
+</html>
