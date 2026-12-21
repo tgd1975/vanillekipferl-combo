@@ -5,10 +5,10 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=cf70765b"></script>
+<script src="js/thema.js?v=69d1c238"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=cf70765b">
-<link rel="stylesheet" href="kopf.css?v=cf70765b">
+<link rel="stylesheet" href="style.css?v=69d1c238">
+<link rel="stylesheet" href="kopf.css?v=69d1c238">
 </head>
 <body>
 <header class="kopf">
@@ -141,8 +141,8 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=cf70765b";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=cf70765b";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=69d1c238";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=69d1c238";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   for (const a of document.querySelectorAll("a[data-geschuetzt]")) {
     a.addEventListener("click", (e) => { e.preventDefault(); oeffneGeschuetzt(a.href, { name: a.dataset.name }); });
