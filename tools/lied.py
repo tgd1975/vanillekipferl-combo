@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Baut ein Stück der Vanillekipferl-Combo: PDF-Notensatz, SVG-Notenblätter, Schüttelei-Karte und Trainer-Daten.
 
-Ein Werkzeug für alle Stücke (Konzept konzept/offen/neues-stueck.md, Abschnitt 4). Ein Stück-Ordner enthält
+Ein Werkzeug für alle Stücke (Konzept konzept/erledigt/neues-stueck.md, Abschnitt 4). Ein Stück-Ordner enthält
 
   lied.toml          Stückbeschreibung (was nicht aus den Noten hervorgeht); Name, Kachel, Saiten und Rolle der
                      Stimmen kommen als Vorgabe aus besetzung.toml an der Repo-Wurzel

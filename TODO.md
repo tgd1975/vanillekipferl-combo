@@ -6,10 +6,6 @@ Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
 Überschriften ohne offene Zeile entfallen.
 
-## Für dich
-
-- [ ] TD-25 - **Workflow „neues Stück“ einmal probelaufen lassen:** im Chat „neues Stück: <Titel>“ sagen und auf die Fragen „los“ – der Workflow `neues-stueck` legt das Stück in einem Zweig an, Notenlektor und Prüfer prüfen; bisher nur trocken geprüft (Abnahme aus Stufe 6, braucht dein Wort; am besten gleich mit einem echten neuen Stück). *(Regie)*
-
 ## In Umsetzung
 
 Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
@@ -18,6 +14,7 @@ Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
 ## Erledigt
 
+- [x] TD-25 - **Probelauf „neues Stück“:** Canon in D lief über den Skill `neues-stueck` (Fragen als Formular, Umsetzer, Notenlektor, Prüfer); das Workflow-Skript selbst wurde dabei nicht aufgerufen. [2026-12-21]
 - [x] TD-30 - **Taster D am Pedal reparieren:** verworfen – Pedal-Hardware ist nicht Aufgabe dieses Projekts (laut Besitzer). [2026-12-21]
 - [x] TD-5 - **Mit echten Instrumenten ausprobiert:** laut Besitzer erledigt. [2026-12-21]
 - [x] TD-6 - **Am Handy und Tablet ausprobiert:** laut Besitzer erledigt. [2026-12-21]

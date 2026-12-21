@@ -1,5 +1,5 @@
 # Die Besetzung der Vanillekipferl-Combo – einmal beschrieben, für jedes Stück die Vorgabe.
-# Konzept: konzept/offen/neues-stueck.md, Abschnitt 8.3 (E-9 (Stimmlagen)).
+# Konzept: konzept/erledigt/neues-stueck.md, Abschnitt 8.3 (E-9 (Stimmlagen)).
 #
 # lied.toml nennt je Stimme nur die Kennung und die Variable in noten.ly; alles, was hier steht, gilt als Vorgabe
 # und wird dort nur genannt, wenn das Stück abweicht (andere Saiten, anderer Name, andere Rolle). Gelesen von
