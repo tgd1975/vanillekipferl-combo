@@ -211,3 +211,36 @@ export function median(a) {
   const b = [...a].sort((x, y) => x - y), i = b.length >> 1;
   return b.length % 2 ? b[i] : (b[i - 1] + b[i]) / 2;
 }
+
+/* Einsätze den Klicks zuordnen (Mikro-Check Schritt 4): je Klick der erste Einsatz, der von 0,15 s davor bis 0,45 s
+ * danach liegt (Klick-Zeit und Einsatz-Zeit müssen auf derselben Uhr stehen). Liefert je Klick den Abstand
+ * (Einsatz minus Klick, Sekunden) oder null. */
+export function klickZuordnung(klicks, einsaetze, { vor = 0.15, nach = 0.45 } = {}) {
+  return klicks.map((t) => {
+    const o = einsaetze.find((x) => x > t - vor && x < t + nach);
+    return o === undefined ? null : o - t;
+  });
+}
+
+// Abstand jedes Einsatzes zum nächsten Klick (für die Fehlersuche, wenn nichts zugeordnet werden konnte)
+export function naechsterKlick(klicks, einsaetze) {
+  return einsaetze.map((o) => klicks.reduce((b, t) => (Math.abs(o - t) < Math.abs(b) ? o - t : b), Infinity));
+}
+
+/* Zwei Audio-Uhren abgleichen (Firefox: eigener Kontext fürs Mikrofon, siehe mikro.js). Jeder Block liefert eine
+ * Messung „Haupt-Uhr minus Mikro-Uhr“; die einzelne Messung schwankt (currentTime springt in Schritten und wird auf
+ * den beiden Kontexten nicht im selben Augenblick aktualisiert). Der Median der letzten Messungen ist ruhig. */
+export class Uhrabgleich {
+  constructor(n = 40) { this.n = n; this.werte = []; }
+  add(abstand) {
+    this.werte.push(abstand); if (this.werte.length > this.n) this.werte.shift();
+    return median(this.werte);
+  }
+}
+
+/* Abweichung eines gehörten Tons vom Ziel in Halbtönen (Kommazahl). oktavfrei: auf ±6 Halbtöne gefaltet
+ * (Gesang: eine Oktave höher oder tiefer zählt). */
+export function tonAbweichung(m, ziel, oktavfrei = false) {
+  const d = m - ziel;
+  return oktavfrei ? ((((d + 6) % 12) + 12) % 12) - 6 : d;
+}
