@@ -53,12 +53,14 @@ export function gesperrt({ ziel = {}, popupOffen = false, dialogOffen = false } 
 //   false                                  – geht gerade nicht (nichts geschehen),
 //   true oder { aktion?, knopf? }          – geschehen; `aktion` benennt das Gesicht für den Hinweis (ANZEIGE), wenn es von der
 //                                            Standardaktion abweicht (z. B. „stopp“), `knopf` ist die Id des Knopfs, der aufleuchtet.
-// Fehlt die Funktion, geht die Aktion auf der Seite nicht. Rückgabe null: die Taste ist nicht für uns (der Browser macht
+// Fehlt die Funktion, geht die Aktion auf der Seite nicht. Steht dort `null`, gehört die Taste auf dieser Seite dem Browser
+// (Bild auf/ab scrollen das Notenblatt ohne Stimme). Rückgabe null: die Taste ist nicht für uns (der Browser macht
 // damit, was er will); sonst { taste, aktion, geht, anzeige, knopf } – und die Seite muss die Taste mit preventDefault
 // abfangen (kein Scrollen, kein Auslösen des fokussierten Knopfs).
 export function verarbeite(e, kontext, seite) {
   const taste = tasteVon(e);
   if (!taste || gesperrt(kontext)) return null;
+  if (seite && seite[taste.aktion] === null) return null;
   const f = seite && seite[taste.aktion];
   const antwort = f ? f() : false;
   const geht = !!antwort;
