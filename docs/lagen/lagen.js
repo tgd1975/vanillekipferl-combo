@@ -2,7 +2,7 @@
 // Alle Regeln – Töne, Fragen, Punkte, Sterne – stehen in ../js/griffbrett.js (ohne Browser geprüft); hier nur Zeichnen,
 // Tippen und der Ablauf. Noch kein Stand je Stelle (Stufe 2); gemerkt werden nur Lage, Aufgabe und Klang (`vk.lagen`).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=05018d37";
+import * as G from "../js/griffbrett.js?v=88414413";
 
 const LAGEN_ANGEBOT = [0, 2, 5, 7];     // Stufe 3 schaltet alle Lagen frei; die Logik kann sie schon
 const VORRAT = G.STAMMTOENE;            // Stufe 3: „alle zwölf“
@@ -49,7 +49,7 @@ function markeSvg(m, cx, cy, zeile) {
 let marken = new Map();   // "saite.bund" → { art: gefragt | richtig | falsch | antwort | zeig, text }
 
 function zeichneBrett(tippbar) {
-  const box = $("brett"), g = geometrie(box.clientWidth || 340, R.lage);
+  const box = $("brett"), g = geometrie((box.getBoundingClientRect().width || 340) - 1, R.lage);   // 1px Luft: sonst skaliert max-width die Zeichnung unter 44px
   const { von, leer, spalten, zelle, zeile: ZEILE } = g;
   const xEnde = LINKS + spalten * zelle;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${g.w}" height="${g.h}" viewBox="0 0 ${g.w} ${g.h}" role="group" aria-label="Griffbrett, ${html(G.lageUeberschrift(R.lage))}">`;

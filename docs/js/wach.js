@@ -3,7 +3,7 @@
 // (Firefox vor 126, ältere Browser) oder bei Ablehnung (Energiesparmodus) läuft alles ohne Fehler weiter, nur ohne Sperre.
 // Der Browser gibt die Sperre beim Wegwechseln selbst frei; beim Zurückkommen wird sie neu angefordert.
 // nav und doc sind austauschbar, damit der Ablauf ohne Browser testbar ist (tests/wach.test.mjs). `log` schreibt ins Protokoll.
-import { protokoll } from "./protokoll.js?v=05018d37";
+import { protokoll } from "./protokoll.js?v=88414413";
 
 // Soll die Sperre gehalten werden? (reine Funktion)
 export function sollWach(gruende, sichtbar) { return sichtbar && gruende.size > 0; }

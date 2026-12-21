@@ -6,20 +6,20 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=05018d37";
-import { bewerte, zielNoten, sterne, noteName } from "../js/bewertung.js?v=05018d37";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=05018d37";
-import { mikroCheck } from "../js/mikrocheck.js?v=05018d37";
-import { wachHalter } from "../js/wach.js?v=05018d37";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=05018d37";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=05018d37";
-import * as K from "../js/kurs.js?v=05018d37";
-import * as ST from "./streifen.js?v=05018d37";
-import * as U from "../js/uebung.js?v=05018d37";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=05018d37";
-import * as L from "../js/liste.js?v=05018d37";
-import * as S from "../js/schutz.js?v=05018d37";
-import { abfrage } from "../js/schutzabfrage.js?v=05018d37";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=88414413";
+import { bewerte, zielNoten, sterne, noteName } from "../js/bewertung.js?v=88414413";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=88414413";
+import { mikroCheck } from "../js/mikrocheck.js?v=88414413";
+import { wachHalter } from "../js/wach.js?v=88414413";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=88414413";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=88414413";
+import * as K from "../js/kurs.js?v=88414413";
+import * as ST from "./streifen.js?v=88414413";
+import * as U from "../js/uebung.js?v=88414413";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=88414413";
+import * as L from "../js/liste.js?v=88414413";
+import * as S from "../js/schutz.js?v=88414413";
+import { abfrage } from "../js/schutzabfrage.js?v=88414413";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

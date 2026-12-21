@@ -50,7 +50,7 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .brett-kopf { margin: 0 0 2px; text-align: center; font-size: .9rem; font-weight: 600; color: var(--muted); }
 .brett-kopf b { color: var(--ink); }
 .griffbrett { display: flex; justify-content: center; }
-.griffbrett svg { display: block; max-width: 100%; height: auto; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.griffbrett svg { display: block; max-width: 100%; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .griffbrett text { font-family: inherit; }
 .griffbrett .saite { stroke: var(--saite); }
 .griffbrett .bund { stroke: var(--bund); stroke-width: 2; }
