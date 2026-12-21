@@ -1,8 +1,8 @@
 // Stimmgerät (Saiteninstrumente: Saite für Saite) und Anfangston (Gesang: Ton anhören und nachsingen).
 // Konzept Abschnitt 4.2, Knopf „Stimmen“. Öffnet sich als Dialog im Stil des Mikro-Checks.
-import { Analysator, rangeFor, median, kammerton } from "./erkennung.js?v=c2540b3b";
-import { noteName } from "./bewertung.js?v=c2540b3b";
-import { mcStil } from "./mikrocheck.js?v=c2540b3b";
+import { Analysator, rangeFor, median, kammerton } from "./erkennung.js?v=a286bc32";
+import { noteName } from "./bewertung.js?v=a286bc32";
+import { mcStil } from "./mikrocheck.js?v=a286bc32";
 
 function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
@@ -47,11 +47,14 @@ export function stimmgeraet({ mikro, part, synth, ton, titelTon }) {
       const s = saiten.find((x) => x.n === +b.dataset.n);
       wahl = wahl === s ? null : s;
       dlg.querySelectorAll(".sg-saiten button").forEach((x) => x.classList.toggle("akt", wahl && +x.dataset.n === wahl.n));
-      if (wahl) { synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, wahl.m, 1.6, synth.timbreFor(part), 0.9); }
+      if (wahl) { synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, wahl.m, 1.6, synth.timbreFor(part), 0.9); vorspielen(); }
     };
   });
   const hoer = dlg.querySelector("[data-a=hoer]");
-  if (hoer) hoer.onclick = () => { synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, ton, 1.6, "voice", 0.9); };
+  if (hoer) hoer.onclick = () => { synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, ton, 1.6, "voice", 0.9); vorspielen(); };
+  // Solange der vorgespielte Ton klingt (und kurz danach), zählt nichts: sonst stimmt das Mikrofon den Lautsprecher.
+  let taubBis = 0;
+  function vorspielen() { taubBis = performance.now() + 2200; stabil = 0; last.length = 0; noteEl.textContent = "–"; cent.textContent = ""; hint.style.color = ""; hint.textContent = "Hör zu …"; }
 
   // Für Saiten: Bereich der Saiten (±3 Halbtöne), für Gesang: Stimmumfang
   const range = rangeFor(part);
@@ -59,7 +62,10 @@ export function stimmgeraet({ mikro, part, synth, ton, titelTon }) {
   const last = [];
   let stabil = 0, saite = null;
   const off = mikro.onBlock((d, t) => {
+    const taub = performance.now() < taubBis;
+    if (!taub && taubBis) { taubBis = 0; hint.textContent = saiten ? "Jetzt du – zupf die Saite an." : "Jetzt du – sing den Ton nach."; }
     for (const f of a.feed(d, t)) {
+      if (taub) continue;
       if (f.m === null) { last.length = 0; continue; }
       last.push(f.m); if (last.length > 6) last.shift();
       if (last.length < 3) continue;

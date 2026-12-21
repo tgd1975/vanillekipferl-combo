@@ -1,8 +1,8 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median } from "./erkennung.js?v=c2540b3b";
-import { noteName } from "./bewertung.js?v=c2540b3b";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=c2540b3b";
+import { Analysator, rangeFor, noiseFloor, median } from "./erkennung.js?v=a286bc32";
+import { noteName } from "./bewertung.js?v=a286bc32";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=a286bc32";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -193,7 +193,13 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     b.querySelector("[data-a=zur]").onclick = () => schritt2();
     b.querySelector("[data-a=skip]").onclick = () => schritt4();
     b.querySelector("[data-a=weiter]").onclick = () => schritt4();
-    if (z.anhoeren) b.querySelector("[data-a=hoer]").onclick = () => { synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, z.m, 1.4, "voice", 0.9); };
+    // Solange der vorgespielte Ton klingt (und kurz danach), zählt nichts: sonst erkennt das Mikrofon den Lautsprecher.
+    let taubBis = 0, warTaub = false;
+    if (z.anhoeren) b.querySelector("[data-a=hoer]").onclick = () => {
+      synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, z.m, 1.4, "voice", 0.9);
+      taubBis = performance.now() + 2000; warTaub = true; gut = 0;
+      if (!fertig) { noteEl.textContent = "–"; hint.style.color = ""; hint.textContent = "Hör zu …"; }
+    };
     const a = new Analysator({ sr: mikro.sr, range: z.m ? rangeFor(part) : null });
     a.setNoise(einstellungen.laden().noise || 0.002);
     let gut = 0, treffer = 0, fertig = false;
@@ -201,8 +207,10 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     let rec = null;
     offBlock = mikro.onBlock((d, t) => {
       if (rec) { rec.push(new Float32Array(d)); }
+      const taub = performance.now() < taubBis;
+      if (!taub && warTaub) { warTaub = false; gut = 0; if (!fertig) hint.textContent = "Jetzt du – sing den Ton nach."; }
       for (const f of a.feed(d, t)) {
-        if (fertig) continue;
+        if (fertig || taub) continue;
         if (z.onsets) {
           if (f.onset) { treffer++; b.querySelectorAll(".mc-dots b").forEach((x, i) => x.classList.toggle("hit", i < treffer)); if (treffer >= z.onsets) ok(); }
           continue;

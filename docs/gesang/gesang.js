@@ -1,11 +1,11 @@
 // Gesangstrainer: Ton anhören, nachsingen, an der Kurve sehen, ob zu hoch oder zu tief – bis er sitzt.
 // Unabhängig von einem Lied. Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=c2540b3b";
-import { mikroCheck } from "../js/mikrocheck.js?v=c2540b3b";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=c2540b3b";
-import { noteName } from "../js/bewertung.js?v=c2540b3b";
-import { LAGEN, GENAU, naechsterTon, falte, Halten, rat, stufe } from "../js/tonziel.js?v=c2540b3b";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=a286bc32";
+import { mikroCheck } from "../js/mikrocheck.js?v=a286bc32";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=a286bc32";
+import { noteName } from "../js/bewertung.js?v=a286bc32";
+import { LAGEN, GENAU, naechsterTon, falte, Halten, rat, stufe } from "../js/tonziel.js?v=a286bc32";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
