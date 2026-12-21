@@ -13,7 +13,6 @@ ziehen von selbst nach. Stücke in anderen Taktarten und mit Auftakt laufen so g
 ein Stück einstellt (Tempo, Schleife, Spuren), gilt nur für dieses Stück.
 
 Nicht Ziel:
-- Bundangaben automatisch berechnen – sie stehen weiter an jeder Note (E-3 (Bundangaben));
 - Noten aus anderen Formaten einlesen (MusicXML, MIDI) oder im Browser bearbeiten;
 - mehrere Strophen im Trainer.
 
@@ -33,15 +32,16 @@ viermal), die Stimmenliste in `trainer.ly` gleich halten, `schuettelei.html` von
 | B-5 (Werkzeug im Stück) | `build.py` (400 Zeilen) ist Stück und Werkzeug in einem; Blätter werden über Stichworte im Untertitel gefunden, mit Reihenfolge-Tricks. | Jedes Stück hätte seine eigene Kopie der Logik; ein Fix landet nur in einer. |
 | B-6 (Listen von Hand) | Startseite (10 Kacheln, PDF-Link, Seitenliste, „C-Dur, 6/8“), `LIEDER` in `gesang.js` und README-Tabelle von Hand. | Vergessen bleibt unbemerkt – das Stück fehlt dann still im Gesangstrainer. |
 | B-7 (Karte von Hand) | Die Karte ist handgeschriebenes HTML; passt die Zahl der Eier nicht zu den Schüttlern, zeigt die Übungsseite still nichts an. | Viel Handarbeit, der Fehler fällt erst beim Üben auf. |
-| B-8 (Bundangaben von Hand) | Saite und Bund an jeder Note von Gitarre und Ukulelen. | Größter Schreibaufwand eines neuen Stücks – bleibt so (E-3 (Bundangaben)). |
+| B-8 (Bundangaben von Hand) | Saite und Bund an jeder Note von Gitarre und Ukulelen. | Größter Schreibaufwand eines neuen Stücks – künftig berechnet und an jede Note geschrieben (E-3 (Bundangaben)). |
 | B-9 (Begleitung an Kennungen) | Was im Lernpfad mitklingt, hängt an den Stimmen `klavier` und `e-bass` (`viewer.js`, `kurs.js`). | Stück ohne Klavier und E-Bass: Sänger hören bei „im Tempo“ gar nichts, auch kein Metronom. |
 | B-10 (nur Stille Nacht geprüft) | Tests, `probe.mjs` und Skills kennen nur `stille-nacht`. | Ein neues Stück bleibt ungeprüft; eine Probe dazu wird gegen Stille Nacht ausgewertet. |
 
 ## 3 Ablauf für ein neues Stück (Ziel)
 
 1. Ordner `<titel>-<jahr>/` anlegen – der Skill `neues-stueck` legt ihn aus einer Vorlage an.
-2. `noten.ly` schreiben: alle Stimmen, Liedtext, Akkorde, Bundangaben an jeder Note von Gitarre und Ukulelen; in
-   `global` Tonart, Taktart, Tempo und gegebenenfalls `\partial` (Auftakt).
+2. `noten.ly` schreiben: alle Stimmen, Liedtext, Akkorde; in `global` Tonart, Taktart, Tempo und gegebenenfalls
+   `\partial` (Auftakt). Bundangaben für Gitarre und Ukulelen nur dort, wo bewusst anders gegriffen werden soll – den
+   Rest schreibt das Werkzeug beim Bauen an die Noten (Abschnitt 4.4).
 3. Den Notensatz für den Druck (`notensatz.ly`) und die Übungsblätter (`viewer.ly`) anpassen – nur Layout, die
    gemeinsame Technik liegt unter `tools/`.
 4. `lied.toml` ausfüllen (Abschnitt 4.2).
@@ -95,6 +95,20 @@ Was nicht aus den Noten hervorgeht:
 | `docs/viewer/<kennung>-schuettelei.html` | statt `docs/viewer/schuettelei.html` (B-1 (Karte überschrieben)) |
 | `docs/noten/<kennung>-notensatz.pdf` | wie heute |
 | `docs/index.html` | die Blöcke der Stücke zwischen zwei Markierungen, vom Werkzeug geschrieben (Abschnitt 6.1) |
+| `noten.ly` im Stück-Ordner | fehlende Bundangaben ergänzt (Abschnitt 4.4) – die einzige Quelle, in die das Werkzeug schreibt |
+
+### 4.4 Bundangaben (E-3 (Bundangaben))
+
+- Beim Bauen berechnet das Werkzeug für Gitarre und Ukulelen Saite und Bund jeder Note, die noch keine Angabe hat, und
+  schreibt sie in `noten.ly` an die Note (`\3\fr "0"`), so wie sie heute von Hand dort stehen. Danach hat jede Note
+  ihre Angabe – in der Quelle, im Druck und auf der Übungsseite. Der Bau meldet, wie viele Angaben er ergänzt hat;
+  die Änderung ist im Diff von `noten.ly` zu sehen.
+- Vorhandene Angaben bleiben unangetastet. Wer eine Note anders greifen will, ändert ihre Angabe in `noten.ly`; das
+  Werkzeug überschreibt sie nie.
+- Berechnet wird der niedrigste Bund, auf dem der Ton liegt (Gitarre damit in der ersten Lage wie bei Stille Nacht).
+- Passt eine vorhandene Angabe nicht mehr zum Ton (Note geändert, Angabe stehen geblieben), bricht der Bau ab und nennt
+  Stimme und Takt; nach dem Löschen der Angabe ergänzt sie der nächste Bau neu.
+- Der E-Bass bleibt wie heute: Die Tabulatur rechnet LilyPond selbst, im JSON rechnet das Werkzeug.
 
 ## 5 Übungsseite und Lernpfad
 
@@ -183,7 +197,8 @@ vorher.
 | Stufe 1 (Fehler) | B-1 Karte je Stück, B-2 Einstellungen je Stück, B-3 Taktart und Tempo, B-4 Auftakt – noch mit `build.py` im Stück-Ordner | Tests mit einem Stück in 4/4 mit Auftakt (Daten von Hand) zeigen richtige Takte, Teile, Metronom-Schläge und Einzählen; ein gemerktes Sopran-Tempo von Stille Nacht ist nach dem Update noch da; Stille Nacht unverändert, hell und dunkel angesehen |
 | Stufe 2 (Werkzeug) | `tools/lied.py`, `lied.toml` für Stille Nacht, gemeinsame LilyPond-Teile, Blätter mit Kennung, Rolle je Stimme (B-9) | Stille Nacht baut mit `tools/lied.py` dieselben Daten, Blätter und dasselbe PDF wie vorher (bis auf die neuen Felder); das Probestück baut und spielt bei „im Tempo“ mit Metronom |
 | Stufe 3 (Liederliste) | `docs/songs/index.json`, Startseite aus der Liste (E-1), Gesangstrainer liest die Liste | Startseite sieht mit einem Stück aus wie heute, hell und dunkel; mit dem Probestück im Wegwerf-Ordner stehen zwei Blöcke da; Gesangstrainer bietet dieselben Lieder wie vorher |
-| Stufe 4 (Karte und Prüfen) | Karte erzeugt (E-2), Tests über alle Stücke, Probestück im Testlauf, `probe.mjs`, Skills, Agent `pruefer`, Skill `neues-stueck`, README | Die erzeugte Karte von Stille Nacht hat dieselben 6 Zeilen, 25 Eier auf denselben Silben und dieselben Texte wie die heutige, Seite 10 des PDFs sieht gleich aus; `node --test` prüft jedes Stück |
+| Stufe 4 (Bundangaben) | Fehlende Bundangaben berechnen und in `noten.ly` schreiben (E-3, Abschnitt 4.4) | Mit allen Angaben bleibt `noten.ly` von Stille Nacht beim Bauen unverändert; ohne die Angaben schreibt der Bau sie zurück – wo er anders greift als heute, führt der Test die Stelle als bewusste Wahl auf; eine falsche Angabe bricht den Bau mit Stimme und Takt ab |
+| Stufe 5 (Karte und Prüfen) | Karte erzeugt (E-2), Tests über alle Stücke, Probestück im Testlauf, `probe.mjs`, Skills, Agent `pruefer`, Skill `neues-stueck`, README | Die erzeugte Karte von Stille Nacht hat dieselben 6 Zeilen, 25 Eier auf denselben Silben und dieselben Texte wie die heutige, Seite 10 des PDFs sieht gleich aus; `node --test` prüft jedes Stück |
 
 ## 9 Entscheidungen
 
@@ -194,6 +209,6 @@ auf der Startseite (Abschnitt 6.1).
 |---|---|---|
 | E-1 (Startseite) | Wie sollen mehrere Stücke auf der Startseite stehen? | **Je Stück ein Block, aus der Liederliste erzeugt; das neueste Jahr oben, frühere Jahre eingeklappt unter „Frühere Jahre“** (Abschnitt 6.1) – statt Stückwahl-Knöpfen mit den Kacheln darunter, statt allen Stücken gleichrangig ohne Einklappen. Formular, ohne Kommentar. |
 | E-2 (Schüttelei-Karte) | Wie soll die Karte für ein neues Stück entstehen? | **Aus Noten und Liedtext erzeugt, Aussehen wie heute** (Abschnitt 6.3) – statt weiter von Hand mit Prüfung der Eierzahl. Formular, ohne Kommentar. |
-| E-3 (Bundangaben) | Saite und Bund bei Gitarre und Ukulelen: automatisch oder von Hand? | **Weiter an jeder Note von Hand** – statt automatisch mit Angaben nur dort, wo anders gegriffen wird. Der Bau prüft wie heute, dass jede Note eine Angabe hat und Saite plus Bund den Ton ergeben. Formular, ohne Kommentar. |
-| E-4 (Umfang) | Wie weit soll für neue Stücke umgebaut werden? | **Konzept, Umsetzung in Stufen** (Abschnitt 8) – statt nur die Fehler zu beheben oder nur eine Checkliste. Formular, ohne Kommentar. Die im Formular genannte Stufe 2 ist hier in Stufe 2 (Werkzeug) und Stufe 3 (Liederliste) geteilt, damit jede Stufe einzeln prüfbar bleibt. |
+| E-3 (Bundangaben) | Saite und Bund bei Gitarre und Ukulelen: automatisch oder von Hand? | **Automatisch berechnet und an jede Note in `noten.ly` geschrieben; vorhandene Angaben bleiben** (Abschnitt 4.4). Besitzer: „schon automatisch berechnen – aber dann zu jeder Note dazu schreiben“ – statt Angaben nur dort, wo anders gegriffen wird. *(Geändert am 2026-12-21 – vorher: weiter jede Note von Hand, im Formular gewählt.)* |
+| E-4 (Umfang) | Wie weit soll für neue Stücke umgebaut werden? | **Konzept, Umsetzung in Stufen** (Abschnitt 8) – statt nur die Fehler zu beheben oder nur eine Checkliste. Formular, ohne Kommentar. Die im Formular genannte Stufe 2 ist hier in Stufe 2 (Werkzeug) und Stufe 3 (Liederliste) geteilt, damit jede Stufe einzeln prüfbar bleibt; mit der geänderten E-3 kommt Stufe 4 (Bundangaben) dazu. |
 | E-5 (Technik) | Von Claude entschieden, vor dem Formular im Chat genannt; der Besitzer kann widersprechen | **Karte je Stück (B-1), Einstellungen je Stück mit Übernahme (B-2), Taktart und Tempo aus `noten.ly` (B-3), Auftakt zu Teil 1 und Takt 1 = erster voller Takt (B-4), ein Werkzeug `tools/lied.py` mit `lied.toml` (B-5), Rolle je Stimme statt fester Kennungen (B-9), Tests über alle Stücke und Skill `neues-stueck` (B-10).** |
