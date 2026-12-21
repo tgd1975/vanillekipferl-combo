@@ -51,6 +51,8 @@ Die Daten erzeugt `tools/lied.py` aus den Quellen dieses Ordners (Konzept [`../k
   aus `global` in `noten.ly`, Tempo in Schlägen (meldet LilyPond), Rolle je Stimme (`role`: Begleitung, Bass, übrige;
   `alone`: übt für sich) aus `lied.toml`. Bricht ab, wo etwas fehlt oder nicht passt (kein Tempo, Taktart- oder
   Tempowechsel, Wiederholungszeichen, Silbenzahl, Bundangabe, Blatt ohne Kennung …).
+- `docs/songs/index.json` und die Blöcke auf der Startseite (`docs/index.html`, zwischen den Markierungen `stuecke:anfang` und
+  `stuecke:ende`) – die Liederliste mit Titel, Jahr, Stimmen samt Kachel, PDF und Seitenliste, aus `lied.toml` und `besetzung.toml`.
 - `docs/viewer/stille-nacht-schuettelei.html` – die Schüttelei-Karte, erzeugt von `tools/karte.py` aus der Schüttelei-Stimme
   (`shaker` in `noten.ly`) und dem Liedtext der Melodie: eine nummerierte Zeile je Eintrag in `karte_inhalt.zeilen`
   (`lied.toml`), eine Zelle je Silbe, ein Ei über jeder Silbe, auf die ein Schüttler fällt, ein „…“ mit Ei, wo er in eine

@@ -27,7 +27,8 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 Das Probestück (4/4 mit Auftakt, ohne Klavier und E-Bass) liegt nicht in `docs/`; dasselbe gilt für ein neues Stück,
 das noch nicht gebaut ist – `tools/lied.py <Stück-Ordner> --web --docs …` baut jedes Stück so in eine Kopie. Zum Ansehen `docs/` in den
-Scratchpad kopieren, das Probestück dorthin bauen und dort servern (`--docs` schreibt nur in diesen Ordner):
+Scratchpad kopieren, das Probestück dorthin bauen und dort servern (`--docs` schreibt nur in diesen Ordner; der Bau trägt das Stück
+in die Liederliste der Kopie ein und schreibt seinen Block in deren `index.html` – so stehen zwei Blöcke da):
 
 ```sh
 S=<Scratchpad>; mkdir -p $S/seite && cp -r docs $S/seite/docs
@@ -59,7 +60,7 @@ Dann beide Bilder mit Read ansehen. Für das Handy-Layout `--window-size=390,844
 - der Platz für den Rückmelde-Streifen liegt über **jeder** Notenzeile und verdeckt nichts
 - der orange Strich steht an der ersten Note
 - Kopfzeile, Schritt-Zeile und Knopfleiste überlappen nicht
-- Startseite: jedes Stück hat seinen Block (Titel samt Jahr, Kacheln der Stimmen, Noten-Knöpfe), die Reihenfolge
+- Startseite: jedes Stück hat seinen Block (Titel – das Jahr steht nur bei früheren Jahren und bei gleichem Titel in zwei Jahren –, Kacheln der Stimmen, Noten-Knöpfe; frühere Jahre eingeklappt unter „Frühere Jahre“), die Reihenfolge
   stimmt, nichts fehlt, was `lied.toml` nennt; hell und dunkel lesbar
 
 ## Was so nicht geht

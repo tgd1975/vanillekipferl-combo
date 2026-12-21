@@ -287,6 +287,80 @@ console.log(JSON.stringify(out));
                            capture_output=True, text=True)
         pruefe(r.returncode == 0 and (wurzel / "stueck-alle" / "noten.ly").read_bytes() == original and "geprüft: probestueck" in r.stdout,
                "--alle mit allen Angaben: baut, noten.ly bleibt unverändert")
+        pruefe([e["id"] for e in json.loads((tmp / "docs-bund-alle2" / "songs" / "index.json").read_text())["stuecke"]] == ["probestueck"],
+               "--alle schreibt die Liederliste aus den gebauten Stücken")
+
+        print("Liederliste und Startseite (Konzept 4.3, 6.1)")
+        pruefe([e["id"] for e in json.loads((docs / "songs" / "index.json").read_text())["stuecke"]] == ["probestueck"],
+               "Liederliste im leeren Wegwerf-Ordner: nur das Probestück; ohne index.html dort keine Startseite")
+        eintrag = json.loads((docs / "songs" / "index.json").read_text())["stuecke"][0]
+        pruefe(eintrag["pdf"] == {"file": "noten/probestueck-notensatz.pdf", "pages": 3} and eintrag["year"] == 2026 and eintrag["order"] == 99
+               and eintrag["key"] == "G-Dur" and eintrag["time"] == [4, 4] and eintrag["kurztitel"] == "Probestück"
+               and [p["id"] for p in eintrag["parts"]] == ["gesang", "gitarre", "schuettelei"]
+               and eintrag["parts"][0]["tile"] == {"icon": "🎤", "title": "Gesang", "sub": "Melodie"},
+               "Eintrag: Titel, Jahr, Tonart, Taktart, Stimmen mit Kachel, PDF mit Seitenzahl")
+
+        def mit_seite(name):
+            """Wegwerf-Ordner mit der echten Startseite und der Liste von Stille Nacht – dort kommt das Probestück dazu."""
+            z = tmp / name
+            (z / "songs").mkdir(parents=True)
+            for datei in ("index.html", "songs/index.json", "songs/stille-nacht.json"):
+                shutil.copy(WURZEL / "docs" / datei, z / datei)
+            return z
+
+        def bloecke(z):
+            return re.findall(r'<section class="song" id="([^"]+)"', (z / "index.html").read_text())
+
+        z = mit_seite("docs-liste")
+        r = bauen_schreibend(STUECK, z)
+        pruefe(r.returncode == 0, "Probestück in den Ordner mit Startseite und Liste von Stille Nacht")
+        liste = json.loads((z / "songs" / "index.json").read_text())["stuecke"]
+        pruefe([e["id"] for e in liste] == ["stille-nacht", "probestueck"], "Liederliste: Stille Nacht (Reihenfolge 1), dann Probestück (99)")
+        seite = (z / "index.html").read_text()
+        pruefe(bloecke(z) == ["stille-nacht", "probestueck"], "Startseite: zwei Blöcke in der Reihenfolge der Liste")
+        pruefe('data-kurztitel="Probestück"' in seite and "<h2>Probestück</h2>" in seite and "zum Ausdrucken (PDF, 3 Seiten)" in seite
+               and "<li>1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte</li>" in seite and "<b>Gesang</b><small>Melodie</small>" in seite,
+               "Block des Probestücks: Kurztitel, Titel ohne Jahr (gleiches Jahr), PDF mit Seitenzahl, Seitenliste, Kachel")
+        pruefe("Frühere Jahre" not in seite, "gleiches Jahr: kein Aufklapper „Frühere Jahre“")
+        pruefe(seite.count("<!-- stuecke:anfang") == 1 and seite.count("<!-- stuecke:ende -->") == 1 and "Gesangstrainer öffnen" in seite,
+               "Markierungen einmal, der Rest der Seite bleibt")
+        r = bauen_schreibend(STUECK, z)
+        pruefe(r.returncode == 0 and (z / "index.html").read_text() == seite, "ein zweiter Bau ändert die Startseite nicht")
+
+        ordner = kopie(tmp, "alt-2025", {"lied.toml": ('jahr = 2026', 'jahr = 2025')})
+        z = mit_seite("docs-liste-alt")
+        r = bauen_schreibend(ordner, z)
+        seite = (z / "index.html").read_text()
+        pruefe(r.returncode == 0 and bloecke(z) == ["stille-nacht", "probestueck"]
+               and re.search(r'<details class="pdf-liste fruehere">\s*<summary>Frühere Jahre</summary>\s*<section class="song" id="probestueck"', seite)
+               and "<h2>Probestück (2025)</h2>" in seite and "<h2>Stille Nacht, heilige Nacht</h2>" in seite,
+               "älteres Jahr: eingeklappt unter „Frühere Jahre“, Jahr hinter dem Titel, das neueste Jahr offen und ohne Jahr")
+        pruefe([e["id"] for e in json.loads((z / "songs" / "index.json").read_text())["stuecke"]] == ["stille-nacht", "probestueck"],
+               "Liederliste: neuestes Jahr zuerst, auch wenn die Reihenfolge-Zahl größer ist")
+
+        ordner2 = kopie(tmp, "zweites-jahr", {"lied.toml": ('kennung = "probestueck"', 'kennung = "probestueck-2025"')})
+        (ordner2 / "lied.toml").write_text((ordner2 / "lied.toml").read_text().replace("jahr = 2026", "jahr = 2025"))
+        r = bauen_schreibend(ordner2, z)
+        seite = (z / "index.html").read_text()
+        pruefe(r.returncode == 0 and bloecke(z) == ["stille-nacht", "probestueck", "probestueck-2025"], "zwei Stücke desselben Titels in einem Jahr: beide Blöcke")
+        r = bauen_schreibend(STUECK, z)   # jetzt zweimal „Probestück“, 2026 und 2025
+        seite = (z / "index.html").read_text()
+        pruefe(r.returncode == 0 and "<h2>Probestück (2026)</h2>" in seite and "<h2>Probestück (2025)</h2>" in seite,
+               "derselbe Titel in zwei Jahren: das Jahr steht in beiden Überschriften")
+
+        z = mit_seite("docs-ohne-marke")
+        text = (z / "index.html").read_text().replace("<!-- stuecke:ende -->", "")
+        (z / "index.html").write_text(text)
+        r = bauen_schreibend(STUECK, z)
+        pruefe(r.returncode != 0 and "Markierungen" in r.stdout + r.stderr and (z / "index.html").read_text() == text,
+               "Abbruch ohne Markierungen in index.html, die Seite bleibt unverändert")
+
+        ohne_kachel = kopie(tmp, "ohne-kachel", {"lied.toml": ('symbol = "🎤"\n', "")})
+        r = bauen(ohne_kachel, tmp / "docs-ohne-kachel", "--web")
+        pruefe(r.returncode != 0 and "`symbol` fehlt" in r.stdout + r.stderr, "Abbruch: eine Stimme ohne Kachel")
+        ohne_seiten = kopie(tmp, "ohne-seiten", {"lied.toml": ('seiten = ["1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte"]\n', "")})
+        r = bauen(ohne_seiten, tmp / "docs-ohne-seiten", "--web")
+        pruefe(r.returncode != 0 and "`seiten` fehlt" in r.stdout + r.stderr, "Abbruch: Seitenliste fehlt")
 
         print("Abbrüche (Konzept 4.1)")
         bricht_ab(tmp, "ohne-tempo", {"noten.ly": ('\\tempo "Munter" 4 = 96', '\\tempo "Munter"')}, "kein Tempo gefunden")

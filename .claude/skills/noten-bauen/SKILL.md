@@ -8,9 +8,9 @@ description: Noten eines Stücks ändern und alles daraus neu erzeugen – PDF-N
 Jedes Stück hat seinen Ordner `<titel>-<jahr>/` an der Repo-Wurzel (derzeit `stille-nacht-heilige-nacht-2026/`; das
 Probestück für das Werkzeug liegt unter `tests/probestueck/`, die Vorlage für neue Stücke unter `tools/vorlage/` – ein
 neues Stück legt der Skill `neues-stueck` an). Alles hier gilt für **jedes** Stück; `<Stück-Ordner>` ist sein Ordner.
-Dort wird **nur in den Quellen** geändert; alles unter `pdf/`, `docs/songs/`,
-`docs/viewer/svg/`, `docs/viewer/<kennung>-schuettelei.html` und `docs/noten/` ist erzeugt und wird nie von Hand
-bearbeitet. Gebaut wird mit **einem** Werkzeug für alle Stücke: `tools/lied.py <Stück-Ordner>`.
+Dort wird **nur in den Quellen** geändert; alles unter `pdf/`, `docs/songs/` (auch die Liederliste `index.json`),
+`docs/viewer/svg/`, `docs/viewer/<kennung>-schuettelei.html`, `docs/noten/` und die Stück-Blöcke in `docs/index.html`
+(zwischen den Markierungen `stuecke:anfang` und `stuecke:ende`) sind erzeugt und werden nie von Hand bearbeitet. Gebaut wird mit **einem** Werkzeug für alle Stücke: `tools/lied.py <Stück-Ordner>`.
 
 | Was soll sich ändern | Datei |
 |---|---|
@@ -27,7 +27,8 @@ bearbeitet. Gebaut wird mit **einem** Werkzeug für alle Stücke: `tools/lied.py
 `lied.toml` unter `[[blatt]]` steht – so wird ein Blatt gefunden, nicht über Stichworte im Untertitel.
 
 **Vorgabe aus `besetzung.toml`:** eine Stimme in `lied.toml` nennt `kennung` und `variable`; Name, Art, Kachel,
-`saiten`, `saitennamen`, `bund_in_noten`, `rolle` und `allein` kommen aus dem Eintrag gleichen Namens in
+`saiten`, `saitennamen`, `bund_in_noten`, `rolle`, `allein` und `kurzname` (Titel der Kopfleiste am Handy, wo der Name zu lang ist:
+„Ukulele“ statt „Tenor-Ukulele“; im JSON `short`) kommen aus dem Eintrag gleichen Namens in
 `besetzung.toml` (`[gesang.<kennung>]`, `[instrument.<kennung>]`), oder aus dem Eintrag, den `vorgabe = "<name>"` nennt.
 Was die Stimme selbst nennt, gilt vor der Vorgabe (etwa andere `saiten` für ein verstimmtes Instrument). Eine
 Stimme ohne Eintrag nennt alles selbst. Die Lagen (`lage`) der Gesangsstimmen liest nur der Agent `notenlektor`.
@@ -35,6 +36,11 @@ Stimme ohne Eintrag nennt alles selbst. Die Lagen (`lage`) der Gesangsstimmen li
 **Rolle je Stimme** (Vorgabe, überschreibbar in `lied.toml`): `rolle = "begleitung"` (Klavier) oder `"bass"` (E-Bass) bestimmt, was bei den
 Spuren mitklingt und welchen Klang der Bass hat; `allein = true` für Instrumente, die für sich üben (Gitarre, Klavier).
 Ein Stück ohne Begleitung und Bass ist erlaubt – dort gibt das Metronom bei „im Tempo“ den Takt.
+
+**Liederliste und Startseite:** jeder Bau trägt sein Stück in `docs/songs/index.json` ein (ein Einzelbau ersetzt nur den Eintrag
+seines Stücks, `--alle` schreibt die Liste neu) und schreibt die Blöcke aller Stücke der Liste in `docs/index.html`. Die Überschrift
+trägt das Jahr nur bei Stücken früherer Jahre oder bei gleichem Titel in zwei Jahren; frühere Jahre stehen eingeklappt unter
+„Frühere Jahre“. Jede Stimme braucht `symbol`, `kachel` und `unterzeile` (aus `besetzung.toml` oder selbst), das Stück `seiten`.
 
 ## Schreibregeln für `noten.ly`
 
@@ -104,7 +110,7 @@ Der Bau liest `noten.ly` mit LilyPond und mit einigen Prüfungen; diese Regeln h
    python3 tools/stempel.py
    node --test tests/*.test.mjs      # ca. 25 s
    ```
-5. `git status` ansehen: erwartet sind die Quelle, `pdf/`, `docs/noten/`, `docs/songs/*.json`, `docs/viewer/svg/` und
+5. `git status` ansehen: erwartet sind die Quelle, `pdf/`, `docs/noten/`, `docs/songs/*.json` (samt `index.json`), `docs/viewer/svg/`, die Blöcke in `docs/index.html` und
    die gestempelten Dateien. Ein Lauf ohne Quelländerung erzeugt keinen Unterschied – taucht trotzdem einer auf, war
    der Stand im Repo veraltet; das im Bericht sagen.
 6. Ergebnis ansehen: das PDF (Seite der betroffenen Stimme) und das Blatt im Browser mit dem Skill `seite-ansehen`.
