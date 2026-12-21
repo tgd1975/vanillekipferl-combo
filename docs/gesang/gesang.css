@@ -111,6 +111,7 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe, body.
    Umfang. Die Farben kommen von der Seite (hell und dunkel); zu jedem Balken steht der Name mit den Tönen in Schrift davor. */
 .lagen { --lw: 10.8em; }
 .lagen p { margin: 0 0 8px; }
+.sl-datum { color: var(--muted); font-size: .85rem; margin: -2px 0 8px !important; }
 .sl-umfang { font-size: 1.05rem; }
 .sl-vorschlag { font-size: 1.05rem; }
 .sl-vorschlag b { color: var(--acc); }
@@ -153,9 +154,9 @@ details.leise summary { cursor: pointer; }
 @media (max-width: 560px) {
   .anzeige b { font-size: 1.7rem; }
   .feld { width: 100%; justify-content: space-between; flex-wrap: wrap; }
-  #uebung button { padding-left: 8px; padding-right: 8px; }   /* fünf Übungen: sonst breiter als der Bildschirm; die Wahl rutscht notfalls unter ihr Wort */
+  #uebung button, #lage button { padding-left: 6px; padding-right: 6px; }   /* fünf Übungen: sonst breiter als der Bildschirm; die Wahl rutscht notfalls unter ihr Wort */
 }
-@media (max-width: 380px) { #uebung button { padding-left: 5px; padding-right: 5px; font-size: .86rem; } }
+@media (max-width: 380px) { #uebung button, #lage button { padding-left: 4px; padding-right: 4px; font-size: .86rem; } }
 /* Touch: Daumengröße (Leitlinie 3, Konzept Layout). Die Segmente einer Wahl (.seg) sind ein Bedienelement und liegen
    Rand an Rand; getrennte Knöpfe (Start, Tonfolge) haben mindestens 8px Abstand. */
 @media (pointer: coarse) {
