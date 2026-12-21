@@ -5,9 +5,9 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=eb715f58"></script>
+<script src="../js/thema.js?v=66a06e92"></script>
 <title>Gesangstrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="gesang.css?v=eb715f58">
+<link rel="stylesheet" href="gesang.css?v=66a06e92">
 </head>
 <body>
 <header class="kopf">
@@ -52,6 +52,7 @@
       <button id="nochBtn" class="nur-treffen">🔊 Ton nochmal</button>
       <button id="weiterBtn" class="nur-treffen">⏭ nächster Ton</button>
     </div>
+    <section id="kritik" class="kritik" aria-label="Manöverkritik" aria-live="polite" hidden></section>
     <p id="statistik" class="leise"></p>
   </section>
 
@@ -64,16 +65,21 @@
     <p><b>Sequenz:</b> Tonfolgen, jedes Mal von einem anderen Ton aus – von „Ganzton hinauf und zurück“ für Anfänger
       bis zu Septakkord und zufälligen Intervallen für den Hobbychor. Ist ein Ton getroffen, geht es gleich zum
       nächsten: geübt wird der Wechsel. Mit „nur den ersten“ hörst du nur den Anfangston und findest die übrigen
-      selbst – die gestrichelte Linie zeigt, wohin es als Nächstes geht.</p>
+      selbst – die gestrichelte Linie zeigt, wohin es als Nächstes geht. Nach dem letzten Ton bleibt die Tonfolge
+      stehen; „Start“ beginnt die nächste.</p>
     <p><b>Lied:</b> Die Töne deiner Stimme der Reihe nach, ohne Rhythmus. Ein Ton, der mehrmals hintereinander kommt,
       zählt nur einmal. Einen Ton in der Reihe antippen springt dorthin.</p>
+    <p><b>Punkte und Manöverkritik:</b> Nach einer Sequenz und nach einem Lied bekommst du Punkte von 0 bis 100
+      (Einstieg, Zeit und Ruhe je Ton) und 3 bis 5 Hinweise, was gut war und woran du arbeiten kannst – nur aus dem,
+      was das Mikrofon gemessen hat. Hinweise, die einen Ton nennen, kannst du antippen: Der Ton wird in der Tonfolge
+      markiert. Die Punkte jedes Tons stehen beim Darauf-Zeigen. Der Bestwert wird je Übung gemerkt.</p>
     <p><b>Selbst wählen (Zufall):</b> Auf eine Notenlinie in der Kurve tippen – dann ist das dein Zielton.</p>
     <p><b>Frei singen:</b> Sing irgendetwas und sieh, welcher Ton es ist und wie sauber (grün = sauber, orange =
       zwischen zwei Tönen).</p>
     <p>Tasten: Leertaste = Start/Stopp, N = nächster Ton (auslassen), T = Ton nochmal.</p>
   </details>
 </main>
-<script src="../js/synth.js?v=eb715f58"></script>
-<script type="module" src="gesang.js?v=eb715f58"></script>
+<script src="../js/synth.js?v=66a06e92"></script>
+<script type="module" src="gesang.js?v=66a06e92"></script>
 </body>
 </html>

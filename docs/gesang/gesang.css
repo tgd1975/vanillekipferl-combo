@@ -71,6 +71,7 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .reihe button.aus { border-color: var(--bad); color: var(--bad); opacity: .8; }
 .reihe button.akt { background: var(--acc); border-color: var(--acc); color: #fff; }
 .reihe button.akt small { color: #fff; }
+.reihe button.marke { outline: 3px solid var(--acc); outline-offset: 1px; }
 .halten { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin-top: 10px; }
 .halten i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .08s linear; }
 .rat { text-align: center; font-size: 1.15rem; font-weight: 600; min-height: 1.6em; margin: 10px 0 4px; }
@@ -81,6 +82,26 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: #fff; min-width: 120px; }
 .knoepfe button:disabled { opacity: .45; cursor: default; }
 .knoepfe button.blink { box-shadow: 0 0 0 3px var(--acc2); }
+/* Manöverkritik nach einer Sequenz oder einem Lied */
+.kritik { margin-top: 14px; padding: 12px 14px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); text-align: left; }
+.kritik[hidden] { display: none; }
+.kritik h2.k-ueber { margin: 0 0 6px; font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.k-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.k-punkte { font-size: 2.2rem; line-height: 1; font-weight: 800; color: var(--acc); }
+.k-einheit { color: var(--muted); font-size: .9rem; margin-left: -6px; }
+.k-titel { flex: 1 1 14em; font-size: 1.05rem; font-weight: 600; }
+.k-best { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.k-best.neu { color: var(--ok); font-weight: 700; }
+.kritik h3 { margin: 12px 0 4px; font-size: .95rem; }
+.kritik h3.gut { color: var(--ok); }
+.kritik h3.arbeiten { color: var(--near); }
+.kritik ul { list-style: none; margin: 0; padding: 0; }
+.kritik li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; }
+.k-zeichen { flex: 0 0 1.2em; font-weight: 700; text-align: center; }
+.kritik ul.gut .k-zeichen { color: var(--ok); }
+.kritik ul.arbeiten .k-zeichen { color: var(--near); }
+.k-zeile { font: inherit; color: inherit; text-align: left; background: transparent; border: 0; border-bottom: 1px dotted var(--muted); padding: 0; cursor: pointer; }
+.k-zeile:hover, .k-zeile.an { background: var(--band); border-bottom-color: var(--acc); }
 .leise { color: var(--muted); font-size: .9rem; text-align: center; }
 details.leise { text-align: left; margin-top: 16px; }
 details.leise summary { cursor: pointer; }

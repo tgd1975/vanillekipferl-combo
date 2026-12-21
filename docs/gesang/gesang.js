@@ -1,15 +1,18 @@
 // Gesangstrainer: Ton anhören, nachsingen, an der Kurve sehen, ob zu hoch oder zu tief – bis er sitzt.
 // Übungen: Zufall (einzelne Töne), Sequenz und Lied (Tonfolgen: getroffen → gleich der nächste), Frei singen.
+// Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=eb715f58";
-import { mikroCheck } from "../js/mikrocheck.js?v=eb715f58";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=eb715f58";
-import { noteName } from "../js/bewertung.js?v=eb715f58";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=eb715f58";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=66a06e92";
+import { mikroCheck } from "../js/mikrocheck.js?v=66a06e92";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=66a06e92";
+import { noteName } from "../js/bewertung.js?v=66a06e92";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=66a06e92";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=66a06e92";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
+const KEY_PUNKTE = "vk.gesang.punkte";   // Bestwerte: { "<Übung>": Punkte }
 const FENSTER = 7;          // Sekunden Verlauf in der Kurve
 const VOR = 1.2;            // Dauer des vorgespielten Tons
 const NACHHALL = 0.35;      // danach kurz nicht zuhören (ohne Kopfhörer hört das Mikrofon den Ton noch)
@@ -36,7 +39,7 @@ const G = {
   laeuft: false, phase: "aus",          // aus | hoeren | singen | getroffen | frei
   ziel: null, halten: null, reihe: null, songs: {}, singenAb: 0, weiterAb: 0, tStart: 0, anteil: 0, dauer: 0,
   letzte: [], ist: null, verlauf: [],
-  hilf: null, meldung: { text: "Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.", art: "" },
+  hilf: null, kritik: null, marke: [], meldung: { text: "Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.", art: "" },
   stat: { treffer: 0, ausgelassen: 0, zeiten: [] },
 };
 globalThis.VKG = G;        // zum Nachsehen in der Browser-Konsole
@@ -162,7 +165,7 @@ function geaendert(was) {
   const neuAufbau = ["lage", "uebung", "bereich", "seq", "lied", "teil"].includes(was);
   if (was === "uebung") uebungKlasse();
   if (["lage", "uebung", "lied"].includes(was)) { if (G.mik && G.mik.offen) verbinden(); G.verlauf = []; }
-  if (neuAufbau) { G.ziel = null; G.reihe = null; reiheZeichnen(); }
+  if (neuAufbau) { G.ziel = null; G.reihe = null; kritikWeg(); reiheZeichnen(); }
   if (neuAufbau && G.laeuft) { stoppen(); starten(); return; }
   if (neuAufbau) stoppen();   // passenden Starttext zeigen
   if (was === "genau" && G.halten) G.halten.tol = tol();
@@ -215,6 +218,7 @@ function verbinden() {
 // ------------------------------------------------------------------ Ablauf
 async function starten() {
   if (!(await mikEin())) return;
+  kritikWeg();
   G.laeuft = true;
   if (cfg.uebung === "frei") { G.phase = "frei"; G.ziel = null; }
   else if (reiheArt()) neueReihe();
@@ -247,12 +251,14 @@ function neueReihe() {
   if (cfg.uebung === "sequenz") toene = sequenzToene(seqAkt(), LAGEN[cfg.lage]).map((m) => ({ m }));
   else { const w = liedWahl(); toene = w ? liedToene(w.part, w.from, w.to) : []; }
   if (!toene.length) { stoppen(); melden("Kein Lied geladen – Seite neu laden?", "bad"); return; }
-  G.reihe = { toene, i: 0, ok: new Set(), aus: new Set(), nr: (G.reihe ? G.reihe.nr : 0) + 1 };
+  G.reihe = { toene, i: 0, ok: new Set(), aus: new Set(), aufn: [], rec: null, fertig: false, nr: (G.reihe ? G.reihe.nr : 0) + 1 };
   zielSetzen(0);
 }
 
 function zielSetzen(i) {
-  const R = G.reihe; R.i = i; G.ziel = R.toene[i].m;
+  const R = G.reihe; R.i = i; G.ziel = R.toene[i].m; R.fertig = false;
+  // Aufzeichnung für die Kritik: Messpunkte von „jetzt du“ bis Treffer oder „auslassen“ (ein neuer Anlauf ersetzt die alte)
+  R.rec = R.aufn[i] = { punkte: [], zeit: null, nochmal: 0, gesamt: 0, basis: 0, fertig: false, ausgelassen: false, vorgespielt: cfg.vorspielen === "alle" || i === 0 };
   reiheZeichnen();
   if (cfg.vorspielen === "alle" || i === 0) anspielen();
   else { G.phase = "hoeren"; G.singenAb = SY.ctx.currentTime; G.anteil = 0; hilfAus(); }   // gleich singen, ohne Vorspielen
@@ -262,24 +268,99 @@ function weiter() {
   if (!reiheArt()) { neuerTon(); return; }
   const R = G.reihe;
   if (R.i + 1 < R.toene.length) { zielSetzen(R.i + 1); return; }
+  // Ende des Durchgangs: Sequenz und Lied bleiben stehen und zeigen die Kritik; „Start“ beginnt den nächsten
   const text = `✓ ${cfg.uebung === "lied" ? "Bis zum Ende" : "Sequenz"} – ${R.ok.size} von ${R.toene.length} Tönen getroffen${R.aus.size ? `, ${R.aus.size} ausgelassen` : ""}`;
-  if (cfg.uebung === "lied") { stoppen(`${text}. „Start“ für noch einmal.`); return; }
-  G.phase = "fertig"; G.fertigText = text; hilfAus();
-  G.weiterAb = SY.ctx.currentTime + 2.2;   // dann die nächste Sequenz von einem anderen Ton aus
+  R.fertig = true;
+  stoppen(`${text}. „Start“ für ${cfg.uebung === "lied" ? "noch einmal" : "die nächste Sequenz"}.`);
+  kritikBerechnen();
 }
 
 function reiheZeichnen() {
-  const el = $("reihe"), R = G.reihe;
+  const el = $("reihe"), R = G.reihe, K = G.kritik;
   if (!R) { el.innerHTML = ""; return; }
   const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const lied = cfg.uebung === "lied", bar = lied && liedWahl() ? liedWahl().song.barLength : 1;
   el.innerHTML = R.toene.map((x, j) => {
-    const z = j === R.i ? "akt" : R.ok.has(j) ? "ok" : R.aus.has(j) ? "aus" : "";
-    return `<button data-i="${j}" class="${z}" title="${lied ? `Takt ${Math.floor(x.t / bar + 1e-6) + 1}` : `Ton ${j + 1}`}"><b>${noteName(x.m)}</b>${lied ? `<small>${esc(x.syl) || "&nbsp;"}</small>` : ""}</button>`;
+    const z = j === R.i && !R.fertig ? "akt" : R.ok.has(j) ? "ok" : R.aus.has(j) ? "aus" : "";
+    const m = K && K.nr.get(j), pk = m ? ` · ${m.status === "ausgelassen" ? "ausgelassen, " : ""}${m.punkte} Punkte` : "";
+    return `<button data-i="${j}" class="${z}${G.marke.includes(j) ? " marke" : ""}" title="${lied ? `Takt ${Math.floor(x.t / bar + 1e-6) + 1}` : `Ton ${j + 1}`}${pk}"><b>${noteName(x.m)}</b>${lied ? `<small>${esc(x.syl) || "&nbsp;"}</small>` : ""}</button>`;
   }).join("");
   // aktuellen Ton in die Mitte rollen (nur waagrecht, die Seite bleibt stehen)
-  const akt = el.children[R.i];
+  const akt = el.children[G.marke.length ? G.marke[0] : R.i];
   if (akt) el.scrollTo({ left: akt.offsetLeft - el.offsetLeft - (el.clientWidth - akt.offsetWidth) / 2, behavior: "smooth" });
+}
+
+// ------------------------------------------------------------------ Punkte und Manöverkritik
+// Die Aufzeichnung des aktuellen Tons (nur in Sequenz und Lied, nur solange gesungen wird)
+const aufnahme = () => (G.laeuft && reiheArt() && G.reihe ? G.reihe.rec : null);
+
+// „Ton nochmal“: zählt für die Punkte, die Zeit bis zum Treffer läuft weiter
+function nochmal() {
+  const rec = aufnahme();
+  if (rec && !rec.fertig && (G.phase === "hoeren" || G.phase === "singen")) {
+    rec.nochmal++;
+    if (G.phase === "singen") rec.gesamt += Math.max(0, SY.ctx.currentTime - G.tStart);
+  }
+  anspielen();
+}
+
+const bestwertSchluessel = () => (cfg.uebung === "sequenz" ? `sequenz:${cfg.seq}:${cfg.lage}` : `lied:${cfg.lied}:${cfg.teil}`);
+
+function kritikBerechnen() {
+  const R = G.reihe, lied = cfg.uebung === "lied", w = lied && liedWahl(), bar = w ? w.song.barLength : 1;
+  const toene = [];
+  R.toene.forEach((x, i) => {
+    const r = R.aufn[i]; if (!r || !r.fertig) return;      // übersprungene Töne zählen nicht
+    toene.push({ nr: i, ziel: x.m, vorher: i > 0 ? R.toene[i - 1].m : null, vorherGetroffen: i > 0 && R.ok.has(i - 1), vorgespielt: r.vorgespielt,
+      punkte: r.punkte, zeit: r.zeit, ausgelassen: r.ausgelassen, nochmal: r.nochmal, silbe: x.syl || "", takt: lied ? Math.floor(x.t / bar + 1e-6) + 1 : null });
+  });
+  const erg = auswerten(toene, { tol: tol(), halt: REIHE_HALTEN, lied });
+  if (!erg) return;
+  // Bestwert je Übung (Sequenz: Stufe und Stimmlage; Lied: Stimme und Teil)
+  let best = { bisher: null, neu: false, bestwert: erg.punkte };
+  try {
+    best = bestwertNehmen(punkteLesen(localStorage.getItem(KEY_PUNKTE)), bestwertSchluessel(), erg.punkte);
+    localStorage.setItem(KEY_PUNKTE, JSON.stringify(best.stand));
+  } catch { /* ohne Speicher: kein Bestwert, die Kritik gibt es trotzdem */ }
+  G.kritik = { erg, bestwert: best.bestwert, neu: best.neu, nr: new Map(erg.toene.map((m) => [m.nr, m])) };
+  G.marke = [];
+  kritikZeigen(); reiheZeichnen();
+}
+
+function kritikWeg() {
+  if (!G.kritik && !G.marke.length) return;
+  G.kritik = null; G.marke = [];
+  kritikZeigen(); reiheZeichnen();
+}
+
+function kritikZeigen() {
+  const el = $("kritik"), K = G.kritik;
+  el.textContent = "";
+  el.hidden = !K;
+  if (!K) return;
+  const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
+  const E = K.erg, kopf = neu("div", "k-kopf");
+  kopf.append(neu("b", "k-punkte", String(E.punkte)), neu("span", "k-einheit", "Punkte"), neu("span", "k-titel", E.ueberschrift),
+    neu("span", `k-best${K.neu ? " neu" : ""}`, K.neu ? "Neuer Bestwert!" : `Bestwert: ${K.bestwert}`));
+  el.append(neu("h2", "k-ueber", "Manöverkritik"), kopf);
+  const block = (titel, liste, zeichen, klasse) => {
+    if (!liste.length) return;
+    el.append(neu("h3", klasse, titel));
+    const ul = neu("ul", klasse);
+    for (const x of liste) {
+      const li = neu("li"), tipp = x.toene.length > 0;
+      li.append(neu("span", "k-zeichen", zeichen));
+      if (tipp) {   // nennt einen Ton: antippen markiert ihn in der Tonfolge
+        const b = neu("button", "k-zeile", x.text); b.type = "button"; b.dataset.toene = x.toene.join(",");
+        b.title = "Zeigt die Töne in der Tonfolge";
+        li.append(b);
+      } else li.append(neu("span", null, x.text));
+      ul.append(li);
+    }
+    el.append(ul);
+  };
+  block("Das war gut", E.gut, "✓", "gut");
+  block("Daran arbeiten", E.arbeiten, "→", "arbeiten");
 }
 
 function anspielen() {
@@ -293,8 +374,14 @@ function anspielen() {
 }
 
 function auslassen() {
-  if (!G.laeuft || cfg.uebung === "frei" || G.phase === "fertig") return;
-  if (G.phase === "singen" || G.phase === "hoeren") { G.stat.ausgelassen++; if (G.reihe && reiheArt()) G.reihe.aus.add(G.reihe.i); }
+  if (!G.laeuft || cfg.uebung === "frei") return;
+  if (G.phase === "singen" || G.phase === "hoeren") {
+    G.stat.ausgelassen++;
+    if (G.reihe && reiheArt()) {
+      G.reihe.aus.add(G.reihe.i);
+      const rec = G.reihe.rec; if (rec && !rec.fertig) { rec.ausgelassen = true; rec.fertig = true; }
+    }
+  }
   weiter();
 }
 
@@ -302,7 +389,10 @@ function getroffen(t) {
   G.phase = "getroffen"; hilfAus();
   G.dauer = Math.max(0, t - G.tStart);
   G.stat.treffer++; G.stat.zeiten.push(G.dauer);
-  if (G.reihe && reiheArt()) { G.reihe.ok.add(G.reihe.i); reiheZeichnen(); }
+  if (G.reihe && reiheArt()) {
+    G.reihe.ok.add(G.reihe.i); reiheZeichnen();
+    const rec = G.reihe.rec; if (rec && !rec.fertig) { rec.zeit = rec.basis + Math.max(0, t - G.tStart); rec.fertig = true; }
+  }
   G.weiterAb = SY.ctx.currentTime + (reiheArt() ? REIHE_WECHSEL : 1.4);
 }
 
@@ -310,9 +400,10 @@ function getroffen(t) {
 function takt(now) {
   if (G.phase === "hoeren" && now >= G.singenAb) {
     G.phase = "singen"; G.tStart = now; G.halten = new Halten({ tol: tol(), dauer: reiheArt() ? REIHE_HALTEN : 0.8 });
+    const rec = aufnahme();
+    if (rec && !rec.fertig) { rec.basis = rec.gesamt; if (rec.punkte.length) rec.punkte.push({ t: rec.basis, c: null }); }   // nach „Ton nochmal“: neue Strecke, Zeit läuft weiter
     if (cfg.hilfston && einstellungen.laden().headphones !== false) hilfAn();
   } else if (G.phase === "getroffen" && now >= G.weiterAb && G.laeuft) weiter();
-  else if (G.phase === "fertig" && now >= G.weiterAb && G.laeuft) neueReihe();
 }
 
 // leiser Dauerton als Hilfe (nur mit Kopfhörern)
@@ -352,6 +443,8 @@ function messpunkt(f) {
   G.verlauf.push({ t: f.t, m: ist ? ist.m : null, z: ist ? ist.z : null });
   while (G.verlauf.length && G.verlauf[0].t < f.t - FENSTER - 1) G.verlauf.shift();
   if (G.phase === "singen") {
+    const rec = aufnahme();
+    if (rec && !rec.fertig) rec.punkte.push({ t: rec.basis + Math.max(0, f.t - G.tStart), c: ist ? ist.cents : null });
     const r = G.halten.feed(f.t, ist ? ist.cents : null);
     G.anteil = r.anteil;
     if (r.zustand === "getroffen") getroffen(f.t);
@@ -399,8 +492,7 @@ function texte(now) {
     } else if (G.phase === "getroffen") {
       const nx = R && R.toene[R.i + 1];
       text = R ? `✓ getroffen${nx ? ` – weiter: ${intervall(G.ziel, nx.m)}` : ""}` : `✓ getroffen – nach ${zahl(G.dauer)} s`; art = "ok";
-    } else if (G.phase === "fertig") { text = `${G.fertigText} – gleich die nächste`; art = "ok"; }
-    else if (G.phase === "frei") {
+    } else if (G.phase === "frei") {
       text = !ist ? "Sing einen Ton – die Kurve zeigt, welcher es ist." : ist.z === "ok" ? `sauber auf ${noteName(ist.naechste)}`
         : `zwischen zwei Tönen – ${ist.cents < 0 ? "etwas höher" : "etwas tiefer"} für ${noteName(ist.naechste)}`;
       if (ist && ist.z === "ok") art = "ok";
@@ -513,14 +605,22 @@ function bild() {
 function init() {
   knoepfeSetzen(); leseFarben(); knoepfe();
   $("startBtn").onclick = () => (G.laeuft ? stoppen() : starten());
-  $("nochBtn").onclick = () => anspielen();
+  $("nochBtn").onclick = () => nochmal();
   $("weiterBtn").onclick = () => auslassen();
   $("mikBtn").onclick = () => pruefen();
   // in der Tonfolge auf einen Ton tippen: dorthin springen
   $("reihe").addEventListener("click", async (e) => {
     const b = e.target.closest("button[data-i]"); if (!b || !G.reihe) return;
-    if (!G.laeuft) { if (!(await mikEin())) return; G.laeuft = true; knoepfe(); }
+    if (!G.laeuft) { if (!(await mikEin())) return; kritikWeg(); G.laeuft = true; knoepfe(); }
     zielSetzen(+b.dataset.i);
+  });
+  // Punkt der Kritik antippen: die genannten Töne in der Tonfolge markieren (nochmal antippen: Markierung weg)
+  $("kritik").addEventListener("click", (e) => {
+    const b = e.target.closest("button.k-zeile"); if (!b) return;
+    const nr = b.dataset.toene.split(",").map(Number), schon = G.marke.join() === nr.join();
+    G.marke = schon ? [] : nr;
+    $("kritik").querySelectorAll("button.k-zeile").forEach((x) => x.classList.toggle("an", !schon && x === b));
+    reiheZeichnen();
   });
   // Auf eine Notenzeile tippen: dieser Ton wird das Ziel (bei „Frei singen“: nur anhören)
   $("kurve").addEventListener("click", async (e) => {
@@ -535,7 +635,7 @@ function init() {
     if (e.target.closest("input, select, textarea, dialog")) return;
     if (e.code === "Space") { e.preventDefault(); G.laeuft ? stoppen() : starten(); }
     else if (e.key === "n" || e.key === "N") auslassen();
-    else if (e.key === "t" || e.key === "T") anspielen();
+    else if (e.key === "t" || e.key === "T") nochmal();
   });
   stoppen();
   requestAnimationFrame(bild);

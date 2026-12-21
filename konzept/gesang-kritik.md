@@ -1,6 +1,6 @@
 # Konzept: Gesangstrainer – Punkte und Manöverkritik
 
-Stand: 2026-12-21 · Status: **entschieden (Abschnitt 10), noch nicht umgesetzt**
+Stand: 2026-12-21 · Status: **entschieden (Abschnitt 10), umgesetzt am 2026-12-21 (Abweichungen: Abschnitt 11)**
 
 ## 1 Ziel
 
@@ -228,3 +228,31 @@ Entschieden am 2026-12-21 (Formular im Chat).
 | E-3 (Gewichtung) | Woraus setzen sich die Punkte je Ton zusammen? | **Einstieg 50, Zeit 30, Ruhe 20** (Abschnitt 5). |
 | E-4 (Wortlaut) | Texte in 6.3 bis 6.5 | **Passen so.** |
 | E-5 (Klangfarbe) | Hauchig, dumpf, Mundöffnung messen? | **Entfällt** – zu komplex für dieses Projekt (Abschnitt 8). |
+
+## 11 Umgesetzt am 2026-12-21
+
+Modul `docs/js/kritik.js` (Grenzwerte als `GRENZEN`), Tests `tests/kritik.test.mjs`, Anzeige in `docs/gesang/`,
+Bestwerte unter `vk.gesang.punkte` (`{ "<Übung>": Punkte }`, Schlüssel `sequenz:<Stufe>:<Stimmlage>` und
+`lied:<Lied:Stimme>:<Teil>`). Unklares, das beim Umsetzen festgelegt wurde (Startwerte wie alles in 4 bis 6):
+
+- **Gehaltene Stelle:** „innerhalb von 60 Cent“ heißt: größter minus kleinster Wert höchstens 60 Cent. Eine Stelle von
+  70 Cent Abstand (Halbton daneben) ist so von der richtigen getrennt; liegen zwei Stellen weniger als 60 Cent
+  auseinander, sind sie eine. Findet sich bei einem Treffer keine Stelle (sehr starkes Vibrato), gilt der Sitz als Einstieg.
+- **Nachklang** gilt nur, wenn die Stimme ohne Pause weiterklingt (erster Messpunkt stimmhaft) – wer aus der Stille
+  ansetzt, singt nicht mehr den vorigen Ton, auch wenn der neue Ton nahe daran liegt. **Anschleifen** nur aus der
+  Stille, und der erste Messpunkt liegt höchstens 0,4 s vor der ersten Stelle.
+- **„Ton nochmal“:** die Zeit bis zum Treffer zählt nur die Strecken, in denen gesungen wird, und läuft nach dem
+  Nachhören weiter; ein neuer Anlauf nach dem Hören erzeugt eine Lücke (still) in den Messpunkten.
+- **Anläufe** zählen die erste Stelle mit (1 = auf Anhieb). **Einstieg-Muster** (K-6 bis K-11) lassen Töne mit falscher
+  Richtung oder „geblieben“ weg, die haben ihre eigenen Hinweise.
+- **K-1** in der Einzahl: „Ein Ton ausgelassen: {Ton}. Nimm dir den Ton einzeln vor, bis er sitzt.“ **K-6 bis K-9:**
+  „bei großer Terz hinauf“ statt „bei große Terz hinauf“ (kleine/große Terz im Dativ). **L-7:** „1 Ton“ statt „1 Töne“.
+- **K-10/K-11** nennen eine Tonhöhe (Notenname), auch im Lied; die anderen Hinweise nennen im Lied Takt und Silbe.
+  **K-14** betrachtet nur getroffene Töne (ein ausgelassener steht schon in K-1). **L-2** nennt den größten Sprung ab
+  einer kleinen Terz. **L-4, L-5** brauchen mindestens 2 Töne. **L-6** erscheint nur, wenn „auf Anhieb“ oder „ruhig
+  gehalten“ zutrifft. **K-1 bis K-3, K-12, K-14** nennen bei mehreren Treffern den Ton mit den wenigsten Punkten.
+- **Kein Ton in zwei Punkten** gilt auch zwischen „gut“ und „daran arbeiten“; „Muster“ mit gleichem Vorzeichen wie ein
+  genereller Zug sind K-6 bis K-11 (K-16 nicht).
+- **Nach dem Antippen eines Tons in der Tonfolge** (Sequenz, Lied) wird der Durchgang mit den neuen und den alten
+  Aufzeichnungen ausgewertet; übersprungene Töne zählen nicht. Antippen eines Hinweises markiert die Töne (springt nicht).
+
