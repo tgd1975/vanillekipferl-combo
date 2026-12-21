@@ -9,6 +9,7 @@ import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/e
 import { noteName } from "../js/bewertung.js?v=715497e1";
 import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=715497e1";
 import { mitKopfhoerern } from "../js/kurs.js?v=715497e1";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=715497e1";
 import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=715497e1";
 
 const $ = (id) => document.getElementById(id);
@@ -137,10 +138,10 @@ function liedWahl() {
   const [sid, pid] = (cfg.lied || "").split(":"), song = G.songs[sid];
   const part = song && song.parts.find((p) => p.id === pid);
   if (!part) return null;
-  const T = (b) => (b - 1) * song.barLength;
   let from = 0, to = Infinity;
   const ph = /^\d+$/.test(cfg.teil) && (song.phrases || [])[+cfg.teil], m = /^takt:(\d+)-(\d+)$/.exec(cfg.teil);
-  if (ph) { from = T(ph.from); to = T(ph.to + 1); } else if (m) { from = T(+m[1]); to = T(+m[2] + 1); }
+  // Takt 1 beginnt mit dem Auftakt davor (er gehört zu Teil 1)
+  if (ph) { from = bereichAnfang(song, ph.from); to = taktGrenze(song, ph.to + 1); } else if (m) { from = bereichAnfang(song, +m[1]); to = taktGrenze(song, +m[2] + 1); }
   return { song, part, from, to };
 }
 
@@ -282,11 +283,11 @@ function reiheZeichnen() {
   const el = $("reihe"), R = G.reihe, K = G.kritik;
   if (!R) { el.innerHTML = ""; return; }
   const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const lied = cfg.uebung === "lied", bar = lied && liedWahl() ? liedWahl().song.barLength : 1;
+  const lied = cfg.uebung === "lied", liedSong = lied && liedWahl() ? liedWahl().song : null;
   el.innerHTML = R.toene.map((x, j) => {
     const z = j === R.i && !R.fertig ? "akt" : R.ok.has(j) ? "ok" : R.aus.has(j) ? "aus" : "";
     const m = K && K.nr.get(j), pk = m ? ` · ${m.status === "ausgelassen" ? "ausgelassen, " : ""}${m.punkte} Punkte` : "";
-    return `<button data-i="${j}" class="${z}${G.marke.includes(j) ? " marke" : ""}" title="${lied ? `Takt ${Math.floor(x.t / bar + 1e-6) + 1}` : `Ton ${j + 1}`}${pk}"><b>${noteName(x.m)}</b>${lied ? `<small>${esc(x.syl) || "&nbsp;"}</small>` : ""}</button>`;
+    return `<button data-i="${j}" class="${z}${G.marke.includes(j) ? " marke" : ""}" title="${lied ? (liedSong ? taktName(taktNr(liedSong, x.t)) : "") : `Ton ${j + 1}`}${pk}"><b>${noteName(x.m)}</b>${lied ? `<small>${esc(x.syl) || "&nbsp;"}</small>` : ""}</button>`;
   }).join("");
   // aktuellen Ton in die Mitte rollen (nur waagrecht, die Seite bleibt stehen)
   const akt = el.children[G.marke.length ? G.marke[0] : R.i];
@@ -310,12 +311,12 @@ function nochmal() {
 const bestwertSchluessel = () => (cfg.uebung === "sequenz" ? `sequenz:${cfg.seq}:${cfg.lage}` : `lied:${cfg.lied}:${cfg.teil}`);
 
 function kritikBerechnen() {
-  const R = G.reihe, lied = cfg.uebung === "lied", w = lied && liedWahl(), bar = w ? w.song.barLength : 1;
+  const R = G.reihe, lied = cfg.uebung === "lied", w = lied && liedWahl();
   const toene = [];
   R.toene.forEach((x, i) => {
     const r = R.aufn[i]; if (!r || !r.fertig) return;      // übersprungene Töne zählen nicht
     toene.push({ nr: i, ziel: x.m, vorher: i > 0 ? R.toene[i - 1].m : null, vorherGetroffen: i > 0 && R.ok.has(i - 1), vorgespielt: r.vorgespielt,
-      punkte: r.punkte, zeit: r.zeit, ausgelassen: r.ausgelassen, nochmal: r.nochmal, silbe: x.syl || "", takt: lied ? Math.floor(x.t / bar + 1e-6) + 1 : null });
+      punkte: r.punkte, zeit: r.zeit, ausgelassen: r.ausgelassen, nochmal: r.nochmal, silbe: x.syl || "", takt: lied && w ? taktNr(w.song, x.t) : null });
   });
   const erg = auswerten(toene, { tol: tol(), halt: REIHE_HALTEN, lied });
   if (!erg) return;

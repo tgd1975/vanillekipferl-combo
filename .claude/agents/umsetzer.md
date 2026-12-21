@@ -29,7 +29,7 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
    uncommitteten Änderungen) und nie unter `/tmp`:
    `git worktree add ../vanillekipferl-combo-<kurzname> -b <kurzname> main`.
 2. Umsetzen. Erzeugte Dateien (`pdf/`, `docs/songs/`, `docs/viewer/svg/`, `docs/noten/`,
-   `docs/viewer/schuettelei.html`) nie von Hand ändern – Quelle ändern und bauen.
+   `docs/viewer/<kennung>-schuettelei.html`) nie von Hand ändern – Quelle ändern und bauen.
 3. Vor jedem Commit, der `docs/` berührt: `python3 tools/stempel.py`, dann `node --test tests/*.test.mjs`.
    Neues Verhalten in `docs/js/erkennung.js` oder `docs/js/bewertung.js` bekommt einen Test mit künstlichen
    Aufnahmen (`tests/klang.mjs`); beide Module bleiben reine Funktionen ohne Browser.

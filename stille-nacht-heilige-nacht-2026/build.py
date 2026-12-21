@@ -14,6 +14,7 @@ Außerdem (für GitHub Pages, Ordner ../docs/):
                                  (aus trainer.ly + noten.ly)
   docs/noten/*.pdf               Kopie der PDFs
   docs/viewer/svg/*.svg          Notenseiten für den Web-Viewer (Zuordnung Seite -> Blatt im JSON)
+  docs/viewer/<kennung>-schuettelei.html   Kopie der Schüttelei-Karte (je Stück, damit ein zweites Stück sie nicht ersetzt)
 
 Voraussetzungen:
   - LilyPond >= 2.24 (im PATH oder per `pip install lilypond`)
@@ -31,6 +32,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from fractions import Fraction
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE / "pdf"
@@ -65,6 +67,57 @@ STRING_NAMES = {
 }
 # Variable in noten.ly mit expliziten Saiten/Bünden (\N\fr "F")
 FRET_VARS = {"gitarre": "gtr", "uke-high": "ukeHigh", "uke-low": "ukeLow"}
+
+
+def schlag_regel(zaehler: int, nenner: int):
+    """Schlag und Unterteilung aus \\time (Konzept 5.2) – dieselbe Regel wie `schlagRegel` in docs/js/uebung.js:
+    6/8, 9/8, 12/8 zählen in punktierten Vierteln (in drei unterteilt); 2/4, 3/4, 4/4, 2/2, 3/8 … in der Note des
+    Nenners (in zwei unterteilt). Andere Taktarten (5/4, 7/8 …) haben keine Regel: None."""
+    if nenner not in (1, 2, 4, 8, 16):
+        return None
+    if zaehler in (6, 9, 12) and nenner >= 8:
+        return Fraction(3, nenner), 3
+    if zaehler in (2, 3, 4):
+        return Fraction(1, nenner), 2
+    return None
+
+
+def notenlaenge(text: str) -> Fraction:
+    """LilyPond-Dauer wie `4.` oder `8*3` -> Länge in ganzen Noten."""
+    m = re.fullmatch(r"(\d+)(\.*)(?:\*(\d+)(?:/(\d+))?)?", text)
+    if not m:
+        raise ValueError(f"Dauer nicht lesbar: {text}")
+    d = Fraction(1, int(m.group(1)))
+    d = d * (2 - Fraction(1, 2 ** len(m.group(2))))
+    if m.group(3):
+        d = d * int(m.group(3)) / int(m.group(4) or 1)
+    return d
+
+
+def taktart(ly_text: str) -> dict:
+    """Taktart, Schlag, Auftakt und Tempo (Schläge pro Minute) aus `global` in noten.ly. Bricht ab, wo etwas fehlt
+    oder wechselt, statt still einen Ersatzwert zu nehmen."""
+    g = ly_variable(ly_text, "global")
+    zeiten = re.findall(r"\\time\s+(\d+)/(\d+)", g)
+    if len(zeiten) != 1:
+        sys.exit(f"noten.ly: `global` braucht genau eine Taktart (\\time), gefunden: {len(zeiten)}")
+    zaehler, nenner = int(zeiten[0][0]), int(zeiten[0][1])
+    regel = schlag_regel(zaehler, nenner)
+    if not regel:
+        sys.exit(f"noten.ly: Taktart {zaehler}/{nenner} hat keine Schlagregel (erlaubt: 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8)")
+    schlag, unterteilung = regel
+    tempi = re.findall(r"\\tempo\s+(?:\"[^\"]*\"\s+)?([0-9.*/]+)\s*=\s*(\d+)", g)
+    if len(tempi) != 1:
+        sys.exit(f"noten.ly: `global` braucht genau ein Tempo (\\tempo … = …), gefunden: {len(tempi)}")
+    bpm = int(tempi[0][1]) * notenlaenge(tempi[0][0]) / schlag      # auf den Schlag der Taktart umgerechnet
+    partial = re.findall(r"\\partial\s+([0-9.*/]+)", g)
+    if len(partial) > 1 or len(re.findall(r"\\partial", g)) != len(partial):
+        sys.exit("noten.ly: `global` hat mehr als einen oder einen unlesbaren \\partial (Auftakt)")
+    auftakt = notenlaenge(partial[0]) if partial else Fraction(0)
+    if auftakt >= Fraction(zaehler, nenner):
+        sys.exit("noten.ly: der Auftakt (\\partial) ist nicht kürzer als ein Takt")
+    return {"time": [zaehler, nenner], "barLength": Fraction(zaehler, nenner), "beatLength": schlag,
+            "subdivision": unterteilung, "pickup": auftakt, "tempo": int(round(bpm))}
 
 
 def find_lilypond() -> str:
@@ -287,9 +340,10 @@ def export_viewer(lilypond: str, tmp: pathlib.Path):
         if cur is None:
             raise ValueError(f"Seite {i}: kein Blatt-Untertitel gefunden")
         cur["pages"].append(f"svg/{name}")
-    sheets.append({"id": "schuettelei", "title": "Schüttelei-Karte", "html": "schuettelei.html",
+    karte = f"{SONG_ID}-schuettelei.html"      # je Stück, damit ein zweites Stück die Karte nicht ersetzt
+    sheets.append({"id": "schuettelei", "title": "Schüttelei-Karte", "html": karte,
                    "parts": ["schuettelei"]})
-    shutil.copy(HERE / "schuettelei.html", DOCS / "viewer" / "schuettelei.html")
+    shutil.copy(HERE / "schuettelei.html", DOCS / "viewer" / karte)
     return sheets
 
 
@@ -302,7 +356,7 @@ def export_trainer(lilypond: str, tmp: pathlib.Path, sheets=None) -> pathlib.Pat
                    check=True, cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     ly_text = (HERE / "noten.ly").read_text()
     syllables = lyric_syllables(ly_variable(ly_text, "verseOne"))
-    tempo = re.search(r"\\tempo\s+\"[^\"]*\"\s+4\.\s*=\s*(\d+)", ly_text)
+    takt = taktart(ly_text)
     parts = []
     for pid, name, kind in PARTS:
         if pid == "klavier":
@@ -334,14 +388,16 @@ def export_trainer(lilypond: str, tmp: pathlib.Path, sheets=None) -> pathlib.Pat
         "title": "Stille Nacht, heilige Nacht",
         "credits": "Melodie: Franz Xaver Gruber (1818) · Text: Joseph Mohr (1816)",
         "key": "C-Dur",
-        "time": [6, 8],
-        "barLength": 0.75,
-        "beatLength": 0.375,
-        "tempo": int(tempo.group(1)) if tempo else 50,
+        "time": takt["time"],
+        "barLength": float(takt["barLength"]),
+        "beatLength": float(takt["beatLength"]),
+        "subdivision": takt["subdivision"],
+        "pickup": float(takt["pickup"]),
+        "tempo": takt["tempo"],
         "length": max(n["t"] + n["d"] for n in melody["notes"]),
         "chords": parse_chords(ly_text),
         "lyrics": [{"t": n["t"], "syl": n["syl"]} for n in melody["notes"] if "syl" in n],
-        "phrases": phrases(melody["notes"], 0.75),
+        "phrases": phrases(melody["notes"], float(takt["barLength"]), float(takt["pickup"])),
         "parts": parts,
     }
     if sheets:
@@ -352,13 +408,15 @@ def export_trainer(lilypond: str, tmp: pathlib.Path, sheets=None) -> pathlib.Pat
     return dst
 
 
-def phrases(melody, bar_len):
+def phrases(melody, bar_len, pickup=0.0):
     """Teile mit Namen aus den Silben der Melodie, z. B. „Stille Nacht, heilige Nacht“ – nur die Zeile, die im Teil
-    beginnt (die ersten NAME_TAKTE Takte), nicht der Text des überlappenden Takts."""
+    beginnt (die ersten NAME_TAKTE Takte), nicht der Text des überlappenden Takts. Takt 1 ist der erste volle Takt;
+    ein Auftakt gehört zu Teil 1 (Teil 1 beginnt bei 0)."""
     out = []
     for a, b in PHRASES:
         ende = min(b, a + NAME_TAKTE - 1)
-        syl = [n["syl"] for n in melody if "syl" in n and (a - 1) * bar_len - 1e-6 <= n["t"] < ende * bar_len - 1e-6]
+        lo = 0.0 if a == 1 else pickup + (a - 1) * bar_len
+        syl = [n["syl"] for n in melody if "syl" in n and lo - 1e-6 <= n["t"] < pickup + ende * bar_len - 1e-6]
         text = "".join(s[:-1] if s.endswith("-") else s + " " for s in syl).strip().rstrip(",.!")
         out.append({"from": a, "to": b, "name": text[:1].upper() + text[1:]})
     return out

@@ -9,6 +9,8 @@
  ],
  "barLength": 0.75,
  "beatLength": 0.375,
+ "subdivision": 3,
+ "pickup": 0.0,
  "tempo": 50,
  "length": 9.0,
  "chords": [
@@ -3912,7 +3914,7 @@
   {
    "id": "schuettelei",
    "title": "Schüttelei-Karte",
-   "html": "schuettelei.html",
+   "html": "stille-nacht-schuettelei.html",
    "parts": [
     "schuettelei"
    ]

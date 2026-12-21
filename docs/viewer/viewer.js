@@ -13,14 +13,16 @@ import { mikroCheck } from "../js/mikrocheck.js?v=715497e1";
 import { stimmgeraet } from "../js/stimmgeraet.js?v=715497e1";
 import * as K from "../js/kurs.js?v=715497e1";
 import * as ST from "./streifen.js?v=715497e1";
+import * as U from "../js/uebung.js?v=715497e1";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Knopfleiste unten statt links: Handy hochkant und Handy quer (wenig Höhe) – gleiche Bedingung wie in viewer.css
 const LEISTE_UNTEN = matchMedia("(max-width: 760px), (max-height: 500px)");
+// Gemerkte Einstellungen: je Stück und Stimme (Schlüsselnamen und Übernahme der alten in js/uebung.js)
 const store = {
-  get(k, d) { try { const v = localStorage.getItem("vk.ueben." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("vk.ueben." + k, JSON.stringify(v)); } catch { /* egal */ } },
+  get(name, d, stimme) { try { const v = localStorage.getItem(U.schluessel(name, V.song.id, stimme)); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(name, v, stimme) { try { localStorage.setItem(U.schluessel(name, V.song.id, stimme), JSON.stringify(v)); } catch { /* egal */ } },
 };
 
 const V = {
@@ -48,6 +50,7 @@ async function init() {
   const q = new URLSearchParams(location.search);
   const id = q.get("song") || "stille-nacht";
   V.song = await (await fetch(mitVer(`../songs/${id}.json`))).json();
+  try { U.uebernehmeAlte(localStorage); } catch { /* kein Speicher: nichts zu übernehmen */ }
   V.part = V.song.parts.find((p) => p.id === q.get("part")) || null;
   document.body.classList.toggle("mit-stimme", !!V.part);
   $("songTitle").textContent = V.song.title;
@@ -63,13 +66,13 @@ async function init() {
   if (!V.song.sheets.some((s) => s.id === sel.value)) sel.value = V.song.sheets[0].id;
 
   const pk = V.part ? V.part.id : "-";
-  V.tempo = store.get(`tempo.${pk}`, V.song.tempo);
-  V.spuren = { ...K.spurenFuer(V.part, "frei"), ...store.get(`spuren2.${pk}`, {}) };   // spuren2: ältere Einstellungen mit Begleitung verwerfen
-  V.aufnMetro = store.get(`aufnMetro.${pk}`, false);
-  V.anfangston = store.get(`anfangston.${pk}`, !!V.part && V.part.kind === "voice");
+  V.tempo = store.get("tempo", V.song.tempo, pk);
+  V.spuren = { ...K.spurenFuer(V.part, "frei"), ...store.get("spuren2", {}, pk) };   // spuren2: ältere Einstellungen mit Begleitung verwerfen
+  V.aufnMetro = store.get("aufnMetro", false, pk);
+  V.anfangston = store.get("anfangston", !!V.part && V.part.kind === "voice", pk);
   V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);
   V.folgen = store.get("folgen", true);
-  V.frei = store.get(`frei.${pk}`, false);
+  V.frei = store.get("frei", false, pk);
   ladeAufnahme();
 
   sel.addEventListener("change", async () => { if (!V.part) store.set("sheet", sel.value); stop(); await loadSheet(); });
@@ -89,7 +92,7 @@ async function init() {
   $("schrittName").addEventListener("click", () => { $("schrittListe").hidden = !$("schrittListe").hidden; });
   $("weiterBtn").addEventListener("click", () => waehleSchritt(nachSchritt()));
   $("nochmalBtn").addEventListener("click", () => { waehleSchritt(V.schritt); starten("rec"); });
-  $("zumPfad").addEventListener("click", () => { V.frei = false; store.set(`frei.${pk}`, false); waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part))); });
+  $("zumPfad").addEventListener("click", () => { V.frei = false; store.set("frei", false, pk); waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part))); });
   document.addEventListener("keydown", (e) => {
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
     if (e.code === "Space") { e.preventDefault(); V.lauf ? stop() : starten("play"); }
@@ -136,7 +139,7 @@ async function loadSheet() {
     V.schritte = K.schritte(V.song, V.part, V.systems.map((s) => ({ t0: s.t0, t1: s.t1 })));
     K.merkeAnzahl(V.song, V.part, V.schritte.length);
     if (!V.schritt || !V.schritte.some((s) => s.id === V.schritt.id)) {
-      if (V.frei) { V.bereich = store.get(`bereich.${V.part.id}`, null); zeichneBereich(); }
+      if (V.frei) { V.bereich = store.get("bereich", null, V.part.id); zeichneBereich(); }
       else waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part)), true);
     }
   }
@@ -256,19 +259,20 @@ function onPageClick(e, pg) {
   if (bd > 0.08) return;
   let t = tAt(best, x);
   if (V.wahl !== null) { taktGewaehlt(t); return; }
-  t = Math.floor(t / (V.song.beatLength / 3) + 1e-6) * (V.song.beatLength / 3);
+  t = U.einrasten(V.song, t);
   seek(clamp(t, best.t0, best.t1 - 1e-6));
 }
 
 function seek(t) { const was = V.lauf && V.lauf.art; if (was) stop(); V.pos = t; drawCursor(true); if (was === "play") starten("play"); }
 
 // ------------------------------------------------------------------ Bereich (Schleife, Schritt)
-const takt = (b) => (b - 1) * V.song.barLength;
-const taktVon = (t) => Math.floor(t / V.song.barLength + 1e-6) + 1;
+// Takt 1 ist der erste volle Takt, davor steht der Auftakt (js/uebung.js)
+const taktNr = (t) => U.taktNr(V.song, t);
+const taktText = (nr) => U.taktKurz(nr);
 
 function setzeBereich(b) {
   V.bereich = b;
-  if (V.part) { V.frei = true; store.set(`frei.${V.part.id}`, true); store.set(`bereich.${V.part.id}`, b); }
+  if (V.part) { V.frei = true; store.set("frei", true, V.part.id); store.set("bereich", b, V.part.id); }
   V.pos = b ? b.from : 0; drawCursor(true);
   zeichneBereich(); kopf();
 }
@@ -289,11 +293,11 @@ function zeichneBereich() {
 }
 
 function taktGewaehlt(t) {
-  const b = taktVon(t);
-  if (V.wahl === 0) { V.wahl = b; setzeBereich({ from: takt(b), to: takt(b + 1) }); hinweis(`Anfang: Takt ${b}. Jetzt den letzten Takt antippen.`); return; }
+  const b = U.bereichNr(V.song, t);   // ein Tipp in den Auftakt wählt Takt 1 (der Auftakt gehört dazu)
+  if (V.wahl === 0) { V.wahl = b; setzeBereich({ from: U.bereichAnfang(V.song, b), to: U.taktGrenze(V.song, b + 1) }); hinweis(`Anfang: Takt ${b}. Jetzt den letzten Takt antippen.`); return; }
   const a = Math.min(V.wahl, b), e = Math.max(V.wahl, b);
   V.wahl = null;
-  setzeBereich({ from: takt(a), to: takt(e + 1) });
+  setzeBereich({ from: U.bereichAnfang(V.song, a), to: U.taktGrenze(V.song, e + 1) });
   hinweis(`Schleife: Takt ${a}–${e}`);
 }
 
@@ -301,7 +305,7 @@ function taktGewaehlt(t) {
 function waehleSchritt(s, still) {
   if (!s || !V.part) return;
   stop();
-  V.schritt = s; V.frei = false; store.set(`frei.${V.part.id}`, false);
+  V.schritt = s; V.frei = false; store.set("frei", false, V.part.id);
   V.tempo = Math.round(V.song.tempo * s.tempo);
   V.spuren = K.spurenFuer(V.part, s.spuren);
   V.bereich = { from: s.from, to: s.to };
@@ -328,7 +332,7 @@ function kopf() {
   $("fertigBtn").classList.toggle("an", !!st.fertig);
   $("pfad").hidden = V.frei; $("freiZeile").hidden = !V.frei;
   if (V.frei) {
-    $("freiText").textContent = V.bereich ? `Frei üben · Takt ${taktVon(V.bereich.from)}–${taktVon(V.bereich.to - 1e-6)}` : "Frei üben · ganzes Stück";
+    $("freiText").textContent = V.bereich ? `Frei üben · ${U.bereichText(V.song, V.bereich.from, V.bereich.to)}` : "Frei üben · ganzes Stück";
   } else if (V.schritt) {
     const i = V.schritte.indexOf(V.schritt), r = st.schritte[V.schritt.id] || {};
     $("schrittName").textContent = `Schritt ${i + 1} von ${V.schritte.length} · ${V.schritt.kurz || V.schritt.titel} ▾`;
@@ -439,7 +443,7 @@ async function starten(art) {
   stop();
   const b = V.bereich || { from: 0, to: V.song.length };
   let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;
-  if (art === "rec") from = V.frei ? Math.floor(from / V.song.barLength + 1e-6) * V.song.barLength : b.from;
+  if (art === "rec") from = V.frei ? U.taktBeginn(V.song, from) : b.from;
   planen(art, from, b.to, art === "rec" && V.anfangston);
   if (art === "rec") { $("zusammenfassung").hidden = true; ST.blasenWeg(V.systems); }
   knoepfe();
@@ -458,7 +462,7 @@ function planen(art, from, to, mitTon = false) {
   const out = ctx.createGain(); out.connect(SY.master);
   const g = {};
   for (const k of ["leit", "klavier", "bass", "andere", "metro", "aufn"]) { g[k] = ctx.createGain(); g[k].connect(out); }
-  const vorlauf = art === "rec" ? V.song.barLength * spw : 0;
+  const vorlauf = art === "rec" ? (from - U.einzaehlStart(V.song, from)) * spw : 0;
   const ton = mitTon && V.part ? ersterAnschlag(from) : [];
   const vorTon = ton.length ? TON + TON_PAUSE : 0;
   const T0 = ctx.currentTime + 0.15 + vorTon + vorlauf;
@@ -473,11 +477,9 @@ function planen(art, from, to, mitTon = false) {
       SY.tone(g[k], at(st), n.m, (en - st) * spw, tb, vel);
     }
   }
-  // Einzählen (ein Takt in Achteln, Schläge betont) und Metronom
-  const beat = V.song.beatLength, sub = beat / 3;
-  const isBeat = (t) => Math.abs(t / beat - Math.round(t / beat)) < 1e-6;
-  if (vorlauf) for (let t = from - V.song.barLength; t < from - 1e-6; t += sub) SY.click(out, at(t), isBeat(t - from));
-  for (let t = Math.ceil(from / sub - 1e-6) * sub; t < to - 1e-6; t += sub) SY.click(g.metro, at(t), isBeat(t));
+  // Einzählen (ein Takt, bei einem Auftakt ist er sein Ende; Schläge unterteilt und betont) und Metronom
+  if (vorlauf) for (const c of U.einzaehlSchlaege(V.song, from)) SY.click(out, at(c.t), c.betont);
+  for (const c of U.metronomSchlaege(V.song, from, to)) SY.click(g.metro, at(c.t), c.betont);
   // eigene Aufnahme mitspielen (nach einer Aufnahme dieses Bereichs, gleiches Tempo)
   if (art === "play" && V.roh && Math.abs(V.roh.spw - spw) < 1e-6) {
     const r = V.roh;
@@ -499,8 +501,8 @@ function frame() {
   const L = V.lauf; if (!L) return;
   const ctx = SY.ctx, out = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
   const p = L.from + (ctx.currentTime - out - L.T0) / L.spw;
-  if (p < L.from) {
-    const n = Math.floor((p - (L.from - V.song.barLength)) / V.song.beatLength) + 1;
+  if (p < L.from && L.vorlauf) {
+    const n = U.einzaehlZahl(V.song, L.from, p);
     $("einzaehlen").hidden = false; $("einzaehlen").textContent = n >= 1 ? n : L.vorTon ? "♪" : "";
   } else $("einzaehlen").hidden = true;
   V.pos = clamp(p, L.from, L.to);
@@ -539,7 +541,7 @@ function stop() {
   if (L.art === "rec") {
     // vorzeitig beendet: bis zum angefangenen Takt werten
     const p = clamp(V.pos, L.from, L.to);
-    if (p > L.from + V.song.beatLength) abschliessen({ ...L, to: Math.min(L.to, Math.ceil(p / V.song.barLength - 1e-6) * V.song.barLength) });
+    if (p > L.from + V.song.beatLength) abschliessen({ ...L, to: Math.min(L.to, U.taktSchluss(V.song, p)) });
   }
   knoepfe();
 }
@@ -589,7 +591,7 @@ function live(L, bis) {
 
 function auswerten(L, bis, live = false) {
   const zuSong = (sec) => songZeit(L, sec);
-  const r = bewerte(V.part, L.frames, { from: L.from, to: bis, spw: L.spw, barLength: V.song.barLength, zuSong });
+  const r = bewerte(V.part, L.frames, { from: L.from, to: bis, spw: L.spw, barLength: V.song.barLength, pickup: V.song.pickup || 0, zuSong });
   // Bereich dieser Aufnahme ersetzen, der Rest bleibt stehen
   const A = V.aufn;
   const inL = (t) => t >= L.from - 1e-6 && t < L.to - 1e-6;
@@ -656,7 +658,7 @@ function blasen(L) {
       if (n.t < s.t0 || n.t >= s.t1 || n.t < L.from || n.t >= L.to || r.stufe === "ok") continue;
       if (!worst || ORDNUNG[r.stufe] < ORDNUNG[worst.r.stufe] || (ORDNUNG[r.stufe] === ORDNUNG[worst.r.stufe] && n.t < worst.n.t)) worst = { n, r };
     }
-    if (worst) ST.blase(s, xAt(s, worst.n.t + Math.min(worst.n.d, s.t1 - worst.n.t) / 2), `T${taktVon(worst.n.t)}: ${worst.r.hinweis}`, worst.r.stufe);
+    if (worst) ST.blase(s, xAt(s, worst.n.t + Math.min(worst.n.d, s.t1 - worst.n.t) / 2), `${taktText(taktNr(worst.n.t))}: ${worst.r.hinweis}`, worst.r.stufe);
   }
 }
 
@@ -666,7 +668,7 @@ function tippStreifen(s, e) {
   let hit = null;
   for (const [i, u] of V.aufn.urteile) { const n = V.part.notes[i]; if (t >= n.t - 1e-6 && t < n.t + n.d && n.t >= s.t0 && n.t < s.t1) hit = { n, u }; }
   if (!hit) return;
-  ST.blase(s, xAt(s, hit.n.t + Math.min(hit.n.d, s.t1 - hit.n.t) / 2), `T${taktVon(hit.n.t)}: ${hit.u.hinweis}`, hit.u.stufe);
+  ST.blase(s, xAt(s, hit.n.t + Math.min(hit.n.d, s.t1 - hit.n.t) / 2), `${taktText(taktNr(hit.n.t))}: ${hit.u.hinweis}`, hit.u.stufe);
 }
 
 function zusammenfassung(r, L) {
@@ -679,11 +681,11 @@ function zusammenfassung(r, L) {
     const b = document.createElement("b"); b.className = "sterne"; b.textContent = K.sternText(sterne(sm.pct)); z.append(b, " ");
   }
   z.append(`${sm.text} (${sm.pct} %)`);
-  if (sm.schwersterTakt) {
-    z.append(` · schwierigste Stelle: Takt ${sm.schwersterTakt} `);
+  if (sm.schwersterTakt != null) {
+    z.append(` · schwierigste Stelle: ${U.taktName(sm.schwersterTakt)} `);
     const b = document.createElement("button"); b.textContent = "üben"; b.className = "klein";
     b.title = "Diesen Takt langsam in Schleife üben";
-    b.onclick = () => { setzeBereich({ from: takt(sm.schwersterTakt), to: takt(sm.schwersterTakt + 1) }); V.tempo = Math.round(V.song.tempo * 0.7); V.wiederholen = true; kopf(); z.hidden = true; };
+    b.onclick = () => { setzeBereich({ from: U.taktGrenze(V.song, sm.schwersterTakt), to: U.taktGrenze(V.song, sm.schwersterTakt + 1) }); V.tempo = Math.round(V.song.tempo * 0.7); V.wiederholen = true; kopf(); z.hidden = true; };
     z.appendChild(b);
   }
   kopf();   // „nochmal“ / „weiter“ stehen in der Schrittzeile
@@ -755,7 +757,7 @@ async function stimmen() {
   stop();
   const from = V.bereich ? V.bereich.from : V.pos;
   const n = V.part.notes.find((x) => x.t >= from - 1e-6) || V.part.notes[0];
-  await stimmgeraet({ mikro: V.mik, part: V.part, synth: SY, ton: n.m, titelTon: from > 0 ? `Erster Ton ab Takt ${taktVon(n.t)}` : "Erster Ton" });
+  await stimmgeraet({ mikro: V.mik, part: V.part, synth: SY, ton: n.m, titelTon: from > 0 ? `Erster Ton ab ${U.taktName(taktNr(n.t))}` : "Erster Ton" });
 }
 
 // ------------------------------------------------------------------ Popups
@@ -777,10 +779,11 @@ function h(html) { const t = document.createElement("template"); t.innerHTML = h
 
 function tempoPop(p) {
   const pk = V.part ? V.part.id : "-";
-  const box = h(`<div><h3>Tempo</h3><div class="zeile"><input type="range" min="25" max="80" step="1" value="${V.tempo}"><b>${V.tempo}</b></div>
+  const tb = U.tempoBereich(V.song.tempo);   // halbes bis 1,6-faches Originaltempo
+  const box = h(`<div><h3>Tempo</h3><div class="zeile"><input type="range" min="${tb.min}" max="${tb.max}" step="1" value="${V.tempo}"><b>${V.tempo}</b></div>
     <p class="leise">Schläge pro Minute · Original ${V.song.tempo} <button class="klein">Original</button></p></div>`);
   const r = box.querySelector("input"), v = box.querySelector("b");
-  const set = (x) => { if (V.lauf) stop(); V.tempo = x; v.textContent = x; r.value = x; store.set(`tempo.${pk}`, x); kopf(); };
+  const set = (x) => { if (V.lauf) stop(); V.tempo = x; v.textContent = x; r.value = x; store.set("tempo", x, pk); kopf(); };
   r.oninput = () => set(+r.value);
   box.querySelector("button").onclick = () => set(V.song.tempo);
   p.appendChild(box);
@@ -814,7 +817,7 @@ function spurenPop(p) {
     ${V.part ? `<h3 class="abst">Beim Aufnehmen</h3>
       ${kh ? "" : `<p class="leise">Ohne Kopfhörer klingt nichts mit – so hört das Mikrofon nur dich.</p>${chk("rmetro", V.aufnMetro, "Metronom trotzdem")}`}
       ${chk("ton", V.anfangston, "Anfangston vor dem Einzählen")}` : ""}</div>`);
-  const save = () => { store.set(`spuren2.${pk}`, V.spuren); lautstaerken(V.lauf); };
+  const save = () => { store.set("spuren2", V.spuren, pk); lautstaerken(V.lauf); };
   box.querySelectorAll("[data-k]").forEach((c) => {
     c.onchange = () => {
       const k = c.dataset.k;
@@ -831,8 +834,8 @@ function spurenPop(p) {
       setTimeout(() => { p.innerHTML = ""; spurenPop(p); });   // Abschnitt „Beim Aufnehmen“ neu aufbauen (nach dem Klick)
     };
     const rm = box.querySelector("[data-a=rmetro]");
-    if (rm) rm.onchange = (e) => { V.aufnMetro = e.target.checked; store.set(`aufnMetro.${pk}`, V.aufnMetro); lautstaerken(V.lauf); };
-    box.querySelector("[data-a=ton]").onchange = (e) => { V.anfangston = e.target.checked; store.set(`anfangston.${pk}`, V.anfangston); };
+    if (rm) rm.onchange = (e) => { V.aufnMetro = e.target.checked; store.set("aufnMetro", V.aufnMetro, pk); lautstaerken(V.lauf); };
+    box.querySelector("[data-a=ton]").onchange = (e) => { V.anfangston = e.target.checked; store.set("anfangston", V.anfangston, pk); };
   }
   p.appendChild(box);
 }

@@ -5,6 +5,7 @@
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
 import { median } from "./erkennung.js?v=715497e1";
+import { taktNr } from "./uebung.js?v=715497e1";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -106,7 +107,7 @@ function hinweis(part, n, r) {
  * frames: Messpunkte des Analysators {t, tl, ot, rms, m, onset} in Sekunden; zuSong(sec) rechnet in Song-Zeit
  * (ganze Noten) um – bereinigt um Startzeit und Verzögerung. Ohne zuSong müssen st/sot schon gesetzt sein.
  */
-export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength = 0.75, zuSong = null, regeln = REGELN } = {}) {
+export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength = 0.75, pickup = 0, zuSong = null, regeln = REGELN } = {}) {
   const R = regeln[part.kind] || regeln.keys;
   if (zuSong) frames = frames.map((f) => ({ ...f, st: zuSong(f.t), sot: f.onset ? zuSong(f.ot) : null }));
   const ziel = zielNoten(part, from, to);
@@ -124,7 +125,7 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
     r.hinweis = hinweis(part, n, r);
     return r;
   });
-  return { noten, summary: zusammenfassung(noten, part, barLength) };
+  return { noten, summary: zusammenfassung(noten, part, barLength, pickup) };
 }
 
 // Suchfenster für den Anschlag: nach vorne 35 %, nach hinten 65 % des Abstands zur Nachbarnote
@@ -211,11 +212,12 @@ function bewerteEinsatz(n, prev, next, R, onsets, spw) {
   return { urteil: zeitUrteil(dt, R), dt, cents: null, heard: null };
 }
 
-export function zusammenfassung(noten, part, barLength = 0.75) {
+// schwersterTakt: Taktnummer, 0 = Auftakt (Takt 1 ist der erste volle Takt)
+export function zusammenfassung(noten, part, barLength = 0.75, pickup = 0) {
   const total = noten.length, ok = noten.filter((r) => r.stufe === "ok").length;
   const byBar = new Map();
   for (const r of noten) {
-    const b = Math.floor(r.n.t / barLength + 1e-6) + 1;
+    const b = taktNr({ barLength, pickup }, r.n.t);
     if (!byBar.has(b)) byBar.set(b, { bar: b, ok: 0, n: 0, bad: 0 });
     const x = byBar.get(b); x.n++; if (r.stufe === "ok") x.ok++; if (r.stufe === "bad") x.bad++;
   }
