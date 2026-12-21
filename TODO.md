@@ -21,7 +21,6 @@ nach dem Übernehmen ab.
 
 ### Kontrast ([konzept/offen/kontrast.md](konzept/offen/kontrast.md))
 
-- [ ] TD-9 - **Stufe 1 (Akzent):** Akzent hell `#a85b17`, `--auf-akzent`, Kacheln, Kontrast-Test. *(Regie)*
 - [ ] TD-10 - **Stufe 2 (Text):** `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell, Kästen im Gesangstrainer. *(Regie)*
 - [ ] TD-11 - **Stufe 3 (feste Farben):** „fertig“, Aufnahme-Knopf, Zeichen über der Schüttelei-Karte, Fehlermeldung. *(Regie)*
 
@@ -43,6 +42,7 @@ nach dem Übernehmen ab.
 
 ## Erledigt
 
+- [x] TD-9 - **Kontrast Stufe 1 (Akzent):** Akzent hell `#a85b17`, `--auf-akzent` in allen Bereichen, Kacheln, `tests/kontrast.test.mjs` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-7 - **Gesangstrainer-Kritik mit echter Stimme ausprobieren:** vom Besitzer erledigt, ohne Befund gemeldet – Grenzwerte (`GRENZEN` in `docs/js/kritik.js`) bleiben vorerst bei den Startwerten. [2026-12-21]
 - [x] TD-3 - **Mikrofon für Firefox wählen:** vom Besitzer erledigt, Mikro-Check läuft durch; dabei aufgefallen: „Ton anhören“ in Schritt 3 erkannte den eigenen Lautsprecherton – behoben. [2026-12-21]
 - [x] TD-4 - **Neuen Trainer freigeben:** `trainer-neu` in `main` übernommen und gepusht (320fc85). [2026-12-20]
