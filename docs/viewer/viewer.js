@@ -67,7 +67,7 @@ async function init() {
 
   const pk = V.part ? V.part.id : "-";
   V.tempo = store.get("tempo", V.song.tempo, pk);
-  V.spuren = { ...K.spurenFuer(V.part, "frei"), ...store.get("spuren2", {}, pk) };   // spuren2: ältere Einstellungen mit Begleitung verwerfen
+  V.spuren = { ...K.spurenFuer(V.part, "frei", V.song), ...gemerkteSpuren(pk) };   // spuren2: ältere Einstellungen mit Begleitung verwerfen
   V.aufnMetro = store.get("aufnMetro", false, pk);
   V.anfangston = store.get("anfangston", !!V.part && V.part.kind === "voice", pk);
   V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);
@@ -307,7 +307,7 @@ function waehleSchritt(s, still) {
   stop();
   V.schritt = s; V.frei = false; store.set("frei", false, V.part.id);
   V.tempo = Math.round(V.song.tempo * s.tempo);
-  V.spuren = K.spurenFuer(V.part, s.spuren);
+  V.spuren = K.spurenFuer(V.part, s.spuren, V.song);
   V.bereich = { from: s.from, to: s.to };
   V.wiederholen = false;
   V.pos = s.from;
@@ -413,21 +413,29 @@ function ampel() {
 }
 
 // ------------------------------------------------------------------ Abspielen und Aufnehmen
+// Gemerkte Spuren; der Schlüssel `klavier` hieß vor Stufe 2 der Stückwerkzeuge so, was heute `begleitung` ist
+function gemerkteSpuren(pk) {
+  const g = { ...store.get("spuren2", {}, pk) };
+  if ("klavier" in g) { if (!("begleitung" in g)) g.begleitung = g.klavier; delete g.klavier; }
+  return g;
+}
+
 function spurTeile() {
   const self = V.part && V.part.id;
-  const kat = (p) => (p.id === self ? "leit" : p.id === "klavier" ? "klavier" : p.id === "e-bass" ? "bass" : "andere");
+  // Gruppe über die Rolle der Stimme (`role` im JSON, aus lied.toml), nicht über ihre Kennung
+  const kat = (p) => (p.id === self ? "leit" : p.role === "begleitung" ? "begleitung" : p.role === "bass" ? "bass" : "andere");
   return V.song.parts.map((p) => ({ p, k: kat(p) }));
 }
 
 // Ohne Kopfhörer klingt beim Aufnehmen nichts mit (höchstens das Metronom): sonst hört das Mikrofon die Begleitung
 // statt des Spielers. Unbekannt (kein Mikro-Check, nichts angehakt) zählt als „ohne Kopfhörer“ (K.mitKopfhoerern).
 const kopfhoerer = () => K.mitKopfhoerern(einstellungen.laden());
-const STILL = { leit: 0, klavier: 0, bass: 0, andere: 0 };
+const STILL = { leit: 0, begleitung: 0, bass: 0, andere: 0 };
 
 function lautstaerken(L) {
   if (!L) return;
   const s = L.art === "rec" && !kopfhoerer() ? { ...STILL, metro: V.aufnMetro } : V.spuren;
-  for (const k of ["leit", "klavier", "bass", "andere"]) L.g[k].gain.value = V.part || k !== "leit" ? s[k] : 0;
+  for (const k of ["leit", "begleitung", "bass", "andere"]) L.g[k].gain.value = V.part || k !== "leit" ? s[k] : 0;
   L.g.metro.gain.value = s.metro ? 0.7 : 0;
   L.g.aufn.gain.value = L.art === "play" ? V.aufnSpur : 0;
 }
@@ -461,7 +469,7 @@ function planen(art, from, to, mitTon = false) {
   const ctx = SY.ctx, spw = 60 / V.tempo / V.song.beatLength;
   const out = ctx.createGain(); out.connect(SY.master);
   const g = {};
-  for (const k of ["leit", "klavier", "bass", "andere", "metro", "aufn"]) { g[k] = ctx.createGain(); g[k].connect(out); }
+  for (const k of ["leit", "begleitung", "bass", "andere", "metro", "aufn"]) { g[k] = ctx.createGain(); g[k].connect(out); }
   const vorlauf = art === "rec" ? (from - U.einzaehlStart(V.song, from)) * spw : 0;
   const ton = mitTon && V.part ? ersterAnschlag(from) : [];
   const vorTon = ton.length ? TON + TON_PAUSE : 0;
@@ -470,7 +478,7 @@ function planen(art, from, to, mitTon = false) {
   const at = (t) => T0 + (t - from) * spw;
   for (const { p, k } of spurTeile()) {
     const tb = SY.timbreFor(p);
-    const vel = p.kind === "keys" ? 0.55 : p.id === "e-bass" ? 0.8 : p.kind === "shaker" ? 0.4 : k === "leit" ? 0.9 : 0.5;
+    const vel = p.kind === "keys" ? 0.55 : p.role === "bass" ? 0.8 : p.kind === "shaker" ? 0.4 : k === "leit" ? 0.9 : 0.5;
     for (const n of p.notes) {
       if (n.t + n.d <= from + 1e-6 || n.t >= to - 1e-6) continue;
       const st = Math.max(n.t, from), en = Math.min(n.t + n.d, to);
@@ -804,9 +812,12 @@ function schleifePop(p) {
 
 function spurenPop(p) {
   const kh = kopfhoerer(), pk = V.part ? V.part.id : "-";
-  const name = { leit: V.part ? `Leitstimme (${V.part.name})` : "", klavier: "Klavier", bass: "E-Bass", andere: "übrige Stimmen" };
-  const rows = Object.keys(name).filter((k) => (V.part || k !== "leit") &&
-    !(V.part && ((k === "klavier" && V.part.id === "klavier") || (k === "bass" && V.part.id === "e-bass"))));
+  // Name je Gruppe: die Stimmen des Stücks mit dieser Rolle („Klavier“, „E-Bass“); fehlt die Rolle, fehlt der Regler
+  const namen = { leit: V.part ? `Leitstimme (${V.part.name})` : "", begleitung: [], bass: [], andere: [] };
+  for (const { p: st, k } of spurTeile()) if (k !== "leit") namen[k].push(st.name);
+  const name = { leit: namen.leit, begleitung: namen.begleitung.join(" + "), bass: namen.bass.join(" + "),
+    andere: "übrige Stimmen" };
+  const rows = Object.keys(name).filter((k) => (k === "leit" ? !!V.part : namen[k].length > 0));
   if (!V.part) name.andere = "alle übrigen Stimmen";
   const chk = (a, an, text) => `<label class="chk"><input type="checkbox" data-a="${a}" ${an ? "checked" : ""}> ${text}</label>`;
   const box = h(`<div><h3>Spuren – was mitklingt</h3>

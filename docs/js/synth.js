@@ -18,7 +18,7 @@ const SY = {
   },
 
   timbreFor(part) {
-    if (part.id === "e-bass") return "bass";
+    if (part.role === "bass") return "bass";
     return SY.TIMBRE[part.kind] || "voice";
   },
 

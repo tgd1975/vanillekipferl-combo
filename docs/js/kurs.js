@@ -4,16 +4,16 @@
 import { sterne } from "./bewertung.js?v=3d1965a7";
 import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=3d1965a7";
 
-// Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Klavier, E-Bass, übrige
-// Stimmen, dazu Metronom an/aus. Das gilt fürs Abspielen und, mit Kopfhörern, fürs Aufnehmen; ohne Kopfhörer klingt
-// beim Aufnehmen nichts mit (viewer.js, lautstaerken), damit das Mikrofon nur den Spieler hört.
+// Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
+// Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
+// gilt fürs Abspielen und, mit Kopfhörern, fürs Aufnehmen; ohne Kopfhörer klingt beim Aufnehmen nichts mit (viewer.js, lautstaerken), damit das Mikrofon nur den Spieler hört.
 export const SPUREN = {
-  anhoeren: { leit: 0.9, klavier: 0.35, bass: 0.35, andere: 0, metro: false },
-  langsam:  { leit: 0.6, klavier: 0.5, bass: 0, andere: 0, metro: false },
-  imTempo:  { leit: 0, klavier: 0.55, bass: 0.6, andere: 0, metro: false },
-  zusammen: { leit: 0, klavier: 0.55, bass: 0.6, andere: 0, metro: false },
-  auftritt: { leit: 0, klavier: 0.55, bass: 0.6, andere: 0.4, metro: false },
-  frei:     { leit: 0.45, klavier: 0.55, bass: 0.6, andere: 0, metro: false },
+  anhoeren: { leit: 0.9, begleitung: 0.35, bass: 0.35, andere: 0, metro: false },
+  langsam:  { leit: 0.6, begleitung: 0.5, bass: 0, andere: 0, metro: false },
+  imTempo:  { leit: 0, begleitung: 0.55, bass: 0.6, andere: 0, metro: false },
+  zusammen: { leit: 0, begleitung: 0.55, bass: 0.6, andere: 0, metro: false },
+  auftritt: { leit: 0, begleitung: 0.55, bass: 0.6, andere: 0.4, metro: false },
+  frei:     { leit: 0.45, begleitung: 0.55, bass: 0.6, andere: 0, metro: false },
 };
 
 // Kopfhörer: nur wer es im Mikro-Check (Schritt 4) oder in „♫ Spuren“ ausdrücklich angegeben hat, hört beim Aufnehmen
@@ -21,14 +21,16 @@ export const SPUREN = {
 // Begleitung statt des Spielers (geändert 2026-12-21; vorher zählte unbekannt als „mit“).
 export const mitKopfhoerern = (einst) => !!einst && einst.headphones === true;
 
-// Instrumente, die für sich üben: es klingt nur die eigene Stimme (kein Gesang, kein Bass, keine übrigen Instrumente).
-// Wo die eigene Stimme schweigt („im Tempo“, „Zusammensetzen“), gibt das Metronom den Takt.
-export const ALLEIN = new Set(["gitarre", "klavier"]);
-export function spurenFuer(part, name) {
+// Instrumente, die für sich üben (`alone` im JSON): es klingt nur die eigene Stimme (kein Gesang, kein Bass, keine übrigen
+// Instrumente). Wo die eigene Stimme schweigt („im Tempo“, „Zusammensetzen“), gibt das Metronom den Takt – ebenso in einem
+// Stück ohne Begleitung und Bass (`song` angeben), wo sonst gar nichts klänge.
+export function spurenFuer(part, name, song) {
   const s = { ...SPUREN[name] };
-  if (!part || !ALLEIN.has(part.id)) return s;
-  s.klavier = 0; s.bass = 0; s.andere = 0;
-  if (!s.leit && name !== "auftritt") s.metro = true;
+  if (!part) return s;
+  const allein = part.alone === true;
+  const ohneTakt = !!song && !song.parts.some((p) => p.id !== part.id && (p.role === "begleitung" || p.role === "bass"));
+  if (allein) { s.begleitung = 0; s.bass = 0; s.andere = 0; }
+  if ((allein || ohneTakt) && !s.leit && name !== "auftritt") s.metro = true;
   return s;
 }
 
