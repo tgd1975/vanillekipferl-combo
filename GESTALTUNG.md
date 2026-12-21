@@ -1,6 +1,6 @@
 # Gestaltung – Vanillekipferl-Combo
 
-Stand: 2026-12-21 (Kopfleiste und Daumengröße: Konzept Layout, Stufe 1) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
+Stand: 2026-12-21 (Kopfleiste und Daumengröße: Konzept Layout, Stufe 1; Startseite: Stufe 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
 
 Diese Richtlinie beschreibt, wie die Seite heute aussieht, und legt fest, wie neue Teile aussehen sollen. Grundlage
 sind die vorhandenen Stylesheets; wo der Bestand von der Richtlinie abweicht, steht das in Abschnitt 13 – dort
@@ -26,7 +26,7 @@ wird nichts stillschweigend als Regel übernommen.
 
 | Datei | Inhalt |
 |---|---|
-| `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite, Knopf `.btn`, Kacheln |
+| `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite (Stück-Block, Karte „weiter üben“, Kacheln), Knopf `.btn` |
 | `docs/kopf.css` | Kopfleiste für **alle** Seiten (`.kopf`, `.kopf-titel`, `.zur`, `.hilfe`, `.thema-kopf`, `.ampel`, `.fertig`), ihre Farben `--kopf-*` und die Höhe der Bedienflächen `--kz` (38px, auf Touch-Geräten 44px) |
 | `docs/viewer/viewer.css` | Übungsseite: Farben `--u-*`, Rückmeldung `--st-*`, Kopf, Schritt-Zeile, Randleiste, Notenblatt, Popups |
 | `docs/gesang/gesang.css` | Gesangstrainer: eigener Farbsatz (gleiche Werte wie die Übungsseite), Segmentwahl, Anzeige, Tonfolge, Kritik |
@@ -124,7 +124,7 @@ anlegen, Kontrast messen (Abschnitt 11), in diese Tabelle eintragen.
 
 | Stufe | Größe / Gewicht | Verwendung |
 |---|---|---|
-| Titel Startseite | 2.2rem / 700 | `.hero h1` |
+| Titel Startseite | 2.2rem / 700 (Handy 1.5rem) | `.hero h1` |
 | Große Zahl | 2.2rem / 800 (Handy 1.7rem) | Ziel-/Ist-Ton, Punkte der Kritik |
 | Seitentitel Handbuch | 1.9rem (Handy 1.55rem) | `.hb main h1` |
 | Abschnitt | 1.35rem | `.hb main h2` |
@@ -141,7 +141,7 @@ Einzählen. Keine Kursivschrift für Hervorhebung, kein Unterstreichen außer Li
 ## 5 Abstände, Breiten, Raster
 
 - Abstände in Pixeln aus der Reihe **2 · 4 · 6 · 8 · 10 · 12 · 14 · 16 · 18 · 22 · 34**. Innenabstand von
-  Karten und Panels 12–14px (Startseite 20–22px), Lücke zwischen Knöpfen 8–10px.
+  Karten und Panels 12–14px (Startseite 20–22px, am Handy 14px), Lücke zwischen Knöpfen 8–10px.
 - Inhaltsbreite: Startseite 860px, Gesangstrainer 880px, Handbuch 920px; Übungsseite volle Breite.
 - Raster: Kacheln `repeat(auto-fill, minmax(140px, 1fr))`, Handbuch-Kapitel `minmax(250px, 1fr)`. Flex mit
   `flex-wrap: wrap` statt fester Spalten; ein leeres `<span class="sp">` schiebt Knöpfe nach rechts.
@@ -187,6 +187,9 @@ mindestens 44px hoch, und nebeneinanderliegende Knöpfe mit verschiedener Wirkun
 Wahl, `.seg`, zählen als ein Bedienelement). Jedes Stylesheet hat dafür am Ende einen Block `@media (pointer: coarse)`; die
 Kopfleiste nimmt `--kz`. Fließtext-Links im Handbuch sind ausgenommen. Gemessen mit `tools/layout-pruefen.cjs`.
 
+Auf der Startseite ist `.btn.primary` in beiden Schemata Akzent-Fläche mit `--auf-akzent`; die dunkle Regel für `.btn` gilt nur für
+`.btn:not(.primary)` (sonst schlüge ihre höhere Spezifität die Fläche; geprüft in `tests/kontrast.test.mjs`).
+
 Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .45`, Aufmerksamkeit `.blink`
 (Ring `0 0 0 3px var(--acc2)`). Aufnahme ist der einzige Knopf in Rot (`.rec`); läuft sie, ist er mit `--bad-fest` gefüllt, die Schrift weiß (`--auf-fest`); „fertig“ an ebenso mit `--ok-fest`.
 
@@ -195,10 +198,18 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
 - **Karte** (`.song`): Fläche, Rahmen, Radius 14px, Innenabstand 20/22px – ein Thema je Karte.
 - **Panel** (`.wahl`, `.buehne`, `.schrittzeile`): wie Karte, kompakter (12–14px); Schritt-Zeile ohne Radius, nur
   Linie unten.
-- **Kachel** (`.tile`): Akzent-Fläche, Emoji 1.9rem, Name fett, Zusatz klein (volle Deckkraft); Hover/Fokus 2px höher, hell dunkler
+- **Kachel** (`.tile`): Akzent-Fläche, Emoji 1.9rem (Handy 1.5rem), Name fett, Zusatz klein (volle Deckkraft); Hover/Fokus 2px höher, hell dunkler
   (`#9a5416`, Weiß darauf 5,75:1), dunkel heller (`#d98a45`, `#1a120b` darauf 6,76:1); Fortschritt als Pille `.stand`
   darunter – hell dunkel unterlegt `rgba(0,0,0,.18)` (Weiß darauf 6,78:1), dunkel hell aufgehellt `rgba(255,255,255,.22)`
   (7,15:1).
+- **Stück-Block** der Startseite (`<section class="song" data-song data-kurztitel>`): Karte mit Titel `h2`, einer Metazeile
+  `.meta`, den Kacheln `.tiles`, den Noten-Knöpfen `.links` (Hauptknopf „Noten ansehen und anhören“, Knopf „zum Ausdrucken“) und
+  der Seitenliste des PDFs im Aufklapper `details.pdf-liste` („Was steht im PDF?“, Zeile 44px hoch). Je Stück derselbe Aufbau,
+  nur Kennung, Texte und Kacheln wechseln (`tests/startseite.test.mjs` nennt ihn). Die Kacheln stehen am Handy in zwei Spalten
+  (E-10), Raster `repeat(2, 1fr)`, Lücke 8px, Höhe ca. 90px (mit Stand-Pille ca. 105px); die Knöpfe nehmen dort die volle Breite.
+- **Weiter üben** (`.weiter`): Karte über den Stücken mit 2px Rahmen in Akzent, Text „Stimme · Stück · Stand“ (600) und dem
+  großen Hauptknopf `.btn.primary.gross` (52px hoch; am Handy volle Breite). Sie ist ohne Skript versteckt (`hidden`) und erscheint
+  nur, wenn `vk.zuletzt` ein Stück und eine Stimme nennt, die es auf der Seite gibt.
 - **Popup** (`.pop`): fest positioniert, höchstens 340px breit, Überschriften als kleine Großbuchstaben; Einträge, Kästchen,
   Schieber und Auswahl auf Touch-Geräten 44px hoch.
 - **Dialog** (Mikro-Check): `<dialog>` mit abgedunkeltem Hintergrund; Knöpfe auf Touch-Geräten 44px hoch.
@@ -263,7 +274,7 @@ Feste Zuordnung – nicht umdeuten:
   warmweiß `#f1e8da`; Akzent und Rückmeldefarben heller und gesättigter, damit sie auf dunklem Grund tragen.
 - Notenblatt dunkel rein weiß auf rein schwarz (bester Kontrast beim Lesen auf Abstand).
 - Feste Weiß-Werte (`#fff`, `background: #fff`) nur dort, wo das Schema es verlangt (Blatt hell); Schrift auf Akzent
-  ist `--auf-akzent`, sonst die Variable. Bei `.btn` setzt `style.css` dunkel eigens `background: var(--card)`.
+  ist `--auf-akzent`, sonst die Variable. Bei `.btn` setzt `style.css` dunkel eigens `background: var(--card)`, aber nur für `.btn:not(.primary)`.
 - Prüfen: Bildschirmfotos hell und dunkel (`--force-dark-mode`), Handy 390×844 – nach Skill `seite-ansehen`.
 
 ## 10 Bildschirmgrößen

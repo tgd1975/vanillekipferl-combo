@@ -6,14 +6,14 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=da17791a";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=da17791a";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=da17791a";
-import { mikroCheck } from "../js/mikrocheck.js?v=da17791a";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=da17791a";
-import * as K from "../js/kurs.js?v=da17791a";
-import * as ST from "./streifen.js?v=da17791a";
-import * as U from "../js/uebung.js?v=da17791a";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=41298f9e";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=41298f9e";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=41298f9e";
+import { mikroCheck } from "../js/mikrocheck.js?v=41298f9e";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=41298f9e";
+import * as K from "../js/kurs.js?v=41298f9e";
+import * as ST from "./streifen.js?v=41298f9e";
+import * as U from "../js/uebung.js?v=41298f9e";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -53,6 +53,7 @@ async function init() {
   try { U.uebernehmeAlte(localStorage); } catch { /* kein Speicher: nichts zu übernehmen */ }
   V.part = V.song.parts.find((p) => p.id === q.get("part")) || null;
   document.body.classList.toggle("mit-stimme", !!V.part);
+  K.merkeZuletzt(V.song, V.part);   // „weiter üben“ auf der Startseite
   // Kopfleiste: am Handy nur der Name („Sopran“), das Eingeklammerte („Melodie“) und das Stück stehen klein daneben (ab 600px)
   // bzw. im Tooltip und für Vorleser (kopf.css)
   const voll = V.part ? V.part.name : "Noten", klammer = voll.match(/^(.*?)\s*\((.*)\)\s*$/);

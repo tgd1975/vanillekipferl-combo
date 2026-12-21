@@ -1,8 +1,8 @@
 // Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=da17791a";
-import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=da17791a";
+import { sterne } from "./bewertung.js?v=41298f9e";
+import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=41298f9e";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
 // Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
@@ -126,6 +126,33 @@ export function standText(song, part) {
   if (!n || !k) return "";
   const done = Object.values(st.schritte).filter((r) => (r.sterne || 0) >= 2 || (r.geuebt && !r.mitMikro)).length;
   return `${Math.min(done, n)} von ${n} Schritten`;
+}
+
+// „Weiter üben“ (Konzept Layout, E-2): zuletzt geöffnete Übungsseite mit Stimme, ein Eintrag für das ganze Gerät.
+// Format `{ song, part, t }` (Kennung des Stücks, Kennung der Stimme, Zeit in ms); ein beschädigter Eintrag zählt als keiner.
+export const ZULETZT = "vk.zuletzt";
+export function merkeZuletzt(song, part, speicher = globalThis.localStorage, jetzt = Date.now()) {
+  if (!song || !part) return;
+  try { speicher.setItem(ZULETZT, JSON.stringify({ song: song.id, part: part.id, t: jetzt })); } catch { /* egal */ }
+}
+export function zuletzt(speicher = globalThis.localStorage) {
+  let z;
+  try { z = JSON.parse(speicher.getItem(ZULETZT)); } catch { return null; }
+  const text = (x) => typeof x === "string" && x !== "";
+  return z && typeof z === "object" && text(z.song) && text(z.part) ? { song: z.song, part: z.part, t: Number.isFinite(z.t) ? z.t : 0 } : null;
+}
+// Die Karte „weiter üben“ der Startseite. `suche(songId, partId)` liefert { stimme, stueck } aus den Blöcken der Seite
+// oder null, wenn es Stück oder Stimme dort nicht (mehr) gibt – dann entfällt die Karte. Stand wie auf den Kacheln.
+export function weiterKarte(z, suche) {
+  if (!z) return null;
+  const a = suche(z.song, z.part);
+  if (!a) return null;
+  const stand = standText({ id: z.song }, { id: z.part });
+  return {
+    stimme: a.stimme, stueck: a.stueck, stand,
+    text: [a.stimme, a.stueck, stand].filter(Boolean).join(" · "),
+    href: `viewer/?song=${encodeURIComponent(z.song)}&part=${encodeURIComponent(z.part)}`,
+  };
 }
 
 export const sternText = (n) => "★".repeat(n) + "☆".repeat(3 - n);
