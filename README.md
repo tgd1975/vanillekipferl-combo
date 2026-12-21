@@ -9,7 +9,9 @@ Notensätze der Familien-Weihnachtsband.
 | Stille Nacht, heilige Nacht | [`stille-nacht-heilige-nacht-2026/`](stille-nacht-heilige-nacht-2026/) |
 
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschreibung `lied.toml` und die fertigen PDFs
-unter `pdf/`; gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
+unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,
+Instrumente mit Stimmung und Kachel): sie ist die Vorgabe für jede `lied.toml`, die nur nennt, wer mitspielt und was
+abweicht. Ein neues Stück beginnt aus der Vorlage [`tools/vorlage/`](tools/vorlage/) (Skill `neues-stueck`). Gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
 Trainer-Daten und Karte; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näheres im Kopf der Datei und im Skill
 `noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
 `tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
@@ -67,3 +69,10 @@ Arbeitsweise für Claude (`.claude/`): Skill `konzept` (anlegen, führen, Ablage
 (offene Fragen als nummerierte Befunde, Entscheidungen E-n ins Konzept), Agent `konzept-pruefer` (liest ein Konzept
 unvoreingenommen gegen Code und Regeln), danach Skill `regie` mit den Agenten `umsetzer` und `pruefer` für die
 Umsetzung.
+
+Ein neues Stück: Skill `neues-stueck` (Ablauf, Fragen zur Besetzung als Formular, Vorlage) und der gespeicherte
+Workflow `neues-stueck` unter `.claude/workflows/` – der Umsetzer legt Ordner und Noten an, der Agent `notenlektor`
+(Musik: Lage, Silben, Takte, Akkorde, Griffe, Schüttler, Quelle) und der Agent `pruefer` (Technik) lesen gleichzeitig,
+höchstens drei Runden, höchstens zehn Agenten. `stueck-pruefen` macht dasselbe über ein vorhandenes Stück, ohne etwas
+zu ändern. Workflows laufen nur auf das Wort des Besitzers; `tests/arbeitsweise.test.mjs` prüft ihre Gestalt und
+die Verweise der Skills und Agenten statisch.

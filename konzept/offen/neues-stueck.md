@@ -384,6 +384,41 @@ vorher.
 - Nicht geprüft: Klang und Takt beim echten Abspielen im Browser (nur Rechnung und Gruppenzuordnung getestet), ein
   Aufnahmelauf mit dem Probestück, Firefox und Handy. Versionsstempel nicht gesetzt (setzt die Regie nach dem Merge).
 
+**Stufe 6 (Arbeitsweise) umgesetzt am 2026-12-21** (Zweig `stueck-arbeit`, aufgesetzt auf `stueck-werkzeug`). Abweichungen und Einzelheiten:
+
+- `besetzung.toml` an der Repo-Wurzel hat `[gesang.<kennung>]` (Name, Art, `lage = [tiefster, höchster Ton]` mit deutschen
+  Tonnamen, Kachel) und `[instrument.<kennung>]` (Name, Art, Kachel, Saiten, `bund_in_noten`, Rolle, `allein`). `tools/lied.py`
+  liest sie in einer Funktion (`besetzung_vorgaben`, eine Zeile in `lade_stueck`): eine Stimme sucht ihren Eintrag unter ihrer
+  Kennung oder unter `vorgabe = "…"`, was sie selbst nennt, gilt vor der Vorgabe, eine Stimme ohne Eintrag nennt alles selbst
+  (so bleibt das Probestück unverändert). In `lied.toml` von Stille Nacht stehen nur noch Kennung und Variable je Stimme;
+  Daten und Blätter sind byte-gleich wie vorher (`diff -r` gegen einen Bau vor der Änderung). Die Lagen liest das Werkzeug nicht,
+  nur der Notenlektor.
+- Die Vorlage `tools/vorlage/` ist ein baubares kleines Stück (4/4, Viertel-Auftakt, Sopran, Gitarre, Schüttelei) statt einer
+  Datei mit Platzhaltern – so prüft jeder Umbau am Werkzeug auch sie (`tools/lied.py tools/vorlage --pruefen --docs …`).
+  Stellen zum Ersetzen heißen „ÄNDERN“ oder `<…>`. Die Gitarre steht dort wie in Stille Nacht (eine Oktave höher notiert,
+  `\transpose c c,`); das Probestück schreibt sie noch in Klanghöhe – beides baut.
+- Skills: `neues-stueck` neu; `noten-bauen` mit Schreibregeln und der Beschreibung, wie der Bau fehlende Bundangaben ergänzt
+  (so, wie Stufe 4 es gebaut hat, Zweig `stueck-bund`; auf diesem Zweig kann das Werkzeug es erst nach dem Merge);
+  `seite-ansehen`, `veroeffentlichen`, `probe-auswerten` mit dem Stück als Angabe (`probe.mjs` liest bis Stufe 5 fest
+  `stille-nacht.json`, das steht im Skill); `regie` verweist auf `neues-stueck`. Der Skill `neues-stueck` und `seite-ansehen`
+  nennen Startseite und Blöcke je Stück so, wie sie nach Stufe 3 aussehen.
+- Agenten: `notenlektor` neu (nur Lesen, Urteil „Freigabe“ oder „keine Freigabe“; Fragen an den Besitzer – etwa eine Lage-Überschreitung –
+  stehen getrennt von den Befunden und blockieren die Freigabe nicht); `umsetzer` mit dem Abschnitt „Ein neues Stück anlegen“;
+  `pruefer` baut jedes betroffene Stück, das Probestück und die Vorlage und sieht Startseite und Übungsseite an.
+- Workflows `.claude/workflows/neues-stueck.js` und `stueck-pruefen.js` (Format nach dem Skill `workflow-authoring`: `export const meta`,
+  `agent`, `parallel`, `phase`). `neues-stueck` nimmt `args` mit `kurzname`, `titel`, `ordner`, `kennung`, `quellen` und `entscheidungen`
+  (Antworten aus Schritt 2) und ruft die Agenten über `agentType` auf. Ein Workflow-Agent kann keinem anderen Agenten Nachrichten
+  schicken: Die Befunde gehen deshalb an einen **neuen** Umsetzer, der im vorhandenen Zweig und Worktree weiterarbeitet. Höchstens
+  3 Prüfrunden und neun Agenten (1 Umsetzer, 3 × 2 Prüfer, 2 × Nachbessern). `args.weiter` (`worktree`, `antworten`) führt den Zweig nach
+  Schritt 4 (Rückfragen) fort. `stueck-pruefen` nimmt `ordner` (und optional `zweig`, `worktree`, `quellen`).
+- **Nicht ausgeführt: die Abnahme.** Workflows laufen nur auf das Wort des Besitzers; der Probelauf im Wegwerf-Zweig mit dem Ton über der
+  Alt-Lage steht noch aus. Statt seiner prüft `tests/arbeitsweise.test.mjs` statisch (Teil von `node --test`): die Workflow-Skripte sind
+  gültige Skripte mit Kopf und passenden Phasen, die Agenten (`agentType`) und Skills, die sie nennen, gibt es, jede Skill- und Agent-Datei
+  trägt ihren Namen, die Pfade in Backticks existieren, die Vorlage ist vollständig. Mit nachgebildeten `agent()`/`parallel()` einmal
+  durchgespielt (Freigabe in Runde 1: 3 Agenten; nie Freigabe: 9 Agenten, 3 Runden; `weiter`; fehlende `args`).
+- Nicht geprüft: ob die Agenten mit den neuen Anweisungen ein echtes Stück sauber anlegen (kein Probelauf); ob `agentType` für selbst
+  definierte Agenten im Workflow-Werkzeug wie erwartet aufgelöst wird.
+
 ## 10 Entscheidungen
 
 Entschieden am 2026-12-21 (drei Formulare im Chat, nach dem Review des Codes und der Zweitmeinung des Agenten

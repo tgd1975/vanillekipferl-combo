@@ -5,17 +5,20 @@ description: Noten eines Stücks ändern und alles daraus neu erzeugen – PDF-N
 
 # Noten ändern und neu bauen
 
-Jedes Stück hat seinen Ordner (derzeit `stille-nacht-heilige-nacht-2026/`; das Probestück für das Werkzeug liegt unter
-`tests/probestueck/`). Dort wird **nur in den Quellen** geändert; alles unter `pdf/`, `docs/songs/`,
+Jedes Stück hat seinen Ordner `<titel>-<jahr>/` an der Repo-Wurzel (derzeit `stille-nacht-heilige-nacht-2026/`; das
+Probestück für das Werkzeug liegt unter `tests/probestueck/`, die Vorlage für neue Stücke unter `tools/vorlage/` – ein
+neues Stück legt der Skill `neues-stueck` an). Alles hier gilt für **jedes** Stück; `<Stück-Ordner>` ist sein Ordner.
+Dort wird **nur in den Quellen** geändert; alles unter `pdf/`, `docs/songs/`,
 `docs/viewer/svg/`, `docs/viewer/<kennung>-schuettelei.html` und `docs/noten/` ist erzeugt und wird nie von Hand
 bearbeitet. Gebaut wird mit **einem** Werkzeug für alle Stücke: `tools/lied.py <Stück-Ordner>`.
 
 | Was soll sich ändern | Datei |
 |---|---|
-| Töne, Rhythmus, Liedtext, Akkorde, Bundangaben (`\2\fr "3"`), Tonart, Taktart, Auftakt, Tempo (`global`) | `noten.ly` |
+| Töne, Rhythmus, Liedtext, Akkorde, Bundangaben (`\2\fr "3"`, nur bei bewusst anderem Griff – den Rest ergänzt der Bau), Tonart, Taktart, Auftakt, Tempo (`global`) | `noten.ly` |
 | Titel, Komponist, Dichter, Aussehen von Partitur und Einzelstimmen im Druck | `notensatz.ly` (`\header`, `\bookpart`) |
 | Notenblätter im Browser (Platz für den Streifen, Übungsblätter) | `viewer.ly` |
-| Stimmen (Name, Art, Variable, Rolle, Saiten), Teile des Lernpfads, Blätter, Seitenliste | `lied.toml` |
+| Wer mitspielt (Stimmen, Variable), Teile des Lernpfads, Blätter, Seitenliste, Karte; was in diesem Stück von der Besetzung abweicht | `lied.toml` |
+| Name, Kachel, Saiten, Rolle der Stimmen und Lagen der Gesangsstimmen für alle Stücke | `besetzung.toml` an der Repo-Wurzel (Vorgabe für jede `lied.toml`) |
 | Schüttelei-Karte | `schuettelei.html` im Stück-Ordner (die Kopie in `docs/viewer/` entsteht beim Bauen) |
 | Zeitmarken für den Viewer, Export der Notenereignisse (für alle Stücke) | `tools/lilypond/` |
 
@@ -23,9 +26,46 @@ bearbeitet. Gebaut wird mit **einem** Werkzeug für alle Stücke: `tools/lied.py
 `lied.toml`. Jedes `\bookpart` trägt im `\header` die Kennung seines Blatts (`vkblatt = "ueb-sopran"`), die in
 `lied.toml` unter `[[blatt]]` steht – so wird ein Blatt gefunden, nicht über Stichworte im Untertitel.
 
-**Rolle je Stimme** (`lied.toml`): `rolle = "begleitung"` (Klavier) oder `"bass"` (E-Bass) bestimmt, was bei den
+**Vorgabe aus `besetzung.toml`:** eine Stimme in `lied.toml` nennt `kennung` und `variable`; Name, Art, Kachel,
+`saiten`, `saitennamen`, `bund_in_noten`, `rolle` und `allein` kommen aus dem Eintrag gleichen Namens in
+`besetzung.toml` (`[gesang.<kennung>]`, `[instrument.<kennung>]`), oder aus dem Eintrag, den `vorgabe = "<name>"` nennt.
+Was die Stimme selbst nennt, gilt vor der Vorgabe (etwa andere `saiten` für ein verstimmtes Instrument). Eine
+Stimme ohne Eintrag nennt alles selbst. Die Lagen (`lage`) der Gesangsstimmen liest nur der Agent `notenlektor`.
+
+**Rolle je Stimme** (Vorgabe, überschreibbar in `lied.toml`): `rolle = "begleitung"` (Klavier) oder `"bass"` (E-Bass) bestimmt, was bei den
 Spuren mitklingt und welchen Klang der Bass hat; `allein = true` für Instrumente, die für sich üben (Gitarre, Klavier).
 Ein Stück ohne Begleitung und Bass ist erlaubt – dort gibt das Metronom bei „im Tempo“ den Takt.
+
+## Schreibregeln für `noten.ly`
+
+Der Bau liest `noten.ly` mit LilyPond und mit einigen Prüfungen; diese Regeln hält jedes Stück ein (Vorlage:
+`tools/vorlage/noten.ly`, Beispiel: Stille Nacht):
+
+- **Variablen und `global`:** jede Stimme ist eine Variable, deren Name in `lied.toml` steht (`melody`, `alto`,
+  `gtr`, `bassMusic`, `shaker` …; Tasten haben zwei, rechte und linke Hand). `global` trägt `\key`, genau ein `\time`,
+  genau ein `\tempo` mit Metronomangabe (`\tempo "Ruhig" 4. = 50`) und bei Auftakt `\partial`; Wechsel von Taktart
+  oder Tempo und Wiederholungszeichen (`\repeat`, `\alternative`) gibt es nicht – Takte ausschreiben. Jede Stimme
+  schließt wie in Stille Nacht mit `\bar "|."`.
+- **Silben und Bindebögen:** der Liedtext steht in der Variable, die `text` in `lied.toml` nennt (`verseOne`),
+  `\lyricmode`, Silben mit ` -- `, Haltezeichen ` __ `. Der Bau zählt: Noten außerhalb von Bindebögen `( )` gegen
+  Silben – eine Silbe je Note, ein Bogen `( )` (Legatobogen) fasst Noten auf eine Silbe zusammen; ein Haltebogen
+  `~` verschmilzt gleiche Töne im Trainer zu einer Note. Weniger **und** mehr Silben als Noten sind ein Fehler.
+  Eine Strophe.
+- **Zweiklänge:** `<c' e'>4.` in der Klavier- und Bass-Stimme; im Trainer zählt jeder der beiden Töne als richtig.
+  Alle Töne eines Zweiklangs haben dieselbe Dauer.
+- **Gitarre eine Oktave höher notiert:** `gtr = \transpose c c, { … }` – in der Variable steht der Ton eine Oktave über
+  dem klingenden, die Zeile im Satz bekommt `\clef "treble_8"`. Saite und Bund gelten für den **klingenden** Ton
+  (Gitarre `saiten` in `besetzung.toml`: e H G D A E). Ukulele und E-Bass stehen in Klanghöhe (E-Bass im Satz mit
+  `\transpose c c'` auf der Notenzeile, ohne Bundangaben).
+- **Bundangaben** (`g'8\3\fr "0"` = Saite 3, Bund 0): für Gitarre und Ukulele an jeder Note, gleich hinter der
+  Dauer, vor Bögen (`g'8.\3\fr "0"( a'16\3\fr "2")`). Beim Schreiben der Noten genügt es, sie wegzulassen: das Werkzeug ergänzt
+  sie beim Bauen (siehe Ablauf, Schritt 2); eine vorhandene bleibt, wie sie ist. Ein Stück mit Gitarre oder Ukulele
+  also erst ohne Schalter bauen und `noten.ly` mit committen.
+- **Schüttler-Noten:** die Variable `shaker` hat eine Note `c` mit Akzent (`c4.->`) für jeden Schüttler und eine
+  Pause für jeden Schlag ohne Ei; die Notenzeile im Druck ist eine `RhythmicStaff`. Muster und Schluss entscheidet
+  der Besitzer (README des Stücks).
+- **Nur eine Quelle je Wert:** Titel, Komponist, Dichter im `\header` von `notensatz.ly`, Tonart, Taktart und Auftakt
+  nur in `global`, Tempo nur dort – nichts doppelt in `lied.toml`.
 
 ## Ablauf
 
@@ -40,10 +80,19 @@ Ein Stück ohne Begleitung und Bass ist erlaubt – dort gibt das Metronom bei �
 
    Ändert sich etwas am Druckbild (Noten, Layout, Schüttelei-Karte), immer den vollen Lauf – sonst passen PDF und
    Website nicht mehr zusammen. `--web` reicht nur für `viewer.ly`, die Teile und Blätter in `lied.toml` und
-   Ähnliches. Weitere Schalter: `--docs <Ziel>` schreibt statt nach `docs/` in einen Wegwerf-Ordner, `--pruefen`
+   Ähnliches. **Bundangaben:** Bundangaben von Gitarre und Ukulelen schreibt niemand mehr von Hand: der Bau
+   (`tools/lied.py <Stück-Ordner>` ohne `--pruefen` und `--alle`) ergänzt fehlende Angaben selbst in `noten.ly` – der
+   niedrigste Bund, auf dem der Ton liegt, bei Gleichstand die kleinere Saitennummer; geschrieben am Ton nach der
+   Dauer, vor Bögen, bei einem Haltebogen nur am ersten Ton – und meldet, wie viele er ergänzt hat. Die Änderung steht
+   im Diff von `noten.ly` und gehört in den Commit. Vorhandene Angaben überschreibt er nie; passt eine nicht zum Ton,
+   bricht er mit Stimme und Takt ab (Angabe löschen, der nächste Bau ergänzt sie; wer anders greifen will, ändert
+   die Angabe von Hand). Töne aus Makros oder Wiederholungen und Angaben an Akkorden oder Fortsetzungen eines
+   Haltebogens brechen den Bau ab. `--pruefen` und `--alle` schreiben **nie** in Quellen, fehlende Angaben sind dort ein
+   Fehler – also erst ohne Schalter bauen, dann prüfen. Weitere Schalter: `--docs <Ziel>` schreibt statt nach `docs/` in einen Wegwerf-Ordner, `--pruefen`
    baut und prüft ohne etwas in die Quellen zu schreiben, `--alle` baut alle Stücke neu.
-3. **Nach jedem Umbau am Werkzeug** (`tools/lied.py`, `tools/lilypond/`): erst das Probestück, dann alle Stücke –
-   damit auch Stücke früherer Jahre nicht im alten Datenformat liegen bleiben:
+3. **Nach jedem Umbau am Werkzeug** (`tools/lied.py`, `tools/lilypond/`, `besetzung.toml`): erst das Probestück, dann alle
+   Stücke – damit auch Stücke früherer Jahre nicht im alten Datenformat liegen bleiben; war die Struktur eines
+   Stück-Ordners betroffen, dazu die Vorlage (`tools/lied.py tools/vorlage --pruefen --docs <Scratchpad>/x`):
 
    ```sh
    uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"   # ca. 15 s, muss „Probestück: alles ok“ melden

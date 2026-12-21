@@ -16,6 +16,12 @@ Auch Kleinigkeiten (ein Tippfehler, eine Bundangabe, eine Farbe, ein Verweis) ge
 Haupt-Chat auf Fable oder Opus läuft: Stempeln, Testen und die Kontrolle nach dem Push kosten dort ein Vielfaches
 (Besitzer, 2026-12-21). Bei einer Kleinigkeit entfällt nur der `pruefer` – die Regie liest das Delta selbst.
 
+**Ein neues Stück** ist kein Schritt aus einem Konzept, sondern hat seinen eigenen Ablauf: Skill `neues-stueck`
+(Fragen zur Besetzung als Formular, Vorlage unter `tools/vorlage/`, Besetzung in `besetzung.toml`) und der Workflow
+`neues-stueck` (Umsetzer, dann Notenlektor und Prüfer gleichzeitig, höchstens drei Runden) – der Workflow läuft nur auf
+das Wort des Besitzers. Danach geht es wie hier weiter: gegenlesen, übernehmen, veröffentlichen (Abschnitte 3 und 4). Für
+eine größere Notenänderung an einem vorhandenen Stück prüft der Workflow `stueck-pruefen` mit Notenlektor und Prüfer.
+
 ## 1. Planen
 
 - Schritte aus dem Konzept unter `konzept/offen/<name>.md` (Abschnitt „Stufen der Umsetzung“; Konzepte entstehen und

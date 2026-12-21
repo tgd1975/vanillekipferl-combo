@@ -3,7 +3,8 @@
 
 Ein Werkzeug für alle Stücke (Konzept konzept/offen/neues-stueck.md, Abschnitt 4). Ein Stück-Ordner enthält
 
-  lied.toml          Stückbeschreibung (was nicht aus den Noten hervorgeht)
+  lied.toml          Stückbeschreibung (was nicht aus den Noten hervorgeht); Name, Kachel, Saiten und Rolle der
+                     Stimmen kommen als Vorgabe aus besetzung.toml an der Repo-Wurzel
   noten.ly           die Noten aller Stimmen (LilyPond-Variablen), `global` mit Tonart, Taktart, Auftakt, Tempo
   notensatz.ly       Layout des Drucks (Partitur und Einzelstimmen); der \\header liefert Titel, Komponist, Dichter
   viewer.ly          derselbe Satz als SVG für den Browser samt Übungsblättern
@@ -68,6 +69,24 @@ def gesperrte_kennungen() -> set:
     return namen
 
 
+def besetzung_vorgaben(s: dict):
+    """Vorgabe aus besetzung.toml (Repo-Wurzel) in jede Stimme von lied.toml einsetzen: was die Stimme selbst nennt,
+    gilt; was sie nicht nennt, kommt aus `[gesang.<vorgabe>]` oder `[instrument.<vorgabe>]` – <vorgabe> ist ihre
+    Kennung oder das Feld `vorgabe`. Stimmen ohne Eintrag (und ohne `vorgabe`) müssen alles selbst nennen."""
+    pfad = WURZEL / "besetzung.toml"
+    with open(pfad, "rb") as f:
+        b = tomllib.load(f)
+    alle = {**b.get("gesang", {}), **b.get("instrument", {})}
+    for st in s.get("stimme", []):
+        name = st.get("vorgabe", st.get("kennung"))
+        if name not in alle:
+            if "vorgabe" in st:
+                abbruch(f"lied.toml, Stimme {st.get('kennung')}: Vorgabe „{name}“ steht nicht in besetzung.toml")
+            continue
+        for k, v in alle[name].items():
+            st.setdefault(k, v)
+
+
 def lade_stueck(ordner: pathlib.Path) -> dict:
     """lied.toml lesen und prüfen. Gibt die Beschreibung mit `ordner` zurück."""
     pfad = ordner / "lied.toml"
@@ -76,6 +95,7 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
     with open(pfad, "rb") as f:
         s = tomllib.load(f)
     s["ordner"] = ordner
+    besetzung_vorgaben(s)
 
     def pflicht(d, schluessel, art, wo):
         if schluessel not in d:

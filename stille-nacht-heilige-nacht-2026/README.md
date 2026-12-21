@@ -10,7 +10,7 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
 | `noten.ly` | **die Noten** aller Stimmen (LilyPond-Variablen) – hier wird geändert; `global` trägt Tonart, Taktart, Auftakt und Tempo |
 | `notensatz.ly` | Layout der PDF-Ausgabe: Partitur und Einzelstimmen (bindet `noten.ly` ein); der `\header` liefert Titel, Komponist und Dichter, jedes `\bookpart` die Kennung seines Blatts (`vkblatt`) |
 | `viewer.ly` | Notensatz als SVG mit Zeitmarken je Note für den Web-Viewer (bindet `notensatz.ly` und `tools/lilypond/zeitmarken.ily` ein), dazu die Übungsblätter |
-| `lied.toml` | Stückbeschreibung: Kennung, Stimmen (Art, Rolle, Saiten, Kachel), Teile des Lernpfads, Blätter, Seitenliste, Karte |
+| `lied.toml` | Stückbeschreibung: Kennung, Stimmen (nur Kennung und Variable – Name, Rolle, Saiten und Kachel kommen als Vorgabe aus `besetzung.toml` an der Repo-Wurzel), Teile des Lernpfads, Blätter, Seitenliste, Karte |
 | `schuettelei.html` | Bildkarte für die Schüttelei (Ei über der Silbe = einmal schütteln) |
 | `pdf/stille-nacht-notensatz.pdf` | fertiger Notensatz zum Ausdrucken (erzeugt von `tools/lied.py`) |
 

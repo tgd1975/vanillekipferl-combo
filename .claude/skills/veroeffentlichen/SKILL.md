@@ -12,7 +12,9 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 ## Vor dem Commit
 
 1. Sind Noten geändert worden, zuerst der Skill `noten-bauen` (`tools/lied.py <Stück-Ordner>` erzeugt `docs/songs/`,
-   `docs/viewer/svg/`, PDFs; nach einem Umbau am Werkzeug selbst auch das Probestück und `--alle`).
+   `docs/viewer/svg/`, PDFs; nach einem Umbau am Werkzeug selbst auch das Probestück und `--alle`). Gilt für jedes
+   Stück; kommt ein neues dazu, steht es nach dem Push gleich auf der Startseite (kein Entwurf) – darum erst
+   veröffentlichen, wenn Notenlektor und Prüfer freigegeben haben (Skill `neues-stueck`).
 2. Versionsstempel setzen – **nach** der letzten Änderung unter `docs/`, sonst ist er wieder veraltet:
 
    ```sh
@@ -26,7 +28,8 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
    ```sh
    node --test tests/*.test.mjs
    ```
-4. Ansehen in hell und dunkel mit dem Skill `seite-ansehen`.
+4. Ansehen in hell und dunkel mit dem Skill `seite-ansehen` – Startseite und die Übungsseite des geänderten Stücks
+   (bei einem neuen Stück: der Block auf der Startseite und je eine Stimme jeder Art).
 4a. Ändert sich, was Spielende sehen oder bedienen (Knopf, Einstellung, Ablauf, Bewertung), das Handbuch unter
    `docs/handbuch/` im selben Commit nachziehen – die Seite zum Bereich und `einstellungen.html`.
 5. Kommt eine neue Datei unter `docs/` dazu, die andere Dateien laden (neuer Ordner, neue Endung, neue Art von
@@ -54,7 +57,8 @@ Stimmen die beiden überein, ist die neue Fassung draußen. Wenn nicht: `gh run 
 „pages build and deployment“; nach spätestens fünf Minuten ohne neuen Stempel den Lauf ansehen
 (`gh run view <id>`), nicht still weiterwarten.
 
-Im Bericht die Adresse der geänderten Seite nennen. Soll der Besitzer etwas mit echtem Instrument ausprobieren,
+Im Bericht die Adresse der geänderten Seite nennen – bei einem neuen Stück die Adresse zum Anhören:
+`…/docs/viewer/?song=<kennung>&part=<stimme>`. Soll der Besitzer etwas mit echtem Instrument ausprobieren,
 kommt das als Todo in `TODO.md` unter „Für dich“ (nächste Kennung steht im Kopf der Datei).
 
 ## „Bei mir ist es noch alt“
