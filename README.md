@@ -7,7 +7,7 @@ Notensätze der Familien-Weihnachtsband.
 | Stück | Ordner |
 |---|---|
 | Stille Nacht, heilige Nacht | [`stille-nacht-heilige-nacht-2026/`](stille-nacht-heilige-nacht-2026/) |
-| Canon in D (Pachelbel, Satz Ralf Behrens; nur für die Combo) | `canon-in-d-2026/` im privaten Repo (kein Link) |
+| Canon in D (Pachelbel, Satz Ralf Behrens; nur für die Combo) | [`canon-in-d-2026/`](https://github.com/tgd1975/vanillekipferl-combo-privat/tree/main/canon-in-d-2026) im privaten Repo (nur mit Zugriff) |
 
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschreibung `lied.toml` und die fertigen PDFs
 unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,
@@ -82,7 +82,9 @@ Karte und Kacheln zählen je Tonvorrat („von 59“ bzw. „von 96“). Die Mer
 ## Geschützte Stücke
 
 Ein fremdes Arrangement, dessen Noten nicht öffentlich sein dürfen, liegt **nicht** hier, sondern im privaten Repo
-`vanillekipferl-combo-privat` (neben diesem ausgecheckt; dort auch `geheim.toml` mit dem Passwort der Combo – es steht nirgends in
+[tgd1975/vanillekipferl-combo-privat](https://github.com/tgd1975/vanillekipferl-combo-privat) (Zugriff haben nur Berechtigte, für andere ist der Link ein 404).
+Es muss neben diesem Repo ausgecheckt sein: `git clone git@github.com:tgd1975/vanillekipferl-combo-privat.git ../vanillekipferl-combo-privat`
+(dort auch `geheim.toml` mit dem Passwort der Combo – es steht nirgends in
 diesem Repo). Gebaut wird mit demselben Werkzeug: `lied.toml` trägt `geschuetzt = true` (und `arrangeur`, `arrangeur_link`),
 `tools/lied.py <Pfad im privaten Repo>` schreibt nur **verschlüsselte** Dateien (`.enc`: Trainer-Daten, Notenblätter,
 Schüttelei-Karte, PDF; AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort, Format und Bau in `tools/schutz.py`, Entschlüsseln im Browser in
