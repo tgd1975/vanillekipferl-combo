@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   Protokoll, begrenze, zeile, MAX_ZEILEN, MAX_ZEICHEN, SCHLUESSEL, Blockstatistik, SPRUNG_S, protokoll, kopieren,
-  messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, gateAusNoise, pegelBuchstabe, SPUR_LEGENDE,
+  messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, tonGateAusNoise, pegelBuchstabe, SPUR_LEGENDE,
 } from "../docs/js/protokoll.js";
 
 const speicherNeu = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, m }; };
@@ -243,9 +243,9 @@ test("Pegel-, Ton- und Sollspur: ein Zeichen je 100 ms, Zeilen gleicher Länge, 
 });
 
 test("Schwellenspur: Rauschschätzung und Schwelle je Sekunde – steigt sie bei durchgehendem Klang, sieht man es", () => {
-  const proben = Array.from({ length: 130 }, (_, i) => { const noise = i < 5 ? 0.002 : 0.002 * 1.05 ** (i - 4); return { noise, gate: Math.max(noise * 2.5, 0.0008) }; });
+  const proben = Array.from({ length: 130 }, (_, i) => { const noise = i < 5 ? 0.002 : 0.002 * 1.05 ** (i - 4); return { noise, tonGate: Math.max(noise * 1.6, 0.0005) }; });
   const z = schwellenZeilen(proben);
-  assert.match(z[0], /^Schwellenspur \(ein Zeichen = 1 s.*noise Anfang -54\.0 dBFS, kleinster\/größter -54\.0 dBFS \/ -\d+\.\d dBFS, Ende -\d+\.\d dBFS; Schwelle gate Anfang -46\.0 dBFS/);
+  assert.match(z[0], /^Schwellenspur \(ein Zeichen = 1 s.*noise Anfang -54\.0 dBFS, kleinster\/größter -54\.0 dBFS \/ -\d+\.\d dBFS, Ende -\d+\.\d dBFS; Schwelle tonGate Anfang -49\.9 dBFS/);
   assert.equal(z.length, 1 + 4, "zwei Blöcke (100 s und 30 s) zu je Rauschen und Schwelle");
   const r = z[1].slice(z[1].indexOf("Rauschen ") + 9);
   assert.equal(r.length, 100); assert.equal(r.slice(0, 5), "iiiii"); assert.ok(r.at(-1) > r[0], "die Buchstaben steigen");
@@ -253,23 +253,23 @@ test("Schwellenspur: Rauschschätzung und Schwelle je Sekunde – steigt sie bei
   assert.deepEqual(schwellenZeilen([]), ["Schwellenspur: keine Proben"]);
 });
 
-test("Schwelle zum jeweiligen Zeitpunkt: gate wie im Analysator, nächster Wert in der Zeit", async () => {
+test("Schwelle zum jeweiligen Zeitpunkt: tonGate wie im Analysator, nächster Wert in der Zeit", async () => {
   const { Analysator } = await import("../docs/js/erkennung.js");
-  for (const n of [0.0001, 0.002, 0.0063, 0.05]) { const a = new Analysator({ sr: SR }); a.setNoise(n); assert.equal(gateAusNoise(a.noise), a.gate); }
+  for (const n of [0.0001, 0.002, 0.0063, 0.05]) { const a = new Analysator({ sr: SR }); a.setNoise(n); assert.equal(tonGateAusNoise(a.noise), a.tonGate); }
   const v = [{ t: 0, noise: 0.002 }, { t: 1, noise: 0.004 }, { t: 2, noise: 0.008 }];
-  assert.equal(schwelleBei(v, -5), gateAusNoise(0.002), "vor dem ersten Wert: der erste");
-  assert.equal(schwelleBei(v, 0.4), gateAusNoise(0.002));
-  assert.equal(schwelleBei(v, 0.6), gateAusNoise(0.004));
-  assert.equal(schwelleBei(v, 0.5), gateAusNoise(0.002), "bei Gleichstand der frühere");
-  assert.equal(schwelleBei(v, 1.6), gateAusNoise(0.008));
-  assert.equal(schwelleBei(v, 99), gateAusNoise(0.008), "nach dem letzten: der letzte");
+  assert.equal(schwelleBei(v, -5), tonGateAusNoise(0.002), "vor dem ersten Wert: der erste");
+  assert.equal(schwelleBei(v, 0.4), tonGateAusNoise(0.002));
+  assert.equal(schwelleBei(v, 0.6), tonGateAusNoise(0.004));
+  assert.equal(schwelleBei(v, 0.5), tonGateAusNoise(0.002), "bei Gleichstand der frühere");
+  assert.equal(schwelleBei(v, 1.6), tonGateAusNoise(0.008));
+  assert.equal(schwelleBei(v, 99), tonGateAusNoise(0.008), "nach dem letzten: der letzte");
   assert.equal(schwelleBei([], 1), null);
 });
 
 test("steigende Schwelle: gleicher Pegel zählt früh als „über“, spät als „unter der Schwelle“ – in Statistik, fehlt-Zeilen und Tonspur", () => {
-  // 10 s gleichmäßiger Pegel 0,01 ohne Tonhöhe; die Rauschschätzung steigt von 0,001 (gate 0,0025) auf 0,007 (gate 0,0175)
+  // 10 s gleichmäßiger Pegel 0,01 ohne Tonhöhe; die Rauschschätzung steigt von 0,0016 (Schwelle der Tonhöhensuche 0,0025) auf 0,0109 (Schwelle 0,0175)
   const frames = []; for (let t = 0; t < 10; t += 0.02) frames.push({ t, tl: t, rms: 0.01, m: null, onset: false });
-  const verlauf = Array.from({ length: 11 }, (_, i) => ({ t: i, noise: 0.001 + 0.0006 * i }));
+  const verlauf = Array.from({ length: 11 }, (_, i) => ({ t: i, noise: 0.0015625 + 0.0009375 * i }));
   const gate = (f) => schwelleBei(verlauf, f.t);
   const s = messpunktStatistik(frames, gate);
   assert.ok(s.unter > 150 && s.unter < 350, `etwa die Hälfte unter der Schwelle, nicht alle oder keine (${s.unter} von ${s.n})`);
@@ -413,27 +413,51 @@ test("Mikro: Blöcke zählen in die Sammelzeile, eine Lücke über 500 ms schrei
   m.close();
 });
 
-test("Worklet: leere Eingänge und Zählung ändern nichts an Block, Pegel und Abnehmern – sie stehen nur im Protokoll", async () => {
+test("Worklet: Blöcke mit Schritten ohne Kanäle sind Stille für alle Abnehmer; das Protokoll schreibt höchstens eine Zeile je Sekunde und zählt weiter", async () => {
   const u = umgebung({ worklet: true });
   const { Mikro } = await import("../docs/js/mikro.js");
   const m = new Mikro(u.ctx);
   let blöcke = 0; m.onBlock(() => blöcke++);
   await m.open("g");
   const node = u.knoten.at(-1);
-  node.port.onmessage({ data: { frame: 0, data: new Float32Array(1024).fill(0.1), leer: 4 } });
+  node.port.onmessage({ data: { frame: 0, data: new Float32Array(1024).fill(0.1), leer: 0 } });
   assert.equal(blöcke, 1);
-  const vor = { letzter: m.letzterBlock, level: m.level, peak: m.peak, nichtStille: m.letzteNichtStille };
   protokoll.ausstehend = []; await warte(20);
-  node.port.onmessage({ data: { leer: 375 } });
-  node.port.onmessage({ data: { leer: 375 } });   // innerhalb von 5 s: gedrosselt
-  assert.equal(blöcke, 1, "kein Abnehmer wird gerufen");
-  assert.deepEqual({ letzter: m.letzterBlock, level: m.level, peak: m.peak, nichtStille: m.letzteNichtStille }, vor, "Wache sieht nichts Neues");
-  const t = protText();
-  assert.equal((t.match(/Worklet läuft, Eingang leer/g) || []).length, 1);
-  assert.match(t, /Worklet läuft, Eingang leer: 375 Schritte in der letzten Sekunde, kein Block seit \d+ ms \(ctx running/);
+  node.port.onmessage({ data: { frame: 1024, data: new Float32Array(1024), leer: 8 } });
+  node.port.onmessage({ data: { frame: 2048, data: new Float32Array(1024), leer: 8 } });   // innerhalb einer Sekunde: gedrosselt
+  assert.equal(blöcke, 3, "die Stille erreicht die Abnehmer wie jeder Block, die Wache sieht Blöcke");
+  assert.ok(performance.now() - m.letzterBlock < 100);
+  assert.equal(m.level, 0);
+  let t = protText();
+  assert.equal((t.match(/Eingang ohne Kanäle/g) || []).length, 1);
+  assert.match(t, /Eingang ohne Kanäle – als Stille weitergereicht, 8 Schritte \(ctx running/);
+  await warte(1050);
+  node.port.onmessage({ data: { frame: 3072, data: new Float32Array(1024), leer: 8 } });
+  t = protText();
+  assert.equal((t.match(/Eingang ohne Kanäle/g) || []).length, 2);
+  assert.match(t, /als Stille weitergereicht, 16 Schritte/, "die gedrosselten Schritte werden in der nächsten Zeile nachgetragen");
   m._sammelzeile();
-  assert.match(protText(), /leere Worklet-Schritte 754,/, "4 + 375 + 375 in der Sammelzeile");
+  assert.match(protText(), /leere Worklet-Schritte 24,/, "3 × 8 Schritte gezählt");
   m.close();
+});
+
+test("Mikro: close() und ein überholtes open() sagen dem Worklet-Knoten, dass er aufhören soll", async () => {
+  const u = umgebung({ worklet: true });
+  const gesendet = [];
+  globalThis.AudioWorkletNode = class { constructor() { this.port = { postMessage: (x) => gesendet.push(x) }; u.knoten.push(this); } connect() {} disconnect() {} };
+  const { Mikro } = await import("../docs/js/mikro.js");
+  const m = new Mikro(u.ctx);
+  await m.open("g");
+  const knoten = u.knoten.at(-1);
+  m.close();
+  assert.deepEqual(gesendet, [{ ende: true }]);
+  assert.equal(knoten.port.onmessage, null);
+  // neu öffnen schließt den alten Knoten ebenfalls
+  const m2 = new Mikro(u.ctx);
+  await m2.open("g"); await m2.open("g");
+  assert.equal(gesendet.length, 2);
+  m2.close();
+  assert.equal(gesendet.length, 3);
 });
 
 test("Wake Lock: nicht unterstützt, angefordert, erhalten, abgelehnt, vom Browser freigegeben – mit Gründen", async () => {

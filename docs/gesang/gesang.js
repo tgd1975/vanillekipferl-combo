@@ -4,21 +4,21 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=ad631034";
-import { mikroCheck } from "../js/mikrocheck.js?v=ad631034";
-import { wachHalter } from "../js/wach.js?v=ad631034";
-import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=ad631034";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=ad631034";
-import { noteName } from "../js/bewertung.js?v=ad631034";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=ad631034";
-import { mitKopfhoerern } from "../js/kurs.js?v=ad631034";
-import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=ad631034";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=ad631034";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=ad631034";
-import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=ad631034";
-import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=ad631034";
-import { abfrage, meldung } from "../js/schutzabfrage.js?v=ad631034";
-import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=ad631034";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=ca07bf37";
+import { mikroCheck } from "../js/mikrocheck.js?v=ca07bf37";
+import { wachHalter } from "../js/wach.js?v=ca07bf37";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=ca07bf37";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=ca07bf37";
+import { noteName } from "../js/bewertung.js?v=ca07bf37";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=ca07bf37";
+import { mitKopfhoerern } from "../js/kurs.js?v=ca07bf37";
+import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=ca07bf37";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=ca07bf37";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=ca07bf37";
+import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=ca07bf37";
+import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=ca07bf37";
+import { abfrage, meldung } from "../js/schutzabfrage.js?v=ca07bf37";
+import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=ca07bf37";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -313,7 +313,7 @@ async function starten() {
   G.laeuft = true;
   G.protFrames = [];
   P.schreibe("gesang", `Start: Übung ${cfg.uebung}, ${wahlText()}, Genauigkeit ${cfg.genau}, Hilfston ${cfg.hilfston ? "ja" : "nein"}, Mikrofon ${G.mik.label}, ` +
-    `Rauschen ${(G.ana.noise).toPrecision(3)}, Schwelle ${(G.ana.gate).toPrecision(3)}`);
+    `Rauschen ${(G.ana.noise).toPrecision(3)}, Schwelle ${(G.ana.tonGate).toPrecision(3)}`);
   if (stimm()) messungStarten();
   else if (cfg.uebung === "frei") { G.phase = "frei"; G.ziel = null; }
   else if (reiheArt()) neueReihe();
@@ -332,7 +332,7 @@ const STARTTEXT = {
 function stoppen(text) {
   if (G.laeuft) {
     P.schreibe("gesang", `Ende: ${text ? `„${text}“` : "Stopp"}, Treffer ${G.stat.treffer}, ausgelassen ${G.stat.ausgelassen}`);
-    if (G.protFrames.length) P.schreibe("gesang", messpunktStatistik(G.protFrames, G.ana ? G.ana.gate : 0.002).text);
+    if (G.protFrames.length) P.schreibe("gesang", messpunktStatistik(G.protFrames, G.ana ? G.ana.tonGate : 0.002).text);
   }
   G.laeuft = false; G.phase = "aus"; G.anteil = 0;
   if (G.messung) { G.messung = null; G.ziel = null; }   // eine abgebrochene Messung ist verworfen, nichts wird gemerkt
@@ -796,7 +796,7 @@ function mikAnzeige(now) {
   const b = $("mikBtn"), t = $("mikText");
   let z = "aus", text = "Mikrofon";
   if (G.mik && G.mik.offen) {
-    const s = G.mik.zustand(G.ana ? G.ana.gate : 0.002);
+    const s = G.mik.zustand(G.ana ? G.ana.hoerGate : 0.002);
     if (s === "stumm") { z = "rot"; text = "stumm?"; if (G.laeuft) melden(`„${G.mik.label}“ liefert nur Stille – oben auf „stumm?“ tippen für den Mikro-Check.`, "bad"); }
     else if (s === "hoert") { z = "gruen"; text = "Mikrofon"; }
     else { z = "gelb"; text = "Mikrofon"; }

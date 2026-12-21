@@ -54,3 +54,56 @@ function addEvent(out, sr, e, rnd) {
 
 export const klangFuer = (part) => part.kind === "voice" ? "stimme" : part.role === "bass" ? "bass"
   : part.kind === "fretted" ? "saite" : part.kind === "shaker" ? "schuettel" : "klavier";
+
+/* Gesang einer Stimme mit Formant (um 600 Hz) und Vibrato, Takt für Takt wie im Lied – für die Tests mit leisem Gesang.
+ * part: Stimme aus dem Lied-JSON, spw: Sekunden je ganzer Note, bis: Songzeit (ganze Noten), bis zu der gesungen wird,
+ * legato: ohne Lücke (gebunden) statt je Note an- und abschwellend, hp: Hochpass 2. Ordnung in Hz (kleines Mikrofon),
+ * wiederholen: so oft hintereinander (für lange Aufnahmen). Liefert Abtastwerte ohne Rauschen, Pegel beliebig. */
+export function gesang(part, { sr = 48000, spw, bis, legato = false, hp = 0, wiederholen = 1 } = {}) {
+  const noten = part.notes.filter((n) => n.t < bis);
+  const ende = Math.max(...noten.map((n) => n.t + n.d));
+  const len = Math.ceil(ende * spw * sr * wiederholen + sr), x = new Float32Array(len);
+  for (let w = 0; w < wiederholen; w++) {
+    for (const n of noten) {
+      const f = midiToHz(n.m), i0 = Math.round((n.t + w * ende) * spw * sr), N = Math.round(n.d * spw * sr);
+      let ph = 0;
+      for (let k = 0; k < N; k++) {
+        const t = k / sr;
+        const env = legato ? 1 : Math.min(1, t / 0.06) * Math.min(1, (n.d * spw - t) / 0.05);
+        ph += 2 * Math.PI * f * (1 + 0.004 * Math.sin(2 * Math.PI * 5.5 * t)) / sr;
+        let v = 0;
+        for (let h = 1; h <= 12; h++) v += Math.sin(h * ph) / h * (1 + 1.5 * Math.exp(-(((h * f - 600) / 250) ** 2)));
+        x[i0 + k] += v * env;
+      }
+    }
+  }
+  return hp ? hochpass(x, hp, sr) : x;
+}
+
+// Hochpass 2. Ordnung (Butterworth), wie ein kleines Handymikrofon
+export function hochpass(x, fc, sr = 48000) {
+  const w0 = 2 * Math.PI * fc / sr, c = Math.cos(w0), al = Math.sin(w0) / Math.SQRT2, a0 = 1 + al;
+  const b0 = (1 + c) / 2 / a0, b1 = -(1 + c) / a0, b2 = b0, a1 = -2 * c / a0, a2 = (1 - al) / a0;
+  const y = new Float32Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v;
+  }
+  return y;
+}
+
+/* Signal auf einen Abstand (dB, RMS über die klingenden Teile) über weißes Rauschen mit RMS `rauschen` bringen (Standard −60 dBFS).
+ * Das Rauschen läuft über die ganze Länge; stille Stellen des Signals bleiben nur Rauschen. */
+export function ueberRauschen(x, { abstandDb, rauschen = 0.001, seed = 7 } = {}) {
+  let e = 0, c = 0; for (const v of x) if (v !== 0) { e += v * v; c++; }
+  const g = rauschen * 10 ** (abstandDb / 20) / Math.sqrt(e / c), rnd = zufall(seed);
+  return x.map((v) => v * g + (rnd() * 2 - 1) * rauschen * Math.sqrt(3));
+}
+
+// Weißes Rauschen mit RMS `rauschen`; `form(i, r)` darf es pro Abtastwert verändern (r in −1…1)
+export function rauschen(n, { rauschen = 0.001, seed = 3, form = (i, r) => r } = {}) {
+  const rnd = zufall(seed), y = new Float32Array(n);
+  for (let i = 0; i < n; i++) y[i] = form(i, (rnd() * 2 - 1) * rauschen * Math.sqrt(3));
+  return y;
+}

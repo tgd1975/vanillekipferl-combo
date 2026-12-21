@@ -30,16 +30,17 @@ sichtbar ist, bleibt der Bildschirm an (Wake Lock), und endet der Track (`ended`
 beim Sperren üblich) oder kommen keine Blöcke mehr, öffnet `Mikro` dasselbe Gerät von selbst neu (3 Versuche mit wachsender Pause, die Abnehmer
 bleiben angemeldet, der eigene Kontext fürs Mikrofon wird neu angelegt); beim Zurückkommen werden die AudioContexts fortgesetzt (ohne Fingertipp
 beim nächsten Tipp). Die Entscheidungen sind reine Funktionen (`mikroDefekt`, `wiederPlan`; Test `tests/mikro-dauer.test.mjs`); der Ablauf mit
-gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs`. Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“.
+gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs`. Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“. Hat der Eingang keine Kanäle (Firefox, wenn das Gerät Stille liefert), reicht der Worklet (`docs/js/mikro-worklet.js`) Stille
+weiter statt nichts – sonst hielte die Wache das für ein totes Mikrofon –, und beim Schließen sagt `Mikro` ihm, dass er aufhören soll.
 
 Das **Protokoll** (`docs/js/protokoll.js`, Test `tests/protokoll.test.mjs`) schreibt auf allen Seiten mit, was geschieht: Seite (sichtbar/versteckt,
 pagehide, Fehler, Geräteliste), Mikrofon (jedes `open()` mit allen Track-Einstellungen, Track-Ereignisse, „verloren“ mit Grund und Zustand, Neuöffnen,
 Kontexte), Blockstatistik alle 10 s (Lücken, Sprünge, stille Blöcke, Pegel, Uhren), Wake Lock, Hauptthread-Aussetzer, Mikro-Check (Rauschmessung,
 Proben) und je Aufnahme auf der Übungsseite alles zum Nachrechnen samt Pegel-, Ton-, Soll- und Schwellenspur und den fehlenden Noten. Es liegt als
 Ringpuffer (höchstens 600 Zeilen, rund 40 kB) im `localStorage` (`vk.protokoll`), enthält keine Abtastwerte und ändert nie das Verhalten (das Worklet
-zählt leere Eingänge nur mit). Der Besitzer kopiert es mit „Protokoll kopieren“ (Übungsseite: ⋯ Mehr; Gesangstrainer: ganz unten; Mikro-Check: letzter
-Schritt) in den Chat; „Aufnahme speichern (WAV)“ speichert die letzte Aufnahme. `tools/mikro-pruefen.cjs` prüft die Zeilen im Browser und kann mit
-`--experiment` einen stillen Eingang messen (`--protokoll <Datei>` schreibt das Protokoll). Handbuch: `docs/handbuch/mikrofon.html#protokoll`.
+zählt Schritte ohne Eingangskanäle nur mit, höchstens eine Zeile je Sekunde). Der Besitzer kopiert es mit „Protokoll kopieren“ (Übungsseite: ⋯ Mehr; Gesangstrainer: ganz unten; Mikro-Check: letzter
+Schritt) in den Chat; „Aufnahme speichern (WAV)“ speichert die letzte Aufnahme. `tools/mikro-pruefen.cjs` prüft die Zeilen im Browser, dazu den stillen Eingang
+(`--nur-stille`, `--protokoll <Datei>` schreibt das Protokoll). Handbuch: `docs/handbuch/mikrofon.html#protokoll`.
 
 Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite und
 Gesangstrainer: Bild auf, Pos1, Leertaste, Bild ab und Ende (Doppeldruck auf D); mit Stimme startet die Leertaste die Aufnahme, ohne
@@ -77,6 +78,11 @@ Silbe oder Ersatz). Was nur für Stille Nacht gilt (Namen der Teile, Zweiklänge
 ```sh
 node --test tests/*.test.mjs
 ```
+
+Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
+Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).
+Die Rauschschätzung steigt nur, wenn es lange nirgends leiser war (ohne Tonhöhe 5 s, mit Tonhöhe 20 s; digitale Stille zählt nie); Tests für leisen
+Gesang, Brummen, Rauschsprünge und Stille: `tests/leise.test.mjs`.
 
 Die Rechnungen um Takt und Zeit der Übungsseite (Takt 1 = erster voller Takt, „Auftakt“, Einzählen, Metronom-Betonung,
 Einrasten, Tempo-Bereich) und die Schlüssel der gemerkten Einstellungen je Stück und Stimme samt einmaliger Übernahme
