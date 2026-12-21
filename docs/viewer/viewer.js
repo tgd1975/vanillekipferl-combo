@@ -1,18 +1,18 @@
 // Üben am Notenblatt: das Blatt steht ruhig, ein Strich läuft mit, beim Aufnehmen wächst über jeder
 // Notenzeile der Rückmelde-Streifen. Dazu Lernpfad (Schritte mit Sternen), Spuren, Tempo, Schleife.
 // Ohne gewählte Stimme ist es der Noten-Viewer (Abspielen mit mitlaufendem Strich).
-// Konzept: konzept/trainer.md. Zeiten in ganzen Noten (wie im Lied-JSON).
+// Konzept: konzept/erledigt/trainer.md. Zeiten in ganzen Noten (wie im Lied-JSON).
 //
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=f65f7ff8";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=f65f7ff8";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=f65f7ff8";
-import { mikroCheck } from "../js/mikrocheck.js?v=f65f7ff8";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=f65f7ff8";
-import * as K from "../js/kurs.js?v=f65f7ff8";
-import * as ST from "./streifen.js?v=f65f7ff8";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=f493a8ab";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=f493a8ab";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=f493a8ab";
+import { mikroCheck } from "../js/mikrocheck.js?v=f493a8ab";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=f493a8ab";
+import * as K from "../js/kurs.js?v=f493a8ab";
+import * as ST from "./streifen.js?v=f493a8ab";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

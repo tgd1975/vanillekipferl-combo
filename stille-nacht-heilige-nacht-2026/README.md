@@ -41,7 +41,7 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
 Auf GitHub Pages: https://tgd1975.github.io/vanillekipferl-combo/docs/ – Stimme wählen, dann am Notenblatt üben
 (`docs/viewer/?part=<stimme>`): Lernpfad Teil für Teil, Aufnehmen mit Rückmelde-Streifen über jeder Notenzeile,
 Spuren, Tempo, Schleife, Stimmgerät bzw. Anfangston. Die Schüttelei übt auf ihrer Bildkarte (das Ei, das dran ist,
-leuchtet; nach dem Aufnehmen steht über jedem Ei ✓, ⏱ oder –). Ohne Stimme ist es der Noten-Viewer. Konzept: [`../konzept/trainer.md`](../konzept/trainer.md).
+leuchtet; nach dem Aufnehmen steht über jedem Ei ✓, ⏱ oder –). Ohne Stimme ist es der Noten-Viewer. Konzept: [`../konzept/erledigt/trainer.md`](../konzept/erledigt/trainer.md).
 
 Die Daten erzeugt `build.py` aus `noten.ly`:
 - `docs/songs/stille-nacht.json` – Notenereignisse jeder Stimme (über `trainer.ly` und `event-listener.ly`), Silben aus

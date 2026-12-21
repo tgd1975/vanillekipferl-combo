@@ -17,7 +17,8 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
 ## Unterlagen
 
 - `git log --oneline main..<zweig>`, `git diff main...<zweig>`, `git diff --stat main...<zweig>`.
-- Die Konzeptdatei und der Schritt aus dem Auftrag (Trainer: `konzept/trainer.md`, Entscheidungen in Abschnitt 8);
+- Die Konzeptdatei und der Schritt aus dem Auftrag (unter `konzept/offen/` oder, wenn der Zweig sie verschiebt,
+  `konzept/erledigt/`; Entscheidungen im Abschnitt „Entscheidungen“, beim Trainer Abschnitt 8);
   `README.md` und das README des Stück-Ordners.
 - Die Skills in `.claude/skills/` (`noten-bauen`, `seite-ansehen`, `veroeffentlichen`, `probe-auswerten`) – dort
   stehen die Befehle und die Stolpersteine.
@@ -52,7 +53,13 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
    abgehakt und nach „Erledigt“ verschoben, `TD-<n>` fortlaufend, Kopfzeile „Nächste Kennung“ hochgezählt, nichts
    gelöscht, was nur der Besitzer tun kann unter „Für dich“; README aktuell; keine Aufnahme einer Stimme im Diff
    (`tests/proben/`), wenn der Auftrag kein Ja des Besitzers nennt.
-9. **Übernahme nach main:** `git merge-tree --write-tree main <zweig>` ohne Konflikt? Konflikte nur in den
+9. **Letzter Schritt eines Konzepts:** Liegt die Konzeptdatei nach Skill `konzept` in `konzept/erledigt/` (per
+   `git mv`, die Geschichte erhalten – `git diff --stat -M`), steht in der Statuszeile „umgesetzt“ mit Datum, steht im
+   Konzept „Umgesetzt am …“ mit den Abweichungen, und führt kein Verweis mehr auf den alten Pfad
+   (`grep -rn "konzept/offen/<name>" .` in der Kopie)? Ist es nicht der letzte Schritt, muss das Konzept in `offen/`
+   bleiben, mit Statuszeile „in Umsetzung“. Eine Änderung an Konzepten unter `konzept/` löst keinen Stempel aus
+   (nur Verweise unter `docs/` tun es).
+10. **Übernahme nach main:** `git merge-tree --write-tree main <zweig>` ohne Konflikt? Konflikte nur in den
    `?v=`-Stempeln sind kein Befund (die Regie stempelt nach dem Merge neu) – alles andere schon.
 
 ## Ergebnis

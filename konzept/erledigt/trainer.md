@@ -1,6 +1,6 @@
 # Konzept: Trainer neu – Notenblatt mit Aufnahme und Rückmeldung
 
-Stand: 2026-12-20 · Status: **Stufe 1–4 umgesetzt** (Branch `trainer-neu`), Stufe 5 nur bei Bedarf · betrifft `docs/trainer/` und `docs/viewer/`
+Stand: 2026-12-20 · Status: **umgesetzt** (Stufe 1–4, TD-4, 2026-12-20; Branch `trainer-neu`), Stufe 5 nur bei Bedarf – kommt sie, wandert die Datei zurück nach `offen/` · betrifft `docs/trainer/` und `docs/viewer/`
 
 ## 1 Ziel
 

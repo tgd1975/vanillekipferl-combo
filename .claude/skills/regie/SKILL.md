@@ -18,8 +18,9 @@ Haupt-Chat auf Fable oder Opus läuft: Stempeln, Testen und die Kontrolle nach d
 
 ## 1. Planen
 
-- Schritte aus dem Konzept (Trainer: `konzept/trainer.md`, Abschnitt 7 „Stufen der Umsetzung“) oder aus dem
-  Auftrag; je Schritt ein Zweig. Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
+- Schritte aus dem Konzept unter `konzept/offen/<name>.md` (Abschnitt „Stufen der Umsetzung“; Konzepte entstehen und
+  wechseln die Ablage nach Skill `konzept`) oder aus dem Auftrag; je Schritt ein Zweig. Fehlt dem Konzept noch eine
+  Entscheidung, zuerst Skill `entscheidungsrunde`, nicht umsetzen. Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 - Schritte in `TODO.md` eintragen, sobald die Umsetzung beginnt: Zeilen
   `- [ ] TD-<n> - **Stufe 5 (Klavier-Tonhöhe):** … *(Chat)*`, Kopfzeile „Nächste Kennung“ hochzählen. Das geht
   mit dem Zweig des Umsetzers mit.
@@ -35,7 +36,8 @@ Agent-Aufruf mit `subagent_type: umsetzer` (läuft im Hintergrund). Der Auftrag 
 Worktree, Stempel, Tests, Ablauf und Bericht stehen in der Definition des Agents.
 
 ```text
-Schritt: Stufe 5 (Klavier-Tonhöhe) aus konzept/trainer.md, Abschnitte 6.5 und 7.
+Schritt: Stufe 5 (Klavier-Tonhöhe) aus konzept/offen/trainer.md, Abschnitte 6.5 und 7.
+(Das Konzept liegt zuerst in `erledigt/`; kommt Stufe 5, geht es nach Skill `konzept` zurück nach `offen/`.)
 Ziel – fertig, wenn: …
 Schon entschieden, nicht neu aufrollen: E-3 (Ohne Kopfhörer), …
 Grenzen: keine Änderung an noten.ly; Gesang und Saiten bleiben, wie sie sind; …
@@ -89,5 +91,7 @@ wenn der Besitzer das Veröffentlichen mit beauftragt hat („umsetzen und onlin
   anpassen.
 - Nie „läuft beim Umsetzer, hier fertig“ sagen, solange das Ziel nicht erreicht ist.
 - Am Ende: Schritte in `TODO.md` abgehakt und nach „Erledigt“ verschoben, im Konzept „Umgesetzt am …“ mit
-  Abweichungen, was dauerhaft gilt im README. Was nur der Besitzer prüfen kann – echtes Instrument, echtes
+  Abweichungen, was dauerhaft gilt im README. **Beim letzten Schritt eines Konzepts** wandert es nach Skill `konzept`
+  mit `git mv` von `konzept/offen/` nach `konzept/erledigt/` (Statuszeile „umgesetzt“, alle Verweise nachgezogen) –
+  als letzter Commit der Umsetzung; liegt ein Verweis unter `docs/`, mit Stempel. Was nur der Besitzer prüfen kann – echtes Instrument, echtes
   Mikrofon, Firefox, Handy –, als Zeile unter „Für dich“ in `TODO.md` und im Block „Für dich“ der Antwort.

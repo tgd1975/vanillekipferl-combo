@@ -15,5 +15,5 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 - [x] TD-3 - **Mikrofon für Firefox wählen:** vom Besitzer erledigt, Mikro-Check läuft durch; dabei aufgefallen: „Ton anhören“ in Schritt 3 erkannte den eigenen Lautsprecherton – behoben. [2026-12-21]
 - [x] TD-4 - **Neuen Trainer freigeben:** `trainer-neu` in `main` übernommen und gepusht (320fc85). [2026-12-20]
-- [x] TD-2 - **Trainer-Konzept entscheiden:** E-1 (Eine Seite) bis E-6 (Lernpfad) per Fragebogen entschieden, eingetragen in [konzept/trainer.md](konzept/trainer.md) Abschnitt 8. [2026-12-20]
-- [x] TD-1 - **Mikrofon-Fehlerbild nennen:** Firefox unter Linux, „kein Signal – stummgeschaltet oder falsches Mikrofon?“; Ursache gefunden: Standardgerät StreamCam im System stumm, Trainer ohne Gerätewahl (M-4 in [konzept/trainer.md](konzept/trainer.md) Abschnitt 2.2). [2026-12-20]
+- [x] TD-2 - **Trainer-Konzept entscheiden:** E-1 (Eine Seite) bis E-6 (Lernpfad) per Fragebogen entschieden, eingetragen in [konzept/erledigt/trainer.md](konzept/erledigt/trainer.md) Abschnitt 8. [2026-12-20]
+- [x] TD-1 - **Mikrofon-Fehlerbild nennen:** Firefox unter Linux, „kein Signal – stummgeschaltet oder falsches Mikrofon?“; Ursache gefunden: Standardgerät StreamCam im System stumm, Trainer ohne Gerätewahl (M-4 in [konzept/erledigt/trainer.md](konzept/erledigt/trainer.md) Abschnitt 2.2). [2026-12-20]

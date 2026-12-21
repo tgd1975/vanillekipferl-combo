@@ -64,7 +64,7 @@ eine Probe daneben liegt. Lesen:
    Funktionen – so lassen. Nicht die Toleranz im Test aufweichen, damit die Probe durchgeht.
 4. Alle Tests müssen grün bleiben, auch die künstlichen Durchläufe der anderen Stimmen: eine Schwelle, die dem
    E-Bass hilft, darf den Sopran nicht verschlechtern.
-5. Grenzen der Regeln stammen aus dem Konzept (`konzept/trainer.md`, Abschnitte 6.2 und 6.3). Wird eine geändert,
+5. Grenzen der Regeln stammen aus dem Konzept (`konzept/erledigt/trainer.md`, Abschnitte 6.2 und 6.3). Wird eine geändert,
    dort nachziehen.
 6. Weiter mit dem Skill `veroeffentlichen` (Stempel, Tests, Push) und den Besitzer bitten, denselben Ton auf der
    Seite noch einmal zu probieren – als Zeile in `TODO.md`.
