@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=235cb405"></script>
+<script src="../js/thema.js?v=01600edf"></script>
 <title>Gesangstrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=235cb405">
-<link rel="stylesheet" href="../pedal.css?v=235cb405">
-<link rel="stylesheet" href="gesang.css?v=235cb405">
+<link rel="stylesheet" href="../kopf.css?v=01600edf">
+<link rel="stylesheet" href="../pedal.css?v=01600edf">
+<link rel="stylesheet" href="gesang.css?v=01600edf">
 </head>
 <body>
 <header class="kopf">
@@ -25,8 +25,8 @@
     <summary id="wahlKopf"><span class="wahl-zeile" id="wahlZeile">Zufall</span><span class="aendern" aria-hidden="true">ändern</span></summary>
     <div class="wahl-felder">
     <div class="feld"><span>Übung</span><div class="seg" id="uebung">
-      <button data-v="treffen" title="Zufällige Töne in deiner Stimmlage">Zufall</button><button data-v="sequenz" title="Tonfolgen vom Anfänger bis zum Hobbychor">Sequenz</button><button data-v="lied" title="Die Töne deiner Stimme in einem Lied, der Reihe nach">Lied</button><button data-v="frei">Frei singen</button></div></div>
-    <div class="feld ohne-lied"><span>Stimmlage</span><div class="seg" id="lage"></div></div>
+      <button data-v="treffen" title="Zufällige Töne in deiner Stimmlage">Zufall</button><button data-v="sequenz" title="Tonfolgen vom Anfänger bis zum Hobbychor">Sequenz</button><button data-v="lied" title="Die Töne deiner Stimme in einem Lied, der Reihe nach">Lied</button><button data-v="frei">Frei singen</button><button data-v="stimmlage" title="Welche Töne schaffst du – und welcher Stimmlage entspricht das?">Stimmlage</button></div></div>
+    <div class="feld ohne-lied ohne-stimmlage"><span>Stimmlage</span><div class="seg" id="lage"></div></div>
     <div class="feld nur-zufall"><span>Bereich</span><div class="seg" id="bereich"></div></div>
     <div class="feld nur-zufall"><span>Sprünge</span><div class="seg" id="sprung">
       <button data-v="klein">klein</button><button data-v="mittel">mittel</button><button data-v="gross">groß</button></div></div>
@@ -35,9 +35,9 @@
     <div class="feld nur-lied"><span>Teil</span><select id="teil" aria-label="Teil des Lieds"></select></div>
     <div class="feld nur-reihe" title="Vor jedem Ton hören – oder nur den ersten und die übrigen selbst finden"><span>Vorspielen</span><div class="seg" id="vorspielen">
       <button data-v="alle">jeden Ton</button><button data-v="erster">nur den ersten</button></div></div>
-    <label class="chk nur-treffen"><input type="checkbox" id="hilfston"> Zielton beim Singen leise mitklingen lassen
+    <label class="chk nur-treffen ohne-stimmlage"><input type="checkbox" id="hilfston"> Zielton beim Singen leise mitklingen lassen
       <small id="hilfWarn">(nur mit Kopfhörern – sonst hört das Mikrofon ihn mit)</small></label>
-    <div class="feld nur-treffen"><span>Genauigkeit</span><div class="seg" id="genau">
+    <div class="feld nur-treffen ohne-stimmlage"><span>Genauigkeit</span><div class="seg" id="genau">
       <button data-v="locker">locker</button><button data-v="normal">normal</button><button data-v="streng">streng</button></div></div>
     <div class="feld" title="Stimmton: nach diesem a' richten sich vorgespielte Töne und die Erkennung"><span>Kammerton a'</span><div class="seg" id="kammer">
       <button data-v="440">440 Hz</button><button data-v="443">443 Hz</button></div></div>
@@ -59,6 +59,7 @@
     <div class="halten nur-treffen" title="so lange halten, bis der Balken voll ist"><i id="haltenBalken"></i></div>
     <p id="rat" class="rat">Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.</p>
     <section id="kritik" class="kritik" aria-label="Manöverkritik" aria-live="polite" hidden></section>
+    <section id="lagen" class="kritik lagen" aria-label="Ergebnis der Stimmlagen-Messung" aria-live="polite" hidden></section>
     <p id="statistik" class="leise"></p>
   </section>
 </main>
@@ -81,6 +82,10 @@
       (Einstieg, Zeit und Ruhe je Ton) und 3 bis 5 Hinweise, was gut war und woran du arbeiten kannst – nur aus dem,
       was das Mikrofon gemessen hat. Hinweise, die einen Ton nennen, kannst du antippen: Der Ton wird in der Tonfolge
       markiert. Die Punkte jedes Tons stehen beim Darauf-Zeigen. Der Bestwert wird je Übung gemerkt.</p>
+    <p><b>Stimmlage:</b> Welche Töne schaffst du – und welcher Stimmlage entspricht das? Du zählst von 1 bis 10 (daraus wird
+      deine Sprechlage), dann spielt der Trainer Töne vor, erst hinunter, dann hinauf; du singst sie nach, ohne
+      Kopfstimme. Gilt ein Ton nicht, tippst du „Schaff ich nicht“ – oder es dauert acht Sekunden. Das Ergebnis steht
+      unter der Kurve. Es sagt, was du heute schaffst, nicht, wie deine Stimme klingt.</p>
     <p><b>Selbst wählen (Zufall):</b> Auf eine Notenlinie in der Kurve tippen – dann ist das dein Zielton.</p>
     <p><b>Frei singen:</b> Sing irgendetwas und sieh, welcher Ton es ist und wie sauber (grün = sauber, orange =
       zwischen zwei Tönen).</p>
@@ -89,7 +94,7 @@
   </details>
   <p class="leise"><button id="protBtn" type="button" class="nebenknopf">Protokoll kopieren</button></p>
 </footer>
-<script src="../js/synth.js?v=235cb405"></script>
-<script type="module" src="gesang.js?v=235cb405"></script>
+<script src="../js/synth.js?v=01600edf"></script>
+<script type="module" src="gesang.js?v=01600edf"></script>
 </body>
 </html>

@@ -28,6 +28,22 @@ export function liedTitel(stueck, liste) {
   return doppelt ? `${stueck.title} (${stueck.year})` : stueck.title;
 }
 
+/** Einträge der Lied-Auswahl im Gesangstrainer: eine je Gesangsstimme jedes Stücks mit Gesang, `wert` = "<Stück>:<Stimme>".
+ *  Ein geschütztes Stück steht mit 🔒 davor drin, auch wenn seine Daten (verschlüsselt) noch nicht geladen sind – beim
+ *  Auswählen fragt die Seite nach dem Passwort. `geladen(kennung)` sagt, ob die Daten eines Stücks da sind; ein offenes
+ *  Stück ohne Daten (Ladefehler) fehlt in der Auswahl. */
+export function liedOptionen(liste, geladen = () => true) {
+  const aus = [];
+  for (const s of gesangsStuecke(liste)) {
+    if (!s.protected && !geladen(s.id)) continue;
+    for (const p of s.parts || []) {
+      if (p.kind !== "voice") continue;
+      aus.push({ wert: `${s.id}:${p.id}`, text: `${s.protected ? "🔒 " : ""}${liedTitel(s, liste)} – ${p.name}`, geschuetzt: !!s.protected, stueck: s.id });
+    }
+  }
+  return aus;
+}
+
 /** Titel der Kopfleiste: am Handy der Kurzname der Stimme („Ukulele“), sonst der Name ohne die Klammer („Sopran“).
  *  Gibt { gross: ganzer Name, kurz: Name fürs Handy, klammer: das Eingeklammerte oder null } zurück. */
 export function kopfName(part) {

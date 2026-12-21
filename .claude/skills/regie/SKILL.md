@@ -80,14 +80,19 @@ python3 tools/stempel.py && node --test tests/*.test.mjs
 git worktree remove ../vanillekipferl-combo-<kurzname> && git branch -d <kurzname>
 ```
 
+**Geschütztes Stück** (Quellen im privaten Repo, Konzept `konzept/offen/geschuetzte-stuecke.md`): der Umsetzer meldet zwei Zweige. Zuerst das private Repo
+(`git -C ../vanillekipferl-combo-privat merge <kurzname>`, Worktree und Zweig dort entfernen, pushen nach `origin` des privaten Repos), danach das
+öffentliche wie oben – die verschlüsselte Ausgabe im öffentlichen Zweig gehört zu genau diesem Stand der Quellen. Prüfer und Notenlektor bekommen
+beide Zweige und Worktrees genannt; das Passwort liest die Regie so wenig wie die Agenten (nie `cat geheim.toml`).
+
 Ändert das Stempeln nach dem Merge noch Dateien, kommt das als eigener kleiner Commit dazu. Liegen im
 Haupt-Checkout fremde Änderungen unter `docs/`, meldet der Stempel sie als veraltet – dann den Stempel am
 gemergten Stand in einer sauberen Kopie prüfen (`git archive main`), nicht fremde Dateien mitstempeln.
 
-Dann pushen nach Skill `veroeffentlichen` (mit der Kontrolle, dass Pages den neuen Stempel ausliefert) – aber nur,
-wenn der Besitzer das Veröffentlichen mit beauftragt hat („umsetzen und online stellen“, oder das Konzept sagt
-„wird einzeln ausgeliefert“ und er hat „los“ gesagt). Bei einem größeren Umbau, den er erst ausprobieren wollte
-(so beim neuen Trainer, TD-4): Zweig stehen lassen, nicht mergen, und die Freigabe als Zeile unter „Für dich“.
+Dann pushen nach Skill `veroeffentlichen` (mit der Kontrolle, dass Pages den neuen Stempel ausliefert). „Umsetzen“,
+„los“ und „mach fertig“ schließen das Veröffentlichen ein – auch bei größeren Umbauten: der Besitzer kann nur testen,
+was online ist (2026-12-21). Einen Zweig stehen lassen nur mit echtem Grund (etwa Noten, die nicht frei sind); das
+Ausprobieren mit echtem Mikrofon oder Instrument kommt nach dem Veröffentlichen als Zeile unter „Für dich“.
 
 ## 5. Melden
 

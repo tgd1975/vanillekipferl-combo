@@ -12,13 +12,17 @@ export const meta = {
 // Skill neues-stueck, Konzept konzept/offen/neues-stueck.md Abschnitte 8.1 und 8.4. Höchstens 10 Agenten:
 // 1 Umsetzer + je Runde 2 Prüfer (3 Runden) + höchstens 2 Nachbesserungen = 9.
 //
-// args: { kurzname, titel, ordner, kennung, quellen, entscheidungen, weiter? }
+// args: { kurzname, titel, ordner, kennung, quellen, entscheidungen, geschuetzt?, privat?, weiter? }
 //   kurzname        Zweig und Worktree (../vanillekipferl-combo-<kurzname>)
 //   titel, ordner   Titel des Stücks und Stück-Ordner <titel>-<jahr>
 //   kennung         Kennung in lied.toml
 //   quellen         Wo Klavierheft, Liedtext, Akkorde, Aufnahme liegen (Pfade)
 //   entscheidungen  Die Antworten des Besitzers aus Schritt 2, wörtlich
-//   weiter          { worktree, antworten } – dasselbe Stück nach Rückfragen weiterführen statt neu anlegen
+//   geschuetzt      true: geschütztes Stück (fremdes Arrangement) – Quellen im privaten Repo, im öffentlichen nur Verschlüsseltes
+//                   (Konzept konzept/offen/geschuetzte-stuecke.md; Skill neues-stueck, Abschnitt „Ein geschütztes Stück“)
+//   privat          nur mit geschuetzt: Pfad des privaten Repos (Vorgabe ../vanillekipferl-combo-privat); der Umsetzer legt dort den
+//                   Worktree ../vanillekipferl-combo-privat-<kurzname> auf einem Zweig gleichen Namens an
+//   weiter          { worktree, antworten, privatWorktree? } – dasselbe Stück nach Rückfragen weiterführen statt neu anlegen
 
 const MAX_RUNDEN = 3
 
@@ -28,12 +32,28 @@ for (const k of ['kurzname', 'titel', 'ordner', 'kennung', 'quellen', 'entscheid
 }
 const WORKTREE = (a.weiter && a.weiter.worktree) || `../vanillekipferl-combo-${a.kurzname}`
 
+// Geschütztes Stück: Quellen im privaten Repo (eigener Worktree dort), Ausgabe verschlüsselt im öffentlichen Zweig
+const GESCHUETZT = a.geschuetzt === true
+if (a.privat !== undefined && (!GESCHUETZT || typeof a.privat !== 'string')) throw new Error('args.privat gibt es nur zusammen mit geschuetzt: true (Text erwartet)')
+const PRIVAT = a.privat || '../vanillekipferl-combo-privat'
+const PRIVAT_WORKTREE = (a.weiter && a.weiter.privatWorktree) || `${PRIVAT}-${a.kurzname}`
+const ORDNER_PFAD = GESCHUETZT ? `${PRIVAT_WORKTREE}/${a.ordner}` : `${a.ordner}/`
+const SCHUTZ = !GESCHUETZT ? '' :
+  `\nGESCHÜTZTES STÜCK (Konzept konzept/offen/geschuetzte-stuecke.md, Abschnitt „Ein geschütztes Stück“ deiner Definition): ` +
+  `lied.toml trägt geschuetzt = true. Die Quellen liegen NICHT im öffentlichen Repo, sondern im privaten (${PRIVAT}, Worktree ${PRIVAT_WORKTREE} ` +
+  `auf einem Zweig ${a.kurzname}); der Stück-Ordner ist ${ORDNER_PFAD}. Gebaut wird aus dem öffentlichen Worktree: ` +
+  `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ${ORDNER_PFAD} 2>&1 | cat – das Werkzeug liest das Passwort ` +
+  `selbst und schreibt nach docs/ nur .enc-Dateien. Quellen-Commits gehen ins private Repo, die verschlüsselte Ausgabe in den öffentlichen Zweig. ` +
+  `Das Passwort (geheim.toml) liest, nennt und schreibst du nie – nicht in Befehle, Berichte, Bilder; Tests und Bilder laufen mit einem ` +
+  `Probe-Passwort (--geheim <Scratchpad>/geheim-probe.toml, Kopie von docs/ im Scratchpad). Nichts von den Noten in das öffentliche Repo.\n`
+
 const UMSETZER = {
   type: 'object',
   properties: {
     zweig: { type: 'string', description: 'Name des Zweigs' },
     worktree: { type: 'string', description: 'Pfad des Worktrees' },
     commits: { type: 'string', description: 'z. B. "3 Commits (abc123..def456)"' },
+    privatWorktree: { type: 'string', description: 'nur bei einem geschützten Stück: Pfad des Worktrees im privaten Repo' },
     bericht: { type: 'string', description: 'Bericht in der Form der Definition des Agenten umsetzer' },
     fragen: { type: 'array', items: { type: 'string' }, description: 'Fragen an den Besitzer (Musikalisches, Wortlaut, unlesbare Stellen der Quelle); leer, wenn keine' },
   },
@@ -63,7 +83,7 @@ const URTEIL = {
 }
 
 const UNTERLAGEN = `Unterlagen: konzept/offen/neues-stueck.md (Abschnitte 3, 4, 8 und 10), Skills neues-stueck und noten-bauen, ` +
-  `besetzung.toml (Lagen und Instrumente), tools/vorlage/ (Vorlage des Stück-Ordners).`
+  `besetzung.toml (Lagen und Instrumente), tools/vorlage/ (Vorlage des Stück-Ordners).` + SCHUTZ
 
 function befundeText(l, p) {
   const zeilen = []
@@ -87,19 +107,19 @@ if (a.weiter) {
   umsetzer = await agent(
     `Schritt: Neues Stück „${a.titel}“ weiterführen – Zweig ${a.kurzname}, Worktree ${WORKTREE} (existiert schon; nicht neu anlegen).\n` +
     `Der Besitzer hat die offenen Fragen beantwortet, wörtlich:\n${a.weiter.antworten || '(keine Antworten angegeben)'}\n\n` +
-    `Setze die Antworten in den Noten und im README des Stück-Ordners (${a.ordner}/) um, baue neu (tools/lied.py), stempele, ` +
+    `Setze die Antworten in den Noten und im README des Stück-Ordners (${ORDNER_PFAD}) um, baue neu (tools/lied.py), stempele, ` +
     `teste, committe, und melde. Nicht mergen, nicht pushen.\n\n` +
     `Die ursprünglichen Entscheidungen:\n${a.entscheidungen}\n\nQuellen: ${a.quellen}\n${UNTERLAGEN}\n` +
     `Kurzname für Zweig und Worktree: ${a.kurzname}`,
     { agentType: 'umsetzer', phase: 'Umsetzen', label: 'Umsetzer: weiterführen', schema: UMSETZER })
 } else {
   umsetzer = await agent(
-    `Schritt: Neues Stück „${a.titel}“ anlegen (Kennung ${a.kennung}, Ordner ${a.ordner}/) – ohne Konzept-Stufe; es gilt der ` +
+    `Schritt: Neues Stück „${a.titel}“ anlegen (Kennung ${a.kennung}, Ordner ${ORDNER_PFAD}) – ohne Konzept-Stufe; es gilt der ` +
     `Abschnitt „Ein neues Stück anlegen“ deiner Definition und konzept/offen/neues-stueck.md, Abschnitte 3 und 8.\n\n` +
     `Quellen (mit Read ansehen): ${a.quellen}\n\n` +
     `Entschieden vom Besitzer, nicht neu aufrollen (gehört wörtlich mit Datum ins README des Stück-Ordners unter ` +
     `„Besetzung und Entscheidungen“):\n${a.entscheidungen}\n\n` +
-    `Ziel – fertig, wenn: Stück-Ordner aus tools/vorlage/ angelegt und ausgefüllt (noten.ly, notensatz.ly, viewer.ly, lied.toml, ` +
+    `Ziel – fertig, wenn: Stück-Ordner ${ORDNER_PFAD} aus tools/vorlage/ angelegt und ausgefüllt (noten.ly, notensatz.ly, viewer.ly, lied.toml, ` +
     `README.md); tools/lied.py baut ohne Abbruch (PDF, Blätter, Daten); Stempel, Tests und Bilder von Startseite ` +
     `und Übungsseite hell und dunkel nach Ablauf deiner Definition; eine Zeile im README an der Wurzel (Tabelle der Stücke).\n` +
     `Grenzen: keine Änderung an tools/, besetzung.toml, docs/js, docs/css oder anderen Stücken; Besetzung und Lagen aus ` +
@@ -112,6 +132,7 @@ if (a.weiter) {
 if (!umsetzer) throw new Error('Der Umsetzer hat kein Ergebnis geliefert – Lauf abgebrochen (Worktree prüfen: ' + WORKTREE + ')')
 zweig = umsetzer.zweig || zweig
 const worktree = umsetzer.worktree || WORKTREE
+const privatWorktree = GESCHUETZT ? (umsetzer.privatWorktree || PRIVAT_WORKTREE) : null
 let agenten = 1
 let fragen = [...umsetzer.fragen]
 
@@ -124,7 +145,8 @@ let freigabe = false
 while (runde < MAX_RUNDEN) {
   runde++
   phase('Prüfen')
-  const kopf = `Zweig ${zweig}, Worktree ${worktree}. Schritt: Neues Stück „${a.titel}“ (Stück-Ordner ${a.ordner}/, Kennung ${a.kennung}); ` +
+  const kopf = `Zweig ${zweig}, Worktree ${worktree}${GESCHUETZT ? `, privater Zweig ${zweig}, privater Worktree ${privatWorktree}` : ''}. ` +
+    `Schritt: Neues Stück „${a.titel}“ (Stück-Ordner ${ORDNER_PFAD}, Kennung ${a.kennung}); ` +
     `kein Konzept-Schritt – du prüfst gegen den Auftrag: die Quellen (${a.quellen}) und die Entscheidungen des Besitzers:\n${a.entscheidungen}\n` +
     (a.weiter ? `Spätere Antworten des Besitzers:\n${a.weiter.antworten}\n` : '') +
     `Du änderst nichts.\n${UNTERLAGEN}`
@@ -148,7 +170,7 @@ while (runde < MAX_RUNDEN) {
   phase('Nachbessern')
   const text = befundeText(lektor, pruefer)
   umsetzer = await agent(
-    `Schritt: Neues Stück „${a.titel}“, Runde ${runde + 1} – Zweig ${zweig}, Worktree ${worktree} (existiert; arbeite dort weiter).\n` +
+    `Schritt: Neues Stück „${a.titel}“, Runde ${runde + 1} – Zweig ${zweig}, Worktree ${worktree}${GESCHUETZT ? `, privater Worktree ${privatWorktree}` : ''} (existiert; arbeite dort weiter).\n` +
     `Notenlektor und Prüfer haben Folgendes gefunden. Behebe es im selben Zweig (Quelle ändern, neu bauen, stempeln, testen, ` +
     `committen), außer es verlangt eine Entscheidung des Besitzers – dann nicht raten, sondern im Feld „fragen“ nennen:\n${text || '(nur Fragen)'}\n\n` +
     `Offene Fragen an den Besitzer bleiben offen; setze sie nicht eigenmächtig um.\n` +
@@ -163,6 +185,7 @@ log(`${agenten} Agenten eingesetzt (Obergrenze 10)`)
 return {
   zweig,
   worktree,
+  privatWorktree,
   freigabe,
   runden: runde,
   agenten,
@@ -171,6 +194,7 @@ return {
   offeneFragen: fragen,
   umsetzerBericht: umsetzer ? umsetzer.bericht : null,
   hinweis: freigabe
-    ? 'Beide haben freigegeben. Offene Fragen (falls vorhanden) zuerst dem Besitzer stellen; dann gegenlesen, übernehmen und veröffentlichen (Skill regie, Skill veroeffentlichen).'
+    ? 'Beide haben freigegeben. Offene Fragen (falls vorhanden) zuerst dem Besitzer stellen; dann gegenlesen, übernehmen und veröffentlichen (Skill regie, Skill veroeffentlichen)' +
+      (GESCHUETZT ? ' – bei einem geschützten Stück zuerst den privaten Zweig im privaten Repo, danach den öffentlichen.' : '.')
     : 'Keine Freigabe: Befunde und Fragen auswerten, dem Besitzer nur stellen, was er entscheiden muss, danach mit args.weiter fortsetzen.',
 }

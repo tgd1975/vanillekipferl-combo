@@ -1,18 +1,36 @@
 // Gemeinsames für die Tests über alle Stücke: welche Stücke es gibt, wo ihre Quellen liegen, die Karte lesen.
 // Standard: alle Stücke unter docs/songs/ (außer index.json) und ihre Ordner an der Repo-Wurzel. Für das Probestück
 // (tests/probestueck.py) lenken die Umgebungsvariablen um: VK_DOCS = Wegwerf-Ordner mit songs/ und viewer/,
-// VK_STUECKE = Stück-Ordner, kommagetrennt.
+// VK_STUECKE = Stück-Ordner, kommagetrennt, VK_PASSWORT = das Probe-Passwort geschützter Probestücke (Konzept
+// geschuetzte-stuecke.md): ohne es sind geschützte Stücke (Endung .enc) nicht lesbar und werden übergangen – das echte
+// Passwort steht nie in den Tests.
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { entschluessle } from "../docs/js/schutz.js";
 
 export const WURZEL = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const DOCS = process.env.VK_DOCS ? resolve(process.env.VK_DOCS) : join(WURZEL, "docs");
+export const PASSWORT = process.env.VK_PASSWORT || null;
 
-export const stuecke = readdirSync(join(DOCS, "songs"))
-  .filter((f) => f.endsWith(".json") && f !== "index.json")
-  .sort()
-  .map((f) => JSON.parse(readFileSync(join(DOCS, "songs", f), "utf8")));
+/** Eine Datei aus docs/ als Text: offen oder – mit Probe-Passwort – aus der verschlüsselten Fassung (`<rel>.enc`).
+ *  `rel` darf schon auf .enc enden. Gibt null zurück, wenn es sie nur verschlüsselt gibt und das Passwort fehlt. */
+export async function lesenText(rel) {
+  const offen = join(DOCS, rel.replace(/\.enc$/, ""));
+  if (existsSync(offen)) return readFileSync(offen, "utf8");
+  const enc = offen + ".enc";
+  if (!existsSync(enc)) throw new Error(`${rel}: weder offen noch verschlüsselt in ${DOCS}`);
+  if (!PASSWORT) return null;
+  return new TextDecoder().decode(await entschluessle(new Uint8Array(readFileSync(enc)), PASSWORT));
+}
+
+/** Alle Stücke unter docs/songs/; geschützte nur mit Probe-Passwort (sonst übergangen, Kennungen in `uebergangen`). */
+export const uebergangen = [];
+export const stuecke = [];
+for (const f of readdirSync(join(DOCS, "songs")).filter((f) => /\.json(\.enc)?$/.test(f) && f !== "index.json").sort()) {
+  const text = await lesenText(`songs/${f}`);
+  if (text === null) uebergangen.push(f.replace(/\.json\.enc$/, "")); else stuecke.push(JSON.parse(text));
+}
 
 function stueckOrdner() {
   const liste = process.env.VK_STUECKE ? process.env.VK_STUECKE.split(",").map((p) => resolve(p))

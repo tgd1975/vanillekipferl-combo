@@ -6,18 +6,20 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=235cb405";
-import { bewerte, zielNoten, sterne, noteName } from "../js/bewertung.js?v=235cb405";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=235cb405";
-import { mikroCheck } from "../js/mikrocheck.js?v=235cb405";
-import { wachHalter } from "../js/wach.js?v=235cb405";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=235cb405";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=235cb405";
-import * as K from "../js/kurs.js?v=235cb405";
-import * as ST from "./streifen.js?v=235cb405";
-import * as U from "../js/uebung.js?v=235cb405";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=235cb405";
-import * as L from "../js/liste.js?v=235cb405";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=01600edf";
+import { bewerte, zielNoten, sterne, noteName } from "../js/bewertung.js?v=01600edf";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=01600edf";
+import { mikroCheck } from "../js/mikrocheck.js?v=01600edf";
+import { wachHalter } from "../js/wach.js?v=01600edf";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=01600edf";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=01600edf";
+import * as K from "../js/kurs.js?v=01600edf";
+import * as ST from "./streifen.js?v=01600edf";
+import * as U from "../js/uebung.js?v=01600edf";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=01600edf";
+import * as L from "../js/liste.js?v=01600edf";
+import * as S from "../js/schutz.js?v=01600edf";
+import { abfrage } from "../js/schutzabfrage.js?v=01600edf";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -56,8 +58,11 @@ async function init() {
   P.schreibe("seite", SPUR_LEGENDE);
   const q = new URLSearchParams(location.search);
   // ohne Angabe eines Stücks das erste der Liederliste (Konzept 5.5)
-  const id = q.get("song") || L.erstesStueck(await L.ladeListe("../", VER));
-  V.song = await (await fetch(mitVer(`../songs/${id}.json`))).json();
+  // Ein geschütztes Stück (`protected` in der Liste) liegt verschlüsselt (.enc): die Seite fragt nach dem Passwort (js/schutz.js)
+  const liste = await L.ladeListe("../", VER).catch(() => null);
+  const id = q.get("song") || L.erstesStueck(liste);
+  const eintrag = liste && (liste.stuecke || []).find((e) => e.id === id);
+  V.song = await S.ladeJson(mitVer(S.songUrl("../", eintrag, id)), { abfrage });
   try { U.uebernehmeAlte(localStorage); } catch { /* kein Speicher: nichts zu übernehmen */ }
   V.part = V.song.parts.find((p) => p.id === q.get("part")) || null;
   document.body.classList.toggle("mit-stimme", !!V.part);
@@ -139,12 +144,14 @@ async function loadSheet() {
   V.systems = []; V.lastSys = null;
   if (V.sheet.html) {
     const pg = document.createElement("div"); pg.className = "page html";
-    const fr = document.createElement("iframe"); fr.src = mitVer(V.sheet.html); fr.title = V.sheet.title;
+    const fr = document.createElement("iframe"); fr.title = V.sheet.title;
     pg.appendChild(fr); inner.appendChild(pg);
     V.karte = null;
     fr.addEventListener("load", () => karteVerbinden(fr));
+    if (/\.enc$/.test(V.sheet.html)) fr.srcdoc = await S.ladeText(mitVer(V.sheet.html), { abfrage });   // geschützt: entschlüsselt einsetzen
+    else fr.src = mitVer(V.sheet.html);
   } else {
-    const svgs = await Promise.all(V.sheet.pages.map((u) => fetch(mitVer(u)).then((r) => r.text())));
+    const svgs = await Promise.all(V.sheet.pages.map((u) => /\.enc$/.test(u) ? S.ladeText(mitVer(u), { abfrage }) : fetch(mitVer(u)).then((r) => r.text())));
     svgs.forEach((txt, i) => {
       const pg = document.createElement("div"); pg.className = "page"; pg.dataset.page = i;
       pg.innerHTML = txt;
@@ -1071,6 +1078,14 @@ function hinweis(text, art = "") {
 }
 
 init().catch((e) => {
-  document.body.insertAdjacentHTML("beforeend", `<p class="ladefehler">Fehler beim Laden: ${e.message}</p>`);
-  console.error(e);
+  console.error(e);   // die Technik in die Konsole, auf der Seite steht ein Satz
+  document.body.classList.add("gesperrt");   // ohne Stück sind die Werkzeugknöpfe nutzlos (viewer.css blendet sie aus)
+  if (e instanceof S.Abgebrochen) {   // Passwortabfrage geschlossen: ein Hinweis (kein Fehler), ein Weg zurück und noch einmal
+    document.body.insertAdjacentHTML("beforeend", `<div class="ladehinweis"><p>Dieses Stück ist nur für die Combo – ohne Passwort bleiben die Noten zu.</p>
+      <p class="lh-knoepfe"><button class="lh-knopf prim" id="pwNochmal" type="button">Passwort eingeben</button> <a class="lh-knopf" href="../">Zur Startseite</a></p></div>`);
+    $("pwNochmal").addEventListener("click", () => location.reload());
+    return;
+  }
+  document.body.insertAdjacentHTML("beforeend", `<div class="ladefehler"><p>${S.verstaendlich(e)}</p>
+    <p class="lh-knoepfe"><a class="lh-knopf" href="../">Zur Startseite</a></p></div>`);
 });

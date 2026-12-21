@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 build/
+# das Passwort der Combo steht nur im privaten Repo – nie hier
+/geheim.toml

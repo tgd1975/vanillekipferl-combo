@@ -1,20 +1,24 @@
 // Gesangstrainer: Ton anhören, nachsingen, an der Kurve sehen, ob zu hoch oder zu tief – bis er sitzt.
-// Übungen: Zufall (einzelne Töne), Sequenz und Lied (Tonfolgen: getroffen → gleich der nächste), Frei singen.
+// Übungen: Zufall (einzelne Töne), Sequenz und Lied (Tonfolgen: getroffen → gleich der nächste), Frei singen, Stimmlage
+// (Umfang messen, Ablauf in js/stimmlage.js, Konzept konzept/offen/stimmlage-messen.md).
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=235cb405";
-import { mikroCheck } from "../js/mikrocheck.js?v=235cb405";
-import { wachHalter } from "../js/wach.js?v=235cb405";
-import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=235cb405";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=235cb405";
-import { noteName } from "../js/bewertung.js?v=235cb405";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=235cb405";
-import { mitKopfhoerern } from "../js/kurs.js?v=235cb405";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=235cb405";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=235cb405";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=235cb405";
-import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=235cb405";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=01600edf";
+import { mikroCheck } from "../js/mikrocheck.js?v=01600edf";
+import { wachHalter } from "../js/wach.js?v=01600edf";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=01600edf";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=01600edf";
+import { noteName } from "../js/bewertung.js?v=01600edf";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=01600edf";
+import { mitKopfhoerern } from "../js/kurs.js?v=01600edf";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=01600edf";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=01600edf";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=01600edf";
+import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=01600edf";
+import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=01600edf";
+import { abfrage, meldung } from "../js/schutzabfrage.js?v=01600edf";
+import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer } from "../js/stimmlage.js?v=01600edf";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -30,9 +34,10 @@ const cfg = { lage: "alt", uebung: "treffen", bereich: "ganz", sprung: "klein", 
   lied: "", teil: "ganz", genau: "normal", hilfston: false };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* egal */ }
 if (!LAGEN[cfg.lage]) cfg.lage = "alt";
-if (!["treffen", "sequenz", "lied", "frei"].includes(cfg.uebung)) cfg.uebung = "treffen";
+if (!["treffen", "sequenz", "lied", "frei", "stimmlage"].includes(cfg.uebung)) cfg.uebung = "treffen";
 // Aufruf von der Übungsseite: ?song=…&part=…&von=Takt&bis=Takt → Lied-Übung mit diesem Teil
 const URLQ = new URLSearchParams(location.search);
+if (URLQ.get("uebung") === "stimmlage") cfg.uebung = "stimmlage";   // Kachel „Welche Stimmlage habe ich?“ auf der Startseite
 if (URLQ.get("part")) {
   cfg.uebung = "lied"; cfg.lied = `${URLQ.get("song") || ""}:${URLQ.get("part")}`;   // ohne Stück: das erste der Liste (nach dem Laden)
   cfg.teil = URLQ.get("von") && URLQ.get("bis") ? `takt:${+URLQ.get("von")}-${+URLQ.get("bis")}` : "ganz";
@@ -44,12 +49,14 @@ const G = {
   laeuft: false, phase: "aus",          // aus | hoeren | singen | getroffen | frei
   ziel: null, halten: null, reihe: null, songs: {}, liste: null, lieder: [], singenAb: 0, weiterAb: 0, tStart: 0, anteil: 0, dauer: 0,
   letzte: [], ist: null, verlauf: [],
+  messung: null, lagen: null,           // Stimmlage: laufende Messung (js/stimmlage.js) und das Ergebnis darunter
   hilf: null, kritik: null, marke: [], meldung: { text: "Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.", art: "" },
   stat: { treffer: 0, ausgelassen: 0, zeiten: [] },
   protFrames: [],        // nur fürs Protokoll: Pegel und Tonhöhe der Messpunkte einer Übung
 };
-globalThis.VKG = G;        // zum Nachsehen in der Browser-Konsole
-const tol = () => GENAU[cfg.genau] || GENAU.normal;
+globalThis.VKG = G;        // zum Nachsehen in der Browser-Konsole (und für die Bildschirmfotos: VKG.lagenZeigen)
+const stimm = () => cfg.uebung === "stimmlage";
+const tol = () => (stimm() ? MESS.tol : GENAU[cfg.genau] || GENAU.normal);
 const zahl = (x) => x.toLocaleString("de-AT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 // ------------------------------------------------------------------ Einstellungen
@@ -93,7 +100,11 @@ function knoepfeSetzen() {
     $("vorspielen").querySelectorAll("button").forEach((b) => b.classList.toggle("an", b.dataset.v === cfg.vorspielen));
     speichern(); geaendert("seq"); e.target.blur();
   };
-  $("lied").onchange = (e) => { cfg.lied = e.target.value; cfg.teil = "ganz"; speichern(); liedListen(); geaendert("lied"); };
+  $("lied").onchange = async (e) => {
+    const wert = e.target.value;
+    if (!(await liedBereit(wert.split(":")[0]))) { e.target.value = cfg.lied; return; }   // Passwort abgebrochen: beim bisherigen Lied bleiben
+    cfg.lied = wert; cfg.teil = "ganz"; speichern(); liedListen(); geaendert("lied");
+  };
   $("teil").onchange = (e) => { cfg.teil = e.target.value; speichern(); geaendert("teil"); };
   uebungKlasse(); wahlZeigen();
 }
@@ -109,33 +120,54 @@ function wahlZeigen() {
 }
 
 function uebungKlasse() {
-  for (const u of ["treffen", "sequenz", "lied", "frei"]) document.body.classList.toggle(`u-${u}`, cfg.uebung === u);
+  for (const u of ["treffen", "sequenz", "lied", "frei", "stimmlage"]) document.body.classList.toggle(`u-${u}`, cfg.uebung === u);
 }
 
 const seqAkt = () => SEQUENZEN.find((q) => q.id === cfg.seq) || SEQUENZEN[0];
 const reiheArt = () => cfg.uebung === "sequenz" || cfg.uebung === "lied";
 
 // ------------------------------------------------------------------ Lieder
-// Welche Lieder es gibt, steht in der Liederliste (docs/songs/index.json): alle Stücke mit Gesangsstimmen, neuestes Jahr zuerst
+// Welche Lieder es gibt, steht in der Liederliste (docs/songs/index.json): alle Stücke mit Gesangsstimmen, neuestes Jahr zuerst.
+// Ein geschütztes Stück (🔒, verschlüsselt) steht mit in der Auswahl; seine Daten lädt die Seite still, wenn das Passwort schon
+// gemerkt ist, sonst beim Auswählen mit der Passwortabfrage (liedBereit).
+const VER_Q = new URL(import.meta.url).search.replace("?", "&");
+const songLaden = (s, optionen) => ladeJson(songUrl("../", s, s.id, `?x=1${VER_Q}`), optionen);
+
+/** Sind die Daten des Stücks da? Ein geschütztes holt sie mit Passwortabfrage; false, wenn die Person abbricht oder es nicht geht. */
+async function liedBereit(kennung) {
+  if (G.songs[kennung]) return true;
+  const s = G.lieder.find((x) => x.id === kennung);
+  if (!s || !s.protected) return false;
+  try {
+    G.songs[kennung] = await songLaden(s, { abfrage });
+    return true;
+  } catch (e) {
+    if (!(e instanceof Abgebrochen)) { console.error(e); await meldung(verstaendlich(e)); }
+    return false;
+  }
+}
+
 async function liederLaden() {
-  const ver = new URL(import.meta.url).search.replace("?", "&");
-  try { G.liste = await ladeListe("../", ver ? `?x=1${ver}` : ""); } catch { G.liste = { stuecke: [] }; }
+  try { G.liste = await ladeListe("../", VER_Q ? `?x=1${VER_Q}` : ""); } catch { G.liste = { stuecke: [] }; }
   G.lieder = gesangsStuecke(G.liste);
   await Promise.all(G.lieder.map(async (s) => {
-    try { G.songs[s.id] = await (await fetch(`../songs/${s.id}.json?x=1${ver}`)).json(); } catch { /* dann ohne dieses Lied */ }
+    // ein geschütztes Stück nur still mit dem schon gemerkten Passwort; ohne es kommt die Abfrage erst beim Auswählen
+    try { G.songs[s.id] = await songLaden(s, {}); } catch { /* offen: dann ohne dieses Lied; geschützt: beim Auswählen */ }
   }));
   if (cfg.lied.startsWith(":") && G.lieder[0]) cfg.lied = G.lieder[0].id + cfg.lied;   // Aufruf mit Stimme, aber ohne Stück
+  const [sid] = cfg.lied.split(":");
+  if (URLQ.get("part") && !(await liedBereit(sid))) cfg.lied = "";   // Aufruf von der Übungsseite: dort ist das Passwort meist gemerkt, sonst fragen
   liedListen();
 }
 
 function liedListen() {
-  const opts = [];
-  for (const s of G.lieder) {
-    const song = G.songs[s.id]; if (!song) continue;
-    for (const p of song.parts) if (p.kind === "voice") opts.push(`<option value="${s.id}:${p.id}">${liedTitel(s, G.liste)} – ${p.name}</option>`);
+  const opts = liedOptionen(G.liste, (k) => !!G.songs[k]);
+  $("lied").innerHTML = opts.map((o) => `<option value="${o.wert}">${o.text}</option>`).join("") || `<option value="">(Lied nicht geladen)</option>`;
+  // Gemerktes Lied, dessen Daten (geschützt, ohne Passwort) nicht da sind: das erste Lied, das da ist
+  if (![...$("lied").options].some((o) => o.value === cfg.lied) || !G.songs[cfg.lied.split(":")[0]]) {
+    const da = opts.find((o) => G.songs[o.stueck]);
+    cfg.lied = da ? da.wert : $("lied").options[0].value;
   }
-  $("lied").innerHTML = opts.join("") || `<option value="">(Lied nicht geladen)</option>`;
-  if (![...$("lied").options].some((o) => o.value === cfg.lied)) cfg.lied = $("lied").options[0].value;
   $("lied").value = cfg.lied;
   const w = liedWahl(), teile = [`<option value="ganz">ganzes Lied</option>`];
   if (w) {
@@ -173,7 +205,7 @@ function umfang() {
   return LAGEN[cfg.lage];
 }
 // woraus die Zielton-Zeilen kommen (für die Beschriftung der Kurve)
-const zielUmfang = () => (cfg.uebung === "treffen" ? bereichVon(LAGEN[cfg.lage], cfg.bereich) : umfang());
+const zielUmfang = () => (stimm() ? { lo: -Infinity, hi: Infinity } : cfg.uebung === "treffen" ? bereichVon(LAGEN[cfg.lage], cfg.bereich) : umfang());
 
 function hilfWarn() {
   const w = $("hilfWarn"), e = einstellungen.laden(), ohne = !mitKopfhoerern(e);
@@ -242,8 +274,10 @@ async function pruefen() {
 
 function verbinden() {
   const l = umfang();
-  // Stimmlage ±1 Oktave (Oktave tiefer/höher gesungen bleibt erkennbar)
-  G.ana = new Analysator({ sr: G.mik.sr, range: { fmin: Math.max(30, midiToHz(l.lo - 14) * 0.95), fmax: midiToHz(l.hi + 14) * 1.05 } });
+  // Stimmlage ±1 Oktave (Oktave tiefer/höher gesungen bleibt erkennbar); beim Messen der Bereich des Schritts (js/stimmlage.js)
+  const range = stimm() ? (G.messung ? G.messung.bereichAkt() : SPRECH_HZ)
+    : { fmin: Math.max(30, midiToHz(l.lo - 14) * 0.95), fmax: midiToHz(l.hi + 14) * 1.05 };
+  G.ana = new Analysator({ sr: G.mik.sr, range });
   const rauschen = einstellungen.laden().noise || 0.002;
   G.ana.setNoise(rauschen);
   // Ein lange gehaltener Ton ohne Pause soll nicht als „Grundrauschen“ gelten und verschwinden
@@ -255,13 +289,19 @@ function verbinden() {
 
 // ------------------------------------------------------------------ Ablauf
 async function starten() {
+  if (cfg.uebung === "lied" && !liedWahl()) {   // nur geschützte Lieder, noch ohne Passwort: erst fragen
+    const w = $("lied").value;
+    if (!w || !(await liedBereit(w.split(":")[0]))) return;
+    cfg.lied = w; speichern(); liedListen(); geaendert("lied");
+  }
   if (!(await mikEin())) return;
   kritikWeg();
   G.laeuft = true;
   G.protFrames = [];
   P.schreibe("gesang", `Start: Übung ${cfg.uebung}, ${wahlText()}, Genauigkeit ${cfg.genau}, Hilfston ${cfg.hilfston ? "ja" : "nein"}, Mikrofon ${G.mik.label}, ` +
     `Rauschen ${(G.ana.noise).toPrecision(3)}, Schwelle ${(G.ana.tonGate).toPrecision(3)}`);
-  if (cfg.uebung === "frei") { G.phase = "frei"; G.ziel = null; }
+  if (stimm()) messungStarten();
+  else if (cfg.uebung === "frei") { G.phase = "frei"; G.ziel = null; }
   else if (reiheArt()) neueReihe();
   else neuerTon(G.ziel);
   knoepfe();
@@ -272,6 +312,7 @@ const STARTTEXT = {
   sequenz: "Auf „Start“ tippen: eine Tonfolge, Ton für Ton – getroffen, dann gleich der nächste.",
   lied: "Auf „Start“ tippen: die Töne deiner Stimme der Reihe nach, jeder einmal.",
   frei: "Auf „Start“ tippen und einfach singen.",
+  stimmlage: "Auf „Start“ tippen: in drei Schritten messe ich, welche Töne du schaffst – etwa drei Minuten.",
 };
 
 function stoppen(text) {
@@ -280,6 +321,7 @@ function stoppen(text) {
     if (G.protFrames.length) P.schreibe("gesang", messpunktStatistik(G.protFrames, G.ana ? G.ana.tonGate : 0.002).text);
   }
   G.laeuft = false; G.phase = "aus"; G.anteil = 0;
+  if (G.messung) { G.messung = null; G.ziel = null; }   // eine abgebrochene Messung ist verworfen, nichts wird gemerkt
   hilfAus();
   melden(text || STARTTEXT[cfg.uebung], text ? "ok" : "");
   knoepfe();
@@ -341,6 +383,7 @@ const aufnahme = () => (G.laeuft && reiheArt() && G.reihe ? G.reihe.rec : null);
 
 // „Ton nochmal“: zählt für die Punkte, die Zeit bis zum Treffer läuft weiter
 function nochmal() {
+  if (stimm()) { if (G.laeuft && G.messung) G.messung.nochmal(SY.ctx.currentTime); return; }
   const rec = aufnahme();
   if (rec && !rec.fertig && (G.phase === "hoeren" || G.phase === "singen")) {
     rec.nochmal++;
@@ -373,6 +416,7 @@ function kritikBerechnen() {
 }
 
 function kritikWeg() {
+  if (G.lagen) { G.lagen = null; lagenZeigen(); }
   if (!G.kritik && !G.marke.length) return;
   G.kritik = null; G.marke = [];
   kritikZeigen(); reiheZeichnen();
@@ -419,6 +463,7 @@ function anspielen() {
 }
 
 function auslassen() {
+  if (stimm()) { if (G.laeuft && G.messung) G.messung.knopf(SY.ctx.currentTime); return; }   // „Weiter“ bzw. „Schaff ich nicht“
   if (!G.laeuft || cfg.uebung === "frei") return;
   if (G.phase === "singen" || G.phase === "hoeren") {
     G.stat.ausgelassen++;
@@ -443,6 +488,7 @@ function getroffen(t) {
 
 // Zustandswechsel nach Uhrzeit (im Bild-Takt geprüft)
 function takt(now) {
+  if (stimm()) { stimmlageTakt(now); return; }
   if (G.phase === "hoeren" && now >= G.singenAb) {
     G.phase = "singen"; G.tStart = now; G.halten = new Halten({ tol: tol(), dauer: reiheArt() ? REIHE_HALTEN : 0.8 });
     const rec = aufnahme();
@@ -467,6 +513,93 @@ function hilfAus() {
   o.stop(t + 0.2); G.hilf = null;
 }
 
+// ------------------------------------------------------------------ Stimmlage messen
+// Der Ablauf selbst (Zustandsmaschine, Ergebnis, Vorschlag) steht in js/stimmlage.js; hier hängt er an Ton, Erkennung und Anzeige.
+function messungStarten() {
+  G.phase = "sprech"; G.ziel = null; G.anteil = 0;
+  G.messung = new Messung({
+    spiele: (m) => { SY.ensure(); SY.tone(SY.master, SY.ctx.currentTime + MESS.vorlauf, m, MESS.vor, timbreFuer(m), 0.9); },
+    bereich: (b) => { if (G.ana) { G.ana.setRange(b); G.letzte.length = 0; } },
+  });
+  G.messung.starten();
+}
+
+function stimmlageTakt(now) {
+  const M = G.messung; if (!M || !G.laeuft) return;
+  M.tick(now);
+  G.phase = M.phase; G.ziel = M.ziel;
+  G.anteil = M.phase === "sprech" ? Math.min(1, M.stimmhaft / MESS.sprechMin) : M.anteil;   // beim Zählen füllt sich der Balken mit den 2 s Stimme
+  if (M.phase === "fertig") {
+    G.lagen = M.ergebnis;
+    stoppen("✓ Messung fertig – das Ergebnis steht unter der Kurve. „Start“ misst noch einmal.");
+    lagenZeigen();
+  }
+}
+
+// kleine Zeile unter „Zielton“: wo in der Messung wir sind
+function stimmInfo() {
+  const M = G.messung; if (!M) return "";
+  const rt = M.richtung === "unten" ? "hinunter" : "hinauf";
+  if (M.phase === "sprech") return "Schritt 1/3 · zählen";
+  if (M.phase === "intro") return `Schritt ${M.schritt}/3 · ${rt}`;
+  return `${M.versuch ? "2. Versuch" : `Schritt ${M.schritt}/3`} · ${rt}`;
+}
+
+// Text unter der Anzeige (der „Rat“) je Phase der Messung
+function stimmText(ist) {
+  const M = G.messung;
+  if (!M) return { text: "", art: "" };
+  if (M.phase === "sprech") return M.hinweis ? { text: M.hinweis, art: "bad" } : { text: TEXTE.sprech, art: "" };
+  if (M.phase === "intro") return { text: M.schritt === 2 ? TEXTE.singen : TEXTE.hinauf, art: "" };
+  if (M.phase === "hoeren") return { text: "Hör zu …", art: "" };
+  if (M.phase === "getroffen") return { text: `✓ ${noteName(M.gehalten[M.richtung].at(-1))} gehalten`, art: "ok" };
+  return ist ? { text: rat(ist.cents, MESS.tol), art: ist.z === "ok" ? "ok" : "" } : { text: "Jetzt du – sing den Ton nach.", art: "" };
+}
+
+// Ergebnis unter der Kurve: Zeile mit Umfang, bequem und Sprechlage, Vorschlag, die sechs Lagen als Balken neben dem eigenen
+// Umfang, die Hinweise zu fehlenden Richtungen und immer der Hinweis (Wortlaut: Konzept Abschnitt 4)
+function lagenZeigen() {
+  const el = $("lagen"), E = G.lagen;
+  el.textContent = ""; el.hidden = !E;
+  if (!E) return;
+  const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
+  el.append(neu("h2", "k-ueber", "Stimmlage"));
+  const zeile = neu("p", "sl-umfang"); zeile.append(neu("b", null, E.umfangText), E.restText);
+  el.append(zeile);
+  const V = E.vorschlag, p = neu("p", "sl-vorschlag");
+  if (!V || V.art === "keine") p.textContent = TEXTE.zuWenig;
+  else if (V.art === "zwischen") p.append("Am ehesten zwischen ", neu("b", null, V.erste.name), " und ", neu("b", null, V.zweite.name), ".");
+  else if (V.art === "danach") p.append("Am ehesten ", neu("b", null, V.erste.name), `, danach ${V.zweite.name}.`);
+  else p.append("Am ehesten ", neu("b", null, V.erste.name), ".");
+  el.append(p);
+  for (const h of E.hinweise) el.append(neu("p", "sl-hinweis-richtung", h));
+  // Balken: Skala von mindestens c (MIDI 36) bis c''' (84), weiter, wenn der Umfang darüber hinausgeht
+  const lo = Math.min(36, E.lo), hi = Math.max(84, E.hi), pos = (m) => (m - lo) / (hi - lo);
+  const bahn = (name, a, b, klasse, titel, innen) => {
+    const z = neu("div", `sl-zeile ${klasse}`), n = neu("span", "sl-name"), bh = neu("span", "sl-bahn"), bar = neu("i", "sl-bar");
+    n.append(neu("b", null, name), ` ${noteName(a)} – ${noteName(b)}`);
+    bar.style.left = `${(pos(a) * 100).toFixed(2)}%`; bar.style.width = `${((pos(b) - pos(a)) * 100).toFixed(2)}%`; bar.title = titel;
+    if (innen) {   // der bequeme Bereich als kräftiger Teil im Balken des eigenen Umfangs
+      const i = neu("i", "sl-bequem");
+      i.style.left = `${(((innen.lo - a) / (b - a)) * 100).toFixed(2)}%`; i.style.width = `${(((innen.hi - innen.lo) / (b - a)) * 100).toFixed(2)}%`;
+      bar.append(i);
+    }
+    bh.append(bar); z.append(n, bh);
+    return z;
+  };
+  const chart = neu("div", "sl-chart");
+  chart.setAttribute("role", "img");
+  chart.setAttribute("aria-label", `Deine Stimmlage und die Chorlagen im Vergleich: ${E.umfangText}`);
+  chart.append(bahn("Du", E.lo, E.hi, "du", `Dein Umfang ${noteName(E.lo)} – ${noteName(E.hi)}`, E.bequem));
+  for (const l of CHORLAGEN) {
+    const art = V && V.erste && l.id === V.erste.id ? "erste" : V && V.zweite && l.id === V.zweite.id ? "zweite" : "";
+    chart.append(bahn(l.name, l.lo, l.hi, art, `${l.name} ${noteName(l.lo)} – ${noteName(l.hi)}`));
+  }
+  for (const m of [E.lo, E.hi]) { const li = neu("i", "sl-linie"); li.style.left = `calc(var(--lw) + (100% - var(--lw)) * ${pos(m).toFixed(4)})`; chart.append(li); }
+  el.append(chart, neu("p", "sl-legende", "Hell: dein Umfang · kräftig darin: bequem · gestrichelt: dein Umfang in den Lagen"));
+  el.append(neu("p", "sl-hinweis", TEXTE.hinweis));
+}
+
 // ------------------------------------------------------------------ Messpunkte
 function messpunkt(f) {
   if (G.ana.frames.length > 500) G.ana.frames.length = 0;      // nicht endlos sammeln
@@ -477,7 +610,7 @@ function messpunkt(f) {
   let ist = null;
   if (m != null) {
     if (cfg.uebung !== "frei" && G.ziel != null) {
-      const fz = falte(m, G.ziel);
+      const fz = stimm() ? { m, oktaven: 0 } : falte(m, G.ziel);   // beim Messen keine Oktavfaltung: eine Oktave tiefer gilt nicht
       ist = { m: fz.m, roh: m, oktaven: fz.oktaven, cents: Math.round((fz.m - G.ziel) * 100), t: f.t };
       ist.z = G.phase === "singen" || G.phase === "getroffen" ? stufe(ist.cents, tol()) : "leise";
     } else {
@@ -488,6 +621,7 @@ function messpunkt(f) {
   G.ist = ist;
   G.verlauf.push({ t: f.t, m: ist ? ist.m : null, z: ist ? ist.z : null });
   while (G.verlauf.length && G.verlauf[0].t < f.t - FENSTER - 1) G.verlauf.shift();
+  if (stimm()) { if (G.laeuft && G.messung) G.messung.frame(f.t, m); return; }
   if (G.phase === "singen") {
     const rec = aufnahme();
     if (rec && !rec.fertig) rec.punkte.push({ t: rec.basis + Math.max(0, f.t - G.tStart), c: ist ? ist.cents : null });
@@ -506,7 +640,7 @@ function melden(text, art = "") {
 function knoepfe() {
   $("startBtn").textContent = G.laeuft ? "■ Stopp" : "▶ Start";
   $("weiterBtn").disabled = !G.laeuft;
-  $("weiterBtn").textContent = reiheArt() ? "⏭ auslassen" : "⏭ nächster Ton";
+  $("weiterBtn").textContent = stimm() ? (G.messung ? G.messung.knopfText : "Weiter") : reiheArt() ? "⏭ auslassen" : "⏭ nächster Ton";
   $("nochBtn").disabled = G.ziel == null;
 }
 
@@ -514,7 +648,7 @@ function texte(now) {
   const ist = G.ist && now - G.ist.t < 0.35 ? G.ist : null;
   $("zielName").textContent = G.ziel != null ? noteName(G.ziel) : "–";
   const R = reiheArt() && G.reihe, zx = R && R.toene[R.i];
-  $("zielInfo").textContent = !zx ? "" : cfg.uebung === "lied" ? (zx.syl ? `„${zx.syl}“` : `Ton ${R.i + 1} von ${R.toene.length}`)
+  $("zielInfo").textContent = stimm() ? stimmInfo() : !zx ? "" : cfg.uebung === "lied" ? (zx.syl ? `„${zx.syl}“` : `Ton ${R.i + 1} von ${R.toene.length}`)
     : `Ton ${R.i + 1} von ${R.toene.length}`;
   const istEl = $("istName"), cent = $("istCent"), box = istEl.parentElement;
   if (ist) {
@@ -530,7 +664,12 @@ function texte(now) {
   $("nochBtn").classList.toggle("blink", G.phase === "singen" && now - G.tStart > ZU_LANG);
 
   let text = G.meldung.text, art = G.meldung.art;
-  if (G.laeuft) {
+  if (stimm()) {
+    const w = G.messung ? G.messung.knopfText : "Weiter";
+    if ($("weiterBtn").textContent !== w) $("weiterBtn").textContent = w;
+  }
+  if (G.laeuft && stimm()) ({ text, art } = stimmText(ist));
+  else if (G.laeuft) {
     art = "";
     if (G.phase === "hoeren") text = "Hör zu …";
     else if (G.phase === "singen") {
@@ -550,7 +689,7 @@ function texte(now) {
   const r = $("rat"); if (r.textContent !== text) r.textContent = text; r.className = `rat ${art}`;
 
   const s = G.stat, n = s.zeiten.length;
-  $("statistik").textContent = cfg.uebung !== "frei" && (s.treffer || s.ausgelassen)
+  $("statistik").textContent = cfg.uebung !== "frei" && !stimm() && (s.treffer || s.ausgelassen)
     ? `${s.treffer} getroffen${s.ausgelassen ? ` · ${s.ausgelassen} ausgelassen` : ""}${n ? ` · im Schnitt ${zahl(s.zeiten.reduce((a, b) => a + b, 0) / n)} s bis zum Treffer` : ""}` : "";
 }
 
@@ -562,7 +701,11 @@ function leseFarben() {
 }
 document.addEventListener("vk-thema", leseFarben);
 
-function bereich() { const l = umfang(); return { unten: l.lo - 3, oben: l.hi + 3 }; }
+// Kurve: beim Messen ein Fenster von ±12 Halbtönen um den Zielton (vor dem ersten Ton um die Sprechlage)
+function bereich() {
+  if (stimm()) { const c = G.ziel != null ? G.ziel : 53; return { unten: c - 12, oben: c + 12 }; }
+  const l = umfang(); return { unten: l.lo - 3, oben: l.hi + 3 };
+}
 
 function kurve(now) {
   const cv = $("kurve"), dpr = window.devicePixelRatio || 1;
@@ -717,7 +860,8 @@ function init() {
     const zh = r.height / (oben - unten + 1);
     const m = Math.max(unten, Math.min(oben, Math.round(unten + (r.bottom - e.clientY) / zh - 0.5)));
     SY.ensure(); if (SY.ctx.state === "suspended") await SY.ctx.resume();
-    if (cfg.uebung !== "treffen") { SY.tone(SY.master, SY.ctx.currentTime + 0.05, m, VOR, "voice", 0.9); return; }
+    if (stimm() && G.laeuft) return;   // mitten in der Messung hört das Mikrofon den Ton sonst mit
+    if (cfg.uebung !== "treffen") { SY.tone(SY.master, SY.ctx.currentTime + 0.05, m, VOR, stimm() ? timbreFuer(m) : "voice", 0.9); return; }
     if (!G.laeuft) { G.ziel = m; await starten(); } else neuerTon(m);
   });
   // Tasten: n = nächster Ton, t = Ton nochmal. Die Leertaste und die übrigen Tasten des Fußpedals (Bild auf/ab, Pos1, Ende)
@@ -733,4 +877,5 @@ function init() {
   liederLaden();
 }
 
+G.lagenZeigen = (e) => { G.lagen = e; lagenZeigen(); };
 init();
