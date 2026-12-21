@@ -1,6 +1,6 @@
 # Konzept: Neues Stück anlegen
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufen 1 bis 6 von 6 am 2026-12-21)** · betrifft
+Stand: 2026-12-21 · Status: **umgesetzt (Stufen 1 bis 6 am 2026-12-21); Probelauf der Workflows aus Stufe 6 (TD-25) offen – bleibt bis dahin in `offen/`** · betrifft
 `stille-nacht-heilige-nacht-2026/build.py`, `tools/`, `docs/index.html`, `docs/viewer/`, `docs/js/kurs.js`,
 `docs/js/bewertung.js`, `docs/js/synth.js`, `docs/gesang/gesang.js`, `docs/handbuch/`, `tests/`, `.claude/`
 (Skills, Agenten, Workflows)

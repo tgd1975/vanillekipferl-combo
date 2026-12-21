@@ -15,17 +15,9 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 - [ ] TD-6 - **Am Handy und Tablet ausprobieren:** sobald der Zweig `handy-quer` veröffentlicht ist, auf https://tgd1975.github.io/vanillekipferl-combo/docs/ eine Stimme hochkant und quer öffnen, Mikro-Check samt Verzögerungsmessung (Schritt 4) durchlaufen, einen Schritt aufnehmen – erreichbar alle Knöpfe, bleibt der Bildschirm beim Abspielen an, stimmt die Bewertung (mit Bluetooth-Kopfhörern vor allem das Timing), am iPhone/iPad: bleibt die Begleitung bei laufendem Mikrofon laut genug? Bisher nur in Chrome am Rechner nachgebildet. *(Handy-Check)*
 - [ ] TD-5 - **Mit echten Instrumenten ausprobieren:** nach TD-4 auf https://tgd1975.github.io/vanillekipferl-combo/docs/ eine Stimme wählen, Mikro-Check durchlaufen, einen Schritt aufnehmen; bei Fehlbewertung die Diagnosezeile aus dem Mikro-Check und „Probe aufnehmen“ (WAV) in den Chat – bisher nur mit künstlichen Tönen getestet. *(Trainer-Konzept)*
 
-## In Umsetzung
-
-Offen ist nur noch Neues Stück Stufe 3 (Liederliste). Zweige stempeln in diesem Lauf nicht; die Regie stempelt nach jedem Merge auf `main` und hakt
-nach dem Übernehmen ab.
-
-### Neues Stück ([konzept/offen/neues-stueck.md](konzept/offen/neues-stueck.md))
-
-- [ ] TD-18 - **Stufe 3 (Liederliste):** `docs/songs/index.json`, Startseite und Gesangstrainer aus der Liste. *(Regie)*
-
 ## Erledigt
 
+- [x] TD-18 - **Neues Stück Stufe 3 (Liederliste):** `docs/songs/index.json` aus `tools/lied.py`, Startseite und Gesangstrainer aus der Liste, Kurzname je Stimme am Handy – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-14 - **Layout Stufe 3 (Übung quer):** Kopf und Schritt-Zeile in einer Zeile, Streifen-Tippfläche – auf main und veröffentlicht; Konzept nach `erledigt/`. [2026-12-21]
 - [x] TD-23 - **Pedal Stufe 1:** Tasten Bild auf/Pos1/Leertaste/Bild ab/Ende auf Übungsseite und Gesangstrainer, Hinweis je Druck, `docs/pedal/vanillekipferl-combo.json`, Handbuch-Kapitel „Fußpedal“ – auf main und veröffentlicht; echtes Pedal offen (TD-24). [2026-12-21]
 - [x] TD-13 - **Layout Stufe 2 (Gesang):** Einstellungen eingeklappt als Zeile, Knöpfe über der Kurve, Kurve ganz im Bild – auf main und veröffentlicht. [2026-12-21]
