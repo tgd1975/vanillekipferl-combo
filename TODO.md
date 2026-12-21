@@ -25,12 +25,10 @@ nach dem Übernehmen ab.
 
 - [ ] TD-13 - **Stufe 2 (Gesang):** Einstellungen eingeklappt, Knöpfe über der Kurve. *(Regie)*
 - [ ] TD-14 - **Stufe 3 (Übung quer):** Kopf und Schritt-Zeile in einer Zeile, keine leeren Streifenplätze. *(Regie)*
-- [ ] TD-15 - **Stufe 4 (Startseite):** „weiter üben“ mit `vk.zuletzt`, Kacheln zweispaltig, PDF-Liste aufklappbar. *(Regie)*
 
 ### Neues Stück ([konzept/offen/neues-stueck.md](konzept/offen/neues-stueck.md))
 
 - [ ] TD-18 - **Stufe 3 (Liederliste):** `docs/songs/index.json`, Startseite und Gesangstrainer aus der Liste. *(Regie)*
-- [ ] TD-20 - **Stufe 5 (Karte und Prüfen):** Schüttelei-Karte erzeugt, Tests über alle Stücke, `probe.mjs`. *(Regie)*
 
 ### Pedal ([konzept/offen/pedal.md](konzept/offen/pedal.md))
 
@@ -38,6 +36,8 @@ nach dem Übernehmen ab.
 
 ## Erledigt
 
+- [x] TD-15 - **Layout Stufe 4 (Startseite):** Karte „weiter üben“ (`vk.zuletzt`), je Stück ein Block, Kacheln zweispaltig, „Was steht im PDF?“ – auf main und veröffentlicht. [2026-12-21]
+- [x] TD-20 - **Neues Stück Stufe 5 (Karte und Prüfen):** Schüttelei-Karte aus den Noten erzeugt (`tools/karte.py`), Tests über alle Stücke, `probe.mjs --stueck` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-12 - **Layout Stufe 1 (Kopf und Daumen):** dunkle Kopfleiste überall (`docs/kopf.css`) mit „?“ und Hell/Dunkel, 44px-Ziele am Handy, Messskript `tools/layout-pruefen.cjs` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-21 - **Neues Stück Stufe 6 (Arbeitsweise):** `besetzung.toml`, Vorlage `tools/vorlage/`, Skill `neues-stueck`, Agent `notenlektor`, Workflows `neues-stueck` und `stueck-pruefen` – auf main; Probelauf offen (TD-25). [2026-12-21]
 - [x] TD-19 - **Neues Stück Stufe 4 (Bundangaben):** `tools/lied.py` ergänzt fehlende Saite/Bund in `noten.ly`, prüft vorhandene – auf main. [2026-12-21]

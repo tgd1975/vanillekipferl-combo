@@ -1,6 +1,6 @@
 # Konzept: Layout – Übersicht und Bedienung
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 von 4 am 2026-12-21)** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 und 4 von 4 am 2026-12-21)** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
 (`index.html`, `viewer.css`, `viewer.js`, `streifen.js`), `docs/gesang/` (`index.html`, `gesang.css`, `gesang.js`),
 `docs/handbuch/`, `tools/`, `GESTALTUNG.md`
 
