@@ -11,7 +11,7 @@ export const meta = {
 //
 // args: { ordner, zweig?, worktree?, quellen?, geschuetzt?, privatWorktree? }
 //   ordner    Stück-Ordner an der Repo-Wurzel, z. B. "stille-nacht-heilige-nacht-2026"; bei einem geschützten Stück der Pfad im privaten Repo,
-//             z. B. "../vanillekipferl-combo-privat/canon-in-d-2026" (Konzept konzept/offen/geschuetzte-stuecke.md)
+//             z. B. "../vanillekipferl-combo-privat/canon-in-d-2026" (Konzept konzept/erledigt/geschuetzte-stuecke.md)
 //   geschuetzt      true bei einem geschützten Stück: die Quellen liegen im privaten Repo, in docs/ nur Verschlüsseltes
 //   privatWorktree  Worktree des privaten Repos, wenn der Zweig dort liegt (statt im Haupt-Checkout)
 //   zweig     Zweig, der geprüft wird (Standard: main)

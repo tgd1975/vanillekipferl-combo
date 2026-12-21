@@ -88,7 +88,7 @@ schreibt `tools/lied.py` ein geschütztes Stück **nicht** nach `docs/` – es b
 Gesangstrainer führt geschützte Lieder mit 🔒 in der Auswahl und fragt beim Auswählen nach dem Passwort. **Wird ein geschütztes Stück gelöscht oder
 umbenannt, räumt `--alle` nicht auf:** seine `.enc`-Dateien in `docs/` (Daten, Blätter, Karte, PDF) und sein Eintrag in `docs/songs/index.json` (samt
 Block auf der Startseite) müssen von Hand entfernt werden, danach `tools/lied.py --alle`. Konzept
-[`konzept/offen/geschuetzte-stuecke.md`](konzept/offen/geschuetzte-stuecke.md), Handbuch `docs/handbuch/index.html#geschuetzt`.
+[`konzept/erledigt/geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), Handbuch `docs/handbuch/index.html#geschuetzt`.
 
 ## Trainer prüfen
 
@@ -143,7 +143,7 @@ Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden.
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
 - [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`neues-stueck.md`](konzept/offen/neues-stueck.md),
-  [`pedal.md`](konzept/offen/pedal.md), [`geschuetzte-stuecke.md`](konzept/offen/geschuetzte-stuecke.md),
+  [`pedal.md`](konzept/offen/pedal.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md),
   [`lagentrainer.md`](konzept/offen/lagentrainer.md);
 - [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.

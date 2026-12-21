@@ -19,7 +19,7 @@ export const meta = {
 //   quellen         Wo Klavierheft, Liedtext, Akkorde, Aufnahme liegen (Pfade)
 //   entscheidungen  Die Antworten des Besitzers aus Schritt 2, wörtlich
 //   geschuetzt      true: geschütztes Stück (fremdes Arrangement) – Quellen im privaten Repo, im öffentlichen nur Verschlüsseltes
-//                   (Konzept konzept/offen/geschuetzte-stuecke.md; Skill neues-stueck, Abschnitt „Ein geschütztes Stück“)
+//                   (Konzept konzept/erledigt/geschuetzte-stuecke.md; Skill neues-stueck, Abschnitt „Ein geschütztes Stück“)
 //   privat          nur mit geschuetzt: Pfad des privaten Repos (Vorgabe ../vanillekipferl-combo-privat); der Umsetzer legt dort den
 //                   Worktree ../vanillekipferl-combo-privat-<kurzname> auf einem Zweig gleichen Namens an
 //   weiter          { worktree, antworten, privatWorktree? } – dasselbe Stück nach Rückfragen weiterführen statt neu anlegen
@@ -39,7 +39,7 @@ const PRIVAT = a.privat || '../vanillekipferl-combo-privat'
 const PRIVAT_WORKTREE = (a.weiter && a.weiter.privatWorktree) || `${PRIVAT}-${a.kurzname}`
 const ORDNER_PFAD = GESCHUETZT ? `${PRIVAT_WORKTREE}/${a.ordner}` : `${a.ordner}/`
 const SCHUTZ = !GESCHUETZT ? '' :
-  `\nGESCHÜTZTES STÜCK (Konzept konzept/offen/geschuetzte-stuecke.md, Abschnitt „Ein geschütztes Stück“ deiner Definition): ` +
+  `\nGESCHÜTZTES STÜCK (Konzept konzept/erledigt/geschuetzte-stuecke.md, Abschnitt „Ein geschütztes Stück“ deiner Definition): ` +
   `lied.toml trägt geschuetzt = true. Die Quellen liegen NICHT im öffentlichen Repo, sondern im privaten (${PRIVAT}, Worktree ${PRIVAT_WORKTREE} ` +
   `auf einem Zweig ${a.kurzname}); der Stück-Ordner ist ${ORDNER_PFAD}. Gebaut wird aus dem öffentlichen Worktree – nur in einen Scratch-Ordner, nie nach docs/: ` +
   `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ${ORDNER_PFAD} --pruefen --docs <Scratchpad>/seite/docs 2>&1 | cat – das Werkzeug liest das Passwort ` +

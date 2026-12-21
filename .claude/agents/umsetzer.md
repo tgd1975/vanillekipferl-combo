@@ -71,7 +71,7 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
 ## Ein geschütztes Stück anlegen oder ändern
 
 Nennt der Auftrag das Stück „geschützt“ (Feld `geschuetzt`/`privat`) oder steht `geschuetzt = true` in seiner `lied.toml`, liegen
-die Quellen nicht im öffentlichen Repo – dessen Seite und Verlauf sind öffentlich (Konzept `konzept/offen/geschuetzte-stuecke.md`).
+die Quellen nicht im öffentlichen Repo – dessen Seite und Verlauf sind öffentlich (Konzept `konzept/erledigt/geschuetzte-stuecke.md`).
 Die Quellen gehen in das private Repo, die verschlüsselte Ausgabe erzeugt allein die GitHub Action des privaten Repos (E-9: Push auf `main`
 des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die `.enc`-Dateien ins öffentliche `main`). Du arbeitest in
 **zwei Repos auf Zweigen gleichen Namens**, schreibst aber nie `.enc`-Dateien, Liste oder Startseite in den öffentlichen Zweig:

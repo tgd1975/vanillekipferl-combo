@@ -3,7 +3,7 @@
 // hier nur Zeichnen, Tippen und der Ablauf. Gemerkt wird alles unter `vk.lagen`: Lage, Aufgabe, Klang und der Stand der Stellen
 // und die Bestwerte der Gitarre. Drei Ansichten: Üben (die Runde), Lagen (Kacheln mit Sternen), Mein Griffbrett (die Karte).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=1ccf4f90";
+import * as G from "../js/griffbrett.js?v=fc2ffbaa";
 
 const LAGEN_ANGEBOT = [0, 2, 5, 7];     // Stufe 3 schaltet alle Lagen frei; die Logik kann sie schon
 const VORRAT = G.STAMMTOENE;            // Stufe 3: „alle zwölf“

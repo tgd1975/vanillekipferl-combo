@@ -1,6 +1,6 @@
 # Konzept: Geschützte Stücke
 
-Stand: 2026-12-21 · Status: **in Umsetzung** (Besitzer: „bau das ganze so“, 2026-12-21) · betrifft `tools/lied.py`,
+Stand: 2026-12-21 · Status: **umgesetzt** (Stufen 1 bis 4 am 2026-12-21; Canon in D über die CI veröffentlicht) · betrifft `tools/lied.py`,
 `docs/index.html`, `docs/viewer/`, `docs/js/`, `tests/`, `.claude/` (Skills, Agenten, Workflows), das private Repo
 `vanillekipferl-combo-privat`
 

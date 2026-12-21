@@ -1,4 +1,4 @@
-"""Verschlüsselung geschützter Stücke (Konzept konzept/offen/geschuetzte-stuecke.md, E-2 und E-3).
+"""Verschlüsselung geschützter Stücke (Konzept konzept/erledigt/geschuetzte-stuecke.md, E-2 und E-3).
 
 Ein Stück mit `geschuetzt = true` in lied.toml kommt nur verschlüsselt nach docs/: Trainer-Daten, Notenblätter (SVG),
 Schüttelei-Karte und PDF. Die Seite entschlüsselt im Browser mit WebCrypto (docs/js/schutz.js – dasselbe Format).

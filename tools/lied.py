@@ -47,7 +47,7 @@ Aufruf, an der Repo-Wurzel:
   uv run --with lilypond --with pypdf python tools/lied.py --alle                     alle Stücke (schreibt wie
                                                                                       --pruefen nichts in die Quellen)
 
-Geschützte Stücke (Konzept konzept/offen/geschuetzte-stuecke.md): ihre Quellen liegen im privaten Repo
+Geschützte Stücke (Konzept konzept/erledigt/geschuetzte-stuecke.md): ihre Quellen liegen im privaten Repo
 (../vanillekipferl-combo-privat/<titel>-<jahr>/, mit --privat ein anderer Ort); das Passwort steht dort in geheim.toml (im
 Stück-Ordner oder darüber gesucht, mit --geheim <Datei> ausdrücklich) und wird nie ausgegeben. Der Bau braucht dann das Paket
 `cryptography` (`uv run --with cryptography …`). Ins öffentliche docs/ schreibt ein geschütztes Stück nur die GitHub Action des

@@ -80,7 +80,7 @@ python3 tools/stempel.py && node --test tests/*.test.mjs
 git worktree remove ../vanillekipferl-combo-<kurzname> && git branch -d <kurzname>
 ```
 
-**Geschütztes Stück** (Quellen im privaten Repo, Konzept `konzept/offen/geschuetzte-stuecke.md`, E-9): der Umsetzer meldet zwei Zweige. Ein geschütztes Stück ist
+**Geschütztes Stück** (Quellen im privaten Repo, Konzept `konzept/erledigt/geschuetzte-stuecke.md`, E-9): der Umsetzer meldet zwei Zweige. Ein geschütztes Stück ist
 **veröffentlicht, wenn seine Quellen auf `main` des privaten Repos liegen und die Action dort grün durchgelaufen ist** – niemand verschlüsselt lokal ins öffentliche
 Repo (das Werkzeug lässt es nicht zu). Also: das private Repo (`git -C ../vanillekipferl-combo-privat merge <kurzname>`, Worktree und Zweig dort entfernen, pushen
 nach `origin` des privaten Repos); die Action „Geschützte Stücke veröffentlichen“ startet beim Push und legt die `.enc`-Dateien, Liste, Startseite und den

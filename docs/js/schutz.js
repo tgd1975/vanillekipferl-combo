@@ -1,4 +1,4 @@
-// Geschützte Stücke (Konzept konzept/offen/geschuetzte-stuecke.md, E-3 und E-5): Entschlüsseln im Browser mit WebCrypto.
+// Geschützte Stücke (Konzept konzept/erledigt/geschuetzte-stuecke.md, E-3 und E-5): Entschlüsseln im Browser mit WebCrypto.
 // Das Gegenstück zum Bau ist tools/schutz.py – dort steht das Format. Reine Funktionen ohne DOM; die Passwortabfrage
 // (Dialog) liegt in schutzabfrage.js und kommt als Funktion `abfrage` herein, damit die Tests ohne Browser laufen.
 //
