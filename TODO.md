@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-9
+Nächste Kennung: TD-23
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,9 +8,37 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 ## Für dich
 
+- [ ] TD-22 - **Layout am eigenen Handy ausprobieren:** nach jeder veröffentlichten Layout-Stufe (TD-12 bis TD-15) auf https://tgd1975.github.io/vanillekipferl-combo/docs/ hochkant und quer – trifft der Daumen alles, ist der Titel einzeilig, passt die Kurve im Gesangstrainer ins Bild? Auffälliges in den Chat. *(Regie)*
 - [ ] TD-8 - **Mikro-Check in Firefox noch einmal durchgehen:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ (Stimme wählen, 🎙️ Mikro-Check), sobald der Zweig `mikrocheck` veröffentlicht ist – Schritt 3 (Gesang): zeigt die Nadel, ob du zu hoch oder zu tief bist; Schritt 4 „mit Kopfhörern“: schlägt der Pegelbalken beim Klatschen aus, blinkt „👏 Klatscher gehört“, werden die Punkte grün? Kommt wieder „Nur … von 8“, bitte die Diagnosezeile und den Text der roten Meldung (mit „Abstand zum nächsten Klick“) in den Chat. *(Mikro-Check)*
 - [ ] TD-6 - **Am Handy und Tablet ausprobieren:** sobald der Zweig `handy-quer` veröffentlicht ist, auf https://tgd1975.github.io/vanillekipferl-combo/docs/ eine Stimme hochkant und quer öffnen, Mikro-Check samt Verzögerungsmessung (Schritt 4) durchlaufen, einen Schritt aufnehmen – erreichbar alle Knöpfe, bleibt der Bildschirm beim Abspielen an, stimmt die Bewertung (mit Bluetooth-Kopfhörern vor allem das Timing), am iPhone/iPad: bleibt die Begleitung bei laufendem Mikrofon laut genug? Bisher nur in Chrome am Rechner nachgebildet. *(Handy-Check)*
 - [ ] TD-5 - **Mit echten Instrumenten ausprobieren:** nach TD-4 auf https://tgd1975.github.io/vanillekipferl-combo/docs/ eine Stimme wählen, Mikro-Check durchlaufen, einen Schritt aufnehmen; bei Fehlbewertung die Diagnosezeile aus dem Mikro-Check und „Probe aufnehmen“ (WAV) in den Chat – bisher nur mit künstlichen Tönen getestet. *(Trainer-Konzept)*
+
+## In Umsetzung
+
+Reihenfolge: Schritte, die `docs/` ändern, nacheinander (Versionsstempel); TD-19 und TD-21 laufen neben einem anderen
+Schritt, weil sie `docs/` nicht berühren. Die Regie hakt nach dem Übernehmen ab.
+
+### Kontrast ([konzept/offen/kontrast.md](konzept/offen/kontrast.md))
+
+- [ ] TD-9 - **Stufe 1 (Akzent):** Akzent hell `#a85b17`, `--auf-akzent`, Kacheln, Kontrast-Test. *(Regie)*
+- [ ] TD-10 - **Stufe 2 (Text):** `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell, Kästen im Gesangstrainer. *(Regie)*
+- [ ] TD-11 - **Stufe 3 (feste Farben):** „fertig“, Aufnahme-Knopf, Zeichen über der Schüttelei-Karte, Fehlermeldung. *(Regie)*
+
+### Layout ([konzept/offen/layout.md](konzept/offen/layout.md))
+
+- [ ] TD-12 - **Stufe 1 (Kopf und Daumen):** gleiche Kopfleiste überall, 44px-Ziele, Messskript `tools/layout-pruefen.cjs`. *(Regie)*
+- [ ] TD-13 - **Stufe 2 (Gesang):** Einstellungen eingeklappt, Knöpfe über der Kurve. *(Regie)*
+- [ ] TD-14 - **Stufe 3 (Übung quer):** Kopf und Schritt-Zeile in einer Zeile, keine leeren Streifenplätze. *(Regie)*
+- [ ] TD-15 - **Stufe 4 (Startseite):** „weiter üben“ mit `vk.zuletzt`, Kacheln zweispaltig, PDF-Liste aufklappbar. *(Regie)*
+
+### Neues Stück ([konzept/offen/neues-stueck.md](konzept/offen/neues-stueck.md))
+
+- [ ] TD-16 - **Stufe 1 (Fehler):** Karte und Einstellungen je Stück, Taktart, Tempo, Auftakt, Modul ohne Browser. *(Regie)*
+- [ ] TD-17 - **Stufe 2 (Werkzeug):** `tools/lied.py`, `lied.toml`, Rollen je Stimme, Probestück. *(Regie)*
+- [ ] TD-18 - **Stufe 3 (Liederliste):** `docs/songs/index.json`, Startseite und Gesangstrainer aus der Liste. *(Regie)*
+- [ ] TD-19 - **Stufe 4 (Bundangaben):** fehlende Saite/Bund berechnen und in `noten.ly` schreiben. *(Regie)*
+- [ ] TD-20 - **Stufe 5 (Karte und Prüfen):** Schüttelei-Karte erzeugt, Tests über alle Stücke, `probe.mjs`. *(Regie)*
+- [ ] TD-21 - **Stufe 6 (Arbeitsweise):** `besetzung.toml`, Skill `neues-stueck`, Agent `notenlektor`, Workflows. *(Regie)*
 
 ## Erledigt
 
