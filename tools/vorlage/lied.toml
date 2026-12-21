@@ -11,7 +11,6 @@ kurztitel = "Titel"             # ÄNDERN: Überschrift der Schüttelei-Karte
 
 notensatz = "notensatz.ly"      # Druck: Partitur und Einzelstimmen
 viewer = "viewer.ly"            # Web-Viewer: derselbe Satz als SVG samt Übungsblättern
-karte = "schuettelei.html"      # Schüttelei-Karte
 
 melodie = "sopran"              # Melodie-Stimme: Silben und Namen der Teile
 text = "verseOne"               # Liedtext-Variable in noten.ly

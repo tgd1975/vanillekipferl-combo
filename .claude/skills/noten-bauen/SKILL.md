@@ -1,6 +1,6 @@
 ---
 name: noten-bauen
-description: Noten eines Stücks ändern und alles daraus neu erzeugen – PDF-Notensatz, SVG-Notenblätter und Trainer-Daten (JSON) aus den LilyPond-Quellen, mit Versionsstempel und Tests. Verwenden, wenn an `noten.ly`, `notensatz.ly`, `viewer.ly`, `lied.toml`, `schuettelei.html`, `tools/lied.py` oder `tools/lilypond/` etwas geändert wird („Takt 10 im Klavier ändern“, „andere Tonart“, „Bundangabe korrigieren“, „Silbe verschieben“, „PDF neu erzeugen“, „neuer Teil im Lernpfad“).
+description: Noten eines Stücks ändern und alles daraus neu erzeugen – PDF-Notensatz, SVG-Notenblätter und Trainer-Daten (JSON) aus den LilyPond-Quellen, mit Versionsstempel und Tests. Verwenden, wenn an `noten.ly`, `notensatz.ly`, `viewer.ly`, `lied.toml`, `tools/lied.py` oder `tools/lilypond/` etwas geändert wird („Takt 10 im Klavier ändern“, „andere Tonart“, „Bundangabe korrigieren“, „Silbe verschieben“, „PDF neu erzeugen“, „neuer Teil im Lernpfad“).
 ---
 
 # Noten ändern und neu bauen
@@ -19,7 +19,7 @@ Dort wird **nur in den Quellen** geändert; alles unter `pdf/`, `docs/songs/` (a
 | Notenblätter im Browser (Platz für den Streifen, Übungsblätter) | `viewer.ly` |
 | Wer mitspielt (Stimmen, Variable), Teile des Lernpfads, Blätter, Seitenliste, Karte; was in diesem Stück von der Besetzung abweicht | `lied.toml` |
 | Name, Kachel, Saiten, Rolle der Stimmen und Lagen der Gesangsstimmen für alle Stücke | `besetzung.toml` an der Repo-Wurzel (Vorgabe für jede `lied.toml`) |
-| Schüttelei-Karte | `schuettelei.html` im Stück-Ordner (die Kopie in `docs/viewer/` entsteht beim Bauen) |
+| Schüttelei-Karte: Zeilen, Ersatzsilben, Hinweis, „Für Erwachsene“ | `[karte_inhalt]` in `lied.toml`; die Karte selbst erzeugt das Werkzeug (`tools/karte.py`) aus der Schüttelei-Stimme und dem Liedtext – nie von Hand |
 | Zeitmarken für den Viewer, Export der Notenereignisse (für alle Stücke) | `tools/lilypond/` |
 
 `trainer.ly` gibt es nicht mehr im Stück-Ordner: das Werkzeug erzeugt sie beim Bauen aus der Stimmenliste in

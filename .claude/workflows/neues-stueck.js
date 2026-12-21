@@ -100,7 +100,7 @@ if (a.weiter) {
     `Entschieden vom Besitzer, nicht neu aufrollen (gehört wörtlich mit Datum ins README des Stück-Ordners unter ` +
     `„Besetzung und Entscheidungen“):\n${a.entscheidungen}\n\n` +
     `Ziel – fertig, wenn: Stück-Ordner aus tools/vorlage/ angelegt und ausgefüllt (noten.ly, notensatz.ly, viewer.ly, lied.toml, ` +
-    `schuettelei.html, README.md); tools/lied.py baut ohne Abbruch (PDF, Blätter, Daten); Stempel, Tests und Bilder von Startseite ` +
+    `README.md); tools/lied.py baut ohne Abbruch (PDF, Blätter, Daten); Stempel, Tests und Bilder von Startseite ` +
     `und Übungsseite hell und dunkel nach Ablauf deiner Definition; eine Zeile im README an der Wurzel (Tabelle der Stücke).\n` +
     `Grenzen: keine Änderung an tools/, besetzung.toml, docs/js, docs/css oder anderen Stücken; Besetzung und Lagen aus ` +
     `besetzung.toml sind Vorgabe. Ein Ton über oder unter der Lage einer Stimme ist eine Frage an den Besitzer, keine ` +

@@ -1,6 +1,6 @@
 # Konzept: Neues Stück anlegen
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufen 1, 2, 4 und 6 von 6 am 2026-12-21)** · betrifft
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufen 1, 2, 4, 5 und 6 von 6 am 2026-12-21)** · betrifft
 `stille-nacht-heilige-nacht-2026/build.py`, `tools/`, `docs/index.html`, `docs/viewer/`, `docs/js/kurs.js`,
 `docs/js/bewertung.js`, `docs/js/synth.js`, `docs/gesang/gesang.js`, `docs/handbuch/`, `tests/`, `.claude/`
 (Skills, Agenten, Workflows)
@@ -449,6 +449,35 @@ Einzelheiten:
 - `tests/probestueck.py` kopiert für den `--alle`-Abschnitt (Stufe 4) auch `besetzung.toml` in die Wurzel der Werkzeugkopie.
 - Nicht geprüft: ob die Agenten mit den neuen Anweisungen ein echtes Stück sauber anlegen (kein Probelauf); ob `agentType` für selbst
   definierte Agenten im Workflow-Werkzeug wie erwartet aufgelöst wird.
+
+**Stufe 5 (Karte und Prüfen) umgesetzt am 2026-12-21** (Zweig `stueck-karte`, aufgesetzt auf `stueck-bund`, danach `main` mit Stufe 6 eingemergt).
+Abweichungen und Einzelheiten:
+
+- Die Karte baut `tools/karte.py` (reine Funktionen: `karte_html`, Fehler als `KarteFehler`, Warnungen als Liste); `tools/lied.py` ruft sie
+  nach dem Export der Notenereignisse auf und schreibt `docs/viewer/<kennung>-schuettelei.html`, auch bei `--web`. Das PDF druckt
+  Chrome aus derselben erzeugten Datei (Seite 10). `schuettelei.html` im Stück-Ordner, die Vorlage und das Probestück sowie das Feld `karte` in
+  `lied.toml` sind weg; `karte` in einer `lied.toml` ist ein Abbruch („`karte` entfällt“). Ein Stück braucht `[karte_inhalt]` mit `zeilen`
+  nur, wenn es eine Schüttelei-Stimme hat; mehr als eine Schüttelei-Stimme ist ein Abbruch.
+- Zellen: je Silbe der Melodie (Trennstrich weg) eine Zelle, ein Schüttler auf dem Einsatz einer Silbe setzt das Ei und macht sie groß, jeder
+  andere Schüttler (gehaltene Silbe, aber auch Pause der Melodie) eine Zelle „…“ mit Ei an seiner Stelle. Ersatz gilt für alle Zellen mit dieser
+  Silbe in der Zeile; ein Ersatz, der zu keiner Silbe passt, ist ein Abbruch. Silben in Takten, die in keiner Kartenzeile liegen, fehlen auf der Karte
+  (nur ein Schüttler dort ist ein Abbruch). Der zweite Ton eines Zweiklangs im Schüttler zählt nicht doppelt.
+- Der Satz mit den Zahlen (Wortlaut vom Konzept nicht ganz festgelegt, so gewählt): alle Zeilen gleich → „Jede Zeile hat n Eier, dann Ei ganz still
+  halten.“; nur die letzte weicht ab → „Jede Zeile hat n Eier – nur die letzte hat m, dann …“ (wie heute); sonst „Die Zeilen haben a, b, c Eier, dann …“.
+  „1 Ei“ im Singular. Die Warnung bei mehr als zehn Zellen zählt die Hand ✋ der letzten Zeile mit.
+- Belege „dasselbe wie vorher“: die erzeugte Karte von Stille Nacht unterscheidet sich von der handgeschriebenen nur im Kommentar am Anfang (jetzt
+  „erzeugt … nicht von Hand ändern“) und in den Zeilenumbrüchen im Absatz „Für Erwachsene“ (lied.toml hat ihn als einen Absatz); gerendert ist sie
+  Pixel für Pixel gleich (Chrome, 900 × 1250), beide PDFs sind byte-gleich wie vorher, also auch Seite 10. 6 Zeilen, 23 Eier, „Ruuuh“.
+- Tests: `tests/stuecke.mjs` (Stücke, Karte lesen, kleiner Leser für `karte_inhalt` in `lied.toml`), `tests/stuecke.test.mjs` (Aufbau, Blätter,
+  Teile, Karte je Stück), `tests/trainer.test.mjs` und der Lernpfad-Test in `tests/kurs.test.mjs` laufen über alle Stücke unter `docs/songs/`
+  (außer `index.json`); `tests/stille-nacht.test.mjs` hat, was nur dort gilt (Namen der Teile, Zweiklänge im E-Bass, Karte mit „Ruuuh“, drei
+  Sonderfälle der Bewertung). `tests/probestueck.py` prüft die Karte des Probestücks (Zellen, Ersatz, Ei, „…“, Auftakt, Warnung, ohne Schüttelei,
+  Abbrüche) und lässt `stuecke.test.mjs` und `trainer.test.mjs` mit `VK_DOCS` und `VK_STUECKE` gegen das gebaute Probestück laufen.
+- `probe.mjs` nimmt `--stueck <kennung>` (ohne Angabe das einzige Stück; bei mehreren ist sie Pflicht); der Skill `probe-auswerten` nennt den neuen
+  Aufruf. Weitere Stellen in `.claude/`, die `schuettelei.html` im Stück-Ordner nannten (`noten-bauen`, `neues-stueck`, `pruefer`, Workflow
+  `neues-stueck`), sind nachgezogen. README und Stück-README beschreiben die erzeugte Karte.
+- Nicht geprüft: das echte Üben auf der Karte mit Aufnahme im Browser (die Seite findet die Eier wie vorher, gesehen nur das Bild), Firefox und Handy.
+  Versionsstempel nicht gesetzt (er hängt am Inhalt von `viewer/*.html` und ist nach dem Merge ohnehin zu erneuern).
 
 ## 10 Entscheidungen
 

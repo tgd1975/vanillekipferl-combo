@@ -9,7 +9,6 @@ kurztitel = "Stille Nacht"      # Überschrift der Schüttelei-Karte
 
 notensatz = "notensatz.ly"      # Druck: Partitur und Einzelstimmen
 viewer = "viewer.ly"            # Web-Viewer: derselbe Satz als SVG samt Übungsblättern
-karte = "schuettelei.html"      # Schüttelei-Karte (bis Stufe 5 von Hand)
 
 melodie = "sopran"              # Melodie-Stimme: Silben und Namen der Teile
 text = "verseOne"               # Liedtext-Variable in noten.ly
@@ -136,8 +135,10 @@ kennung = "ueb-klavier"
 name = "Klavier (Übungsblatt)"
 stimmen = ["klavier"]
 
-# Schüttelei-Karte (wird ab Stufe 5 aus den Noten erzeugt; bis dahin prüft der Bau nur, dass die Zeilen alle
-# Schüttler abdecken). zeilen: Takt von, bis je Kartenzeile. ersatz: Silbe → Ersatz in Zeile n.
+# Schüttelei-Karte (erzeugt aus der Schüttelei-Stimme und dem Liedtext, tools/karte.py). Gebraucht nur mit Schüttelei-Stimme.
+# zeilen: Takt von, bis je Kartenzeile (alle Schüttler müssen in einer Zeile liegen; ein Schüttler im Auftakt gehört zu
+# Zeile 1). ersatz: Zeile n → { Silbe = Ersatz } (Silbe, wie sie im Liedtext steht, ohne Trennstrich). hinweis: freier Text
+# unter dem Satz mit der Zahl der Eier (**fett**, \n = neue Zeile). erwachsene: Absatz „Für Erwachsene“.
 [karte_inhalt]
 zeilen = [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12]]
 hinweis = "Ganz langsam – wie ein Schaukelstuhl: **hin … her … hin … her**.\nBei Strophe 2 und 3 genauso weiterschütteln."
