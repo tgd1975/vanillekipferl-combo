@@ -54,6 +54,17 @@ async function startseiteMitZuletzt(p) {
 }
 // Gesangstrainer: Einstellungen sind immer eingeklappt; zum Wählen auf, Übung tippen, wieder zu (wie die Spielenden)
 const uebung = (v) => async (p) => { await p.click("#wahlKopf"); await p.click(`#uebung [data-v=${v}]`); await p.click("#wahlKopf"); await p.waitForTimeout(300); };
+// Stimmlage messen: Mikro-Check als erledigt vormerken, damit „Start“ gleich misst (Chrome liefert ein künstliches Mikrofon);
+// das Ergebnis wird mit einer fertigen Messung gezeigt (VKG.lagenZeigen, nur für diese Prüfung)
+const stimmlageLaeuft = async (p) => { await p.evaluate(() => localStorage.setItem("vk.mikro", JSON.stringify({ geprueft: true, noise: 0.002 }))); await p.click("#startBtn"); await p.waitForTimeout(1200); };
+const stimmlageErgebnis = async (p) => {
+  await p.evaluate(async () => {
+    const { ergebnisRechnen } = await import("/docs/js/stimmlage.js");
+    const ab = (a, b) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => a + Math.sign(b - a) * i);
+    VKG.lagenZeigen(ergebnisRechnen({ sprech: 47.3, unten: ab(49, 41), oben: ab(47, 66), startUnten: 49, startOben: 47 }));
+  });
+  await p.waitForTimeout(300);
+};
 // Lagentrainer: Einstellungen sind immer eingeklappt; zum Wählen auf, Aufgabe tippen, wieder zu. Eine Runde bis zum Ende spielen:
 // die Antwort kommt aus VKL (der laufenden Runde der Seite), „Weiter ▶“ überspringt die Pause nach einer richtigen Antwort.
 const aufgabe = (v) => async (p) => { await p.click("#wahlKopf"); await p.click(`#aufgabe [data-v=${v}]`); await p.click("#wahlKopf"); await p.waitForTimeout(300); };
@@ -91,6 +102,11 @@ const SEITEN = [
   { name: "Gesang Lied (von der Übungsseite, Teil)", url: "/docs/gesang/?song=stille-nacht&part=alt1&von=7&bis=9", warte: "#startBtn", gesang: true },
   { name: "Gesang Zufall · Einstellungen offen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("#wahlKopf") },
   { name: "Gesang Lied · Einstellungen offen", url: "/docs/gesang/?song=stille-nacht&part=sopran", warte: "#startBtn", gesang: true, vorher: klick("#wahlKopf") },
+  { name: "Gesang Stimmlage (über die Einstellungen)", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("stimmlage") },
+  { name: "Gesang Stimmlage (von der Startseite)", url: "/docs/gesang/?uebung=stimmlage", warte: "#startBtn", gesang: true },
+  { name: "Gesang Stimmlage · Zählen läuft", url: "/docs/gesang/?uebung=stimmlage", warte: "#startBtn", gesang: true, vorher: stimmlageLaeuft },
+  { name: "Gesang Stimmlage · Ergebnis", url: "/docs/gesang/?uebung=stimmlage", warte: "#startBtn", gesang: true, vorher: stimmlageErgebnis },
+  { name: "Gesang Stimmlage · Einstellungen offen", url: "/docs/gesang/?uebung=stimmlage", warte: "#startBtn", gesang: true, vorher: klick("#wahlKopf") },
   { name: "Gesang Frei singen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("frei") },
   { name: "Gesang · So funktioniert's offen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("details.leise summary") },
   { name: "Lagen Finden", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: aufgabe("finden") },

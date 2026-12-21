@@ -43,8 +43,9 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 
 - Standard: nach fertiger, getesteter Änderung committen und pushen, ohne zu fragen (der Besitzer sieht nur GitHub Pages; 2026-12-21). Commit-Texte auf Deutsch (österreichisch), im Stil des
   Verlaufs: Bereich voran, dann was sich für die Spielenden ändert („Trainer Stufe 4: Stimmgerät und Anfangston, …“).
-- Größere Umbauten laufen auf einem eigenen Zweig und kommen erst nach der Freigabe des Besitzers nach `main`
-  (so beim neuen Trainer, TD-4). Kleine Korrekturen gehen direkt auf `main`.
+- Größere Umbauten laufen auf einem eigenen Zweig, bis Tests und Prüfer grün sind – dann gleich nach `main` und
+  veröffentlichen. **Kein „erst ausprobieren, dann veröffentlichen“:** der Besitzer kann nur testen, was online ist
+  (2026-12-21). Ausnahme nur mit echtem Grund, etwa Noten, die nicht frei sind. Kleine Korrekturen gehen direkt auf `main`.
 - Ein Push auf `main` **ist** die Veröffentlichung – die Familie übt mit dieser Seite. Deshalb nie mit roten Tests.
 
 ## Kontrolle nach dem Push

@@ -1,13 +1,14 @@
 // Gesangstrainer: Stimmlagen, Tonbereiche, Zufallstöne, Sequenzen (Anfänger bis Hobbychor), Tonfolge eines Lieds,
 // „Ton halten, bis er sitzt“, Rat in Worten.
 // Reine Funktionen, ohne Browser (Tests: node --test tests/).
-import { abstandText } from "./bewertung.js?v=9c8a6f77";
+import { abstandText } from "./bewertung.js?v=05018d37";
 
 // Bequemer Umfang je Stimmlage (MIDI): daraus werden die Zieltöne gewählt
 export const LAGEN = {
   sopran: { name: "Sopran", lo: 60, hi: 76 },   // c' – e''
   alt:    { name: "Alt",    lo: 55, hi: 72 },   // g – c''
   tenor:  { name: "Tenor",  lo: 48, hi: 65 },   // c – f'
+  bariton: { name: "Bariton", lo: 45, hi: 64 },  // A – e' (überbrückt Tenor und Bass)
   bass:   { name: "Bass",   lo: 41, hi: 60 },   // F – c'
 };
 // größter Abstand zum vorigen Zielton (Halbtöne)
@@ -24,6 +25,7 @@ export const BEREICHE = { ganz: "ganzer Umfang", tief: "tief", mitte: "Mitte", h
 const SPRUNG_WORT = { klein: "klein", mittel: "mittel", gross: "groß" };
 export function wahlZeile(cfg, info = {}) {
   if (cfg.uebung === "frei") return "Frei singen";
+  if (cfg.uebung === "stimmlage") return "Stimmlage messen";
   if (cfg.uebung === "sequenz") return ["Sequenz", LAGEN[cfg.lage].name, info.sequenz].filter(Boolean).join(" · ");
   if (cfg.uebung === "lied") {
     const l = info.lied;
