@@ -22,12 +22,12 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
-- [ ] TD-37 - **Lagentrainer Stufe 3 (Alle Töne, alle Lagen):** Vorzeichen mit Doppelnamen, Lagen 1, 3, 4, 6, 8–12, „gemischt“ – Zweig `lagen-toene`. *(Regie)*
 - [ ] TD-38 - **Lagentrainer Stufe 4 (Blitzrunde und Abzeichen):** Blitzrunde mit Bestwert, Abzeichen – Zweig `lagen-blitz`. *(Regie)*
 - [ ] TD-42 - **Lagentrainer Stufe 5 (E-Bass und Ukulele):** Stimmung als Parameter, vier Saiten, Knöpfe je Instrument auf der Startseite, Stand je Instrument, eine Ukulele (hohes g / low G) – Zweig `lagen-instrumente`. *(Regie)*
 
 ## Erledigt
 
+- [x] TD-37 - **Lagentrainer Stufe 3 (Alle Töne, alle Lagen):** alle zwölf Töne mit Doppelnamen („Fis / Ges“), Lagen 1–12, „gemischt“, Übersicht mit allen Lagen, Karte „von 96“ – auf main und online (Zweig `lagen-toene`). [2026-12-21]
 - [x] TD-44 - **Lagentrainer Stufe 6 (Merkhilfen):** aufklappbare Merkhilfe im Startbild („Runde starten“) und am Rundenende, Regeln für jede Lage, Anker für alle Lagen – auf main und online (Zweig `lagen-merkhilfe`). [2026-12-21]
 - [x] TD-39 - **Geschützte Stücke Stufe 4 (CI):** Action des privaten Repos baut, testet (mit Passwort) und veröffentlicht verschlüsselt; erster echter Lauf mit Canon in D grün (549 Tests), Bot-Commit 13b92eb. [2026-12-21]
 - [x] TD-34 - **Geschützte Stücke Stufe 3 (Canon in D):** zwei Gitarren, Fingersatz nach den Scans, Notenlektor und Prüfer frei, über die CI veröffentlicht; Konzept nach `erledigt/`. [2026-12-21]
