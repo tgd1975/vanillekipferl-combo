@@ -1,7 +1,7 @@
 // Lagentrainer: der aufklappbare Kasten „💡 Merkhilfe“ (Konzept konzept/offen/lagentrainer.md, Abschnitt 5a, E-16/E-17).
 // Was gezeigt wird und wann, entscheidet ../js/merkhilfe.js (`kasten`); hier nur das Zeichnen. Der Kasten ist zugeklappt, wenn er
 // erscheint, und während einer Frage nicht da (`hidden`: nicht sichtbar, nicht mit Tab oder Tippen erreichbar).
-import * as M from "../js/merkhilfe.js?v=207c6280";
+import * as M from "../js/merkhilfe.js?v=e8f3b228";
 
 function el(name, klasse, text) {
   const e = document.createElement(name);
@@ -37,16 +37,16 @@ function zeichne(inhalt, mh, doppelt) {
 
 export function merkhilfeKasten(box) {
   const inhalt = box.querySelector(".mh-inhalt"), pfeil = box.querySelector(".aendern");
-  let gezeigt = null;     // für welche Lage (und welche Namen) der Inhalt gezeichnet ist
+  let gezeigt = null;     // für welche Lage, welche Namen und welche Stimmung der Inhalt gezeichnet ist
   const beschrifte = () => { pfeil.textContent = box.open ? "schließen" : "zeigen"; };
   box.addEventListener("toggle", beschrifte);
   return {
     // `phase`: die Phase der Runde (frage, pause, weiter, ende, bereit), `lage`: die gewählte Lage (oder „gemischt“),
-    // `doppelt`: mit allen zwölf Tönen stehen die Töne mit Vorzeichen mit beiden Namen da
-    zeigen(phase, lage, doppelt = false) {
-      const z = M.kasten(phase, lage);
+    // `doppelt`: mit allen zwölf Tönen stehen die Töne mit Vorzeichen mit beiden Namen da; `stimmung`: die des gewählten Instruments (Vorgabe Gitarre)
+    zeigen(phase, lage, doppelt = false, stimmung) {
+      const z = M.kasten(phase, lage, stimmung);
       if (!z.sichtbar) { box.hidden = true; box.open = false; gezeigt = null; return; }
-      const schluessel = `${lage}|${doppelt}`;
+      const schluessel = `${lage}|${doppelt}|${stimmung ? stimmung.id : ""}`;
       if (gezeigt !== schluessel) { zeichne(inhalt, z.inhalt, doppelt); gezeigt = schluessel; box.open = z.offen; }   // eine andere Lage: neuer Inhalt, zugeklappt
       if (box.hidden) { box.open = z.offen; box.hidden = false; }
       beschrifte();

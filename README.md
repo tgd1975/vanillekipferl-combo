@@ -51,8 +51,8 @@ Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-co
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
 `docs/handbuch/pedal.html`. Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md).
 
-Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufen 1 „Fragen“, 2 „Stand und Landkarte“, 3 „Alle Töne, alle Lagen“, 4 „Blitzrunde und Abzeichen“ und 6 „Merkhilfen“) übt am Bildschirm
-die Töne am Griffbrett der Gitarre, ohne Mikrofon und ohne Stück: „Wo ist überall ein A?“ (alle Stellen antippen, Kästchen zeigen die Zahl) und
+Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufen 1 „Fragen“, 2 „Stand und Landkarte“, 3 „Alle Töne, alle Lagen“, 4 „Blitzrunde und Abzeichen“, 5 „E-Bass und Ukulele“ und 6 „Merkhilfen“) übt am Bildschirm
+die Töne am Griffbrett von Gitarre, E-Bass und Ukulele, ohne Mikrofon und ohne Stück: „Wo ist überall ein A?“ (alle Stellen antippen, Kästchen zeigen die Zahl) und
 „Welcher Ton ist das?“ (Stelle in „VII. Lage · 3. Saite · Bund 10“, Knöpfe C D E F G A H), in allen 13 Lagen (0. bis 12., die 12. bis Bund 15) mit den sieben Stammtönen oder allen zwölf Tönen, in Runden
 von 10 Fragen mit Punkten, Serie und Sternen am Ende. Bünde zählen vom Sattel, das Griffbrett steht wie die Tabulatur (hohes e oben,
 Sattel links). Die Logik für Bund 0–15, Lage 0–12 und alle zwölf Töne steht ohne Browser in
@@ -62,8 +62,8 @@ die Runde. **Stand (Stufe 2):** je Stelle die letzten drei Antworten (richtig, Z
 Unsichere kommt also öfter. Je Lage, Aufgabe und Tonvorrat wird das beste Ergebnis (Sterne, Punkte) gemerkt. Neben der Runde zwei Ansichten, erreichbar über die Leiste oben:
 **Lagen** (Kacheln mit „n von m sitzen“, Balken und Sternen) und **Mein Griffbrett** (Bund 0–15, jede Stelle nach Stand, nur zum Ansehen, gezählt je Tonvorrat: „47 von 59“);
 „Stand zurücksetzen“ in den Einstellungen mit Rückfrage im Seitentext. Alles liegt unter **einem** Schlüssel `vk.lagen`
-(`{v: 1, lage, aufgabe, toene, klang, instrumente: {gitarre: {stellen: {"3.10": [[1, 1.8], …]}, beste: {"5.beides.stamm": {sterne, punkte}}}}}`), der Stand je Instrument, damit
-E-Bass und Ukulele (Stufe 5) nichts umbauen müssen; kaputte oder gesperrte Speicher werden still ersetzt. Handbuch `docs/handbuch/lagen.html`, Block „🎸 Lagentrainer“ auf der Startseite.
+(`{v: 1, instrument, uke, lage, aufgabe, toene, klang, instrumente: {gitarre: {stellen: {"3.10": [[1, 1.8], …]}, beste: {"5.beides.stamm": {sterne, punkte}}}}}`), der Stand je Instrument
+(seit Stufe 5 daneben `e-bass` und `ukulele`; ein Eintrag der Stufen 2–4 ohne `instrument` und `uke` bleibt lesbar und ist die Gitarre mit hohem g); kaputte oder gesperrte Speicher werden still ersetzt. Handbuch `docs/handbuch/lagen.html`, Block „🎸 Lagentrainer“ auf der Startseite.
 `tools/layout-pruefen.cjs` prüft die Seite auch beim kleinen iPhone (375×667, ohne Scrollen), in allen drei Ansichten.
 Dazu die **Merkhilfe** (Stufe 6, Entscheidungen E-16 bis E-18, E-22, E-23): ein aufklappbarer Kasten „💡 Merkhilfe“ unter den Einstellungen mit dem Anker der gewählten Lage (0. Lage: die leeren Saiten mit
 „Eine Alte Dame Geht Heute Einkaufen“; II., V., VII. Lage nach der Tabelle in Abschnitt 5a des Konzepts, die übrigen Lagen nach der Anker-Regel) und den Regeln für jede Lage
@@ -85,6 +85,15 @@ nicht sichtbar ist oder eine andere Ansicht offen ist und während der Rückmeld
 `tests/lagen-blitz.test.mjs`) sind nur Meilensteine: „0. Lage sitzt“ und „Vier Lagen“ (0., 2., 5., 7.) je Tonvorrat – Stammtöne bzw. alle zwölf –, „Mit Vorzeichen“ (eine Lage mit allen zwölf Tönen auf ★★★, irgendeine Aufgabe) und „Ganzes Griffbrett“
 (alle 96 Stellen sitzen). Geprüft wird nach jeder Antwort und am Rundenende; ein neues Abzeichen steht am Ende der Runde hervorgehoben, jedes mit Datum (`abzeichen: {"lage0.stamm": "2026-12-21"}`), und bleibt, auch wenn eine Stelle später wieder unsicher wird;
 „Stand zurücksetzen“ löscht es mit dem Stand. Zu sehen unter „Lagen“ → „🏅 Abzeichen“ (Ansicht mit erreichten und offenen Abzeichen samt Fortschritt). Der Stand aus Stufe 2 und 3 bleibt lesbar (beide Felder sind neu und fehlen dort).
+
+**E-Bass und Ukulele (Stufe 5, E-13 bis E-15, Konzept Abschnitt 6a):** `griffbrett.js` kennt die Stimmung als Parameter (`GITARRE`, `E_BASS`, `UKE_HOCH`, `UKE_TIEF` mit `saiten` als MIDI und `namen`, wie
+`besetzung.toml`; Vorgabe überall die Gitarre, `stimmungVon(instrument, uke)`): Ton, Stellen, Fragen, Zählung („von 96“ Gitarre, „von 64“ E-Bass und Ukulele, Stammtöne 59, 39, 38) und Abzeichen
+richten sich nach der Saitenzahl, Bund 0–15 und Lage 0–12 gelten für alle. Der Block „🎸 Lagentrainer“ auf der Startseite hat je Instrument einen Knopf (`lagen/?instrument=gitarre|e-bass|ukulele`; die Adresse wählt das Instrument und wird
+wie jede Wahl gemerkt), die Einstellungen ein Feld „Instrument“ und bei der Ukulele „4. Saite: hohes g · low G“ (`uke`: `hoch` | `tief`): Das ändert nur Klang und Beschriftung der 4. Saite („4 · g“, „4 · G“),
+der Stand der Ukulele ist ein einziger. Stand, Sterne, Bestwerte, Blitz-Bestwerte und Abzeichen liegen je Instrument unter `instrumente.<gitarre|e-bass|ukulele>`; „Stand zurücksetzen“ löscht nur das gewählte.
+Das Griffbrett hat vier Zeilen (höher, bis 72 px) mit der dünnsten Saite oben; der E-Bass klingt (MIDI aus der Stimmung, Klang „bass“ in `synth.js`) eine Oktave unter der Gitarre. Die Merkhilfe rechnet aus
+der Stimmung und zeigt nur, was stimmt: beim Bass „Bund 5 = nächste leere Saite“ ohne Ausnahme, bei der Ukulele Bund 4 zwischen C- und E-Saite als Ausnahme, die Oktav-Regel bei hohem g nur von der C-Saite aus,
+„1. und 6. Saite“ und der Merksatz „Eine Alte Dame …“ nur bei der Gitarre. Tests `tests/lagen-instrumente.test.mjs` (jede Stelle gegen `besetzung.toml`, hohes g und low G, Gitarrenstand aus Stufe 2–4, Merkhilfe).
 
 ## Geschützte Stücke
 

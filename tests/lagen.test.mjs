@@ -285,12 +285,12 @@ test("eine ganze Runde mit festem Zufall: 10 Fragen, alle fehlerfrei und schnell
 const speicher = (start = {}) => { const m = new Map(Object.entries(start)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, m }; };
 
 test("Einstellungen: Vorgabe, Wahl wird gemerkt, Unbekanntes und Unerlaubtes wird still durch die Vorgabe ersetzt", () => {
-  const vorgabe = { lage: 0, aufgabe: "beides", toene: "stamm", klang: true };
+  const vorgabe = { instrument: "gitarre", uke: "hoch", lage: 0, aufgabe: "beides", toene: "stamm", klang: true };
   const s = speicher();
   assert.deepEqual(G.leseEinstellung(s, [0, 2, 5, 7]), vorgabe);
   assert.ok(G.schreibeEinstellung(s, { lage: 5, klang: false }));
   assert.deepEqual(JSON.parse(s.m.get("vk.lagen")), { v: 1, lage: 5, klang: false });
-  assert.deepEqual(G.leseEinstellung(s, [0, 2, 5, 7]), { lage: 5, aufgabe: "beides", toene: "stamm", klang: false });
+  assert.deepEqual(G.leseEinstellung(s, [0, 2, 5, 7]), { instrument: "gitarre", uke: "hoch", lage: 5, aufgabe: "beides", toene: "stamm", klang: false });
   assert.equal(G.leseEinstellung(s, [0, 2]).lage, 0);                                  // Lage, die nicht angeboten wird
   for (const kaputt of ["{", "null", "[]", "5", '{"v":"x"}', '{"v":1,"lage":"drei","aufgabe":7,"toene":"viele","klang":"ja"}'])
     assert.deepEqual(G.leseEinstellung(speicher({ "vk.lagen": kaputt }), [0, 2, 5, 7]), vorgabe, kaputt);
@@ -304,7 +304,7 @@ test("Einstellungen: unbekannte Felder (spätere Stufen) und die Versionsnummer 
 
 test("Einstellungen: ein gesperrter Speicher stört nichts – es wird weder gelesen noch geworfen", () => {
   const gesperrt = { getItem() { throw new Error("gesperrt"); }, setItem() { throw new Error("gesperrt"); } };
-  assert.deepEqual(G.leseEinstellung(gesperrt, [0]), { lage: 0, aufgabe: "beides", toene: "stamm", klang: true });
+  assert.deepEqual(G.leseEinstellung(gesperrt, [0]), { instrument: "gitarre", uke: "hoch", lage: 0, aufgabe: "beides", toene: "stamm", klang: true });
   assert.equal(G.schreibeEinstellung(gesperrt, { klang: false }), false);
 });
 
@@ -487,7 +487,7 @@ test("Stand und Bestwerte überleben das Neuladen: schreiben, mit neuem Lesen wi
   const neu = G.leseStand(sp);                                         // „Neuladen“: alles frisch aus dem Speicher gelesen
   assert.equal(G.standAn(neu, st), "sitzt"); assert.equal(G.standAn(neu, { saite: 1, bund: 1 }), "unsicher");
   assert.deepEqual(G.besteAn(neu, 5, "beides"), { sterne: 3, punkte: 148 });
-  assert.deepEqual(G.leseEinstellung(sp, [0, 2, 5, 7]), { lage: 5, aufgabe: "finden", toene: "stamm", klang: false });
+  assert.deepEqual(G.leseEinstellung(sp, [0, 2, 5, 7]), { instrument: "gitarre", uke: "hoch", lage: 5, aufgabe: "finden", toene: "stamm", klang: false });
   // eine Einstellung ändern lässt den Stand stehen, und umgekehrt
   G.schreibeEinstellung(sp, { klang: true });
   assert.deepEqual(JSON.parse(sp.m.get("vk.lagen")).instrumente, roh.instrumente);
@@ -506,7 +506,7 @@ test("Stand: Einstellungen aus Stufe 1 ohne Stand lesen sich als leerer Stand; f
   assert.deepEqual(roh.instrumente.ebass, { stellen: { "1.1": [[1, 1]] }, beste: {} });
   assert.deepEqual(roh.instrumente.gitarre.stellen, { "2.3": [[1, 2]] });
   assert.equal(G.leseStand(sp, "ebass").stellen["1.1"].length, 1);       // Stufe 5: je Instrument getrennt
-  assert.deepEqual(G.leseEinstellung(sp, [0, 2]), { lage: 2, aufgabe: "benennen", toene: "stamm", klang: true });
+  assert.deepEqual(G.leseEinstellung(sp, [0, 2]), { instrument: "gitarre", uke: "hoch", lage: 2, aufgabe: "benennen", toene: "stamm", klang: true });
 });
 
 test("Stand: Kaputtes und Gesperrtes wird still ersetzt, nie geworfen", () => {
@@ -763,7 +763,7 @@ test("Seite Stufe 2: drei Ansichten, Zurücksetzen mit Rückfrage im Seitentext,
   assert.match(h, /<button id="loeschBtn"[^>]*>Wirklich löschen<\/button>/);
   assert.match(h, /id="rueckfrage"[^>]* hidden>/, "die Rückfrage ist zu Beginn zu");
   assert.match(h, /id="lagenAnsicht"[^>]* hidden>/); assert.match(h, /id="karteAnsicht"[^>]* hidden>/);
-  assert.match(js, /G\.leseStand\(speicher\)/); assert.match(js, /G\.schreibeStand\(speicher, stand\)/); assert.match(js, /G\.loescheStand\(speicher\)/);
+  assert.match(js, /G\.leseStand\(speicher, cfg\.instrument\)/); assert.match(js, /G\.schreibeStand\(speicher, stand, cfg\.instrument\)/); assert.match(js, /G\.loescheStand\(speicher, cfg\.instrument\)/);
   assert.match(js, /gewicht: G\.gewichtAus\(stand\)/, "die Fragen werden nach dem Stand gezogen");
   assert.match(js, /G\.lerne\(stand, e\)/); assert.match(js, /G\.merkeBeste\(stand, R\.lage, R\.aufgabe, R\.toene, a\)/);
   // E-6: die Karte ist nur zum Ansehen – kein Klick, keine Tippfläche
@@ -783,7 +783,9 @@ test("Startseite: der Block „Lagentrainer“ hat eine eigene Klasse und einen 
   const b = h.match(/<section class="song lagentrainer">([\s\S]*?)<\/section>/);
   assert.ok(b, "Block fehlt");
   assert.match(b[1], /<h2>🎸 Lagentrainer<\/h2>/);
-  assert.match(b[1], /<a class="btn primary" href="lagen\/">Lagentrainer öffnen<\/a>/);
+  // E-13: je Instrument ein Knopf, die Seite öffnet mit diesem Instrument (Symbole wie in besetzung.toml)
+  assert.deepEqual([...b[1].matchAll(/<a class="btn primary" href="lagen\/\?instrument=([a-z-]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]),
+    [["gitarre", "🎸 Gitarre"], ["e-bass", "🎸 E-Bass"], ["ukulele", "🪕 Ukulele"]]);
   assert.equal((h.match(/class="song gesangstrainer"/g) || []).length, 1);
   assert.ok(h.indexOf("song lagentrainer") > h.indexOf("song gesangstrainer"), "nach dem Gesangstrainer");
 });

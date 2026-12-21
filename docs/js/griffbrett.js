@@ -1,12 +1,30 @@
 // Lagentrainer: die Logik ohne Browser (Konzept konzept/offen/lagentrainer.md, Abschnitte 2, 4 und 6).
-// Stelle = { saite, bund }: Saite 1 = hohes e … 6 = tiefes E, Bund vom Sattel gezählt (0 = leere Saite, E-1).
+// Stelle = { saite, bund }: Saite 1 = die dünnste (Gitarre hohes e … 6 = tiefes E), Bund vom Sattel gezählt (0 = leere Saite, E-1).
+// Die Stimmung (Stufe 5, Abschnitt 6a) kommt als letzter Parameter mit: Vorgabe die Gitarre, damit alle Aufrufe der Stufen 1 bis 4 gelten;
+// E-Bass und Ukulele haben vier Saiten.
 // Töne sind Tonklassen 0–11 (0 = C): die Oktave spielt keine Rolle. Zufall und Zeit kommen als Parameter herein,
 // damit alles mit festen Werten prüfbar ist. Die Seite (docs/lagen/lagen.js) zeichnet, tippt und stellt den Ablauf.
 
 // ---------------------------------------------------------------- Griffbrett
-// Leere Saiten der Gitarre in Normalstimmung als MIDI-Töne, Saite 1 bis 6 (besetzung.toml, instrument.gitarre – der Test vergleicht)
-export const SAITEN = [64, 59, 55, 50, 45, 40];
-export const SAITENNAMEN = ["e", "H", "G", "D", "A", "E"];
+// Die Stimmungen: leere Saiten als MIDI-Töne, Saite 1 zuerst, und ihre Namen – wie in besetzung.toml (instrument.<id>.saiten und
+// .saitennamen; tests/lagen-instrumente.test.mjs vergleicht jeden Wert). `id` ist die Kennung dort.
+export const GITARRE = { id: "gitarre", saiten: [64, 59, 55, 50, 45, 40], namen: ["e", "H", "G", "D", "A", "E"] };
+export const E_BASS = { id: "e-bass", saiten: [43, 38, 33, 28], namen: ["G", "D", "A", "E"] };
+export const UKE_HOCH = { id: "uke-high", saiten: [69, 64, 60, 67], namen: ["A", "E", "C", "g"] };   // die 4. Saite ist reentrant: höher als die 3.
+export const UKE_TIEF = { id: "uke-low", saiten: [69, 64, 60, 55], namen: ["A", "E", "C", "G"] };
+export const STIMMUNGEN = [GITARRE, E_BASS, UKE_HOCH, UKE_TIEF];
+export const SAITEN = GITARRE.saiten;           // wie bisher: die Gitarre
+export const SAITENNAMEN = GITARRE.namen;
+// Die Instrumente des Trainers (E-13, E-14): die Ukulele ist eines, „hohes g / low G“ (`uke`, „hoch“ | „tief“) wählt nur ihre Stimmung
+export const INSTRUMENTE = ["gitarre", "e-bass", "ukulele"];
+export const INSTRUMENT_NAMEN = { gitarre: "Gitarre", "e-bass": "E-Bass", ukulele: "Ukulele" };
+export const UKE = ["hoch", "tief"];
+export const UKE_NAMEN = { hoch: "hohes g", tief: "low G" };
+export const stimmungVon = (instrument = "gitarre", uke = "hoch") =>
+  instrument === "e-bass" ? E_BASS : instrument === "ukulele" ? (uke === "tief" ? UKE_TIEF : UKE_HOCH) : GITARRE;
+// „Ukulele hohes g“ – der Name in der Zeile der Einstellungen und im Stand
+export const instrumentText = (instrument = "gitarre", uke = "hoch") =>
+  `${INSTRUMENT_NAMEN[instrument] ?? INSTRUMENT_NAMEN.gitarre}${instrument === "ukulele" ? " " + UKE_NAMEN[uke === "tief" ? "tief" : "hoch"] : ""}`;
 export const MAX_BUND = 15;      // Lage 12 reicht bis Bund 15 (E-11)
 export const MAX_LAGE = 12;
 export const GEMISCHT = "gemischt";   // „Lage“ gemischt: Fragen aus allen Lagen, in denen schon ein Stern erreicht ist (Abschnitt 3.4)
@@ -49,9 +67,9 @@ export const tonPaar = (k) => NAMEN[k].join("/");
 export const tonAls = (k, name = 0) => NAMEN[k][name] ?? NAMEN[k][0];
 export const frageName = (frage) => tonAls(frage.ton, frage.name || 0);
 
-export const saiteName = (saite) => SAITENNAMEN[saite - 1];
-export const midiAn = (stelle) => SAITEN[stelle.saite - 1] + stelle.bund;
-export const tonAn = (stelle) => klasse(midiAn(stelle));
+export const saiteName = (saite, stimmung = GITARRE) => stimmung.namen[saite - 1];
+export const midiAn = (stelle, stimmung = GITARRE) => stimmung.saiten[stelle.saite - 1] + stelle.bund;
+export const tonAn = (stelle, stimmung = GITARRE) => klasse(midiAn(stelle, stimmung));
 export const gleich = (a, b) => a.saite === b.saite && a.bund === b.bund;
 
 const ROEM = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
@@ -75,17 +93,17 @@ export function stellenText(stelle) {
 // „VII. Lage · 3. Saite · Bund 10“, „0. Lage · 5. Saite · leer“
 export const frageText = (lage, stelle) => `${lageName(lage)} · ${stellenText(stelle)}`;
 
-// Alle Stellen einer Lage, Saite 1 bis 6, je Saite von links nach rechts (die 0. Lage: 30, sonst 24)
-export function stellen(lage) {
+// Alle Stellen einer Lage, Saite 1 bis zur letzten, je Saite von links nach rechts (Gitarre: die 0. Lage 30, sonst 24; vier Saiten: 20 bzw. 16)
+export function stellen(lage, stimmung = GITARRE) {
   const { von, bis, leer } = lageBuende(lage);
   const liste = [];
-  for (let saite = 1; saite <= 6; saite++)
+  for (let saite = 1; saite <= stimmung.saiten.length; saite++)
     for (let bund = leer ? 0 : von; bund <= bis; bund++) liste.push({ saite, bund });
   return liste;
 }
-export const inLage = (lage, stelle) => stellen(lage).some((s) => gleich(s, stelle));
-export const stellenVonTon = (lage, k) => stellen(lage).filter((s) => tonAn(s) === k);
-export const stellenImVorrat = (lage, vorrat = STAMMTOENE) => stellen(lage).filter((s) => vorrat.includes(tonAn(s)));
+export const inLage = (lage, stelle, stimmung = GITARRE) => stellen(lage, stimmung).some((s) => gleich(s, stelle));
+export const stellenVonTon = (lage, k, stimmung = GITARRE) => stellen(lage, stimmung).filter((s) => tonAn(s, stimmung) === k);
+export const stellenImVorrat = (lage, vorrat = STAMMTOENE, stimmung = GITARRE) => stellen(lage, stimmung).filter((s) => vorrat.includes(tonAn(s, stimmung)));
 export const bundText = (b) => (b === 0 ? "leer" : String(b));
 
 // ---------------------------------------------------------------- Fragen ziehen
@@ -107,28 +125,28 @@ export function ziehe(liste, { gewicht = () => 1, zufall = Math.random, nicht = 
 // Mit Vorzeichen (E-3): „Finden“ fragt im Wechsel mit einem der beiden Namen (`frage.name`, 0 oder 1 nach Zufall; „Fis“ und „Ges“
 // verlangen dieselben Stellen). Lage `GEMISCHT`: erst eine der Lagen aus `lagen` ziehen (Gewicht = Mittel der Gewichte ihrer Stellen),
 // dann wie sonst – die Frage trägt die gezogene Lage.
-export function neueFrage({ lage, lagen = [], art, vorrat = STAMMTOENE, gewicht, zufall = Math.random, letzte = null }) {
+export function neueFrage({ lage, lagen = [], art, vorrat = STAMMTOENE, gewicht, zufall = Math.random, letzte = null, stimmung = GITARRE }) {
   if (lage === GEMISCHT) {
     if (!lagen.length) throw new RangeError("gemischt ohne Lagen");
-    const mittel = (l) => { const st = stellenImVorrat(l, vorrat); return st.reduce((a, s) => a + gewicht(s), 0) / (st.length || 1); };
+    const mittel = (l) => { const st = stellenImVorrat(l, vorrat, stimmung); return st.reduce((a, s) => a + gewicht(s), 0) / (st.length || 1); };
     const gezogen = ziehe(lagen, { zufall, gewicht: gewicht ? mittel : undefined });
-    return neueFrage({ lage: gezogen, art, vorrat, gewicht, zufall, letzte });
+    return neueFrage({ lage: gezogen, art, vorrat, gewicht, zufall, letzte, stimmung });
   }
   if (art === "benennen") {
-    const s = ziehe(stellenImVorrat(lage, vorrat), {
+    const s = ziehe(stellenImVorrat(lage, vorrat, stimmung), {
       zufall, gewicht,
-      nicht: (st) => !!letzte && ((letzte.art === "benennen" && gleich(letzte.stelle, st)) || (letzte.art === "finden" && tonAn(st) === letzte.ton)),
+      nicht: (st) => !!letzte && ((letzte.art === "benennen" && gleich(letzte.stelle, st)) || (letzte.art === "finden" && tonAn(st, stimmung) === letzte.ton)),
     });
-    return { art, lage, stelle: s, ton: tonAn(s) };
+    return { art, lage, stelle: s, ton: tonAn(s, stimmung) };
   }
-  const toene = vorrat.filter((k) => stellenVonTon(lage, k).length > 0);
+  const toene = vorrat.filter((k) => stellenVonTon(lage, k, stimmung).length > 0);
   const ton = ziehe(toene, {
     zufall,
-    gewicht: gewicht ? (k) => Math.max(...stellenVonTon(lage, k).map(gewicht)) : undefined,
+    gewicht: gewicht ? (k) => Math.max(...stellenVonTon(lage, k, stimmung).map(gewicht)) : undefined,
     nicht: (k) => !!letzte && letzte.ton === k,
   });
   const name = NAMEN[ton].length > 1 && zufall() < 0.5 ? 1 : 0;   // nur Töne mit Vorzeichen brauchen den Zufall
-  return { art: "finden", lage, ton, name, stellen: stellenVonTon(lage, ton) };
+  return { art: "finden", lage, ton, name, stellen: stellenVonTon(lage, ton, stimmung) };
 }
 
 // Welche Aufgabe als Nächste kommt: „finden“ und „benennen“ gelten für sich, „beides“ wechselt ab (der Anfang nach Zufall)
@@ -180,15 +198,16 @@ export function punkteFrage({ art, fehler, aufgeloest, zeiten }) {
 
 // ---------------------------------------------------------------- Eine Frage im Ablauf
 // `sek`: die laufende Zeit der Runde in Sekunden (Uhr.sekunden). Die Funktionen ändern den Stand und melden, was geschah.
-export function starteFrage(frage, sek = 0) {
-  return { frage, fehler: 0, fehlerStellen: [], gefunden: [], zeiten: [], marke: sek, aufgeloest: false, fertig: false, antwort: null };
+export function starteFrage(frage, sek = 0, stimmung = GITARRE) {
+  return { frage, stimmung, fehler: 0, fehlerStellen: [], gefunden: [], zeiten: [], marke: sek, aufgeloest: false, fertig: false, antwort: null };
 }
 
 // Finden: eine Stelle angetippt. → { art: "richtig" | "falsch" | "doppelt" | "nichts", ton }
 export function tippe(st, stelle, sek) {
-  if (st.frage.art !== "finden" || st.fertig || !inLage(st.frage.lage, stelle)) return { art: "nichts" };
-  if (st.gefunden.some((s) => gleich(s, stelle)) || st.fehlerStellen.some((f) => gleich(f.stelle, stelle))) return { art: "doppelt", ton: tonAn(stelle) };
-  const ton = tonAn(stelle);
+  const stimmung = st.stimmung || GITARRE;
+  if (st.frage.art !== "finden" || st.fertig || !inLage(st.frage.lage, stelle, stimmung)) return { art: "nichts" };
+  if (st.gefunden.some((s) => gleich(s, stelle)) || st.fehlerStellen.some((f) => gleich(f.stelle, stelle))) return { art: "doppelt", ton: tonAn(stelle, stimmung) };
+  const ton = tonAn(stelle, stimmung);
   if (ton === st.frage.ton) {
     st.gefunden.push({ saite: stelle.saite, bund: stelle.bund });
     st.zeiten.push(Math.max(0, sek - st.marke));
@@ -323,17 +342,17 @@ export const besteSterne = (stand, lage, vorrat = "stamm") => Math.max(0, ...AUF
 // „gemischt“ (Abschnitt 3.4): die Lagen, in denen irgendwo ein Stern erreicht ist – in irgendeiner Aufgabe und mit irgendeinem Tonvorrat
 export const lagenMitStern = (stand) => ALLE_LAGEN.filter((l) => TOENE.some((v) => besteSterne(stand, l, v) >= 1));
 
-// Alle 96 Stellen des Griffbretts, Bund 0 bis 15 (für „Mein Griffbrett“); gezählt wird je Tonvorrat (E-4)
-export function alleStellen() {
+// Alle Stellen des Griffbretts, Bund 0 bis 15 (für „Mein Griffbrett“): Gitarre 96, E-Bass und Ukulele je 64; gezählt wird je Tonvorrat (E-4)
+export function alleStellen(stimmung = GITARRE) {
   const l = [];
-  for (let saite = 1; saite <= 6; saite++) for (let bund = 0; bund <= MAX_BUND; bund++) l.push({ saite, bund });
+  for (let saite = 1; saite <= stimmung.saiten.length; saite++) for (let bund = 0; bund <= MAX_BUND; bund++) l.push({ saite, bund });
   return l;
 }
 // Wie viele der Stellen im Tonvorrat sitzen, geht, unsicher oder neu sind: { gesamt, sitzen, je: { neu, unsicher, geht, sitzt } }
-export function zaehle(stand, liste = alleStellen(), vorrat = STAMMTOENE) {
+export function zaehle(stand, liste, vorrat = STAMMTOENE, stimmung = GITARRE) {
   const je = { neu: 0, unsicher: 0, geht: 0, sitzt: 0 };
   let gesamt = 0;
-  for (const s of liste) { if (!vorrat.includes(tonAn(s))) continue; gesamt++; je[standAn(stand, s)]++; }
+  for (const s of liste ?? alleStellen(stimmung)) { if (!vorrat.includes(tonAn(s, stimmung))) continue; gesamt++; je[standAn(stand, s)]++; }
   return { gesamt, sitzen: je.sitzt, je };
 }
 export const sitzenText = ({ sitzen, gesamt }) => `${sitzen} von ${gesamt} Stellen sitzen`;
@@ -369,27 +388,27 @@ export const ABZEICHEN = [
   { id: "vorzeichen", art: "sterne", titel: "Mit Vorzeichen" },
   { id: "brett", art: "brett", titel: "Ganzes Griffbrett" },
 ];
-const stellenVon = (lagen) => {
+const stellenVon = (lagen, stimmung = GITARRE) => {
   const gesehen = new Set(), liste = [];
-  for (const l of lagen) for (const s of stellen(l)) if (!gesehen.has(stellenKey(s))) { gesehen.add(stellenKey(s)); liste.push(s); }
+  for (const l of lagen) for (const s of stellen(l, stimmung)) if (!gesehen.has(stellenKey(s))) { gesehen.add(stellenKey(s)); liste.push(s); }
   return liste;
 };
 // Wie weit ein Abzeichen ist: { erreicht (jetzt), zahl: "n von m" bzw. null, was: die Bedingung in Worten, fortschritt: kurzer Text }
-export function abzeichenLage(stand, a) {
+export function abzeichenLage(stand, a, stimmung = GITARRE) {
   if (a.art === "sterne") {
     const best = Math.max(0, ...ALLE_LAGEN.flatMap((l) => AUFGABEN.map((aufg) => besteAn(stand, l, aufg, "alle")?.sterne ?? 0)));
     return { erreicht: best >= 3, was: "Eine Lage, alle zwölf Töne auf ★★★.", fortschritt: best ? `bisher ${sterneText(best)}` : "noch keine Runde mit allen zwölf Tönen" };
   }
-  const liste = a.art === "brett" ? alleStellen() : stellenVon(a.lagen);
-  const z = zaehle(stand, liste, vorratVon(a.art === "brett" ? "alle" : a.vorrat));
+  const liste = a.art === "brett" ? alleStellen(stimmung) : stellenVon(a.lagen, stimmung);
+  const z = zaehle(stand, liste, vorratVon(a.art === "brett" ? "alle" : a.vorrat), stimmung);
   const wo = a.art === "brett" ? "Das ganze Griffbrett" : a.lagen.length === 1 ? lageName(a.lagen[0]) : "0., 2., 5., 7. Lage";
   return { erreicht: z.gesamt > 0 && z.sitzen === z.gesamt, was: `${wo}: alle ${z.gesamt} Stellen sitzen.`, fortschritt: `${z.sitzen} von ${z.gesamt} sitzen` };
 }
 // Nach jeder Antwort und am Rundenende: neu erreichte Abzeichen mit dem Datum `heute` („JJJJ-MM-TT“) eintragen. → die Kennungen der neuen
-export function pruefeAbzeichen(stand, heute) {
+export function pruefeAbzeichen(stand, heute, stimmung = GITARRE) {
   if (!stand.abzeichen) stand.abzeichen = {};
   const neu = [];
-  for (const a of ABZEICHEN) if (!stand.abzeichen[a.id] && abzeichenLage(stand, a).erreicht) { stand.abzeichen[a.id] = heute; neu.push(a.id); }
+  for (const a of ABZEICHEN) if (!stand.abzeichen[a.id] && abzeichenLage(stand, a, stimmung).erreicht) { stand.abzeichen[a.id] = heute; neu.push(a.id); }
   return neu;
 }
 export const abzeichenZahl = (stand) => ABZEICHEN.filter((a) => stand.abzeichen?.[a.id]).length;
@@ -398,15 +417,16 @@ export const datumText = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(i
 
 // ---------------------------------------------------------------- Einstellungen und Stand (localStorage `vk.lagen`, { v: 1, … })
 // Der Speicher kommt als Parameter (wie kurs.js): ohne Browser prüfbar; ist er gesperrt, gilt die Wahl bis zum Neuladen.
-// Ein Schlüssel für alles: Einstellungen (lage, aufgabe, töne, klang) und je Instrument der Stand unter `instrumente` –
-//   { v: 1, lage, aufgabe, toene, klang, instrumente: { gitarre: { stellen: { "3.10": [[1, 1.8], [0, null], …] }, beste: { "5.beides.stamm": { sterne, punkte } },
+// Ein Schlüssel für alles: Einstellungen (instrument, uke, lage, aufgabe, töne, klang) und je Instrument der Stand unter `instrumente` –
+//   { v: 1, instrument, uke, lage, aufgabe, toene, klang, instrumente: { gitarre: { stellen: { "3.10": [[1, 1.8], [0, null], …] }, beste: { "5.beides.stamm": { sterne, punkte } },
 //     blitz: { "5.stamm": 23 }, abzeichen: { "lage0.stamm": "2026-12-21" } } } }
-// – damit E-Bass und Ukulele (Stufe 5) nichts umbauen müssen. Der Stand aus Stufe 2 und 3 (ohne `blitz` und `abzeichen`) bleibt lesbar. Geschrieben wird immer der ganze Stand
+// – E-Bass und Ukulele (Stufe 5) legen ihren Stand daneben („e-bass“, „ukulele“; die Ukulele gemeinsam für hohes g und low G, E-14); `instrument`
+// und `uke` („hoch“ | „tief“) fehlen in Einträgen der Stufen 1 bis 4 und werden dann zu „gitarre“ und „hoch“. Der Stand aus Stufe 2 und 3 (ohne `blitz` und `abzeichen`) bleibt lesbar. Geschrieben wird immer der ganze Stand
 // samt allem Unbekannten, nie ein Teil davon; Kaputtes wird still durch die Vorgabe ersetzt.
 export const KEY = "vk.lagen";
 export const INSTRUMENT = "gitarre";
 export const AUFGABEN = ["finden", "benennen", "beides"];
-export const VORGABE = { lage: 0, aufgabe: "beides", toene: "stamm", klang: true };
+export const VORGABE = { instrument: "gitarre", uke: "hoch", lage: 0, aufgabe: "beides", toene: "stamm", klang: true };
 
 function rohstand(speicher) {
   try {
@@ -418,6 +438,8 @@ function rohstand(speicher) {
 export function leseEinstellung(speicher, lagen = [0]) {
   const o = rohstand(speicher);
   return {
+    instrument: INSTRUMENTE.includes(o.instrument) ? o.instrument : VORGABE.instrument,
+    uke: UKE.includes(o.uke) ? o.uke : VORGABE.uke,
     lage: lagen.includes(o.lage) ? o.lage : VORGABE.lage,
     aufgabe: AUFGABEN.includes(o.aufgabe) ? o.aufgabe : VORGABE.aufgabe,
     toene: TOENE.includes(o.toene) ? o.toene : VORGABE.toene,
@@ -465,7 +487,8 @@ export function loescheStand(speicher, instrument = INSTRUMENT) {
   try { speicher.setItem(KEY, JSON.stringify({ ...o, instrumente: i })); return true; } catch { return false; }
 }
 
-// Die Zeile der Einstellungen: „0. Lage · beides · Klang an“, mit allen zwölf Tönen „0. Lage · beides · alle zwölf Töne · Klang an“
+// Die Zeile der Einstellungen: „Gitarre · 0. Lage · beides · Klang an“, mit allen zwölf Tönen „… · alle zwölf Töne · Klang an“; ohne `instrument` (Aufrufe
+// aus den Stufen 1 bis 4) beginnt sie mit der Lage. Die Ukulele nennt auch hohes g oder low G („Ukulele low G · V. Lage · …“).
 export const AUFGABEN_NAMEN = { finden: "Finden", benennen: "Benennen", beides: "beides" };
-export const wahlZeile = ({ lage, aufgabe, toene, klang }) =>
-  `${lageName(lage)} · ${AUFGABEN_NAMEN[aufgabe]}${toene === "alle" ? " · alle zwölf Töne" : ""} · Klang ${klang ? "an" : "aus"}`;
+export const wahlZeile = ({ instrument, uke, lage, aufgabe, toene, klang }) =>
+  `${instrument ? instrumentText(instrument, uke) + " · " : ""}${lageName(lage)} · ${AUFGABEN_NAMEN[aufgabe]}${toene === "alle" ? " · alle zwölf Töne" : ""} · Klang ${klang ? "an" : "aus"}`;

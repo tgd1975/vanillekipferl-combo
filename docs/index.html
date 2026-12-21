@@ -5,10 +5,10 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=207c6280"></script>
+<script src="js/thema.js?v=e8f3b228"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=207c6280">
-<link rel="stylesheet" href="kopf.css?v=207c6280">
+<link rel="stylesheet" href="style.css?v=e8f3b228">
+<link rel="stylesheet" href="kopf.css?v=e8f3b228">
 </head>
 <body>
 <header class="kopf">
@@ -112,10 +112,14 @@
 
   <section class="song lagentrainer">
     <h2>🎸 Lagentrainer</h2>
-    <p class="meta">Für Gitarre – die Töne am Griffbrett</p>
+    <p class="meta">Für Gitarre, E-Bass und Ukulele – die Töne am Griffbrett</p>
     <p>Wo liegt welcher Ton? In Runden von zehn Fragen findest du alle A in der 2. Lage oder sagst, welcher Ton an einer
-      Stelle liegt – ohne Gitarre in der Hand, in jeder Lage, mit den sieben Stammtönen oder allen zwölf.</p>
-    <div class="links"><a class="btn primary" href="lagen/">Lagentrainer öffnen</a></div>
+      Stelle liegt – ohne Instrument in der Hand, in jeder Lage, mit den sieben Stammtönen oder allen zwölf.</p>
+    <div class="links">
+      <a class="btn primary" href="lagen/?instrument=gitarre">🎸 Gitarre</a>
+      <a class="btn primary" href="lagen/?instrument=e-bass">🎸 E-Bass</a>
+      <a class="btn primary" href="lagen/?instrument=ukulele">🪕 Ukulele</a>
+    </div>
   </section>
 
   <footer>
@@ -125,8 +129,8 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=207c6280";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=207c6280";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=e8f3b228";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=e8f3b228";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   for (const a of document.querySelectorAll("a[data-geschuetzt]")) {
     a.addEventListener("click", (e) => { e.preventDefault(); oeffneGeschuetzt(a.href, { name: a.dataset.name }); });

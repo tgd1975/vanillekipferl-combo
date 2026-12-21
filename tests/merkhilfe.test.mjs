@@ -216,7 +216,7 @@ test("lagen/index.html: der Kasten steht nach der Lagenwahl und vor der Bühne, 
 
 test("lagen.js zeigt den Kasten mit der Phase der Runde, in jedem Wechsel zwischen Frage und Ende", () => {
   const js = lies("docs/lagen/lagen.js");
-  assert.match(js, /merkhilfe\.zeigen\(R\.phase, R\.lage, doppelt\(\)\)/);
+  assert.match(js, /merkhilfe\.zeigen\(R\.phase, R\.lage, doppelt\(\), R\.stimmung\)/);
   // alles(frageDa) ist die einzige Stelle, an der Frage und Ende wechseln; dort wird die Phase gesetzt, bevor sie gelesen wird
   assert.match(js, /R\.phase = "frage";\n  marken = new Map\(\);/);
   assert.match(js, /function ende\(\) \{\n  R\.phase = "ende";/);
@@ -238,7 +238,7 @@ test("Startbild (E-22): die Seite beginnt in der Phase „bereit“; „Runde st
   // Uhr und Frage 1 beginnen erst mit dem Knopf: startRunde legt eine frische Uhr an, bereitStellen startet keine
   const bereit = /function bereitStellen\(\) \{[\s\S]*?\n\}\n/.exec(js)[0], start = /function startRunde\(\) \{[\s\S]*?\n\}\n/.exec(js)[0];
   assert.ok(!/naechsteFrage\(|uhr\.start/.test(bereit), "das Startbild stellt keine Frage und startet keine Uhr");
-  assert.match(bereit, /rundeAnlegen\("bereit"\)/); assert.match(bereit, /merkhilfe\.zeigen\(R\.phase, R\.lage, doppelt\(\)\)/);
+  assert.match(bereit, /rundeAnlegen\("bereit"\)/); assert.match(bereit, /merkhilfe\.zeigen\(R\.phase, R\.lage, doppelt\(\), R\.stimmung\)/);
   assert.match(start, /new G\.Uhr\(\)[\s\S]*naechsteFrage\(\)/);
   assert.match(js, /\$\("startRundeBtn"\)\.addEventListener\("click", startRunde\)/);
   // die Merkhilfe ist im Startbild da, zu: erreichbar("bereit")
@@ -247,7 +247,7 @@ test("Startbild (E-22): die Seite beginnt in der Phase „bereit“; „Runde st
 
 test("Die Merkhilfe steht außerhalb der Bühne und wird in den Ansichten „Lagen“ und „Griffbrett“ ausgeblendet", () => {
   const js = lies("docs/lagen/lagen.js");
-  assert.match(js, /merkhilfe\.zeigen\(neu === "ueben" \? R\.phase : "ansicht", R\.lage, doppelt\(\)\)/);
+  assert.match(js, /merkhilfe\.zeigen\(neu === "ueben" \? R\.phase : "ansicht", R\.lage, doppelt\(\), R\.stimmung\)/);
   assert.equal(M.erreichbar("ansicht"), false);
 });
 

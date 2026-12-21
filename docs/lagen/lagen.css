@@ -238,6 +238,9 @@ body.ende-da .brett-kopf { margin-top: 2px; }
   .frage { font-size: 1.1rem; margin-top: 0; }
   .rat { min-height: 2.4em; font-size: 1rem; }
 }
+/* Kleines iPhone hochkant: mit dem Instrument vorn („Gitarre · 0. Lage · Benennen · Klang an“) bricht die Zeile der Einstellungen in zwei Zeilen um –
+   etwas weniger Polster oben und unten, damit das Bild trotzdem ohne Scrollen reicht (die Gitarre hat sechs Zeilen und gibt keinen Platz her) */
+@media (max-height: 700px) and (max-width: 760px) { .wahl > summary { padding-top: 3px; padding-bottom: 3px; } }
 @media (pointer: coarse) {
   .seg button { min-height: 44px; }
 }

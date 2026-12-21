@@ -1,10 +1,12 @@
-// Lagentrainer: das Griffbrett zeichnen, tippen, Runde von 10 Fragen, Blitzrunde und Abzeichen (Konzept konzept/offen/lagentrainer.md, Stufen 1 bis 4).
+// Lagentrainer: das Griffbrett zeichnen, tippen, Runde von 10 Fragen, Blitzrunde und Abzeichen (Konzept konzept/offen/lagentrainer.md, Stufen 1 bis 5).
 // Alle Regeln – Töne, Fragen nach Gewicht, Punkte, Sterne, Stand je Stelle – stehen in ../js/griffbrett.js (ohne Browser geprüft);
-// hier nur Zeichnen, Tippen und der Ablauf. Gemerkt wird alles unter `vk.lagen`: Lage, Aufgabe, Klang und der Stand der Stellen
-// und die Bestwerte der Gitarre; dazu der Tonvorrat (Stammtöne oder alle zwölf, E-3). Drei Ansichten: Üben (die Runde), Lagen (Kacheln mit Sternen), Mein Griffbrett (die Karte).
+// hier nur Zeichnen, Tippen und der Ablauf. Gemerkt wird alles unter `vk.lagen`: Instrument (Gitarre, E-Bass, Ukulele – E-13), bei der Ukulele hohes g
+// oder low G (E-14), Lage, Aufgabe, Klang und je Instrument der Stand der Stellen und die Bestwerte; dazu der Tonvorrat (Stammtöne oder alle zwölf, E-3).
+// Das Instrument kommt auch aus der Adresse (`?instrument=e-bass`, von den Knöpfen der Startseite). Drei Ansichten: Üben (die Runde), Lagen
+// (Kacheln mit Sternen), Mein Griffbrett (die Karte).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=207c6280";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=207c6280";
+import * as G from "../js/griffbrett.js?v=e8f3b228";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=e8f3b228";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
@@ -20,14 +22,22 @@ const speicher = (() => {
 })();
 const cfg = G.leseEinstellung(speicher, LAGEN_ANGEBOT);
 const merke = (teil) => { Object.assign(cfg, teil); G.schreibeEinstellung(speicher, teil); };
+// Die Knöpfe der Startseite öffnen mit ihrem Instrument („?instrument=e-bass“); das Instrument wird wie jede Wahl gemerkt
+{
+  const wunsch = new URLSearchParams(location.search).get("instrument");
+  if (G.INSTRUMENTE.includes(wunsch) && wunsch !== cfg.instrument) merke({ instrument: wunsch });
+}
+// Die Stimmung des gewählten Instruments (E-Bass, Ukulele mit hohem g oder low G, Gitarre): Saiten, Namen und Töne – alles Weitere folgt daraus
+const stimmung = () => G.stimmungVon(cfg.instrument, cfg.uke);
+const saitenZahl = () => stimmung().saiten.length;
 // Der Tonvorrat der Wahl: die Töne (Tonklassen) und der Name in den gemerkten Bestwerten („stamm“ oder „alle“); mit allen zwölf stehen Doppelnamen da
 const vorrat = () => G.vorratVon(cfg.toene);
 const vorratKey = () => cfg.toene;
 const doppelt = () => cfg.toene === "alle";
-let stand = G.leseStand(speicher);                       // Stand je Stelle und Bestwerte der Gitarre
-const merkeStand = () => G.schreibeStand(speicher, stand);
+let stand = G.leseStand(speicher, cfg.instrument);       // Stand je Stelle und Bestwerte des gewählten Instruments (die Ukulele gemeinsam für hohes g und low G)
+const merkeStand = () => G.schreibeStand(speicher, stand, cfg.instrument);
 // Neu erreichte Abzeichen (nach jeder Antwort und am Rundenende) merkt die Runde für die Anzeige am Ende
-const abzeichenPruefen = () => { const neu = G.pruefeAbzeichen(stand, G.heuteIso()); if (neu.length && R) R.neu.push(...neu); };
+const abzeichenPruefen = () => { const neu = G.pruefeAbzeichen(stand, G.heuteIso(), stimmung()); if (neu.length && R) R.neu.push(...neu); };
 
 // ------------------------------------------------------------------ Griffbrett zeichnen
 const OBEN = 6, UNTEN = 22, LINKS = 48, RAND = 6;
@@ -44,10 +54,12 @@ const darunter = () => {
   }
   return h;
 };
+// Mit vier Saiten (E-Bass, Ukulele) bleibt dieselbe Höhe für das Griffbrett: die Zeilen werden höher (bis 72px), die Tippflächen größer
 const zeilenHoehe = (ende = false) => {
-  if (!ende) return Math.max(44, Math.min(56, 46 + Math.floor((window.innerHeight - 700) / 6)));
+  const n = saitenZahl(), grenze = n === 6 ? 56 : 72;
+  if (!ende) return Math.max(44, Math.min(grenze, Math.floor((6 * 46 + window.innerHeight - 700) / n)));
   const oben = $("brett").getBoundingClientRect().top;
-  return Math.max(20, Math.min(56, Math.floor((window.innerHeight - oben - OBEN - UNTEN - 16 - darunter()) / 6)));
+  return Math.max(20, Math.min(grenze, Math.floor((window.innerHeight - oben - OBEN - UNTEN - 16 - darunter()) / n)));
 };
 const ohneTippen = () => !!R && (R.phase === "ende" || R.phase === "bereit");
 // Die Zeilenhöhe richtet sich nach dem Platz, wo nichts getippt wird – und bei „Benennen“ mit allen zwölf Tönen, weil die zwei Reihen Knöpfe
@@ -56,7 +68,8 @@ const passend = () => ohneTippen() || (!!R && !!R.st && R.st.frage.art === "bene
 // Die Lage, die das Griffbrett zeigt: bei „gemischt“ die der laufenden Frage; im Startbild und nach der Runde gibt es dort kein Griffbrett
 const brettLage = () => (R.lage === G.GEMISCHT && R.st && R.phase !== "bereit" ? R.st.frage.lage : R.lage);
 const brettDa = () => !(R.lage === G.GEMISCHT && (R.phase === "bereit" || R.phase === "ende"));
-const DICKE = [1, 1.3, 1.7, 2.2, 2.7, 3.2];   // Saitenstärke, Saite 1 bis 6
+const DICKE = [1, 1.3, 1.7, 2.2, 2.7, 3.2];   // Saitenstärke, Saite 1 bis 6 (Gitarre); der E-Bass nimmt die vier dicksten, die Ukulele die vier dünnsten
+const dicke = (saite) => (cfg.instrument === "e-bass" ? DICKE[saite + 1] : DICKE[saite - 1]);
 const key = (s) => `${s.saite}.${s.bund}`;
 
 function geometrie(breite, lage, ende) {
@@ -66,7 +79,7 @@ function geometrie(breite, lage, ende) {
   const bund = (i) => (leer ? i : von + i);                 // Bund der Spalte i (in der 0. Lage ist Spalte 0 die leere Saite)
   const mitteX = (i) => LINKS + (i + 0.5) * zelle;
   const mitteY = (saite) => OBEN + (saite - 0.5) * ZEILE;
-  return { von, leer, spalten, zelle, zeile: ZEILE, bund, mitteX, mitteY, w: Math.round(LINKS + spalten * zelle + RAND), h: OBEN + 6 * ZEILE + UNTEN };
+  return { von, leer, spalten, zelle, zeile: ZEILE, bund, mitteX, mitteY, w: Math.round(LINKS + spalten * zelle + RAND), h: OBEN + saitenZahl() * ZEILE + UNTEN };
 }
 
 // Die Markierung wächst mit der Zeilenhöhe (Kreis 0,38 × Zeile, Schrift 0,8 × Radius; das „?“ etwas größer)
@@ -86,33 +99,33 @@ function zeichneBrett(tippbar) {
   box.parentElement.hidden = !brettDa();
   if (!brettDa()) { box.innerHTML = ""; return; }
   const g = geometrie((box.getBoundingClientRect().width || 340) - 1, lage, passend());   // 1px Luft: sonst skaliert max-width die Zeichnung unter 44px
-  const { von, leer, spalten, zelle, zeile: ZEILE } = g;
+  const { von, leer, spalten, zelle, zeile: ZEILE } = g, n = saitenZahl(), stim = stimmung();
   const xEnde = LINKS + spalten * zelle;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${g.w}" height="${g.h}" viewBox="0 0 ${g.w} ${g.h}" role="group" aria-label="Griffbrett, ${html(G.lageUeberschrift(lage))}">`;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${g.w}" height="${g.h}" viewBox="0 0 ${g.w} ${g.h}" role="group" aria-label="Griffbrett ${html(G.instrumentText(cfg.instrument, cfg.uke))}, ${html(G.lageUeberschrift(lage))}">`;
   // Punkteinlagen (hinter allem), Doppelpunkt bei 12
   for (let i = 0; i < spalten; i++) {
     const b = g.bund(i);
     if (!G.EINLAGEN.includes(b)) continue;
-    const ys = b === 12 ? [OBEN + 2 * ZEILE, OBEN + 4 * ZEILE] : [OBEN + 3 * ZEILE];
+    const ys = b === 12 ? [OBEN + (n / 2 - 1) * ZEILE, OBEN + (n / 2 + 1) * ZEILE] : [OBEN + (n / 2) * ZEILE];   // zwischen den Saiten: bei sechs die 3., 2. und 4. Linie, bei vier die 2., 1. und 3.
     for (const y of ys) s += `<circle class="einlage" cx="${g.mitteX(i)}" cy="${y}" r="7"/>`;
   }
   // Bundstäbchen und Sattel an den Rändern der Spalten. 0. Lage: der Sattel liegt zwischen den leeren Saiten und Bund 1, links davon
   // nichts; sonst steht am linken Rand das Stäbchen vor dem ersten Bund – bei der 1. Lage ist das der Sattel.
   for (let i = leer ? 1 : 0; i <= spalten; i++) {
     const x = LINKS + i * zelle, sattel = leer ? i === 1 : i === 0 && von === 1;
-    s += `<line class="${sattel ? "sattel" : "bund"}" x1="${x}" y1="${OBEN}" x2="${x}" y2="${OBEN + 6 * ZEILE}"/>`;
+    s += `<line class="${sattel ? "sattel" : "bund"}" x1="${x}" y1="${OBEN}" x2="${x}" y2="${OBEN + n * ZEILE}"/>`;
   }
-  // Saiten mit Beschriftung „3 · G“
-  for (let saite = 1; saite <= 6; saite++) {
+  // Saiten mit Beschriftung „3 · G“ (Ukulele: „4 · g“ bzw. „4 · G“)
+  for (let saite = 1; saite <= n; saite++) {
     const y = g.mitteY(saite);
-    s += `<line class="saite" stroke-width="${DICKE[saite - 1]}" x1="${LINKS}" y1="${y}" x2="${xEnde}" y2="${y}"/>`;
-    s += `<text class="name" x="${LINKS - 8}" y="${y + 4.5}" text-anchor="end">${saite} · ${G.saiteName(saite)}</text>`;
+    s += `<line class="saite" stroke-width="${dicke(saite)}" x1="${LINKS}" y1="${y}" x2="${xEnde}" y2="${y}"/>`;
+    s += `<text class="name" x="${LINKS - 8}" y="${y + 4.5}" text-anchor="end">${saite} · ${html(G.saiteName(saite, stim))}</text>`;
   }
   // Nummern der Bünde vom Sattel gezählt, unter dem Ausschnitt
   for (let i = 0; i < spalten; i++)
-    s += `<text class="nummer" x="${g.mitteX(i)}" y="${OBEN + 6 * ZEILE + 16}">${G.bundText(g.bund(i))}</text>`;
+    s += `<text class="nummer" x="${g.mitteX(i)}" y="${OBEN + n * ZEILE + 16}">${G.bundText(g.bund(i))}</text>`;
   // Die Stellen: Tippfläche, darauf die Markierung
-  for (let saite = 1; saite <= 6; saite++) for (let i = 0; i < spalten; i++) {
+  for (let saite = 1; saite <= n; saite++) for (let i = 0; i < spalten; i++) {
     const st = { saite, bund: g.bund(i) }, cx = g.mitteX(i), cy = g.mitteY(saite), m = marken.get(key(st));
     const name = `${saite}. Saite, ${st.bund === 0 ? "leer" : "Bund " + st.bund}`;
     s += `<g class="stelle${tippbar ? " tipp" : ""}" data-saite="${saite}" data-bund="${st.bund}"${tippbar ? ` tabindex="0" role="button" aria-label="${name}"` : ""}>` +
@@ -136,7 +149,8 @@ function klingt(stelle) {
   try {
     SY.ensure();
     if (SY.ctx.state === "suspended") SY.ctx.resume();
-    SY.tone(SY.master, SY.ctx.currentTime + 0.02, G.midiAn(stelle), 1, "pluck", 0.9);
+    // in der Lage des Instruments: der E-Bass klingt eine Oktave unter der Gitarre (MIDI aus der Stimmung), die Ukulele mit hohem g oder low G; der Bass mit seinem Klang
+    SY.tone(SY.master, SY.ctx.currentTime + 0.02, G.midiAn(stelle, stimmung()), 1, cfg.instrument === "e-bass" ? "bass" : "pluck", 0.9);
   } catch { /* kein Ton ist besser als ein Fehler */ }
 }
 
@@ -149,7 +163,7 @@ const sek = () => R.uhr.sekunden(jetzt());
 
 // Eine Runde: Lage (oder „gemischt“ mit den Lagen, in denen schon ein Stern erreicht ist), Aufgabe und Tonvorrat der Wahl
 function rundeAnlegen(phase) {
-  return { lage: cfg.lage, lagen: cfg.lage === G.GEMISCHT ? G.lagenMitStern(stand) : [cfg.lage], aufgabe: cfg.aufgabe, toene: cfg.toene,
+  return { lage: cfg.lage, lagen: cfg.lage === G.GEMISCHT ? G.lagenMitStern(stand) : [cfg.lage], aufgabe: cfg.aufgabe, toene: cfg.toene, stimmung: stimmung(),
     nr: 0, ergebnisse: [], serie: 0, punkte: 0, letzte: null, st: null, phase, timer: null,
     ersteArt: Math.random() < 0.5 ? "finden" : "benennen", uhr: new G.Uhr(),
     blitz: false, richtig: 0, fehler: 0, neu: [] };   // Blitzrunde: richtige Antworten, Fehler; neu: die in dieser Runde erreichten Abzeichen
@@ -195,9 +209,11 @@ function bereitStellen() {
   for (const id of ["aufgabeBox", "rat", "startBox"]) $(id).hidden = false;
   for (const id of ["tasten", "knoepfe", "ende"]) $(id).hidden = true;
   zeichneBrett(false);
-  merkhilfe.zeigen(R.phase, R.lage, doppelt());
+  merkhilfe.zeigen(R.phase, R.lage, doppelt(), R.stimmung);
   // die Zeilenhöhe hängt vom Platz darunter ab, der erst jetzt steht: noch einmal zeichnen
   zeichneBrett(false);
+  // Auch wer in „Lagen“, „Griffbrett“ oder „Abzeichen“ in den Einstellungen das Instrument oder die Lage wechselt, bekommt dort keinen Kasten
+  if (ansicht !== "ueben") merkhilfe.zeigen("ansicht", R.lage, doppelt(), R.stimmung);
 }
 function startRunde() {
   if (!R || R.phase !== "bereit" || !R.lagen.length) return;
@@ -282,8 +298,8 @@ function naechsteFrage() {
   if (!R.blitz && R.nr >= G.REGELN.runde) return ende();
   if (R.blitz && blitzRest() <= 0) return blitzEnde();
   const art = G.naechsteArt(R.aufgabe, R.nr, Math.random, R.ersteArt);
-  const frage = G.neueFrage({ lage: R.lage, lagen: R.lagen, art, vorrat: G.vorratVon(R.toene), gewicht: G.gewichtAus(stand), letzte: R.letzte });
-  R.st = G.starteFrage(frage, sek());
+  const frage = G.neueFrage({ lage: R.lage, lagen: R.lagen, art, vorrat: G.vorratVon(R.toene), gewicht: G.gewichtAus(stand), letzte: R.letzte, stimmung: R.stimmung });
+  R.st = G.starteFrage(frage, sek(), R.stimmung);
   R.phase = "frage";
   marken = new Map();
   if (art === "benennen") marken.set(key(frage.stelle), { art: "gefragt", text: "?" });
@@ -323,7 +339,7 @@ function alles(frageDa) {
   if (!frageDa) { $("tasten").hidden = true; }
   $("ende").hidden = frageDa;
   $("startBox").hidden = true;
-  merkhilfe.zeigen(R.phase, R.lage, doppelt());
+  merkhilfe.zeigen(R.phase, R.lage, doppelt(), R.stimmung);
 }
 
 function kaestchen() {
@@ -434,7 +450,7 @@ function endeRest(a) {
   $("naechsteBtn").hidden = R.lage === G.GEMISCHT;   // bei „gemischt“ gibt es keine nächste Lage
   // Das Griffbrett zeigt, wo es noch hakt: die Stellen mit Fehlern, mit dem Ton, der dort wirklich liegt
   marken = new Map();
-  for (const x of a.nochNicht) for (const s of x.stellen) marken.set(key(s), { art: "falsch", text: G.tonName(G.tonAn(s)) });
+  for (const x of a.nochNicht) for (const s of x.stellen) marken.set(key(s), { art: "falsch", text: G.tonName(G.tonAn(s, R.stimmung)) });
   $("brettKopf").textContent = R.lage === G.GEMISCHT ? "" : G.lageUeberschrift(R.lage) + (a.nochNicht.length ? " · ✗ = noch nicht sicher" : "");
   alles(false);
   zeichneBrett(false);
@@ -451,10 +467,10 @@ const standBalken = (z) => ["sitzt", "geht", "unsicher", "neu"].filter((k) => z.
 // Die vier Fokus-Lagen groß, mit den Sternen je Aufgabe; die weiteren Lagen klein (ein Sternfeld: das beste Ergebnis über alle Aufgaben) und
 // „gemischt“ als eigene breite Kachel. Gezählt wird je Tonvorrat (E-4): „n von 59“ mit Stammtönen, mit allen zwölf entsprechend mehr.
 function zeichneKacheln() {
-  const toene = vorrat(), vk = vorratKey();
+  const toene = vorrat(), vk = vorratKey(), stim = stimmung();
   const aktuell = (lage) => (lage === cfg.lage ? " aktuell" : "");
   $("kacheln").innerHTML = G.FOKUS_LAGEN.map((lage) => {
-    const { von, bis, leer } = G.lageBuende(lage), z = G.zaehle(stand, G.stellen(lage), toene);
+    const { von, bis, leer } = G.lageBuende(lage), z = G.zaehle(stand, G.stellen(lage, stim), toene, stim);
     const zeilen = G.AUFGABEN.map((aufgabe) => {
       const b = G.besteAn(stand, lage, aufgabe, vk), n = b ? b.sterne : 0;
       return `<span class="k-zeile"><span>${html(G.AUFGABEN_NAMEN[aufgabe][0].toUpperCase() + G.AUFGABEN_NAMEN[aufgabe].slice(1))}</span><span class="sterne${b ? "" : " leer"}" role="img" aria-label="${b ? sterneLabel(n) : "noch nicht gespielt"}">${G.sterneText(n)}</span></span>`;
@@ -464,7 +480,7 @@ function zeichneKacheln() {
       `<span class="k-stand">${z.sitzen} von ${z.gesamt} sitzen</span><span class="k-balken" aria-hidden="true">${standBalken(z)}</span>${zeilen}</button>`;
   }).join("");
   $("kachelnMehr").innerHTML = G.WEITERE_LAGEN.map((lage) => {
-    const { von, bis } = G.lageBuende(lage), z = G.zaehle(stand, G.stellen(lage), toene), n = G.besteSterne(stand, lage, vk);
+    const { von, bis } = G.lageBuende(lage), z = G.zaehle(stand, G.stellen(lage, stim), toene, stim), n = G.besteSterne(stand, lage, vk);
     return `<button type="button" class="kachel klein${aktuell(lage)}" data-lage="${lage}" title="${html(G.lageName(lage))} · Bund ${von}–${bis}" ` +
       `aria-label="${html(G.lageUeberschrift(lage))}, ${html(G.sitzenText(z))}, ${n ? sterneLabel(n) : "noch nicht gespielt"}">` +
       `<b class="k-name">${G.roemisch(lage)}.</b><span class="sterne${n ? "" : " leer"}" aria-hidden="true">${G.sterneText(n)}</span>` +
@@ -487,7 +503,7 @@ function zeichneAbzeichen() {
   $("abzeichenTitel").textContent = `Abzeichen · ${az} von ${G.ABZEICHEN.length}`;
   $("abzeichenTitel").setAttribute("aria-label", `Abzeichen: ${az} von ${G.ABZEICHEN.length} erreicht`);
   $("abzeichenListe").innerHTML = G.ABZEICHEN.map((a) => {
-    const datum = stand.abzeichen[a.id], f = G.abzeichenLage(stand, a);
+    const datum = stand.abzeichen[a.id], f = G.abzeichenLage(stand, a, stimmung());
     return `<li class="abz ${datum ? "da" : "offen"}${frisch.has(a.id) ? " frisch" : ""}"><span class="abz-zeichen" aria-hidden="true">${datum ? "✓" : ""}</span>` +
       `<span class="abz-text"><span class="abz-kopf"><b>${html(a.titel)}</b><span class="abz-stand">${datum ? `erreicht am ${html(G.datumText(datum))}` : html(f.fortschritt)}</span></span>` +
       `<span class="abz-was">${html(f.was)}</span></span></li>`;
@@ -500,20 +516,21 @@ function zeichneAbzeichen() {
 const STAND_ART = { sitzt: "sitzt", geht: "geht", unsicher: "unsicher", neu: "neu" };
 function zeichneKarte() {
   const box = $("karte"), breite = Math.floor(box.getBoundingClientRect().width) || 340;
+  const stim = stimmung(), n = stim.saiten.length;
   const LI = 26, RE = 4, OB = 4, UN = 20, spalten = G.MAX_BUND + 1;
   const zelle = Math.min(48, (breite - LI - RE) / spalten), zeile = Math.max(28, Math.min(46, Math.round(zelle * 1.5)));
-  const r = Math.floor(Math.min(zelle, zeile) / 2) - 2, w = Math.round(LI + spalten * zelle + RE), h = OB + 6 * zeile + UN;
+  const r = Math.floor(Math.min(zelle, zeile) / 2) - 2, w = Math.round(LI + spalten * zelle + RE), h = OB + n * zeile + UN;
   const x = (b) => LI + (b + 0.5) * zelle, y = (saite) => OB + (saite - 0.5) * zeile;
-  const toene = vorrat(), z = G.zaehle(stand, G.alleStellen(), toene);
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Mein Griffbrett, Bund 0 bis ${G.MAX_BUND}: ${html(G.sitzenText(z))}">`;
-  for (let b = 0; b <= spalten; b++) { const xx = LI + b * zelle; s += `<line class="${b === 1 ? "sattel" : "bund"}" x1="${xx}" y1="${OB}" x2="${xx}" y2="${OB + 6 * zeile}"/>`; }
-  for (let saite = 1; saite <= 6; saite++) {
+  const toene = vorrat(), z = G.zaehle(stand, G.alleStellen(stim), toene, stim);
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Mein Griffbrett ${html(G.instrumentText(cfg.instrument, cfg.uke))}, Bund 0 bis ${G.MAX_BUND}: ${html(G.sitzenText(z))}">`;
+  for (let b = 0; b <= spalten; b++) { const xx = LI + b * zelle; s += `<line class="${b === 1 ? "sattel" : "bund"}" x1="${xx}" y1="${OB}" x2="${xx}" y2="${OB + n * zeile}"/>`; }
+  for (let saite = 1; saite <= n; saite++) {
     s += `<line class="saite" stroke-width="1" x1="${LI + zelle}" y1="${y(saite)}" x2="${LI + spalten * zelle}" y2="${y(saite)}"/>`;
-    s += `<text class="name" x="${LI - 6}" y="${y(saite) + 4}" text-anchor="end">${G.saiteName(saite)}</text>`;
+    s += `<text class="name" x="${LI - 6}" y="${y(saite) + 4}" text-anchor="end">${html(G.saiteName(saite, stim))}</text>`;
   }
-  for (let b = 0; b <= G.MAX_BUND; b++) s += `<text class="nummer${G.EINLAGEN.includes(b) ? " ein" : ""}" x="${x(b)}" y="${OB + 6 * zeile + 14}">${b}</text>`;   // die Bünde mit Punkteinlage fett
-  for (const st of G.alleStellen()) {
-    const ton = G.tonAn(st), k = toene.includes(ton) ? G.standAn(stand, st) : null, cx = x(st.bund), cy = y(st.saite);
+  for (let b = 0; b <= G.MAX_BUND; b++) s += `<text class="nummer${G.EINLAGEN.includes(b) ? " ein" : ""}" x="${x(b)}" y="${OB + n * zeile + 14}">${b}</text>`;   // die Bünde mit Punkteinlage fett
+  for (const st of G.alleStellen(stim)) {
+    const ton = G.tonAn(st, stim), k = toene.includes(ton) ? G.standAn(stand, st) : null, cx = x(st.bund), cy = y(st.saite);
     const name = `${st.saite}. Saite, ${G.bundText(st.bund) === "leer" ? "leer" : "Bund " + st.bund}, ${G.tonText(ton)}`;
     if (!k) { s += `<g class="k-fremd"><title>${html(name)}</title><circle cx="${cx}" cy="${cy}" r="${Math.max(2, Math.round(r * 0.25))}"/></g>`; continue; }
     const rr = k === "geht" ? Math.round(r * 0.85) : r, schrift = Math.max(9, Math.round(r * 1.2));
@@ -552,7 +569,7 @@ function zeigeAnsicht(neu) {
   // Außerhalb der Runde steht die Uhr (wie bei einem versteckten Tab)
   if (R) { if (neu === "ueben") uhrStarten(); else R.uhr.halt(jetzt()); }
   ansichtenZeigen();
-  merkhilfe.zeigen(neu === "ueben" ? R.phase : "ansicht", R.lage, doppelt());   // der Kasten steht außerhalb der Bühne: in „Lagen“ und „Griffbrett“ nicht da
+  merkhilfe.zeigen(neu === "ueben" ? R.phase : "ansicht", R.lage, doppelt(), R.stimmung);   // der Kasten steht außerhalb der Bühne: in „Lagen“ und „Griffbrett“ nicht da
   if (neu === "ueben" && R) zeichneBrett(R.phase === "frage" && R.st.frage.art === "finden");
   window.scrollTo(0, 0);
   const ziel = neu === "ueben" ? $("zuLagen") : neu === "lagen" ? $("lagenZurueck") : neu === "abzeichen" ? $("abzeichenZurueck") : $("karteZurueck");
@@ -572,18 +589,22 @@ function rueckfrage(auf) {
   if (auf) $("abbrBtn").focus({ preventScroll: true }); else if (document.activeElement === $("loeschBtn") || document.activeElement === $("abbrBtn")) $("resetBtn").focus({ preventScroll: true });
 }
 function standLoeschen() {
-  G.loescheStand(speicher);
-  stand = G.leseStand(speicher);
+  G.loescheStand(speicher, cfg.instrument);   // nur der Stand dieses Instruments
+  stand = G.leseStand(speicher, cfg.instrument);
   rueckfrage(false);
   $("resetMeldung").textContent = "✓ Der Stand ist gelöscht.";
   ansichtenZeigen();
 }
 
+const an = (id, v) => { for (const b of $(id).children) if (b.dataset.v !== undefined) b.classList.toggle("an", b.dataset.v === String(v)); };
 let mehrOffen = G.WEITERE_LAGEN.includes(cfg.lage);   // „weitere Lagen“ ist offen, wenn eine davon gewählt ist
 function einstellungenZeigen() {
   const zeile = G.wahlZeile(cfg);
   if ($("wahlZeile").textContent !== zeile) { $("wahlZeile").textContent = zeile; $("wahlKopf").title = zeile; }
-  const an = (id, v) => { for (const b of $(id).children) if (b.dataset.v !== undefined) b.classList.toggle("an", b.dataset.v === String(v)); };
+  an("instrument", cfg.instrument); an("uke", cfg.uke);
+  $("ukeFeld").hidden = cfg.instrument !== "ukulele";   // hohes g / low G gibt es nur bei der Ukulele (E-14)
+  $("rueckfrageText").textContent = `Alle Sterne, Bestwerte, Abzeichen und der Stand aller Stellen der ${G.INSTRUMENT_NAMEN[cfg.instrument]} werden gelöscht – die anderen Instrumente, Lage, Aufgabe und Klang bleiben. Das lässt sich nicht rückgängig machen.`;
+  $("resetBtn").title = `Sterne, Bestwerte, Abzeichen und Stand aller Stellen der ${G.INSTRUMENT_NAMEN[cfg.instrument]} löschen`;
   an("lage", cfg.lage); an("lage2", cfg.lage); an("lageMehr", cfg.lage);
   an("aufgabe", cfg.aufgabe); an("toene", cfg.toene); an("klang", cfg.klang ? "an" : "aus");
   if (G.WEITERE_LAGEN.includes(cfg.lage)) mehrOffen = true;
@@ -604,6 +625,16 @@ function baueTasten() {
     return `<button type="button" data-ton="${k}"${schwarz ? ' class="vz"' : ""} aria-label="${html(n.join(" oder "))}" title="${html(G.tonText(k))}"${platz}>` +
       (schwarz ? `<span>${html(n[0])}</span><span class="zwei">${html(n[1])}</span>` : html(n[0])) + "</button>";
   }).join("");
+}
+
+// Ein anderes Instrument (Einstellungen): sein eigener Stand, seine Saiten – neues Startbild; die Ansichten „Lagen“, „Griffbrett“ und „Abzeichen“ zeigen den Stand des neuen.
+// Mit „hohes g / low G“ ändern sich nur Klang und Beschriftung der 4. Saite, der Stand der Ukulele bleibt derselbe (E-14).
+function waehleInstrument(instrument, uke = cfg.uke) {
+  if (!G.INSTRUMENTE.includes(instrument) || !G.UKE.includes(uke) || (instrument === cfg.instrument && uke === cfg.uke)) return;
+  const anderes = instrument !== cfg.instrument;
+  merke({ instrument, uke });
+  if (anderes) { stand = G.leseStand(speicher, cfg.instrument); rueckfrage(false); }
+  einstellungenZeigen(); ansichtenZeigen(); bereitStellen();
 }
 
 // Eine andere Wahl der Lage (Einstellungen oder Kachel): neues Startbild
@@ -631,6 +662,8 @@ function aufbauen() {
   const lageWahl = (e) => { const b = e.target.closest("button[data-v]"); if (b) waehle(b.dataset.v === G.GEMISCHT ? G.GEMISCHT : +b.dataset.v); };
   for (const id of ["lage", "lage2", "lageMehr"]) $(id).addEventListener("click", lageWahl);
   $("mehrBtn").addEventListener("click", () => { mehrOffen = !mehrOffen; einstellungenZeigen(); });
+  $("instrument").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) waehleInstrument(b.dataset.v); });
+  $("uke").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) waehleInstrument(cfg.instrument, b.dataset.v); });
   $("toene").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || !G.TOENE.includes(b.dataset.v) || b.dataset.v === cfg.toene) return;

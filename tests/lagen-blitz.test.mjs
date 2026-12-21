@@ -317,7 +317,7 @@ test("Seite Stufe 4: Knopf „⚡ Blitzrunde“ im Startbild, Uhr-Balken, Abzeic
     assert.match(js.slice(js.indexOf(f), js.indexOf(f) + 1400), /abzeichenPruefen\(\)/, f);
   const ende = js.slice(js.indexOf("function ende("), js.indexOf("function endeRest"));
   assert.ok(ende.indexOf("merkeBeste") < ende.indexOf("abzeichenPruefen"), "„Mit Vorzeichen“ hängt an den eben gemerkten Sternen");
-  assert.match(js, /G\.pruefeAbzeichen\(stand, G\.heuteIso\(\)\)/); assert.match(js, /G\.ABZEICHEN\.map/);
+  assert.match(js, /G\.pruefeAbzeichen\(stand, G\.heuteIso\(\), stimmung\(\)\)/); assert.match(js, /G\.ABZEICHEN\.map/);
   assert.match(js, /zeigeAnsicht\("abzeichen"\)/);
   assert.ok(!/confirm\(|alert\(/.test(js) && !/fetch\(/.test(js));
   assert.match(css, /\.blitzuhr \{/); assert.match(css, /\.abz\.da \.abz-zeichen/);
