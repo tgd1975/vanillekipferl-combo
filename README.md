@@ -8,8 +8,11 @@ Notensätze der Familien-Weihnachtsband.
 |---|---|
 | Stille Nacht, heilige Nacht | [`stille-nacht-heilige-nacht-2026/`](stille-nacht-heilige-nacht-2026/) |
 
-Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), ein `build.py` zum Erzeugen der PDFs
-und die fertigen PDFs unter `pdf/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
+Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschreibung `lied.toml` und die fertigen PDFs
+unter `pdf/`; gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
+Trainer-Daten und Karte; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näheres im Kopf der Datei und im Skill
+`noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
+`tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
 Trainer-Daten unter `docs/songs/`) samt Gesangstrainer `docs/gesang/` (Töne treffen: Zufall, Sequenzen vom Anfänger bis zum Hobbychor, die Töne
 einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`, die Lieder in `LIEDER` in `docs/gesang/gesang.js`).
 Nach einer Sequenz oder einem Lied gibt es Punkte (0–100) und eine Manöverkritik aus den Messpunkten; Berechnung,
@@ -31,6 +34,15 @@ der alten stehen in `docs/js/uebung.js` (ohne Browser, Tests in `tests/uebung.te
 Vor jedem Commit, der etwas unter `docs/` ändert: `python3 tools/stempel.py`. Das hängt an alle Verweise auf Skripte,
 Stylesheets und Daten einen Versionsstempel (`?v=…`), damit Browser nach einem Update nicht alte und neue Dateien
 mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlagen fehl, wenn der Stempel veraltet ist.
+
+Das Werkzeug selbst prüft ein kleines Probestück (`tests/probestueck/`: 4/4 mit Viertel-Auftakt, Gesang, Gitarre,
+Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite). Weil es LilyPond braucht, läuft das nicht in
+`node --test`, sondern nach jedem Umbau an `tools/lied.py` und `tools/lilypond/`:
+
+```sh
+uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat    # baut in einen Wegwerf-Ordner, ca. 15 s
+uv run --with lilypond --with pypdf python tools/lied.py --alle 2>&1 | cat     # danach alle Stücke neu bauen
+```
 
 Echte Proben (im Mikro-Check „Probe aufnehmen“, Datei `probe-<stimme>-<ton>.wav`) unter `tests/proben/` ablegen –
 sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/erledigt/trainer.md).

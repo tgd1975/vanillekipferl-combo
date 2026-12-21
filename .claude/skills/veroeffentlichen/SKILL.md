@@ -11,7 +11,8 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 
 ## Vor dem Commit
 
-1. Sind Noten geändert worden, zuerst der Skill `noten-bauen` (erzeugt `docs/songs/`, `docs/viewer/svg/`, PDFs).
+1. Sind Noten geändert worden, zuerst der Skill `noten-bauen` (`tools/lied.py <Stück-Ordner>` erzeugt `docs/songs/`,
+   `docs/viewer/svg/`, PDFs; nach einem Umbau am Werkzeug selbst auch das Probestück und `--alle`).
 2. Versionsstempel setzen – **nach** der letzten Änderung unter `docs/`, sonst ist er wieder veraltet:
 
    ```sh

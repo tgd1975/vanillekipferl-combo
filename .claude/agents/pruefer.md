@@ -28,14 +28,17 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
 1. **Auftrag:** Tut der Zweig, was der Schritt verlangt – vollständig, ohne Zusätzliches? Sind die Entscheidungen
    des Konzepts eingehalten? Abweichungen im Bericht des Umsetzers genannt und im Konzept nachgetragen?
 2. **Erzeugtes passt zur Quelle:** in der Kopie
-   `cd stille-nacht-heilige-nacht-2026 && uv run --with lilypond python build.py --web 2>&1 | cat` (ca. 50 s), dann
-   `diff -r` gegen einen zweiten, unberührten Export für `docs/songs` und `docs/viewer` – kein Unterschied. Ein
-   Unterschied heißt: von Hand geändert oder nicht neu gebaut, [blockiert]. Ändert der Zweig das Druckbild
-   (`noten.ly`, `stille-nacht.ly`, `schuettelei.html`), muss auch `pdf/` und `docs/noten/` im Diff stehen.
+   `uv run --with lilypond python tools/lied.py <Stück-Ordner> --web 2>&1 | cat` (ca. 30 s je Stück; alle Stücke:
+   `--alle`), dann `diff -r` gegen einen zweiten, unberührten Export für `docs/songs` und `docs/viewer` – kein
+   Unterschied. Ein Unterschied heißt: von Hand geändert oder nicht neu gebaut, [blockiert]. Ändert der Zweig das
+   Druckbild (`noten.ly`, `notensatz.ly`, `schuettelei.html`), muss auch `pdf/` und `docs/noten/` im Diff stehen.
+   Ändert der Zweig `tools/lied.py` oder `tools/lilypond/`: zusätzlich das Probestück –
+   `uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat` (ca. 15 s, baut in einen
+   Wegwerf-Ordner, muss mit „Probestück: alles ok“ enden).
 3. **Stempel und Tests:** in der Kopie `python3 tools/stempel.py --check` und `node --test tests/*.test.mjs`
    (ca. 25 s). Neue Dateien unter `docs/`, die andere laden: von `INHALT`, `QUELLEN` und `MUSTER` in
    `tools/stempel.py` erfasst (im Verweis steht `?v=`)? Neues Verhalten in Erkennung oder Bewertung hat einen Test;
-   keine Toleranz im Test und keine Prüfung in `build.py` gelockert.
+   keine Toleranz im Test und keine Prüfung in `tools/lied.py` gelockert.
 4. **Grundsätze:** nichts von fremden Servern, kein Build-Schritt für JavaScript; `docs/js/erkennung.js` und
    `docs/js/bewertung.js` bleiben reine Funktionen ohne Browser; Mikrofon-Fehler nie per `alert`; alter Stand im
    `localStorage` (Schlüssel `vk.…`) bleibt lesbar oder wird still verworfen; `docs/trainer/` leitet weiter auf

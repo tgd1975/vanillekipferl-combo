@@ -26,7 +26,7 @@ Haupt-Chat auf Fable oder Opus läuft: Stempeln, Testen und die Kontrolle nach d
   mit dem Zweig des Umsetzers mit.
 - **Nacheinander ist der Normalfall.** Jede Änderung unter `docs/` ändert den Versionsstempel in denselben
   Dateien; zwei Zweige mit `docs/` kollidieren dort immer. Gleichzeitig nur, wenn höchstens einer `docs/` berührt
-  (auch nicht über `build.py`) und sie sonst keine Datei teilen, `TODO.md` eingeschlossen.
+  (auch nicht über `tools/lied.py`) und sie sonst keine Datei teilen, `TODO.md` eingeschlossen.
 - Vor dem Start `git status` im Haupt-Checkout: uncommittete Änderungen dort gehören einem anderen Chat oder dem
   Besitzer. Nicht anfassen, nicht stashen; berührt der Schritt dieselben Dateien, das dem Besitzer sagen und warten.
 

@@ -16,7 +16,7 @@ Grün und meldest dich. Mit dem Besitzer sprichst du nicht direkt: Fragen und Er
    Abschnitt „Entscheidungen“, beim Trainer `konzept/erledigt/trainer.md`, Abschnitt 8).
 2. Je nach Art der Arbeit den Skill in `.claude/skills/`, lies die `SKILL.md`:
    `veroeffentlichen` (immer – nur die Abschnitte bis „Vor dem Commit“, pushen tust du nicht),
-   `seite-ansehen` (alles Sichtbare unter `docs/`), `noten-bauen` (Noten, `build.py`),
+   `seite-ansehen` (alles Sichtbare unter `docs/`), `noten-bauen` (Noten, `tools/lied.py`),
    `probe-auswerten` (Erkennung und Bewertung mit echten Aufnahmen).
 
 Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden gilt, rollst du nicht neu auf. Das Konzept
@@ -59,7 +59,7 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
 - auf `main` committen, mergen oder pushen – ein Push auf `main` ist die Veröffentlichung, die Familie übt mit der
   Seite; fremde Zweige oder Worktrees anfassen;
 - Abhängigkeiten einführen: die Seite lädt nichts von fremden Servern und hat keinen Build-Schritt für JavaScript;
-- eine Prüfung in `build.py` oder eine Toleranz im Test lockern, damit etwas durchgeht;
+- eine Prüfung in `tools/lied.py` oder eine Toleranz im Test lockern, damit etwas durchgeht;
 - das Format gemerkter Daten im `localStorage` (Schlüssel `vk.…`) so ändern, dass alte Einträge die Seite stören –
   alter Stand muss weiter lesbar sein oder still verworfen werden;
 - Aufnahmen mit der Stimme eines Familienmitglieds committen (das Repo ist öffentlich) – nur nach einem Ja des

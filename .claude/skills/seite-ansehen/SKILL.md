@@ -22,6 +22,15 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | Noten-Viewer ohne Stimme | `http://127.0.0.1:8765/docs/viewer/?song=stille-nacht` |
 | Schüttelei (Bildkarte) | `…/docs/viewer/?song=stille-nacht&part=schuettelei` |
 
+Das Probestück (4/4 mit Auftakt, ohne Klavier und E-Bass) liegt nicht in `docs/`. Zum Ansehen `docs/` in den
+Scratchpad kopieren, das Probestück dorthin bauen und dort servern (`--docs` schreibt nur in diesen Ordner):
+
+```sh
+cp -r docs $S/seite/docs
+uv run --with lilypond --with pypdf python tools/lied.py tests/probestueck --web --docs $S/seite/docs 2>&1 | cat
+(cd $S/seite && python3 -m http.server <eigener Port> --bind 127.0.0.1)    # …/docs/viewer/?song=probestueck&part=gesang
+```
+
 Stimmen: `sopran`, `alt1`, `alt2`, `bass`, `gitarre`, `uke-high`, `uke-low`, `e-bass`, `klavier`, `schuettelei`.
 Sie stehen für vier Arten mit eigener Darstellung – wer das Layout ändert, schaut je eine an: Gesang (`sopran`),
 Saiten mit Bund (`gitarre`), Tasten (`klavier`, nur Timing), Schüttelei.
