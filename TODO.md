@@ -22,7 +22,6 @@ nach dem Übernehmen ab.
 
 ### Kontrast ([konzept/offen/kontrast.md](konzept/offen/kontrast.md))
 
-- [ ] TD-10 - **Stufe 2 (Text):** `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell, Kästen im Gesangstrainer. *(Regie)*
 - [ ] TD-11 - **Stufe 3 (feste Farben):** „fertig“, Aufnahme-Knopf, Zeichen über der Schüttelei-Karte, Fehlermeldung. *(Regie)*
 
 ### Layout ([konzept/offen/layout.md](konzept/offen/layout.md))
@@ -46,6 +45,7 @@ nach dem Übernehmen ab.
 
 ## Erledigt
 
+- [x] TD-10 - **Kontrast Stufe 2 (Text):** Text-Töne `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell, Kästen im Gesangstrainer – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-16 - **Neues Stück Stufe 1 (Fehler):** Karte und Einstellungen je Stück, Taktart, Tempo, Auftakt, Modul `docs/js/uebung.js` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-9 - **Kontrast Stufe 1 (Akzent):** Akzent hell `#a85b17`, `--auf-akzent` in allen Bereichen, Kacheln, `tests/kontrast.test.mjs` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-7 - **Gesangstrainer-Kritik mit echter Stimme ausprobieren:** vom Besitzer erledigt, ohne Befund gemeldet – Grenzwerte (`GRENZEN` in `docs/js/kritik.js`) bleiben vorerst bei den Startwerten. [2026-12-21]
