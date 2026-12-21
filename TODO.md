@@ -19,11 +19,11 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
-- [ ] TD-38 - **Lagentrainer Stufe 4 (Blitzrunde und Abzeichen):** Blitzrunde mit Bestwert, Abzeichen – Zweig `lagen-blitz`. *(Regie)*
 - [ ] TD-42 - **Lagentrainer Stufe 5 (E-Bass und Ukulele):** Stimmung als Parameter, vier Saiten, Knöpfe je Instrument auf der Startseite, Stand je Instrument, eine Ukulele (hohes g / low G) – Zweig `lagen-instrumente`. *(Regie)*
 
 ## Erledigt
 
+- [x] TD-38 - **Lagentrainer Stufe 4 (Blitzrunde und Abzeichen):** „⚡ Blitzrunde“ (60 s, Fehler −3 s, Bestwert je Lage und Tonvorrat), sechs Abzeichen mit Datum hinter „🏅 Abzeichen“ – auf main und online (Zweig `lagen-blitz`). [2026-12-21]
 - [x] TD-45 - **Canon in D ausprobiert:** laut Besitzer erledigt (Passwort, Aufnahme mit der Gitarre, PDF). [2026-12-21]
 - [x] TD-43 - **Lagentrainer am Handy ausprobiert:** laut Besitzer erledigt. [2026-12-21]
 - [x] TD-40 - **Stimmlage messen ausprobiert:** laut Besitzer erledigt (Handy und Laptop). [2026-12-21]
