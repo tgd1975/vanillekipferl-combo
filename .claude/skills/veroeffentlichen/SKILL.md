@@ -32,7 +32,7 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 
 ## Commit und Push
 
-- Nur committen und pushen, wenn der Besitzer es verlangt. Commit-Texte auf Deutsch (österreichisch), im Stil des
+- Standard: nach fertiger, getesteter Änderung committen und pushen, ohne zu fragen (der Besitzer sieht nur GitHub Pages; 2026-12-21). Commit-Texte auf Deutsch (österreichisch), im Stil des
   Verlaufs: Bereich voran, dann was sich für die Spielenden ändert („Trainer Stufe 4: Stimmgerät und Anfangston, …“).
 - Größere Umbauten laufen auf einem eigenen Zweig und kommen erst nach der Freigabe des Besitzers nach `main`
   (so beim neuen Trainer, TD-4). Kleine Korrekturen gehen direkt auf `main`.
