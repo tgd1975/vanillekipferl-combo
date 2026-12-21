@@ -6,17 +6,17 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=76197128";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=76197128";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=76197128";
-import { mikroCheck } from "../js/mikrocheck.js?v=76197128";
-import { wachHalter } from "../js/wach.js?v=76197128";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=76197128";
-import * as K from "../js/kurs.js?v=76197128";
-import * as ST from "./streifen.js?v=76197128";
-import * as U from "../js/uebung.js?v=76197128";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=76197128";
-import * as L from "../js/liste.js?v=76197128";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=35d41a93";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=35d41a93";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=35d41a93";
+import { mikroCheck } from "../js/mikrocheck.js?v=35d41a93";
+import { wachHalter } from "../js/wach.js?v=35d41a93";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=35d41a93";
+import * as K from "../js/kurs.js?v=35d41a93";
+import * as ST from "./streifen.js?v=35d41a93";
+import * as U from "../js/uebung.js?v=35d41a93";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=35d41a93";
+import * as L from "../js/liste.js?v=35d41a93";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

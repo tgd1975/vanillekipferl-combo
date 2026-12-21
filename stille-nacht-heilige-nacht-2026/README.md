@@ -27,7 +27,7 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
 - **Tonart C-Dur** – der E-Bass spielt die Basszeile aus dem Klavierheft unverändert (so wurde sie einstudiert).
   Vorher war A-Dur (passend zur Aufnahme der Sopranstimme); C-Dur liegt eine kleine Terz höher, die Melodie geht bis f''.
 - **Sopran:** Melodie (c'–f''). **Alt 1:** meist Terz darunter (h–d''). **Alt 2:** liegender Ton c', in C-Dur neu gesetzt,
-  damit er in der gemessenen Lage bleibt (h–e'); wird am Klavier mitgesungen. **Bass:** Grundtöne (F–d).
+  damit er in der gemessenen Lage bleibt (h–e'); wird am Klavier mitgesungen. **Bass:** Grundtöne (G–d); in Takt 5 und 7 statt des tiefen F das c (Quint des F-Akkords, den Grundton spielen E-Bass und Klavier) – 2026-12-21, das F lag unter der Lage.
 - **Gitarre / Ukulele:** Melodie mit Bundangabe (Zahl = Bund, Kreis = Saite), Akkordsymbole (C, F, G7) und Griffbilder.
   Gitarre komplett in der ersten Lage. Ukulele: Takt 9–10 hoch auf der A-Saite (bis Bund 8); low G spielt das g' auf der E-Saite.
 - **E-Bass und Klavier linke Hand:** Basszeile 1:1 aus dem Klavierheft (C-Dur), Takt 11 mit den Zweiklängen.

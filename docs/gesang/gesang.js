@@ -3,17 +3,17 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=76197128";
-import { mikroCheck } from "../js/mikrocheck.js?v=76197128";
-import { wachHalter } from "../js/wach.js?v=76197128";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=76197128";
-import { noteName } from "../js/bewertung.js?v=76197128";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=76197128";
-import { mitKopfhoerern } from "../js/kurs.js?v=76197128";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=76197128";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=76197128";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=76197128";
-import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=76197128";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=35d41a93";
+import { mikroCheck } from "../js/mikrocheck.js?v=35d41a93";
+import { wachHalter } from "../js/wach.js?v=35d41a93";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=35d41a93";
+import { noteName } from "../js/bewertung.js?v=35d41a93";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=35d41a93";
+import { mitKopfhoerern } from "../js/kurs.js?v=35d41a93";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=35d41a93";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=35d41a93";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=35d41a93";
+import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=35d41a93";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
