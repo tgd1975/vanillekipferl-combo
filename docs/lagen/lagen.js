@@ -3,8 +3,8 @@
 // hier nur Zeichnen, Tippen und der Ablauf. Gemerkt wird alles unter `vk.lagen`: Lage, Aufgabe, Klang und der Stand der Stellen
 // und die Bestwerte der Gitarre; dazu der Tonvorrat (Stammtöne oder alle zwölf, E-3). Drei Ansichten: Üben (die Runde), Lagen (Kacheln mit Sternen), Mein Griffbrett (die Karte).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=9ba62d4c";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=9ba62d4c";
+import * as G from "../js/griffbrett.js?v=fa4002f0";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=fa4002f0";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
