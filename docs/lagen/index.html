@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=0ed0da91"></script>
+<script src="../js/thema.js?v=0547328a"></script>
 <title>Lagentrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=0ed0da91">
-<link rel="stylesheet" href="lagen.css?v=0ed0da91">
-<link rel="stylesheet" href="merkhilfe.css?v=0ed0da91">
+<link rel="stylesheet" href="../kopf.css?v=0547328a">
+<link rel="stylesheet" href="lagen.css?v=0547328a">
+<link rel="stylesheet" href="merkhilfe.css?v=0547328a">
 </head>
 <body>
 <header class="kopf">
@@ -23,10 +23,17 @@
   <details class="wahl" id="wahl">
     <summary id="wahlKopf"><span class="wahl-zeile" id="wahlZeile">0. Lage</span><span class="aendern" aria-hidden="true">ändern</span></summary>
     <div class="wahl-felder">
-      <div class="feld"><span>Lage</span><div class="seg" id="lage">
-        <button data-v="0" title="Leere Saiten und Bund 1–4">0. Lage</button><button data-v="2" title="Bund 2–5">2. Lage</button><button data-v="5" title="Bund 5–8">5. Lage</button><button data-v="7" title="Bund 7–10">7. Lage</button></div></div>
+      <div class="feld feld-lage"><span>Lage</span>
+        <div class="seg" id="lage">
+          <button data-v="0" title="Leere Saiten und Bund 1–4">0. Lage</button><button data-v="2" title="Bund 2–5">2. Lage</button><button data-v="5" title="Bund 5–8">5. Lage</button><button data-v="7" title="Bund 7–10">7. Lage</button></div>
+        <div class="seg" id="lage2">
+          <button id="mehrBtn" type="button" class="mehr" aria-expanded="false" aria-controls="lageMehr" title="Die 1., 3., 4., 6. und 8. bis 12. Lage">weitere Lagen ▾</button><button data-v="gemischt" title="Fragen aus allen Lagen, in denen du schon einen Stern hast">gemischt</button></div>
+        <div class="seg seg-mehr" id="lageMehr" role="group" aria-label="Weitere Lagen" hidden>
+          <button data-v="1" title="1. Lage · Bund 1–4" aria-label="1. Lage">1</button><button data-v="3" title="3. Lage · Bund 3–6" aria-label="3. Lage">3</button><button data-v="4" title="4. Lage · Bund 4–7" aria-label="4. Lage">4</button><button data-v="6" title="6. Lage · Bund 6–9" aria-label="6. Lage">6</button><button data-v="8" title="8. Lage · Bund 8–11" aria-label="8. Lage">8</button><button data-v="9" title="9. Lage · Bund 9–12" aria-label="9. Lage">9</button><button data-v="10" title="10. Lage · Bund 10–13" aria-label="10. Lage">10</button><button data-v="11" title="11. Lage · Bund 11–14" aria-label="11. Lage">11</button><button data-v="12" title="12. Lage · Bund 12–15" aria-label="12. Lage">12</button></div></div>
       <div class="feld"><span>Aufgabe</span><div class="seg" id="aufgabe">
         <button data-v="finden" title="Wo ist überall ein A?">Finden</button><button data-v="benennen" title="Welcher Ton ist das?">Benennen</button><button data-v="beides" title="Finden und Benennen im Wechsel">beides</button></div></div>
+      <div class="feld"><span>Töne</span><div class="seg" id="toene">
+        <button data-v="stamm" title="C D E F G A H">Stammtöne</button><button data-v="alle" title="Alle zwölf Töne, mit Vorzeichen (Fis / Ges …)">alle zwölf</button></div></div>
       <div class="feld"><span>Klang</span><div class="seg" id="klang">
         <button data-v="an">an</button><button data-v="aus">aus</button></div></div>
       <div class="feld" id="resetFeld"><span>Stand</span><button class="knopf" id="resetBtn" type="button" title="Sterne und Stand aller Stellen löschen">Stand zurücksetzen</button><span class="meldung" id="resetMeldung" role="status" aria-live="polite"></span></div>
@@ -98,7 +105,10 @@
       <h2>Lagen</h2>
     </div>
     <div class="kacheln" id="kacheln"></div>
-    <p class="hinweis">Tippe eine Lage an, um dort zu üben. Die Sterne zeigen dein bestes Ergebnis je Aufgabe.</p>
+    <p class="gruppe">Weitere Lagen</p>
+    <div class="kacheln klein" id="kachelnMehr"></div>
+    <div class="kacheln gemischt" id="kachelGemischt"></div>
+    <p class="hinweis">Tippe eine Lage an, um dort zu üben.</p>
   </section>
 
   <section class="buehne ansicht" id="karteAnsicht" aria-label="Mein Griffbrett" hidden>
@@ -112,7 +122,7 @@
   </section>
 </main>
 
-<script src="../js/synth.js?v=0ed0da91"></script>
-<script type="module" src="lagen.js?v=0ed0da91"></script>
+<script src="../js/synth.js?v=0547328a"></script>
+<script type="module" src="lagen.js?v=0547328a"></script>
 </body>
 </html>

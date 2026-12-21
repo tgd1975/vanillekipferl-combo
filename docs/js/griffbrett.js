@@ -9,6 +9,13 @@ export const SAITEN = [64, 59, 55, 50, 45, 40];
 export const SAITENNAMEN = ["e", "H", "G", "D", "A", "E"];
 export const MAX_BUND = 15;      // Lage 12 reicht bis Bund 15 (E-11)
 export const MAX_LAGE = 12;
+export const GEMISCHT = "gemischt";   // „Lage“ gemischt: Fragen aus allen Lagen, in denen schon ein Stern erreicht ist (Abschnitt 3.4)
+export const FOKUS_LAGEN = [0, 2, 5, 7];
+export const WEITERE_LAGEN = [1, 3, 4, 6, 8, 9, 10, 11, 12];
+export const ALLE_LAGEN = Array.from({ length: MAX_LAGE + 1 }, (_, i) => i);
+// „Nächste Lage ▶“ (E-24): erst die Fokus-Lagen 0 → 2 → 5 → 7, dann I., III., IV., VI., VIII. … XII.; nach der XII. wieder die 0. Lage
+export const LAGEN_FOLGE = [...FOKUS_LAGEN, ...WEITERE_LAGEN];
+export const naechsteLageNach = (lage) => LAGEN_FOLGE[(LAGEN_FOLGE.indexOf(lage) + 1) % LAGEN_FOLGE.length];
 export const EINLAGEN = [3, 5, 7, 9, 12, 15];   // Punkteinlagen am Griffbrett; 12 ist die Doppelte
 
 // Tonnamen deutsch, der erste Name ist der auf der Seite übliche (Kreuz und B), der zweite der andere (E-3)
@@ -16,6 +23,20 @@ export const NAMEN = [["C"], ["Cis", "Des"], ["D"], ["Dis", "Es"], ["E"], ["F"],
 export const STAMMTOENE = [0, 2, 4, 5, 7, 9, 11];   // C D E F G A H
 export const ALLE_TOENE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 export const VORRAT = { stamm: STAMMTOENE, alle: ALLE_TOENE };
+export const TOENE = ["stamm", "alle"];                         // die Einstellung „Töne“: Stammtöne · alle zwölf
+export const TOENE_NAMEN = { stamm: "Stammtöne", alle: "alle zwölf" };
+export const vorratVon = (toene) => VORRAT[toene] || STAMMTOENE;
+// Tasten am Rechner (E-3): die Buchstaben C D E F G A H nennen den Ton, B ist B (Ais); Umschalt + C D F G A ist der Ton mit Kreuz
+// (Cis Dis Fis Gis Ais – gleich Des Es Ges As B, beide Namen gelten). → die Tonklasse oder null (auch wenn der Ton nicht im Vorrat ist)
+const TASTEN = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, h: 11, b: 10 };
+const TASTEN_KREUZ = { c: 1, d: 3, f: 6, g: 8, a: 10 };
+export function tonVonTaste(taste, umschalt = false, vorrat = STAMMTOENE) {
+  const t = String(taste).toLowerCase();
+  if (t.length !== 1) return null;
+  const kreuz = umschalt ? TASTEN_KREUZ[t] : undefined;
+  const k = kreuz !== undefined && vorrat.includes(kreuz) ? kreuz : TASTEN[t];   // Umschalt + E: kein Eis, der Buchstabe gilt; mit Stammtönen gilt Umschalt + F wie bisher als F
+  return k !== undefined && vorrat.includes(k) ? k : null;
+}
 
 export const klasse = (midi) => ((midi % 12) + 12) % 12;
 export const istStammton = (k) => NAMEN[k].length === 1;
@@ -23,6 +44,10 @@ export const tonName = (k) => NAMEN[k][0];
 // Für die Rückmeldung: beide Namen, wo es zwei gibt („Fis = Ges“, E-3)
 export const tonText = (k) => NAMEN[k].join(" = ");
 export const tonKnopf = (k) => NAMEN[k].join(" / ");
+// Für Listen: beide Namen eng („Fis/Ges“), und der Name, nach dem gefragt wird: `name` ist 0 oder 1 (E-3, „Wo ist überall ein Ges?“)
+export const tonPaar = (k) => NAMEN[k].join("/");
+export const tonAls = (k, name = 0) => NAMEN[k][name] ?? NAMEN[k][0];
+export const frageName = (frage) => tonAls(frage.ton, frage.name || 0);
 
 export const saiteName = (saite) => SAITENNAMEN[saite - 1];
 export const midiAn = (stelle) => SAITEN[stelle.saite - 1] + stelle.bund;
@@ -31,7 +56,7 @@ export const gleich = (a, b) => a.saite === b.saite && a.bund === b.bund;
 
 const ROEM = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 export const roemisch = (n) => ROEM[n] ?? String(n);
-export const lageName = (lage) => (lage === 0 ? "0. Lage" : `${roemisch(lage)}. Lage`);
+export const lageName = (lage) => (lage === GEMISCHT ? "gemischt" : lage === 0 ? "0. Lage" : `${roemisch(lage)}. Lage`);
 
 // Die Bünde einer Lage: n bis n + 3; die 0. Lage sind die leeren Saiten und die Bünde 1–4 (E-2)
 export function lageBuende(lage) {
@@ -79,7 +104,16 @@ export function ziehe(liste, { gewicht = () => 1, zufall = Math.random, nicht = 
 // Die nächste Frage. art: "finden" (Wo ist überall ein A?) oder "benennen" (Welcher Ton ist das?). `gewicht(stelle)` ist
 // ab Stufe 2 der Stand je Stelle; „Finden“ nimmt das höchste Gewicht der Stellen eines Tons. `letzte`: die Frage davor –
 // nie zweimal dieselbe Stelle bzw. derselbe Ton hintereinander.
-export function neueFrage({ lage, art, vorrat = STAMMTOENE, gewicht, zufall = Math.random, letzte = null }) {
+// Mit Vorzeichen (E-3): „Finden“ fragt im Wechsel mit einem der beiden Namen (`frage.name`, 0 oder 1 nach Zufall; „Fis“ und „Ges“
+// verlangen dieselben Stellen). Lage `GEMISCHT`: erst eine der Lagen aus `lagen` ziehen (Gewicht = Mittel der Gewichte ihrer Stellen),
+// dann wie sonst – die Frage trägt die gezogene Lage.
+export function neueFrage({ lage, lagen = [], art, vorrat = STAMMTOENE, gewicht, zufall = Math.random, letzte = null }) {
+  if (lage === GEMISCHT) {
+    if (!lagen.length) throw new RangeError("gemischt ohne Lagen");
+    const mittel = (l) => { const st = stellenImVorrat(l, vorrat); return st.reduce((a, s) => a + gewicht(s), 0) / (st.length || 1); };
+    const gezogen = ziehe(lagen, { zufall, gewicht: gewicht ? mittel : undefined });
+    return neueFrage({ lage: gezogen, art, vorrat, gewicht, zufall, letzte });
+  }
   if (art === "benennen") {
     const s = ziehe(stellenImVorrat(lage, vorrat), {
       zufall, gewicht,
@@ -93,7 +127,8 @@ export function neueFrage({ lage, art, vorrat = STAMMTOENE, gewicht, zufall = Ma
     gewicht: gewicht ? (k) => Math.max(...stellenVonTon(lage, k).map(gewicht)) : undefined,
     nicht: (k) => !!letzte && letzte.ton === k,
   });
-  return { art: "finden", lage, ton, stellen: stellenVonTon(lage, ton) };
+  const name = NAMEN[ton].length > 1 && zufall() < 0.5 ? 1 : 0;   // nur Töne mit Vorzeichen brauchen den Zufall
+  return { art: "finden", lage, ton, name, stellen: stellenVonTon(lage, ton) };
 }
 
 // Welche Aufgabe als Nächste kommt: „finden“ und „benennen“ gelten für sich, „beides“ wechselt ab (der Anfang nach Zufall)
@@ -283,6 +318,10 @@ export function merkeBeste(stand, lage, aufgabe, vorrat, a) {
   return { ...neu, rekord: !davor || a.sterne > davor.sterne || a.punkte > davor.punkte, davor };
 }
 export const besteAn = (stand, lage, aufgabe, vorrat = "stamm") => stand.beste[besteKey(lage, aufgabe, vorrat)] || null;
+// Die meisten Sterne einer Lage über alle Aufgaben (für die kleinen Kacheln) – im gewählten Tonvorrat
+export const besteSterne = (stand, lage, vorrat = "stamm") => Math.max(0, ...AUFGABEN.map((a) => besteAn(stand, lage, a, vorrat)?.sterne ?? 0));
+// „gemischt“ (Abschnitt 3.4): die Lagen, in denen irgendwo ein Stern erreicht ist – in irgendeiner Aufgabe und mit irgendeinem Tonvorrat
+export const lagenMitStern = (stand) => ALLE_LAGEN.filter((l) => TOENE.some((v) => besteSterne(stand, l, v) >= 1));
 
 // Alle 96 Stellen des Griffbretts, Bund 0 bis 15 (für „Mein Griffbrett“); gezählt wird je Tonvorrat (E-4)
 export function alleStellen() {
@@ -301,14 +340,14 @@ export const sitzenText = ({ sitzen, gesamt }) => `${sitzen} von ${gesamt} Stell
 
 // ---------------------------------------------------------------- Einstellungen und Stand (localStorage `vk.lagen`, { v: 1, … })
 // Der Speicher kommt als Parameter (wie kurs.js): ohne Browser prüfbar; ist er gesperrt, gilt die Wahl bis zum Neuladen.
-// Ein Schlüssel für alles: Einstellungen (lage, aufgabe, klang) und je Instrument der Stand unter `instrumente` –
-//   { v: 1, lage, aufgabe, klang, instrumente: { gitarre: { stellen: { "3.10": [[1, 1.8], [0, null], …] }, beste: { "5.beides.stamm": { sterne, punkte } } } } }
+// Ein Schlüssel für alles: Einstellungen (lage, aufgabe, töne, klang) und je Instrument der Stand unter `instrumente` –
+//   { v: 1, lage, aufgabe, toene, klang, instrumente: { gitarre: { stellen: { "3.10": [[1, 1.8], [0, null], …] }, beste: { "5.beides.stamm": { sterne, punkte } } } } }
 // – damit E-Bass und Ukulele (Stufe 5) und die Abzeichen (Stufe 4) nichts umbauen müssen. Geschrieben wird immer der ganze Stand
 // samt allem Unbekannten, nie ein Teil davon; Kaputtes wird still durch die Vorgabe ersetzt.
 export const KEY = "vk.lagen";
 export const INSTRUMENT = "gitarre";
 export const AUFGABEN = ["finden", "benennen", "beides"];
-export const VORGABE = { lage: 0, aufgabe: "beides", klang: true };
+export const VORGABE = { lage: 0, aufgabe: "beides", toene: "stamm", klang: true };
 
 function rohstand(speicher) {
   try {
@@ -322,6 +361,7 @@ export function leseEinstellung(speicher, lagen = [0]) {
   return {
     lage: lagen.includes(o.lage) ? o.lage : VORGABE.lage,
     aufgabe: AUFGABEN.includes(o.aufgabe) ? o.aufgabe : VORGABE.aufgabe,
+    toene: TOENE.includes(o.toene) ? o.toene : VORGABE.toene,
     klang: typeof o.klang === "boolean" ? o.klang : VORGABE.klang,
   };
 }
@@ -330,7 +370,7 @@ export function schreibeEinstellung(speicher, teil) {
 }
 
 // Der Stand eines Instruments, geprüft: nur wohlgeformte Einträge bleiben (Stelle „saite.bund“ im Bereich, höchstens drei Antworten)
-const STELLE_KEY = /^([1-6])\.(\d|1[0-5])$/, BESTE_KEY = /^(\d|1[0-2])\.(finden|benennen|beides)\.(stamm|alle)$/;
+const STELLE_KEY = /^([1-6])\.(\d|1[0-5])$/, BESTE_KEY = /^(\d|1[0-2]|gemischt)\.(finden|benennen|beides)\.(stamm|alle)$/;
 function bereinige(o) {
   const aus = leererStand();
   if (!o || typeof o !== "object" || Array.isArray(o)) return aus;
@@ -361,6 +401,7 @@ export function loescheStand(speicher, instrument = INSTRUMENT) {
   try { speicher.setItem(KEY, JSON.stringify({ ...o, instrumente: i })); return true; } catch { return false; }
 }
 
-// Die Zeile der Einstellungen: „0. Lage · beides · Klang an“
+// Die Zeile der Einstellungen: „0. Lage · beides · Klang an“, mit allen zwölf Tönen „0. Lage · beides · alle zwölf Töne · Klang an“
 export const AUFGABEN_NAMEN = { finden: "Finden", benennen: "Benennen", beides: "beides" };
-export const wahlZeile = ({ lage, aufgabe, klang }) => `${lageName(lage)} · ${AUFGABEN_NAMEN[aufgabe]} · Klang ${klang ? "an" : "aus"}`;
+export const wahlZeile = ({ lage, aufgabe, toene, klang }) =>
+  `${lageName(lage)} · ${AUFGABEN_NAMEN[aufgabe]}${toene === "alle" ? " · alle zwölf Töne" : ""} · Klang ${klang ? "an" : "aus"}`;

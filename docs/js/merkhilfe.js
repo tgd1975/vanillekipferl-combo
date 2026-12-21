@@ -3,7 +3,7 @@
 // Merkhilfe und Fragen nicht auseinander (tests/merkhilfe.test.mjs vergleicht jede Zeile mit der Stelle am Griffbrett). Fest sind
 // nur Sätze wie „Eine Alte Dame Geht Heute Einkaufen“ und „die nächste leere Saite“. Die Seite (docs/lagen/merkhilfe-kasten.js)
 // zeigt den Kasten nur, wo er erreichbar ist (`erreichbar`).
-import { SAITEN, STAMMTOENE, klasse, istStammton, tonName, saiteName, lageBuende, lageName } from "./griffbrett.js?v=0ed0da91";
+import { SAITEN, STAMMTOENE, GEMISCHT, klasse, istStammton, tonName, tonPaar, saiteName, lageBuende, lageName } from "./griffbrett.js?v=0547328a";
 
 export const MERKSATZ = "Eine Alte Dame Geht Heute Einkaufen";   // E A D G H E: die leeren Saiten der Gitarre, 6. → 1. Saite
 
@@ -92,12 +92,13 @@ export function ankerBund(lage, saiten = SAITEN) {
 // Eine Zeile „In dieser Lage“: { bund, vorsatz, toene: [{ saite, bund, ton, name }], nachsatz }; Text: zeileText
 // Die Teile einer Zeile für die Anzeige: Vorsatz, die Töne („H · E · A“) und der Schluss („.“ bzw. ein Satz nach dem Punkt, der
 // Merksatz nach einem Gedankenstrich) – „Bund 7: H · E · A · D · Fis · H.“
-export const zeileTeile = (z) => ({
+// `doppelt` (mit allen zwölf Tönen): ein Ton mit Vorzeichen steht mit beiden Namen da, „Fis/Ges“ – gefragt wird im Wechsel mit beiden (E-3)
+export const zeileTeile = (z, doppelt = false) => ({
   vorsatz: z.vorsatz,
-  toene: z.toene.map((t) => t.name).join(" · "),
+  toene: z.toene.map((t) => (doppelt ? tonPaar(t.ton) : t.name)).join(" · "),
   schluss: z.nachsatz ? (z.nachsatz.startsWith("–") ? " " : ". ") + z.nachsatz : ".",
 });
-export const zeileText = (z) => { const t = zeileTeile(z); return `${t.vorsatz} ${t.toene}${t.schluss}`; };
+export const zeileText = (z, doppelt = false) => { const t = zeileTeile(z, doppelt); return `${t.vorsatz} ${t.toene}${t.schluss}`; };
 
 function zeileLeer(saiten) {
   return { bund: 0, vorsatz: `Leere Saiten (${saiten.length}. → 1.):`, toene: toeneAmBund(0, saiten), nachsatz: `– „${MERKSATZ}“.` };
@@ -144,8 +145,9 @@ function zeilenDieseLage(lage, saiten) {
   });
 }
 
-// Die ganze Merkhilfe einer Lage
+// Die ganze Merkhilfe einer Lage. „gemischt“ hat keine eigene Lage: nur „In jeder Lage“ (`dieseLage` ist dann null)
 export function merkhilfe(lage, saiten = SAITEN) {
+  if (lage === GEMISCHT) return { lage, name: lageName(lage), dieseLage: null, jedeLage: { titel: "In jeder Lage", regeln: regelnJedeLage(saiten) } };
   return {
     lage, name: lageName(lage),
     dieseLage: { titel: "In dieser Lage", hinweis: `Töne von der ${saiten.length}. zur 1. Saite`, zeilen: zeilenDieseLage(lage, saiten) },

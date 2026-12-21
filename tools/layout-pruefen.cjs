@@ -82,9 +82,23 @@ async function rundeSpielen(p) {
   }
   await p.waitForSelector("#ende:not([hidden])");
 }
-// Lagentrainer mit einem gemischten Stand (alle vier Zustände, ein paar Bestwerte), damit Übersicht und Karte etwas zeigen
-async function lagenMitStand(p) {
-  await p.evaluate(() => {
+// Stufe 3: Lage und Töne über die Einstellungen wählen (eingeklappt am Ende), dann – wenn nicht `startbild` – die Runde starten.
+// Lagen außer 0, 2, 5, 7 liegen unter „weitere Lagen“, „gemischt“ neben dem Knopf dafür.
+const wahl = ({ lage, aufgabe, toene, startbild }) => async (p) => {
+  await p.click("#wahlKopf");
+  if (toene) await p.click(`#toene [data-v=${toene}]`);
+  if (aufgabe) await p.click(`#aufgabe [data-v=${aufgabe}]`);
+  if (lage !== undefined) {
+    if ([1, 3, 4, 6, 8, 9, 10, 11, 12].includes(lage)) { if (await p.isHidden("#lageMehr")) await p.click("#mehrBtn"); await p.click(`#lageMehr [data-v='${lage}']`); }
+    else await p.click(`#lage [data-v='${lage}'], #lage2 [data-v='${lage}']`);
+  }
+  await p.click("#wahlKopf"); await p.waitForTimeout(300);
+  if (!startbild) await starten(p);
+};
+// Lagentrainer mit einem gemischten Stand (alle vier Zustände, ein paar Bestwerte), damit Übersicht und Karte etwas zeigen;
+// `toene: "alle"` stellt auch die Einstellung um, und der Stand reicht dann bis in die weiteren Lagen (Sterne, „gemischt“)
+async function lagenMitStand(p, { toene = "stamm" } = {}) {
+  await p.evaluate((toene) => {
     const leer = [64, 59, 55, 50, 45, 40], stellen = {}, zustaende = [[[1, 1], [1, 1.5], [1, 1]], [[1, 4], [1, 4.5], [1, 5]], [[0, null], [1, 2]], [[1, 1], [0, null], [0, null]]];
     let n = 0;
     for (let saite = 1; saite <= 6; saite++) for (let bund = 0; bund <= 15; bund++) {
@@ -92,9 +106,11 @@ async function lagenMitStand(p) {
       if (++n % 5 === 0) continue;                       // jede fünfte noch nie gefragt
       stellen[`${saite}.${bund}`] = zustaende[n % 4];
     }
-    const beste = { "0.beides.stamm": { sterne: 3, punkte: 143 }, "0.finden.stamm": { sterne: 2, punkte: 120 }, "5.benennen.stamm": { sterne: 1, punkte: 99 }, "7.beides.stamm": { sterne: 2, punkte: 131 } };
-    localStorage.setItem("vk.lagen", JSON.stringify({ v: 1, lage: 5, aufgabe: "beides", klang: true, instrumente: { gitarre: { stellen, beste } } }));
-  });
+    const t = toene === "alle" ? "alle" : "stamm";
+    const beste = { [`0.beides.${t}`]: { sterne: 3, punkte: 143 }, [`0.finden.${t}`]: { sterne: 2, punkte: 120 }, [`5.benennen.${t}`]: { sterne: 1, punkte: 99 }, [`7.beides.${t}`]: { sterne: 2, punkte: 131 },
+      [`3.finden.${t}`]: { sterne: 1, punkte: 90 }, [`9.beides.${t}`]: { sterne: 3, punkte: 148 }, [`gemischt.beides.${t}`]: { sterne: 2, punkte: 125 } };
+    localStorage.setItem("vk.lagen", JSON.stringify({ v: 1, lage: 5, aufgabe: "beides", toene: t, klang: true, instrumente: { gitarre: { stellen, beste } } }));
+  }, toene);
   await p.reload({ waitUntil: "load" });
   await p.waitForSelector("#brett svg");
 }
@@ -171,6 +187,30 @@ const SEITEN = [
   { name: "Lagen · Mein Griffbrett", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p); await p.click("#zuKarte"); await p.waitForTimeout(300); } },
   { name: "Lagen · Mein Griffbrett ohne Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: klick("#zuKarte") },
   { name: "Lagen · Stand zurücksetzen (Rückfrage)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await p.click("#wahlKopf"); await p.click("#resetBtn"); await p.waitForTimeout(300); } },
+  // Stufe 3: alle Töne, alle Lagen
+  { name: "Lagen · Einstellungen offen, weitere Lagen offen, alle zwölf Töne", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await p.click("#wahlKopf"); await p.click("#mehrBtn"); await p.click("#toene [data-v=alle]"); await p.waitForTimeout(300); } },
+  { name: "Lagen Benennen · alle zwölf Töne (12 Knöpfe)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: wahl({ aufgabe: "benennen", toene: "alle" }) },
+  { name: "Lagen Benennen · alle zwölf Töne · XII. Lage", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: wahl({ aufgabe: "benennen", toene: "alle", lage: 12 }) },
+  { name: "Lagen Benennen · alle zwölf Töne · falsche Antwort", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await wahl({ aufgabe: "benennen", toene: "alle", lage: 4 })(p); await p.evaluate(() => [...document.querySelectorAll("#tasten button")].find((b) => +b.dataset.ton !== VKL.runde.st.frage.ton).click()); await p.waitForTimeout(200); } },
+  { name: "Lagen Finden · alle zwölf Töne · XII. Lage", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: wahl({ aufgabe: "finden", toene: "alle", lage: 12 }) },
+  { name: "Lagen Rundenende · alle zwölf Töne (Benennen)", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await wahl({ aufgabe: "benennen", toene: "alle", lage: 8, startbild: true })(p); await rundeSpielen(p); } },
+  { name: "Lagen Startbild · XII. Lage (über „weitere Lagen“)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: wahl({ lage: 12, startbild: true }) },
+  { name: "Lagen Startbild · gemischt ohne Stern", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: wahl({ lage: "gemischt", startbild: true }) },
+  { name: "Lagen Startbild · gemischt mit Sternen", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await lagenMitStand(p); await wahl({ lage: "gemischt", startbild: true })(p); } },
+  { name: "Lagen gemischt · Frage", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await lagenMitStand(p); await wahl({ lage: "gemischt", aufgabe: "benennen", toene: "alle" })(p); } },
+  { name: "Lagen gemischt · Rundenende", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await lagenMitStand(p); await wahl({ lage: "gemischt", aufgabe: "benennen", startbild: true })(p); await rundeSpielen(p); } },
+  { name: "Lagen Startbild · Merkhilfe offen (III. Lage)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, merkhilfeOffen: true,
+    vorher: async (p) => { await wahl({ lage: 3, startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lagen Startbild · Merkhilfe offen (gemischt)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, merkhilfeOffen: true,
+    vorher: async (p) => { await wahl({ lage: "gemischt", startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lagen · Übersicht mit allen Lagen und Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p, { toene: "alle" }); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
+  { name: "Lagen · Mein Griffbrett · alle zwölf Töne (von 96)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p, { toene: "alle" }); await p.click("#zuKarte"); await p.waitForTimeout(300); } },
   { name: "Lagen · Rundenende mit Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p); await aufgabe("benennen")(p); await rundeSpielen(p); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];

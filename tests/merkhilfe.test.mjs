@@ -170,6 +170,39 @@ test("vor („bereit“) und nach der Runde („ende“) ist sie da, zugeklappt,
   }
 });
 
+// ---------------------------------------------------------------- Stufe 3: alle Lagen, Doppelnamen, „gemischt“
+test("mit allen zwölf Tönen stehen die Töne mit Vorzeichen mit beiden Namen da – in allen Lagen 0–12 gegen die Stelle am Griffbrett", () => {
+  const PAARE = [["C"], ["Cis", "Des"], ["D"], ["Dis", "Es"], ["E"], ["F"], ["Fis", "Ges"], ["G"], ["Gis", "As"], ["A"], ["B", "Ais"], ["H"]];
+  for (const lage of LAGEN) for (const z of M.merkhilfe(lage).dieseLage.zeilen) {
+    const teile = M.zeileTeile(z, true).toene.split(" · ");
+    assert.equal(teile.length, 6);
+    teile.forEach((t, i) => assert.equal(t, PAARE[G.tonAn({ saite: 6 - i, bund: z.bund })].join("/"), `${G.lageName(lage)} Bund ${z.bund}`));
+    // ohne den Schalter wie bisher: ein Name
+    assert.equal(M.zeileTeile(z).toene, z.toene.map((t) => t.name).join(" · "));
+  }
+  const text = (lage) => M.merkhilfe(lage).dieseLage.zeilen.map((z) => M.zeileText(z, true));
+  assert.equal(text(2)[0], "Bund 2 = ein Ganzton über der leeren Saite: Fis/Ges · H · E · A · Cis/Des · Fis/Ges.");
+  assert.equal(M.zeileText(M.merkhilfe(0).dieseLage.zeilen[0], true), M.zeileText(M.merkhilfe(0).dieseLage.zeilen[0]), "die leeren Saiten haben nur Stammtöne");
+});
+
+test("jede der 13 Lagen hat eine Merkhilfe mit Anker und den Regeln für jede Lage; die XII. Lage verweist auf die 0. Lage", () => {
+  for (const lage of LAGEN) {
+    const mh = M.merkhilfe(lage);
+    assert.equal(mh.name, G.lageName(lage)); assert.ok(mh.dieseLage.zeilen.length >= 1);
+    assert.equal(mh.jedeLage.regeln.length, 3);
+    for (const phase of ["bereit", "ende"]) assert.equal(M.kasten(phase, lage).sichtbar, true);
+  }
+  assert.match(M.zeileText(M.merkhilfe(12).dieseLage.zeilen[0]), /^Wie die 0\. Lage, eine Oktave höher – Bund 12 = leere Saite: E · A · D · G · H · E\.$/);
+});
+
+test("„gemischt“: nur „In jeder Lage“, kein eigener Anker; vor und nach der Runde da, während einer Frage nicht", () => {
+  const mh = M.merkhilfe(G.GEMISCHT);
+  assert.equal(mh.dieseLage, null); assert.equal(mh.name, "gemischt");
+  assert.equal(mh.jedeLage.titel, "In jeder Lage"); assert.deepEqual(mh.jedeLage.regeln, M.regelnJedeLage());
+  for (const phase of ["bereit", "ende"]) { const k = M.kasten(phase, G.GEMISCHT); assert.equal(k.sichtbar, true); assert.equal(k.offen, false); assert.equal(k.inhalt.dieseLage, null); }
+  for (const phase of ["frage", "pause", "weiter", "ansicht"]) assert.equal(M.kasten(phase, G.GEMISCHT).sichtbar, false, phase);
+});
+
 // ---------------------------------------------------------------- Aufbau der Seite
 test("lagen/index.html: der Kasten steht nach der Lagenwahl und vor der Bühne, ist anfangs versteckt und zu", () => {
   const html = lies("docs/lagen/index.html");
@@ -183,7 +216,7 @@ test("lagen/index.html: der Kasten steht nach der Lagenwahl und vor der Bühne, 
 
 test("lagen.js zeigt den Kasten mit der Phase der Runde, in jedem Wechsel zwischen Frage und Ende", () => {
   const js = lies("docs/lagen/lagen.js");
-  assert.match(js, /merkhilfe\.zeigen\(R\.phase, R\.lage\)/);
+  assert.match(js, /merkhilfe\.zeigen\(R\.phase, R\.lage, doppelt\(\)\)/);
   // alles(frageDa) ist die einzige Stelle, an der Frage und Ende wechseln; dort wird die Phase gesetzt, bevor sie gelesen wird
   assert.match(js, /R\.phase = "frage";\n  marken = new Map\(\);/);
   assert.match(js, /function ende\(\) \{\n  R\.phase = "ende";/);
@@ -196,7 +229,8 @@ test("Startbild (E-22): die Seite beginnt in der Phase „bereit“; „Runde st
   // die Seite startet mit dem Startbild, nicht mit Frage 1
   assert.match(js, /einstellungenZeigen\(\);\nbereitStellen\(\);\s*$/);
   // jeder Lagenwechsel – Einstellungen, Kachel, „Nächste Lage“ – führt ins Startbild
-  assert.match(js, /\$\("lage"\)\.addEventListener\("click"[^\n]*bereitStellen\(\)/);
+  assert.match(js, /function waehle\(lage\) \{[\s\S]*?bereitStellen\(\);\n\}/);
+  assert.match(js, /for \(const id of \["lage", "lage2", "lageMehr"\]\) \$\(id\)\.addEventListener\("click", lageWahl\)/);
   assert.match(js, /function waehleLage[\s\S]*?bereitStellen\(\); \}/);
   assert.match(js, /function naechsteLage[\s\S]*?bereitStellen\(\); \}/);
   // „Noch einmal“ beginnt direkt
@@ -204,7 +238,7 @@ test("Startbild (E-22): die Seite beginnt in der Phase „bereit“; „Runde st
   // Uhr und Frage 1 beginnen erst mit dem Knopf: startRunde legt eine frische Uhr an, bereitStellen startet keine
   const bereit = /function bereitStellen\(\) \{[\s\S]*?\n\}\n/.exec(js)[0], start = /function startRunde\(\) \{[\s\S]*?\n\}\n/.exec(js)[0];
   assert.ok(!/naechsteFrage\(|uhr\.start/.test(bereit), "das Startbild stellt keine Frage und startet keine Uhr");
-  assert.match(bereit, /phase: "bereit"/); assert.match(bereit, /merkhilfe\.zeigen\(R\.phase, R\.lage\)/);
+  assert.match(bereit, /rundeAnlegen\("bereit"\)/); assert.match(bereit, /merkhilfe\.zeigen\(R\.phase, R\.lage, doppelt\(\)\)/);
   assert.match(start, /new G\.Uhr\(\)[\s\S]*naechsteFrage\(\)/);
   assert.match(js, /\$\("startRundeBtn"\)\.addEventListener\("click", startRunde\)/);
   // die Merkhilfe ist im Startbild da, zu: erreichbar("bereit")
@@ -213,7 +247,7 @@ test("Startbild (E-22): die Seite beginnt in der Phase „bereit“; „Runde st
 
 test("Die Merkhilfe steht außerhalb der Bühne und wird in den Ansichten „Lagen“ und „Griffbrett“ ausgeblendet", () => {
   const js = lies("docs/lagen/lagen.js");
-  assert.match(js, /merkhilfe\.zeigen\(neu === "ueben" \? R\.phase : "ansicht", R\.lage\)/);
+  assert.match(js, /merkhilfe\.zeigen\(neu === "ueben" \? R\.phase : "ansicht", R\.lage, doppelt\(\)\)/);
   assert.equal(M.erreichbar("ansicht"), false);
 });
 
