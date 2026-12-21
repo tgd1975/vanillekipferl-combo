@@ -57,6 +57,10 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 (Bau, Tests und Push dauern einige Minuten; bei Rot `gh run view <id> --log-failed`, nichts doppelt anstoßen). Hat sie einen Commit von `github-actions[bot]` auf das
 öffentliche `main` gebracht, weiter wie unten; „nichts zu tun“ heißt, der öffentliche Stand war schon aktuell. Das Passwort steht im Log nur als `***`.
 
+Hat die Übernahme das Werkzeug (`tools/`, `tools/lilypond/`), das Startseiten-Markup (`stueck_block`), das Datenformat oder `schutz.js` geändert und liegt schon ein
+geschütztes Stück in `docs/`, danach sofort `gh workflow run veroeffentlichen.yml -R tgd1975/vanillekipferl-combo-privat` und mit `gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status`
+abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Vor eigenem Stempeln und Pushen `git pull` (die Action pusht ins öffentliche `main`).
+
 Pages braucht meist ein bis zwei Minuten. Fertig ist es, wenn die ausgelieferte Seite den neuen Stempel trägt:
 
 ```sh

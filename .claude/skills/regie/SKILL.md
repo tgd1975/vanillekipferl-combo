@@ -92,6 +92,10 @@ gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status   # bis g
 git -C ../vanillekipferl-combo fetch && git -C ../vanillekipferl-combo log --oneline origin/main -3   # der Commit des Bots
 ```
 
+Hat die Übernahme das Werkzeug (`tools/`, `tools/lilypond/`), das Startseiten-Markup (`stueck_block`), das Datenformat oder `schutz.js` geändert und liegt schon ein
+geschütztes Stück in `docs/`, danach sofort `gh workflow run veroeffentlichen.yml -R tgd1975/vanillekipferl-combo-privat` und mit `gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status`
+abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Vor eigenem Stempeln und Pushen `git pull` (die Action pusht ins öffentliche `main`).
+
 Danach den öffentlichen Zweig wie oben übernehmen (nur README-Zeile und `TODO.md`; vorher `git pull`, denn der Bot hat `main` weitergeschoben) und die
 Auslieferung kontrollieren (Skill `veroeffentlichen`, „Kontrolle nach dem Push“). Prüfer und Notenlektor bekommen beide Zweige und Worktrees genannt und prüfen an einer
 offenen Scratch-Fassung (`--docs`); das Passwort liest die Regie so wenig wie die Agenten (nie `cat geheim.toml`).

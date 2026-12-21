@@ -35,6 +35,8 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
 - **Baut sauber (an der offenen Scratch-Fassung):** in der Kopie `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Pfad im privaten Worktree> --pruefen --docs <Scratchpad>/neu`
   (nur mit `--docs` – ohne bricht das Werkzeug ab, geschützte Stücke veröffentlicht die CI) gelingt ohne Meldung; das Werkzeug liest das Passwort selbst. Ein
   Vergleich mit `docs/` des öffentlichen Repos ist erst nach dem Lauf der Action sinnvoll (`gh run list -R tgd1975/vanillekipferl-combo-privat`).
+- **Code auf dem öffentlichen `main`** (`tools/`, `tests/`, `tools/stempel.py`) läuft in der Action des privaten Repos mit dem Passwort (`VK_PASSWORT` im Testschritt, `geheim.toml` für den Bau) und
+  dem Deploy-Key in der Umgebung: achte bei Änderungen dort auf neue Netzzugriffe und darauf, dass nichts die Umgebung oder Dateien des privaten Repos liest oder ausgibt – [blockiert].
 - **Das Passwort** liest, nennt und kopierst du nie, auch nicht in Befehle oder Befunde; Bilder entstehen mit einem Probe-Passwort
   (Kopie von `docs/`, `--geheim <Scratchpad>/geheim-probe.toml`, Skill `seite-ansehen`).
 - Der private Zweig: nur Quellen (`git -C ../vanillekipferl-combo-privat-<kurzname> log --stat main..<kurzname>`), keine erzeugten Dateien außer `pdf/`.
