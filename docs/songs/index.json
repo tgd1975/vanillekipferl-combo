@@ -156,6 +156,67 @@
      "title": "Schüttelei-Karte"
     }
    ]
+  },
+  {
+   "id": "canon",
+   "title": "Canon in D",
+   "kurztitel": "Canon in D",
+   "year": 2026,
+   "order": 2,
+   "credits": "Johann Pachelbel (1653–1706)",
+   "key": "D-Dur",
+   "time": [
+    4,
+    4
+   ],
+   "parts": [
+    {
+     "id": "gitarre1",
+     "name": "Gitarre 1 (Melodie)",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "Gitarre 1",
+      "sub": "Melodie"
+     }
+    },
+    {
+     "id": "gitarre2",
+     "name": "Gitarre 2 (Begleitung)",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "Gitarre 2",
+      "sub": "Begleitung"
+     }
+    }
+   ],
+   "pdf": {
+    "file": "noten/canon-notensatz.pdf.enc",
+    "pages": 7
+   },
+   "pages": [
+    "1–3 Partitur · 4–5 Gitarre 1 (Melodie) · 6–7 Gitarre 2 (Begleitung)"
+   ],
+   "sheets": [
+    {
+     "id": "partitur",
+     "title": "Partitur"
+    },
+    {
+     "id": "gitarre1",
+     "title": "Gitarre 1 (Melodie)"
+    },
+    {
+     "id": "gitarre2",
+     "title": "Gitarre 2 (Begleitung)"
+    }
+   ],
+   "arranger": {
+    "name": "Ralf Behrens",
+    "url": "https://www.free-scores.com/Download-PDF-Sheet-Music-ralfbehrens.htm"
+   },
+   "protected": true
   }
  ]
 }
