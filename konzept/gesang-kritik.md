@@ -23,7 +23,7 @@ Daraus ergibt sich, was eine ehrliche Kritik sagen kann:
 
 | Messbar (dieses Konzept) | Nicht messbar |
 |---|---|
-| Wo du einsteigst (wie weit neben dem Ton, in welche Richtung) | Mundöffnung, Vokalform, Klangfarbe – eigene Ausbaustufe, siehe 8 |
+| Wo du einsteigst (wie weit neben dem Ton, in welche Richtung) | Mundöffnung, Vokalform, Klangfarbe – entfällt, siehe 8 |
 | Ob du den Ton direkt triffst, anschleifst, suchst, übers Ziel schießt | Haltung, Kiefer, Atemtechnik – sieht nur ein Mensch |
 | Wie lange du bis zum Treffer brauchst | Rhythmus – im Gesangstrainer gibt es keinen Takt (dafür die Übungsseite) |
 | Wie ruhig der gehaltene Ton steht | Wie der Ton ausklingt – nach dem Treffer geht es sofort weiter |
@@ -198,8 +198,9 @@ nächsten „Start“:
 
 ## 8 Nicht in diesem Schritt
 
-- **Klangfarbe** (hauchig, dumpf, Mundöffnung auf „a“/„o“): braucht eine Spektralanalyse und vorher echte
-  Aufnahmen, ob die Messung am eigenen Mikrofon trägt. Sonst gibt der Trainer selbstbewusst falsche Ratschläge.
+- **Klangfarbe** (hauchig, dumpf, Mundöffnung): **entfällt, entschieden am 2026-12-21** – zu komplex für dieses
+  Projekt (Spektralanalyse, Stimmprobe je Gerät, Vorab-Test mit echten Aufnahmen). Die Kritik bleibt bei
+  Tonhöhe, Zeit und Ruhe.
 - **Übung „Ton halten“** mit Rückmeldung, während der Ton klingt – dort ließen sich auch Absinken und Ausklang
   messen.
 - **Übungsseite** (Singen im Takt zur Begleitung): Dort gibt es Sterne; Punkte und Kritik ließen sich mit
