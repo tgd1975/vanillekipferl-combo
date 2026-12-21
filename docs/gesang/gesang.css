@@ -1,7 +1,7 @@
 /* Gesangstrainer: gleiche Farben wie die Übungsseite. Hell und dunkel. */
 :root {
   --bg: #e9e2d6; --bar: #2b2118; --bar-ink: #fff; --panel: #fffdf8; --ink: #2b2118; --muted: #7a6a58;
-  --line: #e6dccb; --acc: #b5651d; --acc2: #e8c07a;
+  --line: #e6dccb; --acc: #a85b17; --auf-akzent: #fff; --acc2: #e8c07a;
   --ok: #2e9d4f; --near: #e08a1e; --bad: #d4453b;
   --k-weiss: #fffdf8; --k-schwarz: #f3ece0; --k-linie: #e6dccb; --k-c: #c9bfb0; --k-leise: #b8ad9e;
   --band: rgba(46, 157, 79, .18);
@@ -9,7 +9,7 @@
 /* dunkel */
 :root[data-thema="dunkel"] {
     --bg: #15110d; --bar: #0d0a07; --bar-ink: #f1e8da; --panel: #241d17; --ink: #f1e8da; --muted: #b4a48f;
-    --line: #3d3229; --acc: #e39a52; --acc2: #e8c07a;
+    --line: #3d3229; --acc: #e39a52; --auf-akzent: #1a120b; --acc2: #e8c07a;
     --ok: #5fd38a; --near: #f2a64b; --bad: #ff7a6e;
     --k-weiss: #241d17; --k-schwarz: #1d1712; --k-linie: #352b23; --k-c: #574a3e; --k-leise: #6b5e50;
     --band: rgba(95, 211, 138, .16);
@@ -43,7 +43,7 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { font: inherit; font-size: .92rem; padding: 6px 12px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .seg button:last-child { border-right: 0; }
-.seg button.an { background: var(--acc); color: #fff; font-weight: 600; }
+.seg button.an { background: var(--acc); color: var(--auf-akzent); font-weight: 600; }
 .feld select { font: inherit; font-size: .92rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--panel); color: var(--ink); max-width: min(100%, 420px); }
 .chk { display: flex; align-items: center; gap: 6px; font-size: .92rem; flex-wrap: wrap; }
@@ -69,8 +69,8 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .reihe button small { display: block; font-size: .72rem; line-height: 1.35; color: var(--muted); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reihe button.ok { border-color: var(--ok); color: var(--ok); }
 .reihe button.aus { border-color: var(--bad); color: var(--bad); opacity: .8; }
-.reihe button.akt { background: var(--acc); border-color: var(--acc); color: #fff; }
-.reihe button.akt small { color: #fff; }
+.reihe button.akt { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); }
+.reihe button.akt small { color: var(--auf-akzent); }
 .reihe button.marke { outline: 3px solid var(--acc); outline-offset: 1px; }
 .halten { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin-top: 10px; }
 .halten i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .08s linear; }
@@ -79,7 +79,7 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .rat.bad { color: var(--bad); }
 .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
 .knoepfe button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
-.knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: #fff; min-width: 120px; }
+.knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); min-width: 120px; }
 .knoepfe button:disabled { opacity: .45; cursor: default; }
 .knoepfe button.blink { box-shadow: 0 0 0 3px var(--acc2); }
 /* Manöverkritik nach einer Sequenz oder einem Lied */

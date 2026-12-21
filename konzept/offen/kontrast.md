@@ -1,6 +1,6 @@
 # Konzept: Kontrast der Seite
 
-Stand: 2026-12-21 · Status: **entschieden (Abschnitt 7), noch nicht umgesetzt** · betrifft `docs/style.css`, `docs/viewer/viewer.css`, `docs/viewer/viewer.js`, `docs/gesang/gesang.css`,
+Stand: 2026-12-21 · Status: **entschieden (Abschnitt 7), Stufe 1 umgesetzt (Abschnitt 6), Stufen 2 und 3 offen** · betrifft `docs/style.css`, `docs/viewer/viewer.css`, `docs/viewer/viewer.js`, `docs/gesang/gesang.css`,
 `docs/handbuch/handbuch.css`, `docs/js/mikrocheck.js`, `tests/`, `GESTALTUNG.md`
 
 ## 1 Ziel
@@ -150,6 +150,16 @@ Jede Stufe ist für sich benutzbar, wird einzeln ausgeliefert und trägt ihre We
 | Stufe 1 (Akzent) | G-1, G-4 nach E-1 und E-5: Akzent hell `#a85b17`, `--auf-akzent` in allen fünf Bereichen, Kacheln; Kontrast-Test mit den Akzent- und Kachel-Paaren | Test grün; Vorher/Nachher-Bildschirmfotos liegen dem Besitzer vor; `GESTALTUNG.md` G-1, G-4 behoben |
 | Stufe 2 (Text) | G-2, G-3, G-5 nach E-2: `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell; Kästen im Gesangstrainer (E-2); Test um diese Paare erweitert | Test grün, Leitlinie 1 eingehalten (kein Canvas liest einen `-t`-Namen); `GESTALTUNG.md` G-2, G-3, G-5 behoben |
 | Stufe 3 (feste Farben) | Abschnitt 4.5 (E-3); Test um diese Paare erweitert | Test grün; `GESTALTUNG.md` G-8 behoben, soweit es Kontrast betrifft |
+
+**Stufe 1 umgesetzt am 2026-12-21** (Zweig `kontrast-akzent`, noch nicht in `main`). Heller Akzent `#a85b17` in `style.css`,
+`viewer.css`, `gesang.css` und im CSS des Mikro-Checks; `--auf-akzent` (hell `#fff`, dunkel `#1a120b`) in denselben vier
+Farbsätzen – das Handbuch erbt es von `style.css` – und an allen Stellen mit Schrift auf Akzent-Fläche (Fundstellen aus
+Abschnitt 2, G-1); Kachel-Hover dunkel `#d98a45`, `.tile small` ohne `opacity`, Stand-Pille hell `rgba(0,0,0,.18)`.
+`tests/kontrast.test.mjs` mit Paarliste `PAARE` (Schrift auf Akzent in vier Farbsätzen und beiden Schemata, Link, Hover,
+Stand-Pille; Messwerte wie in 4.1) und Wächtern (kein `color: #fff` auf Akzent-Fläche, kein `opacity` an `.tile small`).
+`GESTALTUNG.md` Abschnitt 3, 7, 9, 11 und G-1, G-4 in Abschnitt 13 nachgezogen. Abweichungen: keine bei den Werten.
+Technik: `--auf-akzent` heißt auch im Mikro-Check so (nicht `--mc-…`) und steht im Block `.mc`. Die Hover-Töne der Kacheln
+bleiben feste Werte in `style.css` und stehen als feste Paare im Test (Wert muss dort in der Datei vorkommen).
 
 ## 7 Entscheidungen
 

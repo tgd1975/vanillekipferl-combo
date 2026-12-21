@@ -10,7 +10,7 @@
 .hb-nav a { padding: 5px 11px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
   text-decoration: none; font-size: .9rem; }
 .hb-nav a:hover { border-color: var(--accent); }
-.hb-nav a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.hb-nav a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--auf-akzent); font-weight: 600; }
 
 .hb main h1 { font-size: 1.9rem; margin: 24px 0 4px; }
 .hb main .lead { color: var(--muted); font-size: 1.05rem; margin: 0 0 10px; }
@@ -34,7 +34,7 @@
 /* Knöpfe, Tasten, Zeichen im Text */
 .k { display: inline-block; white-space: nowrap; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line);
   background: var(--card); font-weight: 600; font-size: .92em; line-height: 1.6; }
-.k.voll { background: var(--accent); border-color: var(--accent); color: #fff; }
+.k.voll { background: var(--accent); border-color: var(--accent); color: var(--auf-akzent); }
 kbd { font: .85em ui-monospace, Menlo, monospace; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px;
   border-radius: 5px; background: var(--card); }
 .ok { color: var(--ok-t); font-weight: 700; } .near { color: var(--near); font-weight: 700; } .bad { color: var(--bad-t); font-weight: 700; }
@@ -72,7 +72,7 @@ kbd { font: .85em ui-monospace, Menlo, monospace; padding: 1px 6px; border: 1px 
 .skizze .s-system.band { box-shadow: 0 0 0 6px rgba(232,192,122,.35); }
 .skizze .s-strich { position: absolute; left: 30%; top: -24px; bottom: -4px; width: 3px; background: rgba(230,120,0,.95); }
 .nr { display: inline-flex; align-items: center; justify-content: center; width: 1.45em; height: 1.45em; border-radius: 50%;
-  background: var(--accent); color: #fff; font-weight: 700; font-size: .8rem; flex: none; }
+  background: var(--accent); color: var(--auf-akzent); font-weight: 700; font-size: .8rem; flex: none; }
 ol.legende { list-style: none; padding: 0; }
 ol.legende li { display: flex; gap: 10px; align-items: baseline; }
 
