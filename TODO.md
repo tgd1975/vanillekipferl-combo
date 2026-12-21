@@ -23,19 +23,17 @@ nach dem Übernehmen ab.
 
 ### Layout ([konzept/offen/layout.md](konzept/offen/layout.md))
 
-- [ ] TD-13 - **Stufe 2 (Gesang):** Einstellungen eingeklappt, Knöpfe über der Kurve. *(Regie)*
 - [ ] TD-14 - **Stufe 3 (Übung quer):** Kopf und Schritt-Zeile in einer Zeile, keine leeren Streifenplätze. *(Regie)*
 
 ### Neues Stück ([konzept/offen/neues-stueck.md](konzept/offen/neues-stueck.md))
 
 - [ ] TD-18 - **Stufe 3 (Liederliste):** `docs/songs/index.json`, Startseite und Gesangstrainer aus der Liste. *(Regie)*
 
-### Pedal ([konzept/offen/pedal.md](konzept/offen/pedal.md))
-
-- [ ] TD-23 - **Stufe 1 (Pedal):** Tasten auf Übungsseite und Gesangstrainer, Rückmeldung je Druck, Konfigurationsdatei, Handbuch-Kapitel – nach Layout Stufe 1. *(Regie)*
 
 ## Erledigt
 
+- [x] TD-23 - **Pedal Stufe 1:** Tasten Bild auf/Pos1/Leertaste/Bild ab/Ende auf Übungsseite und Gesangstrainer, Hinweis je Druck, `docs/pedal/vanillekipferl-combo.json`, Handbuch-Kapitel „Fußpedal“ – auf main und veröffentlicht; echtes Pedal offen (TD-24). [2026-12-21]
+- [x] TD-13 - **Layout Stufe 2 (Gesang):** Einstellungen eingeklappt als Zeile, Knöpfe über der Kurve, Kurve ganz im Bild – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-15 - **Layout Stufe 4 (Startseite):** Karte „weiter üben“ (`vk.zuletzt`), je Stück ein Block, Kacheln zweispaltig, „Was steht im PDF?“ – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-20 - **Neues Stück Stufe 5 (Karte und Prüfen):** Schüttelei-Karte aus den Noten erzeugt (`tools/karte.py`), Tests über alle Stücke, `probe.mjs --stueck` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-12 - **Layout Stufe 1 (Kopf und Daumen):** dunkle Kopfleiste überall (`docs/kopf.css`) mit „?“ und Hell/Dunkel, 44px-Ziele am Handy, Messskript `tools/layout-pruefen.cjs` – auf main und veröffentlicht. [2026-12-21]
