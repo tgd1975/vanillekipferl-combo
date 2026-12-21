@@ -1,6 +1,6 @@
-# Konzept: Lagentrainer – die Töne am Griffbrett der Gitarre
+# Konzept: Lagentrainer – die Töne am Griffbrett
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 von 4, Zweig lagen-fragen)** · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 von 5, Zweig lagen-fragen)** · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
 `docs/handbuch/`, `tests/`, `tools/` (Stempel, Layout-Prüfung), `README.md`
 
 ## 1 Ziel
@@ -19,8 +19,9 @@ seine Lagen und Finger schreibt (Canon in D: `geschuetzte-stuecke.md`, E-8), ble
 
 Nicht Ziel:
 
-- **Andere Stimmungen und Instrumente.** Nur die Gitarre in Normalstimmung E–A–D–G–H–e (`besetzung.toml`,
-  `instrument.gitarre`). Ukulele und E-Bass wären eine spätere Erweiterung derselben Logik, kein Teil dieses Konzepts.
+- **Andere Stimmungen und Instrumente.** Die Gitarre in Normalstimmung E–A–D–G–H–e (`besetzung.toml`,
+  `instrument.gitarre`); in Stufe 5 dazu E-Bass und Ukulele in der Stimmung aus `besetzung.toml` (Abschnitt 6a).
+  Keine anderen Stimmungen (Drop D, Fünfsaiter-Bass, Bariton-Ukulele).
 - **Fingersatz.** Der Trainer fragt Saite und Bund, nie den Finger.
 - **Akkorde, Tonleitern, Intervalle.** Nur einzelne Töne.
 - **Konten, Bestenliste über Geräte.** Der Stand liegt wie überall auf der Seite am Gerät.
@@ -147,6 +148,26 @@ Bewusst nicht: Ranglisten, Leben, Zeitdruck in der normalen Runde, gesperrte Lag
   (Seite und Kapitel: ohne Scrollen, 44px). Der Block auf der Startseite bekommt eine eigene Klasse, nicht
   `gesangstrainer` (`tests/startseite.test.mjs` erwartet genau einen solchen).
 - Kein Mikrofon, kein Fußpedal, keine Liederliste – die Seite steht für sich.
+- **Stand je Instrument** schon ab Stufe 2: In `vk.lagen` liegt der Stand unter dem Instrument (`gitarre`), damit
+  Stufe 5 nichts umbauen muss.
+
+## 6a E-Bass und Ukulele (Stufe 5)
+
+- **Stimmungen** aus `besetzung.toml`: E-Bass `e-bass` (G–D–A–E, MIDI 43, 38, 33, 28), Ukulele `uke-high`
+  (A–E–C–g) und `uke-low` (A–E–C–G). Das Modul `griffbrett.js` bekommt die Stimmung als Parameter statt der festen
+  Gitarrensaiten; Bund 0–15 und Lagen 0–12 gelten für alle drei.
+- **Musikalisch:** Der E-Bass hat an jeder Stelle denselben Ton wie die vier tiefen Gitarrensaiten (eine Oktave
+  tiefer). Hohes g und low G haben an jeder Stelle denselben Ton; nur die 4. Saite klingt eine Oktave anders.
+- **Eine Ukulele** (E-14): ein Instrument „Ukulele“, Stand gemeinsam; „hohes g / low G“ ist eine Einstellung, die
+  nur Klang und Beschriftung der 4. Saite ändert („4 · g“ bzw. „4 · G“).
+- **Griffbrett** mit vier Saiten, Ausrichtung wie die Tabulatur (E-9): 1. Saite oben – beim Bass G, bei der
+  Ukulele A. Die Tippflächen dürfen höher werden.
+- **Zugang** (E-13): eine Seite für alle; der Block „🎸 Lagentrainer“ auf der Startseite bekommt je Instrument einen
+  Knopf (Gitarre · E-Bass · Ukulele), die Seite öffnet mit diesem Instrument; in den Einstellungen ist das Instrument
+  ebenfalls wählbar und steht in der Zeile („E-Bass · V. Lage · beides …“).
+- **Stand, Sterne, Bestwerte, Abzeichen** je Instrument; die Zahlen auf Karte und Abzeichen nach Saitenzahl
+  (Bund 0–15: Gitarre 96 Stellen, E-Bass und Ukulele je 64). Fokus-Lagen 0, 2, 5, 7 für alle.
+- **Klang** in der Lage des Instruments (`synth.js`); der E-Bass klingt eine Oktave unter der Gitarre.
 
 ## 7 Stufen der Umsetzung
 
@@ -158,6 +179,7 @@ Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 | Stufe 2 (Stand und Landkarte) | Stand je Stelle gemerkt, Fragen nach Gewicht, Sterne je Lage und Aufgabe, Lagen-Übersicht, „Mein Griffbrett“, Zurücksetzen. | Nach zwei Runden mit absichtlichen Fehlern auf einem Ton kommt dieser Ton nachweislich öfter (Test mit festem Zufall); Karte und Sterne überleben das Neuladen. |
 | Stufe 3 (Alle Töne, alle Lagen) | Vorzeichen mit Doppelnamen, Lagen 1, 3, 4, 6, 8–12, „gemischt“. | Tests: jede Stelle Bund 0–15 mit beiden Namen; „Wo ist ein Ges?“ und „Wo ist ein Fis?“ verlangen dieselben Stellen. |
 | Stufe 4 (Blitzrunde und Abzeichen) | Blitzrunde mit Bestwert, Abzeichen. | Tests für die Abzeichen (je Tonvorrat); Blitzrunde am Handy gespielt. |
+| Stufe 5 (E-Bass und Ukulele) | Stimmung als Parameter, Griffbrett mit vier Saiten, Instrument in den Einstellungen, Knöpfe je Instrument auf der Startseite, Stand je Instrument, hohes g / low G (Abschnitt 6a). | Tests: jede Stelle Bund 0–15 für E-Bass und beide Ukulelen gegen `besetzung.toml`; hohes g und low G verlangen dieselben Stellen; ein Gitarrenstand aus Stufe 2–4 bleibt erhalten; Seite mit vier Saiten am Handy hochkant in hell und dunkel ohne Scrollen. |
 
 Jede Stufe führt das Handbuch-Kapitel und den Abschnitt im README mit.
 
@@ -167,8 +189,8 @@ V. Lage“, das Mikrofon hört die Tonhöhe (`erkennung.js`), kann aber nur die 
 
 ## 8 Entscheidungen
 
-Entschieden am 2026-12-21 (Formular im Chat, drei Runden, nach der Zweitmeinung des Agenten `konzept-pruefer`). Offen
-ist nichts mehr.
+Entschieden am 2026-12-21 (Formular im Chat, drei Runden, nach der Zweitmeinung des Agenten `konzept-pruefer`; E-13
+bis E-15 in einer vierten Runde während Stufe 1). Offen ist nichts mehr.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
@@ -184,8 +206,11 @@ ist nichts mehr.
 | E-10 (Zahl der Stellen) | Zeigt „Wo ist überall ein A?“ die Zahl der gesuchten Stellen? | **Ja, als Kästchen.** Statt Knopf „Fertig“. |
 | E-11 (Höchste Lage) | Bis zur 9. Lage (Bund 12) oder höher? | **Bis zur 12. Lage** (Bund 15). |
 | E-12 (Drei Sterne) | ★★★ nur mit 10 von 10? | **Ja, drei Sterne = fehlerfrei**, gleiche Regel wie im Lernpfad. |
+| E-13 (Zugang Bass und Ukulele) | Wie kommt man zum Lagentrainer für E-Bass und Ukulele? | **Knöpfe je Instrument** im Block auf der Startseite (Gitarre · E-Bass · Ukulele), eine Seite für alle, Instrument auch in den Einstellungen. Statt nur über die Einstellungen. |
+| E-14 (Ukulele hohes g / low G) | Eine Ukulele oder zwei getrennte? | **Eine Ukulele, Stand gemeinsam**; hohes g / low G nur für Klang und Beschriftung. Statt zwei Instrumente mit eigenem Stand. |
+| E-15 (Reihenfolge) | Wann kommen E-Bass und Ukulele? | **Als Stufe 5 am Ende**, nach der fertigen Gitarre. Statt gleich nach Stufe 1. |
 
 Technik, von Claude entschieden (Widerspruch jederzeit): Handbuch-Kapitel schon in Stufe 1; Prüflisten für die neue
 Seite erweitern; ein Schlüssel `vk.lagen` mit Versionsnummer; Zählweise bei „Finden“ und Gewichte (Abschnitt 4);
 eigene Sternfunktion statt Import; Rückfrage beim Zurücksetzen im Seitentext; Notenbild und Mikrofon nur als spätere
-Ideen.
+Ideen; Stand ab Stufe 2 je Instrument abgelegt; Fokus-Lagen 0, 2, 5, 7 auch für E-Bass und Ukulele.
