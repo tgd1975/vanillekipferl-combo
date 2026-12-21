@@ -87,6 +87,27 @@ test("Gegenprobe: ein Brummen (100 Hz, 12 dB über dem Rauschen), das einsetzt u
   }
 });
 
+test("Gegenprobe: ein Brummen (100 Hz, 6 dB über dem Rauschen), das nach 2 s einsetzt und 60 s bleibt, wird spätestens nach 30 s nicht mehr als Ton gehört", () => {
+  const brumm = RAUSCHEN * 10 ** (6 / 20), gesamt = Math.sqrt(RAUSCHEN ** 2 + brumm ** 2);   // RMS des Brummens, des Gemischs
+  for (const id of ["bass", "e-bass", "gitarre"]) {
+    const { a, frames } = lauf(rauschen(60 * SR, { form: (i, r) => r + (i > 2 * SR ? brumm * Math.SQRT2 * Math.sin(2 * Math.PI * 100 * i / SR) : 0) }), stimme(id));
+    const mitTon = frames.filter((f) => f.m !== null);
+    assert.ok(mitTon.length > 0 && mitTon.at(-1).t < 32, `${id}: letzte Tonhöhe bei ${mitTon.length ? mitTon.at(-1).t.toFixed(1) : "–"} s (höchstens 30 s nach dem Einsetzen)`);
+    const letzte = frames.filter((f) => f.t > 50);
+    assert.equal(letzte.filter((f) => f.m !== null).length, 0, `${id}: in den letzten 10 s noch Tonhöhe`);
+    assert.ok(Math.abs(dB(a.noise / gesamt)) <= 3, `${id}: Rauschschätzung am Ende ${dB(a.noise / gesamt).toFixed(1)} dB neben dem Pegel aus Rauschen und Brummen`);
+  }
+});
+
+test("Gegenprobe: ein Brummen 3 dB über dem Rauschen von Anfang an (schon im gemessenen Rauschen) ergibt keine Tonhöhe, keinen Einsatz", () => {
+  const brumm = RAUSCHEN * 10 ** (3 / 20), gesamt = Math.sqrt(RAUSCHEN ** 2 + brumm ** 2);
+  for (const id of ["bass", "e-bass", "gitarre"]) {
+    const { frames } = lauf(rauschen(30 * SR, { form: (i, r) => r + brumm * Math.SQRT2 * Math.sin(2 * Math.PI * 100 * i / SR) }), stimme(id), { noise: gesamt });
+    assert.equal(frames.filter((f) => f.m !== null).length, 0, `${id}: Tonhöhe aus dem Brummen`);
+    assert.equal(frames.filter((f) => f.onset).length, 0, `${id}: Einsatz aus dem Brummen`);
+  }
+});
+
 test("Gegenprobe: 3 s digitale Stille mitten im Gesang lassen die Rauschschätzung nicht einbrechen", () => {
   const y = ueberRauschen(takte1bis4({ legato: false }), { abstandDb: 10 });
   const von = 4 * SR, bis = 7 * SR;

@@ -343,6 +343,9 @@ Rauschen singt (Bass, Stille Nacht, Rauschen −60 dBFS), wurde nicht gehört. D
 Rechner nachgewiesen: die Schwelle der Tonhöhensuche lag bei 2,5 × Rauschen (8 dB; jetzt 1,6 ×), die Rauschschätzung
 stieg bei gebundenem Gesang nach 5 s mit (jetzt 20 s für Messpunkte mit Tonhöhe), und Firefox liefert bei Stille dem Worklet
 keine Kanäle, worauf die Wache neu öffnete (jetzt reicht der Worklet Stille weiter). Die Bestätigung am Pixel 9 steht aus.
+Bekannte Folgen: Ein Brummen, das erst während der Übung einsetzt (Kühlschrank, Lüfter) und im Tonbereich der Stimme
+liegt, zählt bis zu etwa 25 s als Ton (Probe: 100 Hz, 6 dB über dem Rauschen, letzte Tonhöhe bei 24 s); eines, das beim
+Mikro-Check schon da war, steckt im gemessenen Rauschen. Gebundenes Spiel ohne jede Pause hebt die Schätzung erst nach 20 s.
 
 Reihenfolge-Begründung: Zuerst muss das Mikrofon stimmen, sonst färbt der schönste Streifen falsch. Stufe 1
 bringt mit Gerätewahl und Diagnosezeile auch die Abhilfe für die am 2026-12-20 gefundene Ursache (stummes Standardgerät).
