@@ -5,6 +5,7 @@
 /* global SY */
 import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=d19d01fe";
 import { mikroCheck } from "../js/mikrocheck.js?v=d19d01fe";
+import { wachHalter } from "../js/wach.js?v=d19d01fe";
 import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=d19d01fe";
 import { noteName } from "../js/bewertung.js?v=d19d01fe";
 import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=d19d01fe";
@@ -199,10 +200,22 @@ function stimme() {   // für den Mikro-Check: eine „Stimme“ im aktuellen Um
     kind: "voice", notes: [{ m: mitte }, { m: l.lo }, { m: l.hi }] };
 }
 
+// Das Mikrofon der Seite: Dauerbetrieb (verbindet sich nach Sperre und App-Wechsel selbst neu, js/mikro.js) und
+// Bildschirm wach, solange es offen ist (js/wach.js).
+const wach = wachHalter();
+function mikroAnlegen() {
+  if (G.mik) return;
+  G.mik = new Mikro(SY.ctx);
+  G.mik.onEreignis(({ art }) => {
+    wach.setze("mikro", G.mik.offen);
+    if (art === "wieder") verbinden();   // neuer Strom, neue Abtastrate möglich: Erkennung neu verdrahten
+  });
+}
+
 async function mikEin() {
   SY.ensure();
   if (SY.ctx.state === "suspended") await SY.ctx.resume();
-  if (!G.mik) G.mik = new Mikro(SY.ctx);
+  mikroAnlegen();
   if (!G.mik.offen) {
     const e = einstellungen.laden();
     if (!e.geprueft) { await pruefen(); return G.mik.offen; }
@@ -216,7 +229,7 @@ async function mikEin() {
 
 async function pruefen() {
   SY.ensure();
-  if (!G.mik) G.mik = new Mikro(SY.ctx);
+  mikroAnlegen();
   const lief = G.laeuft; stoppen();
   await mikroCheck({ mikro: G.mik, part: stimme(), synth: SY, start: G.mik.offen ? 2 : 1 });
   hilfWarn();

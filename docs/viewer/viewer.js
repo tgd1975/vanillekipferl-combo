@@ -10,6 +10,7 @@ import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } 
 import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=d19d01fe";
 import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=d19d01fe";
 import { mikroCheck } from "../js/mikrocheck.js?v=d19d01fe";
+import { wachHalter } from "../js/wach.js?v=d19d01fe";
 import { stimmgeraet } from "../js/stimmgeraet.js?v=d19d01fe";
 import * as K from "../js/kurs.js?v=d19d01fe";
 import * as ST from "./streifen.js?v=d19d01fe";
@@ -426,9 +427,27 @@ function pedalSeite() {
 // ------------------------------------------------------------------ Mikrofon
 const latenz = () => { const e = einstellungen.laden(); return e.latency ?? standardVerzoegerung(SY.ctx); };
 
+// Das Mikrofon der Seite: bleibt im Dauerbetrieb (verbindet sich nach Sperre und App-Wechsel selbst neu, js/mikro.js);
+// der Bildschirm bleibt wach, solange es offen ist.
+function mikroAnlegen() {
+  if (V.mik) return;
+  V.mik = new Mikro(SY.ctx);
+  V.mik.onEreignis(({ art }) => {
+    wach.setze("mikro", V.mik.offen);
+    if (art === "wieder") verbinden();   // neuer Strom, neue Abtastrate möglich: Erkennung neu verdrahten
+    if (art === "verloren" && V.lauf && V.lauf.art === "rec") {
+      // wie „Stopp“: bis zum angefangenen Takt werten, den Rest nicht still als verpasst zählen
+      const z = $("zusammenfassung"); z.hidden = true; z.textContent = "";
+      stop();
+      if (z.hidden) hinweis("Das Mikrofon ist ausgefallen – die Aufnahme ist beendet. Es verbindet sich neu, dann nochmal aufnehmen.", "bad");
+      else z.append(" · Das Mikrofon ist ausgefallen, gewertet ist nur bis dahin.");
+    }
+  });
+}
+
 async function micEin(still) {
   SY.ensure();
-  if (!V.mik) V.mik = new Mikro(SY.ctx);
+  mikroAnlegen();
   if (!V.mik.offen) {
     const e = einstellungen.laden();
     if (!e.geprueft) { if (still) return false; await openCheck(); return V.mik.offen; }
@@ -457,7 +476,7 @@ function verbinden() {
 async function openCheck() {
   if (!V.part) return;
   SY.ensure();
-  if (!V.mik) V.mik = new Mikro(SY.ctx);
+  mikroAnlegen();
   stop();
   await mikroCheck({ mikro: V.mik, part: V.part, synth: SY, start: V.mik.offen ? 2 : 1 });
   if (V.mik.offen) verbinden();
@@ -652,25 +671,10 @@ function knoepfe() {
   wachHalten();
 }
 
-// Bildschirm wach halten, solange abgespielt oder aufgenommen wird – sonst sperrt sich Handy oder Tablet mitten im
-// Üben, wenn die Hände am Instrument sind. Der Browser gibt die Sperre beim Wegwechseln frei; beim Zurückkommen neu.
-let wach = null, wachAnfrage = false;
-async function wachHalten() {
-  if (!navigator.wakeLock || wachAnfrage) return;
-  if (V.lauf && !wach) {
-    wachAnfrage = true;
-    try {
-      const w = await navigator.wakeLock.request("screen");
-      w.addEventListener("release", () => { if (wach === w) wach = null; });
-      wach = w;
-    } catch { /* abgelehnt, z. B. im Energiesparmodus: dann eben ohne */ }
-    wachAnfrage = false;
-    if (!V.lauf) wachHalten();   // inzwischen gestoppt
-  } else if (!V.lauf && wach) {
-    const w = wach; wach = null; w.release().catch(() => {});
-  }
-}
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wachHalten(); });
+// Bildschirm wach halten, solange abgespielt oder aufgenommen wird oder das Mikrofon offen ist – sonst sperrt sich Handy
+// oder Tablet mitten im Üben, wenn die Hände am Instrument sind (js/wach.js; beim Zurückkommen neu angefordert).
+const wach = wachHalter();
+const wachHalten = () => wach.setze("lauf", !!V.lauf);
 
 // ------------------------------------------------------------------ Bewertung und Streifen
 // Live-Auswertung beim Aufnehmen, adaptiv: so oft wie möglich (bis 20-mal pro Sekunde), aber höchstens rund ein

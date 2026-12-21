@@ -24,6 +24,13 @@ Gesangstrainer und – ohne Angabe eines Stücks – die Übungsseite lesen sie 
 Nach einer Sequenz oder einem Lied gibt es Punkte (0–100) und eine Manöverkritik aus den Messpunkten; Berechnung,
 Grenzwerte und Texte in `docs/js/kritik.js`, Konzept [`konzept/erledigt/gesang-kritik.md`](konzept/erledigt/gesang-kritik.md). Der Kammerton (a' = 440 oder 443 Hz) gilt für alle Seiten und steht in `docs/js/erkennung.js`.
 
+Das **Mikrofon läuft im Dauerbetrieb** (`docs/js/mikro.js`, `docs/js/wach.js`; Übungsseite und Gesangstrainer): solange es offen und die Seite
+sichtbar ist, bleibt der Bildschirm an (Wake Lock), und endet der Track (`ended`), bleibt er länger als eine Sekunde stumm (`mute`, in Firefox
+beim Sperren üblich) oder kommen keine Blöcke mehr, öffnet `Mikro` dasselbe Gerät von selbst neu (3 Versuche mit wachsender Pause, die Abnehmer
+bleiben angemeldet, der eigene Kontext fürs Mikrofon wird neu angelegt); beim Zurückkommen werden die AudioContexts fortgesetzt (ohne Fingertipp
+beim nächsten Tipp). Die Entscheidungen sind reine Funktionen (`mikroDefekt`, `wiederPlan`; Test `tests/mikro-dauer.test.mjs`); der Ablauf mit
+gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs`. Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“.
+
 Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite (mit Stimme)
 und Gesangstrainer: Bild auf, Pos1, Leertaste, Bild ab und Ende (Doppeldruck auf D). Die Zuordnung Taste → Aktion steht ohne Browser in
 `docs/js/pedal.js` (Test `tests/pedal.test.mjs`), die Ereignisse und der Hinweis „▶ Start“ in `docs/js/pedalanzeige.js` und `docs/pedal.css`.
