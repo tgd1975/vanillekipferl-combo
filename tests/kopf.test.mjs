@@ -14,6 +14,7 @@ const SEITEN = {
   "index.html": "handbuch/",
   "viewer/index.html": "../handbuch/ueben.html",
   "gesang/index.html": "../handbuch/gesang.html",
+  "lagen/index.html": "../handbuch/lagen.html",
   ...Object.fromEntries(readdirSync(join(DOCS, "handbuch")).filter((f) => f.endsWith(".html")).map((f) => [`handbuch/${f}`, null])),
 };
 
@@ -57,7 +58,7 @@ test("Kopfleiste: Bedienflächen 44px auf Touch-Geräten, Titel eine Zeile", () 
 });
 
 test("Daumengröße: jedes Stylesheet mit Bedienflächen hat einen Touch-Block", () => {
-  for (const d of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "handbuch/handbuch.css"])
+  for (const d of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "lagen/lagen.css", "handbuch/handbuch.css"])
     assert.match(lies(d), /@media \(pointer: coarse\)/, `${d}: Touch-Block fehlt`);
   assert.match(lies("js/mikrocheck.js"), /@media \(pointer: coarse\)[\s\S]*min-height: 44px/);
 });

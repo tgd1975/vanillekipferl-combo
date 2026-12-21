@@ -31,6 +31,7 @@ wird nichts stillschweigend als Regel übernommen.
 | `docs/pedal.css` | Hinweis beim Fußpedal (`.pedal-hinweis`, unten in der Mitte) in den Farben der Kopfleiste, Ring der Kopfleisten-Knöpfe (`.pedal-an`); Übung und Gesang laden sie nach `kopf.css` |
 | `docs/viewer/viewer.css` | Übungsseite: Farben `--u-*`, Rückmeldung `--st-*`, Kopf, Schritt-Zeile, Randleiste, Notenblatt, Popups |
 | `docs/gesang/gesang.css` | Gesangstrainer: eigener Farbsatz (gleiche Werte wie die Übungsseite), eingeklappte Einstellungen mit Wahl-Zeile, Segmentwahl, Anzeige, Knöpfe, Tonfolge, Kurve, Kritik |
+| `docs/lagen/lagen.css` | Lagentrainer: Farbsatz wie der Gesangstrainer, dazu die festen Töne `--ok-fest` … `--auf-fest` (wie `viewer.css`) und die Farben des Griffbretts `--saite`, `--bund`, `--nut`, `--einlage`; Einstellungen, Aufgabe, Griffbrett (SVG), Antwortknöpfe, Ergebnis der Runde |
 | `docs/handbuch/handbuch.css` | Handbuch auf Grundlage von `style.css`: Text-Farben für Rückmeldung, Tabellen, Tipp-Kästen, Skizzen |
 | `docs/js/mikrocheck.js` | Mikro-Check als `<dialog>` mit eigenem, eingebettetem CSS (`--mc-*`) |
 | `docs/js/schutzabfrage.js` | Passwortabfrage für geschützte Stücke als `<dialog class="sa">` mit eigenem, eingebettetem CSS (`--sa-*`, dieselben Werte wie `--mc-*`); 🔒 an den Kacheln in `style.css` (`.tile .schloss`) |
@@ -225,6 +226,8 @@ Kurve, Haltebalken, Rückmeldung in Worten, Kritik. Aufgeklappt stehen Genauigke
 hochkant (`max-width: 760px`) füllt `main` den Bildschirm unter der Kopfleiste, die Kurve nimmt die Resthöhe (260–440px) –
 Anzeige, Knöpfe und ganze Kurve stehen ohne Scrollen im Bild; „So funktioniert's“ liegt im Fuß darunter und zählt nicht
 mit. „Start“ steht dort über die volle Breite, die beiden anderen Knöpfe nebeneinander darunter.
+
+**Griffbrett** (Lagentrainer, `docs/lagen/`, Baustein `.griffbrett`): SVG, hohes e oben, Sattel links (dick, in `--nut`), Saiten in `--saite` (1 bis 3,2px), Bundstäbchen in `--bund`, blasse Punkteinlagen in `--einlage`; Saiten links als „3 · G“, die Bundnummer vom Sattel unter jedem Bund. Jede Stelle ist eine Tippfläche von 44 bis 56px Höhe (`tabindex`, `role="button"`); die Stellen eines Griffbretts zählen für die Messung als ein Bedienelement wie `.seg`. Markierungen sind Kreise mit dem Tonnamen und weißem Ring: Frage „?“ in Akzent, richtig `--ok-fest` mit ✓, falsch `--bad-fest` mit ✗, Antwort bei „Benennen“ `--near-fest`, „Zeig’s mir“ gestrichelter Ring in `--ok-fest` – nie nur Farbe. Die Farben stehen nur als Variablen in `lagen.css`; das SVG liest sie nicht im Skript, Hell/Dunkel wechselt ohne Neuzeichnen.
 
 ### 7.3 Kopfleiste
 

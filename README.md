@@ -50,6 +50,14 @@ Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-co
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
 `docs/handbuch/pedal.html`. Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md).
 
+Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufe 1 „Fragen“) übt am Bildschirm
+die Töne am Griffbrett der Gitarre, ohne Mikrofon und ohne Stück: „Wo ist überall ein A?“ (alle Stellen antippen, Kästchen zeigen die Zahl) und
+„Welcher Ton ist das?“ (Stelle in „VII. Lage · 3. Saite · Bund 10“, Knöpfe C D E F G A H), in der 0., 2., 5. und 7. Lage mit den sieben Stammtönen, in Runden
+von 10 Fragen mit Punkten, Serie und Sternen am Ende (noch nicht gemerkt). Bünde zählen vom Sattel, das Griffbrett steht wie die Tabulatur (hohes e oben,
+Sattel links). Die Logik ist für Bund 0–15, Lage 0–12 und alle zwölf Töne gebaut (spätere Stufen schalten sie frei) und steht ohne Browser in
+`docs/js/griffbrett.js` (Test `tests/lagen.test.mjs`: Ton jeder Stelle, Fragen, Punkte, Sterne, Einstellungen); `docs/lagen/lagen.js` zeichnet das SVG und führt
+die Runde. Gemerkt werden nur Lage, Aufgabe und Klang unter `vk.lagen` (`{v: 1, …}`). Handbuch `docs/handbuch/lagen.html`, Block „🎸 Lagentrainer“ auf der Startseite.
+
 ## Geschützte Stücke
 
 Ein fremdes Arrangement, dessen Noten nicht öffentlich sein dürfen, liegt **nicht** hier, sondern im privaten Repo
@@ -121,7 +129,7 @@ Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden.
 
 - [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`neues-stueck.md`](konzept/offen/neues-stueck.md),
   [`pedal.md`](konzept/offen/pedal.md), [`geschuetzte-stuecke.md`](konzept/offen/geschuetzte-stuecke.md),
-  [`stimmlage-messen.md`](konzept/offen/stimmlage-messen.md);
+  [`stimmlage-messen.md`](konzept/offen/stimmlage-messen.md), [`lagentrainer.md`](konzept/offen/lagentrainer.md);
 - [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 

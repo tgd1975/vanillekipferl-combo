@@ -86,6 +86,7 @@ const AKZENT = [ // Schrift auf Akzent-Fläche (G-1, G-4): je Bereich Variable d
   ["Startseite und Handbuch", "style.css", "--accent"],
   ["Übung", "viewer/viewer.css", "--u-acc"],
   ["Gesang", "gesang/gesang.css", "--acc"],
+  ["Lagen", "lagen/lagen.css", "--acc"],
   ["Mikro-Check", "js/mikrocheck.js", "--mc-acc"],
 ];
 export const PAARE = [
@@ -118,6 +119,7 @@ const TEXT = [
   { bereich: "Startseite/Handbuch", datei: "style.css", gruende: ["--bg", "--card"], muted: "--muted", sterne: ["--bg", "--card"] },
   { bereich: "Übung", datei: "viewer/viewer.css", gruende: ["--u-panel"], muted: "--u-muted", mutedGruende: ["--u-bg", "--u-panel"], sterne: ["--u-panel"] },
   { bereich: "Gesang", datei: "gesang/gesang.css", gruende: ["--panel"], muted: "--muted", mutedGruende: ["--bg", "--panel"], sterne: [] },
+  { bereich: "Lagen", datei: "lagen/lagen.css", gruende: ["--panel"], muted: "--muted", mutedGruende: ["--bg", "--panel"], sterne: ["--panel"] },
   { bereich: "Mikro-Check", datei: "js/mikrocheck.js", gruende: [], muted: "--mc-muted", mutedGruende: ["--mc-bg", "--mc-bar"], sterne: [] },
 ];
 const TOENE = ["--ok-t", "--near-t", "--bad-t"];
@@ -166,6 +168,19 @@ for (const schema of ["hell", "dunkel"]) {
     PAARE.push({ name: `Pedal: Ring des Knopfs (--acc) auf ${grund}`, datei: "gesang/gesang.css", schema, schrift: "--acc", grund, min: 3 });
 }
 
+// Lagentrainer (Konzept Lagentrainer, Stufe 1): Weiß auf den festen Flächen der Stellen und Knöpfe, ihr ✓/✗ auf dem weißen Zeichen,
+// die Flächen gegen den Grund (Grafik 3:1), Saiten und Bundstäbchen gegen den Grund, Akzent als Text (Frage, Punkte) auf der Fläche.
+for (const schema of ["hell", "dunkel"]) {
+  const lagen = (name, schrift, grund, min) => PAARE.push({ name: `Lagen: ${name}`, datei: "lagen/lagen.css", schema, schrift, grund, min });
+  for (const f of ["--ok-fest", "--near-fest", "--bad-fest"]) lagen(`Weiß auf ${f}`, "--auf-fest", f, 4.5);
+  for (const f of ["--ok-fest", "--bad-fest"]) lagen(`${f} als ✓/✗ auf dem weißen Zeichen`, f, "--auf-fest", 4.5);
+  // hell trägt die Fläche selbst gegen den Grund; dunkel (Rot nur 2,7:1) der weiße Ring um jede Markierung (`stroke: var(--auf-fest)`)
+  for (const f of ["--ok-fest", "--near-fest", "--bad-fest"]) lagen(schema === "hell" ? `Fläche ${f} auf --panel (Grafik)` : `Ring um die Fläche ${f} (--auf-fest) auf --panel (Grafik)`, schema === "hell" ? f : "--auf-fest", "--panel", 3);
+  lagen("Fläche --acc auf --panel (Grafik)", "--acc", "--panel", 3);
+  for (const f of ["--saite", "--bund"]) lagen(`${f} auf --panel (Grafik)`, f, "--panel", 3);
+  lagen("Akzent als Schrift auf --panel", "--acc", "--panel", 4.5);
+}
+
 for (const p of PAARE) {
   test(`${p.name} (${p.datei}, ${p.schema})${p.deckend ? ` mit ${p.deckend}` : ""}`, () => {
     const vars = farben(p.datei, p.schema);
@@ -195,7 +210,7 @@ test("heller Akzent in allen Farbsätzen #a85b17, dunkler wie bisher", () => {
 });
 
 test("keine Regel mit Akzent-Fläche setzt feste weiße Schrift (dafür gibt es --auf-akzent)", () => {
-  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "handbuch/handbuch.css", "js/mikrocheck.js"]) {
+  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "lagen/lagen.css", "handbuch/handbuch.css", "js/mikrocheck.js"]) {
     for (const regel of text(datei).matchAll(/\{([^{}]*)\}/g)) {
       const k = regel[1];
       if (/background:\s*var\(--(accent|u-acc|acc|mc-acc)\)/.test(k))
@@ -226,7 +241,7 @@ test("Kachel-Zusatztext ohne Durchsichtigkeit", () => {
 
 // ---------------------------------------------------------------- Stufe 2: Regeln, die die Paare voraussetzen
 const BEREICHE = [
-  ["Startseite/Handbuch", "style.css"], ["Übung", "viewer/viewer.css"], ["Gesang", "gesang/gesang.css"],
+  ["Startseite/Handbuch", "style.css"], ["Übung", "viewer/viewer.css"], ["Gesang", "gesang/gesang.css"], ["Lagen", "lagen/lagen.css"],
 ];
 
 test("Text-Töne und Sterne haben in allen Bereichen dieselben Werte; Handbuch erbt von style.css", () => {
@@ -245,7 +260,7 @@ test("Text-Töne und Sterne haben in allen Bereichen dieselben Werte; Handbuch e
 
 test("Nebenschrift hell #6c5d4c in allen Farbsätzen, dunkel wie bisher", () => {
   const f = [["style.css", "--muted", "#c4b6a3"], ["viewer/viewer.css", "--u-muted", "#b4a48f"],
-    ["gesang/gesang.css", "--muted", "#b4a48f"], ["js/mikrocheck.js", "--mc-muted", "#b4a48f"]];
+    ["gesang/gesang.css", "--muted", "#b4a48f"], ["lagen/lagen.css", "--muted", "#b4a48f"], ["js/mikrocheck.js", "--mc-muted", "#b4a48f"]];
   for (const [datei, name, dunkel] of f) {
     assert.equal(farben(datei, "hell")[name], "#6c5d4c", `${datei} hell`);
     assert.equal(farben(datei, "dunkel")[name], dunkel, `${datei} dunkel`);
@@ -253,7 +268,7 @@ test("Nebenschrift hell #6c5d4c in allen Farbsätzen, dunkel wie bisher", () => 
 });
 
 test("Schrift nimmt die Text-Töne, nie die Flächen-Töne (--ok/--near/--bad, --st-*) und kein festes Sterne-Gelb", () => {
-  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "handbuch/handbuch.css"]) {
+  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "lagen/lagen.css", "handbuch/handbuch.css"]) {
     for (const regel of text(datei).matchAll(/\{([^{}]*)\}/g)) {
       const k = regel[1];
       assert.ok(!/(^|[;\s])color:\s*var\(--(ok|near|bad|st-ok|st-near|st-bad)\)/.test(k), `${datei}: Schrift in Flächen-Ton: ${k.trim().slice(0, 80)}`);
@@ -286,6 +301,15 @@ test("feste Töne haben in beiden Schemata dieselben Werte wie die hellen Text-T
     assert.equal(d[fest], h[t], `${fest} dunkel muss der helle Text-Ton bleiben (nicht ${d[t]})`);
   }
   assert.equal(h["--auf-fest"], "#fff"); assert.equal(d["--auf-fest"], "#fff");
+});
+
+test("Lagentrainer: die festen Töne haben dieselben Werte wie auf der Übungsseite, in beiden Schemata; das Griffbrett zeichnet nur mit Variablen", () => {
+  const v = farben("viewer/viewer.css", "hell"), h = farben("lagen/lagen.css", "hell"), d = farben("lagen/lagen.css", "dunkel");
+  for (const n of ["--ok-fest", "--near-fest", "--bad-fest", "--auf-fest"]) { assert.equal(h[n], v[n], `${n} hell`); assert.equal(d[n], v[n], `${n} dunkel`); }
+  const css = text("lagen/lagen.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const regeln = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((r) => !/^\s*:root/.test(r[1]));
+  for (const [, auswahl, k] of regeln) assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(/.test(k), `feste Farbe in ${auswahl.trim()}`);
+  assert.ok(!/--(ok|near|bad)\)|--st-/.test(css), "Flächen-Töne (--ok …) gehören nicht ins Griffbrett: es nimmt --*-fest");
 });
 
 test("Umkehr-Filter der Schüttelei-Karte steht, wie der Test ihn nachrechnet; Weiß wird Schwarz", () => {

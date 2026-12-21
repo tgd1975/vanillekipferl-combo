@@ -5,7 +5,8 @@
  * 844×390 mit Touch (Chromium, `pointer: coarse`) und meldet
  *   - jede antippbare Fläche unter 44px Höhe (Leitlinie 3; auch die Streifen über den Notenzeilen, `canvas.streifen`; Fließtext-Links im
  *     Handbuch ausgenommen),
- *   - nebeneinanderliegende Flächen mit weniger als 8px Abstand (Segmente einer Wahl, `.seg`, zählen als ein Bedienelement),
+ *   - nebeneinanderliegende Flächen mit weniger als 8px Abstand (Segmente einer Wahl, `.seg`, und die Stellen des Griffbretts im
+ *     Lagentrainer, `.griffbrett`, zählen als ein Bedienelement),
  *   - die Werte der Stufen: Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, Titel einzeilig, „Start“ im Bild,
  *     Kacheln im Bild, waagrechtes Überlaufen; Startseite hochkant: „weiter üben“ bzw. erste Kachelreihe im ersten Bild und
  *     alle Kacheln eines Stücks nach höchstens einer Bildschirmhöhe (Meldung, sonst).
@@ -64,7 +65,21 @@ const stimmlageErgebnis = async (p) => {
   });
   await p.waitForTimeout(300);
 };
-const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "pedal", "einstellungen"];
+// Lagentrainer: Einstellungen sind immer eingeklappt; zum Wählen auf, Aufgabe tippen, wieder zu. Eine Runde bis zum Ende spielen:
+// die Antwort kommt aus VKL (der laufenden Runde der Seite), „Weiter ▶“ überspringt die Pause nach einer richtigen Antwort.
+const aufgabe = (v) => async (p) => { await p.click("#wahlKopf"); await p.click(`#aufgabe [data-v=${v}]`); await p.click("#wahlKopf"); await p.waitForTimeout(300); };
+async function rundeSpielen(p) {
+  for (let i = 0; i < 10; i++) {
+    await p.evaluate(() => {
+      const f = VKL.runde.st.frage;
+      if (f.art === "benennen") document.querySelector(`#tasten [data-ton="${f.ton}"]`).click();
+      else for (const s of f.stellen) document.querySelector(`.stelle[data-saite="${s.saite}"][data-bund="${s.bund}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await p.click("#weiterBtn");
+  }
+  await p.waitForSelector("#ende:not([hidden])");
+}
+const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "lagen", "pedal", "einstellungen"];
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile" },
   { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
@@ -94,6 +109,28 @@ const SEITEN = [
   { name: "Gesang Stimmlage · Einstellungen offen", url: "/docs/gesang/?uebung=stimmlage", warte: "#startBtn", gesang: true, vorher: klick("#wahlKopf") },
   { name: "Gesang Frei singen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("frei") },
   { name: "Gesang · So funktioniert's offen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("details.leise summary") },
+  { name: "Lagen Finden", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: aufgabe("finden") },
+  { name: "Lagen Benennen", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: aufgabe("benennen") },
+  { name: "Lagen Benennen · falsche Antwort", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await aufgabe("benennen")(p); await p.evaluate(() => [...document.querySelectorAll("#tasten button")].find((b) => +b.dataset.ton !== VKL.runde.st.frage.ton).click()); await p.waitForTimeout(200); } },
+  { name: "Lagen Finden · Fehltipp und „Zeig’s mir“", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await aufgabe("finden")(p); await p.evaluate(() => { const f = VKL.runde.st.frage; const s = [...document.querySelectorAll(".stelle.tipp")].find((g) => !f.stellen.some((x) => x.saite === +g.dataset.saite && x.bund === +g.dataset.bund)); s.dispatchEvent(new MouseEvent("click", { bubbles: true })); }); await p.click("#zeigBtn"); await p.waitForTimeout(200); } },
+  { name: "Lagen · Einstellungen offen", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: klick("#wahlKopf") },
+  { name: "Lagen 7. Lage", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await p.click("#wahlKopf"); await p.click("#lage [data-v='7']"); await p.click("#wahlKopf"); await p.waitForTimeout(300); } },
+  { name: "Lagen Rundenende (Benennen)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await aufgabe("benennen")(p); await rundeSpielen(p); } },
+  { name: "Lagen Rundenende (beides, mit Fehlern)", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { // jede dritte Frage falsch beantworten: das Ende zeigt „das noch nicht“ mit Stellen am Griffbrett
+      for (let i = 0; i < 10; i++) {
+        await p.evaluate((i) => {
+          const f = VKL.runde.st.frage, falsch = i % 3 === 0;
+          if (f.art === "benennen") document.querySelector(`#tasten [data-ton="${falsch ? [0, 2, 4, 5, 7, 9, 11].find((k) => k !== f.ton) : f.ton}"]`).click();
+          else { const klick = (g) => g.dispatchEvent(new MouseEvent("click", { bubbles: true })), alle = [...document.querySelectorAll(".stelle.tipp")];
+            if (falsch) klick(alle.find((g) => !f.stellen.some((x) => x.saite === +g.dataset.saite && x.bund === +g.dataset.bund)));
+            for (const s of f.stellen) klick(alle.find((g) => +g.dataset.saite === s.saite && +g.dataset.bund === s.bund)); }
+        }, i);
+        await p.click("#weiterBtn");
+      }
+      await p.waitForSelector("#ende:not([hidden])"); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [
@@ -127,7 +164,7 @@ function messen(MIN) {
   for (let i = 0; i < pruefe.length; i++) for (let j = i + 1; j < pruefe.length; j++) {
     const a = pruefe[i], b = pruefe[j];
     if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
-    const sa = a.e.closest(".seg"), sb = b.e.closest(".seg"); if (sa && sa === sb) continue;
+    const sa = a.e.closest(".seg, .griffbrett"), sb = b.e.closest(".seg, .griffbrett"); if (sa && sa === sb) continue;
     const la = a.e.closest("label"), lb = b.e.closest("label"); if (la && la === lb) continue;
     const ueber = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (ueber <= 4) continue;
@@ -153,6 +190,10 @@ function messen(MIN) {
   // Gesangstrainer: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung, alles im Bild (hochkant), Zeile der Einstellungen
   const wz = rect("#wahlZeile"); if (wz) m.wahlZeile = { h: Math.round(wz.h * 10) / 10, text: document.querySelector("#wahlZeile").textContent, zu: !document.querySelector("#wahl").open };
   const rat = rect("#rat"); if (rat) m.ratImBild = rat.bottom <= H;
+  // Lagentrainer: das ganze Bild ohne Scrollen (hochkant), Griffbrett und Antworten darin
+  const brett = rect("#brett svg"); if (brett) { m.brettImBild = brett.bottom <= H; m.seiteH = document.documentElement.scrollHeight; m.brettH = Math.round(brett.h); }
+  const tasten = rect("#tasten"); if (tasten) m.tastenImBild = tasten.bottom <= H;
+  const weiterB = rect("#weiterBtn"); if (weiterB) m.weiterImBild = weiterB.bottom <= H;
   const an = rect(".anzeige"), kn = rect(".knoepfe");
   if (an && kn && kurve) m.reihenfolge = an.bottom <= kn.top + 1 && kn.bottom <= kurve.top + 1 && (!rat || kurve.bottom <= rat.top + 1);
   if (kurve) m.kurveH = Math.round(kurve.h);
@@ -213,6 +254,7 @@ function messen(MIN) {
       const p = await ctx.newPage();
       // Gesangstrainer merkt seine Wahl im localStorage des Kontexts: jede Seite beginnt mit dem Zustand der ersten Öffnung
       if (s.gesang) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.gesang"); sessionStorage.setItem("vk-pruefen", "1"); } });
+      if (s.lagen) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.lagen"); sessionStorage.setItem("vk-pruefen", "1"); } });
       try {
         await p.goto(`http://127.0.0.1:${port}${s.url}`, { waitUntil: "load" });
         await p.waitForSelector(s.warte, { timeout: 8000 });
@@ -229,6 +271,7 @@ function messen(MIN) {
         if (m.startImBild) werte.push(`Start im Bild: ${m.startImBild}`);
         if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}, ${m.kurveH}px hoch`);
         if (m.ratImBild != null) werte.push(`Rückmeldung im Bild: ${m.ratImBild ? "ja" : "nein"}`);
+        if (m.brettImBild != null) werte.push(`Griffbrett ${m.brettH}px hoch, ${m.brettImBild ? "im Bild" : "NICHT im Bild"}, Seite ${m.seiteH}px von ${f.h}px`);
         if (m.wahlZeile) werte.push(`Einstellungen ${m.wahlZeile.zu ? "zu" : "offen"}, Zeile ${m.wahlZeile.h}px „${m.wahlZeile.text}“`);
         if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
         if (m.weiterKarte) werte.push(`weiter üben ${m.weiterKarte}`);
@@ -239,6 +282,12 @@ function messen(MIN) {
           if (!m.startImBild.startsWith("ja")) m.sonst.push(`Gesang: „Start“ nicht im Bild (${m.startImBild})`);
           if (!m.kurveImBild.startsWith("ganz")) m.sonst.push(`Gesang: Kurve nicht ganz im Bild (${m.kurveImBild})`);
           if (m.wahlZeile.h > 60) m.sonst.push(`Gesang: Zeile der Einstellungen länger als zwei Zeilen (${m.wahlZeile.h}px)`);
+        }
+        // Lagentrainer hochkant (Konzept Lagentrainer, Abschnitt 3): alles ohne Scrollen im Bild – Griffbrett, Antworten, „Weiter“ bzw. das Ergebnis
+        if (s.lagen && f.name === "hochkant" && !(m.wahlZeile && !m.wahlZeile.zu)) {
+          if (m.seiteH > f.h + 1) m.sonst.push(`Lagen: die Seite scrollt (${m.seiteH}px bei ${f.h}px)`);
+          if (!m.brettImBild) m.sonst.push("Lagen: das Griffbrett ist nicht ganz im Bild");
+          if (m.tastenImBild === false || m.weiterImBild === false) m.sonst.push("Lagen: Antworten oder „Weiter“ nicht im Bild");
         }
         if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");
         const status = m.klein.length || m.nah.length || m.ragt.length || m.sonst.length || m.hinweise.length ? "MELDUNG" : "ok";

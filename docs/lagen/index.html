@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script src="../js/thema.js?v=88414413"></script>
+<title>Lagentrainer · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../kopf.css?v=88414413">
+<link rel="stylesheet" href="lagen.css?v=88414413">
+</head>
+<body>
+<header class="kopf">
+  <a href="../" class="zur" title="zur Startseite" aria-label="zur Startseite">←</a>
+  <h1 class="kopf-titel" title="Lagentrainer · Die Töne am Griffbrett der Gitarre">Lagentrainer<small>Die Töne am Griffbrett</small></h1>
+  <a href="../handbuch/lagen.html" class="hilfe" target="_blank" rel="noopener" title="Hilfe: Handbuch (öffnet in neuem Tab)" aria-label="Hilfe – Handbuch, öffnet in neuem Tab">?</a>
+  <button class="thema-kopf" data-thema-knopf type="button"></button>
+</header>
+
+<main class="wrap">
+  <details class="wahl" id="wahl">
+    <summary id="wahlKopf"><span class="wahl-zeile" id="wahlZeile">0. Lage</span><span class="aendern" aria-hidden="true">ändern</span></summary>
+    <div class="wahl-felder">
+      <div class="feld"><span>Lage</span><div class="seg" id="lage">
+        <button data-v="0" title="Leere Saiten und Bund 1–4">0. Lage</button><button data-v="2" title="Bund 2–5">2. Lage</button><button data-v="5" title="Bund 5–8">5. Lage</button><button data-v="7" title="Bund 7–10">7. Lage</button></div></div>
+      <div class="feld"><span>Aufgabe</span><div class="seg" id="aufgabe">
+        <button data-v="finden" title="Wo ist überall ein A?">Finden</button><button data-v="benennen" title="Welcher Ton ist das?">Benennen</button><button data-v="beides" title="Finden und Benennen im Wechsel">beides</button></div></div>
+      <div class="feld"><span>Klang</span><div class="seg" id="klang">
+        <button data-v="an">an</button><button data-v="aus">aus</button></div></div>
+    </div>
+  </details>
+
+  <section class="buehne" id="buehne">
+    <div class="status" id="status">
+      <span id="stand">Frage 1 von 10</span>
+      <span id="serie" class="serie" hidden></span>
+    </div>
+
+    <div class="aufgabe" id="aufgabeBox">
+      <p class="frage" id="frage"></p>
+      <p class="kaestchen" id="kaestchen" hidden></p>
+    </div>
+
+    <section class="ende" id="ende" aria-label="Ergebnis der Runde" hidden>
+      <div class="e-kopf">
+        <span class="e-punkte"><b id="ePunkte">0</b> <small id="eVon">von 150</small></span>
+        <span class="e-sterne" id="eSterne" role="img"></span>
+      </div>
+      <p class="e-zeile" id="eText"></p>
+      <p class="e-zeile" id="eSass" hidden></p>
+      <p class="e-zeile" id="eNoch" hidden></p>
+      <div class="knoepfe e-knoepfe">
+        <button id="nochmalBtn" class="prim" type="button">Noch einmal</button>
+        <button id="naechsteBtn" type="button">Nächste Lage ▶</button>
+      </div>
+    </section>
+
+    <div class="brettbox">
+      <p class="brett-kopf" id="brettKopf"></p>
+      <div class="griffbrett" id="brett"></div>
+    </div>
+
+    <p class="rat" id="rat" role="status" aria-live="polite"></p>
+
+    <div class="tasten" id="tasten" role="group" aria-label="Tonname wählen"></div>
+    <div class="knoepfe" id="knoepfe">
+      <button id="zeigBtn" type="button" title="Die Stellen zeigen – zählt als nicht gewusst">Zeig’s mir</button>
+      <button id="weiterBtn" type="button" class="prim">Weiter ▶</button>
+    </div>
+  </section>
+</main>
+
+<script src="../js/synth.js?v=88414413"></script>
+<script type="module" src="lagen.js?v=88414413"></script>
+</body>
+</html>
