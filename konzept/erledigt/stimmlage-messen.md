@@ -1,6 +1,6 @@
 # Konzept: Welche Stimmlage habe ich? – Stimmlage messen im Gesangstrainer
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 2 von 2, Zweig stimmlage; Stufe 1 veröffentlicht)** · betrifft `docs/index.html` (Kachel), `docs/gesang/`, `docs/js/tonziel.js`, `docs/js/erkennung.js`,
+Stand: 2026-12-21 · Status: **umgesetzt** (Stufe 1–2, TD-32, TD-33, 2026-12-21) · betrifft `docs/index.html` (Kachel), `docs/gesang/`, `docs/js/tonziel.js`, `docs/js/erkennung.js`,
 `docs/js/synth.js`, `docs/handbuch/gesang.html`, `tools/layout-pruefen.cjs`, mittelbar `besetzung.toml`
 
 ## 1 Ziel
@@ -186,3 +186,14 @@ Von Claude entschieden (Technik, Befunde des Agenten `konzept-pruefer`): Erkennu
 ganze Spanne (Rechenzeit), keine Oktavfaltung in dieser Übung, Median statt Mittelwert für die Sprechlage, Kurve als
 Fenster ±12 Halbtöne um den Zielton, eine Funktion für alle Zugriffe auf die Lage, Bestwert von „Meine“ mit dem
 Bereich im Schlüssel, die Fehlerfälle in Abschnitt 3.
+
+## Umgesetzt am 2026-12-21
+
+Beide Stufen auf `main` und veröffentlicht. Abweichungen von der Planung: keine inhaltlichen; die Annahmen des
+Umsetzers (Besitzer war nicht erreichbar) stehen oben bei den Stufen. Der Test der Rechenzeit misst nicht mehr gegen feste 3 ms, sondern gegen die Übung „Bass“ des Gesangstrainers, die
+schon am Handy läuft: ein Messpunkt darf nicht teurer sein als einer der Bass-Übung, beide im selben Moment gemessen
+(am leeren Rechner 0,2- bis 0,8-mal so teuer; der Bereich über die ganze Spanne, vor dem der Test schützt, rund 18-mal).
+Grund: Bei voller Last durch andere Chats rechneten die Kerne bis zu viermal langsamer, und die feste Grenze fiel
+zufällig – auch nach dem Zwischenschritt „schnellstes Zehntel, bis zu sechs Durchgänge“ (entschieden von der Regie).
+Offen bleibt die Probe des Besitzers mit
+eigener Stimme (TD-40).
