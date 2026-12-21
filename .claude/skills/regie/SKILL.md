@@ -80,10 +80,25 @@ python3 tools/stempel.py && node --test tests/*.test.mjs
 git worktree remove ../vanillekipferl-combo-<kurzname> && git branch -d <kurzname>
 ```
 
-**Geschütztes Stück** (Quellen im privaten Repo, Konzept `konzept/offen/geschuetzte-stuecke.md`): der Umsetzer meldet zwei Zweige. Zuerst das private Repo
-(`git -C ../vanillekipferl-combo-privat merge <kurzname>`, Worktree und Zweig dort entfernen, pushen nach `origin` des privaten Repos), danach das
-öffentliche wie oben – die verschlüsselte Ausgabe im öffentlichen Zweig gehört zu genau diesem Stand der Quellen. Prüfer und Notenlektor bekommen
-beide Zweige und Worktrees genannt; das Passwort liest die Regie so wenig wie die Agenten (nie `cat geheim.toml`).
+**Geschütztes Stück** (Quellen im privaten Repo, Konzept `konzept/offen/geschuetzte-stuecke.md`, E-9): der Umsetzer meldet zwei Zweige. Ein geschütztes Stück ist
+**veröffentlicht, wenn seine Quellen auf `main` des privaten Repos liegen und die Action dort grün durchgelaufen ist** – niemand verschlüsselt lokal ins öffentliche
+Repo (das Werkzeug lässt es nicht zu). Also: das private Repo (`git -C ../vanillekipferl-combo-privat merge <kurzname>`, Worktree und Zweig dort entfernen, pushen
+nach `origin` des privaten Repos); die Action „Geschützte Stücke veröffentlichen“ startet beim Push und legt die `.enc`-Dateien, Liste, Startseite und den
+Stempel als Commit von `github-actions[bot]` ins öffentliche `main`:
+
+```sh
+gh run list -R tgd1975/vanillekipferl-combo-privat --limit 3           # Lauf finden
+gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status   # bis grün; rot: gh run view <id> --log-failed (das Passwort steht maskiert als ***)
+git -C ../vanillekipferl-combo fetch && git -C ../vanillekipferl-combo log --oneline origin/main -3   # der Commit des Bots
+```
+
+Hat die Übernahme das Werkzeug (`tools/`, `tools/lilypond/`), das Startseiten-Markup (`stueck_block`), das Datenformat oder `schutz.js` geändert und liegt schon ein
+geschütztes Stück in `docs/`, danach sofort `gh workflow run veroeffentlichen.yml -R tgd1975/vanillekipferl-combo-privat` und mit `gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status`
+abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Vor eigenem Stempeln und Pushen `git pull` (die Action pusht ins öffentliche `main`).
+
+Danach den öffentlichen Zweig wie oben übernehmen (nur README-Zeile und `TODO.md`; vorher `git pull`, denn der Bot hat `main` weitergeschoben) und die
+Auslieferung kontrollieren (Skill `veroeffentlichen`, „Kontrolle nach dem Push“). Prüfer und Notenlektor bekommen beide Zweige und Worktrees genannt und prüfen an einer
+offenen Scratch-Fassung (`--docs`); das Passwort liest die Regie so wenig wie die Agenten (nie `cat geheim.toml`).
 
 Ändert das Stempeln nach dem Merge noch Dateien, kommt das als eigener kleiner Commit dazu. Liegen im
 Haupt-Checkout fremde Änderungen unter `docs/`, meldet der Stempel sie als veraltet – dann den Stempel am

@@ -92,3 +92,37 @@ Nicht Ziel:
 - **Nachgezogen nach der Prüfung (2026-12-21):** `griff_nennen` bei einer Stimme, die keine Saitenstimme ist, meldet der Bau mit „Hinweis: …“ und
   ignoriert es (Test in `tests/probestueck.py`); ein dritter Testfall in `tests/instrumental.test.mjs` hält fest, dass bei `noGrip` der Tipp
   „etwas zu hoch – Saite nachstimmen?“ bei einem knappen Ton bleibt (ein Rat zum Instrument, keine Saitenangabe).
+
+## 6 Umgesetzt – Stufe 4 (CI), 2026-12-21, Zweig `ci` (öffentlich) und `ci` (privat)
+
+- **Action im privaten Repo** (`.github/workflows/veroeffentlichen.yml`, Logik in `.github/skripte/veroeffentlichen.sh`, Passwort in `.github/skripte/passwort.py`):
+  Auslöser Push auf `main`, täglich 03:00 UTC (Werkzeug-Änderungen im öffentlichen Repo nachziehen) und `workflow_dispatch` (Eingabe „trocken“: alles außer dem Push);
+  `concurrency` ohne paralleles Laufen, ein laufender Lauf wird nicht abgebrochen. Ablauf: privates Repo nach `privat/`, öffentliches Repo per SSH und Deploy-Key
+  (Secret `OEFFENTLICH_DEPLOY_KEY`) nach `oeffentlich/` (ganze Historie, der Leck-Test liest sie); uv und Node 24; `LANG=C.UTF-8` (LilyPond setzt „½“ sonst als „?“); das
+  Passwort liest `passwort.py` aus `geheim.toml` des privaten Repos, schreibt zuerst `::add-mask::` und dann `VK_PASSWORT` nach `$GITHUB_ENV` (im Log nur `***`; kein eigenes Secret).
+  Gebaut werden **nur die Stücke des privaten Repos**, nicht noch einmal die öffentlichen (kein Rauschen, falls LilyPond dort eine andere Fassung hat):
+  `tools/lied.py --pruefen --ci-veroeffentlichen privat/*/` (ein Einzelbau ersetzt nur die Einträge dieser Stücke in Liste und Startseite), dann `tools/stempel.py`. Ohne Änderung im
+  öffentlichen Repo: „nichts zu tun“, kein Commit, kein Test. Sonst `node --test tests/*.test.mjs` mit `VK_PASSWORT` und `VK_STUECKE` (öffentliche und private Stück-Ordner; die echten
+  geschützten Stücke und der Leck-Test laufen mit), Commit als `github-actions[bot]` („… aus dem privaten Repo (Stand <Commit>, <Auslöser>)“) und Push nach `main`. Wird der Push abgelehnt:
+  `fetch`, `reset --hard origin/main`, neu bauen und stempeln, höchstens dreimal; kein Rebase. Fehler in Bau oder Tests: nichts gepusht, der Lauf wird rot. Ohne geschütztes Stück
+  im privaten Repo: „nichts zu tun“, grün. Gepusht wird nur von `main` aus und ohne „trocken“ (andere Zweige laufen immer trocken).
+- **Werkzeug** (`tools/lied.py`): Ein geschütztes Stück darf nur mit `--ci-veroeffentlichen` (und `GITHUB_ACTIONS=true`) ins öffentliche `docs/`; ohne bricht der Bau ab: „geschützte Stücke veröffentlicht
+  die CI des privaten Repos – Quellen nach main des privaten Repos pushen; zum Ansehen mit --docs <Scratch-Ordner> bauen“. Mit `--docs` bleibt jedes Stück erlaubt; `--alle` ohne `--docs` und ohne
+  Schalter überspringt die geschützten Stücke (docs/ für sie unverändert, wie E-6). Der Schalter gilt nur für geschützte Stücke (ein offenes Stück bricht ab). Mehrere Stück-Ordner in einem Aufruf sind erlaubt.
+  `tests/probestueck.py` prüft das alles (Abbruch mit Meldung, Schalter nur in der CI, `--alle` überspringt, mit Schalter dieselben Bytes wie im Scratch-Ordner, nichts ins `docs/` ohne Schalter).
+- **Arbeitsweise:** README, Skills `veroeffentlichen`, `neues-stueck`, `noten-bauen`, `regie`, `seite-ansehen`, Agenten `umsetzer`, `pruefer`, `notenlektor` und die Workflows `neues-stueck`, `stueck-pruefen`: ein
+  geschütztes Stück ist veröffentlicht, wenn seine Quellen auf `main` des privaten Repos liegen und die Action grün durchlief (`gh run list/watch -R tgd1975/vanillekipferl-combo-privat`, danach Pages wie
+  bisher kontrollieren); geprüft wird an einer offenen Scratch-Fassung; in den öffentlichen Zweig eines Stücks kommen keine `.enc`-Dateien mehr. `tests/arbeitsweise.test.mjs` hält das fest.
+- **Probelauf (2026-12-21):** Push der Action auf `main` des privaten Repos (dort noch kein Stück): grün, „nichts zu tun“, das Passwort nur als `***` im Log, im öffentlichen Repo nichts geändert;
+  ebenso per `workflow_dispatch` auf `main`. Wegwerf-Zweig `ci-probe` im privaten Repo (inzwischen gelöscht) mit dem geschützten Probestück, Probe-Passwort und dem Werkzeug aus dem Zweig `ci`
+  (das öffentliche `main` kennt `--ci-veroeffentlichen` noch nicht): Lauf „trocken“ auf GitHub grün – Bau auf dem Runner, Stempel, 450 Tests mit Passwort (auch das Probestück und der Leck-Test),
+  Commit lokal, „Trocken: nichts gepusht“. Die Push-Logik (Erfolg, abgelehnter Push mit neuem Bau, fehlschlagende Tests ohne Push, kein Stück, kein Schalter im Werkzeug) wurde lokal gegen ein
+  Bare-Repo als „öffentliches Repo“ durchgespielt, auch mit einem Commit, der zwischen Bau und Push dazukam.
+- **Nachgezogen nach der Prüfung (2026-12-21):** Tests in der Action mit `--test-concurrency=1`; `VK_PASSWORT` nur für den Testschritt (nicht über `$GITHUB_ENV`, `passwort.py --maskieren` zuerst, `--wert` im
+  Testschritt); Warnung (`::warning::`), wenn ein geschütztes Stück in `docs/songs/index.json` keinen Ordner im privaten Repo hat (gelöscht oder umbenannt); Bausteine der Action auf volle SHA, Dependabot
+  (wöchentlich) im privaten Repo; LilyPond in der Action festgelegt (`LILYPOND` in `veroeffentlichen.sh`); `paths-ignore` für `README.md` und `quellen/**`; nach einem abgelehnten Push `git clean -fdq docs`;
+  Hinweise in Skill `regie`, `veroeffentlichen` (nach einer Werkzeug-, Markup-, Format- oder `schutz.js`-Änderung die Action anstoßen, vor eigenem Push `git pull`) und Agent `pruefer` (Code auf `main` läuft
+  mit Passwort und Deploy-Key). Der Rechenzeit-Test ist auf `main` schon umgebaut (Vergleich mit der Bass-Übung).
+- **Reihenfolge der Übernahme:** zuerst `ci` ins öffentliche `main` (das Werkzeug kennt den Schalter), dann Quellen ins private `main`; bis dahin endet ein Lauf mit einem Stück rot („kennt --ci-veroeffentlichen noch nicht“), gepusht wird nichts.
+- **Nicht prüfbar vom Umsetzer:** der echte Push ins öffentliche `main` (nur lokal gegen ein Bare-Repo und „trocken“ auf GitHub geprüft, um dort nichts Unerwünschtes zu veröffentlichen); der tägliche Lauf (Zeitplan);
+  das erste echte Stück (Canon in D) über die CI; Schüttelei-Karte im PDF auf dem Runner mit anderen Schriften als hier (nur bei einem Stück mit Schüttelei, Canon hat keine).

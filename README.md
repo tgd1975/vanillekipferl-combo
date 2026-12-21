@@ -71,11 +71,18 @@ E-Bass und Ukulele (Stufe 5) nichts umbauen müssen; kaputte oder gesperrte Spei
 Ein fremdes Arrangement, dessen Noten nicht öffentlich sein dürfen, liegt **nicht** hier, sondern im privaten Repo
 `vanillekipferl-combo-privat` (neben diesem ausgecheckt; dort auch `geheim.toml` mit dem Passwort der Combo – es steht nirgends in
 diesem Repo). Gebaut wird mit demselben Werkzeug: `lied.toml` trägt `geschuetzt = true` (und `arrangeur`, `arrangeur_link`),
-`tools/lied.py <Pfad im privaten Repo>` schreibt nach `docs/` nur **verschlüsselte** Dateien (`.enc`: Trainer-Daten, Notenblätter,
+`tools/lied.py <Pfad im privaten Repo>` schreibt nur **verschlüsselte** Dateien (`.enc`: Trainer-Daten, Notenblätter,
 Schüttelei-Karte, PDF; AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort, Format und Bau in `tools/schutz.py`, Entschlüsseln im Browser in
 `docs/js/schutz.js`, Passwortabfrage in `docs/js/schutzabfrage.js`). Titel, Arrangeur mit Link, Kacheln (🔒) und Seitenliste bleiben auf der
 Startseite sichtbar; die Seite fragt beim ersten Öffnen nach dem Passwort und merkt es im Browser (`vk.passwort`). Ein Neubau ohne Notenänderung
 ändert keine Datei; wer das private Repo nicht hat, baut die öffentlichen Stücke wie bisher (`--alle` lässt geschützte Einträge stehen).
+**Veröffentlicht wird nur über die CI:** im privaten Repo steht ausschließlich Klartext; ein Push auf dessen `main` startet die GitHub Action
+„Geschützte Stücke veröffentlichen“ (`.github/workflows/veroeffentlichen.yml` dort; auch täglich 03:00 UTC und auf Knopfdruck), die das öffentliche Repo
+per Deploy-Key (Secret `OEFFENTLICH_DEPLOY_KEY`) auscheckt, die geschützten Stücke mit dem Werkzeug dieses Repos baut (`tools/lied.py --ci-veroeffentlichen`),
+stempelt, die Tests mit dem Passwort laufen lässt (auch die echten Stücke und der Leck-Test) und die `.enc`-Dateien samt Liste und Startseite als Commit
+von `github-actions[bot]` nach `main` pusht (bei gleichzeitigem Push dahin: holen, zurücksetzen, neu bauen, höchstens dreimal; ohne Änderung kein Commit). Lokal
+schreibt `tools/lied.py` ein geschütztes Stück **nicht** nach `docs/` – es bricht ab; zum Ansehen mit `--docs <Scratch-Ordner>` bauen. Ob der Stand draußen ist:
+`gh run list -R tgd1975/vanillekipferl-combo-privat`, `gh run watch <id> -R … --exit-status`.
 `tests/geschuetzt.test.mjs` prüft, dass in `docs/` und im Verlauf nichts Lesbares liegt und dass im öffentlichen Repo keine `lied.toml` mit
 `geschuetzt = true` steht; das Werkzeug selbst bricht ab, wenn ein geschützter Stück-Ordner unter der Wurzel dieses Repos liegt. Der
 Gesangstrainer führt geschützte Lieder mit 🔒 in der Auswahl und fragt beim Auswählen nach dem Passwort. **Wird ein geschütztes Stück gelöscht oder
