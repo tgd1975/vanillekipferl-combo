@@ -53,7 +53,7 @@ Ein Profil „01 Vanillekipferl“, gleich auf beiden Seiten – die Bedeutung f
   „⏭ weiter“, „✓ fertig“). Wer auf die Noten schaut, sieht so, dass der Fuß angekommen ist.
 - **Geht gerade nicht:** Gibt es nichts zu tun (erster Schritt und „zurück“), zeigt der Hinweis das kurz durchgestrichen
   bzw. mit „–“, statt still nichts zu tun.
-- Farben und Größen nach `GESTALTUNG.md` und `kontrast.md`; der Hinweis verdeckt weder Notenzeile noch Leiste unten.
+- Farben und Größen nach `GESTALTUNG.md` und `../erledigt/kontrast.md`; der Hinweis verdeckt weder Notenzeile noch Leiste unten.
 - **Handbuch:** neues Kapitel „Fußpedal“ (`docs/handbuch/pedal.html`) mit der Tabelle aus Abschnitt 3, dem Download
   der Datei, den Schritten zum Hochladen (App „Import“ und „Upload Profiles“ oder Web-Profile-Builder) und der Warnung
   aus P-4. Übung und Gesang verweisen in ihren Kapiteln mit einem Satz darauf.

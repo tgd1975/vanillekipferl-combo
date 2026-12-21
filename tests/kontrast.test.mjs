@@ -1,4 +1,4 @@
-// Kontrast der Seite (Konzept konzept/offen/kontrast.md, Abschnitt 5): liest die Farb-Variablen aus den
+// Kontrast der Seite (Konzept konzept/erledigt/kontrast.md, Abschnitt 5): liest die Farb-Variablen aus den
 // Stylesheets und aus dem CSS-Text des Mikro-Checks und prüft eine feste Liste von Paaren (Schrift auf Grund)
 // nach WCAG 2.2 AA. Ohne Browser. Aufruf: node --test tests/
 //

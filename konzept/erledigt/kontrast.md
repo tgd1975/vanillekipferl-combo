@@ -1,6 +1,6 @@
 # Konzept: Kontrast der Seite
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 bis 3 am 2026-12-21)** · betrifft `docs/style.css`, `docs/viewer/viewer.css`, `docs/viewer/viewer.js`, `docs/gesang/gesang.css`,
+Stand: 2026-12-21 · Status: **umgesetzt (Stufen 1 bis 3 am 2026-12-21)** · betrifft `docs/style.css`, `docs/viewer/viewer.css`, `docs/viewer/viewer.js`, `docs/gesang/gesang.css`,
 `docs/handbuch/handbuch.css`, `docs/js/mikrocheck.js`, `tests/`, `GESTALTUNG.md`
 
 ## 1 Ziel

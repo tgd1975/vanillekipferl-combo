@@ -39,7 +39,7 @@ sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/er
 
 Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: [`GESTALTUNG.md`](GESTALTUNG.md) –
 samt Abweichungen im Bestand (G-1 bis G-10; G-1 bis G-5 und G-8 behoben, Letzteres soweit es Kontrast betrifft) und einer Prüfliste für jede sichtbare Änderung.
-`tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/offen/kontrast.md`](konzept/offen/kontrast.md)).
+`tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/erledigt/kontrast.md`](konzept/erledigt/kontrast.md)).
 
 ## Konzepte
 
@@ -47,8 +47,8 @@ Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden.
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
 - [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`neues-stueck.md`](konzept/offen/neues-stueck.md),
-  [`kontrast.md`](konzept/offen/kontrast.md), [`layout.md`](konzept/offen/layout.md), [`pedal.md`](konzept/offen/pedal.md);
-- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md);
+  [`layout.md`](konzept/offen/layout.md), [`pedal.md`](konzept/offen/pedal.md);
+- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 
 Arbeitsweise für Claude (`.claude/`): Skill `konzept` (anlegen, führen, Ablage wechseln), Skill `entscheidungsrunde`
