@@ -384,6 +384,36 @@ vorher.
 - Nicht geprüft: Klang und Takt beim echten Abspielen im Browser (nur Rechnung und Gruppenzuordnung getestet), ein
   Aufnahmelauf mit dem Probestück, Firefox und Handy. Versionsstempel nicht gesetzt (setzt die Regie nach dem Merge).
 
+**Stufe 4 (Bundangaben) umgesetzt am 2026-12-21** (Zweig `stueck-bund`, aufgesetzt auf `stueck-werkzeug`). Abweichungen und
+Einzelheiten:
+
+- Der Bau (`assign_frets` in `tools/lied.py`) liest für jede Note von Gitarre und Ukulelen ihre Stelle aus dem Export
+  (Zeile, Spalte, Datei), prüft die Angabe dahinter und schreibt fehlende (niedrigster Bund, bei Gleichstand die Saite mit
+  der kleineren Nummer – kommt bei den Stimmungen hier nicht vor) einmal je Bau in `noten.ly`, bevor Blätter und PDF
+  entstehen; die melden also schon den ergänzten Stand. Gemeldet wird „Bundangaben: 138 ergänzt in noten.ly (Gitarre 46,
+  …)“, sonst „nichts zu ergänzen“. Schreiben ohne Zeichenumwandlung (Zeilenenden bleiben).
+- `export.ily` gibt die Spalte jetzt als Zeichen ab 0 in der Zeile aus (vorher mit Tabulator-Erweiterung, die für die
+  Stelle in der Quelle falsch läge) und hängt den Dateinamen der Quelle als achte Angabe an; der Bau bricht ab, wenn ein
+  Ton nicht aus `noten.ly` stammt oder nicht unmittelbar in der Variable der Stimme steht (Töne über andere Variablen oder
+  Wiederholungen); zwei Töne an einer Stelle sind ebenfalls ein Abbruch, weil sich eine Angabe dort nicht eindeutig setzen
+  ließe.
+- Eine Angabe zählt nur, wenn sie unmittelbar hinter dem Ton steht (nach der Dauer, vor Bögen). Stehen in der Variable
+  mehr Angaben als so gefundene – etwa an der Fortsetzung eines Haltebogens oder am Akkord –, bricht der Bau ab, statt
+  sie still zu übergehen (mit der alten Zählung wäre das auch ein Fehler gewesen). Bei einem Haltebogen trägt nur der erste Ton
+  die Angabe. Bundangaben an Akkorden sind nicht geprüft.
+- `--pruefen` und `--alle` schreiben nie; fehlende Angaben sammelt der Bau über alle Stimmen und bricht dann mit einer
+  Zeile je Stimme (Zahl, erste Stelle) ab. Eine falsche Angabe bricht schon vorher mit Stimme und Takt ab, ohne dass
+  etwas geschrieben wird. `--docs` allein verhindert das Schreiben nicht (es lenkt nur die Ausgabe um).
+- Es gibt keine Obergrenze für den Bund: Ein Ton hoch über den Saiten bekommt einen hohen Bund, nur ein Ton unter der
+  tiefsten leeren Saite bricht ab (so wie die Tabulatur-Rechnung).
+- Abnahme (wiederholbar in `tests/probestueck.py`, Abschnitt „Bundangaben“): Probestück ohne Angaben → der Bau schreibt
+  `noten.ly` zeichengleich wie das Original und meldet 13; mit allen Angaben unverändert und dasselbe JSON; eine fehlende
+  Angabe, eine abweichend gesetzte, ein Haltebogen, eine falsche (Abbruch, nichts geschrieben), Angabe an der Haltebogen-
+  Fortsetzung (Abbruch); `--pruefen` und `--alle` (mit einer Kopie des Werkzeugs und eigener Wurzel, damit `--alle` nur
+  das Probestück findet) schreiben nichts. Mit Stille Nacht von Hand geprüft: 138 Angaben entfernt (Kommentare bleiben),
+  der Bau schreibt `noten.ly` Zeichen für Zeichen zurück und erzeugt dieselben Daten und Blätter wie vorher; `noten.ly`
+  von Stille Nacht ist im Zweig unverändert.
+
 ## 10 Entscheidungen
 
 Entschieden am 2026-12-21 (drei Formulare im Chat, nach dem Review des Codes und der Zweitmeinung des Agenten

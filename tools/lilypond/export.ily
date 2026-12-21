@@ -3,7 +3,9 @@
 %  tools/lied.py erzeugt beim Bauen eine trainer.ly, die diese Datei einbindet und je Stimme eine Notenzeile mit
 %  instrumentName = "<kennung>" setzt. Je Notenzeile entsteht eine Datei <ausgabename>-<instrumentName>.notes,
 %  Tabulator-getrennt:
-%    <zeit>  note   <midi>  <dauer>  <länge>  <zeile>  <spalte>   (zeile/spalte: Stelle des Tons in der Quelle)
+%    <zeit>  note   <midi>  <dauer>  <länge>  <zeile>  <spalte>  <datei>
+%                  (zeile ab 1, spalte = Zeichen ab 0 in der Zeile – Tabulatoren zählen als ein Zeichen –, datei = Name
+%                   der Quelle: die Stelle des Tons in der Quelle, tools/lied.py ergänzt dort die Bundangaben)
 %    <zeit>  tie
 %    <zeit>  slur   <-1 = Anfang, 1 = Ende>
 %    <zeit>  tempo  <Schläge × Länge der Schlagnote in ganzen Noten pro Minute>
@@ -40,7 +42,7 @@
              (vk-zeile engraver "note" (+ 60 (ly:pitch-semitones pitch))
                        (ly:duration->string dauer)
                        (vk-zahl (ly:moment-main (ly:duration-length dauer)))
-                       (cadr o) (cadddr o))
+                       (cadr o) (caddr o) (basename (car o)))
              (vk-zeile engraver "grace")))))
 
 #(define (vk-tempo engraver event)
