@@ -4,21 +4,21 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=72ce40ed";
-import { mikroCheck } from "../js/mikrocheck.js?v=72ce40ed";
-import { wachHalter } from "../js/wach.js?v=72ce40ed";
-import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=72ce40ed";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=72ce40ed";
-import { noteName } from "../js/bewertung.js?v=72ce40ed";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=72ce40ed";
-import { mitKopfhoerern } from "../js/kurs.js?v=72ce40ed";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=72ce40ed";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=72ce40ed";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=72ce40ed";
-import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=72ce40ed";
-import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=72ce40ed";
-import { abfrage, meldung } from "../js/schutzabfrage.js?v=72ce40ed";
-import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer } from "../js/stimmlage.js?v=72ce40ed";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=7c8d1d28";
+import { mikroCheck } from "../js/mikrocheck.js?v=7c8d1d28";
+import { wachHalter } from "../js/wach.js?v=7c8d1d28";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=7c8d1d28";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=7c8d1d28";
+import { noteName } from "../js/bewertung.js?v=7c8d1d28";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=7c8d1d28";
+import { mitKopfhoerern } from "../js/kurs.js?v=7c8d1d28";
+import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=7c8d1d28";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=7c8d1d28";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=7c8d1d28";
+import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=7c8d1d28";
+import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=7c8d1d28";
+import { abfrage, meldung } from "../js/schutzabfrage.js?v=7c8d1d28";
+import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=7c8d1d28";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -33,7 +33,12 @@ const REIHE_HALTEN = 0.5;   // Sequenz/Lied: so lange halten (Zufall: 0,8 s)
 const cfg = { lage: "alt", uebung: "treffen", bereich: "ganz", sprung: "klein", seq: "ganzton", vorspielen: "alle",
   lied: "", teil: "ganz", genau: "normal", hilfston: false };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* egal */ }
-if (!LAGEN[cfg.lage]) cfg.lage = "alt";
+// Die letzte Messung (E-6: nur die letzte) aus dem Speicher; fehlt sie oder ist sie kaputt, gilt „noch nicht gemessen“
+let gemerkt = null;
+const gemerktLesen = () => { try { gemerkt = messungLesen(localStorage.getItem(STIMMLAGE_KEY)); } catch { gemerkt = null; } };
+gemerktLesen();
+const lageAkt = () => lageAus(cfg.lage, gemerkt);   // die Lage, aus der geübt wird („Meine“ aus der Messung, sonst Alt)
+if (!LAGEN[cfg.lage] && !(cfg.lage === "meine" && meineLage(gemerkt))) cfg.lage = "alt";
 if (!["treffen", "sequenz", "lied", "frei", "stimmlage"].includes(cfg.uebung)) cfg.uebung = "treffen";
 // Aufruf von der Übungsseite: ?song=…&part=…&von=Takt&bis=Takt → Lied-Übung mit diesem Teil
 const URLQ = new URLSearchParams(location.search);
@@ -61,7 +66,7 @@ const zahl = (x) => x.toLocaleString("de-AT", { minimumFractionDigits: 1, maximu
 
 // ------------------------------------------------------------------ Einstellungen
 function knoepfeSetzen() {
-  $("lage").innerHTML = Object.entries(LAGEN).map(([k, l]) => `<button data-v="${k}" title="${noteName(l.lo)} – ${noteName(l.hi)}">${l.name}</button>`).join("");
+  lageKnoepfe();
   $("bereich").innerHTML = Object.entries(BEREICHE).map(([k, n]) => `<button data-v="${k}">${n}</button>`).join("");
   for (const id of ["lage", "uebung", "bereich", "sprung", "vorspielen", "genau"]) {
     const seg = $(id);
@@ -107,6 +112,15 @@ function knoepfeSetzen() {
   };
   $("teil").onchange = (e) => { cfg.teil = e.target.value; speichern(); geaendert("teil"); };
   uebungKlasse(); wahlZeigen();
+}
+
+// Die Wahl der Stimmlage: die Übungslagen, dazu „Meine“, wenn eine Messung gemerkt ist und ihr bequemer Bereich breit genug ist (E-10)
+function lageKnoepfe() {
+  const m = meineLage(gemerkt);
+  $("lage").innerHTML = Object.entries(LAGEN).map(([k, l]) => `<button data-v="${k}" title="${noteName(l.lo)} – ${noteName(l.hi)}">${l.name}</button>`).join("")
+    + (m ? `<button data-v="meine" title="dein bequemer Bereich aus der letzten Messung: ${noteName(m.lo)} – ${noteName(m.hi)}">Meine</button>` : "");
+  if (cfg.lage === "meine" && !m) { cfg.lage = "alt"; speichern(); }
+  $("lage").querySelectorAll("button").forEach((b) => b.classList.toggle("an", b.dataset.v === cfg.lage));
 }
 
 // Zusammenfassung der Wahl über den eingeklappten Einstellungen (Konzept Layout 4.4, E-1; Text in tonziel.js)
@@ -202,10 +216,10 @@ function umfang() {
     const w = liedWahl();
     if (w) { const ms = w.part.notes.map((n) => n.m); return { lo: Math.min(...ms), hi: Math.max(...ms) }; }
   }
-  return LAGEN[cfg.lage];
+  return lageAkt();
 }
 // woraus die Zielton-Zeilen kommen (für die Beschriftung der Kurve)
-const zielUmfang = () => (stimm() ? { lo: -Infinity, hi: Infinity } : cfg.uebung === "treffen" ? bereichVon(LAGEN[cfg.lage], cfg.bereich) : umfang());
+const zielUmfang = () => (stimm() ? { lo: -Infinity, hi: Infinity } : cfg.uebung === "treffen" ? bereichVon(lageAkt(), cfg.bereich) : umfang());
 
 function hilfWarn() {
   const w = $("hilfWarn"), e = einstellungen.laden(), ohne = !mitKopfhoerern(e);
@@ -230,7 +244,7 @@ function geaendert(was) {
 // ------------------------------------------------------------------ Mikrofon
 function stimme() {   // für den Mikro-Check: eine „Stimme“ im aktuellen Umfang
   const l = umfang(), mitte = Math.round((l.lo + l.hi) / 2), w = cfg.uebung === "lied" && liedWahl();
-  return { id: w ? `gesang-${w.part.id}` : `gesang-${cfg.lage}`, name: `Gesangstrainer (${w ? w.part.name : LAGEN[cfg.lage].name})`,
+  return { id: w ? `gesang-${w.part.id}` : `gesang-${cfg.lage}`, name: `Gesangstrainer (${w ? w.part.name : lageAkt().name})`,
     kind: "voice", notes: [{ m: mitte }, { m: l.lo }, { m: l.hi }] };
 }
 
@@ -325,17 +339,18 @@ function stoppen(text) {
   hilfAus();
   melden(text || STARTTEXT[cfg.uebung], text ? "ok" : "");
   knoepfe();
+  if (stimm() && !G.lagen && gemerkt) { G.lagen = ergebnisAus(gemerkt); lagenZeigen(); }   // die letzte Messung steht gleich unter der Kurve
 }
 
 function neuerTon(m) {
-  G.ziel = m != null ? m : naechsterTon(bereichVon(LAGEN[cfg.lage], cfg.bereich), G.ziel, cfg.sprung);
+  G.ziel = m != null ? m : naechsterTon(bereichVon(lageAkt(), cfg.bereich), G.ziel, cfg.sprung);
   anspielen();
 }
 
 // ------------------------------------------------------------------ Tonfolgen (Sequenz, Lied)
 function neueReihe() {
   let toene;
-  if (cfg.uebung === "sequenz") toene = sequenzToene(seqAkt(), LAGEN[cfg.lage]).map((m) => ({ m }));
+  if (cfg.uebung === "sequenz") toene = sequenzToene(seqAkt(), lageAkt()).map((m) => ({ m }));
   else { const w = liedWahl(); toene = w ? liedToene(w.part, w.from, w.to) : []; }
   if (!toene.length) { stoppen(); melden("Kein Lied geladen – Seite neu laden?", "bad"); return; }
   G.reihe = { toene, i: 0, ok: new Set(), aus: new Set(), aufn: [], rec: null, fertig: false, nr: (G.reihe ? G.reihe.nr : 0) + 1 };
@@ -392,7 +407,7 @@ function nochmal() {
   anspielen();
 }
 
-const bestwertSchluessel = () => (cfg.uebung === "sequenz" ? `sequenz:${cfg.seq}:${cfg.lage}` : `lied:${cfg.lied}:${cfg.teil}`);
+const bestwertSchluessel = () => (cfg.uebung === "sequenz" ? `sequenz:${cfg.seq}:${lageSchluessel(cfg.lage, lageAkt())}` : `lied:${cfg.lied}:${cfg.teil}`);
 
 function kritikBerechnen() {
   const R = G.reihe, lied = cfg.uebung === "lied", w = lied && liedWahl();
@@ -531,6 +546,11 @@ function stimmlageTakt(now) {
   G.anteil = M.phase === "sprech" ? Math.min(1, M.stimmhaft / MESS.sprechMin) : M.anteil;   // beim Zählen füllt sich der Balken mit den 2 s Stimme
   if (M.phase === "fertig") {
     G.lagen = M.ergebnis;
+    // nur die letzte Messung bleibt: sie ersetzt die alte (E-6); „Meine“ erscheint in der Wahl, wenn der bequeme Bereich breit genug ist
+    const text = messungText(M.ergebnis);
+    try { localStorage.setItem(STIMMLAGE_KEY, text); } catch { /* ohne Speicher: das Ergebnis gibt es trotzdem, gemerkt wird nichts */ }
+    gemerktLesen(); G.lagen.datum = JSON.parse(text).datum;
+    lageKnoepfe(); wahlZeigen();
     stoppen("✓ Messung fertig – das Ergebnis steht unter der Kurve. „Start“ misst noch einmal.");
     lagenZeigen();
   }
@@ -564,6 +584,7 @@ function lagenZeigen() {
   if (!E) return;
   const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
   el.append(neu("h2", "k-ueber", "Stimmlage"));
+  if (E.datum) el.append(neu("p", "sl-datum", `Letzte Messung: ${datumText(E.datum)}`));
   const zeile = neu("p", "sl-umfang"); zeile.append(neu("b", null, E.umfangText), E.restText);
   el.append(zeile);
   const V = E.vorschlag, p = neu("p", "sl-vorschlag");

@@ -1,7 +1,7 @@
 // Gesangstrainer: Stimmlagen, Tonbereiche, Zufallstöne, Sequenzen (Anfänger bis Hobbychor), Tonfolge eines Lieds,
 // „Ton halten, bis er sitzt“, Rat in Worten.
 // Reine Funktionen, ohne Browser (Tests: node --test tests/).
-import { abstandText } from "./bewertung.js?v=72ce40ed";
+import { abstandText } from "./bewertung.js?v=7c8d1d28";
 
 // Bequemer Umfang je Stimmlage (MIDI): daraus werden die Zieltöne gewählt
 export const LAGEN = {
@@ -11,6 +11,23 @@ export const LAGEN = {
   bariton: { name: "Bariton", lo: 45, hi: 64 },  // A – e' (überbrückt Tenor und Bass)
   bass:   { name: "Bass",   lo: 41, hi: 60 },   // F – c'
 };
+/* „Meine“ (Konzept Stimmlage messen, Stufe 2): der bequeme Bereich der letzten Messung ({ lo, hi } des Umfangs, MIDI) – der Umfang
+ * ohne die äußersten zwei Halbtöne je Seite. Gibt es nur, wenn er mindestens 14 Halbtöne breit ist (E-10); sonst und ohne Messung null. */
+export const MEINE_MIN = 14, MEINE_RAND = 2;
+export function meineLage(messung) {
+  if (!messung || !Number.isInteger(messung.lo) || !Number.isInteger(messung.hi)) return null;
+  const lo = messung.lo + MEINE_RAND, hi = messung.hi - MEINE_RAND;
+  return hi - lo >= MEINE_MIN ? { name: "Meine", lo, hi, meine: true } : null;
+}
+// Die Lage, aus der geübt wird: „meine“ aus der gemerkten Messung, ohne sie (oder bei zu schmalem Bereich) und bei Unbekanntem „alt“
+export function lageAus(id, messung) {
+  if (id === "meine") return meineLage(messung) || LAGEN.alt;
+  return LAGEN[id] || LAGEN.alt;
+}
+export const lageName = (id) => (id === "meine" ? "Meine" : (LAGEN[id] || LAGEN.alt).name);
+// Teil des Schlüssels für den Bestwert: bei „Meine“ mit dem Bereich, damit Rekorde über verschiedene Bereiche nicht verglichen werden
+export const lageSchluessel = (id, lage) => (id === "meine" && lage ? `meine:${lage.lo}-${lage.hi}` : id);
+
 // größter Abstand zum vorigen Zielton (Halbtöne)
 export const SPRUENGE = { klein: 4, mittel: 7, gross: 12 };
 // Toleranz in Cent, ab der ein Ton als getroffen gilt
@@ -26,14 +43,14 @@ const SPRUNG_WORT = { klein: "klein", mittel: "mittel", gross: "groß" };
 export function wahlZeile(cfg, info = {}) {
   if (cfg.uebung === "frei") return "Frei singen";
   if (cfg.uebung === "stimmlage") return "Stimmlage messen";
-  if (cfg.uebung === "sequenz") return ["Sequenz", LAGEN[cfg.lage].name, info.sequenz].filter(Boolean).join(" · ");
+  if (cfg.uebung === "sequenz") return ["Sequenz", lageName(cfg.lage), info.sequenz].filter(Boolean).join(" · ");
   if (cfg.uebung === "lied") {
     const l = info.lied;
     if (!l) return "Lied";
     // „Stille Nacht, heilige Nacht“ → „Stille Nacht“, „Sopran (Melodie)“ → „Sopran“
     return ["Lied", l.titel.split(",")[0].trim(), l.stimme.replace(/\s*\(.*\)\s*$/, ""), info.teil].filter(Boolean).join(" · ");
   }
-  return ["Zufall", LAGEN[cfg.lage].name, BEREICHE[cfg.bereich], `Sprünge ${SPRUNG_WORT[cfg.sprung] || cfg.sprung}`].join(" · ");
+  return ["Zufall", lageName(cfg.lage), BEREICHE[cfg.bereich], `Sprünge ${SPRUNG_WORT[cfg.sprung] || cfg.sprung}`].join(" · ");
 }
 export function bereichVon(lage, name = "ganz") {
   const { lo, hi } = lage, halb = Math.max(9, Math.ceil((hi - lo) / 2)), v = Math.max(0, Math.round((hi - lo - halb) / 2));
