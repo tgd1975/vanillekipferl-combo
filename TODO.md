@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-34
+Nächste Kennung: TD-35
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erledigt“ (neueste zuerst), nie gelöscht.
@@ -20,7 +20,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 Konzept [konzept/offen/geschuetzte-stuecke.md](konzept/offen/geschuetzte-stuecke.md).
 
-- [ ] TD-29 - **Geschützte Stücke Stufe 3 (Canon in D):** Noten im privaten Repo (Gitarre 1 nach den Scans, Gitarre 2), danach Bau, Prüfung, Veröffentlichung mit Passwort. *(Regie)*
+- [ ] TD-34 - **Geschützte Stücke Stufe 3 (Canon in D):** Noten im privaten Repo (Gitarre 1 nach den Scans, Gitarre 2), danach Bau, Prüfung, Veröffentlichung mit Passwort. *(Regie)*
 
 Konzept [konzept/offen/stimmlage-messen.md](konzept/offen/stimmlage-messen.md).
 
