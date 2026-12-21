@@ -76,7 +76,7 @@ Namen (Cis = Des … Ais = B, `NAMEN` in `griffbrett.js`): „Finden“ fragt im
 „Benennen“ hat 12 Knöpfe in zwei Reihen wie ein Klavier (je Ton ein Knopf „Fis / Ges“, beide Schreibweisen sind richtig; das Griffbrett macht dabei Platz, weil dort nichts getippt wird), am Rechner gelten
 C D E F G A H, B und Umschalt + C D F G A (Cis Dis Fis Gis Ais; `tonVonTaste`). Alle 13 Lagen sind frei wählbar: 0 · 2 · 5 · 7 groß, „weitere Lagen“ klappt 1, 3, 4, 6, 8–12 auf, „gemischt“ fragt in allen Lagen, in denen
 irgendwo (irgendeine Aufgabe, irgendein Tonvorrat) schon ein Stern erreicht ist (`lagenMitStern`; Lage nach dem mittleren Gewicht, ohne Stern erklärt das Startbild statt einer leeren Runde; Bestwerte unter dem Schlüssel
-`gemischt.<Aufgabe>.<Tonvorrat>`). „Nächste Lage“ zählt weiter (0, 1, … 12). Die Lagen-Übersicht hat vier große Kacheln, neun kleine („Weitere Lagen“) und die Kachel „gemischt“, ohne Scrollen auch beim kleinen iPhone;
+`gemischt.<Aufgabe>.<Tonvorrat>`). „Nächste Lage“ geht 0 → 2 → 5 → 7, dann I., III., IV., VI., VIII. … XII. und von dort wieder zur 0. Lage (E-24; `LAGEN_FOLGE`). Die Lagen-Übersicht hat vier große Kacheln, neun kleine („Weitere Lagen“) und die Kachel „gemischt“, ohne Scrollen auch beim kleinen iPhone;
 Karte und Kacheln zählen je Tonvorrat („von 59“ bzw. „von 96“). Die Merkhilfe gilt für alle Lagen (bei „gemischt“ nur „In jeder Lage“) und nennt mit allen zwölf Tönen beide Namen („Fis/Ges“).
 
 ## Geschützte Stücke

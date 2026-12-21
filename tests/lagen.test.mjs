@@ -669,6 +669,14 @@ test("Lagen: alle 13 sind wählbar (0 · 2 · 5 · 7 groß, die übrigen unter �
   }
 });
 
+test("„Nächste Lage“ (E-24): erst 0 → 2 → 5 → 7, dann I., III., IV., VI., VIII. … XII., nach der XII. wieder die 0. Lage", () => {
+  assert.deepEqual(G.LAGEN_FOLGE, [0, 2, 5, 7, 1, 3, 4, 6, 8, 9, 10, 11, 12]);
+  assert.deepEqual([...G.LAGEN_FOLGE].sort((a, b) => a - b), G.ALLE_LAGEN, "jede Lage genau einmal");
+  const gang = []; let l = 0;
+  for (let i = 0; i < 14; i++) { gang.push(l); l = G.naechsteLageNach(l); }
+  assert.deepEqual(gang, [0, 2, 5, 7, 1, 3, 4, 6, 8, 9, 10, 11, 12, 0]);
+});
+
 test("„gemischt“: Fragen aus den Lagen mit einem Stern (irgendeine Aufgabe, irgendein Tonvorrat); ohne Stern gibt es keine Lage", () => {
   const s = G.leererStand();
   assert.deepEqual(G.lagenMitStern(s), []);
@@ -794,6 +802,8 @@ test("Seite Stufe 3: Töne und Lagen in den Einstellungen, 12 Knöpfe bei „Ben
   // „gemischt“ ohne Stern erklärt sich im Startbild und lässt „Runde starten“ nicht zu
   assert.match(bereit, /noch keine/); assert.match(bereit, /startRundeBtn"\)\.disabled = !R\.lagen\.length/);
   // „Nächste Lage“: nach der 12. und bei „gemischt“ gibt es keine
-  assert.match(js, /R\.lage === G\.GEMISCHT \|\| R\.lage === G\.MAX_LAGE/);
+  assert.match(js, /naechsteBtn"\)\.hidden = R\.lage === G\.GEMISCHT/); assert.match(js, /G\.naechsteLageNach\(R\.lage\)/);
+  // das Startbild „gemischt“: bei einer Lage „in der II. Lage“, bei mehreren „in den Lagen II. · XI.“
+  assert.match(js, /lagen\.length === 1 \? `in der \$\{G\.lageName\(lagen\[0\]\)\}` : `in den Lagen /);
   assert.ok(!/confirm\(|alert\(/.test(js));
 });

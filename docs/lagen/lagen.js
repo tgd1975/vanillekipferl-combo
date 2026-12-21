@@ -3,8 +3,8 @@
 // hier nur Zeichnen, Tippen und der Ablauf. Gemerkt wird alles unter `vk.lagen`: Lage, Aufgabe, Klang und der Stand der Stellen
 // und die Bestwerte der Gitarre; dazu der Tonvorrat (Stammtöne oder alle zwölf, E-3). Drei Ansichten: Üben (die Runde), Lagen (Kacheln mit Sternen), Mein Griffbrett (die Karte).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=7281c7d2";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=7281c7d2";
+import * as G from "../js/griffbrett.js?v=0547328a";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=0547328a";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
@@ -150,7 +150,8 @@ function rundeAnlegen(phase) {
     nr: 0, ergebnisse: [], serie: 0, punkte: 0, letzte: null, st: null, phase, timer: null,
     ersteArt: Math.random() < 0.5 ? "finden" : "benennen", uhr: new G.Uhr() };
 }
-const lagenListe = (lagen) => `${lagen.map((l) => (l === 0 ? "0." : `${G.roemisch(l)}.`)).join(" · ")} Lage`;
+// „in der II. Lage“ bzw. „in den Lagen II. · XI.“
+const lagenListe = (lagen) => (lagen.length === 1 ? `in der ${G.lageName(lagen[0])}` : `in den Lagen ${lagen.map((l) => (l === 0 ? "0." : `${G.roemisch(l)}.`)).join(" · ")}`);
 
 function neueRunde() {
   if (R && R.timer) clearTimeout(R.timer);
@@ -174,7 +175,7 @@ function bereitStellen() {
   $("kaestchen").hidden = true;
   $("brettKopf").textContent = gemischt ? "" : G.lageUeberschrift(R.lage);
   if (!gemischt) rat("Sieh dir vorher das Griffbrett und die Merkhilfe an.");
-  else if (R.lagen.length) rat(`Gefragt wird in der ${lagenListe(R.lagen)} – dort hast du schon einen Stern. Sieh dir vorher die Merkhilfe an.`);
+  else if (R.lagen.length) rat(`Gefragt wird ${lagenListe(R.lagen)} – dort hast du schon einen Stern. Sieh dir vorher die Merkhilfe an.`);
   else rat("„gemischt“ fragt in allen Lagen, in denen du schon einen Stern hast – und das ist noch keine. Spiel zuerst eine Runde in einer Lage: ab 60 % ohne Fehler gibt es ★.");
   $("startRundeBtn").disabled = !R.lagen.length;
   for (const id of ["aufgabeBox", "rat", "startBox"]) $(id).hidden = false;
@@ -335,7 +336,7 @@ function ende() {
   noch.hidden = !a.nochNicht.length;
   noch.innerHTML = `<b class="noch">✗ Das noch nicht:</b> ` + a.nochNicht.map((x) =>
     `<b>${html(G.tonPaar(x.ton))}</b> (${x.stellen.map((s) => html(G.stellenText(s))).join("; ")})`).join(" · ");
-  $("naechsteBtn").hidden = R.lage === G.GEMISCHT || R.lage === G.MAX_LAGE;   // nach der XII. Lage und bei „gemischt“ gibt es keine nächste
+  $("naechsteBtn").hidden = R.lage === G.GEMISCHT;   // bei „gemischt“ gibt es keine nächste Lage
   // Das Griffbrett zeigt, wo es noch hakt: die Stellen mit Fehlern, mit dem Ton, der dort wirklich liegt
   marken = new Map();
   for (const x of a.nochNicht) for (const s of x.stellen) marken.set(key(s), { art: "falsch", text: G.tonName(G.tonAn(s)) });
@@ -344,9 +345,9 @@ function ende() {
   zeichneBrett(false);
 }
 
-// „Nächste Lage“: die nächste Nummer (nach der 12. gibt es keine; „gemischt“ hat keine nächste)
+// „Nächste Lage“ (E-24): erst 0 → 2 → 5 → 7, dann I., III., IV., VI., VIII. … XII., nach der XII. wieder die 0. Lage; „gemischt“ hat keine nächste
 function naechsteLage() {
-  if (Number.isInteger(R.lage) && R.lage < G.MAX_LAGE) { merke({ lage: R.lage + 1 }); einstellungenZeigen(); bereitStellen(); }
+  if (Number.isInteger(R.lage)) { merke({ lage: G.naechsteLageNach(R.lage) }); einstellungenZeigen(); bereitStellen(); }
 }
 
 // ------------------------------------------------------------------ Lagen-Übersicht

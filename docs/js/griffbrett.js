@@ -13,6 +13,9 @@ export const GEMISCHT = "gemischt";   // „Lage“ gemischt: Fragen aus allen L
 export const FOKUS_LAGEN = [0, 2, 5, 7];
 export const WEITERE_LAGEN = [1, 3, 4, 6, 8, 9, 10, 11, 12];
 export const ALLE_LAGEN = Array.from({ length: MAX_LAGE + 1 }, (_, i) => i);
+// „Nächste Lage ▶“ (E-24): erst die Fokus-Lagen 0 → 2 → 5 → 7, dann I., III., IV., VI., VIII. … XII.; nach der XII. wieder die 0. Lage
+export const LAGEN_FOLGE = [...FOKUS_LAGEN, ...WEITERE_LAGEN];
+export const naechsteLageNach = (lage) => LAGEN_FOLGE[(LAGEN_FOLGE.indexOf(lage) + 1) % LAGEN_FOLGE.length];
 export const EINLAGEN = [3, 5, 7, 9, 12, 15];   // Punkteinlagen am Griffbrett; 12 ist die Doppelte
 
 // Tonnamen deutsch, der erste Name ist der auf der Seite übliche (Kreuz und B), der zweite der andere (E-3)
