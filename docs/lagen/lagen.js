@@ -2,12 +2,14 @@
 // Alle Regeln – Töne, Fragen, Punkte, Sterne – stehen in ../js/griffbrett.js (ohne Browser geprüft); hier nur Zeichnen,
 // Tippen und der Ablauf. Noch kein Stand je Stelle (Stufe 2); gemerkt werden nur Lage, Aufgabe und Klang (`vk.lagen`).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=8b18015b";
+import * as G from "../js/griffbrett.js?v=5fbb971f";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=5fbb971f";
 
 const LAGEN_ANGEBOT = [0, 2, 5, 7];     // Stufe 3 schaltet alle Lagen frei; die Logik kann sie schon
 const VORRAT = G.STAMMTOENE;            // Stufe 3: „alle zwölf“
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
 const $ = (id) => document.getElementById(id);
+const merkhilfe = merkhilfeKasten($("merkhilfe"));   // aufklappbarer Kasten, nur vor und nach der Runde (merkhilfe-kasten.js)
 const html = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // Speicher: ist localStorage gesperrt, gilt die Wahl bis zum Neuladen
@@ -156,6 +158,7 @@ function alles(frageDa) {
   for (const id of ["status", "aufgabeBox", "rat", "knoepfe"]) $(id).hidden = !frageDa;
   if (!frageDa) { $("tasten").hidden = true; }
   $("ende").hidden = frageDa;
+  merkhilfe.zeigen(R.phase, R.lage);
 }
 
 function kaestchen() {

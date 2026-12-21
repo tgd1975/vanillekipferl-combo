@@ -1,0 +1,17 @@
+/* Lagentrainer: der Kasten „💡 Merkhilfe“ – Farben nur aus den Variablen von lagen.css, hell und dunkel */
+.merkhilfe { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.merkhilfe > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
+  padding: 8px 14px; min-height: 44px; font-size: .92rem; font-weight: 600; }
+.merkhilfe > summary::-webkit-details-marker { display: none; }
+.merkhilfe .aendern::after { content: " ▾"; }
+.merkhilfe[open] .aendern::after { content: " ▴"; }
+.merkhilfe[open] > summary { border-bottom: 1px solid var(--line); }
+.mh-inhalt { padding: 6px 14px 12px; font-size: .95rem; line-height: 1.4; }
+.mh-kopf { margin: 8px 0 2px; font-weight: 700; color: var(--ink); }
+.mh-kopf small { font-weight: 400; color: var(--muted); font-size: .85rem; }
+.mh-liste { margin: 2px 0 0; padding-left: 1.1em; }
+.mh-liste li { margin: 3px 0; }
+.mh-toene { color: var(--acc); white-space: nowrap; }
+@media (pointer: coarse) {
+  .merkhilfe > summary { min-height: 44px; }
+}

@@ -131,6 +131,10 @@ const SEITEN = [
         await p.click("#weiterBtn");
       }
       await p.waitForSelector("#ende:not([hidden])"); } },
+  { name: "Lagen Rundenende · Merkhilfe offen", url: "/docs/lagen/", warte: "#brett svg", lagen: true, merkhilfeOffen: true,
+    vorher: async (p) => { await aufgabe("benennen")(p); await rundeSpielen(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lagen Rundenende · Merkhilfe offen (7. Lage)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, merkhilfeOffen: true,
+    vorher: async (p) => { await p.click("#wahlKopf"); await p.click("#lage [data-v='7']"); await p.click("#wahlKopf"); await aufgabe("benennen")(p); await rundeSpielen(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [
@@ -192,6 +196,7 @@ function messen(MIN) {
   const rat = rect("#rat"); if (rat) m.ratImBild = rat.bottom <= H;
   // Lagentrainer: das ganze Bild ohne Scrollen (hochkant), Griffbrett und Antworten darin
   const brett = rect("#brett svg"); if (brett) { m.brettImBild = brett.bottom <= H; m.seiteH = document.documentElement.scrollHeight; m.brettH = Math.round(brett.h); }
+  const mhBox = document.querySelector("details#merkhilfe"); if (mhBox) m.merkhilfe = { sichtbar: !mhBox.hidden, offen: mhBox.open, imBild: !mhBox.hidden && mhBox.getBoundingClientRect().bottom <= H };
   const tasten = rect("#tasten"); if (tasten) m.tastenImBild = tasten.bottom <= H;
   const weiterB = rect("#weiterBtn"); if (weiterB) m.weiterImBild = weiterB.bottom <= H;
   const an = rect(".anzeige"), kn = rect(".knoepfe");
@@ -272,6 +277,7 @@ function messen(MIN) {
         if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}, ${m.kurveH}px hoch`);
         if (m.ratImBild != null) werte.push(`Rückmeldung im Bild: ${m.ratImBild ? "ja" : "nein"}`);
         if (m.brettImBild != null) werte.push(`Griffbrett ${m.brettH}px hoch, ${m.brettImBild ? "im Bild" : "NICHT im Bild"}, Seite ${m.seiteH}px von ${f.h}px`);
+        if (m.merkhilfe) werte.push(`Merkhilfe ${m.merkhilfe.sichtbar ? (m.merkhilfe.offen ? "offen" : "zu") : "nicht da"}`);
         if (m.wahlZeile) werte.push(`Einstellungen ${m.wahlZeile.zu ? "zu" : "offen"}, Zeile ${m.wahlZeile.h}px „${m.wahlZeile.text}“`);
         if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
         if (m.weiterKarte) werte.push(`weiter üben ${m.weiterKarte}`);
@@ -284,7 +290,13 @@ function messen(MIN) {
           if (m.wahlZeile.h > 60) m.sonst.push(`Gesang: Zeile der Einstellungen länger als zwei Zeilen (${m.wahlZeile.h}px)`);
         }
         // Lagentrainer hochkant (Konzept Lagentrainer, Abschnitt 3): alles ohne Scrollen im Bild – Griffbrett, Antworten, „Weiter“ bzw. das Ergebnis
-        if (s.lagen && f.name === "hochkant" && !(m.wahlZeile && !m.wahlZeile.zu)) {
+        // Merkhilfe (Stufe 6, E-17): während einer Frage nicht da, nach der Runde da und zugeklappt (außer in den Zuständen „Merkhilfe offen“)
+        if (s.lagen) {
+          const ende = await p.evaluate(() => !document.getElementById("ende").hidden);
+          if (m.merkhilfe.sichtbar !== ende) m.sonst.push(`Lagen: Merkhilfe ${m.merkhilfe.sichtbar ? "ist während einer Frage da" : "fehlt nach der Runde"}`);
+          if (m.merkhilfe.offen !== !!s.merkhilfeOffen) m.sonst.push(`Lagen: Merkhilfe ist ${m.merkhilfe.offen ? "offen" : "zu"}, erwartet ${s.merkhilfeOffen ? "offen" : "zu"}`);
+        }
+        if (s.lagen && f.name === "hochkant" && !(m.wahlZeile && !m.wahlZeile.zu) && !s.merkhilfeOffen) {   // aufgeklappt darf die Seite scrollen
           if (m.seiteH > f.h + 1) m.sonst.push(`Lagen: die Seite scrollt (${m.seiteH}px bei ${f.h}px)`);
           if (!m.brettImBild) m.sonst.push("Lagen: das Griffbrett ist nicht ganz im Bild");
           if (m.tastenImBild === false || m.weiterImBild === false) m.sonst.push("Lagen: Antworten oder „Weiter“ nicht im Bild");

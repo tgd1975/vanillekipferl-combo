@@ -5,10 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=8b18015b"></script>
+<script src="../js/thema.js?v=5fbb971f"></script>
 <title>Lagentrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=8b18015b">
-<link rel="stylesheet" href="lagen.css?v=8b18015b">
+<link rel="stylesheet" href="../kopf.css?v=5fbb971f">
+<link rel="stylesheet" href="lagen.css?v=5fbb971f">
+<link rel="stylesheet" href="merkhilfe.css?v=5fbb971f">
 </head>
 <body>
 <header class="kopf">
@@ -29,6 +30,12 @@
       <div class="feld"><span>Klang</span><div class="seg" id="klang">
         <button data-v="an">an</button><button data-v="aus">aus</button></div></div>
     </div>
+  </details>
+
+  <!-- Merkhilfe (docs/lagen/merkhilfe-kasten.js): nur vor und nach der Runde da, nie während einer Frage -->
+  <details class="merkhilfe" id="merkhilfe" hidden>
+    <summary id="merkhilfeKopf"><span class="mh-titel">💡 Merkhilfe</span><span class="aendern" aria-hidden="true">zeigen</span></summary>
+    <div class="mh-inhalt" id="merkhilfeInhalt"></div>
   </details>
 
   <section class="buehne" id="buehne">
@@ -71,7 +78,7 @@
   </section>
 </main>
 
-<script src="../js/synth.js?v=8b18015b"></script>
-<script type="module" src="lagen.js?v=8b18015b"></script>
+<script src="../js/synth.js?v=5fbb971f"></script>
+<script type="module" src="lagen.js?v=5fbb971f"></script>
 </body>
 </html>

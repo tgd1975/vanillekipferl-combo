@@ -57,6 +57,11 @@ von 10 Fragen mit Punkten, Serie und Sternen am Ende (noch nicht gemerkt). Bünd
 Sattel links). Die Logik ist für Bund 0–15, Lage 0–12 und alle zwölf Töne gebaut (spätere Stufen schalten sie frei) und steht ohne Browser in
 `docs/js/griffbrett.js` (Test `tests/lagen.test.mjs`: Ton jeder Stelle, Fragen, Punkte, Sterne, Einstellungen); `docs/lagen/lagen.js` zeichnet das SVG und führt
 die Runde. Gemerkt werden nur Lage, Aufgabe und Klang unter `vk.lagen` (`{v: 1, …}`). Handbuch `docs/handbuch/lagen.html`, Block „🎸 Lagentrainer“ auf der Startseite.
+Dazu die **Merkhilfe** (Stufe 6, Entscheidungen E-16 bis E-18): ein aufklappbarer Kasten „💡 Merkhilfe“ unter den Einstellungen mit dem Anker der gewählten Lage (0. Lage: die leeren Saiten mit
+„Eine Alte Dame Geht Heute Einkaufen“; II., V., VII. Lage nach der Tabelle in Abschnitt 5a des Konzepts, die übrigen Lagen nach der Anker-Regel) und den Regeln für jede Lage
+(Oktave, 1. und 6. Saite gleich, Halbtöne E–F und H–C). Er ist zugeklappt, wenn er erscheint, und nur vor und nach der Runde erreichbar, nie während einer Frage. Alle Töne rechnet
+`docs/js/merkhilfe.js` aus der Stimmung (kein Tonname von Hand im Seitentext; Test `tests/merkhilfe.test.mjs`: jede Zeile gegen die Stelle am Griffbrett, die Oktav-Regel an jeder Stelle der Lagen 0–12);
+`docs/lagen/merkhilfe-kasten.js` und `merkhilfe.css` zeichnen ihn.
 
 ## Geschützte Stücke
 
