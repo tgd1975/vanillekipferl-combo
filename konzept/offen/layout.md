@@ -1,7 +1,6 @@
 # Konzept: Layout – Übersicht und Bedienung
 
-Stand: 2026-12-21 · Status: **in Diskussion** (Zweitmeinung `konzept-pruefer` eingearbeitet, Entscheidungsrunde
-steht aus) · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
+Stand: 2026-12-21 · Status: **entschieden (Abschnitt 7), noch nicht umgesetzt** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
 (`index.html`, `viewer.css`, `viewer.js`, `streifen.js`), `docs/gesang/` (`index.html`, `gesang.css`, `gesang.js`),
 `docs/handbuch/`, `tools/`, `GESTALTUNG.md`
 
@@ -52,7 +51,7 @@ Zeile, die Kacheln als großer erster Schritt, die Gruppierung im Gesangstrainer
 3. **Daumengröße.** Auf Touch-Geräten (`pointer: coarse`) ist alles, was man antippt – Knöpfe, Links, Segmente,
    Einträge in Popups und Listen –, mindestens 44px hoch; nebeneinander liegende Knöpfe mit verschiedener Wirkung
    haben mindestens 8px Abstand. Fließtext-Links im Handbuch sind ausgenommen.
-4. **Überall derselbe Kopf** (F-8): links zurück, dann Titel (eine Zeile), rechts Hilfe, Hell/Dunkel und was die
+4. **Überall derselbe Kopf** (E-8): links zurück, dann Titel (eine Zeile), rechts Hilfe, Hell/Dunkel und was die
    Seite braucht (Ampel, „fertig“).
 5. **Nichts Neues zu lernen.** Bedienung, Symbole und Wortlaut des Lernpfads bleiben; verschoben wird, nicht
    umgebaut. Das Handbuch (Texte und Skizzen) zieht in jeder Stufe nach.
@@ -61,14 +60,14 @@ Zeile, die Kacheln als großer erster Schritt, die Gruppierung im Gesangstrainer
 
 ### 4.1 Kopfleiste (alle Seiten; L-2, L-4, L-8, L-9)
 
-- Dunkle Leiste wie heute auf Übung und Gesang; nach F-8 auch auf Startseite und Handbuch.
+- Dunkle Leiste wie heute auf Übung und Gesang, auch auf Startseite und Handbuch (E-8).
 - **Titel eine Zeile.** Am Handy nur der Name: „Sopran“, „Gesangstrainer“, „Handbuch“; das Stück und der
   Untertitel stehen ab 600px Breite daneben bzw. darunter klein, am Handy im Tooltip und für Vorleser. Grund: neben
   ←, ?, ☾, Ampel und „fertig“ (je 44px) bleiben bei 390px rund 90px für den Titel.
-- **Rechts, in dieser Reihenfolge:** „?“ (F-6: öffnet das passende Handbuch-Kapitel in neuem Tab – Übung →
+- **Rechts, in dieser Reihenfolge:** „?“ (E-6: öffnet das passende Handbuch-Kapitel in neuem Tab – Übung →
   `ueben.html`, Gesang → `gesang.html`, Startseite → Überblick), Hell/Dunkel, Ampel und „fertig“, wo es sie gibt (nur
   mit Stimme).
-- **Hell/Dunkel** am Handy nur als Symbol ☾/☀ (F-3), Beschriftung für Vorleser; am Rechner mit Wort wie heute. Die
+- **Hell/Dunkel** am Handy nur als Symbol ☾/☀ (E-3), Beschriftung für Vorleser; am Rechner mit Wort wie heute. Die
   Beschriftung setzt `thema.js`; es bekommt dafür eine kurze und eine lange Form.
 - Ehrliche Erwartung: Mit 44px-Flächen wird der Kopf am Handy nicht flacher als heute auf der Übungsseite (Kopf plus
   Schritt-Zeile ca. 108 statt 125px), im Gesangstrainer ca. 56 statt 79px. Der Gewinn ist Lesbarkeit und Treffsicherheit,
@@ -80,30 +79,30 @@ Von oben nach unten:
 
 1. **Kopfleiste** (4.1). Der große Titel „Die Vanillekipferl-Combo“ bleibt als Überschrift darunter, am Handy
    einzeilig kleiner.
-2. **Weiter üben** (F-2): eine Karte mit Stimme, Stück und Stand („Sopran · Stille Nacht · Schritt 7 von 15“) und
+2. **Weiter üben** (E-2): eine Karte mit Stimme, Stück und Stand („Sopran · Stille Nacht · Schritt 7 von 15“) und
    einem großen Knopf „weiter üben“. Grundlage ist ein neuer Schlüssel `vk.zuletzt` (Stück, Stimme, Zeit), gesetzt
    beim Öffnen der Übungsseite mit einer Stimme. Ohne ihn entfällt die Karte. Auf einem geteilten Gerät zeigt sie,
    wer zuletzt geübt hat; die Kacheln stehen direkt darunter.
 3. **Je Stück ein Block** (Reihenfolge und „Frühere Jahre“ nach `neues-stueck.md` E-1): Titel, eine Metazeile, die
-   Kacheln (F-10), darunter „Noten ansehen und anhören“ und „zum Ausdrucken“. Die Seitenliste des PDFs wandert in ein
-   aufklappbares „Was steht im PDF?“. Der Absatz „Du übst am Notenblatt …“ entfällt (F-9).
+   Kacheln (E-10), darunter „Noten ansehen und anhören“ und „zum Ausdrucken“. Die Seitenliste des PDFs wandert in ein
+   aufklappbares „Was steht im PDF?“. Der Absatz „Du übst am Notenblatt …“ entfällt (E-9).
 4. **Gesangstrainer** als schmale Karte mit einem Satz und dem Knopf.
 5. Fuß wie heute; „GitHub“ mit 44px Tippfläche.
 
 ### 4.3 Übungsseite (L-3, L-7)
 
 - **Hochkant:** wie heute, mit dem Kopf nach 4.1.
-- **Quer** (F-5): Kopfleiste und Schritt-Zeile werden eine Zeile („← Sopran · Schritt 3 von 17 · Teil 1 im
+- **Quer** (E-5): Kopfleiste und Schritt-Zeile werden eine Zeile („← Sopran · Schritt 3 von 17 · Teil 1 im
   Tempo ▾ … weiter ▶ ? ☾ 🎙 fertig“); die Leiste bleibt unten. Kopf und Leiste zusammen höchstens 100px statt 138px –
   rund 290 statt 252px für das Blatt. Die Variante „Leiste rechts senkrecht“ wurde geprüft: Sieben Knöpfe à 44px
   brauchen 344px Höhe und passen bei Geräten mit 360px Höhe nicht; sie wäre ein größerer Umbau (feste Werte in
   `viewer.css`, Nachführung in `viewer.js`, Notch links/rechts) und macht das Blatt schmaler.
-- **Leere Streifenplätze** (F-4): Vor der ersten Aufnahme einer Zeile zeichnet `streifen.js` keine graue Grundlinie;
+- **Leere Streifenplätze** (E-4): Vor der ersten Aufnahme einer Zeile zeichnet `streifen.js` keine graue Grundlinie;
   der Platz über der Zeile bleibt reserviert. Der Hinweis „hier kommt die Rückmeldung“ steht weiter im Handbuch.
 
 ### 4.4 Gesangstrainer (L-1)
 
-- **Einstellungen eingeklappt** (F-1): Eine Zusammenfassung zeigt die Wahl, daneben „ändern ▾“. Sie ist immer
+- **Einstellungen eingeklappt** (E-1): Eine Zusammenfassung zeigt die Wahl, daneben „ändern ▾“. Sie ist immer
   eingeklappt – kein Gedächtnis nötig; die Zeile zeigt ja, was gilt. Der Inhalt je Übung:
 
   | Übung | Zeile |
@@ -115,13 +114,13 @@ Von oben nach unten:
 
   Ist die Zeile zu lang, bricht sie in zwei Zeilen. Aufgeklappt sieht es aus wie heute; Genauigkeit und Kammerton
   stehen dort zuunterst. Kommt man von der Übungsseite (`?part=…`), gilt dasselbe.
-- **Reihenfolge** (F-7): Anzeige Ziel/Ist, darunter „Start“, „Ton nochmal“, „nächster Ton“, darunter die Kurve und
+- **Reihenfolge** (E-7): Anzeige Ziel/Ist, darunter „Start“, „Ton nochmal“, „nächster Ton“, darunter die Kurve und
   die Rückmeldung in Worten. Heute stehen die Knöpfe unter der Kurve.
 - Kurve so hoch, dass Anzeige, Knöpfe und Kurve zusammen bei 390×844 in den Bildschirm passen.
 
 ### 4.5 Handbuch
 
-Kopf nach 4.1 (F-8); Kapitel-Navigation bleibt, Einträge 44px hoch am Handy. Jede Stufe passt Skizzen und Texte an
+Kopf nach 4.1 (E-8); Kapitel-Navigation bleibt, Einträge 44px hoch am Handy. Jede Stufe passt Skizzen und Texte an
 (`ueben.html`-Skizze, `gesang.html`).
 
 ## 5 Prüfung
@@ -151,25 +150,25 @@ Reihenfolge zu den anderen Konzepten:
 - Stufe 4 kommt **vor** Stufe 3 von `neues-stueck.md` (Startseite aus der Liederliste) – sonst wird die alte Seite
   erst als Vorlage gebaut und dann umgebaut.
 
-## 7 Offene Fragen
+## 7 Entscheidungen
 
-| Nr. | Frage | Vorschlag |
+Entschieden am 2026-12-21 (Formular im Chat, drei Runden). Offen ist nichts mehr. Anlass: Vorgabe des Besitzers
+„usability und übersicht sind hier extrem wichtig“.
+
+| Nr. | Frage | Entscheidung |
 |---|---|---|
-| F-1 (Gesang-Einstellungen) | Einstellungen im Gesangstrainer immer eingeklappt als Zeile mit der Wahl (Tabelle 4.4), „ändern ▾“ klappt auf? | **Ja** – Kurve und „Start“ rücken nach oben; die Zeile zeigt, was gilt. |
-| F-2 (Weiter üben) | Oben auf der Startseite eine Karte „weiter üben“ mit der zuletzt geübten Stimme? | **Ja** – ein Tipp statt Suchen; auf geteilten Geräten stehen die Kacheln direkt darunter. |
-| F-3 (Hell/Dunkel) | Am Handy nur Symbol ☾/☀ in der Kopfleiste – oder ins „Mehr“-Menü? | **Nur Symbol** – bleibt auf jeder Seite an derselben Stelle. |
-| F-4 (leere Streifenplätze) | Die graue Leiste über jeder Notenzeile vor der ersten Aufnahme weglassen? Sie war als Hinweis „hier kommt die Rückmeldung“ gedacht. | **Weglassen** – ruhigeres Blatt beim Anhören; der Platz bleibt frei. |
-| F-5 (Übung quer) | Im Querformat Kopf und Schritt-Zeile zu einer Zeile zusammenlegen, Leiste bleibt unten – oder Leiste rechts senkrecht? | **Eine Zeile, Leiste unten** – fast derselbe Gewinn, kleiner Umbau, passt auf alle Geräte. |
-| F-6 (Hilfe) | „?“ in jeder Kopfleiste zum passenden Handbuch-Kapitel? | **Ja**; „So funktioniert's“ im Gesangstrainer bleibt zusätzlich. |
-| F-7 (Gesang-Reihenfolge) | „Start“ und die anderen Knöpfe über die Kurve, direkt unter die Anzeige Ziel/Ist? | **Ja** – Daumen und Blick bleiben oben; die Kurve steht darunter frei. |
-| F-8 (Kopf überall) | Dunkle Kopfleiste auch auf Startseite und Handbuch (statt Titel-Bereich bzw. heller Kopfzeile)? | **Ja** – zurück, Hilfe und Hell/Dunkel überall an derselben Stelle. |
-| F-9 (Erklärtext Startseite) | Den Absatz „Du übst am Notenblatt …“ unter den Kacheln weglassen (steht im Handbuch, „?“ führt hin)? | **Ja** – die Kacheln rücken zusammen. |
-| F-10 (Kacheln) | Kacheln am Handy: zwei Spalten wie heute, aber niedriger (Symbol kleiner, ca. 90 statt 110–129px) – oder drei Spalten (dann bricht „Rückmeldung zum Timing“, und die zehnte Kachel steht allein)? | **Zwei Spalten, niedriger** – Text bleibt lesbar, fünf Reihen à 90px. |
-
-## 8 Entscheidungen
-
-Noch keine. Die Fragen in Abschnitt 7 gehen über den Skill `entscheidungsrunde` an den Besitzer.
+| E-1 (Gesang-Einstellungen) | Einstellungen im Gesangstrainer immer eingeklappt als Zeile mit der Wahl, „ändern ▾“ klappt auf? | **Ja, immer eingeklappt** (Tabelle in 4.4) – statt offen und nur kompakter. |
+| E-2 (Weiter üben) | Oben auf der Startseite eine Karte „weiter üben“ mit der zuletzt geübten Stimme? | **Ja** – statt mit den Kacheln zu beginnen. |
+| E-3 (Hell/Dunkel) | Am Handy nur Symbol ☾/☀ in der Kopfleiste – oder ins „Mehr“-Menü? | **Nur Symbol** an derselben Stelle; am Rechner mit Wort – statt im „Mehr“-Menü. |
+| E-4 (leere Streifenplätze) | Die graue Leiste über jeder Notenzeile vor der ersten Aufnahme weglassen? | **Weglassen**, der Platz bleibt frei – statt des Hinweises „hier kommt die Rückmeldung“ (bisher Absicht nach `trainer.md`). |
+| E-5 (Übung quer) | Im Querformat Kopf und Schritt-Zeile zu einer Zeile, Leiste unten – oder Leiste rechts senkrecht? | **Eine Zeile, Leiste bleibt unten** – statt Leiste rechts (passt nicht auf Geräte mit 360px Höhe, größerer Umbau). |
+| E-6 (Hilfe) | „?“ in jeder Kopfleiste zum passenden Handbuch-Kapitel? | **Ja**; „So funktioniert's“ im Gesangstrainer bleibt zusätzlich – statt Hilfe nur im „Mehr“-Menü. |
+| E-7 (Gesang-Reihenfolge) | „Start“ und die anderen Knöpfe über die Kurve, direkt unter die Anzeige? | **Ja, über die Kurve** – statt darunter wie heute. |
+| E-8 (Kopf überall) | Dunkle Kopfleiste auch auf Startseite und Handbuch? | **Ja, überall**; die Startseite behält ihren Titel als Überschrift darunter – statt hellem Kopf auf diesen beiden Seiten. |
+| E-9 (Erklärtext Startseite) | Den Absatz „Du übst am Notenblatt …“ unter den Kacheln weglassen? | **Weglassen** – statt ihn zu behalten oder auf einen Satz zu kürzen. |
+| E-10 (Kacheln) | Kacheln am Handy: zwei Spalten, niedriger – oder drei Spalten? | **Zwei Spalten, niedriger** (ca. 90px) – statt drei Spalten mit gebrochenem Text und einer einzelnen Kachel. |
 
 Von Claude entschieden (Technik, Widerspruch möglich): neuer Schlüssel `vk.zuletzt` für „weiter üben“; die
-Einstellungen im Gesangstrainer brauchen kein Gedächtnis, weil sie immer eingeklappt sind; Messskript unter `tools/`
-statt Test in `node --test`; Reihenfolge der Stufen zu `kontrast.md` und `neues-stueck.md` (Abschnitt 6).
+Einstellungen im Gesangstrainer brauchen kein Gedächtnis, weil sie immer eingeklappt sind; Titel am Handy nur mit dem
+Namen (4.1); Messskript unter `tools/` statt Test in `node --test`; Reihenfolge der Stufen zu `kontrast.md` und
+`neues-stueck.md` (Abschnitt 6).
