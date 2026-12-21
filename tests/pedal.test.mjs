@@ -88,6 +88,12 @@ test("verarbeite: eine Aktion, die die Seite nicht kennt (fertig im Gesangstrain
   assert.equal(r.geht, false); assert.equal(hinweisText(r), `✓ fertig – ${NICHT_MOEGLICH}`);
 });
 
+test("verarbeite: steht bei der Aktion null, gehört die Taste dem Browser (Notenblatt ohne Stimme scrollt mit Bild auf/ab)", () => {
+  const s = { startstopp: () => ({ aktion: "start", knopf: "playBtn" }), zurueck: null, weiter: null, fertig: null };
+  for (const key of ["PageUp", "PageDown", "End"]) assert.equal(verarbeite(taste(key), frei, s), null, key);
+  assert.equal(hinweisText(verarbeite(taste(" "), frei, s)), "▶ Start");
+});
+
 test("verarbeite: gesperrt oder fremde Taste → null, die Seite wird nicht aufgerufen", () => {
   let aufrufe = 0;
   const s = Object.fromEntries(["zurueck", "neustart", "startstopp", "weiter", "fertig"].map((a) => [a, () => { aufrufe++; return true; }]));
@@ -162,7 +168,10 @@ test("Übungsseite und Gesangstrainer binden das Pedal ein; die bisherigen Taste
     assert.match(js, /pedalAnbinden\(pedalSeite\(\)\)/, `${name}: Aufruf`);
     assert.match(js, /function pedalSeite\(\)/, name);
   }
-  assert.match(v, /if \(V\.part\) pedalAnbinden/, "Übungsseite: nur mit Stimme");
+  // Übungsseite: mit und ohne Stimme; die Hauptsache folgt der Seite (E-7) – mit Stimme Aufnehmen, ohne Abspielen
+  assert.ok(!/if \(V\.part\) pedalAnbinden/.test(v), "Übungsseite: auch ohne Stimme");
+  assert.match(v, /const hauptArt = \(\) => \(V\.part \? "rec" : "play"\)/, "mit Stimme aufnehmen, ohne abspielen");
+  assert.match(v, /if \(!V\.part\) return \{ startstopp, neustart, zurueck: null, weiter: null, fertig: null \}/, "ohne Stimme: nur Start/Stopp und Neustart");
   assert.match(v, /e\.key === "r" && V\.part/); assert.match(v, /e\.key === "Escape"\) popupZu\(\)/);
   assert.match(g, /e\.key === "n" \|\| e\.key === "N"/); assert.match(g, /e\.key === "t" \|\| e\.key === "T"/);
   for (const [name, js] of [["viewer.js", v], ["gesang.js", g]]) for (const a of ["zurueck", "neustart", "startstopp", "weiter"])
