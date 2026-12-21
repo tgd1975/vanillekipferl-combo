@@ -6,7 +6,7 @@ argument-hint: "<Titel des Stücks>"
 
 # Neues Stück anlegen
 
-Konzept: `konzept/offen/neues-stueck.md`, Abschnitt 8 (E-6, E-7, E-9). Der Haupt-Chat fragt und entscheidet mit dem
+Konzept: `konzept/erledigt/neues-stueck.md`, Abschnitt 8 (E-6, E-7, E-9). Der Haupt-Chat fragt und entscheidet mit dem
 Besitzer und steuert; Noten, Code und Prüfung machen Agenten – er schreibt selbst keine Noten, wie bei jeder
 Umsetzung (Skill `regie`). Stück: $ARGUMENTS
 

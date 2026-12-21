@@ -43,7 +43,7 @@ Auf GitHub Pages: https://tgd1975.github.io/vanillekipferl-combo/docs/ – Stimm
 Spuren, Tempo, Schleife, Stimmgerät bzw. Anfangston. Die Schüttelei übt auf ihrer Bildkarte (das Ei, das dran ist,
 leuchtet; nach dem Aufnehmen steht über jedem Ei ✓, ⏱ oder –). Ohne Stimme ist es der Noten-Viewer. Konzept: [`../konzept/erledigt/trainer.md`](../konzept/erledigt/trainer.md).
 
-Die Daten erzeugt `tools/lied.py` aus den Quellen dieses Ordners (Konzept [`../konzept/offen/neues-stueck.md`](../konzept/offen/neues-stueck.md)):
+Die Daten erzeugt `tools/lied.py` aus den Quellen dieses Ordners (Konzept [`../konzept/erledigt/neues-stueck.md`](../konzept/erledigt/neues-stueck.md)):
 - `docs/songs/stille-nacht.json` – Notenereignisse jeder Stimme (über eine beim Bauen erzeugte `trainer.ly` und
   `tools/lilypond/export.ily`), Silben aus dem Liedtext, Saite/Bund aus den `\fr`-Angaben (E-Bass wie in der Tab),
   die Teile des Lernpfads (`teile` in `lied.toml`), Titel, Komponist und Dichter aus dem `\header` von `notensatz.ly`,

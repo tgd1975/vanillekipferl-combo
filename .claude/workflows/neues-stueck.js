@@ -9,7 +9,7 @@ export const meta = {
   ],
 }
 
-// Skill neues-stueck, Konzept konzept/offen/neues-stueck.md Abschnitte 8.1 und 8.4. Höchstens 10 Agenten:
+// Skill neues-stueck, Konzept konzept/erledigt/neues-stueck.md Abschnitte 8.1 und 8.4. Höchstens 10 Agenten:
 // 1 Umsetzer + je Runde 2 Prüfer (3 Runden) + höchstens 2 Nachbesserungen = 9.
 //
 // args: { kurzname, titel, ordner, kennung, quellen, entscheidungen, geschuetzt?, privat?, weiter? }
@@ -83,7 +83,7 @@ const URTEIL = {
   required: ['urteil', 'befunde', 'fragen'],
 }
 
-const UNTERLAGEN = `Unterlagen: konzept/offen/neues-stueck.md (Abschnitte 3, 4, 8 und 10), Skills neues-stueck und noten-bauen, ` +
+const UNTERLAGEN = `Unterlagen: konzept/erledigt/neues-stueck.md (Abschnitte 3, 4, 8 und 10), Skills neues-stueck und noten-bauen, ` +
   `besetzung.toml (Lagen und Instrumente), tools/vorlage/ (Vorlage des Stück-Ordners).` + SCHUTZ
 
 function befundeText(l, p) {
@@ -116,7 +116,7 @@ if (a.weiter) {
 } else {
   umsetzer = await agent(
     `Schritt: Neues Stück „${a.titel}“ anlegen (Kennung ${a.kennung}, Ordner ${ORDNER_PFAD}) – ohne Konzept-Stufe; es gilt der ` +
-    `Abschnitt „Ein neues Stück anlegen“ deiner Definition und konzept/offen/neues-stueck.md, Abschnitte 3 und 8.\n\n` +
+    `Abschnitt „Ein neues Stück anlegen“ deiner Definition und konzept/erledigt/neues-stueck.md, Abschnitte 3 und 8.\n\n` +
     `Quellen (mit Read ansehen): ${a.quellen}\n\n` +
     `Entschieden vom Besitzer, nicht neu aufrollen (gehört wörtlich mit Datum ins README des Stück-Ordners unter ` +
     `„Besetzung und Entscheidungen“):\n${a.entscheidungen}\n\n` +

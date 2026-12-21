@@ -7,7 +7,7 @@ export const meta = {
   ],
 }
 
-// Konzept konzept/offen/neues-stueck.md, Abschnitt 8.4. Zwei Agenten, eine Runde, nichts wird geändert.
+// Konzept konzept/erledigt/neues-stueck.md, Abschnitt 8.4. Zwei Agenten, eine Runde, nichts wird geändert.
 //
 // args: { ordner, zweig?, worktree?, quellen?, geschuetzt?, privatWorktree? }
 //   ordner    Stück-Ordner an der Repo-Wurzel, z. B. "stille-nacht-heilige-nacht-2026"; bei einem geschützten Stück der Pfad im privaten Repo,
@@ -54,7 +54,7 @@ const kopf = `Stück-Ordner ${a.ordner}/ auf Zweig ${zweig}${a.worktree ? `, Wor
   `keine Änderung: du prüfst das Stück, wie es ist, und änderst nichts (keine Dateien, keine Commits).` +
   (a.quellen ? `\nQuellen: ${a.quellen}` : '\nQuellen liegen nicht vor – Abweichungen von der Quelle kannst du nicht beurteilen; sag es unter „nichtGeprueft“.') +
   `\nUnterlagen: das README des Stück-Ordners (Besetzung und Entscheidungen), besetzung.toml, Skill noten-bauen, ` +
-  `konzept/offen/neues-stueck.md (Abschnitt 8).` + SCHUTZ
+  `konzept/erledigt/neues-stueck.md (Abschnitt 8).` + SCHUTZ
 
 phase('Prüfen')
 const rs = await parallel([

@@ -32,7 +32,7 @@ veröffentlicht die CI des privaten Repos). In `docs/` liegt von diesem Stück �
   Tonnamen: h = LilyPond-`b`, c' = eingestrichenes c), `[instrument.*]` mit den Saiten.
 - Die Quellen aus dem Auftrag (Klavierheft als Bild oder PDF, Liedtext, Akkorde, Aufnahme): mit Read ansehen. Fehlt
   eine Quelle, sag es – ohne sie lassen sich Abweichungen nicht beurteilen.
-- Konzept `konzept/offen/neues-stueck.md`, Abschnitte 3, 8.3 und 10 (E-9), und der Skill `noten-bauen` (Schreibregeln
+- Konzept `konzept/erledigt/neues-stueck.md`, Abschnitte 3, 8.3 und 10 (E-9), und der Skill `noten-bauen` (Schreibregeln
   von `noten.ly`).
 
 ## Was du prüfst

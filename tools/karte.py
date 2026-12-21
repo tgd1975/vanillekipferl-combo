@@ -1,5 +1,5 @@
 """Die Schüttelei-Karte eines Stücks aus der Schüttelei-Stimme und dem Liedtext der Melodie (Konzept
-konzept/offen/neues-stueck.md, Abschnitt 6.3). Reine Funktionen ohne LilyPond und ohne Dateien – `tools/lied.py` ruft
+konzept/erledigt/neues-stueck.md, Abschnitt 6.3). Reine Funktionen ohne LilyPond und ohne Dateien – `tools/lied.py` ruft
 `karte_html` mit den Notenereignissen auf. Geprüft wird die Karte von Stille Nacht (`tests/stille-nacht.test.mjs`, alle
 Stücke in `tests/stuecke.test.mjs`) und die des Probestücks (`tests/probestueck.py`).
 
