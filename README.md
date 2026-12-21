@@ -13,7 +13,7 @@ und die fertigen PDFs unter `pdf/`. `docs/` ist die GitHub-Pages-Seite (Startsei
 Trainer-Daten unter `docs/songs/`) samt Gesangstrainer `docs/gesang/` (Töne treffen: Zufall, Sequenzen vom Anfänger bis zum Hobbychor, die Töne
 einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`, die Lieder in `LIEDER` in `docs/gesang/gesang.js`).
 Nach einer Sequenz oder einem Lied gibt es Punkte (0–100) und eine Manöverkritik aus den Messpunkten; Berechnung,
-Grenzwerte und Texte in `docs/js/kritik.js`, Konzept [`konzept/offen/gesang-kritik.md`](konzept/offen/gesang-kritik.md). Der Kammerton (a' = 440 oder 443 Hz) gilt für alle Seiten und steht in `docs/js/erkennung.js`.
+Grenzwerte und Texte in `docs/js/kritik.js`, Konzept [`konzept/erledigt/gesang-kritik.md`](konzept/erledigt/gesang-kritik.md). Der Kammerton (a' = 440 oder 443 Hz) gilt für alle Seiten und steht in `docs/js/erkennung.js`.
 
 ## Trainer prüfen
 
@@ -36,8 +36,8 @@ sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/er
 Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden. Die Dateien liegen unter `konzept/`
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
-- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`gesang-kritik.md`](konzept/offen/gesang-kritik.md);
-- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md);
+- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit keines;
+- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 
 Arbeitsweise für Claude (`.claude/`): Skill `konzept` (anlegen, führen, Ablage wechseln), Skill `entscheidungsrunde`

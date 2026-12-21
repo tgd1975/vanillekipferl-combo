@@ -255,6 +255,10 @@ test("K-15 Genereller Zug und K-16 Sitz: mindestens 70 % auf derselben Seite", (
   assert.equal(finde(pruefe(reihe(Z5, alle(-20))), "K-15").text, "Du steigst fast immer etwas zu tief ein (im Schnitt 20 Cent).");
   assert.equal(finde(pruefe(reihe(Z5, alle(20))), "K-15").text.slice(0, 40), "Du steigst fast immer etwas zu hoch ein ");
   assert.ok(!nrs(pruefe(reihe(Z5, alle(-15)))).has("K-15"), "15 Cent: nicht mehr als 15");
+  // Obergrenze 70 Cent (darüber reden K-12/K-4)
+  const weit = (c) => pruefe(reihe(Z5, viele([...Array(9).keys()], [[0.3, 0.7, c], [0.7, 1.2, 0]])));
+  assert.ok(nrs(weit(-70)).has("K-15"), "70 Cent noch ja");
+  assert.ok(!nrs(weit(-71)).has("K-15"), "71 Cent: zu weit für „etwas“");
   // 7 von 9 auf einer Seite ja, 6 von 9 (66,7 %) nein; die übrigen auf der anderen Seite
   const seiten = (n) => ({ ...alle(-20, n), ...viele([...Array(9 - n).keys()].map((i) => n + i), [[0, 0.3, null], [0.3, 0.8, 20]]) });
   assert.ok(nrs(pruefe(reihe(Z5, seiten(7)))).has("K-15")); assert.ok(!nrs(pruefe(reihe(Z5, seiten(6)))).has("K-15"));

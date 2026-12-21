@@ -3,12 +3,12 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=66a06e92";
-import { mikroCheck } from "../js/mikrocheck.js?v=66a06e92";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=66a06e92";
-import { noteName } from "../js/bewertung.js?v=66a06e92";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=66a06e92";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=66a06e92";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=dad5dea3";
+import { mikroCheck } from "../js/mikrocheck.js?v=dad5dea3";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=dad5dea3";
+import { noteName } from "../js/bewertung.js?v=dad5dea3";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=dad5dea3";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=dad5dea3";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -533,7 +533,7 @@ function kurve(now) {
   // Zielton: Zeile hervorheben, grünes Band = Toleranz
   const zielDa = cfg.uebung !== "frei" && G.ziel != null;
   // nächster Ton der Folge: gestrichelte Linie – wohin der Wechsel geht
-  const R = reiheArt() && G.reihe, nx = R && G.phase !== "fertig" && R.toene[R.i + 1];
+  const R = reiheArt() && G.reihe, nx = R && R.toene[R.i + 1];
   if (nx && nx.m !== G.ziel) {
     c.strokeStyle = F.acc; c.globalAlpha = 0.7; c.lineWidth = 2; c.setLineDash([8, 6]);
     c.beginPath(); c.moveTo(LX, y(nx.m)); c.lineTo(W, y(nx.m)); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;

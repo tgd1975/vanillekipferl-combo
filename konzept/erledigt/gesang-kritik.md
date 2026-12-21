@@ -1,6 +1,6 @@
 # Konzept: Gesangstrainer – Punkte und Manöverkritik
 
-Stand: 2026-12-21 · Status: **entschieden (Abschnitt 10), umgesetzt am 2026-12-21 (Abweichungen: Abschnitt 11)**
+Stand: 2026-12-21 · Status: **umgesetzt** (TD-7, 2026-12-21; Branch `gesang-kritik`; Abweichungen: Abschnitt 11)
 
 ## 1 Ziel
 
@@ -255,4 +255,14 @@ Bestwerte unter `vk.gesang.punkte` (`{ "<Übung>": Punkte }`, Schlüssel `sequen
   genereller Zug sind K-6 bis K-11 (K-16 nicht).
 - **Nach dem Antippen eines Tons in der Tonfolge** (Sequenz, Lied) wird der Durchgang mit den neuen und den alten
   Aufzeichnungen ausgewertet; übersprungene Töne zählen nicht. Antippen eines Hinweises markiert die Töne (springt nicht).
+- **Entscheidung des Besitzers (2026-12-21):** K-15 gilt nur bei einem Zug von über 15 bis höchstens 70 Cent
+  (`ZUG_MAX`); darüber sprechen K-12 und K-4 – „etwas zu tief“ bei 111 Cent passte nicht. Text unverändert. Der Hinweis
+  „Bei gis' und g' …“ nennt in Sequenzen nur den Notennamen; die Markierung beim Antippen zeigt den richtigen Ton („Ton 4“
+  im Text ist nicht nötig, ebenfalls Entscheidung des Besitzers).
+- **Ruhe nicht messbar** (weniger als 3 Messpunkte in der Haltezeit): volle 20 Punkte, kein Abzug.
+  **K-16** zählt nur Töne, die selbst jenseits der halben Toleranz liegen (zusätzlich zum Median). **K-19** braucht
+  mindestens 2 getroffene Töne.
+- **Zum Nachstellen mit echten Durchgängen (TD-7):** Die Spannweite von 60 Cent zerlegt langsames Gleiten (z. B. von
+  −300 nach 0 über 1,5 s) in mehrere Stellen: etwa 5 Anläufe, Einstieg ≈ −270. Das kann K-4 und K-5 fälschlich
+  auslösen; dann `STELLE_BAND` oder die Zusammenfassung benachbarter Stellen überdenken.
 

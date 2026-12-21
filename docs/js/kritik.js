@@ -1,4 +1,4 @@
-// Gesangstrainer: Punkte und Manöverkritik nach einem Durchgang (Sequenz, Lied). Konzept: konzept/gesang-kritik.md
+// Gesangstrainer: Punkte und Manöverkritik nach einem Durchgang (Sequenz, Lied). Konzept: konzept/erledigt/gesang-kritik.md
 // Aus den Messpunkten je Ton werden Merkmale (Abschnitt 4), Punkte (5) und die Kritik (6) berechnet.
 // Reine Funktionen, ohne Browser (Tests: node --test tests/).
 //
@@ -7,9 +7,9 @@
 //     punkte: [{ t (s seit „jetzt du“), c (Cent zum Ziel, + = zu hoch, oktavgefaltet) | null (still) }],
 //     zeit (s bis zum Treffer, bei „ausgelassen“ egal), ausgelassen, nochmal, silbe, takt }
 
-import { noteName, abstandText } from "./bewertung.js?v=66a06e92";
-import { intervall } from "./tonziel.js?v=66a06e92";
-import { median } from "./erkennung.js?v=66a06e92";
+import { noteName, abstandText } from "./bewertung.js?v=dad5dea3";
+import { intervall } from "./tonziel.js?v=dad5dea3";
+import { median } from "./erkennung.js?v=dad5dea3";
 
 // ------------------------------------------------------------------ Grenzwerte
 // Alle Zahlen aus den Abschnitten 4 bis 6 des Konzepts an einer Stelle. Startwerte: sie werden nach den ersten
@@ -51,7 +51,7 @@ export const GRENZEN = {
   HALBTON_VON: 70, HALBTON_BIS: 130,   // K-12 Cent
   UEBERS_ZIEL_TOENE: 2,        // K-13
   SCHWER_PUNKTE: 50,           // K-14: der schwierigste Ton hat weniger Punkte als das
-  ZUG_FEHLER: 15, ZUG_ANTEIL: 0.7,     // K-15 Cent, Anteil auf derselben Seite
+  ZUG_FEHLER: 15, ZUG_MAX: 70, ZUG_ANTEIL: 0.7,   // K-15: Zug über 15 bis höchstens 70 Cent (darüber K-12/K-4), Anteil auf derselben Seite
   SITZ_ANTEIL: 0.7,            // K-16 (Cent: mehr als die halbe Toleranz)
   ANSCHLEIFEN_TOENE: 2, ANSCHLEIFEN_ANTEIL: 1 / 3,   // K-17
   UNRUHIG_ANTEIL: 0.5, UNRUHIG_NULL: 2 / 3,          // K-18: Ruhe über zwei Drittel der Null-Grenze
@@ -301,7 +301,7 @@ export function befunde(ms, { tol = 25, halt = 0.5, lied = false } = {}) {
   if (mitE.length) {
     const med = median(einstiege(mitE)), v = Math.sign(med);
     const gleich = mitE.filter((m) => Math.sign(m.einstieg) === v);
-    if (Math.abs(med) > GZ.ZUG_FEHLER && gleich.length >= GZ.MIN_MUSTER && gleich.length / mitE.length >= GZ.ZUG_ANTEIL - 1e-9) {
+    if (Math.abs(med) > GZ.ZUG_FEHLER && Math.abs(med) <= GZ.ZUG_MAX && gleich.length >= GZ.MIN_MUSTER && gleich.length / mitE.length >= GZ.ZUG_ANTEIL - 1e-9) {
       add("K-15", "fein", gleich.length, `Du steigst fast immer etwas zu ${seite(med)} ein (im Schnitt ${Math.round(Math.abs(med))} Cent).`, [], { vorzeichen: v, art: "zug" });
     }
   }
