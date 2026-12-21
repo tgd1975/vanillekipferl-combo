@@ -99,3 +99,14 @@ test("Kammerton 443 Hz: a' = 443 Hz wird als a' erkannt, 440 Hz liegt dann 12 Ce
   E.setzeKammerton(999);                      // nur 440 und 443 erlaubt
   assert.equal(E.kammerton, 440);
 });
+
+test("Tonverlauf im Streifen: logarithmisch, ein Halbton auf halber Höhe, erst der Tritonus am Rand", async () => {
+  const { linienHoehe } = await import("../docs/viewer/streifen.js");
+  assert.equal(linienHoehe(0), 0);
+  assert.ok(Math.abs(linienHoehe(1) - 0.5) < 0.02);
+  assert.ok(Math.abs(linienHoehe(-1) + 0.5) < 0.02);
+  assert.ok(linienHoehe(0.25) > 0.15 && linienHoehe(0.25) < 0.3);
+  assert.ok(linienHoehe(3) < 0.9);
+  assert.equal(linienHoehe(6), 1);
+  assert.equal(linienHoehe(9), 1);
+});

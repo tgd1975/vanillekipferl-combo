@@ -6,13 +6,13 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=58845217";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=58845217";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=58845217";
-import { mikroCheck } from "../js/mikrocheck.js?v=58845217";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=58845217";
-import * as K from "../js/kurs.js?v=58845217";
-import * as ST from "./streifen.js?v=58845217";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=d87b912c";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=d87b912c";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=d87b912c";
+import { mikroCheck } from "../js/mikrocheck.js?v=d87b912c";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=d87b912c";
+import * as K from "../js/kurs.js?v=d87b912c";
+import * as ST from "./streifen.js?v=d87b912c";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -606,6 +606,13 @@ function auswerten(L, bis, live = false) {
       const n = V.part.notes.find((x) => st >= x.t && st < x.t + x.d);
       if (n) neu.push({ st, d: ((((f.m - n.m + 6) % 12) + 12) % 12) - 6 });
     }
+    // leicht glätten (Median aus 5 Messpunkten ohne Lücke): einzelne Ausreißer der Erkennung nicht als Zacken zeigen
+    const roh = neu.map((p) => p.d);
+    neu.forEach((p, i) => {
+      const nb = [];
+      for (let j = Math.max(0, i - 2); j <= Math.min(roh.length - 1, i + 2); j++) if (Math.abs(neu[j].st - p.st) < 0.03) nb.push(roh[j]);
+      p.d = median(nb);
+    });
     A.linie = A.linie.filter((p) => !inL(p.st)).concat(neu).sort((a, b) => a.st - b.st);
   }
   A.bereiche = A.bereiche.filter(([a, b]) => b <= L.from + 1e-6 || a >= L.to - 1e-6).concat([[L.from, Math.min(bis, L.to)]]);

@@ -9,6 +9,12 @@ const farben = () => {
     ink: v("--st-ink"), linie: v("--st-linie"), mitte: v("--st-mitte") };
 };
 
+// Höhe des Tonverlaufs: Abstand zum Soll (Halbtöne) → −1…1, logarithmisch – kleine Abweichungen fein aufgelöst,
+// ein Halbton auf halber Höhe, erst ein Tritonus (6 Halbtöne) am Rand. Linear (±1 Halbton = Rand) klebte die Linie
+// beim Singen dauernd am Rand.
+const LOG_K = 0.25;
+export const linienHoehe = (d) => Math.sign(d) * Math.min(1, Math.log1p(Math.abs(d) / LOG_K) / Math.log1p(6 / LOG_K));
+
 // Lage des Streifens: freier Streifen direkt über der Notenzeile (aus der Belegung der SVG-Elemente)
 export function lanes(systems) {
   const byPage = new Map();
@@ -128,16 +134,20 @@ export function zeichnen(s, d) {
       g.fillText(r.zeichen, xa + 1, signY);
     }
   });
-  // Gesang: Tonverlauf relativ zum Soll (Mitte = richtig, ±1 Halbton = volle Höhe)
+  // Gesang: Tonverlauf relativ zum Soll (Mitte = richtig, gepunktet ±1 Halbton, Skala siehe linienHoehe)
   if (d.part.kind === "voice" && d.linie.length) {
     g.strokeStyle = F.mitte; g.lineWidth = 1; g.setLineDash([3, 3]);
-    g.beginPath(); g.moveTo(0, mid); g.lineTo(s.cw, mid); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.moveTo(0, mid); g.lineTo(s.cw, mid); g.stroke();
+    g.globalAlpha = 0.45; g.setLineDash([1, 4]);
+    const h1 = linienHoehe(1) * amp;
+    g.beginPath(); g.moveTo(0, mid - h1); g.lineTo(s.cw, mid - h1); g.moveTo(0, mid + h1); g.lineTo(s.cw, mid + h1); g.stroke();
+    g.globalAlpha = 1; g.setLineDash([]);
     g.strokeStyle = F.linie; g.lineWidth = 2; g.lineJoin = "round";
     let prev = null;
     g.beginPath();
     for (const p of d.linie) {
       if (p.st < s.t0 || p.st >= s.t1 || (d.bis != null && p.st > d.bis)) { prev = null; continue; }
-      const x = X(p.st), y = mid - Math.max(-1, Math.min(1, p.d)) * amp;
+      const x = X(p.st), y = mid - linienHoehe(p.d) * amp;
       if (prev && p.st - prev < 0.03) g.lineTo(x, y); else g.moveTo(x, y);
       prev = p.st;
     }
