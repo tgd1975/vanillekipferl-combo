@@ -1,8 +1,8 @@
 // Stimmgerät (Saiteninstrumente: Saite für Saite) und Anfangston (Gesang: Ton anhören und nachsingen).
 // Konzept Abschnitt 4.2, Knopf „Stimmen“. Öffnet sich als Dialog im Stil des Mikro-Checks.
-import { Analysator, rangeFor, median, kammerton } from "./erkennung.js?v=24a46f30";
-import { noteName } from "./bewertung.js?v=24a46f30";
-import { mcStil } from "./mikrocheck.js?v=24a46f30";
+import { Analysator, rangeFor, median, kammerton, tonAbweichung } from "./erkennung.js?v=715497e1";
+import { noteName } from "./bewertung.js?v=715497e1";
+import { mcStil, skala, skalaHtml } from "./mikrocheck.js?v=715497e1";
 
 function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
@@ -12,16 +12,6 @@ const CSS = `
   background: transparent; color: var(--mc-ink); cursor: pointer; }
 .sg-saiten button.akt { border-color: var(--mc-acc); box-shadow: inset 0 0 0 2px var(--mc-acc); }
 .sg-saiten button.ok { background: var(--mc-okbg); color: var(--mc-ok); }
-.sg-skala { position: relative; height: 54px; margin: 10px 4px 2px; }
-.sg-skala .bahn { position: absolute; left: 0; right: 0; top: 24px; height: 6px; border-radius: 3px; background: var(--mc-bar); }
-.sg-skala .mitte { position: absolute; left: 50%; top: 10px; width: 2px; height: 34px; margin-left: -1px; background: var(--mc-ok); }
-.sg-skala .zone { position: absolute; left: 45%; width: 10%; top: 20px; height: 14px; border-radius: 7px; background: var(--mc-okbg); }
-.sg-skala .nadel { position: absolute; top: 4px; width: 6px; height: 46px; margin-left: -3px; border-radius: 3px; background: var(--mc-muted); transition: left .08s linear; left: 50%; }
-.sg-skala .nadel.ok { background: var(--mc-ok); }
-.sg-skala .nadel.daneben { background: var(--mc-warn); }
-.sg-skala .l, .sg-skala .r { position: absolute; top: 34px; font-size: .75rem; color: var(--mc-muted); }
-.sg-skala .l { left: 0; } .sg-skala .r { right: 0; }
-.sg-cent { text-align: center; color: var(--mc-muted); font-size: .9rem; min-height: 1.3em; }
 `;
 
 /* stimmgeraet({ mikro, part, synth, ton }) – ton: für Gesang der anzusingende Ton (MIDI), sonst egal */
@@ -34,12 +24,13 @@ export function stimmgeraet({ mikro, part, synth, ton, titelTon }) {
     ${saiten ? `<p class="mc-big">Eine Saite anzupfen – oder unten eine auswählen.</p><div class="sg-saiten">${saiten.map((s) => `<button data-n="${s.n}">${s.name}</button>`).join("")}</div>`
       : `<p class="mc-big">${titelTon || "Erster Ton"}: <b>${noteName(ton)}</b> – anhören und nachsingen.</p><div class="mc-row"><button class="mc-btn prim" data-a="hoer">▶ Ton anhören</button></div>`}
     <div class="mc-note">–</div>
-    <div class="sg-skala"><div class="bahn"></div><div class="zone"></div><div class="mitte"></div><div class="nadel"></div><span class="l">zu tief</span><span class="r">zu hoch</span></div>
-    <div class="sg-cent"></div>
+    ${skalaHtml()}
     <div class="mc-hint"></div>
     <div class="mc-row"><span class="sp"></span><button class="mc-btn prim" data-a="ok">Fertig</button></div></div></dialog>`);
   document.body.appendChild(dlg);
-  const noteEl = dlg.querySelector(".mc-note"), nadel = dlg.querySelector(".nadel"), cent = dlg.querySelector(".sg-cent"), hint = dlg.querySelector(".mc-hint");
+  const noteEl = dlg.querySelector(".mc-note"), hint = dlg.querySelector(".mc-hint");
+  // Skala ±50 Cent; die grüne Zone folgt der Toleranz (Saiten ±6 Cent, Gesang ±20 Cent)
+  const tol = saiten ? 6 : 20, nadel = skala(dlg, { bereich: 50, tol });
   let wahl = null;           // gewählte Saite (null = automatisch nach dem Gehörten)
   const gestimmt = new Set();
   if (saiten) dlg.querySelectorAll(".sg-saiten button").forEach((b) => {
@@ -54,7 +45,7 @@ export function stimmgeraet({ mikro, part, synth, ton, titelTon }) {
   if (hoer) hoer.onclick = () => { synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, ton, 1.6, "voice", 0.9); vorspielen(); };
   // Solange der vorgespielte Ton klingt (und kurz danach), zählt nichts: sonst stimmt das Mikrofon den Lautsprecher.
   let taubBis = 0;
-  function vorspielen() { taubBis = performance.now() + 2200; stabil = 0; last.length = 0; noteEl.textContent = "–"; cent.textContent = ""; hint.style.color = ""; hint.textContent = "Hör zu …"; }
+  function vorspielen() { taubBis = performance.now() + 2200; stabil = 0; last.length = 0; noteEl.textContent = "–"; nadel.setze(null); hint.style.color = ""; hint.textContent = "Hör zu …"; }
 
   // Für Saiten: Bereich der Saiten (±3 Halbtöne), für Gesang: Stimmumfang
   const range = rangeFor(part);
@@ -77,15 +68,10 @@ export function stimmgeraet({ mikro, part, synth, ton, titelTon }) {
         if (!wahl) dlg.querySelectorAll(".sg-saiten button").forEach((x) => x.classList.toggle("akt", +x.dataset.n === s.n));
         saite = s;
       } else { ziel = ton; name = noteName(ton); }
-      let d2 = m - ziel;
-      if (!saiten) d2 = ((((d2 + 6) % 12) + 12) % 12) - 6;      // Gesang: Oktave egal
+      const d2 = tonAbweichung(m, ziel, !saiten);      // Gesang: Oktave egal
       const c = Math.round(d2 * 100);
       noteEl.textContent = noteName(Math.round(m));
-      const pos = Math.max(-50, Math.min(50, c));
-      nadel.style.left = `${50 + pos}%`;
-      const tol = saiten ? 6 : 20;
-      nadel.className = `nadel ${Math.abs(c) <= tol ? "ok" : "daneben"}`;
-      cent.textContent = Math.abs(c) > 150 ? `${name}: ${Math.abs(c) > 600 ? "ganz anderer Ton" : c > 0 ? "viel zu hoch" : "viel zu tief"}` : `${name} · ${c > 0 ? "+" : ""}${c} Cent`;
+      nadel.setze(c, Math.abs(c) > 150 ? `${name}: ${Math.abs(c) > 600 ? "ganz anderer Ton" : c > 0 ? "viel zu hoch" : "viel zu tief"}` : `${name} · ${c > 0 ? "+" : ""}${c} Cent`);
       if (Math.abs(c) <= tol) {
         stabil++;
         hint.textContent = stabil > 8 ? "✓ passt" : "passt – halten …"; hint.style.color = "var(--mc-ok)";

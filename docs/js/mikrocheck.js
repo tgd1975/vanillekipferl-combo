@@ -1,8 +1,8 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median } from "./erkennung.js?v=24a46f30";
-import { noteName } from "./bewertung.js?v=24a46f30";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=24a46f30";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung } from "./erkennung.js?v=715497e1";
+import { noteName } from "./bewertung.js?v=715497e1";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=715497e1";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -46,11 +46,43 @@ const CSS = `
 .mc .mc-dots b { width: 18px; height: 18px; border-radius: 50%; background: var(--mc-bar); }
 .mc .mc-dots b.hit { background: var(--mc-ok); }
 .mc .mc-dots b.now { outline: 3px solid var(--mc-acc); }
+.mc .mc-ping { text-align: center; font-weight: 600; padding: 6px 10px; border-radius: 10px; background: var(--mc-bar); color: var(--mc-muted);
+  transition: background .25s, color .25s; }
+.mc .mc-ping.an { background: var(--mc-ok); color: var(--mc-bg); transition: none; }
+.sg-skala { position: relative; height: 54px; margin: 10px 4px 2px; }
+.sg-skala .bahn { position: absolute; left: 0; right: 0; top: 24px; height: 6px; border-radius: 3px; background: var(--mc-bar); }
+.sg-skala .mitte { position: absolute; left: 50%; top: 10px; width: 2px; height: 34px; margin-left: -1px; background: var(--mc-ok); }
+.sg-skala .zone { position: absolute; left: 45%; width: 10%; top: 20px; height: 14px; border-radius: 7px; background: var(--mc-okbg); }
+.sg-skala .nadel { position: absolute; top: 4px; width: 6px; height: 46px; margin-left: -3px; border-radius: 3px; background: var(--mc-muted); transition: left .08s linear; left: 50%; }
+.sg-skala .nadel.ok { background: var(--mc-ok); }
+.sg-skala .nadel.daneben { background: var(--mc-warn); }
+.sg-skala .nadel.leer { opacity: .25; }
+.sg-skala .l, .sg-skala .r { position: absolute; top: 34px; font-size: .75rem; color: var(--mc-muted); }
+.sg-skala .l { left: 0; } .sg-skala .r { right: 0; }
+.sg-cent { text-align: center; color: var(--mc-muted); font-size: .9rem; min-height: 1.3em; }
 `;
 
 // Stil der Dialoge (auch vom Stimmgerät benutzt)
 export function mcStil() {
   if (!document.getElementById("mc-css")) { const s = document.createElement("style"); s.id = "mc-css"; s.textContent = CSS; document.head.appendChild(s); }
+}
+
+/* Stimmgerät-Anzeige: Nadel um die Mitte, links zu tief, rechts zu hoch; grün innerhalb von ±tol Cent.
+ * Auch im Stimmgerät benutzt (stimmgeraet.js). skalaHtml() liefert das Gerüst, skala(wurzel, …) macht es beweglich. */
+export const skalaHtml = () => `<div class="sg-skala"><div class="bahn"></div><div class="zone"></div><div class="mitte"></div><div class="nadel leer"></div><span class="l">zu tief</span><span class="r">zu hoch</span></div><div class="sg-cent"></div>`;
+export function skala(wurzel, { bereich = 50, tol = 6 } = {}) {
+  const sk = wurzel.querySelector(".sg-skala"), nadel = sk.querySelector(".nadel"), zone = sk.querySelector(".zone"), text = wurzel.querySelector(".sg-cent");
+  const br = Math.min(100, tol / bereich * 100);
+  zone.style.left = `${50 - br / 2}%`; zone.style.width = `${br}%`;
+  return {
+    // c: Abweichung in Cent (null = nichts zu hören); beschriftung: Text unter der Skala
+    setze(c, beschriftung = "") {
+      if (c === null) { nadel.className = "nadel leer"; nadel.style.left = "50%"; text.textContent = ""; return; }
+      nadel.style.left = `${50 + Math.max(-bereich, Math.min(bereich, c)) / bereich * 50}%`;
+      nadel.className = `nadel ${Math.abs(c) <= tol ? "ok" : "daneben"}`;
+      text.textContent = beschriftung;
+    },
+  };
 }
 
 function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
@@ -184,12 +216,17 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     const b = show(3, `
       <p class="mc-big">${z.text}</p>
       ${z.anhoeren ? `<div class="mc-row"><button class="mc-btn" data-a="hoer">▶ Ton anhören</button></div>` : ""}
-      <div class="mc-note">–</div><div class="mc-hint"></div>
+      <div class="mc-note">–</div>
+      ${z.m ? skalaHtml() : ""}
+      <div class="mc-hint"></div>
       ${z.onsets ? `<div class="mc-dots">${"<b></b>".repeat(z.onsets)}</div>` : ""}
       <div class="mc-row"><button class="mc-btn" data-a="zur">‹ zurück</button>
         ${z.m ? `<button class="mc-btn" data-a="probe" title="5 Sekunden aufnehmen und als Datei speichern – hilft, die Erkennung zu verbessern">Probe aufnehmen</button>` : ""}
         <span class="sp"></span><button class="mc-btn" data-a="skip">überspringen</button><button class="mc-btn prim" data-a="weiter" disabled>weiter ›</button></div>`);
     const noteEl = b.querySelector(".mc-note"), hint = b.querySelector(".mc-hint");
+    // Anzeige wie im Stimmgerät, Skala ±1 Halbton, grün innerhalb der Toleranz von ±0,5 Halbton
+    const nadel = z.m ? skala(b, { bereich: 100, tol: 50 }) : null, letzte = [];
+    let still = 0;
     b.querySelector("[data-a=zur]").onclick = () => schritt2();
     b.querySelector("[data-a=skip]").onclick = () => schritt4();
     b.querySelector("[data-a=weiter]").onclick = () => schritt4();
@@ -197,8 +234,8 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     let taubBis = 0, warTaub = false;
     if (z.anhoeren) b.querySelector("[data-a=hoer]").onclick = () => {
       synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, z.m, 1.4, "voice", 0.9);
-      taubBis = performance.now() + 2000; warTaub = true; gut = 0;
-      if (!fertig) { noteEl.textContent = "–"; hint.style.color = ""; hint.textContent = "Hör zu …"; }
+      taubBis = performance.now() + 2000; warTaub = true; gut = 0; letzte.length = 0;
+      if (!fertig) { noteEl.textContent = "–"; nadel.setze(null); hint.style.color = ""; hint.textContent = "Hör zu …"; }
     };
     const a = new Analysator({ sr: mikro.sr, range: z.m ? rangeFor(part) : null });
     a.setNoise(einstellungen.laden().noise || 0.002);
@@ -215,9 +252,13 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
           if (f.onset) { treffer++; b.querySelectorAll(".mc-dots b").forEach((x, i) => x.classList.toggle("hit", i < treffer)); if (treffer >= z.onsets) ok(); }
           continue;
         }
-        if (f.m === null) { gut = Math.max(0, gut - 1); continue; }
-        let d2 = f.m - z.m;
-        if (z.octaveFree) d2 = ((((d2 + 6) % 12) + 12) % 12) - 6;
+        if (f.m === null) { gut = Math.max(0, gut - 1); if (++still > 15) { letzte.length = 0; nadel.setze(null); } continue; }
+        still = 0;
+        const d2 = tonAbweichung(f.m, z.m, z.octaveFree);
+        // Nadel ruhig halten: Median der letzten fünf Messpunkte
+        letzte.push(d2); if (letzte.length > 5) letzte.shift();
+        const c = Math.round(median(letzte) * 100);
+        nadel.setze(c, Math.abs(c) <= 300 ? `${c > 0 ? "+" : ""}${c} Cent` : "");
         noteEl.textContent = noteName(Math.round(f.m));
         if (Math.abs(d2) <= 0.5) { gut++; hint.textContent = gut > 10 ? "" : "passt – halten …"; }
         else { gut = 0; hint.textContent = Math.abs(d2) < 1.5 ? (d2 > 0 ? "etwas zu hoch" : "etwas zu tief") : `gemeint ist ${noteName(z.m)}`; }
@@ -258,7 +299,9 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     function messen(kh) {
       einstellungen.speichern({ headphones: kh });
       const box = b.querySelector("[data-a=mess]");
-      box.innerHTML = `<div class="mc-box warn">${kh ? "Klatsch bei jedem Klick mit – nach vier Klicks Einzählen geht's los." : "Bitte still sein – ich spiele acht Klicks und messe, wann das Mikrofon sie hört."}</div><div class="mc-dots">${"<b></b>".repeat(8)}</div>`;
+      box.innerHTML = `<div class="mc-box warn" data-a="msg">${kh ? "Klatsch bei jedem Klick mit – nach vier Klicks Einzählen geht's los." : "Bitte still sein – ich spiele acht Klicks und messe, wann das Mikrofon sie hört."}</div>
+        <div class="mc-level"><i></i></div><div class="mc-ping">${kh ? "👏 Klatscher gehört" : "🔊 Klick gehört"}</div>
+        <div class="mc-dots">${"<b></b>".repeat(8)}</div>`;
       b.querySelectorAll("[data-a=kh],[data-a=ls]").forEach((x) => { x.disabled = true; });
       synth.ensure();
       const ctx = synth.ctx, iv = 0.6, start = ctx.currentTime + 0.6, vor = kh ? 4 : 0;
@@ -267,31 +310,48 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       for (let k = 0; k < vor + 8; k++) { const t = start + k * iv; synth.click(g, t, k >= vor && (k - vor) % 4 === 0 || k === 0); if (k >= vor) klicks.push(t); }
       const a = new Analysator({ sr: mikro.sr, range: null });
       a.setNoise(einstellungen.laden().noise || 0.002);
-      const ons = [];
-      offBlock = mikro.onBlock((d, t) => { for (const f of a.feed(d, t)) if (f.onset) ons.push(f.ot); });
-      const dots = box.querySelectorAll(".mc-dots b");
+      const ons = [], dots = box.querySelectorAll(".mc-dots b"), bar = box.querySelector(".mc-level i"), ping = box.querySelector(".mc-ping");
+      let pingBis = 0, lautest = 0;
+      // Jeder erkannte Einsatz ist sofort zu sehen (Anzeige „gehört“), und der Punkt des Klicks leuchtet, sobald ein
+      // Einsatz dazu passt – nicht erst am Ende.
+      offBlock = mikro.onBlock((d, t) => {
+        for (const f of a.feed(d, t)) if (f.onset) {
+          ons.push(f.ot); pingBis = performance.now() + 300;
+          klickZuordnung(klicks, ons).forEach((x, i) => { if (x !== null) dots[i].classList.add("hit"); });
+        }
+      });
       loop(() => {
         const now = ctx.currentTime;
         klicks.forEach((t, i) => dots[i].classList.toggle("now", now >= t && now < t + iv));
+        lautest = Math.max(lautest, mikro.level);
+        bar.style.width = `${pct(mikro.level)}%`;
+        bar.classList.toggle("on", mikro.level > a.gate);
+        ping.classList.toggle("an", performance.now() < pingBis);
       });
       setTimeout(() => {
         cleanup();
-        const diffs = [];
-        klicks.forEach((t, i) => {
-          const o = ons.find((x) => x > t - 0.15 && x < t + 0.45);
-          if (o !== undefined) { diffs.push(o - t); dots[i].classList.add("hit"); }
-        });
-        const lat = median(diffs);
+        const diffs = klickZuordnung(klicks, ons).filter((x) => x !== null);
+        diag.klicks = diffs.length;
+        const lat = median(diffs), msg = box.querySelector("[data-a=msg]");
         if (diffs.length >= 5 && lat > -0.05) {
           const latency = Math.max(0, lat);
           einstellungen.speichern({ latency, latencyGemessen: true });
-          box.querySelector(".mc-box").className = "mc-box ok";
-          box.querySelector(".mc-box").textContent = `✓ Verzögerung gemessen: ${Math.round(latency * 1000)} ms – wird beim Bewerten abgezogen.`;
+          msg.className = "mc-box ok";
+          msg.textContent = `✓ Verzögerung gemessen: ${Math.round(latency * 1000)} ms – wird beim Bewerten abgezogen.`;
           const row = el(`<div class="mc-row"><span class="sp"></span><button class="mc-btn prim">weiter ›</button></div>`);
           row.querySelector("button").onclick = fertig; box.appendChild(row);
         } else {
-          box.querySelector(".mc-box").className = "mc-box bad";
-          box.querySelector(".mc-box").textContent = `Nur ${diffs.length} von 8 Klicks gehört. ${kh ? "Etwas lauter klatschen" : "Lautsprecher lauter drehen"} und nochmal – oder überspringen.`;
+          msg.className = "mc-box bad";
+          const db = lautest ? `${Math.round(20 * Math.log10(lautest))} dBFS` : "nichts";
+          if (!ons.length) {
+            msg.innerHTML = `<b>Nichts gehört</b> (lautester Pegel: ${db}). ${kh
+              ? "Näher ans Mikrofon klatschen. Schlägt die Pegelanzeige dabei nicht aus, filtert dein System oder Mikrofon Klatscher heraus – dann bei jedem Klick laut „Ta“ sagen, oder überspringen."
+              : "Lautsprecher lauter drehen und das Mikrofon näher an den Lautsprecher – oder überspringen."}`;
+          } else {
+            const ab = naechsterKlick(klicks, ons).slice(0, 8).map((x) => `${x > 0 ? "+" : ""}${Math.round(x * 1000)}`).join(", ");
+            msg.innerHTML = `<b>Nur ${diffs.length} von 8 Klicks gehört</b> – ${ons.length} ${kh ? "Klatscher" : "Geräusche"} erkannt, aber nicht im Takt der Klicks. ${kh ? "Klatsch genau bei jedem Klick." : "Lautsprecher lauter drehen."} Nochmal – oder überspringen.
+              <div class="mc-muted">Abstand zum nächsten Klick (ms): ${ab}</div>`;
+          }
           b.querySelectorAll("[data-a=kh],[data-a=ls]").forEach((x) => { x.disabled = false; });
         }
       }, (start - ctx.currentTime + (vor + 8) * iv + 0.6) * 1000);
@@ -307,7 +367,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux|CrOS/.test(ua) ? "Linux" : "?";
     const db = (x) => (x ? `${Math.round(20 * Math.log10(x))} dBFS` : "–");
     const text = `${br} · ${os} · Gerät: ${mikro.label} · Mikro ${mikro.micRate || "?"} Hz, Ausgabe ${mikro.ctx.sampleRate} Hz${mikro.eigenerKontext ? " (eigener Kontext)" : ""} · ` +
-      `Verzögerung ${Math.round((e.latency ?? standardVerzoegerung(mikro.ctx)) * 1000)} ms (${e.latencyGemessen ? "gemessen" : "geschätzt"}) · Rauschen ${db(e.noise)} · Kopfhörer: ${e.headphones ? "ja" : e.headphones === false ? "nein" : "?"}`;
+      `Verzögerung ${Math.round((e.latency ?? standardVerzoegerung(mikro.ctx)) * 1000)} ms (${e.latencyGemessen ? "gemessen" : "geschätzt"}) · Rauschen ${db(e.noise)} · Kopfhörer: ${e.headphones ? "ja" : e.headphones === false ? "nein" : "?"}${diag.klicks !== undefined ? ` · Klicks gehört ${diag.klicks}/8` : ""}`;
     const b = show(4, `
       <div class="mc-box ok"><b>Fertig – das Mikrofon ist eingerichtet.</b></div>
       <p class="mc-muted">Falls später etwas nicht passt, diese Zeile kopieren und schicken:</p>

@@ -1,6 +1,6 @@
 // Mikrofon: Gerät öffnen (Rohsignal, gewähltes Gerät), Abtastwerte per Audio-Worklet mit Zeitstempel,
 // Fehler in Worten, gemerkte Einstellungen aus dem Mikro-Check. Konzept Abschnitt 6.2.
-import { rms, peak, isDigitalSilence } from "./erkennung.js?v=24a46f30";
+import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=715497e1";
 
 const KEY = "vk.mikro";
 export const einstellungen = {
@@ -93,7 +93,10 @@ export class Mikro {
   async abgriff(ctx, src) {
     const sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
     this.sink = sink;
-    const zuHaupt = () => (this.eigenerKontext ? this.ctx.currentTime - ctx.currentTime : 0);
+    // Eigener Kontext: Zeiten der Mikro-Uhr auf die Uhr der Begleitung (this.ctx) umrechnen. Einzelmessungen
+    // schwanken, deshalb der Median der letzten (Uhrabgleich).
+    const abgleich = new Uhrabgleich();
+    const zuHaupt = () => (this.eigenerKontext ? abgleich.add(this.ctx.currentTime - ctx.currentTime) : 0);
     const weiter = (data, t0) => {
       this.level = rms(data); const p = peak(data);
       this.peak = Math.max(p, this.peak * 0.9);
@@ -102,7 +105,7 @@ export class Mikro {
       for (const fn of this.hoerer) fn(data, t);
     };
     if (ctx.audioWorklet && window.AudioWorkletNode) {
-      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=24a46f30", import.meta.url)); ctx._vkWorklet = true; }
+      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=715497e1", import.meta.url)); ctx._vkWorklet = true; }
       const node = new AudioWorkletNode(ctx, "vk-abgriff", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: "explicit" });
       node.port.onmessage = (ev) => weiter(ev.data.data, ev.data.frame / ctx.sampleRate);
       src.connect(node); node.connect(sink);
