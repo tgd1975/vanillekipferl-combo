@@ -6,16 +6,16 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=513756cf";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=513756cf";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=513756cf";
-import { mikroCheck } from "../js/mikrocheck.js?v=513756cf";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=513756cf";
-import * as K from "../js/kurs.js?v=513756cf";
-import * as ST from "./streifen.js?v=513756cf";
-import * as U from "../js/uebung.js?v=513756cf";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=513756cf";
-import * as L from "../js/liste.js?v=513756cf";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=0ad00ae5";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=0ad00ae5";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=0ad00ae5";
+import { mikroCheck } from "../js/mikrocheck.js?v=0ad00ae5";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=0ad00ae5";
+import * as K from "../js/kurs.js?v=0ad00ae5";
+import * as ST from "./streifen.js?v=0ad00ae5";
+import * as U from "../js/uebung.js?v=0ad00ae5";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=0ad00ae5";
+import * as L from "../js/liste.js?v=0ad00ae5";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -540,18 +540,23 @@ function planen(art, from, to, mitTon = false) {
   const T0 = ctx.currentTime + 0.15 + vorTon + vorlauf;
   if (ton.length) { const tb = SY.timbreFor(V.part); for (const m of ton) SY.tone(out, ctx.currentTime + 0.15, m, TON, tb, 0.9); }
   const at = (t) => T0 + (t - from) * spw;
+  // Töne und Klicks erst sammeln und nur ein Stück voraus anlegen (nachplanen): alle auf einmal sind in der
+  // Gesamtpartitur über 500 Töne mit je fünf bis sieben Audio-Knoten – das Anlegen dauert länger als der Vorlauf
+  // und alle Knoten laufen ab dem Start mit, darum stotterte der Anfang.
+  const ev = [];
   for (const { p, k } of spurTeile()) {
     const tb = SY.timbreFor(p);
     const vel = p.kind === "keys" ? 0.55 : p.role === "bass" ? 0.8 : p.kind === "shaker" ? 0.4 : k === "leit" ? 0.9 : 0.5;
     for (const n of p.notes) {
       if (n.t + n.d <= from + 1e-6 || n.t >= to - 1e-6) continue;
-      const st = Math.max(n.t, from), en = Math.min(n.t + n.d, to);
-      SY.tone(g[k], at(st), n.m, (en - st) * spw, tb, vel);
+      const st = Math.max(n.t, from), en = Math.min(n.t + n.d, to), w = at(st);
+      ev.push({ w, f: () => SY.tone(g[k], w, n.m, (en - st) * spw, tb, vel) });
     }
   }
   // Einzählen (ein Takt, bei einem Auftakt ist er sein Ende; Schläge unterteilt und betont) und Metronom
-  if (vorlauf) for (const c of U.einzaehlSchlaege(V.song, from)) SY.click(out, at(c.t), c.betont);
-  for (const c of U.metronomSchlaege(V.song, from, to)) SY.click(g.metro, at(c.t), c.betont);
+  if (vorlauf) for (const c of U.einzaehlSchlaege(V.song, from)) { const w = at(c.t); ev.push({ w, f: () => SY.click(out, w, c.betont) }); }
+  for (const c of U.metronomSchlaege(V.song, from, to)) { const w = at(c.t); ev.push({ w, f: () => SY.click(g.metro, w, c.betont) }); }
+  ev.sort((a, b) => a.w - b.w);
   // eigene Aufnahme mitspielen (nach einer Aufnahme dieses Bereichs, gleiches Tempo)
   if (art === "play" && V.roh && Math.abs(V.roh.spw - spw) < 1e-6) {
     const r = V.roh;
@@ -562,9 +567,20 @@ function planen(art, from, to, mitTon = false) {
       src.start(at(beg), (beg - s0) * spw, Math.max(0, (Math.min(to, r.to) - beg) * spw));
     }
   }
-  V.lauf = { art, from, to, T0, spw, vorlauf, vorTon, out, g, frames: [], roh: [], lastEval: 0, takt: 80, kosten: null };
-  lautstaerken(V.lauf);
+  const L = V.lauf = { art, from, to, T0, spw, vorlauf, vorTon, out, g, ev, ei: 0, frames: [], roh: [], lastEval: 0, takt: 80, kosten: null };
+  // eigener Takt statt frame(): requestAnimationFrame ruht im Hintergrund-Tab, ein Intervall läuft gedrosselt weiter
+  L.uhr = setInterval(() => nachplanen(L), 200);
+  nachplanen(L);
+  lautstaerken(L);
   V.pos = from;
+}
+
+// Legt alle gesammelten Töne und Klicks an, die in den nächsten VORAUS Sekunden beginnen
+const VORAUS = 2;
+function nachplanen(L) {
+  const bis = SY.ctx.currentTime + VORAUS;
+  while (L.ei < L.ev.length && L.ev[L.ei].w < bis) L.ev[L.ei++].f();
+  if (L.ei >= L.ev.length) clearInterval(L.uhr);
 }
 
 const songZeit = (L, sec) => L.from + (sec - latenz() - L.T0) / L.spw;
@@ -600,6 +616,7 @@ function frame() {
 }
 
 function stopAudio(L) {
+  clearInterval(L.uhr);
   const g = L.out;
   try { g.gain.setTargetAtTime(0, SY.ctx.currentTime, 0.02); } catch { /* */ }
   setTimeout(() => g.disconnect(), 300);
