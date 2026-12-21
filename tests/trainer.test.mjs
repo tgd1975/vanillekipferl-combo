@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { Analysator, rangeFor, median, isDigitalSilence, peak } from "../docs/js/erkennung.js";
-import { bewerte, zielNoten, abstandText } from "../docs/js/bewertung.js";
+import { bewerte, zielNoten, abstandText, klingtNoch } from "../docs/js/bewertung.js";
 import { render, klangFuer, zufall } from "./klang.mjs";
 import { stuecke } from "./stuecke.mjs";
 
@@ -64,8 +64,15 @@ for (const song of stuecke) {
     test(N(`Durchlauf mit Fehlern: ${p.name} – Fehler werden richtig benannt`), () => {
       const ziel = zielNoten(p);
       const pick = (k) => Math.min(ziel.length - 2, Math.round(ziel.length * k));
-      const iFalsch = pick(0.2), iSpaet = pick(0.5), iWeg = pick(0.8);
-      const fehler = { [iWeg]: { weg: true }, [iSpaet]: { spaet: 0.26 } };
+      // Ein Höhenfehler auf einer Note über einem noch klingenden Ton der Stimme ist nicht erkennbar (dort zählt nur der
+      // Einsatz, Test „Überlappungsregel“): der falsche Ton kommt auf die nächste freie Note
+      const freie = ziel.map((n, i) => i).filter((i) => !klingtNoch(p, ziel[i]));
+      const nahe = (k) => freie.reduce((b, i) => (Math.abs(i - pick(k)) < Math.abs(b - pick(k)) ? i : b), freie[0]);
+      const iFalsch = nahe(0.2), iSpaet = pick(0.5), iWeg = pick(0.8);
+      // spät: 0,26 s – bei schnellen Noten höchstens die Hälfte des Abstands zur nächsten (das Fenster der Note reicht nur
+      // bis 65 % davon: eine Achtel bei ♩ = 92 hat 0,33 s, ein Anschlag 0,26 s danach gehört schon zur nächsten Note)
+      const abstand = ((ziel[iSpaet + 1]?.t ?? Infinity) - ziel[iSpaet].t) * spw;
+      const fehler = { [iWeg]: { weg: true }, [iSpaet]: { spaet: Math.min(0.26, abstand / 2) } };
       if (p.kind !== "shaker") fehler[iFalsch] = { halbtoene: 2 };
       const r = durchlauf(p, { fehler });
       const at = (i) => r.noten[i];

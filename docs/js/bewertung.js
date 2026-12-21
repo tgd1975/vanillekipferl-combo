@@ -4,8 +4,8 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median } from "./erkennung.js?v=e1c0f4f2";
-import { taktNr } from "./uebung.js?v=e1c0f4f2";
+import { median } from "./erkennung.js?v=b9c83099";
+import { taktNr } from "./uebung.js?v=b9c83099";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -73,6 +73,13 @@ export function zielNoten(part, from = 0, to = Infinity) {
   return out;
 }
 
+// Klingt zum Anschlag von `n` noch eine andere Note derselben Stimme (laut Noten: früher begonnen, noch nicht zu Ende)?
+// Zweiklänge zählen nicht (gleicher Anfang), Noten, die genau aneinander anschließen, auch nicht. Rein aus den Notendaten.
+const ZU_ENDE = 1e-4;   // ganze Noten: Rundung der Notenlängen, keine Überlappung
+export function klingtNoch(part, n) {
+  return part.notes.some((o) => o !== n && o.t < n.t - ZU_ENDE && o.t + o.d > n.t + ZU_ENDE);
+}
+
 function hinweis(part, n, r) {
   const k = part.kind;
   if (r.urteil === "ok") return "passt ✓";
@@ -118,7 +125,9 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
     const prev = ziel[i - 1], next = ziel[i + 1];
     let r;
     if (part.kind === "voice") r = bewerteGesang(n, prev, R, inRange, spw);
-    else if (part.kind === "fretted") r = bewerteGezupft(n, prev, next, R, inRange, onsets, spw);
+    // Saitenstimme mit klingendem Nachbarton in der Stimme (Arpeggio über Basshalben): die Tonhöhe eines Anschlags über
+    // einem noch klingenden Ton ist aus dem Mikrofon nicht herauszuhören (ein Ton je Messpunkt) – dort zählt nur der Einsatz
+    else if (part.kind === "fretted") r = klingtNoch(part, n) ? bewerteEinsatz(n, prev, next, R, onsets, spw, true) : bewerteGezupft(n, prev, next, R, inRange, onsets, spw);
     else r = bewerteEinsatz(n, prev, next, R, onsets, spw);
     r.n = n;
     r.stufe = STUFE[r.urteil];
@@ -204,10 +213,12 @@ function bewerteGezupft(n, prev, next, R, inRange, onsets, spw) {
   return { urteil: tu === "ok" ? zeitUrteil(dt, R) : tu, dt, cents, heard };
 }
 
-function bewerteEinsatz(n, prev, next, R, onsets, spw) {
+// ohneTon: Einsätze, die nur am Wechsel der Tonhöhe erkannt wurden, zählen nicht (über einem klingenden Ton wechselt die
+// Erkennung zwischen Bass und Melodie, ohne dass jemand anschlägt)
+function bewerteEinsatz(n, prev, next, R, onsets, spw, ohneTon = false) {
   const [lo, hi] = fenster(n, prev, next, R, spw);
   let on = null;
-  for (const f of onsets) if (f.st >= lo && f.st < hi && (!on || Math.abs(f.st - n.t) < Math.abs(on.st - n.t))) on = f;
+  for (const f of onsets) if (!(ohneTon && f.ton) && f.st >= lo && f.st < hi && (!on || Math.abs(f.st - n.t) < Math.abs(on.st - n.t))) on = f;
   if (!on) return { urteil: "fehlt", dt: null, cents: null, heard: null };
   const dt = (on.st - n.t) * spw;
   return { urteil: zeitUrteil(dt, R), dt, cents: null, heard: null };

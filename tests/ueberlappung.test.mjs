@@ -1,0 +1,80 @@
+// Überlappungsregel der Bewertung (Saitenstimme, z. B. Arpeggio über einer Basshalben): Setzt ein Anschlag ein, während eine
+// andere Note derselben Stimme laut Noten noch klingt, beurteilt der Trainer nur den Einsatz, nicht die Tonhöhe
+// (Mikrofon-Erkennung liefert einen Ton je Messpunkt). Freie Noten bleiben bei Höhe und Zeit. Reine Rechnung, ohne Aufnahme.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { bewerte, klingtNoch } from "../docs/js/bewertung.js";
+import { Analysator, rangeFor } from "../docs/js/erkennung.js";
+import { render } from "./klang.mjs";
+
+const spw = 2.6;                                   // Sekunden pro ganzer Note (♩ = 92)
+const note = (t, d, m) => ({ t, d, m, s: 1, f: 0 });
+// Basshalbe D (m 50) von 0 bis 0,5, darüber Achtel A (57) bei 0,125 und Fis (66) bei 0,25, danach frei: Bass A (45) bei 0,5
+const stimme = (notes) => ({ id: "g", name: "G", kind: "fretted", role: "begleitung", strings: [{ n: 1, name: "e", m: 64 }], notes });
+const arpeggio = stimme([note(0, 0.5, 50), note(0.125, 0.125, 57), note(0.25, 0.125, 66), note(0.5, 0.5, 45)]);
+// Messpunkte: ein Anschlag bei st (Einsatz), danach klingt der Ton m (oder keiner) bis st + 0,3 s
+const anschlag = (st, m) => {
+  const fr = [];
+  for (let k = 0; k <= 60; k++) fr.push({ t: 0, st: st + k * 0.005, sot: null, onset: false, m: k < 2 ? null : m, rms: 0.1 });
+  fr[0] = { ...fr[0], onset: true, sot: st, m: null };
+  return fr;
+};
+const urteil = (part, frames) => bewerte(part, frames, { spw }).noten.map((r) => r.urteil);
+
+test("klingtNoch: nur ein früher begonnener, noch nicht beendeter Ton der Stimme zählt", () => {
+  const [bass, a, fis, frei] = arpeggio.notes;
+  assert.equal(klingtNoch(arpeggio, bass), false);
+  assert.equal(klingtNoch(arpeggio, a), true);       // über der Basshalben
+  assert.equal(klingtNoch(arpeggio, fis), true);
+  assert.equal(klingtNoch(arpeggio, frei), false);   // die Halbe ist zu Ende
+  // genau anschließende Noten und Zweiklänge (gleicher Anfang) überlappen nicht
+  const zwei = stimme([note(0, 0.25, 60), note(0, 0.25, 64), note(0.25, 0.25, 62)]);
+  assert.ok(zwei.notes.every((n) => !klingtNoch(zwei, n)));
+});
+
+test("Note über klingendem Ton: richtiger Einsatz gilt, auch wenn das Mikrofon den Bass hört", () => {
+  const frames = [...anschlag(0, 50), ...anschlag(0.125, 50), ...anschlag(0.25, 50)];
+  // Tonhöhe 50 gehört (Bass klingt nach) bei allen drei Anschlägen; zu bewerten sind die beiden Achtel
+  const u = urteil(stimme(arpeggio.notes.slice(0, 3)), frames);
+  assert.deepEqual(u, ["ok", "ok", "ok"]);
+});
+
+test("Note über klingendem Ton: Einsatz zu spät und fehlender Einsatz werden benannt", () => {
+  const p = stimme(arpeggio.notes.slice(0, 3));
+  const spaet = urteil(p, [...anschlag(0, 50), ...anschlag(0.125 + 0.16 / spw, 50), ...anschlag(0.25, 50)]);
+  assert.deepEqual(spaet, ["ok", "spaet", "ok"]);
+  const weg = urteil(p, [...anschlag(0, 50), ...anschlag(0.25, 50)]);
+  assert.deepEqual(weg, ["ok", "fehlt", "ok"]);
+});
+
+test("freie Note: Tonhöhe zählt weiter (falscher Ton → falsch, richtiger → ok)", () => {
+  const frei = stimme([note(0, 0.5, 50)]);
+  assert.deepEqual(urteil(frei, anschlag(0, 52)), ["falsch"]);
+  assert.deepEqual(urteil(frei, anschlag(0, 50)), ["ok"]);
+});
+
+test("derselbe falsche Ton über einem klingenden Ton wird nicht als Höhenfehler gewertet", () => {
+  const p = stimme([note(0, 0.5, 50), note(0.125, 0.125, 57)]);
+  const u = urteil(p, [...anschlag(0, 50), ...anschlag(0.125, 59)]);   // 59 statt 57, aber nur Einsatz beurteilbar
+  assert.deepEqual(u, ["ok", "ok"]);
+});
+
+test("zwei Stimmen ohne Pause: das Grundrauschen steigt nicht auf den eigenen Pegel, Anschläge werden auch nach Minuten erkannt", () => {
+  const SR = 48000, ev = [];
+  for (let k = 0; k < 150; k++) ev.push({ t: 0.5 + k * 0.3, d: 0.28, m: [57, 62, 66][k % 3], klang: "saite" });   // Achtel über …
+  for (let k = 0; k < 38; k++) ev.push({ t: 0.5 + k * 1.2, d: 1.15, m: 45 + (k % 2) * 2, klang: "saite" });        // … klingendem Bass
+  const s = render(ev, { sr: SR, dauer: 47 });
+  const a = new Analysator({ sr: SR, range: rangeFor({ kind: "fretted", notes: [{ m: 45 }, { m: 66 }], strings: [{ m: 40 }] }) });
+  a.setNoise(0.0008);
+  assert.equal(a.deckel, 0.004, "Deckel für die Nachführung des Grundrauschens");
+  for (let i = 0; i < s.length; i += 1024) a.feed(s.subarray(i, i + 1024), i / SR);
+  const spaet = a.frames.filter((f) => f.onset && f.ot > 35 && f.ot < 45).length;   // Soll: 33 Achtel im Fenster
+  assert.ok(spaet >= 30, `nach 35 s nur ${spaet} von 33 Anschlägen erkannt`);
+});
+
+test("Einsatz nur am Wechsel der Tonhöhe zählt bei einer Note über klingendem Ton nicht", () => {
+  const p = stimme(arpeggio.notes.slice(0, 2));
+  const fr = anschlag(0, 50);
+  const nurTon = anschlag(0.125, 50).map((f) => (f.onset ? { ...f, ton: true } : f));
+  assert.deepEqual(urteil(p, [...fr, ...nurTon]), ["ok", "fehlt"]);
+});
