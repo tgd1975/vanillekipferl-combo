@@ -90,7 +90,7 @@ async function init() {
   $("stimmBtn").addEventListener("click", stimmen);
   if (V.part) {
     $("stimmBtn").hidden = !(V.part.kind === "fretted" || V.part.kind === "voice");
-    $("stimmBtn").querySelector("small").textContent = V.part.kind === "voice" ? "Anfangston" : "Stimmen";
+    $("stimmBtn").querySelector("small").textContent = V.part.kind === "voice" ? "Anfangs\u00ADton" : "Stim\u00ADmen";
   }
   $("fertigBtn").addEventListener("click", () => { const st = K.stand(V.song, V.part); K.setzeFertig(V.song, V.part, !st.fertig); kopf(); });
   $("schrittName").addEventListener("click", () => { $("schrittListe").hidden = !$("schrittListe").hidden; });
@@ -555,8 +555,8 @@ function knoepfe() {
   $("playBtn").classList.toggle("an", !!L && L.art === "play");
   $("recBtn").classList.toggle("an", !!L && L.art === "rec");
   $("playBtn").querySelector("b").textContent = L && L.art === "play" ? "⏸" : "▶";
-  $("playBtn").querySelector("small").textContent = L && L.art === "play" ? "Pause" : "Abspielen";
-  $("recBtn").querySelector("small").textContent = L && L.art === "rec" ? "Stopp" : "Aufnehmen";
+  $("playBtn").querySelector("small").textContent = L && L.art === "play" ? "Pause" : "Ab\u00ADspielen";
+  $("recBtn").querySelector("small").textContent = L && L.art === "rec" ? "Stopp" : "Auf\u00ADnehmen";
   $("recBtn").querySelector("b").textContent = L && L.art === "rec" ? "■" : "⏺";
   wachHalten();
 }

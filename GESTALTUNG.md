@@ -278,7 +278,7 @@ Feste Zuordnung – nicht umdeuten:
 | `max-width: 560px` | Gesangstrainer: große Zahlen 1.7rem, Felder volle Breite |
 
 Regeln: Bedienflächen auf Touch-Geräten mindestens 44px hoch, am Rechner mindestens 38px (Kopfleiste) bzw. 40px (Randleiste, Knöpfe 10px Innenabstand);
-die Leiste unten hat sieben Knöpfe mit 8px Abstand, ihre Beschriftung ist dort .64rem, unten genug Platz unter dem
+die Leiste unten hat sieben Knöpfe mit 8px Abstand (je 48px breit bei 390px); lange Beschriftungen brechen an weichen Trennstellen (`&shy;`) in zwei Zeilen um, die Symbole stehen oben in einer Linie, unten genug Platz unter dem
 Blatt für die feste Leiste (`padding-bottom: 90px`). Tabellen und Tonfolgen scrollen waagrecht, statt zu quetschen.
 Neue Grenzen nur, wenn keine vorhandene passt.
 

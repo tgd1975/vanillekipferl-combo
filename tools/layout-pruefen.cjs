@@ -82,6 +82,9 @@ function messen(MIN) {
   const flaechen = [...new Set(kand)].map((e) => ({ e, r: e.getBoundingClientRect() }));
   const klein = flaechen.filter(({ e, r }) => r.height + 0.01 < MIN.hoehe && !fliess(e))
     .map(({ e, r }) => `${name(e)} ${Math.round(r.width)}×${r.height.toFixed(1)}`);
+  // Inhalt breiter als die Fläche (Beschriftung ragt in die Lücke oder über den Rand)
+  const ragt = flaechen.filter(({ e }) => !fliess(e) && e.tagName === "BUTTON" && e.scrollWidth > e.clientWidth + 1)
+    .map(({ e }) => `${name(e)} Inhalt ${e.scrollWidth}px in ${e.clientWidth}px`);
   // Abstand nebeneinander: waagrechte Nachbarn, die sich senkrecht überlappen; Segmente einer Wahl (.seg) und Verschachteltes zählen nicht
   const nah = [];
   const pruefe = flaechen.filter(({ e }) => !fliess(e));
@@ -97,7 +100,7 @@ function messen(MIN) {
   }
   const rect = (sel) => { const e = document.querySelector(sel); if (!e || !sichtbar(e)) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height, w: r.width }; };
   const W = window.innerWidth, H = window.innerHeight;
-  const m = { klein, nah, flaechen: flaechen.length };
+  const m = { klein, nah, ragt, flaechen: flaechen.length };
   const k = rect(".kopf"); if (k) m.kopf = Math.round(k.h * 10) / 10;
   const kb = rect(".kopfbereich"); if (kb) m.kopfbereich = Math.round(kb.h * 10) / 10;
   const rl = rect(".randleiste"); if (rl && getComputedStyle(document.querySelector(".randleiste")).position === "fixed") m.leiste = Math.round(rl.h * 10) / 10;
@@ -162,9 +165,10 @@ function messen(MIN) {
         if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}`);
         if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
         if (m.streifenHoehe != null) werte.push(`Streifen-Höhe ${m.streifenHoehe} (Tippfläche, nur Hinweis)`);
-        const status = m.klein.length || m.nah.length ? "MELDUNG" : "ok";
+        const status = m.klein.length || m.nah.length || m.ragt.length ? "MELDUNG" : "ok";
         console.log(`${status.padEnd(8)} ${s.name} – ${m.flaechen} Flächen${werte.length ? "; " + werte.join("; ") : ""}`);
         for (const k of m.klein) { console.log(`           unter ${MIN_HOEHE}px: ${k}`); meldungen++; }
+        for (const k of m.ragt) { console.log(`           Beschriftung ragt über die Fläche: ${k}`); meldungen++; }
         for (const k of m.nah) { console.log(`           Abstand unter ${MIN_ABSTAND}px: ${k}`); meldungen++; }
         if (m.ueberlauf) { console.log(`           Überlauf: ${m.ueberlauf}`); meldungen++; }
       } catch (e) { console.log(`FEHLER   ${s.name}: ${e.message.split("\n")[0]}`); meldungen++; }
