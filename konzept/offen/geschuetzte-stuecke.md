@@ -112,4 +112,11 @@ Nicht Ziel:
 - **Arbeitsweise:** README, Skills `veroeffentlichen`, `neues-stueck`, `noten-bauen`, `regie`, `seite-ansehen`, Agenten `umsetzer`, `pruefer`, `notenlektor` und die Workflows `neues-stueck`, `stueck-pruefen`: ein
   geschütztes Stück ist veröffentlicht, wenn seine Quellen auf `main` des privaten Repos liegen und die Action grün durchlief (`gh run list/watch -R tgd1975/vanillekipferl-combo-privat`, danach Pages wie
   bisher kontrollieren); geprüft wird an einer offenen Scratch-Fassung; in den öffentlichen Zweig eines Stücks kommen keine `.enc`-Dateien mehr. `tests/arbeitsweise.test.mjs` hält das fest.
-- **Nicht prüfbar vom Umsetzer:** das erste echte Stück (Canon in D) über die CI; der Lauf auf `main` mit echtem Passwort und echtem Push ins öffentliche `main` (siehe Bericht zum Probelauf).
+- **Probelauf (2026-12-21):** Push der Action auf `main` des privaten Repos (dort noch kein Stück): grün, „nichts zu tun“, das Passwort nur als `***` im Log, im öffentlichen Repo nichts geändert;
+  ebenso per `workflow_dispatch` auf `main`. Wegwerf-Zweig `ci-probe` im privaten Repo (inzwischen gelöscht) mit dem geschützten Probestück, Probe-Passwort und dem Werkzeug aus dem Zweig `ci`
+  (das öffentliche `main` kennt `--ci-veroeffentlichen` noch nicht): Lauf „trocken“ auf GitHub grün – Bau auf dem Runner, Stempel, 450 Tests mit Passwort (auch das Probestück und der Leck-Test),
+  Commit lokal, „Trocken: nichts gepusht“. Die Push-Logik (Erfolg, abgelehnter Push mit neuem Bau, fehlschlagende Tests ohne Push, kein Stück, kein Schalter im Werkzeug) wurde lokal gegen ein
+  Bare-Repo als „öffentliches Repo“ durchgespielt, auch mit einem Commit, der zwischen Bau und Push dazukam.
+- **Reihenfolge der Übernahme:** zuerst `ci` ins öffentliche `main` (das Werkzeug kennt den Schalter), dann Quellen ins private `main`; bis dahin endet ein Lauf mit einem Stück rot („kennt --ci-veroeffentlichen noch nicht“), gepusht wird nichts.
+- **Nicht prüfbar vom Umsetzer:** der echte Push ins öffentliche `main` (nur lokal gegen ein Bare-Repo und „trocken“ auf GitHub geprüft, um dort nichts Unerwünschtes zu veröffentlichen); der tägliche Lauf (Zeitplan);
+  das erste echte Stück (Canon in D) über die CI; Schüttelei-Karte im PDF auf dem Runner mit anderen Schriften als hier (nur bei einem Stück mit Schüttelei, Canon hat keine).
