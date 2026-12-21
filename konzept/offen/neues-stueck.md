@@ -155,7 +155,7 @@ Die Spuren-Gruppen heißen weiter „Leitstimme“, „Begleitung“, „Bass“
 - Stücke des neuesten Jahrs stehen offen oben, in der Reihenfolge aus `lied.toml`. Stücke früherer Jahre liegen
   darunter eingeklappt unter „Frühere Jahre“.
 - Überschrift eines Blocks: Titel mit Jahr, „Stille Nacht, heilige Nacht (2026)“ – wie in der Vorschau des Formulars.
-- Der Text beim Gesangstrainer nennt heute „Stille Nacht“; Wortlaut künftig: **offen** (Abschnitt 9).
+- Der Text beim Gesangstrainer nennt heute „Stille Nacht“; Wortlaut künftig: **offen** (Abschnitt 10).
 
 ### 6.2 Gesangstrainer
 
@@ -183,11 +183,57 @@ weil die Karte aus denselben Noten entsteht, passt die Zahl immer.
   Teile, Zweiklänge im E-Bass), bleibt ein eigener Test.
 - Ein kleines Probestück unter `tests/` (4/4 mit Auftakt, ohne Klavier und E-Bass) wird in jedem Testlauf in einen
   Wegwerf-Ordner gebaut und geprüft; es erscheint nie auf der Seite.
-- `probe.mjs` nimmt das Stück als Angabe; Skills `noten-bauen`, `seite-ansehen`, `probe-auswerten` und der Agent
-  `pruefer` sprechen vom Stück-Ordner statt von `stille-nacht-heilige-nacht-2026/`. Neuer Skill `neues-stueck` mit
-  dem Ablauf aus Abschnitt 3.
+- `probe.mjs` nimmt das Stück als Angabe.
 
-## 8 Stufen der Umsetzung
+## 8 Arbeitsweise für Claude (E-6 (Arbeitsweise))
+
+Ein neues Stück wird von Skills, Agenten und Workflows getragen. Der Haupt-Chat fragt und entscheidet mit dem
+Besitzer und steuert; Noten, Code und Prüfung machen Agenten. Er schreibt selbst keine Noten, wie bei jeder Umsetzung.
+
+### 8.1 Ablauf
+
+| Schritt | Wer | Was |
+|---|---|---|
+| 1 Anfrage | Besitzer | „neues Stück: <Titel>“ samt Quellen: Klavierheft als Foto oder PDF, Aufnahme, Liedtext, Akkorde |
+| 2 Besetzung klären | Haupt-Chat mit den Skills `neues-stueck` und `entscheidungsrunde` | Fragen als Formular: Tonart (gegen die gemessenen Lagen der Stimmen), wer singt und spielt was, Tempo, Teile des Lernpfads, Schüttelei-Muster, Abweichungen von der Quelle. Die Antworten kommen ins README des neuen Stück-Ordners unter „Besetzung und Entscheidungen“. |
+| 3 Bauen und prüfen | Workflow `neues-stueck` | Der Agent `umsetzer` legt den Ordner aus der Vorlage an und schreibt `noten.ly`, Notensatz, Übungsblätter und `lied.toml`. Danach prüfen gleichzeitig der Agent `notenlektor` (musikalisch) und der Agent `pruefer` (technisch). Ihre Befunde gehen an den Umsetzer zurück, höchstens drei Runden. Ergebnis: ein Zweig, beide Urteile und offene Fragen. |
+| 4 Rückfragen | Haupt-Chat | Was ein Agent nicht entscheiden darf (Musikalisches, Wortlaut), stellt der Haupt-Chat als Formular; danach geht es mit Schritt 3 weiter. |
+| 5 Ausliefern | Haupt-Chat mit dem Skill `veroeffentlichen` | Haben beide Prüfer freigegeben: den Zweig nach `main` übernehmen, veröffentlichen, die Startseite hell und dunkel ansehen. |
+
+Workflows starten mehrere Agenten auf einmal und laufen deshalb nur auf das Wort des Besitzers („los“, „Workflow
+neues-stueck starten“). Ein Lauf von `neues-stueck` braucht höchstens zehn Agenten.
+
+### 8.2 Skills
+
+| Skill | neu oder geändert | Inhalt |
+|---|---|---|
+| `neues-stueck` | neu | Ablauf 8.1, die Fragen von Schritt 2, die Vorlage des Stück-Ordners, Start des Workflows |
+| `noten-bauen` | geändert | für jedes Stück, mit `tools/lied.py` und dem Ergänzen der Bundangaben (Abschnitt 4.4); dazu die Schreibregeln für `noten.ly`: Variablen und `global`, Silben und Bindebögen, Zweiklänge, Gitarre eine Oktave höher notiert, Schüttler-Noten |
+| `seite-ansehen`, `veroeffentlichen`, `probe-auswerten` | geändert | das Stück als Angabe statt fest `stille-nacht` |
+| `regie` | geändert | verweist für ein neues Stück auf den Skill `neues-stueck` und den Workflow |
+
+### 8.3 Agenten
+
+| Agent | neu oder geändert | Aufgabe |
+|---|---|---|
+| `notenlektor` | neu | Liest ein Stück musikalisch gegen Quelle und Besetzung: Tonumfang jeder Stimme gegen die gemessene Lage, Silben unter den richtigen Noten, Akkorde passend zu Melodie und Bass, jeder Takt vollständig, Griffe spielbar (Lagenwechsel, Sprünge), Schüttler auf den Schlägen, Abweichungen von der Quelle. Ändert nichts, liefert nummerierte Befunde mit Takt und Stimme und ein Urteil „Freigabe“ oder „keine Freigabe“. |
+| `umsetzer` | geändert | legt einen Stück-Ordner aus der Vorlage an und überträgt Noten aus Quellen (Bild, PDF, Text) nach `noten.ly` |
+| `pruefer` | geändert | für jedes Stück: baut es, prüft Daten, Blätter, Karte und Tests und sieht Startseite und Übungsseite hell und dunkel an |
+
+Die gemessenen Lagen der Stimmen und die Instrumente der Combo (Stimmung, Kachel) stehen einmal in `besetzung.toml`
+an der Repo-Wurzel; `lied.toml` nennt nur, wer mitspielt und was abweicht. Notenlektor, Gesangstrainer und Werkzeug
+lesen dieselbe Datei.
+
+### 8.4 Workflows
+
+Gespeichert unter `.claude/workflows/`:
+
+| Workflow | Ablauf |
+|---|---|
+| `neues-stueck` | Schritt 3 aus 8.1: Umsetzer, dann Notenlektor und Prüfer gleichzeitig, Befunde zurück, bis beide freigeben oder drei Runden um sind |
+| `stueck-pruefen` | Notenlektor und Prüfer gleichzeitig über ein vorhandenes Stück, etwa nach größeren Notenänderungen oder vor dem Auftritt; ändert nichts |
+
+## 9 Stufen der Umsetzung
 
 Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert. Nach jeder Stufe sieht und klingt Stille Nacht wie
 vorher.
@@ -198,9 +244,10 @@ vorher.
 | Stufe 2 (Werkzeug) | `tools/lied.py`, `lied.toml` für Stille Nacht, gemeinsame LilyPond-Teile, Blätter mit Kennung, Rolle je Stimme (B-9) | Stille Nacht baut mit `tools/lied.py` dieselben Daten, Blätter und dasselbe PDF wie vorher (bis auf die neuen Felder); das Probestück baut und spielt bei „im Tempo“ mit Metronom |
 | Stufe 3 (Liederliste) | `docs/songs/index.json`, Startseite aus der Liste (E-1), Gesangstrainer liest die Liste | Startseite sieht mit einem Stück aus wie heute, hell und dunkel; mit dem Probestück im Wegwerf-Ordner stehen zwei Blöcke da; Gesangstrainer bietet dieselben Lieder wie vorher |
 | Stufe 4 (Bundangaben) | Fehlende Bundangaben berechnen und in `noten.ly` schreiben (E-3, Abschnitt 4.4) | Mit allen Angaben bleibt `noten.ly` von Stille Nacht beim Bauen unverändert; ohne die Angaben schreibt der Bau sie zurück – wo er anders greift als heute, führt der Test die Stelle als bewusste Wahl auf; eine falsche Angabe bricht den Bau mit Stimme und Takt ab |
-| Stufe 5 (Karte und Prüfen) | Karte erzeugt (E-2), Tests über alle Stücke, Probestück im Testlauf, `probe.mjs`, Skills, Agent `pruefer`, Skill `neues-stueck`, README | Die erzeugte Karte von Stille Nacht hat dieselben 6 Zeilen, 25 Eier auf denselben Silben und dieselben Texte wie die heutige, Seite 10 des PDFs sieht gleich aus; `node --test` prüft jedes Stück |
+| Stufe 5 (Karte und Prüfen) | Karte erzeugt (E-2), Tests über alle Stücke, Probestück im Testlauf, `probe.mjs`, README | Die erzeugte Karte von Stille Nacht hat dieselben 6 Zeilen, 25 Eier auf denselben Silben und dieselben Texte wie die heutige, Seite 10 des PDFs sieht gleich aus; `node --test` prüft jedes Stück |
+| Stufe 6 (Arbeitsweise) | `besetzung.toml`, Skill `neues-stueck`, geänderte Skills, Agent `notenlektor`, geänderte Agenten `umsetzer` und `pruefer`, Workflows `neues-stueck` und `stueck-pruefen` (Abschnitt 8) | Probelauf in einem Wegwerf-Zweig: Der Workflow `neues-stueck` legt aus der Quelle des Probestücks ein Stück an; der Notenlektor findet einen absichtlich eingebauten Fehler (ein Ton außerhalb der Alt-Lage); der Prüfer gibt frei; veröffentlicht wird nichts |
 
-## 9 Entscheidungen
+## 10 Entscheidungen
 
 Entschieden am 2026-12-21 (Formular im Chat, nach dem Review des Codes). Offen ist der Wortlaut beim Gesangstrainer
 auf der Startseite (Abschnitt 6.1).
@@ -210,5 +257,5 @@ auf der Startseite (Abschnitt 6.1).
 | E-1 (Startseite) | Wie sollen mehrere Stücke auf der Startseite stehen? | **Je Stück ein Block, aus der Liederliste erzeugt; das neueste Jahr oben, frühere Jahre eingeklappt unter „Frühere Jahre“** (Abschnitt 6.1) – statt Stückwahl-Knöpfen mit den Kacheln darunter, statt allen Stücken gleichrangig ohne Einklappen. Formular, ohne Kommentar. |
 | E-2 (Schüttelei-Karte) | Wie soll die Karte für ein neues Stück entstehen? | **Aus Noten und Liedtext erzeugt, Aussehen wie heute** (Abschnitt 6.3) – statt weiter von Hand mit Prüfung der Eierzahl. Formular, ohne Kommentar. |
 | E-3 (Bundangaben) | Saite und Bund bei Gitarre und Ukulelen: automatisch oder von Hand? | **Automatisch berechnet und an jede Note in `noten.ly` geschrieben; vorhandene Angaben bleiben** (Abschnitt 4.4). Besitzer: „schon automatisch berechnen – aber dann zu jeder Note dazu schreiben“ – statt Angaben nur dort, wo anders gegriffen wird. *(Geändert am 2026-12-21 – vorher: weiter jede Note von Hand, im Formular gewählt.)* |
-| E-4 (Umfang) | Wie weit soll für neue Stücke umgebaut werden? | **Konzept, Umsetzung in Stufen** (Abschnitt 8) – statt nur die Fehler zu beheben oder nur eine Checkliste. Formular, ohne Kommentar. Die im Formular genannte Stufe 2 ist hier in Stufe 2 (Werkzeug) und Stufe 3 (Liederliste) geteilt, damit jede Stufe einzeln prüfbar bleibt; mit der geänderten E-3 kommt Stufe 4 (Bundangaben) dazu. |
+| E-4 (Umfang) | Wie weit soll für neue Stücke umgebaut werden? | **Konzept, Umsetzung in Stufen** (Abschnitt 9) – statt nur die Fehler zu beheben oder nur eine Checkliste. Formular, ohne Kommentar. Die im Formular genannte Stufe 2 ist hier in Stufe 2 (Werkzeug) und Stufe 3 (Liederliste) geteilt, damit jede Stufe einzeln prüfbar bleibt; mit der geänderten E-3 kommt Stufe 4 (Bundangaben) dazu. |
 | E-5 (Technik) | Von Claude entschieden, vor dem Formular im Chat genannt; der Besitzer kann widersprechen | **Karte je Stück (B-1), Einstellungen je Stück mit Übernahme (B-2), Taktart und Tempo aus `noten.ly` (B-3), Auftakt zu Teil 1 und Takt 1 = erster voller Takt (B-4), ein Werkzeug `tools/lied.py` mit `lied.toml` (B-5), Rolle je Stimme statt fester Kennungen (B-9), Tests über alle Stücke und Skill `neues-stueck` (B-10).** |
