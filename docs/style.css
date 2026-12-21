@@ -24,17 +24,26 @@ a { color: var(--accent); }
 .hero p { color: var(--muted); margin: 6px 0 0; }
 .song { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin-top: 22px; }
 .song h2 { margin: 0 0 4px; }
-.song .meta { color: var(--muted); font-size: .92rem; margin-bottom: 14px; }
+.song .meta { color: var(--muted); font-size: .92rem; margin: 0 0 14px; }
 .links { display: flex; flex-wrap: wrap; gap: 10px; }
 .btn {
   display: inline-block; padding: 10px 16px; border-radius: 10px; text-decoration: none;
   border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 600;
 }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--auf-akzent); }
-.pages { margin: 14px 0 0; padding-left: 18px; color: var(--muted); font-size: .92rem; }
+.song .links { margin-top: 16px; }
+.pages { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: .92rem; }
+/* „Was steht im PDF?“: aufklappbar, damit die Seitenliste nicht jedes Mal Platz nimmt */
+.pdf-liste { margin-top: 6px; }
+.pdf-liste summary { cursor: pointer; padding: 8px 0; color: var(--accent); font-size: .92rem; font-weight: 600; }
+/* Weiter üben (E-2): Karte über den Stücken; Skript in index.html zeigt sie nur mit gültigem `vk.zuletzt` */
+.weiter { background: var(--card); border: 2px solid var(--accent); border-radius: 14px; padding: 14px 18px; margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.weiter[hidden] { display: none; }
+.weiter-text { flex: 1 1 260px; margin: 0; font-size: 1.05rem; font-weight: 600; }
+.btn.gross { min-height: 52px; padding: 12px 28px; font-size: 1.1rem; justify-content: center; text-align: center; }
 footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 36px; }
 .song h3 { margin: 22px 0 10px; font-size: 1.1rem; }
-.song h3.cta { color: var(--accent); font-size: 1.25rem; }
+.song h3.cta { color: var(--accent); font-size: 1.25rem; margin-top: 4px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .tile {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 10px 14px;
@@ -45,15 +54,39 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 .tile .ico { font-size: 1.9rem; line-height: 1.1; }
 .tile b { font-size: 1.05rem; }
 .tile small { font-size: .8rem; }
-.hint { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
+.song.gesangstrainer { padding: 14px 22px 16px; }
+.song.gesangstrainer h2 { font-size: 1.3rem; }
+.song.gesangstrainer p:not(.meta) { margin: 0 0 12px; }
 .tile .stand { margin-top: 4px; font-size: .75rem; background: rgba(0,0,0,.18); border-radius: 10px; padding: 1px 8px; }
 /* dunkel: schwarzer Grund, helle Schrift */
 :root[data-thema="dunkel"] { --bg: #000; --card: #15110d; --ink: #fff; --muted: #c4b6a3; --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e; --stern: #d99a00; --accent: #c8752a; --auf-akzent: #1a120b; --line: #3d3229; }
-:root[data-thema="dunkel"] .btn { background: var(--card); color: var(--ink); }
+:root[data-thema="dunkel"] .btn:not(.primary) { background: var(--card); color: var(--ink); }   /* `.btn.primary` behält die Akzent-Fläche */
 :root[data-thema="dunkel"] .tile:hover, :root[data-thema="dunkel"] .tile:focus-visible { background: #d98a45; }
 :root[data-thema="dunkel"] .tile .stand { background: rgba(255,255,255,.22); }
+/* Handy (E-10): zwei Spalten, niedrigere Kacheln, kleinere Überschriften; „weiter üben“ und die erste Kachelreihe liegen im ersten Bild */
+@media (max-width: 600px) {
+  .wrap { padding: 8px 12px 36px; }
+  .hero { padding: 10px 0 0; }
+  .hero p { margin-top: 2px; font-size: .92rem; }
+  .song { padding: 14px; margin-top: 14px; }
+  .song h2 { font-size: 1.3rem; }
+  .song .meta { font-size: .88rem; margin-bottom: 8px; }
+  .song h3.cta { font-size: 1rem; margin: 10px 0 8px; }
+  .tiles { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tile { padding: 8px 6px; }
+  .tile .ico { font-size: 1.5rem; }
+  .tile b { font-size: 1rem; }
+  .tile small { font-size: .78rem; line-height: 1.2; }
+  .tile .stand { margin-top: 2px; font-size: .72rem; }
+  .weiter { padding: 12px 14px; }
+  .weiter-text { flex-basis: 100%; }
+  .weiter .btn.gross { flex: 1 1 100%; }
+  .song .links .btn { flex: 1 1 100%; justify-content: center; }
+  .song.gesangstrainer { padding: 12px 14px 14px; }
+}
 /* Touch (Leitlinie 3, Konzept Layout): alles Antippbare mindestens 44px hoch; Fließtext-Links ausgenommen */
 @media (pointer: coarse) {
   .btn { min-height: 44px; display: inline-flex; align-items: center; }
-  .hero p a, footer a { padding: 13px 6px; }   /* Tippfläche 44px, ohne die Textzeile höher zu machen */
+  .hero p a, footer a { padding: 13px 6px; }
+  .pdf-liste summary { min-height: 44px; display: flex; align-items: center; padding: 0; }   /* Tippfläche 44px, ohne die Textzeile höher zu machen */
 }

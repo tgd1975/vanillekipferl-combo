@@ -1,0 +1,50 @@
+// Startseite (Konzept Layout, Stufe 4): Aufbau eines Stück-Blocks, Karte „weiter üben“, Wegfall des Erklärabsatzes.
+// Der Block ist so gebaut, dass `tools/lied.py` später je Stück einen erzeugen kann (neues-stueck, Stufe 3); dieser Test
+// nennt, woran sich ein Block erkennt. Das Messen am Bildschirm macht tools/layout-pruefen.cjs.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const DOCS = join(dirname(fileURLToPath(import.meta.url)), "..", "docs");
+const html = readFileSync(join(DOCS, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+const bloecke = [...html.matchAll(/<section class="song" id="([^"]+)" data-song="([^"]+)" data-kurztitel="([^"]+)">([\s\S]*?)<\/section>/g)];
+
+test("Startseite: mindestens ein Stück-Block mit Kennung und Kurztitel", () => {
+  assert.ok(bloecke.length >= 1);
+  assert.equal(new Set(bloecke.map((b) => b[2])).size, bloecke.length, "Kennungen doppelt");
+});
+
+for (const [, id, kennung, , inhalt] of bloecke) {
+  test(`Block ${kennung}: Titel, Metazeile, Kacheln, Noten-Knöpfe, Seitenliste im Aufklapper`, () => {
+    assert.equal(id, kennung);
+    assert.match(inhalt, /^\s*<h2>[^<]+<\/h2>\s*<p class="meta">[^<]+<\/p>/, "Titel und eine Metazeile zuerst");
+    const kacheln = [...inhalt.matchAll(/<a class="tile" href="viewer\/\?song=([^&"]+)&amp;part=([^"]+)"><span class="ico">[^<]+<\/span><b>[^<]+<\/b><small>[^<]+<\/small><\/a>/g)];
+    assert.ok(kacheln.length >= 1, "keine Kachel");
+    for (const k of kacheln) assert.equal(k[1], kennung, `Kachel ${k[2]} gehört zu einem anderen Stück`);
+    assert.equal((inhalt.match(/class="tile"/g) || []).length, kacheln.length, "Kachel mit anderem Aufbau");
+    assert.match(inhalt, new RegExp(`<a class="btn primary" href="viewer/\\?song=${kennung}">Noten ansehen und anhören</a>`));
+    assert.match(inhalt, /<a class="btn" href="noten\/[^"]+\.pdf">zum Ausdrucken \(PDF, \d+ Seiten\)<\/a>/);
+    assert.match(inhalt, /<details class="pdf-liste">\s*<summary>Was steht im PDF\?<\/summary>\s*<ul class="pages">(\s*<li>[^<]+<\/li>)+\s*<\/ul>\s*<\/details>/);
+    assert.ok(!/class="hint"/.test(inhalt), "der Absatz „Du übst am Notenblatt …“ entfällt (E-9)");
+  });
+}
+
+test("Startseite: Karte „weiter üben“ ist ohne Skript versteckt und hat Text und großen Knopf", () => {
+  assert.match(html, /<section class="weiter" id="weiter" aria-label="Weiter üben" hidden>\s*<p class="weiter-text" id="weiterText"><\/p>\s*<a class="btn primary gross" id="weiterKnopf" href="viewer\/">weiter üben<\/a>\s*<\/section>/);
+  assert.ok(html.indexOf('id="weiter"') < html.indexOf('data-song='), "die Karte steht über den Stücken");
+  assert.ok(!/Du übst am Notenblatt/.test(html));
+});
+
+test("Startseite: Gesangstrainer als Karte nach den Stücken, mit Knopf", () => {
+  const g = html.match(/<section class="song gesangstrainer">([\s\S]*?)<\/section>/);
+  assert.ok(g, "Karte fehlt");
+  assert.match(g[1], /<a class="btn primary" href="gesang\/">Gesangstrainer öffnen<\/a>/);
+  assert.ok(html.indexOf("gesangstrainer") > html.lastIndexOf("data-song="));
+});
+
+test("Stylesheet: Handy zwei Spalten (E-10)", () => {
+  const css = readFileSync(join(DOCS, "style.css"), "utf8");
+  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.tiles \{ grid-template-columns: repeat\(2, 1fr\)/);
+});

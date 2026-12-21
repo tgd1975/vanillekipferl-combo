@@ -12,9 +12,8 @@ wertvoll: sie zeigt, was Mikrofon, Raum und Instrument wirklich liefern.
 Noten eines Stücks (`docs/songs/<kennung>.json`). Der Besitzer nennt das Stück, in dem es falsch war („im neuen Lied
 …“); fehlt es, danach fragen – ohne Angabe gilt das erste Stück der Liederliste, nicht automatisch Stille Nacht.
 Probe-Dateien selbst tragen kein Stück im Namen (`probe-<stimme>-<ton>.wav`), sie prüfen die Erkennung eines Tons.
-`probe.mjs` nimmt das Stück als Angabe (Konzept `neues-stueck`, Stufe 5); solange es noch fest
-`docs/songs/stille-nacht.json` liest, passt die Stimme der Probe nur, wenn sie in Stille Nacht vorkommt – das im
-Bericht sagen.
+`probe.mjs` nimmt das Stück als Angabe (`--stueck <kennung>`); es sucht die Stimme der Probe in diesem Stück. Gibt es nur
+ein Stück, darf die Angabe fehlen.
 
 ## Was der Besitzer schickt
 
@@ -42,7 +41,7 @@ Viele Meldungen sind kein Fehler der Erkennung:
 An der Repo-Wurzel (die Datei bleibt, wo sie ist, bis klar ist, was mit ihr geschieht):
 
 ```sh
-node .claude/skills/probe-auswerten/probe.mjs <pfad>/probe-e-bass-36.wav
+node .claude/skills/probe-auswerten/probe.mjs --stueck stille-nacht <pfad>/probe-e-bass-36.wav
 ```
 
 Das Skript füttert die Datei in denselben `Analysator` wie der Trainer und zeigt Pegel, Anteil der Messpunkte mit

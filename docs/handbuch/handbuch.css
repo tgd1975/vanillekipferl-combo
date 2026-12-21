@@ -54,6 +54,12 @@ kbd { font: .85em ui-monospace, Menlo, monospace; padding: 1px 6px; border: 1px 
   font-size: .85rem; max-width: 640px; }
 .skizze .s-kopf { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--leiste); color: #f1e8da; }
 .skizze .s-kopf .sp { flex: 1; }
+/* Skizze „Am Handy quer“: eine Zeile, auch auf 390px – der Schrittname schrumpft mit „…“, alles andere behält seine Größe */
+.skizze .s-kopf.quer { gap: 5px; padding: 7px 8px; font-size: .75rem; white-space: nowrap; }
+.skizze .s-kopf.quer > * { flex: none; }
+.skizze .s-kopf.quer > .sp { flex: 1 1 0; min-width: 0; }
+.skizze .s-kopf.quer .schritt { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.skizze .s-kopf.quer .s-pill { padding: 1px 6px; }
 .skizze .s-pill { border: 1px solid rgba(255,255,255,.3); border-radius: 12px; padding: 1px 8px; }
 .skizze .s-zeile { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--card); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .skizze .s-zeile .sp { flex: 1; }
@@ -70,6 +76,15 @@ kbd { font: .85em ui-monospace, Menlo, monospace; padding: 1px 6px; border: 1px 
 .skizze .s-strich { position: absolute; left: 30%; top: -24px; bottom: -4px; width: 3px; background: rgba(230,120,0,.95); }
 .nr { display: inline-flex; align-items: center; justify-content: center; width: 1.45em; height: 1.45em; border-radius: 50%;
   background: var(--accent); color: var(--auf-akzent); font-weight: 700; font-size: .8rem; flex: none; }
+/* Skizze des Gesangstrainers (nutzt .skizze, .s-kopf, .s-zeile von oben) */
+.skizze-gesang { max-width: 380px; }
+.skizze-gesang .s-zeile { flex-wrap: nowrap; }
+.skizze-gesang .s-aendern { color: var(--accent); white-space: nowrap; }
+.skizze-gesang .s-feld { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.skizze-gesang .s-boxen { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.skizze-gesang .s-box { flex: 1; max-width: 150px; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }
+.skizze-gesang .s-kurve { display: flex; align-items: center; gap: 8px; }
+.skizze-gesang .s-zeilen { flex: 1; height: 110px; border-radius: 6px; background: repeating-linear-gradient(180deg, var(--card) 0 9px, var(--skizze) 9px 18px); }
 ol.legende { list-style: none; padding: 0; }
 ol.legende li { display: flex; gap: 10px; align-items: baseline; }
 

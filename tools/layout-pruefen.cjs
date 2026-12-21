@@ -7,7 +7,8 @@
  *     Handbuch ausgenommen),
  *   - nebeneinanderliegende Flächen mit weniger als 8px Abstand (Segmente einer Wahl, `.seg`, zählen als ein Bedienelement),
  *   - die Werte der Stufen: Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, Titel einzeilig, „Start“ im Bild,
- *     Kacheln im Bild, waagrechtes Überlaufen.
+ *     Kacheln im Bild, waagrechtes Überlaufen; Startseite hochkant: „weiter üben“ bzw. erste Kachelreihe im ersten Bild und
+ *     alle Kacheln eines Stücks nach höchstens einer Bildschirmhöhe (Meldung, sonst).
  * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb.
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
@@ -38,9 +39,24 @@ function server() {
 // ------------------------------------------------------------------ Seiten und Zustände
 const SN = "/docs/viewer/?song=stille-nacht";
 const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout(300); };
-const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "einstellungen"];
+// Startseite mit gemerktem Stand: `vk.zuletzt` und sieben von fünfzehn Schritten der Sopran-Stimme (Stand-Pille auf der Kachel)
+async function startseiteMitZuletzt(p) {
+  await p.evaluate(() => {
+    const st = { schritte: {}, teile: 2, n: 15 };
+    for (let i = 0; i < 7; i++) st.schritte["x" + i] = { geuebt: true };
+    localStorage.setItem("vk.kurs.stille-nacht.sopran", JSON.stringify(st));
+    localStorage.setItem("vk.zuletzt", JSON.stringify({ song: "stille-nacht", part: "sopran", t: Date.now() }));
+  });
+  await p.reload({ waitUntil: "load" });
+  await p.waitForSelector("#weiter:not([hidden])");
+  await p.waitForTimeout(300);
+}
+// Gesangstrainer: Einstellungen sind immer eingeklappt; zum Wählen auf, Übung tippen, wieder zu (wie die Spielenden)
+const uebung = (v) => async (p) => { await p.click("#wahlKopf"); await p.click(`#uebung [data-v=${v}]`); await p.click("#wahlKopf"); await p.waitForTimeout(300); };
+const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "pedal", "einstellungen"];
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile" },
+  { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
   { name: "Übung sopran", url: `${SN}&part=sopran`, warte: "#pages svg", zeilen: true },
   { name: "Übung sopran · Schrittliste", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#schrittName") },
   { name: "Übung sopran · Popup Tempo", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#tempoBtn") },
@@ -55,9 +71,12 @@ const SEITEN = [
   { name: "Übung ohne Stimme", url: SN, warte: "#pages svg" },
   { name: "Übung ohne Stimme · Popup Mehr", url: SN, warte: "#pages svg", vorher: klick("#mehrBtn") },
   { name: "Gesang Zufall", url: "/docs/gesang/", warte: "#startBtn", gesang: true },
-  { name: "Gesang Sequenz", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("#uebung [data-v=sequenz]") },
-  { name: "Gesang Lied", url: "/docs/gesang/?song=stille-nacht&part=sopran", warte: "#startBtn", gesang: true, vorher: klick("#uebung [data-v=lied]") },
-  { name: "Gesang Frei singen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("#uebung [data-v=frei]") },
+  { name: "Gesang Sequenz", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("sequenz") },
+  { name: "Gesang Lied", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("lied") },
+  { name: "Gesang Lied (von der Übungsseite, Teil)", url: "/docs/gesang/?song=stille-nacht&part=alt1&von=7&bis=9", warte: "#startBtn", gesang: true },
+  { name: "Gesang Zufall · Einstellungen offen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("#wahlKopf") },
+  { name: "Gesang Lied · Einstellungen offen", url: "/docs/gesang/?song=stille-nacht&part=sopran", warte: "#startBtn", gesang: true, vorher: klick("#wahlKopf") },
+  { name: "Gesang Frei singen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("frei") },
   { name: "Gesang · So funktioniert's offen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("details.leise summary") },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
@@ -101,7 +120,7 @@ function messen(MIN) {
   }
   const rect = (sel) => { const e = document.querySelector(sel); if (!e || !sichtbar(e)) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height, w: r.width }; };
   const W = window.innerWidth, H = window.innerHeight;
-  const m = { klein, nah, ragt, flaechen: flaechen.length };
+  const m = { sonst: [], klein, nah, ragt, flaechen: flaechen.length };
   const k = rect(".kopf"); if (k) m.kopf = Math.round(k.h * 10) / 10;
   const kb = rect(".kopfbereich"); if (kb) m.kopfbereich = Math.round(kb.h * 10) / 10;
   const rl = rect(".randleiste"); if (rl && getComputedStyle(document.querySelector(".randleiste")).position === "fixed") m.leiste = Math.round(rl.h * 10) / 10;
@@ -115,11 +134,38 @@ function messen(MIN) {
   }
   const start = rect("#startBtn"); if (start) m.startImBild = start.bottom <= H && start.top >= 0 ? `ja (unten ${Math.round(start.bottom)}px)` : `nein (${Math.round(start.top)}–${Math.round(start.bottom)}px von ${H})`;
   const kurve = rect("#kurve"); if (kurve) m.kurveImBild = kurve.bottom <= H ? `ganz (unten ${Math.round(kurve.bottom)}px)` : `nein (bis ${Math.round(kurve.bottom)}px von ${H})`;
+  // Gesangstrainer: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung, alles im Bild (hochkant), Zeile der Einstellungen
+  const wz = rect("#wahlZeile"); if (wz) m.wahlZeile = { h: Math.round(wz.h * 10) / 10, text: document.querySelector("#wahlZeile").textContent, zu: !document.querySelector("#wahl").open };
+  const rat = rect("#rat"); if (rat) m.ratImBild = rat.bottom <= H;
+  const an = rect(".anzeige"), kn = rect(".knoepfe");
+  if (an && kn && kurve) m.reihenfolge = an.bottom <= kn.top + 1 && kn.bottom <= kurve.top + 1 && (!rat || kurve.bottom <= rat.top + 1);
+  if (kurve) m.kurveH = Math.round(kurve.h);
   const tiles = [...document.querySelectorAll(".tile")];
   if (tiles.length) {
     const rs = tiles.map((x) => x.getBoundingClientRect());
     m.kacheln = `${rs.filter((r) => r.bottom <= H).length} von ${tiles.length} ganz im Bild, Höhe ${Math.round(rs[0].height)}px, erste Reihe ab ${Math.round(rs[0].top)}px`;
   }
+  // Startseite hochkant (Stufe 4 des Layout-Konzepts): „weiter üben“ bzw. die erste Kachelreihe im ersten Bild, alle Kacheln
+  // eines Stücks nach höchstens einer Bildschirmhöhe, d. h. ihr Ende liegt vor 2 × Bildschirmhöhe
+  const hoch = W < H, hinweise = [];
+  const weiter = rect("#weiter");
+  if (weiter) m.weiterKarte = `${Math.round(weiter.top)}–${Math.round(weiter.bottom)}px${weiter.bottom <= H ? " im Bild" : " NICHT im Bild"}`;
+  const stuecke = [...document.querySelectorAll(".song[data-song]")];
+  if (stuecke.length) {
+    m.stuecke = stuecke.map((b) => {
+      const ts = [...b.querySelectorAll(".tile")].map((x) => x.getBoundingClientRect());
+      if (!ts.length) return null;
+      const unten = Math.max(...ts.map((r) => r.bottom)) + scrollY;
+      const reihe = Math.max(...ts.filter((r) => Math.abs(r.top - ts[0].top) < 2).map((r) => r.bottom));
+      const hoeheMax = Math.max(...ts.map((r) => r.height));
+      if (hoch) {
+        if (weiter ? weiter.bottom > H : reihe > H) hinweise.push(`${weiter ? "„weiter üben“" : "erste Kachelreihe"} nicht ganz im ersten Bild`);
+        if (unten > 2 * H) hinweise.push(`Kacheln von ${b.dataset.song} enden bei ${Math.round(unten)}px, nach mehr als einer Bildschirmhöhe (${2 * H}px)`);
+      }
+      return `${b.dataset.song}: Kacheln enden bei ${Math.round(unten)}px (${(unten / H).toFixed(2)} Bildschirmhöhen), erste Reihe unten bei ${Math.round(reihe)}px, höchste Kachel ${Math.round(hoeheMax)}px`;
+    }).filter(Boolean).join("; ");
+  }
+  m.hinweise = hinweise;
   const streifen = [...document.querySelectorAll("canvas.streifen")].filter(sichtbar);
   if (streifen.length) m.streifenHoehe = Math.round(streifen[0].getBoundingClientRect().height);
   // Ist etwas breiter als der Bildschirm, zoomt mobiles Chrome heraus: innerWidth wird größer als das Gerät
@@ -149,6 +195,8 @@ function messen(MIN) {
     for (const s of SEITEN) {
       if (nurSeite && !s.name.toLowerCase().includes(nurSeite.toLowerCase())) continue;
       const p = await ctx.newPage();
+      // Gesangstrainer merkt seine Wahl im localStorage des Kontexts: jede Seite beginnt mit dem Zustand der ersten Öffnung
+      if (s.gesang) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.gesang"); sessionStorage.setItem("vk-pruefen", "1"); } });
       try {
         await p.goto(`http://127.0.0.1:${port}${s.url}`, { waitUntil: "load" });
         await p.waitForSelector(s.warte, { timeout: 8000 });
@@ -163,14 +211,27 @@ function messen(MIN) {
         if (m.kopfPlusLeiste != null) werte.push(`Kopfbereich+Leiste ${m.kopfPlusLeiste}`);
         if (m.titelZeilen != null) werte.push(`Titel ${m.titelZeilen <= 1.3 ? "1 Zeile" : m.titelZeilen + " Zeilen"}${m.titelAbgeschnitten ? " (gekürzt)" : ""} „${m.titelSichtbar}“`);
         if (m.startImBild) werte.push(`Start im Bild: ${m.startImBild}`);
-        if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}`);
+        if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}, ${m.kurveH}px hoch`);
+        if (m.ratImBild != null) werte.push(`Rückmeldung im Bild: ${m.ratImBild ? "ja" : "nein"}`);
+        if (m.wahlZeile) werte.push(`Einstellungen ${m.wahlZeile.zu ? "zu" : "offen"}, Zeile ${m.wahlZeile.h}px „${m.wahlZeile.text}“`);
         if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
+        if (m.weiterKarte) werte.push(`weiter üben ${m.weiterKarte}`);
+        if (m.stuecke) werte.push(m.stuecke);
         if (m.streifenHoehe != null) werte.push(`Streifen-Tippfläche ${m.streifenHoehe}`);
-        const status = m.klein.length || m.nah.length || m.ragt.length ? "MELDUNG" : "ok";
+        // Gesangstrainer hochkant mit eingeklappten Einstellungen (E-1, E-7): Anzeige, Knöpfe und ganze Kurve im Bild, in der Reihenfolge
+        if (s.gesang && f.name === "hochkant" && m.wahlZeile && m.wahlZeile.zu) {
+          if (!m.startImBild.startsWith("ja")) m.sonst.push(`Gesang: „Start“ nicht im Bild (${m.startImBild})`);
+          if (!m.kurveImBild.startsWith("ganz")) m.sonst.push(`Gesang: Kurve nicht ganz im Bild (${m.kurveImBild})`);
+          if (m.wahlZeile.h > 60) m.sonst.push(`Gesang: Zeile der Einstellungen länger als zwei Zeilen (${m.wahlZeile.h}px)`);
+        }
+        if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");
+        const status = m.klein.length || m.nah.length || m.ragt.length || m.sonst.length || m.hinweise.length ? "MELDUNG" : "ok";
         console.log(`${status.padEnd(8)} ${s.name} – ${m.flaechen} Flächen${werte.length ? "; " + werte.join("; ") : ""}`);
         for (const k of m.klein) { console.log(`           unter ${MIN_HOEHE}px: ${k}`); meldungen++; }
         for (const k of m.ragt) { console.log(`           Beschriftung ragt über die Fläche: ${k}`); meldungen++; }
+        for (const k of m.sonst) { console.log(`           ${k}`); meldungen++; }
         for (const k of m.nah) { console.log(`           Abstand unter ${MIN_ABSTAND}px: ${k}`); meldungen++; }
+        for (const k of m.hinweise) { console.log(`           Startseite: ${k}`); meldungen++; }
         if (m.ueberlauf) { console.log(`           Überlauf: ${m.ueberlauf}`); meldungen++; }
       } catch (e) { console.log(`FEHLER   ${s.name}: ${e.message.split("\n")[0]}`); meldungen++; }
       await p.close();

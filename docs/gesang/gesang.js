@@ -3,14 +3,15 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=1b5010fa";
-import { mikroCheck } from "../js/mikrocheck.js?v=1b5010fa";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=1b5010fa";
-import { noteName } from "../js/bewertung.js?v=1b5010fa";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=1b5010fa";
-import { mitKopfhoerern } from "../js/kurs.js?v=1b5010fa";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=1b5010fa";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=1b5010fa";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=8ccde1f9";
+import { mikroCheck } from "../js/mikrocheck.js?v=8ccde1f9";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=8ccde1f9";
+import { noteName } from "../js/bewertung.js?v=8ccde1f9";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=8ccde1f9";
+import { mitKopfhoerern } from "../js/kurs.js?v=8ccde1f9";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=8ccde1f9";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=8ccde1f9";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=8ccde1f9";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -91,7 +92,17 @@ function knoepfeSetzen() {
   };
   $("lied").onchange = (e) => { cfg.lied = e.target.value; cfg.teil = "ganz"; speichern(); liedListen(); geaendert("lied"); };
   $("teil").onchange = (e) => { cfg.teil = e.target.value; speichern(); geaendert("teil"); };
-  uebungKlasse();
+  uebungKlasse(); wahlZeigen();
+}
+
+// Zusammenfassung der Wahl über den eingeklappten Einstellungen (Konzept Layout 4.4, E-1; Text in tonziel.js)
+function wahlText() {
+  const w = cfg.uebung === "lied" && liedWahl(), o = $("teil").selectedOptions[0];
+  return wahlZeile(cfg, { sequenz: seqAkt().name, lied: w ? { titel: w.song.title, stimme: w.part.name } : null, teil: o ? o.textContent : "" });
+}
+function wahlZeigen() {
+  const t = wahlText();
+  if ($("wahlZeile").textContent !== t) { $("wahlZeile").textContent = t; $("wahlKopf").title = t; }
 }
 
 function uebungKlasse() {
@@ -131,6 +142,7 @@ function liedListen() {
   $("teil").innerHTML = teile.join("");
   if (![...$("teil").options].some((o) => o.value === cfg.teil)) cfg.teil = "ganz";
   $("teil").value = cfg.teil;
+  wahlZeigen();
 }
 
 // gewähltes Lied, Stimme und Bereich (Song-Zeit in ganzen Noten)
@@ -166,6 +178,7 @@ function hilfWarn() {
 }
 
 function geaendert(was) {
+  wahlZeigen();
   const neuAufbau = ["lage", "uebung", "bereich", "seq", "lied", "teil"].includes(was);
   if (was === "uebung") uebungKlasse();
   if (["lage", "uebung", "lied"].includes(was)) { if (G.mik && G.mik.offen) verbinden(); G.verlauf = []; }
@@ -605,9 +618,46 @@ function bild() {
   requestAnimationFrame(bild);
 }
 
+// ------------------------------------------------------------------ Fußpedal
+// Was die Pedaltasten hier tun (Belegung und Regeln: js/pedal.js, Konzept konzept/offen/pedal.md, Abschnitt 3). Jede Funktion
+// antwortet false (geht gerade nicht) oder mit dem Knopf, der aufleuchten soll, und ggf. dem Gesicht des Hinweises.
+function pedalSeite() {
+  const nochmalGeht = () => G.ziel != null && cfg.uebung !== "frei";
+  return {
+    // A: den Ton nochmal anhören (wie „🔊 Ton nochmal“)
+    zurueck() {
+      if (!nochmalGeht()) return false;
+      nochmal();
+      return { aktion: "nochmal", knopf: "nochBtn" };
+    },
+    // B: die Übung von vorn – Zufall, Sequenz, Lied und Frei singen; läuft nichts, wie C
+    neustart() {
+      const lief = G.laeuft;
+      if (lief) stoppen();
+      starten();
+      return { aktion: lief ? "neustart" : "start", knopf: "startBtn" };
+    },
+    // C: Start/Stopp
+    startstopp() {
+      if (G.laeuft) { stoppen(); return { aktion: "stopp", knopf: "startBtn" }; }
+      starten();
+      return { aktion: "start", knopf: "startBtn" };
+    },
+    // D: nächster Ton (wie „⏭ nächster Ton“ bzw. „auslassen“), nur während geübt wird
+    weiter() {
+      if (!G.laeuft || cfg.uebung === "frei") return false;
+      auslassen();
+      return { knopf: "weiterBtn" };
+    },
+    // „fertig“ gibt es nur auf der Übungsseite
+  };
+}
+
 // ------------------------------------------------------------------ Bedienung
 function init() {
   knoepfeSetzen(); leseFarben(); knoepfe();
+  // mit Maus oder Finger angetippt: Fokus lösen (wie bei den Segmenten), damit die Leertaste weiter Start/Stopp bleibt
+  $("wahlKopf").addEventListener("click", (e) => { if (e.detail > 0) e.currentTarget.blur(); });
   $("startBtn").onclick = () => (G.laeuft ? stoppen() : starten());
   $("nochBtn").onclick = () => nochmal();
   $("weiterBtn").onclick = () => auslassen();
@@ -635,12 +685,14 @@ function init() {
     if (cfg.uebung !== "treffen") { SY.tone(SY.master, SY.ctx.currentTime + 0.05, m, VOR, "voice", 0.9); return; }
     if (!G.laeuft) { G.ziel = m; await starten(); } else neuerTon(m);
   });
+  // Tasten: n = nächster Ton, t = Ton nochmal. Die Leertaste und die übrigen Tasten des Fußpedals (Bild auf/ab, Pos1, Ende)
+  // laufen über js/pedal.js (nicht in Feldern, nicht bei offenem Mikro-Check)
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, select, textarea, dialog")) return;
-    if (e.code === "Space") { e.preventDefault(); G.laeuft ? stoppen() : starten(); }
-    else if (e.key === "n" || e.key === "N") auslassen();
+    if (e.key === "n" || e.key === "N") auslassen();
     else if (e.key === "t" || e.key === "T") nochmal();
   });
+  pedalAnbinden(pedalSeite());
   stoppen();
   requestAnimationFrame(bild);
   liederLaden();

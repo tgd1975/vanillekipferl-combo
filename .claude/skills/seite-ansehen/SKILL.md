@@ -88,8 +88,9 @@ NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hoch
 ```
 
 Je Seite eine Zeile mit Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, „Titel 1 Zeile“, „Start im Bild“, Kacheln im
-Bild; darunter jede antippbare Fläche unter 44px Höhe und jedes Paar nebeneinanderliegender Flächen mit weniger als 8px
-Abstand (Segmente einer Wahl `.seg` zählen als eines, Fließtext-Links im Handbuch gar nicht). Rückgabewert 1, wenn etwas
+Bild (Startseite hochkant, auch mit gemerktem `vk.zuletzt`: „weiter üben“ bzw. erste Kachelreihe im ersten Bild, Ende der Kacheln je Stück); darunter jede antippbare Fläche unter 44px Höhe und jedes Paar nebeneinanderliegender Flächen mit weniger als 8px
+Abstand (Segmente einer Wahl `.seg` zählen als eines, Fließtext-Links im Handbuch gar nicht). Im Gesangstrainer (hochkant, Einstellungen eingeklappt) meldet es zusätzlich, wenn „Start“ oder die ganze Kurve nicht im Bild ist, die Zeile der
+Wahl länger als zwei Zeilen wird oder die Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung nicht stimmt. Rückgabewert 1, wenn etwas
 gemeldet wird. Vor jeder sichtbaren Änderung an Knöpfen, Popups oder Listen laufen lassen; neue Seite oder neuer Zustand
 (Popup, Dialog) kommt in die Liste `SEITEN` im Skript. Auch die Streifen über den Notenzeilen (`canvas.streifen`, Tippfläche mit unsichtbarem
 Polster) zählen als Fläche. Nicht erfasst: Tippen ins Notenblatt und in die Kurve. Quer (844×390) steht „Kopfbereich+Leiste“ für Kopfleiste,

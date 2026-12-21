@@ -1,12 +1,24 @@
 // Zeigt, was die Erkennung des Trainers in einer Probe hört (Mikro-Check → „Probe aufnehmen“).
-// Aufruf an der Repo-Wurzel:  node .claude/skills/probe-auswerten/probe.mjs <probe-stimme-midi.wav> …
-// Stimme und Soll-Ton kommen aus dem Dateinamen (probe-<stimme>-<midi>, alles danach wird ignoriert).
-import { readFileSync } from "node:fs";
+// Aufruf an der Repo-Wurzel:  node .claude/skills/probe-auswerten/probe.mjs [--stueck <kennung>] <probe-stimme-midi.wav> …
+// Stimme und Soll-Ton kommen aus dem Dateinamen (probe-<stimme>-<midi>, alles danach wird ignoriert); die Stimme wird im
+// Stück gesucht (docs/songs/<kennung>.json). Ohne --stueck gilt das einzige Stück; gibt es mehrere, ist die Angabe Pflicht.
+import { readFileSync, readdirSync } from "node:fs";
 import { basename } from "node:path";
 import { Analysator, rangeFor, median, peak, rms, isDigitalSilence } from "../../../docs/js/erkennung.js";
 import { noteName } from "../../../docs/js/bewertung.js";
 
-const song = JSON.parse(readFileSync(new URL("../../../docs/songs/stille-nacht.json", import.meta.url)));
+const args = process.argv.slice(2);
+let kennung = null;
+const i = args.indexOf("--stueck");
+if (i >= 0) { kennung = args[i + 1]; args.splice(i, 2); }
+const songs = new URL("../../../docs/songs/", import.meta.url);
+const alle = readdirSync(songs).filter((f) => f.endsWith(".json") && f !== "index.json").map((f) => f.slice(0, -5));
+if (!kennung) {
+  if (alle.length !== 1) { console.error(`Aufruf: … --stueck <kennung> (Stücke: ${alle.join(", ")})`); process.exit(2); }
+  kennung = alle[0];
+}
+if (!alle.includes(kennung)) { console.error(`Stück „${kennung}“ gibt es nicht (Stücke: ${alle.join(", ")})`); process.exit(2); }
+const song = JSON.parse(readFileSync(new URL(`${kennung}.json`, songs)));
 const db = (x) => (x > 0 ? `${(20 * Math.log10(x)).toFixed(0)} dBFS` : "−∞");
 
 function leseWav(buf) {
@@ -30,8 +42,9 @@ function leseWav(buf) {
   return { sr, ch, bits, data };
 }
 
-const dateien = process.argv.slice(2);
-if (!dateien.length) { console.error("Aufruf: node .claude/skills/probe-auswerten/probe.mjs <probe-stimme-midi.wav> …"); process.exit(2); }
+const dateien = args;
+if (!dateien.length) { console.error("Aufruf: node .claude/skills/probe-auswerten/probe.mjs [--stueck <kennung>] <probe-stimme-midi.wav> …"); process.exit(2); }
+console.log(`Stück: ${song.id}`);
 
 let schlecht = 0;
 for (const pfad of dateien) {

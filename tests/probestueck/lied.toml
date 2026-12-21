@@ -7,7 +7,6 @@ kurztitel = "Probestück"
 
 notensatz = "notensatz.ly"
 viewer = "viewer.ly"
-karte = "schuettelei.html"
 
 melodie = "gesang"
 text = "verseOne"
@@ -63,3 +62,5 @@ stimmen = ["gesang"]
 zeilen = [[1, 2], [3, 4]]
 hinweis = "Probe."
 erwachsene = "Probe."
+[karte_inhalt.ersatz]
+1 = { "schön," = "schöön" }

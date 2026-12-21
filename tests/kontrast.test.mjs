@@ -96,6 +96,7 @@ export const PAARE = [
   { name: "Startseite: Akzent als Link auf Seitengrund", datei: "style.css", schema: "hell", schrift: "--accent", grund: "--bg", min: 4.5 },
   { name: "Startseite: Akzent als Link auf Seitengrund", datei: "style.css", schema: "dunkel", schrift: "--accent", grund: "--bg", min: 4.5 },
   { name: "Startseite: Akzent als Link auf Karte", datei: "style.css", schema: "hell", schrift: "--accent", grund: "--card", min: 4.5 },
+  { name: "Startseite: Akzent als Link auf Karte („Was steht im PDF?“)", datei: "style.css", schema: "dunkel", schrift: "--accent", grund: "--card", min: 4.5 },
   { name: "Kachel Hover", datei: "style.css", schema: "hell", schrift: "--auf-akzent", grund: "#9a5416", min: 4.5 },
   { name: "Kachel Hover", datei: "style.css", schema: "dunkel", schrift: "--auf-akzent", grund: "#d98a45", min: 4.5 },
   { name: "Kachel Stand-Pille", datei: "style.css", schema: "hell", schrift: "--auf-akzent", grund: "--accent", deckend: "rgba(0,0,0,.18)", min: 4.5 },
@@ -153,6 +154,18 @@ for (const schema of ["hell", "dunkel"]) {
       schrift: ton, grund: "#fff", filter: schema === "dunkel", min: 4.5 });
 }
 
+// Fußpedal (Konzept Pedal, Stufe 1): der Hinweis unten in der Mitte (pedal.css) trägt die Farben der Kopfleiste – Schrift, Symbol und
+// Rand (`--kopf-akz`, Grafik 3:1) auf `--kopf-bg`; die Paare der Kopfleiste oben messen dieselben Werte. Der Ring des aufleuchtenden
+// Knopfs ist Grafik (3:1) auf den Flächen, auf denen die Knöpfe stehen.
+for (const schema of ["hell", "dunkel"]) {
+  PAARE.push({ name: "Pedal-Hinweis: Schrift (--kopf-ink) auf --kopf-bg", datei: "kopf.css", schema, schrift: "--kopf-ink", grund: "--kopf-bg", min: 4.5 });
+  PAARE.push({ name: "Pedal-Hinweis: Symbol und Rand (--kopf-akz) auf --kopf-bg", datei: "kopf.css", schema, schrift: "--kopf-akz", grund: "--kopf-bg", min: 3 });
+  for (const grund of ["--u-bg", "--u-panel"])
+    PAARE.push({ name: `Pedal: Ring des Knopfs (--u-acc) auf ${grund}`, datei: "viewer/viewer.css", schema, schrift: "--u-acc", grund, min: 3 });
+  for (const grund of ["--bg", "--panel"])
+    PAARE.push({ name: `Pedal: Ring des Knopfs (--acc) auf ${grund}`, datei: "gesang/gesang.css", schema, schrift: "--acc", grund, min: 3 });
+}
+
 for (const p of PAARE) {
   test(`${p.name} (${p.datei}, ${p.schema})${p.deckend ? ` mit ${p.deckend}` : ""}`, () => {
     const vars = farben(p.datei, p.schema);
@@ -188,6 +201,20 @@ test("keine Regel mit Akzent-Fläche setzt feste weiße Schrift (dafür gibt es 
       if (/background:\s*var\(--(accent|u-acc|acc|mc-acc)\)/.test(k))
         assert.ok(!/(^|[;\s])color:\s*(#fff\b|#ffffff|white)/.test(k), `${datei}: ${k.trim().slice(0, 80)}`);
     }
+  }
+});
+
+// Hauptknopf der Startseite (`.btn.primary`, „Noten ansehen und anhören“, „weiter üben“): `:root[data-thema="dunkel"] .btn`
+// (Spezifität 0,3,0) schlug früher `.btn.primary` (0,2,0) und nahm ihm die Akzent-Fläche – dann stand `--ink` auf `--card`.
+// Die Paare oben (`--auf-akzent` auf `--accent`) gelten nur, wenn die Regel auch greift.
+test("Hauptknopf: keine dunkle .btn-Regel überschreibt Fläche oder Schrift von .btn.primary", () => {
+  const css = text("style.css");
+  const haupt = /\.btn\.primary\s*\{([^}]*)\}/.exec(css);
+  assert.ok(haupt && /background:\s*var\(--accent\)/.test(haupt[1]) && /color:\s*var\(--auf-akzent\)/.test(haupt[1]), ".btn.primary setzt Akzent-Fläche und --auf-akzent");
+  for (const r of css.matchAll(/([^{}]*\.btn[^{},]*)\{([^}]*)\}/g)) {
+    const auswahl = r[1].trim();
+    if (!/data-thema/.test(auswahl) || !/(background|color)\s*:/.test(r[2])) continue;
+    assert.match(auswahl, /\.btn:not\(\.primary\)/, `trifft auch .btn.primary: ${auswahl}`);
   }
 });
 
@@ -277,4 +304,11 @@ test("„fertig“, Aufnahme-Knopf und Karten-Zeichen nehmen die festen Variable
   assert.ok(!/color:\s*#c00/i.test(js), "Fehlermeldung hat wieder festes Rot");
   assert.match(css, /button\.rec b\s*\{\s*color:\s*var\(--rec-symbol\)/);
   assert.match(css, /\.ladefehler\s*\{[^}]*color:\s*var\(--bad-t\)/);
+});
+
+test("Pedal-Hinweis nimmt nur Farben aus den Variablen der Kopfleiste, keine eigenen Werte", () => {
+  const css = text("pedal.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(/.test(css), "pedal.css hat feste Farbwerte");
+  for (const v of ["--kopf-bg", "--kopf-ink", "--kopf-akz"]) assert.ok(css.includes(`var(${v})`), `${v} fehlt`);
+  assert.ok(!/opacity/.test(css), "der Hinweis ist nicht durchsichtig");
 });

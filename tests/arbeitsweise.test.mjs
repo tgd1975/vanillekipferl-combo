@@ -82,7 +82,7 @@ test("Pfade, die Skills und Agenten in Backticks nennen, gibt es", () => {
 });
 
 test("Skill neues-stueck nennt die Vorlage, und die Vorlage hat alle Dateien eines Stück-Ordners", () => {
-  for (const f of ["lied.toml", "noten.ly", "notensatz.ly", "viewer.ly", "schuettelei.html", "README.md"]) {
+  for (const f of ["lied.toml", "noten.ly", "notensatz.ly", "viewer.ly", "README.md"]) {
     assert.ok(existsSync(join(WURZEL, "tools", "vorlage", f)), `tools/vorlage/${f}`);
   }
   assert.match(lies(".claude", "skills", "neues-stueck", "SKILL.md"), /tools\/vorlage\//);

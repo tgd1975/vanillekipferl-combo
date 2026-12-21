@@ -1,6 +1,6 @@
 # Konzept: Steuerung mit dem Fußpedal
 
-Stand: 2026-12-21 · Status: **entschieden per Annahme (Abschnitt 7), noch nicht umgesetzt** · betrifft
+Stand: 2026-12-21 · Status: **umgesetzt am 2026-12-21; Annahmen (E-1 bis E-7, A-1 bis A-9) und Probe mit dem echten Pedal (TD-24) offen – bleibt bis dahin in `offen/`** · betrifft
 `docs/viewer/` (`viewer.js`, `viewer.css`), `docs/gesang/` (`gesang.js`, `gesang.css`), neues Modul `docs/js/pedal.js`,
 neue Konfiguration `docs/pedal/vanillekipferl-combo.json`, `docs/handbuch/`, `tests/`
 
@@ -76,6 +76,36 @@ liest sie in der App. Ein Test prüft die Datei gegen eine Kopie des Schemas und
 Reihenfolge: nach Layout Stufe 1 (Kopf und Daumen), vor Layout Stufe 2 – beide ändern Knöpfe in Kopf und Leiste.
 
 Was nur der Besitzer prüfen kann: das echte Pedal am Rechner, Handy und Tablet (Zeile „Für dich“ in `TODO.md`).
+
+**Stufe 1 umgesetzt am 2026-12-21** (Zweig `pedal`, aufbauend auf `layout-kopf`, noch nicht in `main`). `docs/js/pedal.js`: die fünf Tasten
+(`TASTEN`), Gesichter des Hinweises (`ANZEIGE`), `tasteVon` (ohne Strg/Alt/Meta/Umschalt, ohne Gedrückthalten), `gesperrt`
+(Eingabefeld, Auswahlliste, Text, offenes Popup, offener Dialog) und `verarbeite` (die Seite antwortet je Aktion `false` oder mit
+Knopf und Gesicht). `docs/js/pedalanzeige.js` hängt `keydown` an, fängt die Tasten ab (`preventDefault`; die Leertaste auch beim
+Loslassen, damit ein fokussierter Knopf nicht zusätzlich klickt), zeigt den Hinweis (1 s) und lässt den Knopf aufleuchten (450 ms);
+Stil in `docs/pedal.css` (Farben der Kopfleiste, nichts Neues) und `.pedal-an` in `viewer.css`/`gesang.css`. Übungsseite und
+Gesangstrainer geben ihre Handgriffe in `pedalSeite()` an (nur Übung mit Stimme; `r`, Esc, `n`, `t` und beim Noten-Ansehen
+ohne Stimme die Leertaste bleiben wie sie sind). `docs/pedal/vanillekipferl-combo.json` nach Abschnitt 5, geprüft in
+`tests/pedal.test.mjs` gegen `tests/profiles.schema.json` (Kopie des Schemas) mit einem kleinen eigenen Prüfer
+(`tests/jsonschema.mjs`) und gegen die Tasten von `pedal.js`; Kontrast-Paare des Hinweises und der Ringe in
+`tests/kontrast.test.mjs`. Handbuch `docs/handbuch/pedal.html` samt Navigation in allen Kapiteln, Kachel im Überblick, Verweis in
+`ueben.html` (Abschnitt „Tasten und Fußpedal“) und `gesang.html`; `GESTALTUNG.md` Abschnitt 2, 7.6, 8; `README.md`.
+`tools/stempel.py` stempelt `pedal.css` mit; `tools/layout-pruefen.cjs` kennt das neue Kapitel. Mit Playwright (Chrome, hell und
+dunkel, 1280×900 und 390×844) jede Taste auf beiden Seiten gedrückt: Aktion, Hinweis, Knopf, kein Scrollen, kein Klick auf den
+Knopf mit Fokus (auch `?`-Link), nichts bei offenem Popup, Mikro-Check und in der Auswahlliste, keine Konsolenfehler.
+
+Abweichungen und Annahmen der Umsetzung (die Regie nennt sie dem Besitzer; Widerspruch ändert sie):
+
+| Nr. | Was | Warum |
+|---|---|---|
+| A-1 (Leertaste mit Aufnahme) | Die Leertaste startet im Lernpfad bei einem Schritt mit Aufnahme **Aufnehmen**, nicht mehr Anhören – so schreibt es E-7 für C vor. Bei Schritten zum Anhören und beim freien Üben bleibt sie Abspielen/Pause; ohne Stimme unverändert. | E-7 und die Zeile „Leertaste“ in Abschnitt 3 sind genauer als P-5 („bleibt, was sie ist“); Pedal C und die Leertaste der Tastatur sind nicht zu trennen. |
+| A-2 (Leertaste bei offenem Popup) | Bei offenem Popup, Dialog oder Feld mit Fokus wirkt die Leertaste nicht mehr als „Start“ (früher: startete das Abspielen und schloss das Popup), sondern wie gewohnt auf das Element mit dem Fokus. | Abschnitt 3: bei offenem Popup tun die Pedaltasten nichts. |
+| A-3 (zurück/weiter am Rand) | „zurück“ im ersten Schritt, „weiter“ im **letzten** Schritt und beide beim freien Üben gehen nicht („– geht gerade nicht“) und stoppen dabei nichts. Der Knopf „weiter ▶“ finge im letzten Schritt von vorn an. | Abschnitt 4 nennt „erster Schritt und zurück“; die Entsprechung beim letzten Schritt und im freien Üben ist die zurückhaltende Wahl. |
+| A-4 (Neustart) | Neustart verwirft eine angefangene Aufnahme (wird nicht ausgewertet, kein Eintrag im Lernpfad); läuft nichts, zeigt der Hinweis „▶ Start“. Im Gesangstrainer startet er die Übung von vorn (Zufall: derselbe Zielton noch einmal, Sequenz und Lied ab dem ersten Ton). | „stoppt und startet … von vorn“ – ein Neustart soll nicht die halbe Aufnahme werten. |
+| A-5 (Gesangstrainer „läuft etwas“) | „zurück“ und „weiter“ beenden dort nichts: Ton nochmal und nächster Ton wirken innerhalb der laufenden Übung, wie die Knöpfe. „Ton nochmal“ geht auch, wenn gerade nichts läuft, solange ein Zielton da ist (nicht bei „Frei singen“); „nächster Ton“ nur während geübt wird. | So sind sie auf der Seite schon belegt (`t`, `n`). |
+| A-6 (Wortlaut) | Hinweis im Gesangstrainer für A: „🔊 Ton nochmal“ (nicht „⏮ zurück“); „fertig“ wieder aufgehoben: „☐ nicht fertig“; Geht-nicht: Wort durchgestrichen und „– geht gerade nicht“; „Ende“ im Gesangstrainer wird abgefangen (kein Scrollen) und als „✓ fertig – geht gerade nicht“ gezeigt. | Das Konzept nennt sechs Wörter; diese vier Fälle kamen dazu. Zurückhaltend: Wörter der Seite, die es schon gibt. |
+| A-7 (Lage des Hinweises) | Fest unten in der Mitte, am Handy über der festen Leiste der Übungsseite (`--pedal-unten`), ohne Klicks abzufangen. Er liegt eine Sekunde über dem unteren Teil des Blatts – die Zeile, die gerade dran ist, steht beim Mitscrollen oben. Im Gesangstrainer deckt er bei 900px Höhe die Knopfreihe (Start …) an; die Knöpfe wandern mit Layout Stufe 2 über die Kurve. | Eine feste Stelle ist ablesbar; ein Platz, der nie etwas deckt, ist bei einer scrollenden Seite nicht zu haben. |
+| A-8 (Datei) | `_meta.tested` sagt ehrlich „Tasten im Browser nachgestellt; am echten Pedal noch nicht geprüft“; Profilname „01 Vanillekipferl“; Namen der Tasten auf Deutsch, ohne „— KEY_…“ wie in den Beispielen. | Abschnitt 5; die Namen liest die Combo in der App. |
+| A-9 (Handbuch) | Die Schritte der Pedal-App („Connect to pedal“, „↑ Import“, „Upload“, „Upload Profiles“, „Share“) stammen aus `docs/builders/APP.md` und `docs/musicians/PROFILES.md` des Pedal-Projekts, nicht aus dem Ausprobieren. | Pedal-Projekt nur gelesen. |
 
 ## 7 Entscheidungen
 

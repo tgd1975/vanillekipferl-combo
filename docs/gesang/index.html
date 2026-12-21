@@ -5,10 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=1b5010fa"></script>
+<script src="../js/thema.js?v=8ccde1f9"></script>
 <title>Gesangstrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=1b5010fa">
-<link rel="stylesheet" href="gesang.css?v=1b5010fa">
+<link rel="stylesheet" href="../kopf.css?v=8ccde1f9">
+<link rel="stylesheet" href="../pedal.css?v=8ccde1f9">
+<link rel="stylesheet" href="gesang.css?v=8ccde1f9">
 </head>
 <body>
 <header class="kopf">
@@ -20,7 +21,9 @@
 </header>
 
 <main class="wrap">
-  <section class="wahl">
+  <details class="wahl" id="wahl">
+    <summary id="wahlKopf"><span class="wahl-zeile" id="wahlZeile">Zufall</span><span class="aendern" aria-hidden="true">ändern</span></summary>
+    <div class="wahl-felder">
     <div class="feld"><span>Übung</span><div class="seg" id="uebung">
       <button data-v="treffen" title="Zufällige Töne in deiner Stimmlage">Zufall</button><button data-v="sequenz" title="Tonfolgen vom Anfänger bis zum Hobbychor">Sequenz</button><button data-v="lied" title="Die Töne deiner Stimme in einem Lied, der Reihe nach">Lied</button><button data-v="frei">Frei singen</button></div></div>
     <div class="feld ohne-lied"><span>Stimmlage</span><div class="seg" id="lage"></div></div>
@@ -32,32 +35,35 @@
     <div class="feld nur-lied"><span>Teil</span><select id="teil" aria-label="Teil des Lieds"></select></div>
     <div class="feld nur-reihe" title="Vor jedem Ton hören – oder nur den ersten und die übrigen selbst finden"><span>Vorspielen</span><div class="seg" id="vorspielen">
       <button data-v="alle">jeden Ton</button><button data-v="erster">nur den ersten</button></div></div>
+    <label class="chk nur-treffen"><input type="checkbox" id="hilfston"> Zielton beim Singen leise mitklingen lassen
+      <small id="hilfWarn">(nur mit Kopfhörern – sonst hört das Mikrofon ihn mit)</small></label>
     <div class="feld nur-treffen"><span>Genauigkeit</span><div class="seg" id="genau">
       <button data-v="locker">locker</button><button data-v="normal">normal</button><button data-v="streng">streng</button></div></div>
     <div class="feld" title="Stimmton: nach diesem a' richten sich vorgespielte Töne und die Erkennung"><span>Kammerton a'</span><div class="seg" id="kammer">
       <button data-v="440">440 Hz</button><button data-v="443">443 Hz</button></div></div>
-    <label class="chk nur-treffen"><input type="checkbox" id="hilfston"> Zielton beim Singen leise mitklingen lassen
-      <small id="hilfWarn">(nur mit Kopfhörern – sonst hört das Mikrofon ihn mit)</small></label>
-  </section>
+    </div>
+  </details>
 
   <section class="buehne">
     <div class="anzeige">
       <div class="ziel nur-treffen"><small>Zielton</small><b id="zielName">–</b><span id="zielInfo"></span></div>
       <div class="ist"><small>du singst</small><b id="istName">–</b><span id="istCent"></span></div>
     </div>
-    <div id="reihe" class="reihe nur-reihe" aria-label="Tonfolge"></div>
-    <canvas id="kurve" aria-label="Tonhöhe der letzten Sekunden"></canvas>
-    <div class="halten nur-treffen" title="so lange halten, bis der Balken voll ist"><i id="haltenBalken"></i></div>
-    <p id="rat" class="rat">Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.</p>
     <div class="knoepfe">
       <button id="startBtn" class="prim">▶ Start</button>
       <button id="nochBtn" class="nur-treffen">🔊 Ton nochmal</button>
       <button id="weiterBtn" class="nur-treffen">⏭ nächster Ton</button>
     </div>
+    <div id="reihe" class="reihe nur-reihe" aria-label="Tonfolge"></div>
+    <canvas id="kurve" aria-label="Tonhöhe der letzten Sekunden"></canvas>
+    <div class="halten nur-treffen" title="so lange halten, bis der Balken voll ist"><i id="haltenBalken"></i></div>
+    <p id="rat" class="rat">Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.</p>
     <section id="kritik" class="kritik" aria-label="Manöverkritik" aria-live="polite" hidden></section>
     <p id="statistik" class="leise"></p>
   </section>
+</main>
 
+<footer class="wrap fuss">
   <details class="leise">
     <summary>So funktioniert's</summary>
     <p><b>Zufall:</b> Du hörst einen Ton und singst ihn nach. Die Kurve zeigt, wo deine Stimme liegt – über dem
@@ -78,10 +84,11 @@
     <p><b>Selbst wählen (Zufall):</b> Auf eine Notenlinie in der Kurve tippen – dann ist das dein Zielton.</p>
     <p><b>Frei singen:</b> Sing irgendetwas und sieh, welcher Ton es ist und wie sauber (grün = sauber, orange =
       zwischen zwei Tönen).</p>
-    <p>Tasten: Leertaste = Start/Stopp, N = nächster Ton (auslassen), T = Ton nochmal.</p>
+    <p>Tasten: Leertaste = Start/Stopp, N = nächster Ton (auslassen), T = Ton nochmal. Mit einem Fußpedal gehen dieselben
+      Handgriffe: Bild auf = Ton nochmal, Pos1 = von vorn, Leertaste = Start/Stopp, Bild ab = nächster Ton (Handbuch, Kapitel „Fußpedal“).</p>
   </details>
-</main>
-<script src="../js/synth.js?v=1b5010fa"></script>
-<script type="module" src="gesang.js?v=1b5010fa"></script>
+</footer>
+<script src="../js/synth.js?v=8ccde1f9"></script>
+<script type="module" src="gesang.js?v=8ccde1f9"></script>
 </body>
 </html>

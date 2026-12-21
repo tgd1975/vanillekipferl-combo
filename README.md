@@ -12,18 +12,29 @@ Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschrei
 unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,
 Instrumente mit Stimmung und Kachel): sie ist die Vorgabe für jede `lied.toml`, die nur nennt, wer mitspielt und was
 abweicht. Ein neues Stück beginnt aus der Vorlage [`tools/vorlage/`](tools/vorlage/) (Skill `neues-stueck`). Gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
-Trainer-Daten und Karte; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näheres im Kopf der Datei und im Skill
+Trainer-Daten und die Schüttelei-Karte, die `tools/karte.py` aus der Schüttelei-Stimme und dem Liedtext erzeugt; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näheres im Kopf der Datei und im Skill
 `noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
 `tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
 Trainer-Daten unter `docs/songs/`) samt Gesangstrainer `docs/gesang/` (Töne treffen: Zufall, Sequenzen vom Anfänger bis zum Hobbychor, die Töne
-einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`, die Lieder in `LIEDER` in `docs/gesang/gesang.js`).
+einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`, die Lieder in `LIEDER` in `docs/gesang/gesang.js`; die Einstellungen sind
+immer eingeklappt und zeigen ihre Wahl in einer Zeile, Anzeige, Knöpfe und ganze Kurve stehen am Handy hochkant ohne Scrollen im Bild).
 Nach einer Sequenz oder einem Lied gibt es Punkte (0–100) und eine Manöverkritik aus den Messpunkten; Berechnung,
 Grenzwerte und Texte in `docs/js/kritik.js`, Konzept [`konzept/erledigt/gesang-kritik.md`](konzept/erledigt/gesang-kritik.md). Der Kammerton (a' = 440 oder 443 Hz) gilt für alle Seiten und steht in `docs/js/erkennung.js`.
+
+Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite (mit Stimme)
+und Gesangstrainer: Bild auf, Pos1, Leertaste, Bild ab und Ende (Doppeldruck auf D). Die Zuordnung Taste → Aktion steht ohne Browser in
+`docs/js/pedal.js` (Test `tests/pedal.test.mjs`), die Ereignisse und der Hinweis „▶ Start“ in `docs/js/pedalanzeige.js` und `docs/pedal.css`.
+Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-combo.json`](docs/pedal/vanillekipferl-combo.json), geprüft gegen
+eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
+`docs/handbuch/pedal.html`. Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md).
 
 ## Trainer prüfen
 
 Erkennung und Bewertung des Mikrofon-Trainers (`docs/js/erkennung.js`, `docs/js/bewertung.js`) laufen ohne Browser
-und werden mit künstlichen Aufnahmen aller Stimmen geprüft:
+und werden mit künstlichen Aufnahmen aller Stimmen **jedes Stücks** unter `docs/songs/` geprüft; dieselben Tests prüfen
+den Aufbau jedes Stücks (Stimmen, Blätter, Teile) und seine Schüttelei-Karte (ein Ei je Schüttler, Text je Zelle =
+Silbe oder Ersatz). Was nur für Stille Nacht gilt (Namen der Teile, Zweiklänge im E-Bass, „Ruuuh“), steht in
+`tests/stille-nacht.test.mjs`; die Hilfen über alle Stücke in `tests/stuecke.mjs`:
 
 ```sh
 node --test tests/*.test.mjs
@@ -38,8 +49,9 @@ Stylesheets und Daten einen Versionsstempel (`?v=…`), damit Browser nach einem
 mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlagen fehl, wenn der Stempel veraltet ist.
 
 Das Werkzeug selbst prüft ein kleines Probestück (`tests/probestueck/`: 4/4 mit Viertel-Auftakt, Gesang, Gitarre,
-Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite). Weil es LilyPond braucht, läuft das nicht in
-`node --test`, sondern nach jedem Umbau an `tools/lied.py` und `tools/lilypond/`:
+Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite) samt seiner erzeugten Karte; dazu lässt es die Node-Tests
+über alle Stücke gegen das gebaute Probestück laufen. Weil es LilyPond braucht, läuft das nicht in
+`node --test`, sondern nach jedem Umbau an `tools/lied.py`, `tools/karte.py` und `tools/lilypond/`:
 
 ```sh
 uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat    # baut in einen Wegwerf-Ordner, ca. 15 s
@@ -53,7 +65,7 @@ sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/er
 
 Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: [`GESTALTUNG.md`](GESTALTUNG.md) –
 samt Abweichungen im Bestand (G-1 bis G-10; G-1 bis G-5, G-7 und G-8 behoben, Letzteres soweit es Kontrast betrifft) und einer Prüfliste für jede sichtbare Änderung.
-Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`; die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs` (Konzept [`konzept/offen/layout.md`](konzept/offen/layout.md), Skill `seite-ansehen`).
+Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt. Die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs`. Die Startseite zeigt je Stück einen Block und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/offen/layout.md`](konzept/offen/layout.md), Skill `seite-ansehen`.
 `tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/erledigt/kontrast.md`](konzept/erledigt/kontrast.md)).
 
 ## Konzepte

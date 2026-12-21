@@ -104,8 +104,13 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
 .leg { font-weight: 800; }
 .leg.ok { color: var(--ok-t); } .leg.near { color: var(--near-t); } .leg.bad { color: var(--bad-t); }
 
+/* ---------------------------------------------------------------- Fußpedal: der Knopf, den ein Pedaldruck auslöst, leuchtet kurz auf
+   (Ring in Akzent; der Hinweis unten in der Mitte steht in ../pedal.css, in der Kopfleiste auch der Ring) */
+.pedal-an, .randleiste button.pedal-an, .schrittzeile .pedal-an { box-shadow: 0 0 0 3px var(--u-acc); }
+
 /* ---------------------------------------------------------------- Handy: Leiste unten (hochkant und quer) */
 @media (max-width: 760px), (max-height: 500px) {
+  :root { --pedal-unten: 64px; }   /* der Hinweis des Fußpedals liegt über der festen Leiste */
   .flaeche { display: block; }
   .randleiste { position: fixed; top: auto; bottom: 0; left: 0; right: 0; flex-direction: row; justify-content: space-around; gap: 2px;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--u-panel); border-top: 1px solid var(--u-line); }

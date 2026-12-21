@@ -8,15 +8,16 @@ Ein Werkzeug für alle Stücke (Konzept konzept/offen/neues-stueck.md, Abschnitt
   noten.ly           die Noten aller Stimmen (LilyPond-Variablen), `global` mit Tonart, Taktart, Auftakt, Tempo
   notensatz.ly       Layout des Drucks (Partitur und Einzelstimmen); der \\header liefert Titel, Komponist, Dichter
   viewer.ly          derselbe Satz als SVG für den Browser samt Übungsblättern
-  schuettelei.html   Schüttelei-Karte (bis zur Erzeugung aus den Noten von Hand)
 
 Gemeinsam für alle Stücke liegen unter tools/lilypond/ die Zeitmarken für den Viewer (zeitmarken.ily) und der Export
-der Notenereignisse (export.ily); `trainer.ly` entsteht beim Bauen aus der Stimmenliste.
+der Notenereignisse (export.ily); `trainer.ly` entsteht beim Bauen aus der Stimmenliste. Die Schüttelei-Karte erzeugt
+tools/karte.py aus der Schüttelei-Stimme, dem Liedtext der Melodie und `karte_inhalt` in lied.toml (Konzept 6.3); ein Stück ohne
+Schüttelei-Stimme hat weder Karte noch Kachel.
 
 Ausgabe (Ziel = docs/ oder der Ordner von --docs):
   <Ziel>/songs/<kennung>.json                Notenereignisse aller Stimmen für den Web-Trainer
   <Ziel>/viewer/svg/<kennung>-<n>.svg        Notenblätter für den Viewer (Zuordnung Seite -> Blatt im JSON)
-  <Ziel>/viewer/<kennung>-schuettelei.html   Kopie der Schüttelei-Karte
+  <Ziel>/viewer/<kennung>-schuettelei.html   die Schüttelei-Karte (erzeugt; auch Quelle der Seite 10 des PDFs)
   <Ziel>/noten/<kennung>-notensatz.pdf       fertiger Notensatz (nur beim vollen Bau)
   <Stück-Ordner>/pdf/<kennung>-notensatz.pdf dasselbe PDF (nur beim vollen Bau ohne --docs)
 
@@ -45,6 +46,9 @@ import sys
 import tempfile
 import tomllib
 from fractions import Fraction
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # tools/karte.py
+import karte as kartenbau
 
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
 GEMEINSAM = WURZEL / "tools" / "lilypond"
@@ -165,9 +169,17 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
     for a in s["teile"]:
         if not (isinstance(a, list) and len(a) == 2 and all(isinstance(x, int) for x in a) and 1 <= a[0] <= a[1]):
             abbruch(f"{wo}: `teile` besteht aus Paaren [von, bis] ganzer Taktnummern")
-    if any(st["art"] == "schuettler" for st in s["stimme"]):
-        if not (ordner / pflicht(s, "karte", str, wo)).is_file():
-            abbruch(f"{wo}: `karte` = {s['karte']} – Datei fehlt im Stück-Ordner")
+    if "karte" in s:
+        abbruch(f"{wo}: `karte` entfällt – die Schüttelei-Karte entsteht aus den Noten (Zeilen und Texte unter [karte_inhalt])")
+    schuettler = [st for st in s["stimme"] if st["art"] == "schuettler"]
+    if len(schuettler) > 1:
+        abbruch(f"{wo}: mehr als eine Schüttelei-Stimme ({', '.join(st['kennung'] for st in schuettler)})")
+    if schuettler:
+        inhalt = pflicht(s, "karte_inhalt", dict, wo)
+        pflicht(inhalt, "zeilen", list, f"{wo}, karte_inhalt")
+        for k, art in (("hinweis", str), ("erwachsene", str), ("ersatz", dict)):
+            if k in inhalt and not isinstance(inhalt[k], art):
+                abbruch(f"{wo}, karte_inhalt: `{k}` hat den falschen Typ")
     return s
 
 
@@ -707,18 +719,18 @@ def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path)
     return sheets
 
 
-def karte_pruefen(s: dict, parts: list, takt: dict):
-    """Die Kartenzeilen decken alle Schüttler ab (ein Schüttler im Auftakt gehört zu Zeile 1)."""
-    inhalt = s.get("karte_inhalt")
-    schuettler = next((p for p in parts if p["kind"] == "shaker"), None)
-    if not inhalt or not schuettler:
-        return
-    zeilen = inhalt["zeilen"]
-    pickup, bar = float(takt["pickup"]), float(takt["barLength"])
-    for n in schuettler["notes"]:
-        nr = 1 if n["t"] < pickup - 1e-6 else int((n["t"] - pickup) / bar + 1e-6) + 1
-        if not any(a <= nr <= b for a, b in zeilen):
-            abbruch(f"Schüttelei-Karte: der Schüttler in Takt {nr} liegt in keiner Kartenzeile (lied.toml, karte_inhalt)")
+def karte_schreiben(s: dict, melodie: dict, schuettler: dict, takt: dict, ziel: pathlib.Path):
+    """Die Schüttelei-Karte aus den Noten erzeugen (tools/karte.py) und nach `ziel` schreiben."""
+    try:
+        text, warnungen = kartenbau.karte_html(s["kurztitel"], s["ordner"].name, melodie["notes"], schuettler["notes"], takt,
+                                               s["karte_inhalt"])
+    except kartenbau.KarteFehler as e:
+        abbruch(f"Schüttelei-Karte: {e}")
+    for w in warnungen:
+        print("Warnung:", w)
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_text(text, encoding="utf-8")
+    print("erzeugt:", ziel)
 
 
 def seitenliste_pruefen(s: dict, seitenzahl: int):
@@ -750,10 +762,8 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         karte = f"{kennung}-schuettelei.html"        # je Stück, damit ein zweites Stück die Karte nicht ersetzt
         schuettler = next((p for p in parts if p["kind"] == "shaker"), None)
         if schuettler:
-            karte_pruefen(s, parts, takt)
             sheets.append({"id": "schuettelei", "title": "Schüttelei-Karte", "html": karte, "parts": [schuettler["id"]]})
-            (docs / "viewer").mkdir(parents=True, exist_ok=True)
-            shutil.copy(ordner / s["karte"], docs / "viewer" / karte)
+            karte_schreiben(s, melodie, schuettler, takt, docs / "viewer" / karte)
         credits = " · ".join(kopf[k] for k in ("composer", "poet") if k in kopf)
         bar, pickup = float(takt["barLength"]), float(takt["pickup"])
         song = {
@@ -780,19 +790,19 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         print(f"erzeugt: {len(sheets)} Blätter in {docs / 'viewer' / 'svg'}")
         if nur_web:
             return
-        pdf_bauen(lilypond, s, tmp, docs, in_stueck_pdf)
+        pdf_bauen(lilypond, s, tmp, docs, in_stueck_pdf, docs / "viewer" / karte if schuettler else None)
 
 
-def pdf_bauen(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path, in_stueck_pdf: bool):
+def pdf_bauen(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path, in_stueck_pdf: bool, karte):
     from pypdf import PdfReader, PdfWriter
     ordner, kennung = s["ordner"], s["kennung"]
-    chrome = find_chrome() if "karte" in s else None
+    chrome = find_chrome() if karte else None
     druck = tmp / "druck"
     druck.mkdir()
     lilypond_lauf(lilypond, ["-o", str(druck / "notensatz"), str(ordner / s["notensatz"])], ordner, druck, "Notensatz")
     teile = [druck / "notensatz.pdf"]
     if chrome:
-        teile.append(render_html(chrome, ordner / s["karte"], tmp / "schuettelei.pdf"))
+        teile.append(render_html(chrome, karte, tmp / "schuettelei.pdf"))
     writer = PdfWriter()
     for p in teile:
         writer.append(str(p))

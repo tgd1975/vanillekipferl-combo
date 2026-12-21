@@ -24,9 +24,20 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 
 .kopf { position: sticky; top: 0; z-index: 5; }   /* Aussehen der Leiste: ../kopf.css */
 
-.wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 40px; }
-.wahl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; background: var(--panel); border: 1px solid var(--line);
-  border-radius: 14px; padding: 12px 14px; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 0; }
+.fuss { padding-top: 0; padding-bottom: 40px; }
+/* Einstellungen: immer eingeklappt, die Zeile zeigt die Wahl (Konzept Layout 4.4, E-1) */
+.wahl { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.wahl > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
+  padding: 8px 14px; min-height: 44px; font-size: .92rem; font-weight: 600; }
+.wahl > summary::-webkit-details-marker { display: none; }
+.wahl-zeile { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.3;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }   /* höchstens zwei Zeilen, der ganze Text steht im Tooltip */
+.aendern { flex: 0 0 auto; color: var(--acc); white-space: nowrap; font-weight: 600; }
+.aendern::after { content: " ▾"; }
+.wahl[open] .aendern::after { content: " ▴"; }
+.wahl[open] > summary { border-bottom: 1px solid var(--line); }
+.wahl-felder { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 14px; }
 .feld { display: flex; align-items: center; gap: 8px; }
 .feld > span { color: var(--muted); font-size: .88rem; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -39,8 +50,8 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .chk small { color: var(--muted); }
 .chk small.warn { color: var(--bad-t); }
 
-.buehne { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; }
-.anzeige { display: flex; gap: 14px; justify-content: center; align-items: stretch; margin-bottom: 10px; }
+.buehne { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; }
+.anzeige { display: flex; gap: 14px; justify-content: center; align-items: stretch; margin-bottom: 4px; }
 .anzeige > div { flex: 1; max-width: 240px; text-align: center; border-radius: 12px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); }
 .anzeige small { display: block; color: var(--muted); font-size: .8rem; }
 .anzeige b { display: block; font-size: 2.2rem; line-height: 1.1; font-weight: 800; }
@@ -66,11 +77,13 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .rat { text-align: center; font-size: 1.15rem; font-weight: 600; min-height: 1.6em; margin: 10px 0 4px; }
 .rat.ok { color: var(--ok-t); }
 .rat.bad { color: var(--bad-t); }
-.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0 10px; }
 .knoepfe button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); min-width: 120px; }
 .knoepfe button:disabled { opacity: .45; cursor: default; }
 .knoepfe button.blink { box-shadow: 0 0 0 3px var(--acc2); }
+/* Fußpedal: der Knopf, den ein Pedaldruck auslöst, leuchtet kurz auf (Hinweis unten in der Mitte: ../pedal.css) */
+.knoepfe button.pedal-an { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--acc); }
 /* Manöverkritik nach einer Sequenz oder einem Lied */
 .kritik { margin-top: 14px; padding: 12px 14px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: left; }
 .kritik[hidden] { display: none; }
@@ -97,6 +110,23 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .leise { color: var(--muted); font-size: .9rem; text-align: center; }
 details.leise { text-align: left; margin-top: 16px; }
 details.leise summary { cursor: pointer; }
+/* Handy hochkant: Anzeige, Knöpfe und die ganze Kurve in einem Bild (Layout Stufe 2). Die Kurve nimmt die Höhe, die nach
+   den anderen Teilen im Bildschirm übrig bleibt (mindestens 260px); darunter steht „So funktioniert's“. */
+@media (max-width: 760px) {
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  /* main füllt den Bildschirm unter der Kopfleiste (56px); „So funktioniert's“ im Fuß darunter zählt nicht mit */
+  main.wrap { width: 100%; flex: 1 0 auto; min-height: calc(100vh - 56px); min-height: calc(100dvh - 56px); display: flex; flex-direction: column; padding: 10px 10px 0; }
+  .buehne { flex: 1 0 auto; display: flex; flex-direction: column; padding: 10px 10px 10px; }
+  #kurve { flex: 1 1 260px; height: auto; min-height: 260px; max-height: 440px; }
+  .rat { font-size: 1.05rem; line-height: 1.3; min-height: 2.6em; margin: 8px 0 0; }
+  .halten { margin-top: 8px; }
+  .knoepfe { display: grid; grid-template-columns: 1fr 1fr; margin: 8px 0; }   /* „Start“ breit darüber, die beiden anderen nebeneinander */
+  .knoepfe button { padding-left: 8px; padding-right: 8px; }
+  .knoepfe button.prim { grid-column: 1 / -1; }
+  .fuss { width: 100%; padding: 0 10px 16px; }
+  details.leise { margin-top: 8px; }
+}
+@media (max-width: 380px) { .wahl > summary { font-size: .86rem; padding: 8px 12px; gap: 8px; } }
 @media (max-width: 560px) {
   .anzeige b { font-size: 1.7rem; }
   .feld { width: 100%; justify-content: space-between; }

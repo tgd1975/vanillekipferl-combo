@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=1b5010fa"></script>
+<script src="../js/thema.js?v=8ccde1f9"></script>
 <title>Die Übungsseite · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=1b5010fa">
-<link rel="stylesheet" href="../kopf.css?v=1b5010fa">
-<link rel="stylesheet" href="handbuch.css?v=1b5010fa">
+<link rel="stylesheet" href="../style.css?v=8ccde1f9">
+<link rel="stylesheet" href="../kopf.css?v=8ccde1f9">
+<link rel="stylesheet" href="handbuch.css?v=8ccde1f9">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -25,6 +25,7 @@
     <a href="rueckmeldung.html">Rückmeldung</a>
     <a href="mikrofon.html">Mikrofon und Stimmgerät</a>
     <a href="gesang.html">Gesangstrainer</a>
+    <a href="pedal.html">Fußpedal</a>
     <a href="einstellungen.html">Alle Einstellungen</a>
   </nav>
   <main>
@@ -53,7 +54,7 @@
     </div>
     <ol class="legende">
       <li><span class="nr">1</span><span><b>Kopfzeile:</b> <span class="k">←</span> zurück zur Startseite, Name der
-        Stimme (ab 600 Pixel Breite daneben klein das Lied), <span class="k">?</span> öffnet dieses Handbuch in einem
+        Stimme (ab 600 Pixel Breite daneben klein das Lied – am Handy quer nur der Name), <span class="k">?</span> öffnet dieses Handbuch in einem
         neuen Tab, Hell/Dunkel (am Handy nur ☾ / ☀), die <a href="mikrofon.html#ampel">Mikrofon-Ampel</a> und
         <span class="k">fertig</span>.</span></li>
       <li><span class="nr">2</span><span><b>Schrittzeile:</b> der aktuelle Schritt im
@@ -76,7 +77,7 @@
       So bleibt mehr Platz für das Blatt. Ist der Bildschirm schmal, wird der Name des Schritts mit „…“ gekürzt;
       ein Tipp darauf zeigt die ganze Liste.</p>
     <div class="skizze" aria-hidden="true">
-      <div class="s-kopf"><span>←</span><b>Alt 1</b><span>·</span><b>Schritt 3 von 17 · Teil 1 im Tempo ▾</b><span class="stern">★☆☆</span><span class="sp"></span>
+      <div class="s-kopf quer"><span>←</span><b>Alt 1</b><span>·</span><b class="schritt">Schritt 3 von 17 · Teil 1 im Tempo ▾</b><span class="stern">★☆☆</span><span class="sp"></span>
         <span class="s-pill">weiter ▶</span><span class="s-pill">?</span><span class="s-pill">☾</span><span class="s-pill">● 🎙</span><span class="s-pill">fertig</span></div>
       <div class="s-flaeche" style="min-height:90px">
         <div class="s-blatt" style="padding-top:22px">
@@ -235,13 +236,19 @@
       (<span class="k">✓ fertig</span>), die Kachel auf der Startseite zeigt „✓ fertig“. Noch einmal tippen hebt es
       auf. Am Lernpfad ändert das nichts.</p>
 
-    <h2 id="tasten">Tasten (am Rechner)</h2>
+    <h2 id="tasten">Tasten und Fußpedal</h2>
     <div class="tab"><table>
       <tr><th>Taste</th><th>Wirkung</th></tr>
-      <tr><td><kbd>Leertaste</kbd></td><td>Abspielen / Pause</td></tr>
+      <tr><td><kbd>Leertaste</kbd></td><td>Abspielen / Pause; im Lernpfad bei einem Schritt mit Aufnahme Aufnehmen / Stopp</td></tr>
       <tr><td><kbd>R</kbd></td><td>Aufnehmen / Stopp</td></tr>
+      <tr><td><kbd>Bild auf</kbd> · <kbd>Bild ab</kbd></td><td>voriger / nächster Schritt im Lernpfad</td></tr>
+      <tr><td><kbd>Pos1</kbd></td><td>Neustart: von vorn beginnen</td></tr>
+      <tr><td><kbd>Ende</kbd></td><td>„fertig“ umschalten</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>offenes Fenster der Knopfleiste schließen</td></tr>
     </table></div>
+    <p>Die Tasten von Bild auf bis Ende (und die Leertaste) sind auch die Tasten des <a href="pedal.html">Fußpedals</a>:
+      damit steuerst du Start, Stopp, Neustart, weiter und zurück, ohne die Hände vom Instrument zu nehmen. Sie gelten nur
+      mit gewählter Stimme, nicht in Eingabefeldern und nicht, solange ein Fenster oder der Mikro-Check offen ist.</p>
 
     <h2 id="ohne-stimme">Noten ansehen ohne Stimme</h2>
     <p>„Noten ansehen und anhören“ auf der Startseite öffnet dieselbe Seite ohne gewählte Stimme. Dann gibt es nur
@@ -254,6 +261,6 @@
     <a href="lernpfad.html">Der Lernpfad →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=1b5010fa"></script>
+<script src="handbuch.js?v=8ccde1f9"></script>
 </body>
 </html>

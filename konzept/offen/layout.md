@@ -1,6 +1,6 @@
 # Konzept: Layout – Übersicht und Bedienung
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 von 4 am 2026-12-21)** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1, 2 und 4 von 4 am 2026-12-21)** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
 (`index.html`, `viewer.css`, `viewer.js`, `streifen.js`), `docs/gesang/` (`index.html`, `gesang.css`, `gesang.js`),
 `docs/handbuch/`, `tools/`, `GESTALTUNG.md`
 
@@ -197,7 +197,7 @@ Abweichungen und Einzelheiten:
   Legende, `gesang.html`, `einstellungen.html`), `GESTALTUNG.md` (2, 3.1, 7.1, 7.3, 10, 11, G-7, 14) und der Skill `seite-ansehen`
   sind nachgezogen.
 
-**Stufe 3 (Übung quer) umgesetzt am 2026-12-21** (Zweig `layout-quer`, noch nicht in `main`). Gemessen mit
+**Stufe 3 (Übung quer) umgesetzt am 2026-12-21** (Zweig `layout-quer`). Gemessen mit
 `tools/layout-pruefen.cjs` bei 844×390 (vorher `main`, nachher Zweig):
 
 | Seite | Kopf plus Schritt-Zeile | Leiste unten | Kopf plus Leiste | Blatt (von 390px) | Meldungen |
@@ -228,11 +228,91 @@ Abweichungen und Einzelheiten:
   Querformat-Blocks); Handbuch (`ueben.html`: Abschnitt „Am Handy quer“ mit Skizze, Skizze hochkant ohne graue Grundlinie;
   `rueckmeldung.html`: Streifen und Tippfläche), `GESTALTUNG.md` (7.3, 7.4, 10) und der Skill `seite-ansehen` sind nachgezogen.
 
+**Stufe 2 (Gesang) umgesetzt am 2026-12-21** (Zweig `layout-gesang`, noch nicht in `main`). Gemessen mit
+`tools/layout-pruefen.cjs` bei 390×844, Übung wie die Spielenden sie wählen (vorher `main`, nachher Zweig):
+
+| Übung | „Start“ vorher → nachher | Kurve bis vorher → nachher | Kurvenhöhe | Rückmeldung im Bild |
+|---|---|---|---|---|
+| Zufall | 1164–1209 → **bis 281px** | 1073 → **735px** | 393px | ja |
+| Sequenz | 1232–1277 → **bis 281px** | 1114 → **735px** | 339px | ja |
+| Lied | 1230–1275 → **bis 281px** | 1112 → **735px** | 339px | ja |
+| Frei singen | 892–937 → **bis 270px** | 821 → **718px** | 440px | ja |
+
+Anzeige, Knöpfe und die ganze Kurve stehen in allen vier Übungen ohne Scrollen im Bild (auch bei `?part=…&von=…&bis=…`);
+die Zeile der Wahl ist höchstens zwei Zeilen hoch (38,3px; der längste Fall „Lied · Stille Nacht · Alt 1 · T7–9 · Holder Knabe im
+lockigen Haar“ bei 390 und 360px Breite). Das Messskript meldet nichts (hochkant und quer, alle Seiten und Zustände). Aufgeklappt
+(„ändern ▾“) beginnt „Start“ bei ca. 726px und die Kurve (260px) liegt unter dem Bildschirmrand – gewollt, man klappt zum Ändern
+auf und wieder zu.
+
+Abweichungen und Einzelheiten:
+
+- **Tonfolge** (Sequenz, Lied) steht zwischen den Knöpfen und der Kurve, nicht zwischen Anzeige und Knöpfen: E-7 nennt sie
+  nicht, sie gehört zur Kurve. Der Platz (44px) bleibt auch vor „Start“ reserviert.
+- **Aufgeklappt** steht „Zielton beim Singen leise mitklingen lassen“ jetzt vor „Genauigkeit“ (bisher danach), damit Genauigkeit
+  und Kammerton wie verlangt zuunterst stehen; sonst ist es wie heute.
+- **Zeile der Wahl:** Titel bis zum ersten Beistrich („Stille Nacht“), Stimme ohne Klammerzusatz („Sopran“ statt „Sopran
+  (Melodie)“), Teil so wie im Auswahlfeld („ganzes Lied“, „T7–9 · Holder Knabe im lockigen Haar“); „Sequenz“ nennt Stimmlage und Namen
+  der Sequenz ohne „Stufe n“; „Frei singen“ ohne Stimmlage, wie in der Tabelle 4.4. Der Text entsteht in `wahlZeile()` in
+  `docs/js/tonziel.js` (Test `tests/gesang-aufbau.test.mjs`). Zu lang: höchstens zwei Zeilen (`line-clamp`, ganzer Text im Tooltip);
+  unter 380px Breite .86rem, damit auch dort die längsten Teile in zwei Zeilen bleiben. Aufgeklappt wechselt „ändern ▾“ zu „ändern ▴“.
+- **Technik:** Die Einstellungen sind ein `<details>` (kein neuer Zustand im `localStorage`, immer eingeklappt beim Laden); nach einem
+  Tipp mit Maus oder Finger gibt die Zeile den Fokus ab (wie die Segmente), damit die Leertaste weiter Start/Stopp bleibt. Am Handy
+  (`max-width: 760px`) füllt `main` den Bildschirm unter der Kopfleiste und die Kurve nimmt die Resthöhe (260 bis 440px); „So
+  funktioniert's“ steht dafür in einem Fuß (`<footer>`) und zählt nicht mit. „Start“ hat dort die volle Breite, „Ton nochmal“ und
+  „nächster Ton“ teilen sich die Zeile darunter (Wortlaut unverändert); die Rückmeldung in Worten ist 1,05rem und reserviert zwei
+  Zeilen, damit die Kurve nicht springt. Am Rechner (über 760px) bleibt das Layout wie bisher, nur mit der neuen Reihenfolge.
+- **Messskript:** Die Gesang-Seiten beginnen mit leerem `vk.gesang` (vorher steckten spätere Zustände im Gedächtnis des Kontexts); die
+  Übung wird über die aufgeklappte Wahl gewählt und wieder zugeklappt; neue Zustände „Lied von der Übungsseite mit Teil“ und „Zufall bzw.
+  Lied, Einstellungen offen“; gemeldet werden jetzt auch „Start nicht im Bild“, „Kurve nicht ganz im Bild“, Zeile länger als zwei Zeilen und eine
+  falsche Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung.
+- **Handbuch** `gesang.html`: neues Kapitel „Aufbau“ mit Skizze (fünf Nummern), „So geht's“, Manöverkritik („unter der Kurve“) und
+  Einstellungen nachgezogen; `einstellungen.html` und die anderen Kapitel blieben unberührt (Stufe-Grenze). `GESTALTUNG.md`: 2, 7.2
+  (Aufbau Gesangstrainer), 10.
+
 Reihenfolge zu den anderen Konzepten:
 - Stufe 1 kommt **nach** Stufe 1 von `kontrast.md` – beide ändern dieselben Regeln (Kopfleiste, `.thema-kopf`,
   `.fertig.an`, `button.prim`).
 - Stufe 4 kommt **vor** Stufe 3 von `neues-stueck.md` (Startseite aus der Liederliste) – sonst wird die alte Seite
   erst als Vorlage gebaut und dann umgebaut.
+
+**Stufe 4 (Startseite) umgesetzt am 2026-12-21** (Zweig `layout-start`, noch nicht in `main`). Gemessen mit `tools/layout-pruefen.cjs`
+bei 390×844 (vorher `main`, nachher Zweig):
+
+| Startseite | vorher | nachher ohne `vk.zuletzt` | nachher mit `vk.zuletzt` |
+|---|---|---|---|
+| Kacheln im ersten Bild | 6 von 10 | **10 von 10** | 8 von 10 |
+| „weiter üben“ | – | – | 167–282px, im Bild |
+| erste Kachelreihe | ab 430px | ab 322px, unten bei 406px | ab 450px, unten bei 557px |
+| Höhe einer Kachel | 110px | 85px (Klavier mit Zusatz in zwei Zeilen 100px) | bis 107px (mit Stand-Pille) |
+| letzte Kachel unten bei | rund 1040px (1,2 Bildschirmhöhen) | **791px (0,94)** | **943px (1,12)** |
+
+Alle Seiten und Zustände zusammen: **keine Meldung** (die Messung der Startseite meldet jetzt auch, wenn „weiter üben“ bzw. die erste
+Kachelreihe nicht im ersten Bild liegt oder die Kacheln eines Stücks nach mehr als einer Bildschirmhöhe enden). Quer (844×390) ändert
+sich nichts am Aufbau; die Kacheln stehen dort ab 352px, wie bisher außerhalb des ersten Bilds (kein Ziel der Stufe).
+
+Abweichungen und Einzelheiten:
+
+- **Stand auf der Karte** nennt `standText` unverändert („Sopran · Stille Nacht · 7 von 15 Schritten“ statt „Schritt 7 von 15“): das
+  ist dieselbe Zahl wie auf der Kachel (erledigte Schritte), der Besitzer sieht sie so an beiden Orten gleich. Ohne Stand nur „Sopran ·
+  Stille Nacht“, fertig: „✓ fertig“.
+- **`vk.zuletzt`** ist `{ "song": "<Kennung>", "part": "<Stimme>", "t": <ms> }`, geschrieben von `merkeZuletzt` (`kurs.js`) in der
+  Init von `viewer.js` (eine Zeile, nur mit Stimme); gelesen von `zuletzt`, das einen beschädigten oder unvollständigen Eintrag als
+  „keiner“ behandelt. `weiterKarte` baut Text und Adresse; gibt es das Stück oder die Stimme auf der Startseite nicht, entfällt die Karte.
+- **Block je Stück** (für `neues-stueck.md`, Stufe 3): `<section class="song" id="<Kennung>" data-song="<Kennung>" data-kurztitel="<Kurztitel>">`
+  mit `h2`, `p.meta`, `.tiles`, `.links` und `details.pdf-liste`; der Kurztitel (`kurztitel` aus `lied.toml`) steht auf der Karte „weiter
+  üben“. Der Aufbau ist in `tests/startseite.test.mjs` festgehalten. Stimmen, die im Block doppelt heißen (zwei Ukulelen), erhalten
+  auf der Karte den Zusatz in Klammern („Ukulele (low G)“).
+- Die Zwischenüberschrift „📄 Noten“ entfällt (der Absatz nach E-9 ist weg, „Noten ansehen und anhören“ steht direkt unter den
+  Kacheln); „🎵 Üben mit dem Trainer – wähle deine Stimme:“ bleibt, am Handy kleiner. Der Satz beim Gesangstrainer bleibt wie heute (E-11 kommt mit
+  `neues-stueck.md`, Stufe 3); die Karte ist schmaler (weniger Innenabstand, Überschrift 1,3rem).
+- Am Handy nehmen die beiden Knöpfe der Noten die volle Breite (44px hoch, Abstand 8px), „weiter üben“ ist 52px hoch.
+- **Fehler aus früherer Prüfung behoben:** `.btn.primary` bekam im dunklen Schema keine Akzent-Fläche, weil
+  `:root[data-thema="dunkel"] .btn` (0,3,0) die Regel `.btn.primary` (0,2,0) schlug; die dunkle Regel gilt jetzt nur für
+  `.btn:not(.primary)`. `tests/kontrast.test.mjs` prüft das (schlägt mit der alten Regel fehl) und hat ein Paar für den Akzent-Link
+  „Was steht im PDF?“ auf `--card` dunkel.
+- Technik: `tests/kurs.test.mjs` (gemerkt, gelesen, beschädigt, Text der Karte), `tests/startseite.test.mjs` (Aufbau). Handbuch (Überblick,
+  „Weiter üben“, Kacheln, PDF-Liste) und `GESTALTUNG.md` (2, 5, 7.1, 7.2, 9) nachgezogen. Der Versionsstempel ist in diesem Zweig
+  noch nicht gesetzt.
 
 ## 7 Entscheidungen
 

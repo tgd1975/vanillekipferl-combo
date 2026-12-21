@@ -10,8 +10,7 @@ Arrangement für die Vanillekipferl-Combo, <Anlass und Jahr> – **<Tonart>, <Ta
 | `noten.ly` | **die Noten** aller Stimmen (LilyPond-Variablen) – hier wird geändert; `global` trägt Tonart, Taktart, Auftakt und Tempo |
 | `notensatz.ly` | Layout der PDF-Ausgabe: Partitur und Einzelstimmen (bindet `noten.ly` ein); der `\header` liefert Titel, Komponist und Dichter, jedes `\bookpart` die Kennung seines Blatts (`vkblatt`) |
 | `viewer.ly` | Notensatz als SVG mit Zeitmarken je Note für den Web-Viewer, dazu die Übungsblätter |
-| `lied.toml` | Stückbeschreibung: Kennung, Stimmen (Variable; alles andere als Vorgabe aus `besetzung.toml`), Teile des Lernpfads, Blätter, Seitenliste, Karte |
-| `schuettelei.html` | Bildkarte für die Schüttelei |
+| `lied.toml` | Stückbeschreibung: Kennung, Stimmen (Variable; alles andere als Vorgabe aus `besetzung.toml`), Teile des Lernpfads, Blätter, Seitenliste, Texte der Schüttelei-Karte (`karte_inhalt`; die Karte selbst erzeugt `tools/lied.py` aus den Noten) |
 | `pdf/<kennung>-notensatz.pdf` | fertiger Notensatz zum Ausdrucken (erzeugt von `tools/lied.py`) |
 
 ## Seiten im Notensatz
