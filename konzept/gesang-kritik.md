@@ -18,7 +18,7 @@ Leitlinie: **Lieber schweigen als raten.** Ein Hinweis erscheint nur, wenn die M
 ## 2 Was sich messen lässt – und was nicht
 
 Der Gesangstrainer misst alle 20 ms Tonhöhe und Pegel (`Analysator` in `docs/js/erkennung.js`). Im Trainer wird
-ein Ton vorgespielt und so lange gesungen, bis er 0,5 s (Sequenz, Lied) bzw. 0,8 s (Zufall) im grünen Band liegt.
+ein Ton vorgespielt und so lange gesungen, bis er 0,5 s (Sequenz, Lied) im grünen Band liegt.
 Daraus ergibt sich, was eine ehrliche Kritik sagen kann:
 
 | Messbar (dieses Konzept) | Nicht messbar |
@@ -38,8 +38,10 @@ schon heute nicht (`NACHHALL`). Dabei bleibt es.
 |---|---|---|
 | Sequenz | eine Tonfolge | nach dem letzten Ton |
 | Lied | der gewählte Teil | nach dem letzten Ton |
-| Zufall | von „Start“ bis „Stopp“ | bei „Stopp“, ab 3 Tönen |
+| Zufall | – | keine (entschieden, E-2) |
 | Frei singen | – | keine |
+
+Wird ein Durchgang mit „Stopp“ abgebrochen, gibt es keine Punkte und keine Kritik.
 
 **Änderung im Ablauf:** Die Sequenz läuft heute nach 2,2 s von selbst in die nächste. Künftig bleibt sie nach dem
 letzten Ton stehen und zeigt die Kritik; „Start“ (Leertaste) beginnt die nächste Sequenz. Die gesungene Tonfolge
@@ -70,7 +72,7 @@ Dazu vom Trainer: Zielton, voriger Zielton (das Intervall), ob vorgespielt, im L
 ## 5 Punkte
 
 Je Ton 0 bis 100; die Punkte des Durchgangs sind der gerundete Mittelwert. `tol` ist die gewählte Genauigkeit
-(locker 40, normal 25, streng 12 Cent), `halt` die Haltezeit.
+(locker 40, normal 25, streng 12 Cent), `halt` die Haltezeit (0,5 s).
 
 | Teil | Höchstwert | Voll bei | Null bei | dazwischen |
 |---|---|---|---|---|
@@ -80,7 +82,6 @@ Je Ton 0 bis 100; die Punkte des Durchgangs sind der gerundete Mittelwert. `tol`
 
 - Ausgelassen: 0 Punkte.
 - Je „Ton nochmal“ 10 Punkte Abzug, höchstens 20; nie unter 0.
-- Ein Ton, der bei „Stopp“ noch läuft, zählt nicht.
 
 Damit sind 100 Punkte erreichbar: jeden Ton auf Anhieb, zügig, ruhig. Die Schwierigkeit der Übung fließt nicht
 ein – 100 Punkte beim Ganzton sind leichter als beim Septakkord; der Bestwert wird je Übung gemerkt (siehe 7).
@@ -192,8 +193,7 @@ nächsten „Start“:
 
 - Farben wie bisher: „gut“ in Grün (`--ok`), „daran arbeiten“ in Orange (`--near`); hell und dunkel.
 - **Bestwert** je Übung (Sequenz: je Stufe und Stimmlage; Lied: je Stimme und Teil), gemerkt im `localStorage`
-  unter einem neuen Schlüssel `vk.gesang.punkte`; ein übertroffener Bestwert zeigt „Neuer Bestwert!“. Zufall hat
-  keinen Bestwert (die Durchgänge sind nicht vergleichbar).
+  unter einem neuen Schlüssel `vk.gesang.punkte`; ein übertroffener Bestwert zeigt „Neuer Bestwert!“.
 - In der Tonfolge trägt jeder Ton nach dem Durchgang seine Punkte als Tooltip.
 
 ## 8 Nicht in diesem Schritt
@@ -217,13 +217,14 @@ nächsten „Start“:
 - Alle Grenzwerte aus 4 bis 6 stehen als benannte Konstanten an einer Stelle im Modul – sie sind Startwerte und
   werden nach den ersten echten Durchgängen nachgestellt.
 
-## 10 Offen für den Besitzer
+## 10 Entscheidungen
 
-Mit den Vorschlägen oben lässt sich umsetzen; diese Punkte sind Geschmack und können vorher geändert werden:
+Entschieden am 2026-12-21 (Formular im Chat).
 
-| Nr. | Frage | Vorschlag im Konzept |
+| Nr. | Frage | Entscheidung |
 |---|---|---|
-| O-1 (Sequenz hält an) | Soll die Sequenz nach jedem Durchgang für die Kritik stehen bleiben? | Ja (Abschnitt 3) |
-| O-2 (Zufall) | Kritik auch im Zufall bei „Stopp“? | Ja, ab 3 Tönen, ohne Bestwert |
-| O-3 (Gewichtung) | Einstieg 50, Zeit 30, Ruhe 20? | Ja (Abschnitt 5) |
-| O-4 (Wortlaut) | Texte in 6.3 bis 6.5 | wie angegeben |
+| E-1 (Sequenz hält an) | Soll die Sequenz nach jedem Durchgang für die Kritik stehen bleiben? | **offen** – Vorschlag: ja (Abschnitt 3) |
+| E-2 (Zufall) | Kritik auch im Zufall bei „Stopp“? | **Nein, nur Sequenz und Lied.** |
+| E-3 (Gewichtung) | Woraus setzen sich die Punkte je Ton zusammen? | **Einstieg 50, Zeit 30, Ruhe 20** (Abschnitt 5). |
+| E-4 (Wortlaut) | Texte in 6.3 bis 6.5 | **Passen so.** |
+| E-5 (Klangfarbe) | Hauchig, dumpf, Mundöffnung messen? | **Entfällt** – zu komplex für dieses Projekt (Abschnitt 8). |
