@@ -1,6 +1,7 @@
 // Mikrofon: Gerät öffnen (Rohsignal, gewähltes Gerät), Abtastwerte per Audio-Worklet mit Zeitstempel,
 // Fehler in Worten, gemerkte Einstellungen aus dem Mikro-Check. Konzept Abschnitt 6.2.
-import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=3efe1c93";
+import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=ae5d7eb0";
+import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=ae5d7eb0";
 
 const KEY = "vk.mikro";
 export const einstellungen = {
@@ -67,6 +68,14 @@ export function mikroDefekt(s, now) {
   return s.blockAlter > BLOCK_STILL_MS;
 }
 
+// Welches der drei Kriterien von mikroDefekt zugeschlagen hat (nur fürs Protokoll; leer, wenn keines)
+export function defektGrund(s, now) {
+  if (!s.trackLebt) return "Track nicht live";
+  if (s.mutedSeit && now - s.mutedSeit >= MUTE_MS) return `muted seit ${Math.round(now - s.mutedSeit)} ms`;
+  if (s.blockAlter > BLOCK_STILL_MS) return `keine Blöcke seit ${Math.round(s.blockAlter)} ms`;
+  return "";
+}
+
 // „nein“ (nichts zu tun), „warten“ (kaputt, nächster Versuch noch nicht fällig), „jetzt“ (neu öffnen), „aufgeben“
 export function wiederPlan(s, now, pausen = WIEDER_PAUSEN_MS) {
   if (!s.gewollt || !s.sichtbar || !mikroDefekt(s, now)) return "nein";
@@ -75,6 +84,9 @@ export function wiederPlan(s, now, pausen = WIEDER_PAUSEN_MS) {
 }
 
 const sichtbar = () => typeof document === "undefined" || document.visibilityState !== "hidden";
+const kurz = (id) => (id ? `${String(id).slice(0, 8)}…` : "Standard");
+const gekuerzt = (o) => JSON.stringify(o, (k, v) => (typeof v === "string" && v.length > 16 && /id$/i.test(k) ? kurz(v) : v));
+const geloggt = new WeakSet();   // Fehler, die open() schon ins Protokoll geschrieben hat
 // resume() wartet ohne Fingertipp in manchen Browsern ewig: nach 1,5 s nicht mehr warten
 const fortsetzenKurz = (c) => Promise.race([c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
 
@@ -95,7 +107,11 @@ export class Mikro {
     this.mutedSeit = 0; this.letzterBlock = 0; this.ruheSeit = 0;
     this._gen = 0; this._busy = 0; this._verloren = false; this._aufgegeben = false;
     this._ctxMit = new Set();   // Kontexte, auf deren statechange gehört wird
-    this._ctxAenderung = () => { this.ruheSeit = performance.now(); if (this.ctxLaeuftNicht()) this.fortsetzen(); };
+    this._stat = new Blockstatistik();   // nur fürs Protokoll
+    this._ctxAenderung = (ev) => {
+      if (ev && ev.target) P.schreibe("mikro", `Kontext ${ev.target === this.ctx ? "Haupt" : "eigener"} statechange: ${ev.target.state}`);
+      this.ruheSeit = performance.now(); if (this.ctxLaeuftNicht()) this.fortsetzen();
+    };
   }
 
   onBlock(fn) { this.hoerer.add(fn); return () => this.hoerer.delete(fn); }
@@ -104,7 +120,9 @@ export class Mikro {
   // „verloren“ (Track beendet oder zu lange stumm; es wird neu verbunden), „wieder“ (wieder da; die Seite verdrahtet
   // ihre Erkennung neu), „aufgegeben“ (alle Versuche gescheitert, Ampel „getrennt“).
   onEreignis(fn) { this.ereignisse.add(fn); return () => this.ereignisse.delete(fn); }
-  _melden(art) { for (const fn of [...this.ereignisse]) { try { fn({ art, mikro: this }); } catch (e) { console.error(e); } } }
+  _melden(art, grund = "") {
+    P.schreibe("mikro", `${art}${grund ? `: ${grund}` : ""}`);
+    for (const fn of [...this.ereignisse]) { try { fn({ art, mikro: this }); } catch (e) { console.error(e); } } }
 
   // Offen, aber gerade ohne Signal und im Wiederverbinden: Aufnahme oder Übung jetzt nicht starten
   get verbindet() { return this.offen && this._verloren && !this._aufgegeben; }
@@ -113,6 +131,7 @@ export class Mikro {
     const gen = ++this._gen;
     this._busy++;
     const warOffen = this.offen;
+    P.schreibe("mikro", `open(${kurz(deviceId)}) wieder=${wieder ? "ja" : "nein"}`);
     // Was dieser Aufruf selbst gebaut hat: wird er überholt (close() oder ein zweites open() während eines Awaits),
     // baut er genau das wieder ab und lässt `this` in Ruhe
     const mein = { stream: null, eigen: null, src: null, node: null, sink: null };
@@ -131,10 +150,10 @@ export class Mikro {
       try {
         mein.stream = await navigator.mediaDevices.getUserMedia({ audio });
       } catch (e) {
-        if (deviceId && e.name === "OverconstrainedError") return await this.open(null, { merken, wieder });   // Gerät weg: Standard nehmen
+        if (deviceId && e.name === "OverconstrainedError") { P.schreibe("mikro", "open: gewünschtes Gerät nicht mehr da (OverconstrainedError), nehme das Standardgerät"); return await this.open(null, { merken, wieder }); }   // Gerät weg: Standard nehmen
         throw e;
       }
-      if (gen !== this._gen) { abbauen(); return this; }
+      if (gen !== this._gen) { P.schreibe("mikro", "open überholt (nach getUserMedia), baut das Eigene wieder ab"); abbauen(); return this; }
       const track = mein.stream.getAudioTracks()[0];
       const st = track.getSettings ? track.getSettings() : {};
       const micRate = st.sampleRate || null;
@@ -151,7 +170,7 @@ export class Mikro {
         if (gen !== this._gen) { abbauen(); return this; }
       }
       const ab = await this.abgriff(ctx, mein.src, !!mein.eigen);
-      mein.node = ab.node; mein.sink = ab.sink;
+      mein.node = ab.node; mein.sink = ab.sink; mein.abgleich = ab.abgleich;
       if (gen !== this._gen) { abbauen(); return this; }
       // ab hier gehört alles `this`
       this.stream = mein.stream; this.track = track; this.src = mein.src; this.node = mein.node; this.sink = mein.sink;
@@ -167,20 +186,26 @@ export class Mikro {
       this.letzterBlock = this.ruheSeit = jetzt;
       this.mutedSeit = track.muted ? jetzt : 0;
       this.seit = jetzt;
+      this._abgleich = mein.abgleich; this._stat.reset(!wieder);
       if (!wieder) this.versuche = 0;   // nach dem Wiederverbinden zählt weiter, bis es 5 s gesund lief (sonst Dauerschleife)
       this._aufgegeben = false;
       this._verloren = false;
+      for (const art of ["ended", "mute", "unmute"]) {   // nur fürs Protokoll; vor den eigentlichen Hörern, damit die Zeile zuerst steht
+        track.addEventListener(art, () => P.schreibe("mikro", `Track ${art}${track === this.track ? "" : " (alter Track)"}: readyState ${track.readyState}, muted ${track.muted}, ${this._ctxText()}`));
+      }
       track.addEventListener("ended", () => { if (track === this.track) this._wacht(); });
       track.addEventListener("mute", () => { if (track === this.track && !this.mutedSeit) { this.mutedSeit = performance.now(); setTimeout(() => this._wacht(), MUTE_MS + 50); } });
       track.addEventListener("unmute", () => { if (track === this.track) { this.mutedSeit = 0; this.ruheSeit = performance.now(); this._wacht(); } });
       if (merken) einstellungen.speichern({ deviceId: this.deviceId, label: this.label });
       this._ueberwachen();
-      this._melden(wieder && warVerloren ? "wieder" : "offen");
+      this._offenProtokoll(track, st, ctx);
+      this._melden(wieder && warVerloren ? "wieder" : "offen", wieder ? `Neuöffnen, Versuch ${this.versuche}` : "");
       return this;
     } catch (e) {
+      if (!geloggt.has(e)) { if (e && typeof e === "object") geloggt.add(e); P.schreibe("mikro", `open Fehler: ${e && e.name}: ${e && e.message}`); }
       abbauen();
       // Gerätewechsel gescheitert: das Mikrofon war offen und ist es nicht mehr – die Seite lässt den Bildschirm los
-      if (!wieder && warOffen && gen === this._gen) this._melden("zu");
+      if (!wieder && warOffen && gen === this._gen) this._melden("zu", "Gerätewechsel gescheitert");
       throw e;
     } finally {
       this._busy--;
@@ -202,9 +227,38 @@ export class Mikro {
       };
       document.addEventListener("visibilitychange", this._sicht);
     }
+    if (!this._statUhr) this._statUhr = setInterval(() => this._sammelzeile(), SAMMEL_MS);
     for (const c of [this.ctx, this.eigenerKontext]) {
       if (c && c.addEventListener && !this._ctxMit.has(c)) { this._ctxMit.add(c); c.addEventListener("statechange", this._ctxAenderung); }
     }
+  }
+
+  // ---- Protokoll (nur Zeilen schreiben, nichts am Verhalten ändern)
+  _ctxText() {
+    const t = this.track;
+    return `ctx ${this.ctx ? this.ctx.state : "–"}${this.eigenerKontext ? `, eigener ${this.eigenerKontext.state}` : ""}, ${sichtbar() ? "sichtbar" : "versteckt"}, Track ${t ? t.readyState : "–"}, ${t && t.muted ? "muted" : "nicht muted"}`;
+  }
+
+  _offenProtokoll(track, st, ctx) {
+    const c = this.ctx;
+    P.schreibe("mikro", `open ok: „${this.label}“ (Gerät ${kurz(this.deviceId)})`);
+    P.schreibe("mikro", `Einstellungen ${gekuerzt(st)}`);
+    let cap = "nicht vorhanden"; try { if (track.getCapabilities) cap = gekuerzt(track.getCapabilities()); } catch (e) { cap = `Fehler ${e && e.name}`; }
+    P.schreibe("mikro", `Fähigkeiten ${cap}`);
+    P.schreibe("mikro", `micRate ${this.micRate || "?"} Hz, Hauptkontext ${c.sampleRate} Hz, ${c.state}, baseLatency ${c.baseLatency ?? "?"} s, outputLatency ${c.outputLatency ?? "?"} s, ` +
+      `eigener Kontext ${this.eigenerKontext ? `ja (${ctx.sampleRate} Hz, baseLatency ${ctx.baseLatency ?? "?"} s)` : "nein"}, Abgriff ${ctx.audioWorklet && window.AudioWorkletNode ? "Worklet" : "ScriptProcessor"}`);
+  }
+
+  _sammelzeile() {
+    if (!this.offen) return;
+    const j = performance.now(), extra = [];
+    const c = this.ctx;
+    if (c && typeof c.currentTime === "number") extra.push(this._stat.uhrText(c.currentTime * 1000, j));
+    if (this.eigenerKontext && this._abgleich && this._abgleich.werte.length) {
+      const w = this._abgleich.werte, m = [...w].sort((a, b) => a - b), mid = m.length >> 1;
+      extra.push(this._stat.abgleichText(m.length % 2 ? m[mid] : (m[mid - 1] + m[mid]) / 2, w));
+    }
+    P.schreibe("block", `${this._stat.zeileUndNeu(j, extra.join("; "))}; ${this._ctxText()}`);
   }
 
   ctxLaeuftNicht() { return [this.ctx, this.eigenerKontext].some((c) => c && c.state !== "running" && c.state !== "closed"); }
@@ -212,10 +266,20 @@ export class Mikro {
   // AudioContext(s) fortsetzen (suspended, bei iOS „interrupted“); ohne Fingertipp nicht erlaubt: beim nächsten Tipp
   async fortsetzen() {
     for (const c of [this.ctx, this.eigenerKontext]) {
-      if (c && c.state !== "running" && c.state !== "closed") { await fortsetzenKurz(c); if (c.state !== "running") this._aufGeste(); }
+      if (c && c.state !== "running" && c.state !== "closed") {
+        const vor = c.state; await fortsetzenKurz(c);
+        P.schreibe("mikro", `fortsetzen ${c === this.ctx ? "Haupt" : "eigener"} Kontext: ${vor} → ${c.state}${c.state !== "running" ? ", wartet auf einen Fingertipp" : ""}`);
+        if (c.state !== "running") this._aufGeste();
+      }
     }
   }
-  async _laufen(c) { if (c.state !== "running") { await fortsetzenKurz(c); if (c.state !== "running") this._aufGeste(); } }
+  async _laufen(c) {
+    if (c.state !== "running") {
+      const vor = c.state; await fortsetzenKurz(c);
+      P.schreibe("mikro", `fortsetzen beim Öffnen (${c === this.ctx ? "Haupt" : "eigener"} Kontext): ${vor} → ${c.state}${c.state !== "running" ? ", wartet auf einen Fingertipp" : ""}`);
+      if (c.state !== "running") this._aufGeste();
+    }
+  }
 
   _aufGeste() {
     if (this._geste || typeof document === "undefined") return;
@@ -225,6 +289,7 @@ export class Mikro {
       this.fortsetzen();
     };
     this._geste = ab;
+    P.schreibe("mikro", "wartet auf einen Fingertipp, um die Kontexte fortzusetzen");
     for (const n of ["pointerdown", "keydown", "touchend", "click"]) document.addEventListener(n, ab, true);
   }
 
@@ -243,22 +308,26 @@ export class Mikro {
     if (defekt && !this._verloren) {
       this._verloren = true;
       this.level = 0; this.lautZuletzt = 0;   // kein altes Grün: die Ampel sagt gelb („nichts zu hören“), bis wieder Blöcke kommen
-      this._melden("verloren");
+      this._melden("verloren", `${defektGrund(s, jetzt)} (${this._ctxText()})`);
     }
-    if (!defekt && this._verloren) { this._verloren = false; this._melden("wieder"); }   // Stummschaltung ohne Neuöffnen vorbei
+    if (!defekt && this._verloren) { this._verloren = false; this._melden("wieder", "Stummschaltung vorbei, ohne Neuöffnen"); }   // Stummschaltung ohne Neuöffnen vorbei
     if (!defekt && this.versuche && jetzt - this.seit > GESUND_MS) this.versuche = 0;
     const plan = wiederPlan(s, jetzt);
     if (plan === "jetzt") this._neuOeffnen();
     else if (plan === "aufgeben" && !this._aufgegeben) {
       this._aufgegeben = true;
       // Track lebt, ist aber stumm (System-Stummschaltung): offen lassen, die Ampel sagt dann „stumm“; sonst „getrennt“
-      if (!s.trackLebt) { this._schliessen(); this.offen = false; this.beendet = true; this._melden("aufgegeben"); this._melden("zu"); }
+      if (!s.trackLebt) { this._schliessen(); this.offen = false; this.beendet = true; this._melden("aufgegeben", `${this.versuche} Versuche erfolglos`); this._melden("zu", "aufgegeben"); }
+      else P.schreibe("mikro", `aufgeben: Track lebt (muted ${!!this.mutedSeit}), bleibt offen`);
     }
   }
 
   async _neuOeffnen() {
     this.versuche++; this.letzterVersuch = performance.now();
-    try { await this.open(this.deviceId, { merken: false, wieder: true }); } catch (e) {
+    const nr = this.versuche;
+    P.schreibe("mikro", `Neuöffnen Versuch ${nr} von ${WIEDER_PAUSEN_MS.length} (${this._ctxText()})`);
+    try { await this.open(this.deviceId, { merken: false, wieder: true }); P.schreibe("mikro", `Neuöffnen Versuch ${nr}: ${this.offen ? "geglückt" : "kein Mikrofon offen"}`); } catch (e) {
+      P.schreibe("mikro", `Neuöffnen Versuch ${nr}: gescheitert (${e && e.name}: ${e && e.message})`);
       // verweigert (Berechtigung weg): weitere Versuche sind sinnlos
       if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) this.versuche = WIEDER_PAUSEN_MS.length;
     }
@@ -270,21 +339,35 @@ export class Mikro {
     // Eigener Kontext: Zeiten der Mikro-Uhr auf die Uhr der Begleitung (this.ctx) umrechnen. Einzelmessungen
     // schwanken, deshalb der Median der letzten (Uhrabgleich).
     const abgleich = new Uhrabgleich();
-    const zuHaupt = () => (eigen ? abgleich.add(this.ctx.currentTime - ctx.currentTime) : 0);
+    const zuHaupt = () => {
+      if (!eigen) return 0;
+      const m = abgleich.add(this.ctx.currentTime - ctx.currentTime);
+      if (this._stat.abgleichBasis === null && abgleich.werte.length >= 10) this._stat.abgleichBasis = m;   // fürs Protokoll
+      return m;
+    };
     const weiter = (data, t0) => {
       this.level = rms(data); const p = peak(data);
       this.letzterBlock = performance.now();
       this.peak = Math.max(p, this.peak * 0.9);
-      if (!isDigitalSilence(p)) { this.letzteNichtStille = performance.now(); }
+      const still = isDigitalSilence(p);
+      if (!still) { this.letzteNichtStille = performance.now(); }
+      // Protokoll: ein paar Zahlen hochzählen, sonst nichts
+      const luecke = this._stat.block(this.letzterBlock, t0, data.length, ctx.sampleRate, p, this.level, still);
+      if (luecke > LUECKE_MS && P.drossel("luecke", 1000)) P.schreibe("block", `Lücke: ${Math.round(luecke)} ms zwischen zwei Blöcken am Hauptthread (${this._ctxText()})`);
       const t = t0 + zuHaupt();
       for (const fn of this.hoerer) fn(data, t);
     };
     if (ctx.audioWorklet && window.AudioWorkletNode) {
-      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=3efe1c93", import.meta.url)); ctx._vkWorklet = true; }
+      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=ae5d7eb0", import.meta.url)); ctx._vkWorklet = true; }
       const node = new AudioWorkletNode(ctx, "vk-abgriff", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: "explicit" });
-      node.port.onmessage = (ev) => weiter(ev.data.data, ev.data.frame / ctx.sampleRate);
+      node.port.onmessage = (ev) => {
+        const m = ev.data;
+        if (m.leer) this._stat.leer += m.leer;
+        if (m.data) weiter(m.data, m.frame / ctx.sampleRate);
+        else this._leerMeldung(m.leer);   // nur Zählung des Worklets (Eingang ohne Kanäle): Block-Zustand bleibt unberührt
+      };
       src.connect(node); node.connect(sink);
-      return { node, sink };
+      return { node, sink, abgleich };
     } else {
       // ältere Browser: ScriptProcessor
       const node = ctx.createScriptProcessor(2048, 1, 1);
@@ -293,8 +376,13 @@ export class Mikro {
         weiter(d, ev.playbackTime - d.length / ctx.sampleRate);
       };
       src.connect(node); node.connect(sink);
-      return { node, sink };
+      return { node, sink, abgleich };
     }
+  }
+
+  // Das Worklet läuft, bekommt aber seit einer Sekunde keine Eingangskanäle (nur Protokoll, höchstens eine Zeile je 5 s)
+  _leerMeldung(n) {
+    if (P.drossel("leer", 5000)) P.schreibe("worklet", `Worklet läuft, Eingang leer: ${n} Schritte in der letzten Sekunde, kein Block seit ${Math.round(performance.now() - this.letzterBlock)} ms (${this._ctxText()})`);
   }
 
   // Zustand für die Ampel: aus, weg, stumm (nie Ton seit dem Öffnen oder sehr lange nur digitale Stille), leise, hoert
@@ -321,10 +409,11 @@ export class Mikro {
     this._gen++;
     this.gewollt = false; this._verloren = false;
     if (this._uhr) { clearInterval(this._uhr); this._uhr = null; document.removeEventListener("visibilitychange", this._sicht); }
+    if (this._statUhr) { clearInterval(this._statUhr); this._statUhr = null; }
     this._schliessen();
     const warOffen = this.offen;
     this.offen = false;
-    if (warOffen) this._melden("zu");
+    if (warOffen) this._melden("zu", "close()");
   }
 }
 

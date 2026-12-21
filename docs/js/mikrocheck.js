@@ -1,8 +1,9 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung } from "./erkennung.js?v=3efe1c93";
-import { noteName } from "./bewertung.js?v=3efe1c93";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=3efe1c93";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=ae5d7eb0";
+import { noteName } from "./bewertung.js?v=ae5d7eb0";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=ae5d7eb0";
+import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=ae5d7eb0";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -106,7 +107,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
   const cleanup = () => { if (stopLoop) stopLoop(); stopLoop = null; if (offBlock) offBlock(); offBlock = null; };
   const diag = {};
 
-  const show = (n, html) => { cleanup(); sub.textContent = `Schritt ${n} von 4`; body.innerHTML = html; return body; };
+  const show = (n, html) => { cleanup(); P.schreibe("check", `Schritt ${n}`); sub.textContent = `Schritt ${n} von 4`; body.innerHTML = html; return body; };
   const loop = (fn) => { let on = true; const f = () => { if (!on) return; fn(); requestAnimationFrame(f); }; requestAnimationFrame(f); stopLoop = () => { on = false; }; };
 
   // ---------------------------------------------------------------- 1 Erlauben
@@ -141,8 +142,22 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     b.querySelector("[data-a=zur]").onclick = () => schritt1();
     b.querySelector("[data-a=weiter]").onclick = () => schritt3();
     let werte = [], phase = "still", t0 = performance.now(), laut = 0, noise = 0.002;
+    // Nur fürs Protokoll: Pegel und Durchläufe der Phase „laut“ (Schwelle und Ablauf bleiben unberührt)
+    let lautLog = null;
+    const lautAbschluss = (text) => {
+      if (!lautLog) return;
+      const l = lautLog, schwelle = Math.max(noise * 6, 0.003);
+      const m = [...l.pegel].sort((a, b) => a - b), mid = m.length >> 1;
+      P.schreibe("check", `Schritt 2, Phase „laut“ zu Ende (${text}): Rauschen ${dB(noise)}, Schwelle ${dB(schwelle)}, ` +
+        `mikro.level Median ${m.length ? dB(m.length % 2 ? m[mid] : (m[mid - 1] + m[mid]) / 2) : "–"}, Maximum ${m.length ? dB(m[m.length - 1]) : "–"}, ` +
+        `Durchläufe über der Schwelle ${l.ueber} von ${l.durchlaeufe} (${l.durchlaeufe ? Math.round(l.ueber / l.durchlaeufe * 100) : 0} %), digital stille Blöcke ${l.still} von ${l.bloecke} (${l.bloecke ? Math.round(l.still / l.bloecke * 100) : 0} %)`);
+      lautLog = null;
+    };
     function messen() { b.querySelector("[data-a=liste]").hidden = true; werte = []; phase = "still"; t0 = performance.now(); laut = 0; msg.className = "mc-box warn"; msg.textContent = "Bitte kurz still sein – ich messe das Grundrauschen …"; b.querySelector("[data-a=weiter]").disabled = true; }
-    offBlock = mikro.onBlock((d) => { if (phase === "still") { let e = 0; for (const v of d) e += v * v; werte.push(Math.sqrt(e / d.length)); } });
+    offBlock = mikro.onBlock((d) => {
+      if (phase === "still") { let e = 0; for (const v of d) e += v * v; werte.push(Math.sqrt(e / d.length)); }
+      if (lautLog) { lautLog.bloecke++; if (peak(d) < 1e-6) lautLog.still++; }
+    });
     loop(() => {
       bar.style.width = `${pct(mikro.level)}%`;
       if (phase === "probe") return;           // andere Mikrofone werden gerade ausprobiert
@@ -166,18 +181,22 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       if (phase === "still" && performance.now() - t0 > 1600) {
         noise = Math.max(1e-5, noiseFloor(werte));
         diag.noise = noise;
-        phase = "laut"; t0 = performance.now();
+        P.schreibe("check", `Schritt 2, Rauschmessung: ${dB(noise)} (unteres Zehntel von ${werte.length} Messwerten), digital still ${werte.length ? Math.round(werte.filter((v) => v < 1e-6).length / werte.length * 100) : 0} %`);
+        phase = "laut"; t0 = performance.now(); lautLog = { pegel: [], ueber: 0, durchlaeufe: 0, bloecke: 0, still: 0 };
         msg.className = "mc-box warn"; msg.textContent = "Jetzt etwas sagen, singen oder spielen.";
       }
       if (phase === "laut") {
+        if (lautLog) { lautLog.pegel.push(mikro.level); lautLog.durchlaeufe++; if (mikro.level > Math.max(noise * 6, 0.003)) lautLog.ueber++; }
         if (mikro.level > Math.max(noise * 6, 0.003)) laut++; else laut = Math.max(0, laut - 1);
         if (laut > 12) {
+          lautAbschluss("„✓ Ich höre dich.“ gezeigt");
           phase = "fertig";
           einstellungen.speichern({ noise });
           msg.className = "mc-box ok"; msg.textContent = "✓ Ich höre dich.";
           b.querySelector("[data-a=weiter]").disabled = false;
         } else if (performance.now() - t0 > 8000 && b.querySelector("[data-a=weiter]").disabled) {
           // nie in der Sackgasse: nach 8 s darf man trotzdem weiter
+          lautAbschluss("8-s-Meldung „Ich höre kaum etwas über dem Grundrauschen …“ gezeigt");
           msg.textContent = "Ich höre kaum etwas über dem Grundrauschen. Näher ans Mikrofon, lauter – oder trotzdem weiter.";
           b.querySelector("[data-a=weiter]").disabled = false;
         }
@@ -282,6 +301,8 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
           const n = rec.reduce((x, y) => x + y.length, 0), all = new Float32Array(n); let o = 0;
           for (const c of rec) { all.set(c, o); o += c.length; }
           rec = null;
+          let sp = 0; for (let i = 0; i < all.length; i++) { const a = Math.abs(all[i]); if (a > sp) sp = a; }
+          P.schreibe("check", `Probe aufgenommen: probe-${part.id}-${z.m}.wav, ${(all.length / mikro.sr).toFixed(1)} s, Spitzenpegel ${dB(sp)}`);
           const url = URL.createObjectURL(wav(all, mikro.sr));
           const link = document.createElement("a"); link.href = url; link.download = `probe-${part.id}-${z.m}.wav`; link.click();
           btn.textContent = "Probe gespeichert ✓"; setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -378,9 +399,11 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       <div class="mc-box ok"><b>Fertig – das Mikrofon ist eingerichtet.</b></div>
       <p class="mc-muted">Falls später etwas nicht passt, diese Zeile kopieren und schicken:</p>
       <div class="mc-diag">${text}</div>
-      <div class="mc-row"><button class="mc-btn" data-a="copy">Kopieren</button><span class="sp"></span><button class="mc-btn prim" data-a="ok">Fertig</button></div>`);
+      <div class="mc-row"><button class="mc-btn" data-a="copy">Kopieren</button><button class="mc-btn" data-a="prot">${KNOPF_TEXT}</button><span class="sp"></span><button class="mc-btn prim" data-a="ok">Fertig</button></div>`);
     sub.textContent = "eingerichtet";
+    P.schreibe("check", `fertig: ${text}`);
     b.querySelector("[data-a=copy]").onclick = async (ev) => { try { await navigator.clipboard.writeText(text); ev.target.textContent = "kopiert ✓"; } catch { ev.target.textContent = "bitte markieren und kopieren"; } };
+    knopfAnbinden(b.querySelector("[data-a=prot]"));
     b.querySelector("[data-a=ok]").onclick = () => dlg.close();
   }
 

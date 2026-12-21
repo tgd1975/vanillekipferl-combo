@@ -3,17 +3,18 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=3efe1c93";
-import { mikroCheck } from "../js/mikrocheck.js?v=3efe1c93";
-import { wachHalter } from "../js/wach.js?v=3efe1c93";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=3efe1c93";
-import { noteName } from "../js/bewertung.js?v=3efe1c93";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=3efe1c93";
-import { mitKopfhoerern } from "../js/kurs.js?v=3efe1c93";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=3efe1c93";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=3efe1c93";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=3efe1c93";
-import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=3efe1c93";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=ae5d7eb0";
+import { mikroCheck } from "../js/mikrocheck.js?v=ae5d7eb0";
+import { wachHalter } from "../js/wach.js?v=ae5d7eb0";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=ae5d7eb0";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=ae5d7eb0";
+import { noteName } from "../js/bewertung.js?v=ae5d7eb0";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=ae5d7eb0";
+import { mitKopfhoerern } from "../js/kurs.js?v=ae5d7eb0";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=ae5d7eb0";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=ae5d7eb0";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=ae5d7eb0";
+import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=ae5d7eb0";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -45,6 +46,7 @@ const G = {
   letzte: [], ist: null, verlauf: [],
   hilf: null, kritik: null, marke: [], meldung: { text: "Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.", art: "" },
   stat: { treffer: 0, ausgelassen: 0, zeiten: [] },
+  protFrames: [],        // nur fürs Protokoll: Pegel und Tonhöhe der Messpunkte einer Übung
 };
 globalThis.VKG = G;        // zum Nachsehen in der Browser-Konsole
 const tol = () => GENAU[cfg.genau] || GENAU.normal;
@@ -256,6 +258,9 @@ async function starten() {
   if (!(await mikEin())) return;
   kritikWeg();
   G.laeuft = true;
+  G.protFrames = [];
+  P.schreibe("gesang", `Start: Übung ${cfg.uebung}, ${wahlText()}, Genauigkeit ${cfg.genau}, Hilfston ${cfg.hilfston ? "ja" : "nein"}, Mikrofon ${G.mik.label}, ` +
+    `Rauschen ${(G.ana.noise).toPrecision(3)}, Schwelle ${(G.ana.gate).toPrecision(3)}`);
   if (cfg.uebung === "frei") { G.phase = "frei"; G.ziel = null; }
   else if (reiheArt()) neueReihe();
   else neuerTon(G.ziel);
@@ -270,6 +275,10 @@ const STARTTEXT = {
 };
 
 function stoppen(text) {
+  if (G.laeuft) {
+    P.schreibe("gesang", `Ende: ${text ? `„${text}“` : "Stopp"}, Treffer ${G.stat.treffer}, ausgelassen ${G.stat.ausgelassen}`);
+    if (G.protFrames.length) P.schreibe("gesang", messpunktStatistik(G.protFrames, G.ana ? G.ana.gate : 0.002).text);
+  }
   G.laeuft = false; G.phase = "aus"; G.anteil = 0;
   hilfAus();
   melden(text || STARTTEXT[cfg.uebung], text ? "ok" : "");
@@ -461,6 +470,7 @@ function hilfAus() {
 // ------------------------------------------------------------------ Messpunkte
 function messpunkt(f) {
   if (G.ana.frames.length > 500) G.ana.frames.length = 0;      // nicht endlos sammeln
+  if (G.laeuft && G.protFrames.length < 6000) G.protFrames.push({ rms: f.rms, m: f.m });
   if (f.m == null) G.letzte.length = 0;
   else { G.letzte.push(f.m); if (G.letzte.length > 5) G.letzte.shift(); }
   const m = G.letzte.length >= 3 ? median(G.letzte) : null;
@@ -488,7 +498,10 @@ function messpunkt(f) {
 }
 
 // ------------------------------------------------------------------ Anzeige
-function melden(text, art = "") { G.meldung = { text, art }; }
+function melden(text, art = "") {
+  if (!G.meldung || G.meldung.text !== text) P.schreibe("gesang", `Meldung${art ? ` (${art})` : ""}: ${text}`);   // wird auch im Bildtakt gesetzt: nur bei Änderung
+  G.meldung = { text, art };
+}
 
 function knoepfe() {
   $("startBtn").textContent = G.laeuft ? "■ Stopp" : "▶ Start";
@@ -624,6 +637,7 @@ function mikAnzeige(now) {
     else if (s === "hoert") { z = "gruen"; text = "Mikrofon"; }
     else { z = "gelb"; text = "Mikrofon"; }
   } else if (G.mik && G.mik.beendet) { z = "rot"; text = "Mikrofon weg"; }
+  if (mikAnzeige.zuletzt !== z) { mikAnzeige.zuletzt = z; P.schreibe("gesang", `Ampel ${z}`); }
   b.className = `ampel ${z}`; t.textContent = text;
   b.title = G.mik && G.mik.offen ? `${G.mik.label} – antippen für den Mikro-Check` : "Mikrofon einrichten";
 }
@@ -674,6 +688,8 @@ function pedalSeite() {
 
 // ------------------------------------------------------------------ Bedienung
 function init() {
+  P.anbinden({ stempel: seitenStempel() });
+  knopfAnbinden($("protBtn"));
   knoepfeSetzen(); leseFarben(); knoepfe();
   // mit Maus oder Finger angetippt: Fokus lösen (wie bei den Segmenten), damit die Leertaste weiter Start/Stopp bleibt
   $("wahlKopf").addEventListener("click", (e) => { if (e.detail > 0) e.currentTarget.blur(); });

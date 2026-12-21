@@ -31,6 +31,15 @@ bleiben angemeldet, der eigene Kontext fürs Mikrofon wird neu angelegt); beim Z
 beim nächsten Tipp). Die Entscheidungen sind reine Funktionen (`mikroDefekt`, `wiederPlan`; Test `tests/mikro-dauer.test.mjs`); der Ablauf mit
 gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs`. Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“.
 
+Das **Protokoll** (`docs/js/protokoll.js`, Test `tests/protokoll.test.mjs`) schreibt auf allen Seiten mit, was geschieht: Seite (sichtbar/versteckt,
+pagehide, Fehler, Geräteliste), Mikrofon (jedes `open()` mit allen Track-Einstellungen, Track-Ereignisse, „verloren“ mit Grund und Zustand, Neuöffnen,
+Kontexte), Blockstatistik alle 10 s (Lücken, Sprünge, stille Blöcke, Pegel, Uhren), Wake Lock, Hauptthread-Aussetzer, Mikro-Check (Rauschmessung,
+Proben) und je Aufnahme auf der Übungsseite alles zum Nachrechnen samt Pegel-, Ton-, Soll- und Schwellenspur und den fehlenden Noten. Es liegt als
+Ringpuffer (höchstens 600 Zeilen, rund 40 kB) im `localStorage` (`vk.protokoll`), enthält keine Abtastwerte und ändert nie das Verhalten (das Worklet
+zählt leere Eingänge nur mit). Der Besitzer kopiert es mit „Protokoll kopieren“ (Übungsseite: ⋯ Mehr; Gesangstrainer: ganz unten; Mikro-Check: letzter
+Schritt) in den Chat; „Aufnahme speichern (WAV)“ speichert die letzte Aufnahme. `tools/mikro-pruefen.cjs` prüft die Zeilen im Browser und kann mit
+`--experiment` einen stillen Eingang messen (`--protokoll <Datei>` schreibt das Protokoll). Handbuch: `docs/handbuch/mikrofon.html#protokoll`.
+
 Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite (mit Stimme)
 und Gesangstrainer: Bild auf, Pos1, Leertaste, Bild ab und Ende (Doppeldruck auf D). Die Zuordnung Taste → Aktion steht ohne Browser in
 `docs/js/pedal.js` (Test `tests/pedal.test.mjs`), die Ereignisse und der Hinweis „▶ Start“ in `docs/js/pedalanzeige.js` und `docs/pedal.css`.
