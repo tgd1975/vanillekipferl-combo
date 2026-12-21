@@ -11,6 +11,7 @@ import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=1b5010
 import { mitKopfhoerern } from "../js/kurs.js?v=1b5010fa";
 import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=1b5010fa";
 import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=1b5010fa";
+import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=1b5010fa";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -19,19 +20,18 @@ const FENSTER = 7;          // Sekunden Verlauf in der Kurve
 const VOR = 1.2;            // Dauer des vorgespielten Tons
 const NACHHALL = 0.35;      // danach kurz nicht zuhören (ohne Kopfhörer hört das Mikrofon den Ton noch)
 const ZU_LANG = 12;         // nach so vielen Sekunden ohne Treffer: Tipp zum Anhören
-const LIEDER = ["stille-nacht"];   // Lieder mit Gesangsstimmen (docs/songs/<id>.json)
 const REIHE_WECHSEL = 0.45; // Sequenz/Lied: so bald nach dem Treffer kommt der nächste Ton
 const REIHE_HALTEN = 0.5;   // Sequenz/Lied: so lange halten (Zufall: 0,8 s)
 
 const cfg = { lage: "alt", uebung: "treffen", bereich: "ganz", sprung: "klein", seq: "ganzton", vorspielen: "alle",
-  lied: "stille-nacht:sopran", teil: "ganz", genau: "normal", hilfston: false };
+  lied: "", teil: "ganz", genau: "normal", hilfston: false };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* egal */ }
 if (!LAGEN[cfg.lage]) cfg.lage = "alt";
 if (!["treffen", "sequenz", "lied", "frei"].includes(cfg.uebung)) cfg.uebung = "treffen";
 // Aufruf von der Übungsseite: ?song=…&part=…&von=Takt&bis=Takt → Lied-Übung mit diesem Teil
 const URLQ = new URLSearchParams(location.search);
 if (URLQ.get("part")) {
-  cfg.uebung = "lied"; cfg.lied = `${URLQ.get("song") || "stille-nacht"}:${URLQ.get("part")}`;
+  cfg.uebung = "lied"; cfg.lied = `${URLQ.get("song") || ""}:${URLQ.get("part")}`;   // ohne Stück: das erste der Liste (nach dem Laden)
   cfg.teil = URLQ.get("von") && URLQ.get("bis") ? `takt:${+URLQ.get("von")}-${+URLQ.get("bis")}` : "ganz";
 }
 const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* egal */ } };
@@ -39,7 +39,7 @@ const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); 
 const G = {
   mik: null, ana: null, off: null,
   laeuft: false, phase: "aus",          // aus | hoeren | singen | getroffen | frei
-  ziel: null, halten: null, reihe: null, songs: {}, singenAb: 0, weiterAb: 0, tStart: 0, anteil: 0, dauer: 0,
+  ziel: null, halten: null, reihe: null, songs: {}, liste: null, lieder: [], singenAb: 0, weiterAb: 0, tStart: 0, anteil: 0, dauer: 0,
   letzte: [], ist: null, verlauf: [],
   hilf: null, kritik: null, marke: [], meldung: { text: "Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.", art: "" },
   stat: { treffer: 0, ausgelassen: 0, zeiten: [] },
@@ -102,19 +102,23 @@ const seqAkt = () => SEQUENZEN.find((q) => q.id === cfg.seq) || SEQUENZEN[0];
 const reiheArt = () => cfg.uebung === "sequenz" || cfg.uebung === "lied";
 
 // ------------------------------------------------------------------ Lieder
+// Welche Lieder es gibt, steht in der Liederliste (docs/songs/index.json): alle Stücke mit Gesangsstimmen, neuestes Jahr zuerst
 async function liederLaden() {
   const ver = new URL(import.meta.url).search.replace("?", "&");
-  await Promise.all(LIEDER.map(async (id) => {
-    try { G.songs[id] = await (await fetch(`../songs/${id}.json?x=1${ver}`)).json(); } catch { /* dann ohne dieses Lied */ }
+  try { G.liste = await ladeListe("../", ver ? `?x=1${ver}` : ""); } catch { G.liste = { stuecke: [] }; }
+  G.lieder = gesangsStuecke(G.liste);
+  await Promise.all(G.lieder.map(async (s) => {
+    try { G.songs[s.id] = await (await fetch(`../songs/${s.id}.json?x=1${ver}`)).json(); } catch { /* dann ohne dieses Lied */ }
   }));
+  if (cfg.lied.startsWith(":") && G.lieder[0]) cfg.lied = G.lieder[0].id + cfg.lied;   // Aufruf mit Stimme, aber ohne Stück
   liedListen();
 }
 
 function liedListen() {
   const opts = [];
-  for (const id of LIEDER) {
-    const song = G.songs[id]; if (!song) continue;
-    for (const p of song.parts) if (p.kind === "voice") opts.push(`<option value="${id}:${p.id}">${song.title} – ${p.name}</option>`);
+  for (const s of G.lieder) {
+    const song = G.songs[s.id]; if (!song) continue;
+    for (const p of song.parts) if (p.kind === "voice") opts.push(`<option value="${s.id}:${p.id}">${liedTitel(s, G.liste)} – ${p.name}</option>`);
   }
   $("lied").innerHTML = opts.join("") || `<option value="">(Lied nicht geladen)</option>`;
   if (![...$("lied").options].some((o) => o.value === cfg.lied)) cfg.lied = $("lied").options[0].value;

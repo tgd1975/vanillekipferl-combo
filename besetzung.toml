@@ -16,6 +16,7 @@
 #
 # Instrumente: Stimmung der leeren Saiten als MIDI-Töne (Saite 1 zuerst), Kachel auf der Startseite (symbol, kachel,
 # unterzeile), Rolle beim Mitklingen (begleitung | bass | uebrige, Standard uebrige) und `allein` (übt für sich).
+# `kurzname`: Titel der Kopfleiste am Handy, wo der Name zu lang ist (Tenor-Ukulele → Ukulele).
 # `bund_in_noten`: Saite und Bund stehen als \N\fr "n" an den Noten (sonst rechnet das Werkzeug wie die Tabulatur).
 
 [gesang.sopran]
@@ -63,6 +64,7 @@ saitennamen = ["e", "H", "G", "D", "A", "E"]
 
 [instrument.uke-high]
 name = "Tenor-Ukulele (hohes g)"
+kurzname = "Ukulele"
 art = "saiten"
 symbol = "🪕"
 kachel = "Ukulele"
@@ -73,6 +75,7 @@ saitennamen = ["A", "E", "C", "g"]
 
 [instrument.uke-low]
 name = "Tenor-Ukulele (low G)"
+kurzname = "Ukulele"
 art = "saiten"
 symbol = "🪕"
 kachel = "Ukulele"

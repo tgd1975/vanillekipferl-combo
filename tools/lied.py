@@ -15,6 +15,9 @@ der Notenereignisse (export.ily); `trainer.ly` entsteht beim Bauen aus der Stimm
 
 Ausgabe (Ziel = docs/ oder der Ordner von --docs):
   <Ziel>/songs/<kennung>.json                Notenereignisse aller Stimmen für den Web-Trainer
+  <Ziel>/songs/index.json                    Liederliste (Konzept 4.3): ein Eintrag je Stück, neuestes Jahr zuerst; ein
+                                             Einzelbau ersetzt nur den Eintrag seines Stücks, --alle schreibt sie neu
+  <Ziel>/index.html                          die Blöcke der Stücke zwischen den Markierungen „stuecke:anfang/ende“
   <Ziel>/viewer/svg/<kennung>-<n>.svg        Notenblätter für den Viewer (Zuordnung Seite -> Blatt im JSON)
   <Ziel>/viewer/<kennung>-schuettelei.html   Kopie der Schüttelei-Karte
   <Ziel>/noten/<kennung>-notensatz.pdf       fertiger Notensatz (nur beim vollen Bau)
@@ -36,6 +39,7 @@ Aufruf, an der Repo-Wurzel:
                                                                                       --pruefen nichts in die Quellen)
 """
 import argparse
+import html
 import json
 import pathlib
 import re
@@ -116,7 +120,7 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
     if kennung in gesperrte_kennungen():
         abbruch(f"{wo}: Kennung „{kennung}“ ist vergeben (Liederliste oder Name einer gemerkten Einstellung)")
     for k, art in (("jahr", int), ("reihenfolge", int), ("kurztitel", str), ("notensatz", str), ("viewer", str),
-                   ("melodie", str), ("text", str), ("teile", list), ("stimme", list), ("blatt", list)):
+                   ("melodie", str), ("text", str), ("teile", list), ("seiten", list), ("stimme", list), ("blatt", list)):
         pflicht(s, k, art, wo)
     for k in ("notensatz", "viewer"):
         if not (ordner / s[k]).is_file():
@@ -129,6 +133,10 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
         sid = pflicht(st, "kennung", str, w)
         w = f"{wo}, Stimme {sid}"
         pflicht(st, "name", str, w)
+        for k in ("symbol", "kachel", "unterzeile"):      # die Kachel auf der Startseite
+            pflicht(st, k, str, w)
+        if "kurzname" in st:                              # Titel der Kopfleiste am Handy
+            pflicht(st, "kurzname", str, w)
         if pflicht(st, "art", str, w) not in ARTEN:
             abbruch(f"{w}: `art` muss eine von {', '.join(ARTEN)} sein")
         var = pflicht(st, "variable", (str, list), w)
@@ -640,6 +648,8 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
             for k in ("slurStart", "slurEnd", "tie", "pos"):
                 n.pop(k, None)
         part = {"id": st["kennung"], "name": st["name"], "kind": kind, "role": st.get("rolle", "uebrige")}
+        if st.get("kurzname"):
+            part["short"] = st["kurzname"]
         if st.get("allein"):
             part["alone"] = True
         part["notes"] = notes
@@ -721,8 +731,8 @@ def karte_pruefen(s: dict, parts: list, takt: dict):
             abbruch(f"Schüttelei-Karte: der Schüttler in Takt {nr} liegt in keiner Kartenzeile (lied.toml, karte_inhalt)")
 
 
-def seitenliste_pruefen(s: dict, seitenzahl: int):
-    """Die Seitenliste für die Startseite nennt jede Seite des PDFs genau einmal, in Ordnung und lückenlos."""
+def gelistete_seiten(s: dict) -> list:
+    """Die Seiten des PDFs, die die Seitenliste für die Startseite nennt, in der Reihenfolge der Liste."""
     gelistet = []
     for zeile in s.get("seiten", []):
         for stueck in zeile.split(" · "):
@@ -731,14 +741,142 @@ def seitenliste_pruefen(s: dict, seitenzahl: int):
                 abbruch(f"lied.toml, seiten: „{stueck}“ beginnt nicht mit einer Seitenzahl")
             a, b = int(m.group(1)), int(m.group(2) or m.group(1))
             gelistet += list(range(a, b + 1))
+    return gelistet
+
+
+def seitenliste_pruefen(s: dict, seitenzahl: int):
+    """Die Seitenliste für die Startseite nennt jede Seite des PDFs genau einmal, in Ordnung und lückenlos."""
+    gelistet = gelistete_seiten(s)
     if gelistet != list(range(1, seitenzahl + 1)):
         abbruch(f"lied.toml, seiten: nennt {len(gelistet)} Seiten (bis Seite {max(gelistet, default=0)}) – "
                 f"das PDF hat {seitenzahl} Seiten; die Liste muss jede Seite einmal, in Reihenfolge und lückenlos nennen")
 
 
+# ---------------------------------------------------------------- Liederliste und Startseite (Konzept 4.3, 6.1)
+
+START_ANFANG = "<!-- stuecke:anfang – erzeugt von tools/lied.py aus songs/index.json (Konzept neues-stueck.md 6.1), nicht von Hand ändern -->"
+START_ENDE = "<!-- stuecke:ende -->"
+
+
+def listeneintrag(s: dict, song: dict) -> dict:
+    """Ein Eintrag der Liederliste (docs/songs/index.json): was die Startseite und die Seiten ohne Stückangabe
+    (Übungsseite, Gesangstrainer) über das Stück wissen müssen."""
+    kennung = s["kennung"]
+    seiten = gelistete_seiten(s)
+    if not seiten:
+        abbruch("lied.toml: `seiten` ist leer – die Seitenliste des PDFs für die Startseite fehlt")
+    return {
+        "id": kennung,
+        "title": song["title"],
+        "kurztitel": s["kurztitel"],
+        "year": s["jahr"],
+        "order": s["reihenfolge"],
+        "credits": song["credits"],
+        "key": song["key"],
+        "time": song["time"],
+        "parts": [{"id": st["kennung"], "name": st["name"], "kind": ARTEN[st["art"]],
+                   "tile": {"icon": st["symbol"], "title": st["kachel"], "sub": st["unterzeile"]}}
+                  for st in s["stimme"]],
+        "pdf": {"file": f"noten/{kennung}-notensatz.pdf", "pages": max(seiten)},
+        "pages": s["seiten"],
+    }
+
+
+def reihenfolge(eintraege: list) -> list:
+    """Neuestes Jahr zuerst, innerhalb des Jahrs die Reihenfolge aus lied.toml."""
+    return sorted(eintraege, key=lambda e: (-e["year"], e["order"], e["id"]))
+
+
+def liederliste_schreiben(docs: pathlib.Path, neue: list, frisch: bool) -> list:
+    """docs/songs/index.json schreiben. Ein Einzelbau ersetzt nur die Einträge seiner Stücke und lässt die anderen stehen
+    (soweit ihre Daten noch da sind); `frisch` (--alle) schreibt die Liste nur aus den gebauten Stücken neu."""
+    pfad = docs / "songs" / "index.json"
+    alt = []
+    if pfad.is_file() and not frisch:
+        alt = [e for e in json.loads(pfad.read_text())["stuecke"]
+               if e["id"] not in {n["id"] for n in neue} and (docs / "songs" / f"{e['id']}.json").is_file()]
+    liste = reihenfolge(alt + neue)
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    pfad.write_text(json.dumps({"stuecke": liste}, ensure_ascii=False, indent=1) + "\n")
+    print("erzeugt:", pfad, f"({len(liste)} {'Stück' if len(liste) == 1 else 'Stücke'})")
+    return liste
+
+
+def titel_mit_jahr(e: dict, liste: list, neuestes: int) -> str:
+    """Überschrift eines Blocks: der Titel; das Jahr steht dahinter, wenn das Stück nicht aus dem neuesten Jahr ist oder
+    derselbe Titel in zwei Jahren vorkommt (wie im Gesangstrainer, Konzept 6.2)."""
+    mehrfach = sum(1 for x in liste if x["title"] == e["title"]) > 1
+    return f"{e['title']} ({e['year']})" if mehrfach or e["year"] != neuestes else e["title"]
+
+
+def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
+    """Der Block eines Stücks – genau das Markup, das tests/startseite.test.mjs festlegt."""
+    esc = lambda x: html.escape(x, quote=True)   # noqa: E731
+    k = e["id"]
+    kacheln = "\n".join(
+        f'      <a class="tile" href="viewer/?song={esc(k)}&amp;part={esc(p["id"])}"><span class="ico">{esc(p["tile"]["icon"])}</span>'
+        f'<b>{esc(p["tile"]["title"])}</b><small>{esc(p["tile"]["sub"])}</small></a>' for p in e["parts"])
+    seiten = "\n".join(f"        <li>{esc(z)}</li>" for z in e["pages"])
+    block = f"""  <section class="song" id="{esc(k)}" data-song="{esc(k)}" data-kurztitel="{esc(e['kurztitel'])}">
+    <h2>{esc(titel_mit_jahr(e, liste, neuestes))}</h2>
+    <p class="meta">{esc(e['credits'])} · {esc(e['key'])}, {e['time'][0]}/{e['time'][1]}</p>
+
+    <h3 class="cta">🎵 Üben mit dem Trainer – wähle deine Stimme:</h3>
+    <div class="tiles">
+{kacheln}
+    </div>
+
+    <div class="links">
+      <a class="btn primary" href="viewer/?song={esc(k)}">Noten ansehen und anhören</a>
+      <a class="btn" href="{esc(e['pdf']['file'])}">zum Ausdrucken (PDF, {e['pdf']['pages']} Seiten)</a>
+    </div>
+    <details class="pdf-liste">
+      <summary>Was steht im PDF?</summary>
+      <ul class="pages">
+{seiten}
+      </ul>
+    </details>
+  </section>"""
+    return "\n".join(einzug + z if z else z for z in block.split("\n"))
+
+
+def startseite_bloecke(liste: list) -> str:
+    """Alle Blöcke: das neueste Jahr offen, frühere Jahre eingeklappt unter „Frühere Jahre“ (Konzept 6.1)."""
+    neuestes = max(e["year"] for e in liste)
+    neu = [stueck_block(e, liste, neuestes, "") for e in liste if e["year"] == neuestes]
+    alt = [stueck_block(e, liste, neuestes, "  ") for e in liste if e["year"] != neuestes]
+    teile = ["\n\n".join(neu)]
+    if alt:
+        # dieselbe Aufklapper-Gestalt wie „Was steht im PDF?“ (class pdf-liste), damit das Stylesheet nichts Neues braucht
+        teile.append('  <details class="pdf-liste fruehere">\n    <summary>Frühere Jahre</summary>\n'
+                     + "\n\n".join(alt) + "\n  </details>")
+    return "\n\n".join(teile)
+
+
+def startseite_schreiben(docs: pathlib.Path, liste: list):
+    """Die Blöcke in <docs>/index.html zwischen die beiden Markierungen schreiben. Fehlt die Seite in einem anderen Ziel
+    als docs/ (Wegwerf-Ordner ohne Seite), wird sie übergangen; in docs/ ist das ein Fehler."""
+    pfad = docs / "index.html"
+    if not pfad.is_file():
+        if docs == DOCS:
+            abbruch(f"{pfad} fehlt")
+        print(f"übergangen: {pfad} gibt es nicht (Startseite nicht geschrieben)")
+        return
+    text = pfad.read_text()
+    a, b = text.find(START_ANFANG.split(" – ")[0]), text.find(START_ENDE)
+    if a < 0 or b < a:
+        abbruch(f"{pfad}: die Markierungen „<!-- stuecke:anfang … -->“ und „{START_ENDE}“ fehlen oder stehen verkehrt")
+    neu = text[:a] + START_ANFANG + "\n" + startseite_bloecke(liste) + "\n  " + text[b:]
+    if neu != text:
+        pfad.write_text(neu)
+    print("erzeugt:", pfad, f"({len(liste)} Blöcke zwischen den Markierungen)")
+
+
 # ---------------------------------------------------------------- Bauen
 
-def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schreiben: bool):
+def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schreiben: bool) -> dict:
+    """Baut ein Stück und gibt seinen Eintrag für die Liederliste zurück (geschrieben wird sie in `main`, wenn alle
+    Stücke gebaut sind)."""
     ordner, kennung = s["ordner"], s["kennung"]
     lilypond = find_lilypond()
     kopf = kopfdaten((ordner / s["notensatz"]).read_text())
@@ -778,9 +916,10 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         dst.write_text(json.dumps(song, ensure_ascii=False, indent=1))
         print("erzeugt:", dst)
         print(f"erzeugt: {len(sheets)} Blätter in {docs / 'viewer' / 'svg'}")
-        if nur_web:
-            return
-        pdf_bauen(lilypond, s, tmp, docs, in_stueck_pdf)
+        eintrag = listeneintrag(s, song)
+        if not nur_web:
+            pdf_bauen(lilypond, s, tmp, docs, in_stueck_pdf)
+        return eintrag
 
 
 def pdf_bauen(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path, in_stueck_pdf: bool):
@@ -831,9 +970,11 @@ def main():
     kennungen = [s["kennung"] for s in stuecke]
     if len(set(kennungen)) != len(kennungen):
         abbruch("Stück-Kennungen kommen doppelt vor")
+    eintraege = []
     for s in stuecke:
         print(f"== {s['kennung']} ({s['ordner'].name})")
-        bauen(s, docs, a.web, in_stueck_pdf=not a.docs, schreiben=not (a.pruefen or a.alle))
+        eintraege.append(bauen(s, docs, a.web, in_stueck_pdf=not a.docs, schreiben=not (a.pruefen or a.alle)))
+    startseite_schreiben(docs, liederliste_schreiben(docs, eintraege, frisch=a.alle))
     if a.pruefen or a.alle:
         print("geprüft:", ", ".join(kennungen))
 

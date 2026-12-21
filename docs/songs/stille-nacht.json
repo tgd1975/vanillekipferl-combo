@@ -1524,6 +1524,7 @@
    "name": "Tenor-Ukulele (hohes g)",
    "kind": "fretted",
    "role": "uebrige",
+   "short": "Ukulele",
    "notes": [
     {
      "t": 0.0,
@@ -1876,6 +1877,7 @@
    "name": "Tenor-Ukulele (low G)",
    "kind": "fretted",
    "role": "uebrige",
+   "short": "Ukulele",
    "notes": [
     {
      "t": 0.0,

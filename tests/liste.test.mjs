@@ -1,0 +1,104 @@
+// Liederliste (Konzept neues-stueck.md 4.3, 5.5, 6.1, 6.2): die reinen Funktionen in docs/js/liste.js und die Daten, die
+// tools/lied.py schreibt – docs/songs/index.json und die Blöcke der Startseite müssen zueinander passen.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { erstesStueck, gesangsStuecke, liedTitel, kopfName } from "../docs/js/liste.js";
+
+const DOCS = join(dirname(fileURLToPath(import.meta.url)), "..", "docs");
+const lesen = (p) => readFileSync(join(DOCS, p), "utf8");
+const liste = JSON.parse(lesen("songs/index.json"));
+
+const st = (id, title, year, kinds) => ({ id, title, year, parts: kinds.map((kind, i) => ({ id: `p${i}`, name: `P${i}`, kind })) });
+const kuenstlich = { stuecke: [
+  st("neu", "Alle Jahre wieder", 2027, ["voice", "fretted"]),
+  st("nur-gitarre", "Instrumental", 2027, ["fretted", "keys"]),
+  st("stille-nacht-2027", "Stille Nacht", 2027, ["voice"]),
+  st("stille-nacht", "Stille Nacht", 2026, ["voice", "shaker"]),
+] };
+
+test("erstes Stück: das erste der Liste, ohne Liste keines", () => {
+  assert.equal(erstesStueck(kuenstlich), "neu");
+  assert.equal(erstesStueck({ stuecke: [] }), null);
+  assert.equal(erstesStueck(null), null);
+});
+
+test("Gesangstrainer: nur Stücke mit Gesangsstimmen, Reihenfolge der Liste", () => {
+  assert.deepEqual(gesangsStuecke(kuenstlich).map((s) => s.id), ["neu", "stille-nacht-2027", "stille-nacht"]);
+  assert.deepEqual(gesangsStuecke({}), []);
+});
+
+test("Liedname: das Jahr steht nur dahinter, wenn derselbe Titel in zwei Jahren vorkommt", () => {
+  const [neu, , s27, s26] = kuenstlich.stuecke;
+  assert.equal(liedTitel(neu, kuenstlich), "Alle Jahre wieder");
+  assert.equal(liedTitel(s27, kuenstlich), "Stille Nacht (2027)");
+  assert.equal(liedTitel(s26, kuenstlich), "Stille Nacht (2026)");
+});
+
+test("Kopfleiste: am Handy der Kurzname, sonst der Name ohne Klammer; die Klammer steht klein daneben", () => {
+  assert.deepEqual(kopfName({ name: "Tenor-Ukulele (hohes g)", short: "Ukulele" }), { voll: "Tenor-Ukulele (hohes g)", name: "Tenor-Ukulele", klammer: "hohes g", kurz: "Ukulele" });
+  assert.deepEqual(kopfName({ name: "Sopran (Melodie)" }), { voll: "Sopran (Melodie)", name: "Sopran", klammer: "Melodie", kurz: "Sopran" });
+  assert.deepEqual(kopfName({ name: "Klavier" }), { voll: "Klavier", name: "Klavier", klammer: null, kurz: "Klavier" });
+  assert.equal(kopfName(null).kurz, "Noten", "Noten-Viewer ohne Stimme");
+});
+
+test("Liederliste von Stille Nacht: Titel, Jahr, Stimmen mit Kachel, PDF und Seitenliste", () => {
+  assert.ok(liste.stuecke.length >= 1);
+  const e = liste.stuecke.find((s) => s.id === "stille-nacht");
+  assert.equal(e.title, "Stille Nacht, heilige Nacht");
+  assert.equal(e.year, 2026);
+  assert.deepEqual(e.time, [6, 8]);
+  assert.equal(e.parts.length, 10);
+  assert.deepEqual(e.parts[0], { id: "sopran", name: "Sopran (Melodie)", kind: "voice", tile: { icon: "🎤", title: "Sopran", sub: "Melodie" } });
+  assert.deepEqual(e.pdf, { file: "noten/stille-nacht-notensatz.pdf", pages: 10 });
+  assert.equal(e.pages.length, 2);
+  assert.equal(gesangsStuecke(liste).length >= 1, true);
+});
+
+test("Liederliste: neuestes Jahr zuerst, dann Reihenfolge aus lied.toml; jedes Stück hat seine Daten", () => {
+  const s = liste.stuecke;
+  for (let i = 1; i < s.length; i++) {
+    assert.ok(s[i - 1].year > s[i].year || (s[i - 1].year === s[i].year && s[i - 1].order <= s[i].order), "Reihenfolge");
+  }
+  for (const e of s) {
+    const song = JSON.parse(lesen(`songs/${e.id}.json`));
+    assert.equal(song.title, e.title);
+    assert.deepEqual(song.parts.map((p) => p.id), e.parts.map((p) => p.id), `${e.id}: Stimmen wie im Stück`);
+    assert.deepEqual(song.parts.map((p) => p.kind), e.parts.map((p) => p.kind));
+  }
+});
+
+test("Kurzname im Stück-JSON: die beiden Ukulelen heißen am Handy „Ukulele“", () => {
+  const song = JSON.parse(lesen("songs/stille-nacht.json"));
+  for (const id of ["uke-high", "uke-low"]) assert.equal(song.parts.find((p) => p.id === id).short, "Ukulele");
+  assert.equal(song.parts.find((p) => p.id === "sopran").short, undefined);
+});
+
+test("Startseite: ein Block je Stück der Liste, in der Reihenfolge der Liste, mit Kacheln und Seitenliste", () => {
+  const html = lesen("index.html");
+  const von = html.indexOf("<!-- stuecke:anfang"), bis = html.indexOf("<!-- stuecke:ende -->");
+  assert.ok(von > 0 && bis > von, "Markierungen");
+  const mitte = html.slice(von, bis);
+  const ids = [...mitte.matchAll(/<section class="song" id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, liste.stuecke.map((s) => s.id));
+  for (const e of liste.stuecke) {
+    const block = mitte.slice(mitte.indexOf(`id="${e.id}"`));
+    const kacheln = [...block.slice(0, block.indexOf("</section>")).matchAll(/part=([^"]+)"><span class="ico">([^<]+)<\/span><b>([^<]+)<\/b><small>([^<]+)<\/small>/g)];
+    assert.deepEqual(kacheln.map((k) => [k[1], k[2], k[3], k[4]]), e.parts.map((p) => [p.id, p.tile.icon, p.tile.title, p.tile.sub]), `${e.id}: Kacheln`);
+    assert.ok(block.includes(`zum Ausdrucken (PDF, ${e.pdf.pages} Seiten)`));
+    for (const z of e.pages) assert.ok(block.includes(`<li>${z}</li>`), `${e.id}: Seitenliste`);
+  }
+  assert.ok(!/class="[^"]*fruehere/.test(mitte) || liste.stuecke.some((s) => s.year !== liste.stuecke[0].year), "Frühere Jahre nur mit älterem Stück");
+});
+
+test("Startseite: Satz beim Gesangstrainer nach E-11 (Wortlaut), kein Hinweis über den Stücken", () => {
+  const html = lesen("index.html").replace(/\s+/g, " ");
+  assert.ok(html.includes("Mit Sequenzen vom Anfänger bis zum Hobbychor, den Tönen deiner Stimme in einem unserer Lieder der Reihe nach, oder frei singen und sehen, welcher Ton es ist und wie sauber."));
+  assert.ok(!html.includes("in „Stille Nacht“ der Reihe nach"));
+});
+
+test("Übungsseite und Gesangstrainer nennen kein festes Stück mehr (Vorgabe: erstes der Liste)", () => {
+  for (const d of ["viewer/viewer.js", "gesang/gesang.js"]) assert.ok(!/["'`]stille-nacht["'`:]/.test(lesen(d)), `${d} nennt Stille Nacht fest`);
+});

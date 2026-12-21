@@ -14,6 +14,7 @@ import { stimmgeraet } from "../js/stimmgeraet.js?v=1b5010fa";
 import * as K from "../js/kurs.js?v=1b5010fa";
 import * as ST from "./streifen.js?v=1b5010fa";
 import * as U from "../js/uebung.js?v=1b5010fa";
+import * as L from "../js/liste.js?v=1b5010fa";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -48,18 +49,21 @@ const mitVer = (u) => u + (u.includes("?") ? VER.replace("?", "&") : VER);
 
 async function init() {
   const q = new URLSearchParams(location.search);
-  const id = q.get("song") || "stille-nacht";
+  // ohne Angabe eines Stücks das erste der Liederliste (Konzept 5.5)
+  const id = q.get("song") || L.erstesStueck(await L.ladeListe("../", VER));
   V.song = await (await fetch(mitVer(`../songs/${id}.json`))).json();
   try { U.uebernehmeAlte(localStorage); } catch { /* kein Speicher: nichts zu übernehmen */ }
   V.part = V.song.parts.find((p) => p.id === q.get("part")) || null;
   document.body.classList.toggle("mit-stimme", !!V.part);
   K.merkeZuletzt(V.song, V.part);   // „weiter üben“ auf der Startseite
-  // Kopfleiste: am Handy nur der Name („Sopran“), das Eingeklammerte („Melodie“) und das Stück stehen klein daneben (ab 600px)
-  // bzw. im Tooltip und für Vorleser (kopf.css)
-  const voll = V.part ? V.part.name : "Noten", klammer = voll.match(/^(.*?)\s*\((.*)\)\s*$/);
-  $("partName").textContent = klammer ? klammer[1] : voll;
-  $("songTitle").textContent = [klammer && klammer[2], V.song.title].filter(Boolean).join(" · ");
-  $("kopfTitel").title = `${voll} · ${V.song.title}`;
+  // Kopfleiste: am Handy nur der Name („Sopran“, bei langen Namen der Kurzname der Stimme: „Ukulele“), das Eingeklammerte
+  // („Melodie“) und das Stück stehen klein daneben (ab 600px) bzw. im Tooltip und für Vorleser (kopf.css)
+  const kn = L.kopfName(V.part), handy = matchMedia("(max-width: 599px)");
+  const kopfNameSetzen = () => { $("partName").textContent = handy.matches ? kn.kurz : kn.name; };
+  kopfNameSetzen();
+  handy.addEventListener("change", kopfNameSetzen);
+  $("songTitle").textContent = [kn.klammer, V.song.title].filter(Boolean).join(" · ");
+  $("kopfTitel").title = `${kn.voll} · ${V.song.title}`;
   document.title = `${V.part ? V.part.name : "Noten"} · ${V.song.title}`;
 
   // Blatt: das eigene der Stimme (nur sie), sonst das erste, auf dem sie steht

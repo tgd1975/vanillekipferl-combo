@@ -16,7 +16,10 @@ Trainer-Daten und Karte; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näher
 `noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
 `tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
 Trainer-Daten unter `docs/songs/`) samt Gesangstrainer `docs/gesang/` (Töne treffen: Zufall, Sequenzen vom Anfänger bis zum Hobbychor, die Töne
-einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`, die Lieder in `LIEDER` in `docs/gesang/gesang.js`).
+einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`). Welche Lieder es gibt, steht in der Liederliste `docs/songs/index.json`
+(Kennung, Titel, Jahr, Stimmen mit Kachel, PDF mit Seitenzahl, Seitenliste; neuestes Jahr zuerst): `tools/lied.py` schreibt sie und die Blöcke
+der Stücke auf der Startseite (zwischen den Markierungen `stuecke:anfang` und `stuecke:ende` in `docs/index.html`, ohne JavaScript); der
+Gesangstrainer und – ohne Angabe eines Stücks – die Übungsseite lesen sie über `docs/js/liste.js` (erstes Stück der Liste als Vorgabe).
 Nach einer Sequenz oder einem Lied gibt es Punkte (0–100) und eine Manöverkritik aus den Messpunkten; Berechnung,
 Grenzwerte und Texte in `docs/js/kritik.js`, Konzept [`konzept/erledigt/gesang-kritik.md`](konzept/erledigt/gesang-kritik.md). Der Kammerton (a' = 440 oder 443 Hz) gilt für alle Seiten und steht in `docs/js/erkennung.js`.
 
@@ -53,7 +56,7 @@ sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/er
 
 Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: [`GESTALTUNG.md`](GESTALTUNG.md) –
 samt Abweichungen im Bestand (G-1 bis G-10; G-1 bis G-5, G-7 und G-8 behoben, Letzteres soweit es Kontrast betrifft) und einer Prüfliste für jede sichtbare Änderung.
-Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt. Die Startseite zeigt je Stück einen Block und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/offen/layout.md`](konzept/offen/layout.md), Skill `seite-ansehen`.
+Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt. Die Startseite zeigt je Stück einen Block (vom Werkzeug erzeugt, neuestes Jahr offen, frühere Jahre unter „Frühere Jahre“) und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/offen/layout.md`](konzept/offen/layout.md), Skill `seite-ansehen`.
 `tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/erledigt/kontrast.md`](konzept/erledigt/kontrast.md)).
 
 ## Konzepte
