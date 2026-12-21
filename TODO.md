@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-43
+Nächste Kennung: TD-44
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-43 - **Lagentrainer am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ ein paar Runden in der 0., 2., 5. und 7. Lage spielen – klingt der Zupfton, lässt sich mit dem Daumen gut tippen, passt das Tempo der Punkte (unter 2 s volle Punkte)? Was stört, einfach in den Chat. Bisher nur per Skript im Chrome ohne Fenster durchgespielt. *(Lagentrainer)*
 - [ ] TD-40 - **Stimmlage messen ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ die Kachel „Welche Stimmlage habe ich?“ öffnen und die Messung mit deiner eigenen Stimme durchgehen, am Handy und am Laptop – sind die tiefen Vorspieltöne hörbar, passt der Umfang zu deinem Eindruck, stimmen die Texte? Bei Fehlern die Diagnosezeile aus dem Mikro-Check und, wenn du magst, die Probe (WAV) in den Chat. *(Regie)*
 - [ ] TD-30 - **Taster D am Pedal reparieren:** Lötstellen, Kabel und Masse-Leitung zum Taster D (GPIO 14) prüfen – das Prüfprogramm zählt dort keinen Druck; bis dahin läuft `docs/pedal/vanillekipferl-combo-3-tasten.json` (ohne „weiter“ und „fertig“). Danach „D nochmal testen“ sagen, dann kommt die 4-Taster-Belegung wieder aufs Pedal. *(Pedal)*
 - [ ] TD-25 - **Workflow „neues Stück“ einmal probelaufen lassen:** im Chat „neues Stück: <Titel>“ sagen und auf die Fragen „los“ – der Workflow `neues-stueck` legt das Stück in einem Zweig an, Notenlektor und Prüfer prüfen; bisher nur trocken geprüft (Abnahme aus Stufe 6, braucht dein Wort; am besten gleich mit einem echten neuen Stück). *(Regie)*
@@ -37,7 +38,6 @@ Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 ## Erledigt
 
 - [x] TD-35 - **Lagentrainer Stufe 1 (Fragen):** Seite `docs/lagen/` mit beiden Aufgaben, Lagen 0, 2, 5, 7, Stammtönen, Punkten und Sternen, Block auf der Startseite und Handbuch-Kapitel auf main (Zweig `lagen-fragen`). [2026-12-21]
-
 - [x] TD-41 - **Leise Töne am Pixel 9 ausprobiert:** laut Besitzer „fürs Erste gut“ (Chrome 159, Verzögerung 231 ms gemessen, Rauschen −52 dBFS); Aufnehmen am Handy gilt damit als stabil. Bei neuen strichlierten Stellen: ⋯ Mehr → „Protokoll kopieren“. [2026-12-21]
 - [x] TD-31 - **Beleg vom Pixel 9 (leise Stellen strichliert):** Diagnosezeile (Rauschen −60 dBFS, Firefox) und Angaben des Besitzers (Bass, Stille Nacht, c in Takt 2, eingebautes Mikrofon) haben gereicht – Ursache mit künstlichem Gesang nachgewiesen und behoben (Schritt „Leise Töne“, 817c34f); Probe und Protokoll nicht mehr nötig, Bestätigung als TD-41. [2026-12-21]
 - [x] TD-32 - **Stimmlage messen Stufe 1 (Messen):** Kachel „Welche Stimmlage habe ich?“, Übung „Stimmlage“ im Gesangstrainer, Ergebnis mit sechs Lagen und Vorschlag, Bariton in den Übungslagen – auf main und veröffentlicht; Probe mit echter Stimme offen (TD-40). [2026-12-21]
