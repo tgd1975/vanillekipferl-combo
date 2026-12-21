@@ -28,6 +28,7 @@ wird nichts stillschweigend als Regel übernommen.
 |---|---|
 | `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite (Stück-Block, Karte „weiter üben“, Kacheln), Knopf `.btn` |
 | `docs/kopf.css` | Kopfleiste für **alle** Seiten (`.kopf`, `.kopf-titel`, `.zur`, `.hilfe`, `.thema-kopf`, `.ampel`, `.fertig`), ihre Farben `--kopf-*` und die Höhe der Bedienflächen `--kz` (38px, auf Touch-Geräten 44px) |
+| `docs/pedal.css` | Hinweis beim Fußpedal (`.pedal-hinweis`, unten in der Mitte) in den Farben der Kopfleiste, Ring der Kopfleisten-Knöpfe (`.pedal-an`); Übung und Gesang laden sie nach `kopf.css` |
 | `docs/viewer/viewer.css` | Übungsseite: Farben `--u-*`, Rückmeldung `--st-*`, Kopf, Schritt-Zeile, Randleiste, Notenblatt, Popups |
 | `docs/gesang/gesang.css` | Gesangstrainer: eigener Farbsatz (gleiche Werte wie die Übungsseite), Segmentwahl, Anzeige, Tonfolge, Kritik |
 | `docs/handbuch/handbuch.css` | Handbuch auf Grundlage von `style.css`: Text-Farben für Rückmeldung, Tabellen, Tipp-Kästen, Skizzen |
@@ -246,6 +247,13 @@ Alle Flächen sind auf Touch-Geräten 44px hoch (`--kz`), Abstand 8px, Leiste 56
 `.k` (Knopf im Text, `.k.voll` für Hauptknopf), `kbd` (Taste), `.nr` (runde Nummer zur Skizze), `.stern`,
 `.ok`/`.near`/`.bad` (Text-Farben), Tabellen in `.tab` (auf dem Handy als Karten, Spaltennamen aus `data-l`).
 
+### 7.6 Hinweis beim Fußpedal
+
+Jeder Pedaldruck (Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md), Belegung in `docs/js/pedal.js`) zeigt zweierlei:
+
+- **Knopf leuchtet** (`.pedal-an`, 450 ms): Ring 3px in Akzent (`--u-acc` bzw. `--acc`, Grafik 3:1 auf den Flächen der Knöpfe, im Kontrast-Test), in der Kopfleiste in `--kopf-akz`; der Gesangstrainer legt einen Ring in der Fläche (`--panel`) davor, weil „Start“ selbst Akzent-Fläche ist.
+- **Hinweis** (`.pedal-hinweis`, 1 s): kleine Pille unten in der Mitte, Fläche, Schrift und Rand wie die Kopfleiste (`--kopf-bg`, `--kopf-ink`, Rand 2px `--kopf-akz`), Symbol aus der Tabelle in Abschnitt 8 und das Wort („⏮ zurück“, „↻ Neustart“, „▶ Start“, „■ Stopp“, „⏭ weiter“, „✓ fertig“, „☐ nicht fertig“, im Gesangstrainer „🔊 Ton nochmal“), 1.15rem fett. Geht eine Aktion gerade nicht, ist das Wort durchgestrichen und „– geht gerade nicht“ steht dabei – nie nur Farbe. Der Hinweis fängt keine Klicks (`pointer-events: none`), liegt über der festen Leiste unten der Übungsseite (`--pedal-unten`) und verdeckt dort nicht die Leiste; er ist ein Element mit `role="status"`, damit Vorleser ihn lesen.
+
 ## 8 Symbole
 
 Emoji und Unicode-Zeichen, kein Icon-Font, kein SVG-Satz. Symbole sind `aria-hidden` oder stehen neben einem Wort.
@@ -255,6 +263,10 @@ Feste Zuordnung – nicht umdeuten:
 |---|---|
 | ⏺ | Aufnehmen |
 | ▶ | Abspielen; „weiter ▶“ |
+| ■ | Stopp (Aufnahme-Knopf, Hinweis beim Fußpedal) |
+| ⏮ / ⏭ | zurück / weiter (nur im Hinweis beim Fußpedal) |
+| 🔊 | Ton anhören („Ton nochmal“) |
+| ☐ | nicht fertig (Hinweis beim Fußpedal) |
 | 🐢 | Tempo |
 | ↻ | Schleife |
 | ♫ | Spuren |

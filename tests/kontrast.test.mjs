@@ -154,6 +154,18 @@ for (const schema of ["hell", "dunkel"]) {
       schrift: ton, grund: "#fff", filter: schema === "dunkel", min: 4.5 });
 }
 
+// Fußpedal (Konzept Pedal, Stufe 1): der Hinweis unten in der Mitte (pedal.css) trägt die Farben der Kopfleiste – Schrift, Symbol und
+// Rand (`--kopf-akz`, Grafik 3:1) auf `--kopf-bg`; die Paare der Kopfleiste oben messen dieselben Werte. Der Ring des aufleuchtenden
+// Knopfs ist Grafik (3:1) auf den Flächen, auf denen die Knöpfe stehen.
+for (const schema of ["hell", "dunkel"]) {
+  PAARE.push({ name: "Pedal-Hinweis: Schrift (--kopf-ink) auf --kopf-bg", datei: "kopf.css", schema, schrift: "--kopf-ink", grund: "--kopf-bg", min: 4.5 });
+  PAARE.push({ name: "Pedal-Hinweis: Symbol und Rand (--kopf-akz) auf --kopf-bg", datei: "kopf.css", schema, schrift: "--kopf-akz", grund: "--kopf-bg", min: 3 });
+  for (const grund of ["--u-bg", "--u-panel"])
+    PAARE.push({ name: `Pedal: Ring des Knopfs (--u-acc) auf ${grund}`, datei: "viewer/viewer.css", schema, schrift: "--u-acc", grund, min: 3 });
+  for (const grund of ["--bg", "--panel"])
+    PAARE.push({ name: `Pedal: Ring des Knopfs (--acc) auf ${grund}`, datei: "gesang/gesang.css", schema, schrift: "--acc", grund, min: 3 });
+}
+
 for (const p of PAARE) {
   test(`${p.name} (${p.datei}, ${p.schema})${p.deckend ? ` mit ${p.deckend}` : ""}`, () => {
     const vars = farben(p.datei, p.schema);
@@ -292,4 +304,11 @@ test("„fertig“, Aufnahme-Knopf und Karten-Zeichen nehmen die festen Variable
   assert.ok(!/color:\s*#c00/i.test(js), "Fehlermeldung hat wieder festes Rot");
   assert.match(css, /button\.rec b\s*\{\s*color:\s*var\(--rec-symbol\)/);
   assert.match(css, /\.ladefehler\s*\{[^}]*color:\s*var\(--bad-t\)/);
+});
+
+test("Pedal-Hinweis nimmt nur Farben aus den Variablen der Kopfleiste, keine eigenen Werte", () => {
+  const css = text("pedal.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(/.test(css), "pedal.css hat feste Farbwerte");
+  for (const v of ["--kopf-bg", "--kopf-ink", "--kopf-akz"]) assert.ok(css.includes(`var(${v})`), `${v} fehlt`);
+  assert.ok(!/opacity/.test(css), "der Hinweis ist nicht durchsichtig");
 });

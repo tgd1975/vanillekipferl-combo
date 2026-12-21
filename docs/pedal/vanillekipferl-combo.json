@@ -1,0 +1,41 @@
+{
+  "_meta": {
+    "id":     "vanillekipferl-combo",
+    "author": "tgd1975",
+    "tags":   ["practice", "trainer", "singing", "web", "musicians"],
+    "tested": "Tasten im Browser nachgestellt (Chrome); am echten Pedal noch nicht geprüft"
+  },
+  "profiles": [
+    {
+      "name":        "01 Vanillekipferl",
+      "description": "Für die Übungsseite und den Gesangstrainer der Vanillekipferl-Combo (tgd1975.github.io/vanillekipferl-combo): A zurück bzw. Ton nochmal, B Neustart, C Start/Stopp, D weiter bzw. nächster Ton; Doppeldruck auf D schaltet „fertig“ um. Nur Bild auf/ab, Pos1, Ende und Leertaste – kommen auf jedem Gerät gleich an.",
+      "buttons": {
+        "A": {
+          "type":  "SendCharAction",
+          "name":  "Zurück / Ton nochmal",
+          "value": "KEY_PAGE_UP"
+        },
+        "B": {
+          "type":  "SendCharAction",
+          "name":  "Neustart",
+          "value": "KEY_HOME"
+        },
+        "C": {
+          "type":  "SendCharAction",
+          "name":  "Start / Stopp",
+          "value": " "
+        },
+        "D": {
+          "type":  "SendCharAction",
+          "name":  "Weiter / nächster Ton",
+          "value": "KEY_PAGE_DOWN",
+          "doublePress": {
+            "type":  "SendCharAction",
+            "name":  "Fertig (nur Übung)",
+            "value": "KEY_END"
+          }
+        }
+      }
+    }
+  ]
+}

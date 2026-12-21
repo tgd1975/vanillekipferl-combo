@@ -50,7 +50,7 @@ async function startseiteMitZuletzt(p) {
   await p.waitForSelector("#weiter:not([hidden])");
   await p.waitForTimeout(300);
 }
-const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "einstellungen"];
+const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "pedal", "einstellungen"];
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile" },
   { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },

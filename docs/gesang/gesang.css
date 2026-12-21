@@ -71,6 +71,8 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); min-width: 120px; }
 .knoepfe button:disabled { opacity: .45; cursor: default; }
 .knoepfe button.blink { box-shadow: 0 0 0 3px var(--acc2); }
+/* Fußpedal: der Knopf, den ein Pedaldruck auslöst, leuchtet kurz auf (Hinweis unten in der Mitte: ../pedal.css) */
+.knoepfe button.pedal-an { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--acc); }
 /* Manöverkritik nach einer Sequenz oder einem Lied */
 .kritik { margin-top: 14px; padding: 12px 14px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: left; }
 .kritik[hidden] { display: none; }

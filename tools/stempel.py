@@ -18,7 +18,7 @@ STEMPEL = re.compile(r"\?v=[0-9a-f]{8}")
 # Dateien, deren Inhalt in den Stempel eingeht
 INHALT = ["js/*.js", "viewer/*.js", "viewer/*.css", "viewer/*.html", "viewer/svg/*.svg", "gesang/*.js", "gesang/*.css",
           "gesang/*.html", "handbuch/*.css", "handbuch/*.js",
-          "handbuch/*.html", "style.css", "kopf.css", "index.html", "songs/*.json"]
+          "handbuch/*.html", "style.css", "kopf.css", "pedal.css", "index.html", "songs/*.json"]
 # Dateien, in denen Verweise gestempelt werden
 QUELLEN = ["index.html", "viewer/index.html", "gesang/index.html", "handbuch/*.html", "js/*.js", "viewer/*.js",
            "gesang/*.js"]
