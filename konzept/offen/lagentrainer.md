@@ -1,6 +1,6 @@
 # Konzept: Lagentrainer – die Töne am Griffbrett
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 von 5, Zweig lagen-fragen)** · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 2 von 5, Zweig lagen-stand)** · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
 `docs/handbuch/`, `tests/`, `tools/` (Stempel, Layout-Prüfung), `README.md`
 
 ## 1 Ziel
@@ -213,4 +213,4 @@ bis E-15 in einer vierten Runde während Stufe 1). Offen ist nichts mehr.
 Technik, von Claude entschieden (Widerspruch jederzeit): Handbuch-Kapitel schon in Stufe 1; Prüflisten für die neue
 Seite erweitern; ein Schlüssel `vk.lagen` mit Versionsnummer; Zählweise bei „Finden“ und Gewichte (Abschnitt 4);
 eigene Sternfunktion statt Import; Rückfrage beim Zurücksetzen im Seitentext; Notenbild und Mikrofon nur als spätere
-Ideen; Stand ab Stufe 2 je Instrument abgelegt; Fokus-Lagen 0, 2, 5, 7 auch für E-Bass und Ukulele.
+Ideen; Stand ab Stufe 2 je Instrument abgelegt; Fokus-Lagen 0, 2, 5, 7 auch für E-Bass und Ukulele; bei „Benennen“ gibt eine falsche Antwort 6 Punkte ohne Tempo (sonst lohnte schnelles Raten), bei „Finden“ zählt das Tempo auch nach einem Fehltipp; schon Stufe 1 merkt Lage, Aufgabe und Klang unter `vk.lagen`.

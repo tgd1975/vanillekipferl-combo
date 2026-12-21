@@ -2,7 +2,7 @@
 // Alle Regeln – Töne, Fragen, Punkte, Sterne – stehen in ../js/griffbrett.js (ohne Browser geprüft); hier nur Zeichnen,
 // Tippen und der Ablauf. Noch kein Stand je Stelle (Stufe 2); gemerkt werden nur Lage, Aufgabe und Klang (`vk.lagen`).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=88414413";
+import * as G from "../js/griffbrett.js?v=8b18015b";
 
 const LAGEN_ANGEBOT = [0, 2, 5, 7];     // Stufe 3 schaltet alle Lagen frei; die Logik kann sie schon
 const VORRAT = G.STAMMTOENE;            // Stufe 3: „alle zwölf“

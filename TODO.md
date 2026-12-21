@@ -29,13 +29,14 @@ Konzept [konzept/offen/stimmlage-messen.md](konzept/offen/stimmlage-messen.md).
 
 Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
-- [ ] TD-35 - **Lagentrainer Stufe 1 (Fragen):** Seite `docs/lagen/` mit Griffbrett, „Wo ist überall …?“ und „Welcher Ton ist das?“, Lagen 0, 2, 5, 7, Stammtöne, Runde mit Punkten und Sternen, Block auf der Startseite, Handbuch-Kapitel – Zweig `lagen-fragen`. *(Regie)*
 - [ ] TD-36 - **Lagentrainer Stufe 2 (Stand und Landkarte):** Stand je Stelle gemerkt, Fragen nach Gewicht, Sterne je Lage, Lagen-Übersicht, „Mein Griffbrett“, Zurücksetzen – Zweig `lagen-stand`. *(Regie)*
 - [ ] TD-37 - **Lagentrainer Stufe 3 (Alle Töne, alle Lagen):** Vorzeichen mit Doppelnamen, Lagen 1, 3, 4, 6, 8–12, „gemischt“ – Zweig `lagen-toene`. *(Regie)*
 - [ ] TD-38 - **Lagentrainer Stufe 4 (Blitzrunde und Abzeichen):** Blitzrunde mit Bestwert, Abzeichen – Zweig `lagen-blitz`. *(Regie)*
 - [ ] TD-42 - **Lagentrainer Stufe 5 (E-Bass und Ukulele):** Stimmung als Parameter, vier Saiten, Knöpfe je Instrument auf der Startseite, Stand je Instrument, eine Ukulele (hohes g / low G) – Zweig `lagen-instrumente`. *(Regie)*
 
 ## Erledigt
+
+- [x] TD-35 - **Lagentrainer Stufe 1 (Fragen):** Seite `docs/lagen/` mit beiden Aufgaben, Lagen 0, 2, 5, 7, Stammtönen, Punkten und Sternen, Block auf der Startseite und Handbuch-Kapitel auf main (Zweig `lagen-fragen`). [2026-12-21]
 
 - [x] TD-41 - **Leise Töne am Pixel 9 ausprobiert:** laut Besitzer „fürs Erste gut“ (Chrome 159, Verzögerung 231 ms gemessen, Rauschen −52 dBFS); Aufnehmen am Handy gilt damit als stabil. Bei neuen strichlierten Stellen: ⋯ Mehr → „Protokoll kopieren“. [2026-12-21]
 - [x] TD-31 - **Beleg vom Pixel 9 (leise Stellen strichliert):** Diagnosezeile (Rauschen −60 dBFS, Firefox) und Angaben des Besitzers (Bass, Stille Nacht, c in Takt 2, eingebautes Mikrofon) haben gereicht – Ursache mit künstlichem Gesang nachgewiesen und behoben (Schritt „Leise Töne“, 817c34f); Probe und Protokoll nicht mehr nötig, Bestätigung als TD-41. [2026-12-21]
