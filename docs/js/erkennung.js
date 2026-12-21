@@ -102,7 +102,8 @@ export function rangeFor(part) {
  * feed(samples, t0) mit t0 = Zeit (Sekunden) des ersten Abtastwerts.
  * Alle `hop` Sekunden entsteht ein Messpunkt {t, rms, m (MIDI, Kommazahl) | null, clarity, onset}.
  * t ist die Mitte des jüngsten Teils des Fensters (Einsätze werden so nicht zu spät datiert).
- * gate: Schwelle für „da klingt etwas“ (aus dem gemessenen Grundrauschen, siehe setNoise).
+ * gate: Schwelle für Einsätze, tonGate: Schwelle für die Tonhöhensuche (beide aus dem gemessenen Grundrauschen, siehe setNoise),
+ * hoerGate: die Schwelle für „ich höre dich“ (Ampel, Pegelbalken).
  */
 export class Analysator {
   constructor({ sr, range = null, hop = 0.02, onFrame = null } = {}) {
@@ -114,7 +115,7 @@ export class Analysator {
     this.deckel = Infinity;      // höchstens so hoch darf das Grundrauschen steigen (Gesangstrainer: lange gehaltene Töne)
     this.lastOnset = -1;
     this.slow = 0; this.hist = [0, 0, 0];
-    this.quiet = []; this.nFrames = 0;   // leiseste Werte der letzten 5 s (Grundrauschen)
+    this.quiet = []; this.lang = []; this.nFrames = 0;   // Pegel der letzten 5 s ohne Tonhöhe und der letzten 20 s (Grundrauschen)
     this.prevM = null; this.stableM = null;
     this.frames = [];
   }
@@ -134,8 +135,13 @@ export class Analysator {
   }
 
   setNoise(n) { this.noise = Math.max(1e-5, n); }
-  // Schwelle „da klingt etwas“: knapp über dem Grundrauschen; Rauschen selbst fällt bei der Periodensuche durch
+  // Schwelle für Einsätze („da wird etwas angeschlagen“): deutlich über dem Grundrauschen
   get gate() { return Math.max(this.noise * 2.5, 0.0008); }
+  // Schwelle für die Tonhöhensuche: näher am Rauschen, weil Rauschen selbst bei der Periodensuche durchfällt (keine
+  // Periode) – so zählen auch leise gesungene Töne, die nur wenige dB über dem Rauschen liegen
+  get tonGate() { return Math.max(this.noise * 1.6, 0.0005); }
+  // Schwelle für „ich höre dich“ (Ampel, Pegelbalken): mit Tonhöhensuche deren Schwelle, sonst die der Einsätze
+  get hoerGate() { return this.range ? this.tonGate : this.gate; }
 
   feed(samples, t0) {
     const out = [];
@@ -160,14 +166,10 @@ export class Analysator {
     const w = this.win, lin = this.lin;
     for (let k = 0; k < w; k++) lin[k] = this.buf[(this.pos + k) % w];
     const short = rms(lin, w - this.shortN, w);
-    // Grundrauschen: folgt leiseren Stellen sofort; steigt nur, wenn es 5 s lang nirgends leiser war
-    // (sonst würde lautes Dauerspiel die Schwelle über das Spiel selbst heben)
-    if (short < this.noise) this.noise = this.noise * 0.7 + short * 0.3;
-    this.quiet.push(short); if (this.quiet.length > 250) this.quiet.shift();
-    if (++this.nFrames % 25 === 0 && this.quiet.length === 250) {
-      const lo = Math.min(...this.quiet);
-      if (lo > this.noise) this.noise = Math.min(this.deckel, this.noise + (lo - this.noise) * 0.1);
-    }
+    // Grundrauschen: folgt leiseren Stellen sofort (digitale Stille – ein stummes Gerät – zählt nie, sie sagt nichts über
+    // das Rauschen); steigt nur, wenn es lange nirgends leiser war (siehe unten)
+    const still = short < 1e-6;
+    if (!still && short < this.noise) this.noise = this.noise * 0.7 + short * 0.3;
     // Einsatz: kurzer Pegel springt deutlich über den gleitenden Schnitt oder über den Wert von vor 40 ms
     const before = this.hist[this.hist.length - 2];
     const tShort = tEnd - this.shortN / this.sr / 2;
@@ -177,9 +179,20 @@ export class Analysator {
     this.hist.push(short); this.hist.shift();
     let m = null, clarity = 0;
     const voicedWin = this.filled >= w ? rms(lin, w - Math.min(w, Math.round(0.05 * this.sr)), w) : 0;
-    if (this.range && voicedWin > this.gate) {
+    if (this.range && voicedWin > this.tonGate) {
       const r = yin(lin, this.sr, this.range.fmin, this.range.fmax);
       if (r) { m = hzToMidi(r.f); clarity = r.clarity; }
+    }
+    // Das Grundrauschen steigt nur, wenn es lange nirgends leiser war (sonst würde lautes Dauerspiel die Schwelle über das
+    // Spiel selbst heben): Messpunkte ohne Tonhöhe zählen dafür nach 5 s (mindestens 25 solche im Fenster), solche mit
+    // Tonhöhe erst nach 20 s – ein gehaltener oder gebundener Ton ist kein Rauschen, ein Brummen, das bleibt, schon.
+    this.quiet.push(m !== null || still ? Infinity : short); if (this.quiet.length > 250) this.quiet.shift();
+    this.lang.push(still ? Infinity : short); if (this.lang.length > 1000) this.lang.shift();
+    if (++this.nFrames % 25 === 0 && this.quiet.length === 250) {
+      let lo = Infinity, n = 0;
+      for (const q of this.quiet) if (q !== Infinity) { n++; if (q < lo) lo = q; }
+      if (n < 25) { lo = Infinity; if (this.lang.length === 1000) for (const q of this.lang) if (q < lo) lo = q; }
+      if (lo !== Infinity && lo > this.noise) this.noise = Math.min(this.deckel, this.noise + (lo - this.noise) * 0.1);
     }
     // Einsatz auch bei Tonwechsel ohne Pegelsprung (gebundene Töne, Gesang). Der neue Ton setzt sich im
     // Tonhöhen-Fenster durch, wenn er etwa die Hälfte davon füllt – so weit zurück wird er datiert.
@@ -188,7 +201,7 @@ export class Analysator {
     if (!onset && m !== null && this.stableM !== null && Math.abs(m - this.stableM) > 0.6 &&
         this.prevM !== null && Math.abs(m - this.prevM) < 0.3 && tPitch - this.lastOnset > 0.12) { onset = true; ot = tPitch; }
     if (m !== null && this.prevM !== null && Math.abs(m - this.prevM) < 0.3) this.stableM = m;
-    if (m === null && short < this.gate) this.stableM = null;
+    if (m === null && short < this.tonGate) this.stableM = null;
     this.prevM = m;
     if (onset) this.lastOnset = ot;
     // t: Mitte des Tonhöhen-Fensters (dort gilt die gemessene Tonhöhe), ot: Zeitpunkt des Einsatzes

@@ -6,20 +6,20 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=ad631034";
-import { bewerte, zielNoten, sterne, noteName } from "../js/bewertung.js?v=ad631034";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=ad631034";
-import { mikroCheck } from "../js/mikrocheck.js?v=ad631034";
-import { wachHalter } from "../js/wach.js?v=ad631034";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=ad631034";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=ad631034";
-import * as K from "../js/kurs.js?v=ad631034";
-import * as ST from "./streifen.js?v=ad631034";
-import * as U from "../js/uebung.js?v=ad631034";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=ad631034";
-import * as L from "../js/liste.js?v=ad631034";
-import * as S from "../js/schutz.js?v=ad631034";
-import { abfrage } from "../js/schutzabfrage.js?v=ad631034";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=8b18015b";
+import { bewerte, zielNoten, sterne, noteName } from "../js/bewertung.js?v=8b18015b";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=8b18015b";
+import { mikroCheck } from "../js/mikrocheck.js?v=8b18015b";
+import { wachHalter } from "../js/wach.js?v=8b18015b";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=8b18015b";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=8b18015b";
+import * as K from "../js/kurs.js?v=8b18015b";
+import * as ST from "./streifen.js?v=8b18015b";
+import * as U from "../js/uebung.js?v=8b18015b";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=8b18015b";
+import * as L from "../js/liste.js?v=8b18015b";
+import * as S from "../js/schutz.js?v=8b18015b";
+import { abfrage } from "../js/schutzabfrage.js?v=8b18015b";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -502,7 +502,7 @@ function ampel() {
   const a = $("ampel");
   let z = "aus", t = "Mikrofon aus – antippen zum Einrichten";
   if (V.mik && V.mik.offen) {
-    const s = V.mik.zustand(V.ana ? V.ana.gate : 0.002);
+    const s = V.mik.zustand(V.ana ? V.ana.hoerGate : 0.002);
     if (s === "stumm") { z = "rot"; t = `„${V.mik.label}“ liefert nur Stille – stummgeschaltet? Antippen für den Mikro-Check`; }
     else if (s === "hoert") { z = "gruen"; t = `ich höre dich (${V.mik.label})`; }
     else { z = "gelb"; t = `Mikrofon an (${V.mik.label}) – gerade ist nichts zu hören`; }
@@ -632,7 +632,7 @@ function frame() {
   V.pos = clamp(p, L.from, L.to);
   drawCursor();
   if (L.art === "rec" && performance.now() - L.lastEval > L.takt) live(L, Math.min(p, L.to));
-  if (L.art === "rec" && V.ana && performance.now() - L.schwelleZeit >= 1000) { L.schwelleZeit = performance.now(); L.schwelle.push({ t: SY.ctx.currentTime, noise: V.ana.noise, gate: V.ana.gate }); }   // nur lesen, fürs Protokoll
+  if (L.art === "rec" && V.ana && performance.now() - L.schwelleZeit >= 1000) { L.schwelleZeit = performance.now(); L.schwelle.push({ t: SY.ctx.currentTime, noise: V.ana.noise, tonGate: V.ana.tonGate }); }   // nur lesen, fürs Protokoll
   if (p >= L.to + 0.01) {
     endeLog(L, "regulär zu Ende");
     if (L.art === "rec") { L.ende = "regulär zu Ende"; abschliessen(L); }
@@ -771,7 +771,7 @@ function protokollStart(L, mitTon) {
 }
 function protokollStart2(L, mitTon) {
   const e = einstellungen.laden(), ms = Math.round(latenz() * 1000), a = V.ana;
-  if (L.art === "rec" && a) L.ana0 = { noise: a.noise, gate: a.gate };
+  if (L.art === "rec" && a) L.ana0 = { noise: a.noise, tonGate: a.tonGate };
   const bez = (t) => taktText(taktNr(Math.max(0, t)));
   P.schreibe("uebung", `Start ${L.art === "rec" ? "Aufnehmen" : "Abspielen"}: Stück ${V.song.id}, Stimme ${V.part ? V.part.id : "–"}, ` +
     `${V.schritt && !V.frei ? `Schritt „${V.schritt.kurz || V.schritt.titel}“` : "frei"}, Bereich ${bez(L.from)}–${bez(L.to - 1e-3)}, Tempo ${V.tempo}, ` +
@@ -794,11 +794,11 @@ function aufnahmeProtokoll(L, r) {
     const rechne = `Stück ${V.song.id}, Stimme ${V.part.id}, from ${L.from.toFixed(4)}, to ${L.to.toFixed(4)}, spw ${L.spw.toFixed(5)}, T0 ${L.T0.toFixed(4)} s, ` +
       `Verzögerung ${ms} ms, Abtastrate ${sr}, erster Rohblock t=${rs.erster == null ? "–" : rs.erster.toFixed(4)} s, Rohblöcke ${rs.bloecke}, Abtastwerte ${rs.samples}, ` +
       `Lücken zwischen Rohblöcken ${rs.luecken} (Summe ${Math.round(rs.lueckenMs)} ms, größte ${Math.round(rs.maxMs)} ms), ` +
-      `Rauschen zu Beginn ${L.ana0 ? zahlDb(L.ana0.noise) : "–"}, Schwelle zu Beginn ${L.ana0 ? zahlDb(L.ana0.gate) : "–"}, ` +
-      `Rauschen am Ende ${a ? zahlDb(a.noise) : "–"}, Schwelle am Ende ${a ? zahlDb(a.gate) : "–"}, gemerktes Rauschen ${gemerktRauschen()}`;
+      `Rauschen zu Beginn ${L.ana0 ? zahlDb(L.ana0.noise) : "–"}, Schwelle zu Beginn ${L.ana0 ? zahlDb(L.ana0.tonGate) : "–"}, ` +
+      `Rauschen am Ende ${a ? zahlDb(a.noise) : "–"}, Schwelle am Ende ${a ? zahlDb(a.tonGate) : "–"}, gemerktes Rauschen ${gemerktRauschen()}`;
     P.schreibe("aufn", `Nachrechnen: ${rechne}`);
     // die Schwelle wandert während der Aufnahme: je Messpunkt die zu seiner Zeit gültige (aus der Schwellenspur), sonst die vom Ende
-    const gate = L.schwelle && L.schwelle.length ? (f) => schwelleBei(L.schwelle, f.t) : (a ? a.gate : 0.002);
+    const gate = L.schwelle && L.schwelle.length ? (f) => schwelleBei(L.schwelle, f.t) : (a ? a.tonGate : 0.002);
     const zuSong = (sec) => songZeit(L, sec);
     P.schreibe("aufn", messpunktStatistik(L.frames, gate).text);
     P.schreibe("aufn", urteilSumme(r.noten).text);

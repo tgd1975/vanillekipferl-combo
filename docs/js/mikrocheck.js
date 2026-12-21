@@ -1,9 +1,9 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=ad631034";
-import { noteName } from "./bewertung.js?v=ad631034";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=ad631034";
-import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=ad631034";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=8b18015b";
+import { noteName } from "./bewertung.js?v=8b18015b";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=8b18015b";
+import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=8b18015b";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -98,6 +98,11 @@ const pct = (x) => Math.max(0, Math.min(100, (Math.log10(Math.max(x, 1e-5)) + 4)
 /* mikroCheck({ mikro, part, synth }) – mikro: Mikro-Objekt der Seite, part: gewählte Stimme, synth: SY
  * Liefert ein Promise, das beim Schließen mit den gespeicherten Einstellungen erfüllt wird.
  */
+/* Ab welchem Pegel (RMS) der Mikro-Check in Schritt 2 „✓ Ich höre dich.“ sagt: dreimal das gemessene Grundrauschen, mindestens
+ * 0,0015 – passend zur Erkennung, die ab 1,6-fachem Rauschen nach einer Tonhöhe sucht (Analysator.tonGate). Wer nur wenige dB
+ * über dem Rauschen singt (Handy-Mikrofon, aus der Nähe), soll hier nicht scheitern, während der Trainer ihn längst hört. */
+export const hoerSchwelle = (noise) => Math.max(noise * 3, 0.0015);
+
 export function mikroCheck({ mikro, part, synth, start = 1 }) {
   mcStil();
   const dlg = el(`<dialog class="mc"><header><div><h2>Mikro-Check</h2><small></small></div><button class="mc-x" title="Schließen" aria-label="Schließen">✕</button></header><div class="mc-body"></div></dialog>`);
@@ -146,7 +151,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     let lautLog = null;
     const lautAbschluss = (text) => {
       if (!lautLog) return;
-      const l = lautLog, schwelle = Math.max(noise * 6, 0.003);
+      const l = lautLog, schwelle = hoerSchwelle(noise);
       const m = [...l.pegel].sort((a, b) => a - b), mid = m.length >> 1;
       P.schreibe("check", `Schritt 2, Phase „laut“ zu Ende (${text}): Rauschen ${dB(noise)}, Schwelle ${dB(schwelle)}, ` +
         `mikro.level Median ${m.length ? dB(m.length % 2 ? m[mid] : (m[mid - 1] + m[mid]) / 2) : "–"}, Maximum ${m.length ? dB(m[m.length - 1]) : "–"}, ` +
@@ -161,7 +166,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     loop(() => {
       bar.style.width = `${pct(mikro.level)}%`;
       if (phase === "probe") return;           // andere Mikrofone werden gerade ausprobiert
-      const z = mikro.zustand(noise * 3);
+      const z = mikro.zustand(hoerSchwelle(noise));
       bar.classList.toggle("on", z === "hoert" && phase !== "still");
       if (z === "stumm") {
         if (phase !== "stumm") {
@@ -186,8 +191,8 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
         msg.className = "mc-box warn"; msg.textContent = "Jetzt etwas sagen, singen oder spielen.";
       }
       if (phase === "laut") {
-        if (lautLog) { lautLog.pegel.push(mikro.level); lautLog.durchlaeufe++; if (mikro.level > Math.max(noise * 6, 0.003)) lautLog.ueber++; }
-        if (mikro.level > Math.max(noise * 6, 0.003)) laut++; else laut = Math.max(0, laut - 1);
+        if (lautLog) { lautLog.pegel.push(mikro.level); lautLog.durchlaeufe++; if (mikro.level > hoerSchwelle(noise)) lautLog.ueber++; }
+        if (mikro.level > hoerSchwelle(noise)) laut++; else laut = Math.max(0, laut - 1);
         if (laut > 12) {
           lautAbschluss("„✓ Ich höre dich.“ gezeigt");
           phase = "fertig";
@@ -197,6 +202,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
         } else if (performance.now() - t0 > 8000 && b.querySelector("[data-a=weiter]").disabled) {
           // nie in der Sackgasse: nach 8 s darf man trotzdem weiter
           lautAbschluss("8-s-Meldung „Ich höre kaum etwas über dem Grundrauschen …“ gezeigt");
+          einstellungen.speichern({ noise });   // auch hier das gemessene Rauschen merken, sonst bliebe ein alter oder gar kein Wert stehen
           msg.textContent = "Ich höre kaum etwas über dem Grundrauschen. Näher ans Mikrofon, lauter – oder trotzdem weiter.";
           b.querySelector("[data-a=weiter]").disabled = false;
         }
@@ -352,7 +358,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
         klicks.forEach((t, i) => dots[i].classList.toggle("now", now >= t && now < t + iv));
         lautest = Math.max(lautest, mikro.level);
         bar.style.width = `${pct(mikro.level)}%`;
-        bar.classList.toggle("on", mikro.level > a.gate);
+        bar.classList.toggle("on", mikro.level > a.hoerGate);
         ping.classList.toggle("an", performance.now() < pingBis);
       });
       setTimeout(() => {
