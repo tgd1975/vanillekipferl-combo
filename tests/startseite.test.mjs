@@ -50,6 +50,14 @@ test("Startseite: Gesangstrainer als Karte nach den Stücken, mit Knopf", () => 
   assert.ok(html.indexOf("gesangstrainer") > html.lastIndexOf("data-song="));
 });
 
+test("Startseite: Kachel „Welche Stimmlage habe ich?“ im festen Teil, neben dem Gesangstrainer, öffnet die Übung Stimmlage", () => {
+  const roh = readFileSync(join(DOCS, "index.html"), "utf8");
+  const g = html.match(/<section class="song gesangstrainer">([\s\S]*?)<\/section>/)[1];
+  const k = g.match(/<a class="tile" href="gesang\/\?uebung=stimmlage"><span class="ico">[^<]+<\/span><b>Welche Stimmlage habe ich\?<\/b><small>[^<]+<\/small><\/a>/);
+  assert.ok(k, "Kachel fehlt");
+  assert.ok(roh.indexOf("uebung=stimmlage") > roh.indexOf("stuecke:ende"), "die Kachel liegt außerhalb der erzeugten Stück-Blöcke (E-1)");
+});
+
 test("Stylesheet: Handy zwei Spalten (E-10)", () => {
   const css = readFileSync(join(DOCS, "style.css"), "utf8");
   assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.tiles \{ grid-template-columns: repeat\(2, 1fr\)/);

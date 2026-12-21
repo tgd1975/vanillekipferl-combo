@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-34
+Nächste Kennung: TD-35
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 ## Für dich
 
+- [ ] TD-34 - **Stimmlage messen ausprobieren (Stufe 1):** sobald der Zweig `stimmlage` veröffentlicht ist, auf der Startseite die Kachel „Welche Stimmlage habe ich?“ öffnen und die Messung mit deiner eigenen Stimme durchgehen, am Handy und am Laptop – sind die tiefen Vorspieltöne hörbar, passt der Umfang zu deinem Eindruck, stimmen die Texte? Bei Fehlern die Diagnosezeile aus dem Mikro-Check und, wenn du magst, die Probe (WAV) in den Chat. *(Regie)*
 - [ ] TD-31 - **Aufnehmen am Pixel 9 (Firefox), leise Stellen strichliert – Beleg schicken:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im 🎙️ Mikro-Check die Diagnosezeile kopieren und in Schritt 3 „Probe aufnehmen“, dabei so leise singen wie an den strichlierten Stellen; Stück und Stimme dazusagen – zeigt, ob das Handy bei leisem Singen Nullen liefert oder die Schwelle der Erkennung zu hoch liegt. Sobald „Protokoll kopieren“ veröffentlicht ist, zusätzlich das Protokoll nach einer Aufnahme mit strichlierten Stellen. *(Mikro-Stabilität)*
 - [ ] TD-30 - **Taster D am Pedal reparieren:** Lötstellen, Kabel und Masse-Leitung zum Taster D (GPIO 14) prüfen – das Prüfprogramm zählt dort keinen Druck; bis dahin läuft `docs/pedal/vanillekipferl-combo-3-tasten.json` (ohne „weiter“ und „fertig“). Danach „D nochmal testen“ sagen, dann kommt die 4-Taster-Belegung wieder aufs Pedal. *(Pedal)*
 - [ ] TD-25 - **Workflow „neues Stück“ einmal probelaufen lassen:** im Chat „neues Stück: <Titel>“ sagen und auf die Fragen „los“ – der Workflow `neues-stueck` legt das Stück in einem Zweig an, Notenlektor und Prüfer prüfen; bisher nur trocken geprüft (Abnahme aus Stufe 6, braucht dein Wort; am besten gleich mit einem echten neuen Stück). *(Regie)*

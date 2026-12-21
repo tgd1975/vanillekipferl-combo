@@ -16,7 +16,7 @@ Trainer-Daten und die Schüttelei-Karte, die `tools/karte.py` aus der Schüttele
 `noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
 `tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
 Trainer-Daten unter `docs/songs/`) samt Gesangstrainer `docs/gesang/` (Töne treffen: Zufall, Sequenzen vom Anfänger bis zum Hobbychor, die Töne
-einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`; die Einstellungen sind
+einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`; dazu die Messung „Welche Stimmlage habe ich?“ – Kachel auf der Startseite, Übung „Stimmlage“ im Trainer: Sprechlage, tiefster und höchster Ton in Halbtonschritten, Vorschlag unter den sechs Chorlagen, Ablauf und Rechnung in `docs/js/stimmlage.js`, Konzept [`konzept/offen/stimmlage-messen.md`](konzept/offen/stimmlage-messen.md); die Einstellungen sind
 immer eingeklappt und zeigen ihre Wahl in einer Zeile, Anzeige, Knöpfe und ganze Kurve stehen am Handy hochkant ohne Scrollen im Bild). Welche Lieder es gibt, steht in der Liederliste `docs/songs/index.json`
 (Kennung, Titel, Jahr, Stimmen mit Kachel, PDF mit Seitenzahl, Seitenliste; neuestes Jahr zuerst): `tools/lied.py` schreibt sie und die Blöcke
 der Stücke auf der Startseite (zwischen den Markierungen `stuecke:anfang` und `stuecke:ende` in `docs/index.html`, ohne JavaScript); der
@@ -85,7 +85,7 @@ Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden.
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
 - [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`neues-stueck.md`](konzept/offen/neues-stueck.md),
-  [`pedal.md`](konzept/offen/pedal.md);
+  [`pedal.md`](konzept/offen/pedal.md), [`stimmlage-messen.md`](konzept/offen/stimmlage-messen.md);
 - [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 
