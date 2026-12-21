@@ -7,6 +7,7 @@ Notensätze der Familien-Weihnachtsband.
 | Stück | Ordner |
 |---|---|
 | Stille Nacht, heilige Nacht | [`stille-nacht-heilige-nacht-2026/`](stille-nacht-heilige-nacht-2026/) |
+| Canon in D (Pachelbel, Satz Ralf Behrens; nur für die Combo) | `canon-in-d-2026/` im privaten Repo (kein Link) |
 
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschreibung `lied.toml` und die fertigen PDFs
 unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,
