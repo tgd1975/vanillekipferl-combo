@@ -4,8 +4,8 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median } from "./erkennung.js?v=8b1cbedd";
-import { taktNr } from "./uebung.js?v=8b1cbedd";
+import { median } from "./erkennung.js?v=cf70765b";
+import { taktNr } from "./uebung.js?v=cf70765b";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {

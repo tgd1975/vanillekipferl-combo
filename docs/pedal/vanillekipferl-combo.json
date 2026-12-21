@@ -8,7 +8,7 @@
   "profiles": [
     {
       "name":        "01 Vanillekipferl",
-      "description": "Für die Übungsseite und den Gesangstrainer der Vanillekipferl-Combo (tgd1975.github.io/vanillekipferl-combo): A zurück bzw. Ton nochmal, B Neustart, C Start/Stopp, D weiter bzw. nächster Ton; Doppeldruck auf D schaltet „fertig“ um. Nur Bild auf/ab, Pos1, Ende und Leertaste – kommen auf jedem Gerät gleich an.",
+      "description": "Für die Übungsseite und den Gesangstrainer der Vanillekipferl-Combo (tgd1975.github.io/vanillekipferl-combo): A zurück bzw. Ton nochmal, B weiter bzw. nächster Ton, C Aufnehmen – läuft die Aufnahme, sofort von vorn mit Einzählen (im Schritt Anhören und auf dem Notenblatt: Abspielen) –, D schaltet „fertig“ um. Nur Bild auf/ab, Pos1 und Ende – kommen auf jedem Gerät gleich an.",
       "buttons": {
         "A": {
           "type":  "SendCharAction",
@@ -17,23 +17,18 @@
         },
         "B": {
           "type":  "SendCharAction",
-          "name":  "Neustart",
-          "value": "KEY_HOME"
+          "name":  "Weiter / nächster Ton",
+          "value": "KEY_PAGE_DOWN"
         },
         "C": {
           "type":  "SendCharAction",
-          "name":  "Start / Stopp",
-          "value": " "
+          "name":  "Aufnehmen / Neustart",
+          "value": "KEY_HOME"
         },
         "D": {
           "type":  "SendCharAction",
-          "name":  "Weiter / nächster Ton",
-          "value": "KEY_PAGE_DOWN",
-          "doublePress": {
-            "type":  "SendCharAction",
-            "name":  "Fertig (nur Übung)",
-            "value": "KEY_END"
-          }
+          "name":  "Fertig (nur Übung)",
+          "value": "KEY_END"
         }
       }
     }

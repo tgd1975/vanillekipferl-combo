@@ -51,8 +51,8 @@ Schritt) in den Chat; „Aufnahme speichern (WAV)“ speichert die letzte Aufnah
 (`--nur-stille`, `--protokoll <Datei>` schreibt das Protokoll). Handbuch: `docs/handbuch/mikrofon.html#protokoll`.
 
 Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite und
-Gesangstrainer: Bild auf, Pos1, Leertaste, Bild ab und Ende (Doppeldruck auf D); mit Stimme startet die Leertaste die Aufnahme, ohne
-Stimme (Notenblatt) das Abspielen. Die Zuordnung Taste → Aktion steht ohne Browser in
+Gesangstrainer: A Bild auf (zurück), B Bild ab (weiter), C Pos1 (Aufnehmen, läuft die Aufnahme: sofort von vorn mit Einzählen; im
+Schritt „Anhören“ und auf dem Notenblatt ohne Stimme Abspielen), D Ende („fertig“). Die Leertaste bleibt an der Tastatur Start/Stopp. Die Zuordnung Taste → Aktion steht ohne Browser in
 `docs/js/pedal.js` (Test `tests/pedal.test.mjs`), die Ereignisse und der Hinweis „▶ Start“ in `docs/js/pedalanzeige.js` und `docs/pedal.css`.
 Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-combo.json`](docs/pedal/vanillekipferl-combo.json), geprüft gegen
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel

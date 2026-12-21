@@ -6,20 +6,20 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=8b1cbedd";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel } from "../js/bewertung.js?v=8b1cbedd";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=8b1cbedd";
-import { mikroCheck } from "../js/mikrocheck.js?v=8b1cbedd";
-import { wachHalter } from "../js/wach.js?v=8b1cbedd";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=8b1cbedd";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=8b1cbedd";
-import * as K from "../js/kurs.js?v=8b1cbedd";
-import * as ST from "./streifen.js?v=8b1cbedd";
-import * as U from "../js/uebung.js?v=8b1cbedd";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=8b1cbedd";
-import * as L from "../js/liste.js?v=8b1cbedd";
-import * as S from "../js/schutz.js?v=8b1cbedd";
-import { abfrage } from "../js/schutzabfrage.js?v=8b1cbedd";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=cf70765b";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel } from "../js/bewertung.js?v=cf70765b";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=cf70765b";
+import { mikroCheck } from "../js/mikrocheck.js?v=cf70765b";
+import { wachHalter } from "../js/wach.js?v=cf70765b";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=cf70765b";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=cf70765b";
+import * as K from "../js/kurs.js?v=cf70765b";
+import * as ST from "./streifen.js?v=cf70765b";
+import * as U from "../js/uebung.js?v=cf70765b";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=cf70765b";
+import * as L from "../js/liste.js?v=cf70765b";
+import * as S from "../js/schutz.js?v=cf70765b";
+import { abfrage } from "../js/schutzabfrage.js?v=cf70765b";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -392,20 +392,23 @@ function kopf() {
 // ------------------------------------------------------------------ Fußpedal
 // Was die Pedaltasten hier tun (Belegung und Regeln: js/pedal.js, Konzept konzept/offen/pedal.md, Abschnitt 3). Jede Funktion
 // antwortet false (geht gerade nicht) oder mit dem Knopf, der aufleuchten soll, und ggf. dem Gesicht des Hinweises.
-// Die Belegung folgt der Seite (E-7): mit Stimme ist die Hauptsache Aufnehmen – darum geht es beim Üben, Abspielen gibt es am
-// Knopf –, ohne Stimme (Noten ansehen) Abspielen. Läuft gerade das andere, stoppt Start/Stopp es.
+// Die Leertaste (nur Tastatur) folgt E-7: mit Stimme ist die Hauptsache Aufnehmen, ohne Stimme Abspielen; läuft gerade das
+// andere, stoppt sie es. Pedal C (Pos1) folgt E-8: Aufnehmen, und läuft die Aufnahme schon, sofort von vorn mit Einzählen –
+// nie Stopp, damit ein zweiter Tritt nichts beendet; im Schritt „Anhören“ (ohne Aufnahme) und ohne Stimme Abspielen.
 const hauptArt = () => (V.part ? "rec" : "play");
+const pedalArt = () => (V.part && !(V.schritt && !V.frei && !V.schritt.aufnahme) ? "rec" : "play");
 const artKnopf = (art) => (art === "rec" ? "recBtn" : "playBtn");
 function pedalSeite() {
   // läuft etwas: Stopp; sonst Start der Hauptsache
   function startstopp() {
-    if (V.lauf) { const art = V.lauf.art; stop("Stopp (Pedal)"); return { aktion: "stopp", knopf: artKnopf(art) }; }
+    if (V.lauf) { const art = V.lauf.art; stop("Stopp (Taste)"); return { aktion: "stopp", knopf: artKnopf(art) }; }
     const art = hauptArt(); starten(art);
     return { aktion: "start", knopf: artKnopf(art) };
   }
-  // läuft etwas: von vorn im selben Modus (eine angefangene Aufnahme wird verworfen); sonst wie Start
+  // Aufnehmen bzw. Abspielen vom Anfang des Abschnitts; läuft es schon, von vorn (eine angefangene Aufnahme wird verworfen).
+  // Läuft das andere (Abspielen statt Aufnehmen), endet es ohne Wertung.
   function neustart() {
-    const lief = !!V.lauf, art = lief ? V.lauf.art : hauptArt();
+    const art = pedalArt(), lief = !!V.lauf && V.lauf.art === art;
     abbrechen();
     V.pos = V.bereich ? V.bereich.from : 0;
     starten(art);
@@ -458,10 +461,19 @@ function mikroAnlegen() {
   });
 }
 
+// Wartet, bis das Mikrofon wieder verbunden ist (höchstens `ms`); antwortet, ob es jetzt bereit ist
+async function mikroWarten(ms) {
+  const bis = performance.now() + ms;
+  while (V.mik.verbindet && performance.now() < bis) await new Promise((r) => setTimeout(r, 100));
+  return !V.mik.verbindet;
+}
+
 async function micEin(still) {
   SY.ensure();
   mikroAnlegen();
   // offen, aber gerade ohne Signal (Wiederverbinden nach Sperre oder Ausfall): nichts starten, das ins Leere hört
+  // verbindet sich gerade neu (nach Sperre oder App-Wechsel): kurz warten statt ablehnen – sonst braucht der Start mehrere Tritte
+  if (V.mik.verbindet && !still) await mikroWarten(4000);
   if (V.mik.verbindet) { if (!still) hinweis("Mikrofon verbindet sich gerade neu – gleich nochmal.", "bad"); return false; }
   if (!V.mik.offen) {
     const e = einstellungen.laden();
@@ -540,14 +552,19 @@ function lautstaerken(L) {
   L.g.aufn.gain.value = L.art === "play" ? V.aufnSpur : 0;
 }
 
+// Jeder Start bekommt eine Nummer: wartet er noch (Mikrofon, Audio), und kommt inzwischen ein neuer Start (zweiter Tritt,
+// zweiter Klick), gibt der ältere auf – es startet genau einmal, mit dem letzten Druck.
+let startNr = 0;
 async function starten(art) {
+  const nr = ++startNr;
   popupZu();
   if (art === "rec") {
     if (!V.part) return;
-    if (!(await micEin(false))) return;
+    if (!(await micEin(false)) || nr !== startNr) return;
   }
   SY.ensure();
   if (SY.ctx.state === "suspended") await SY.ctx.resume();
+  if (nr !== startNr) return;
   stop("Stopp (neuer Start)");
   const b = V.bereich || { from: 0, to: V.song.length };
   let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;

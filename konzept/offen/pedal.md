@@ -36,13 +36,15 @@ Ein Profil „01 Vanillekipferl“, gleich auf beiden Seiten – die Bedeutung f
 | Pedal | Taste | Übungsseite (mit Stimme) | Gesangstrainer |
 |---|---|---|---|
 | A | Bild auf (`PageUp`) | zurück: voriger Schritt im Lernpfad | Ton nochmal |
-| B | Pos1 (`Home`) | Neustart: stoppt und startet den Abschnitt von vorn, im selben Modus (aufnehmen oder anhören); steht nichts, wie C | Neustart: die Übung (Zufall, Sequenz, Lied) von vorn |
-| C | Leertaste | Start/Stopp der Aufnahme – in jedem Schritt und beim freien Üben (E-7); läuft das Abspielen, stoppt C es | Start/Stopp |
-| D | Bild ab (`PageDown`) | weiter: nächster Schritt | nächster Ton |
-| D doppelt | Ende (`End`) | „fertig“ für den Schritt umschalten | – |
+| B | Bild ab (`PageDown`) | weiter: nächster Schritt | nächster Ton |
+| C | Pos1 (`Home`) | Aufnehmen; läuft die Aufnahme, sofort von vorn mit Einzählen (nie Stopp); im Schritt „Anhören“ (ohne Aufnahme) Abspielen bzw. von vorn | Start; läuft die Übung, von vorn |
+| D | Ende (`End`) | „fertig“ für das Stück umschalten | – |
+| – | Leertaste (nur Tastatur) | Start/Stopp der Aufnahme (E-7) | Start/Stopp |
 
-- **Notenblatt ohne Stimme** (`?song=…&sheet=…`, E-1): B spielt von vorn ab (bzw. ab Beginn der Schleife), C ist
-  Abspielen/Pause; A, D und „Ende“ bleiben dem Browser und blättern das Notenblatt.
+Belegung nach E-8 (2026-12-21); bis dahin A zurück, B Neustart, C Leertaste, D weiter, D doppelt „fertig“.
+
+- **Notenblatt ohne Stimme** (`?song=…&sheet=…`, E-1): C spielt ab, läuft es, von vorn (bzw. ab Beginn der Schleife); die
+  Leertaste ist Abspielen/Pause; A, B und D bleiben dem Browser und blättern das Notenblatt.
 - Läuft gerade etwas, beendet „zurück“ und „weiter“ es zuerst.
 - Die Tasten wirken nicht, solange ein Eingabefeld oder eine Auswahlliste den Fokus hat und solange ein Popup oder der
   Mikro-Check offen ist (dort schließt Esc wie heute). Sie scrollen die Seite nicht.
@@ -122,4 +124,5 @@ Alle Punkte sind Annahmen der Regie vom 2026-12-21 und werden ihm am Ende vorgel
 | E-4 (Lang-/Doppeldruck) | Mehr Aktionen über Lang- oder Doppeldruck? | **Nur „fertig“ als Doppeldruck auf D**; kein Langdruck, weil er die Hauptaktion mit auslöst (P-2). |
 | E-5 (Rückmeldung) | Wie zeigt die Seite einen Pedaldruck? | **Knopf leuchtet auf, dazu ca. 1 s ein kleiner Hinweis unten mittig** (Abschnitt 4). |
 | E-6 (Datei) | Wo liegt die Konfiguration, was enthält sie? | **`docs/pedal/vanillekipferl-combo.json`, nur unser Profil, Download im Handbuch mit Warnung** (P-4) – kein Beitrag ins Pedal-Projekt in diesem Schritt. |
+| E-8 (neue Belegung) | Welche Taste tut was, wie schnell? | **Entschieden vom Besitzer 2026-12-21:** „pedal a … prev, pedal b … next, pedal c … record / restart (wenn gerade aufgenommen wird neustart mit einzählen) – bzw. play bei schritt 1 und bei den notenansichten“ und „restart / record soll sofort sein … ich hab da öfters mehrfach klicken müssen“. Umgesetzt: A Bild auf, B Bild ab, C Pos1 (stoppt nie), D Ende „fertig“ (Annahme der Regie: D war nicht genannt, „fertig“ bleibt am Pedal, ohne Doppeldruck). „Sofort“: ein Start wartet auf ein Mikrofon, das sich gerade neu verbindet (bisher Ablehnung „gleich nochmal“), und startet bei mehreren Tritten genau einmal. Nicht änderbar hier: das Pedal schickt jeden Tritt erst nach 300 ms und schluckt zwei Tritte innerhalb dieser Zeit (Firmware, `src/esp32/src/button.cpp`). |
 | E-7 (Übung „Hauptsache“) | Was startet C auf der Übungsseite? | **Entschieden vom Besitzer 2026-12-21: mit Stimme immer Aufnehmen** – „das wichtigere von aufnehmen und abspielen ist aufnehmen, weil es ja darum hier geht“; Abspielen gibt es am Knopf. Ohne Stimme (Notenblatt) Abspielen. ~~Annahme vorher: der im Schritt hervorgehobene Knopf.~~ |

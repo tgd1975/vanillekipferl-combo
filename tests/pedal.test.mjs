@@ -15,19 +15,20 @@ const json = (pfad) => JSON.parse(readFileSync(pfad, "utf8"));
 const taste = (key, mehr = {}) => ({ key, code: key === " " ? "Space" : key, ...mehr });
 
 // ---------------------------------------------------------------- Belegung
-test("Belegung: A Bild auf, B Pos1, C Leertaste, D Bild ab, D doppelt Ende (Abschnitt 3)", () => {
-  assert.deepEqual(TASTEN.map((t) => [t.knopf, t.taste, t.aktion, !!t.doppelt]), [
-    ["A", "PageUp", "zurueck", false],
-    ["B", "Home", "neustart", false],
-    ["C", " ", "startstopp", false],
-    ["D", "PageDown", "weiter", false],
-    ["D", "End", "fertig", true],
+test("Belegung (E-8): A Bild auf, B Bild ab, C Pos1, D Ende; die Leertaste nur an der Tastatur", () => {
+  assert.deepEqual(TASTEN.map((t) => [t.knopf, t.taste, t.aktion]), [
+    ["A", "PageUp", "zurueck"],
+    ["B", "PageDown", "weiter"],
+    ["C", "Home", "neustart"],
+    ["D", "End", "fertig"],
+    [undefined, " ", "startstopp"],
   ]);
+  assert.ok(!TASTEN.some((t) => t.doppelt), "kein Doppeldruck: das Pedal schluckt zwei schnelle Tritte sonst als einen");
 });
 
 test("jede Taste wird erkannt, die Tasten der Seiten (r, n, t, Esc) und Buchstaben nicht", () => {
   for (const t of TASTEN) assert.equal(tasteVon(taste(t.taste)), t, t.taste);
-  assert.equal(tasteVon({ key: "Spacebar", code: "Space" }), TASTEN[2], "Leertaste auch über code");
+  assert.equal(tasteVon({ key: "Spacebar", code: "Space" }), TASTEN.find((t) => t.taste === " "), "Leertaste auch über code");
   for (const k of ["r", "R", "n", "t", "Escape", "Enter", "a", "ArrowDown", "F13"]) assert.equal(tasteVon(taste(k)), null, k);
   assert.equal(tasteVon(null), null);
 });
@@ -156,7 +157,7 @@ test("Konfigurationsdatei: die Tasten sind genau die, die js/pedal.js kennt", ()
       ausDatei.push({ knopf, pedal: a.doublePress.value, doppelt: true });
     }
   }
-  const ausCode = TASTEN.map((t) => ({ knopf: t.knopf, pedal: t.pedal, doppelt: !!t.doppelt }));
+  const ausCode = TASTEN.filter((t) => t.pedal).map((t) => ({ knopf: t.knopf, pedal: t.pedal, doppelt: !!t.doppelt }));
   assert.deepEqual(ausDatei, ausCode);
 });
 
@@ -170,7 +171,13 @@ test("Übungsseite und Gesangstrainer binden das Pedal ein; die bisherigen Taste
   }
   // Übungsseite: mit und ohne Stimme; die Hauptsache folgt der Seite (E-7) – mit Stimme Aufnehmen, ohne Abspielen
   assert.ok(!/if \(V\.part\) pedalAnbinden/.test(v), "Übungsseite: auch ohne Stimme");
-  assert.match(v, /const hauptArt = \(\) => \(V\.part \? "rec" : "play"\)/, "mit Stimme aufnehmen, ohne abspielen");
+  assert.match(v, /const hauptArt = \(\) => \(V\.part \? "rec" : "play"\)/, "Leertaste: mit Stimme aufnehmen, ohne abspielen");
+  // Pedal C (E-8): aufnehmen, im Schritt ohne Aufnahme („Anhören“) und ohne Stimme abspielen; nie Stopp
+  assert.match(v, /const pedalArt = \(\) => \(V\.part && !\(V\.schritt && !V\.frei && !V\.schritt\.aufnahme\) \? "rec" : "play"\)/);
+  const neu = v.slice(v.indexOf("function neustart()"), v.indexOf("// Ohne Stimme gibt es keinen Lernpfad"));
+  assert.match(neu, /abbrechen\(\)/); assert.ok(!/\bstop\(/.test(neu), "Neustart stoppt nie, er beginnt von vorn");
+  // ein Start zählt genau einmal (der letzte Druck), ein Mikrofon, das sich gerade neu verbindet, wird abgewartet
+  assert.match(v, /const nr = \+\+startNr/); assert.match(v, /await mikroWarten\(/);
   assert.match(v, /if \(!V\.part\) return \{ startstopp, neustart, zurueck: null, weiter: null, fertig: null \}/, "ohne Stimme: nur Start/Stopp und Neustart");
   assert.match(v, /e\.key === "r" && V\.part/); assert.match(v, /e\.key === "Escape"\) popupZu\(\)/);
   assert.match(g, /e\.key === "n" \|\| e\.key === "N"/); assert.match(g, /e\.key === "t" \|\| e\.key === "T"/);

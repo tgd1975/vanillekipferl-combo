@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=8b1cbedd"></script>
+<script src="../js/thema.js?v=cf70765b"></script>
 <title>Das Fußpedal · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=8b1cbedd">
-<link rel="stylesheet" href="../kopf.css?v=8b1cbedd">
-<link rel="stylesheet" href="handbuch.css?v=8b1cbedd">
+<link rel="stylesheet" href="../style.css?v=cf70765b">
+<link rel="stylesheet" href="../kopf.css?v=cf70765b">
+<link rel="stylesheet" href="handbuch.css?v=cf70765b">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -32,32 +32,29 @@
   <main>
     <h1>Das Fußpedal</h1>
     <p class="lead">Wer übt, hat die Hände am Instrument. Mit dem 4-Tasten-Pedal
-      (<a href="https://github.com/tgd1975/AwesomeStudioPedal">AwesomeStudioPedal</a>) startest und stoppst du die
+      (<a href="https://github.com/tgd1975/AwesomeStudioPedal">AwesomeStudioPedal</a>) startest du die
       Aufnahme, gehst weiter oder zurück und beginnst von vorn – ohne Bildschirm und Maus zu berühren. Bei jedem Tritt zeigt
       die Seite kurz, was ausgelöst wurde.</p>
 
     <h2 id="belegung">Was die vier Tasten tun</h2>
-    <p>Das Pedal meldet sich per Bluetooth wie eine Tastatur. Die Seite hört nur auf diese fünf Tasten – mit einer
+    <p>Das Pedal meldet sich per Bluetooth wie eine Tastatur. Die Seite hört nur auf diese vier Tasten – mit einer
       normalen Tastatur geht dasselbe. Die Bedeutung folgt der Seite:</p>
     <div class="tab"><table>
       <tr><th>Pedal</th><th>Taste</th><th>Übungsseite (mit Stimme)</th><th>Gesangstrainer</th></tr>
       <tr><td><b>A</b></td><td><kbd>Bild auf</kbd></td><td class="lang"><span class="k">⏮ zurück</span>: voriger Schritt im
           <a href="lernpfad.html">Lernpfad</a></td><td class="lang"><span class="k">🔊 Ton nochmal</span></td></tr>
-      <tr><td><b>B</b></td><td><kbd>Pos1</kbd></td><td class="lang"><span class="k">↻ Neustart</span>: beendet, was läuft, und
-          beginnt den Abschnitt von vorn – aufnehmen bleibt aufnehmen, abspielen bleibt abspielen. Läuft nichts, wie C.</td>
-        <td class="lang"><span class="k">↻ Neustart</span>: die Übung (Zufall, Sequenz, Lied) von vorn</td></tr>
-      <tr><td><b>C</b></td><td><kbd>Leertaste</kbd></td><td class="lang"><span class="k">▶ Start</span> / <span class="k">■ Stopp</span>
-          der Aufnahme – wie <span class="k">⏺ Aufnehmen</span>, in jedem Schritt und beim freien Üben. Läuft gerade
-          das Abspielen, stoppt C es.</td>
-        <td class="lang"><span class="k">▶ Start</span> / <span class="k">■ Stopp</span></td></tr>
-      <tr><td><b>D</b></td><td><kbd>Bild ab</kbd></td><td class="lang"><span class="k">⏭ weiter</span>: nächster Schritt</td>
+      <tr><td><b>B</b></td><td><kbd>Bild ab</kbd></td><td class="lang"><span class="k">⏭ weiter</span>: nächster Schritt</td>
         <td class="lang"><span class="k">⏭ weiter</span>: nächster Ton; bei der Stimmlage <span class="k">Weiter</span> bzw.
           <span class="k">Schaff ich nicht</span></td></tr>
-      <tr><td><b>D</b> zweimal schnell</td><td><kbd>Ende</kbd></td><td class="lang"><span class="k">✓ fertig</span> für das Stück
+      <tr><td><b>C</b></td><td><kbd>Pos1</kbd></td><td class="lang"><span class="k">▶ Start</span> der Aufnahme mit Einzählen.
+          Läuft die Aufnahme schon, <span class="k">↻ Neustart</span>: sofort wieder von vorn mit Einzählen, die angefangene
+          Aufnahme zählt nicht. Im Schritt <span class="k">Anhören</span> spielt C ab (und beginnt beim zweiten Tritt von vorn).</td>
+        <td class="lang"><span class="k">▶ Start</span>; läuft die Übung, <span class="k">↻ Neustart</span>: von vorn</td></tr>
+      <tr><td><b>D</b></td><td><kbd>Ende</kbd></td><td class="lang"><span class="k">✓ fertig</span> für das Stück
           umschalten (wie der Knopf oben rechts)</td><td class="lang">–</td></tr>
     </table></div>
-    <p>Auf der Übungsseite geht es ums Aufnehmen, darum startet C dort die Aufnahme. Abspielen startest du mit dem Knopf
-      <span class="k">▶ Abspielen</span>.</p>
+    <p>C stoppt nie – ein zweiter Tritt beginnt von vorn, statt die Aufnahme zu beenden. Am Ende des Abschnitts hört die
+      Aufnahme von selbst auf; vorher stoppen kannst du mit <span class="k">■ Stopp</span> oder der <kbd>Leertaste</kbd>.</p>
 
     <h3 id="noten">Auf dem Notenblatt ohne Stimme</h3>
     <p>Öffnest du ein Notenblatt ohne Stimme (unter <span class="k">Noten</span> auf der Startseite, siehe
@@ -65,11 +62,10 @@
     <div class="tab"><table>
       <tr><th>Pedal</th><th>Taste</th><th>Notenblatt ohne Stimme</th></tr>
       <tr><td><b>A</b></td><td><kbd>Bild auf</kbd></td><td class="lang">blättert das Notenblatt nach oben (wie sonst im Browser)</td></tr>
-      <tr><td><b>B</b></td><td><kbd>Pos1</kbd></td><td class="lang"><span class="k">↻ Neustart</span>: spielt von vorn ab
-          (bzw. vom Anfang der Schleife)</td></tr>
-      <tr><td><b>C</b></td><td><kbd>Leertaste</kbd></td><td class="lang"><span class="k">▶ Start</span> /
-          <span class="k">■ Stopp</span> des Abspielens, wie <span class="k">▶ Abspielen</span></td></tr>
-      <tr><td><b>D</b></td><td><kbd>Bild ab</kbd></td><td class="lang">blättert das Notenblatt nach unten</td></tr>
+      <tr><td><b>B</b></td><td><kbd>Bild ab</kbd></td><td class="lang">blättert das Notenblatt nach unten</td></tr>
+      <tr><td><b>C</b></td><td><kbd>Pos1</kbd></td><td class="lang"><span class="k">▶ Start</span> des Abspielens; läuft es,
+          <span class="k">↻ Neustart</span>: von vorn (bzw. vom Anfang der Schleife)</td></tr>
+      <tr><td><b>D</b></td><td><kbd>Ende</kbd></td><td class="lang">springt ans Ende des Notenblatts (wie sonst im Browser)</td></tr>
     </table></div>
 
     <h3 id="regeln">Regeln</h3>
@@ -77,15 +73,20 @@
       <li><b>Läuft gerade etwas</b> (Abspielen oder Aufnehmen), beendet <span class="k">⏮ zurück</span> oder
         <span class="k">⏭ weiter</span> es zuerst und wechselt dann den Schritt. <span class="k">↻ Neustart</span> verwirft
         eine angefangene Aufnahme, statt sie zu bewerten.</li>
+      <li><b>Sofort:</b> Verbindet sich das Mikrofon gerade neu (nach Bildschirmsperre oder App-Wechsel), wartet der Start
+        darauf, statt abzulehnen – ein Tritt genügt. Trittst du während des Wartens noch einmal, startet es trotzdem nur einmal.</li>
       <li><b>Wo die Tasten gelten:</b> auf der <a href="ueben.html">Übungsseite</a> mit gewählter Stimme und im
-        <a href="gesang.html">Gesangstrainer</a>, auf dem Notenblatt ohne Stimme B und C. Nicht gelten sie auf der Startseite und
+        <a href="gesang.html">Gesangstrainer</a>, auf dem Notenblatt ohne Stimme C. Nicht gelten sie auf der Startseite und
         im Handbuch; auch nicht, solange ein Eingabefeld oder eine Auswahlliste den Fokus hat, ein Fenster der Knopfleiste offen
         ist oder der <a href="mikrofon.html#check">Mikro-Check</a> läuft. <kbd>Esc</kbd> schließt wie bisher.</li>
-      <li><b>Die Seite scrollt nicht:</b> Bild auf/ab und Pos1 ändern am Notenblatt nichts, auch wenn ein Knopf den Fokus hat –
-        außer auf dem Notenblatt ohne Stimme, wo Bild auf/ab blättern.</li>
-      <li><b>Die Tasten der Tastatur bleiben:</b> <kbd>R</kbd> nimmt auf, <kbd>N</kbd> und <kbd>T</kbd> im Gesangstrainer wie bisher.</li>
-      <li><b>Kleine Verzögerung:</b> Das Pedal schickt einen einfachen Tritt erst nach 300 Millisekunden, damit es einen
-        Doppeltritt erkennen kann. Beim Aufnehmen merkst du das nicht – der Trainer zählt ohnehin ein.</li>
+      <li><b>Die Seite scrollt nicht:</b> Bild auf/ab, Pos1 und Ende ändern am Notenblatt nichts, auch wenn ein Knopf den Fokus hat –
+        außer auf dem Notenblatt ohne Stimme, wo Bild auf/ab und Ende blättern.</li>
+      <li><b>Die Tasten der Tastatur bleiben:</b> die <kbd>Leertaste</kbd> startet und stoppt (mit Stimme die Aufnahme, ohne
+        das Abspielen), <kbd>R</kbd> nimmt auf, <kbd>N</kbd> und <kbd>T</kbd> im Gesangstrainer wie bisher.</li>
+      <li><b>Kleine Verzögerung:</b> Das Pedal schickt jeden Tritt erst nach 300 Millisekunden, damit es einen Doppeltritt
+        erkennen kann. Beim Aufnehmen merkst du das nicht – der Trainer zählt ohnehin ein. Zwei Tritte auf dieselbe Taste
+        schneller als das nimmt das Pedal als Doppeltritt, und weil keine Taste einen hat, kommt dann gar nichts an: einmal
+        treten genügt.</li>
     </ul>
 
     <h2 id="rueckmeldung">Was du auf der Seite siehst</h2>
@@ -119,7 +120,7 @@
       <a href="https://tgd1975.github.io/AwesomeStudioPedal/tools/config-builder/">Profile Builder</a> des Pedal-Projekts im
       Browser öffnen („Load existing file“), ansehen und ändern; hochgeladen wird sie trotzdem mit der App.</p>
     <div class="tipp">
-      <p>Warum diese Tasten? Bild auf/ab, Pos1, Ende und Leertaste kommen auf jedem Gerät gleich an. Buchstaben hängen an der
+      <p>Warum diese Tasten? Bild auf/ab, Pos1 und Ende kommen auf jedem Gerät gleich an. Buchstaben hängen an der
         Tastaturbelegung des Geräts, Medientasten fängt oft das Betriebssystem ab. Ein langer Druck ist nicht belegt,
         weil er zusätzlich die Taste des kurzen Drucks schickt.</p>
     </div>
@@ -129,6 +130,6 @@
     <a href="einstellungen.html">Alle Einstellungen →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=8b1cbedd"></script>
+<script src="handbuch.js?v=cf70765b"></script>
 </body>
 </html>

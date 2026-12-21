@@ -3,15 +3,17 @@
 // reine Funktionen ohne Browser (Test: tests/pedal.test.mjs). Was eine Aktion auf der Seite tut, geben die Seiten selbst
 // an (Übungsseite, Gesangstrainer); das Anzeigen des Hinweises und die Ereignisse stehen in pedalanzeige.js.
 
-// Die fünf Tasten. `pedal` ist der Name in der Konfigurationsdatei docs/pedal/vanillekipferl-combo.json (SendCharAction,
-// Schlüsselwörter der Pedal-Firmware); der Test prüft, dass die Datei genau diese Tasten enthält. Nur Tasten, die auf jedem
-// System gleich ankommen (Bild auf/ab, Pos1, Ende, Leertaste), keine Buchstaben, Medien- oder F-Tasten.
+// Die Tasten. `knopf` und `pedal` stehen bei den vier Tasten des Pedals: `pedal` ist der Name in der Konfigurationsdatei
+// docs/pedal/vanillekipferl-combo.json (SendCharAction, Schlüsselwörter der Pedal-Firmware); der Test prüft, dass die Datei
+// genau diese Tasten enthält. Nur Tasten, die auf jedem System gleich ankommen (Bild auf/ab, Pos1, Ende), keine Buchstaben,
+// Medien- oder F-Tasten. Die Leertaste sendet das Pedal nicht – sie bleibt an der Tastatur Start/Stopp.
+// Belegung nach E-8 (Besitzer 2026-12-21): A zurück, B weiter, C Aufnehmen/Neustart (bzw. Abspielen), D „fertig“.
 export const TASTEN = [
   { knopf: "A", taste: "PageUp",   pedal: "KEY_PAGE_UP",   aktion: "zurueck" },
-  { knopf: "B", taste: "Home",     pedal: "KEY_HOME",      aktion: "neustart" },
-  { knopf: "C", taste: " ",        pedal: " ",             aktion: "startstopp" },
-  { knopf: "D", taste: "PageDown", pedal: "KEY_PAGE_DOWN", aktion: "weiter" },
-  { knopf: "D", taste: "End",      pedal: "KEY_END",       aktion: "fertig", doppelt: true },   // Doppeldruck auf D
+  { knopf: "B", taste: "PageDown", pedal: "KEY_PAGE_DOWN", aktion: "weiter" },
+  { knopf: "C", taste: "Home",     pedal: "KEY_HOME",      aktion: "neustart" },
+  { knopf: "D", taste: "End",      pedal: "KEY_END",       aktion: "fertig" },
+  { taste: " ", aktion: "startstopp" },   // nur Tastatur
 ];
 
 // Was der Hinweis zeigt: Symbol und Wort je Ergebnis. „start“ und „stopp“ sind zwei Gesichter von „startstopp“,

@@ -4,21 +4,21 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=8b1cbedd";
-import { mikroCheck } from "../js/mikrocheck.js?v=8b1cbedd";
-import { wachHalter } from "../js/wach.js?v=8b1cbedd";
-import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=8b1cbedd";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=8b1cbedd";
-import { noteName } from "../js/bewertung.js?v=8b1cbedd";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=8b1cbedd";
-import { mitKopfhoerern } from "../js/kurs.js?v=8b1cbedd";
-import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, gesungenerTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=8b1cbedd";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=8b1cbedd";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=8b1cbedd";
-import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=8b1cbedd";
-import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=8b1cbedd";
-import { abfrage, meldung } from "../js/schutzabfrage.js?v=8b1cbedd";
-import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=8b1cbedd";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=cf70765b";
+import { mikroCheck } from "../js/mikrocheck.js?v=cf70765b";
+import { wachHalter } from "../js/wach.js?v=cf70765b";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=cf70765b";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=cf70765b";
+import { noteName } from "../js/bewertung.js?v=cf70765b";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=cf70765b";
+import { mitKopfhoerern } from "../js/kurs.js?v=cf70765b";
+import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, gesungenerTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=cf70765b";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=cf70765b";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=cf70765b";
+import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=cf70765b";
+import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=cf70765b";
+import { abfrage, meldung } from "../js/schutzabfrage.js?v=cf70765b";
+import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=cf70765b";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -265,6 +265,9 @@ async function mikEin() {
   if (SY.ctx.state === "suspended") await SY.ctx.resume();
   mikroAnlegen();
   // offen, aber gerade ohne Signal (Wiederverbinden nach Sperre oder Ausfall): nichts starten, das ins Leere hört
+  // – erst kurz warten statt ablehnen, sonst braucht der Start mehrere Tritte oder Klicks
+  const bis = performance.now() + 4000;
+  while (G.mik.verbindet && performance.now() < bis) await new Promise((r) => setTimeout(r, 100));
   if (G.mik.verbindet) { melden("Mikrofon verbindet sich gerade neu – gleich nochmal.", "bad"); return false; }
   if (!G.mik.offen) {
     const e = einstellungen.laden();
@@ -828,26 +831,26 @@ function bild() {
 function pedalSeite() {
   const nochmalGeht = () => G.ziel != null && cfg.uebung !== "frei";
   return {
-    // A: den Ton nochmal anhören (wie „🔊 Ton nochmal“)
+    // A (Bild auf): den Ton nochmal anhören (wie „🔊 Ton nochmal“)
     zurueck() {
       if (!nochmalGeht()) return false;
       nochmal();
       return { aktion: "nochmal", knopf: "nochBtn" };
     },
-    // B: die Übung von vorn – Zufall, Sequenz, Lied und Frei singen; läuft nichts, wie C
+    // C (Pos1): die Übung von vorn – Zufall, Sequenz, Lied und Frei singen; läuft nichts, Start
     neustart() {
       const lief = G.laeuft;
       if (lief) stoppen();
       starten();
       return { aktion: lief ? "neustart" : "start", knopf: "startBtn" };
     },
-    // C: Start/Stopp
+    // Leertaste (nur Tastatur): Start/Stopp
     startstopp() {
       if (G.laeuft) { stoppen(); return { aktion: "stopp", knopf: "startBtn" }; }
       starten();
       return { aktion: "start", knopf: "startBtn" };
     },
-    // D: nächster Ton (wie „⏭ nächster Ton“ bzw. „auslassen“), nur während geübt wird
+    // B (Bild ab): nächster Ton (wie „⏭ nächster Ton“ bzw. „auslassen“), nur während geübt wird
     weiter() {
       if (!G.laeuft || cfg.uebung === "frei") return false;
       auslassen();
