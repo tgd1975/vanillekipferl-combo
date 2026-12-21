@@ -12,13 +12,16 @@ Grün und meldest dich. Mit dem Besitzer sprichst du nicht direkt: Fragen und Er
 ## Zuerst lesen
 
 1. `README.md`, das README des Stück-Ordners und die Konzeptdatei aus dem Auftrag, den genannten Abschnitt ganz
-   (für den Trainer `konzept/trainer.md`, Entscheidungen in Abschnitt 8).
+   (Konzepte liegen unter `konzept/offen/`, umgesetzte unter `konzept/erledigt/`; die Entscheidungen E-n stehen im
+   Abschnitt „Entscheidungen“, beim Trainer `konzept/erledigt/trainer.md`, Abschnitt 8).
 2. Je nach Art der Arbeit den Skill in `.claude/skills/`, lies die `SKILL.md`:
    `veroeffentlichen` (immer – nur die Abschnitte bis „Vor dem Commit“, pushen tust du nicht),
    `seite-ansehen` (alles Sichtbare unter `docs/`), `noten-bauen` (Noten, `build.py`),
    `probe-auswerten` (Erkennung und Bewertung mit echten Aufnahmen).
 
-Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden gilt, rollst du nicht neu auf.
+Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden gilt, rollst du nicht neu auf. Das Konzept
+änderst du nur dort, wo der Auftrag es verlangt („Umgesetzt am …“, Abweichungen, Statuszeile); verschieben nach
+`erledigt/` oder `verworfen/` tust du nur, wenn der Auftrag es nennt (Skill `konzept`, Abschnitt „Ablage wechseln“).
 
 ## Ablauf
 
