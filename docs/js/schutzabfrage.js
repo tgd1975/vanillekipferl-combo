@@ -2,7 +2,7 @@
 // dem Passwort fragt, ein falsches meldet und nichts anzeigt, bis es stimmt. Die Entschlüsselung selbst steht in schutz.js.
 // Farben wie der Mikro-Check (`.mc`), hell und dunkel; ohne feste Farben im Skript außerhalb dieses CSS.
 
-import { ladeBytes, Abgebrochen } from "./schutz.js?v=e74e4e51";
+import { ladeBytes, Abgebrochen } from "./schutz.js?v=06bfec9e";
 
 const CSS = `
 .sa { border: 0; border-radius: 16px; padding: 0; width: min(420px, 94vw); background: var(--sa-bg); color: var(--sa-ink);

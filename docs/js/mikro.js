@@ -1,6 +1,6 @@
 // Mikrofon: Gerät öffnen (Rohsignal, gewähltes Gerät), Abtastwerte per Audio-Worklet mit Zeitstempel,
 // Fehler in Worten, gemerkte Einstellungen aus dem Mikro-Check. Konzept Abschnitt 6.2.
-import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=e74e4e51";
+import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=06bfec9e";
 
 const KEY = "vk.mikro";
 export const einstellungen = {
@@ -51,6 +51,33 @@ export function ampelZustand(s, now, gate = 0.002) {
   return now - s.lautZuletzt < 1500 ? "hoert" : "leise";
 }
 
+// Wiederverbinden von selbst (Dauerbetrieb): Handys sperren, wechseln die App oder holen sich das Mikrofon für einen
+// Anruf – der Browser beendet („ended“) oder stellt den Track dann stumm („mute“; Firefox oft nur das). Die Entscheidung,
+// ob neu geöffnet wird, ist eine reine Funktion (Zeiten in ms), damit sie ohne Browser testbar ist.
+export const WIEDER_PAUSEN_MS = [0, 1000, 3000];   // Pause vor dem 1., 2., 3. Versuch (vom letzten Versuch an); danach Aufgeben
+export const MUTE_MS = 1000;           // so lange darf der Track „muted“ sein, bevor er als verloren gilt
+export const GESUND_MS = 5000;         // so lange muss ein wiederverbundenes Mikrofon heil laufen, bis die Versuche neu zählen
+export const BLOCK_STILL_MS = 3000;    // so lange dürfen bei laufendem Kontext und sichtbarer Seite keine Blöcke kommen
+
+// s = { gewollt, sichtbar, trackLebt, mutedSeit (0 = nicht stumm), blockAlter (ms seit dem letzten Block, 0 = unbekannt),
+//       versuche, letzterVersuch }
+export function mikroDefekt(s, now) {
+  if (!s.trackLebt) return true;
+  if (s.mutedSeit && now - s.mutedSeit >= MUTE_MS) return true;
+  return s.blockAlter > BLOCK_STILL_MS;
+}
+
+// „nein“ (nichts zu tun), „warten“ (kaputt, nächster Versuch noch nicht fällig), „jetzt“ (neu öffnen), „aufgeben“
+export function wiederPlan(s, now, pausen = WIEDER_PAUSEN_MS) {
+  if (!s.gewollt || !s.sichtbar || !mikroDefekt(s, now)) return "nein";
+  if (s.versuche >= pausen.length) return "aufgeben";
+  return now - s.letzterVersuch >= pausen[s.versuche] ? "jetzt" : "warten";
+}
+
+const sichtbar = () => typeof document === "undefined" || document.visibilityState !== "hidden";
+// resume() wartet ohne Fingertipp in manchen Browsern ewig: nach 1,5 s nicht mehr warten
+const fortsetzenKurz = (c) => Promise.race([c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+
 /* Ein geöffnetes Mikrofon. ctx = gemeinsamer AudioContext der Seite (für die Zeitzuordnung zur Begleitung).
  * Abnehmer melden sich mit onBlock(fn) an: fn(samples, t0) mit t0 = Zeit des ersten Werts in ctx-Sekunden.
  */
@@ -58,74 +85,206 @@ export class Mikro {
   constructor(ctx) {
     this.ctx = ctx;
     this.hoerer = new Set();
+    this.ereignisse = new Set();
     this.stream = null;
     this.level = 0; this.peak = 0;
     this.stumm = false;
     this.offen = false;
+    this.gewollt = false;       // soll offen bleiben und sich bei Verlust selbst wieder verbinden
+    this.versuche = 0; this.letzterVersuch = 0;
+    this.mutedSeit = 0; this.letzterBlock = 0; this.ruheSeit = 0;
+    this._gen = 0; this._busy = 0; this._verloren = false; this._aufgegeben = false;
+    this._ctxMit = new Set();   // Kontexte, auf deren statechange gehört wird
+    this._ctxAenderung = () => { this.ruheSeit = performance.now(); if (this.ctxLaeuftNicht()) this.fortsetzen(); };
   }
 
   onBlock(fn) { this.hoerer.add(fn); return () => this.hoerer.delete(fn); }
 
-  async open(deviceId, { merken = true } = {}) {
-    this.close();
-    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 1 } };
-    if (deviceId) audio.deviceId = { exact: deviceId };
-    let stream;
+  // Ereignisse für die Seite: fn({ art }) mit art = „offen“ (geöffnet), „zu“ (geschlossen oder aufgegeben),
+  // „verloren“ (Track beendet oder zu lange stumm; es wird neu verbunden), „wieder“ (wieder da; die Seite verdrahtet
+  // ihre Erkennung neu), „aufgegeben“ (alle Versuche gescheitert, Ampel „getrennt“).
+  onEreignis(fn) { this.ereignisse.add(fn); return () => this.ereignisse.delete(fn); }
+  _melden(art) { for (const fn of [...this.ereignisse]) { try { fn({ art, mikro: this }); } catch (e) { console.error(e); } } }
+
+  // Offen, aber gerade ohne Signal und im Wiederverbinden: Aufnahme oder Übung jetzt nicht starten
+  get verbindet() { return this.offen && this._verloren && !this._aufgegeben; }
+
+  async open(deviceId, { merken = true, wieder = false } = {}) {
+    const gen = ++this._gen;
+    this._busy++;
+    const warOffen = this.offen;
+    // Was dieser Aufruf selbst gebaut hat: wird er überholt (close() oder ein zweites open() während eines Awaits),
+    // baut er genau das wieder ab und lässt `this` in Ruhe
+    const mein = { stream: null, eigen: null, src: null, node: null, sink: null };
+    const abbauen = () => {
+      if (mein.node) { try { mein.node.disconnect(); } catch { /* */ } if (mein.node.port) mein.node.port.onmessage = null; mein.node.onaudioprocess = null; }
+      if (mein.src) try { mein.src.disconnect(); } catch { /* */ }
+      if (mein.sink) try { mein.sink.disconnect(); } catch { /* */ }
+      if (mein.stream) mein.stream.getTracks().forEach((t) => t.stop());
+      if (mein.eigen) { try { mein.eigen.close(); } catch { /* */ } }
+    };
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio });
+      this._schliessen();
+      if (!wieder) { this.offen = false; this.gewollt = false; }
+      const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 1 } };
+      if (deviceId) audio.deviceId = { exact: deviceId };
+      try {
+        mein.stream = await navigator.mediaDevices.getUserMedia({ audio });
+      } catch (e) {
+        if (deviceId && e.name === "OverconstrainedError") return await this.open(null, { merken, wieder });   // Gerät weg: Standard nehmen
+        throw e;
+      }
+      if (gen !== this._gen) { abbauen(); return this; }
+      const track = mein.stream.getAudioTracks()[0];
+      const st = track.getSettings ? track.getSettings() : {};
+      const micRate = st.sampleRate || null;
+      await this._laufen(this.ctx);
+      if (gen !== this._gen) { abbauen(); return this; }
+      // Quelle anlegen; Firefox lehnt ab, wenn Mikrofon und Ausgabe verschiedene Abtastraten haben (M-5):
+      // dann eigener Audio-Kontext nur fürs Mikrofon, Zeiten werden auf den Haupt-Kontext umgerechnet.
+      let ctx = this.ctx;
+      try { mein.src = ctx.createMediaStreamSource(mein.stream); } catch (e) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        ctx = mein.eigen = new AC(micRate ? { sampleRate: micRate } : {});
+        mein.src = ctx.createMediaStreamSource(mein.stream);
+        await this._laufen(ctx);
+        if (gen !== this._gen) { abbauen(); return this; }
+      }
+      const ab = await this.abgriff(ctx, mein.src, !!mein.eigen);
+      mein.node = ab.node; mein.sink = ab.sink;
+      if (gen !== this._gen) { abbauen(); return this; }
+      // ab hier gehört alles `this`
+      this.stream = mein.stream; this.track = track; this.src = mein.src; this.node = mein.node; this.sink = mein.sink;
+      this.eigenerKontext = mein.eigen; this.inCtx = ctx; this.sr = ctx.sampleRate; this.micRate = micRate;   // src festhalten, sonst darf der Browser die Quelle wegräumen (M-6)
+      this.deviceId = st.deviceId || deviceId || "";
+      this.label = track.label || "Mikrofon";
+      const jetzt = performance.now();
+      const warVerloren = this._verloren;
+      this.offen = true; this.beendet = false;
+      this.since = jetzt;
+      this.lautZuletzt = 0;
+      this.letzteNichtStille = wieder && this.letzteNichtStille ? jetzt : 0;   // nach dem Wiederverbinden gilt der Stand von eben weiter
+      this.letzterBlock = this.ruheSeit = jetzt;
+      this.mutedSeit = track.muted ? jetzt : 0;
+      this.seit = jetzt;
+      if (!wieder) this.versuche = 0;   // nach dem Wiederverbinden zählt weiter, bis es 5 s gesund lief (sonst Dauerschleife)
+      this._aufgegeben = false;
+      this._verloren = false;
+      track.addEventListener("ended", () => { if (track === this.track) this._wacht(); });
+      track.addEventListener("mute", () => { if (track === this.track && !this.mutedSeit) { this.mutedSeit = performance.now(); setTimeout(() => this._wacht(), MUTE_MS + 50); } });
+      track.addEventListener("unmute", () => { if (track === this.track) { this.mutedSeit = 0; this.ruheSeit = performance.now(); this._wacht(); } });
+      if (merken) einstellungen.speichern({ deviceId: this.deviceId, label: this.label });
+      this._ueberwachen();
+      this._melden(wieder && warVerloren ? "wieder" : "offen");
+      return this;
     } catch (e) {
-      if (deviceId && e.name === "OverconstrainedError") return this.open(null, { merken });   // Gerät weg: Standard nehmen
+      abbauen();
+      // Gerätewechsel gescheitert: das Mikrofon war offen und ist es nicht mehr – die Seite lässt den Bildschirm los
+      if (!wieder && warOffen && gen === this._gen) this._melden("zu");
       throw e;
+    } finally {
+      this._busy--;
     }
-    this.stream = stream;
-    const track = stream.getAudioTracks()[0];
-    const st = track.getSettings ? track.getSettings() : {};
-    this.deviceId = st.deviceId || deviceId || "";
-    this.label = track.label || "Mikrofon";
-    this.micRate = st.sampleRate || null;
-    if (this.ctx.state === "suspended") await this.ctx.resume();
-    // Quelle anlegen; Firefox lehnt ab, wenn Mikrofon und Ausgabe verschiedene Abtastraten haben (M-5):
-    // dann eigener Audio-Kontext nur fürs Mikrofon, Zeiten werden auf den Haupt-Kontext umgerechnet.
-    let ctx = this.ctx, src;
-    try { src = ctx.createMediaStreamSource(stream); } catch (e) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      ctx = new AC(this.micRate ? { sampleRate: this.micRate } : {});
-      src = ctx.createMediaStreamSource(stream);
-      this.eigenerKontext = ctx;
-    }
-    this.src = src;           // festhalten, sonst darf der Browser die Quelle wegräumen (M-6)
-    this.inCtx = ctx;
-    this.sr = ctx.sampleRate;
-    await this.abgriff(ctx, src);
-    this.offen = true;
-    this.since = performance.now();
-    this.lautZuletzt = 0;
-    this.letzteNichtStille = 0;
-    track.addEventListener("ended", () => { this.offen = false; this.beendet = true; });
-    if (merken) einstellungen.speichern({ deviceId: this.deviceId, label: this.label });
-    return this;
   }
 
-  async abgriff(ctx, src) {
+  // ---- Dauerbetrieb: überwachen, fortsetzen, neu verbinden
+  _ueberwachen() {
+    this.gewollt = true;
+    if (!this._uhr) {
+      this._uhr = setInterval(() => this._wacht(), 500);
+      this._sicht = () => {
+        if (!sichtbar()) return;
+        // zurück im Vordergrund: Wartezeiten neu beginnen, Kontexte fortsetzen, bei Bedarf neu verbinden
+        const jetzt = performance.now();
+        this.versuche = 0; this._aufgegeben = false; this.ruheSeit = jetzt; this.letzterBlock = jetzt;
+        if (this.mutedSeit) this.mutedSeit = jetzt;   // Firefox hebt die Stummschaltung kurz nach der Rückkehr auf
+        this.fortsetzen().then(() => this._wacht());
+      };
+      document.addEventListener("visibilitychange", this._sicht);
+    }
+    for (const c of [this.ctx, this.eigenerKontext]) {
+      if (c && c.addEventListener && !this._ctxMit.has(c)) { this._ctxMit.add(c); c.addEventListener("statechange", this._ctxAenderung); }
+    }
+  }
+
+  ctxLaeuftNicht() { return [this.ctx, this.eigenerKontext].some((c) => c && c.state !== "running" && c.state !== "closed"); }
+
+  // AudioContext(s) fortsetzen (suspended, bei iOS „interrupted“); ohne Fingertipp nicht erlaubt: beim nächsten Tipp
+  async fortsetzen() {
+    for (const c of [this.ctx, this.eigenerKontext]) {
+      if (c && c.state !== "running" && c.state !== "closed") { await fortsetzenKurz(c); if (c.state !== "running") this._aufGeste(); }
+    }
+  }
+  async _laufen(c) { if (c.state !== "running") { await fortsetzenKurz(c); if (c.state !== "running") this._aufGeste(); } }
+
+  _aufGeste() {
+    if (this._geste || typeof document === "undefined") return;
+    const ab = () => {
+      for (const n of ["pointerdown", "keydown", "touchend", "click"]) document.removeEventListener(n, ab, true);
+      this._geste = null;
+      this.fortsetzen();
+    };
+    this._geste = ab;
+    for (const n of ["pointerdown", "keydown", "touchend", "click"]) document.addEventListener(n, ab, true);
+  }
+
+  // Stand für wiederPlan
+  _stand(jetzt) {
+    const t = this.track, vis = sichtbar();
+    return { gewollt: this.gewollt, sichtbar: vis, trackLebt: !!t && t.readyState === "live", mutedSeit: this.mutedSeit,
+      blockAlter: vis && this.inCtx && this.inCtx.state === "running" ? jetzt - Math.max(this.letzterBlock, this.ruheSeit) : 0,
+      versuche: this.versuche, letzterVersuch: this.letzterVersuch };
+  }
+
+  _wacht() {
+    if (!this.gewollt || this._busy) return;
+    const jetzt = performance.now(), s = this._stand(jetzt);
+    const defekt = mikroDefekt(s, jetzt);
+    if (defekt && !this._verloren) {
+      this._verloren = true;
+      this.level = 0; this.lautZuletzt = 0;   // kein altes Grün: die Ampel sagt gelb („nichts zu hören“), bis wieder Blöcke kommen
+      this._melden("verloren");
+    }
+    if (!defekt && this._verloren) { this._verloren = false; this._melden("wieder"); }   // Stummschaltung ohne Neuöffnen vorbei
+    if (!defekt && this.versuche && jetzt - this.seit > GESUND_MS) this.versuche = 0;
+    const plan = wiederPlan(s, jetzt);
+    if (plan === "jetzt") this._neuOeffnen();
+    else if (plan === "aufgeben" && !this._aufgegeben) {
+      this._aufgegeben = true;
+      // Track lebt, ist aber stumm (System-Stummschaltung): offen lassen, die Ampel sagt dann „stumm“; sonst „getrennt“
+      if (!s.trackLebt) { this._schliessen(); this.offen = false; this.beendet = true; this._melden("aufgegeben"); this._melden("zu"); }
+    }
+  }
+
+  async _neuOeffnen() {
+    this.versuche++; this.letzterVersuch = performance.now();
+    try { await this.open(this.deviceId, { merken: false, wieder: true }); } catch (e) {
+      // verweigert (Berechtigung weg): weitere Versuche sind sinnlos
+      if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) this.versuche = WIEDER_PAUSEN_MS.length;
+    }
+  }
+
+  // baut Worklet (oder ScriptProcessor) und stumme Senke; gibt sie zurück, `open` hängt sie an `this`
+  async abgriff(ctx, src, eigen) {
     const sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
-    this.sink = sink;
     // Eigener Kontext: Zeiten der Mikro-Uhr auf die Uhr der Begleitung (this.ctx) umrechnen. Einzelmessungen
     // schwanken, deshalb der Median der letzten (Uhrabgleich).
     const abgleich = new Uhrabgleich();
-    const zuHaupt = () => (this.eigenerKontext ? abgleich.add(this.ctx.currentTime - ctx.currentTime) : 0);
+    const zuHaupt = () => (eigen ? abgleich.add(this.ctx.currentTime - ctx.currentTime) : 0);
     const weiter = (data, t0) => {
       this.level = rms(data); const p = peak(data);
+      this.letzterBlock = performance.now();
       this.peak = Math.max(p, this.peak * 0.9);
       if (!isDigitalSilence(p)) { this.letzteNichtStille = performance.now(); }
       const t = t0 + zuHaupt();
       for (const fn of this.hoerer) fn(data, t);
     };
     if (ctx.audioWorklet && window.AudioWorkletNode) {
-      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=e74e4e51", import.meta.url)); ctx._vkWorklet = true; }
+      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=06bfec9e", import.meta.url)); ctx._vkWorklet = true; }
       const node = new AudioWorkletNode(ctx, "vk-abgriff", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: "explicit" });
       node.port.onmessage = (ev) => weiter(ev.data.data, ev.data.frame / ctx.sampleRate);
       src.connect(node); node.connect(sink);
-      this.node = node;
+      return { node, sink };
     } else {
       // ältere Browser: ScriptProcessor
       const node = ctx.createScriptProcessor(2048, 1, 1);
@@ -134,7 +293,7 @@ export class Mikro {
         weiter(d, ev.playbackTime - d.length / ctx.sampleRate);
       };
       src.connect(node); node.connect(sink);
-      this.node = node;
+      return { node, sink };
     }
   }
 
@@ -145,14 +304,27 @@ export class Mikro {
     return z;
   }
 
-  close() {
+  // Alles Gebaute abbauen (Stream, Knoten, eigener Kontext); Abnehmer und Ereignis-Anmelder bleiben.
+  _schliessen() {
+    for (const c of this._ctxMit) c.removeEventListener("statechange", this._ctxAenderung);
+    this._ctxMit.clear();
     if (this.node) { try { this.node.disconnect(); } catch { /* */ } if (this.node.port) this.node.port.onmessage = null; }
     if (this.src) try { this.src.disconnect(); } catch { /* */ }
     if (this.sink) try { this.sink.disconnect(); } catch { /* */ }
     if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
-    if (this.eigenerKontext) this.eigenerKontext.close();
-    this.node = this.src = this.sink = this.stream = this.eigenerKontext = null;
+    if (this.eigenerKontext) { try { this.eigenerKontext.close(); } catch { /* */ } }
+    this.node = this.src = this.sink = this.stream = this.track = this.eigenerKontext = this.inCtx = null;
+  }
+
+  // Absichtlich zu: kein Wiederverbinden mehr
+  close() {
+    this._gen++;
+    this.gewollt = false; this._verloren = false;
+    if (this._uhr) { clearInterval(this._uhr); this._uhr = null; document.removeEventListener("visibilitychange", this._sicht); }
+    this._schliessen();
+    const warOffen = this.offen;
     this.offen = false;
+    if (warOffen) this._melden("zu");
   }
 }
 

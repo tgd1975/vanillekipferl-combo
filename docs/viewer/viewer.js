@@ -6,18 +6,19 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=e74e4e51";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=e74e4e51";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=e74e4e51";
-import { mikroCheck } from "../js/mikrocheck.js?v=e74e4e51";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=e74e4e51";
-import * as K from "../js/kurs.js?v=e74e4e51";
-import * as ST from "./streifen.js?v=e74e4e51";
-import * as U from "../js/uebung.js?v=e74e4e51";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=e74e4e51";
-import * as L from "../js/liste.js?v=e74e4e51";
-import * as S from "../js/schutz.js?v=e74e4e51";
-import { abfrage } from "../js/schutzabfrage.js?v=e74e4e51";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=06bfec9e";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=06bfec9e";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=06bfec9e";
+import { mikroCheck } from "../js/mikrocheck.js?v=06bfec9e";
+import { wachHalter } from "../js/wach.js?v=06bfec9e";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=06bfec9e";
+import * as K from "../js/kurs.js?v=06bfec9e";
+import * as ST from "./streifen.js?v=06bfec9e";
+import * as U from "../js/uebung.js?v=06bfec9e";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=06bfec9e";
+import * as L from "../js/liste.js?v=06bfec9e";
+import * as S from "../js/schutz.js?v=06bfec9e";
+import { abfrage } from "../js/schutzabfrage.js?v=06bfec9e";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -433,9 +434,29 @@ function pedalSeite() {
 // ------------------------------------------------------------------ Mikrofon
 const latenz = () => { const e = einstellungen.laden(); return e.latency ?? standardVerzoegerung(SY.ctx); };
 
+// Das Mikrofon der Seite: bleibt im Dauerbetrieb (verbindet sich nach Sperre und App-Wechsel selbst neu, js/mikro.js);
+// der Bildschirm bleibt wach, solange es offen ist.
+function mikroAnlegen() {
+  if (V.mik) return;
+  V.mik = new Mikro(SY.ctx);
+  V.mik.onEreignis(({ art }) => {
+    wach.setze("mikro", V.mik.offen);
+    if (art === "wieder") verbinden();   // neuer Strom, neue Abtastrate möglich: Erkennung neu verdrahten
+    if (art === "verloren" && V.lauf && V.lauf.art === "rec") {
+      // wie „Stopp“: bis zum angefangenen Takt werten, den Rest nicht still als verpasst zählen
+      const z = $("zusammenfassung"); z.hidden = true; z.textContent = "";
+      stop();
+      if (z.hidden) hinweis("Das Mikrofon ist ausgefallen – die Aufnahme ist beendet. Es verbindet sich neu, dann nochmal aufnehmen.", "bad");
+      else z.append(" · Das Mikrofon ist ausgefallen, gewertet ist nur bis dahin.");
+    }
+  });
+}
+
 async function micEin(still) {
   SY.ensure();
-  if (!V.mik) V.mik = new Mikro(SY.ctx);
+  mikroAnlegen();
+  // offen, aber gerade ohne Signal (Wiederverbinden nach Sperre oder Ausfall): nichts starten, das ins Leere hört
+  if (V.mik.verbindet) { if (!still) hinweis("Mikrofon verbindet sich gerade neu – gleich nochmal.", "bad"); return false; }
   if (!V.mik.offen) {
     const e = einstellungen.laden();
     if (!e.geprueft) { if (still) return false; await openCheck(); return V.mik.offen; }
@@ -464,7 +485,7 @@ function verbinden() {
 async function openCheck() {
   if (!V.part) return;
   SY.ensure();
-  if (!V.mik) V.mik = new Mikro(SY.ctx);
+  mikroAnlegen();
   stop();
   await mikroCheck({ mikro: V.mik, part: V.part, synth: SY, start: V.mik.offen ? 2 : 1 });
   if (V.mik.offen) verbinden();
@@ -659,25 +680,10 @@ function knoepfe() {
   wachHalten();
 }
 
-// Bildschirm wach halten, solange abgespielt oder aufgenommen wird – sonst sperrt sich Handy oder Tablet mitten im
-// Üben, wenn die Hände am Instrument sind. Der Browser gibt die Sperre beim Wegwechseln frei; beim Zurückkommen neu.
-let wach = null, wachAnfrage = false;
-async function wachHalten() {
-  if (!navigator.wakeLock || wachAnfrage) return;
-  if (V.lauf && !wach) {
-    wachAnfrage = true;
-    try {
-      const w = await navigator.wakeLock.request("screen");
-      w.addEventListener("release", () => { if (wach === w) wach = null; });
-      wach = w;
-    } catch { /* abgelehnt, z. B. im Energiesparmodus: dann eben ohne */ }
-    wachAnfrage = false;
-    if (!V.lauf) wachHalten();   // inzwischen gestoppt
-  } else if (!V.lauf && wach) {
-    const w = wach; wach = null; w.release().catch(() => {});
-  }
-}
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wachHalten(); });
+// Bildschirm wach halten, solange abgespielt oder aufgenommen wird oder das Mikrofon offen ist – sonst sperrt sich Handy
+// oder Tablet mitten im Üben, wenn die Hände am Instrument sind (js/wach.js; beim Zurückkommen neu angefordert).
+const wach = wachHalter();
+const wachHalten = () => wach.setze("lauf", !!V.lauf);
 
 // ------------------------------------------------------------------ Bewertung und Streifen
 // Live-Auswertung beim Aufnehmen, adaptiv: so oft wie möglich (bis 20-mal pro Sekunde), aber höchstens rund ein

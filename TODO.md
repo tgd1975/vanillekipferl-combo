@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-29
+Nächste Kennung: TD-30
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,7 +8,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 ## Für dich
 
-- [ ] TD-28 - **Scans der Arbeitsversion von Canon in D schicken:** Flötenstimme (Gitarre 1) mit deinem Fingersatz, als Bild oder PDF in den Chat – Grundlage für Gitarre 1 und die Lagen-Bundangaben (Konzept [geschuetzte-stuecke.md](konzept/offen/geschuetzte-stuecke.md), Stufe 3). *(Regie)*
 - [ ] TD-25 - **Workflow „neues Stück“ einmal probelaufen lassen:** im Chat „neues Stück: <Titel>“ sagen und auf die Fragen „los“ – der Workflow `neues-stueck` legt das Stück in einem Zweig an, Notenlektor und Prüfer prüfen; bisher nur trocken geprüft (Abnahme aus Stufe 6, braucht dein Wort; am besten gleich mit einem echten neuen Stück). *(Regie)*
 - [ ] TD-24 - **Fußpedal ausprobieren:** sobald TD-23 veröffentlicht ist, `docs/pedal/vanillekipferl-combo.json` (Download im Handbuch, Kapitel „Fußpedal“) mit der Pedal-App hochladen – Achtung, ersetzt alle Profile am Pedal – und am Rechner, Handy und Tablet auf der Übungsseite und im Gesangstrainer A–D durchdrücken. *(Regie)*
 - [ ] TD-8 - **Mikro-Check in Firefox noch einmal durchgehen:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ (Stimme wählen, 🎙️ Mikro-Check), sobald der Zweig `mikrocheck` veröffentlicht ist – Schritt 3 (Gesang): zeigt die Nadel, ob du zu hoch oder zu tief bist; Schritt 4 „mit Kopfhörern“: schlägt der Pegelbalken beim Klatschen aus, blinkt „👏 Klatscher gehört“, werden die Punkte grün? Kommt wieder „Nur … von 8“, bitte die Diagnosezeile und den Text der roten Meldung (mit „Abstand zum nächsten Klick“) in den Chat. *(Mikro-Check)*
@@ -20,9 +19,12 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 Konzept [konzept/offen/geschuetzte-stuecke.md](konzept/offen/geschuetzte-stuecke.md).
 
 - [ ] TD-27 - **Geschützte Stücke Stufe 2 (Instrumentalstück):** Melodie ohne Gesang, Teile „Takt a–b“, Bundangabe relativ zur Lage. *(Regie)*
+- [ ] TD-29 - **Geschützte Stücke Stufe 3 (Canon in D):** Noten im privaten Repo (Gitarre 1 nach den Scans, Gitarre 2), danach Bau, Prüfung, Veröffentlichung mit Passwort. *(Regie)*
 
 ## Erledigt
 
+- [x] TD-29 - **Mikrofon-Dauerbetrieb am Pixel 9 (Firefox) ausprobiert:** Aufnehmen am Handy läuft noch immer nicht stabil – geht als eigene Aufgabe an eine Fable-Sitzung. [2026-12-21]
+- [x] TD-28 - **Scans der Arbeitsversion von Canon in D:** vom Besitzer geschickt, liegen im privaten Repo unter `quellen/canon-in-d/`. [2026-12-21]
 - [x] TD-26 - **Geschützte Stücke Stufe 1 (Verschlüsselung):** Quellen im privaten Repo, Ausgabe verschlüsselt (`.enc`, AES-256-GCM), Passwortabfrage auf Übungsseite und Startseite, 🔒 an den Kacheln, Tests und Agenten/Workflows kennen das private Repo – fertig im Zweig `geschuetzt`, noch nicht auf main. [2026-12-21]
 - [x] TD-22 - **Layout am eigenen Handy ausprobieren:** passt laut Besitzer; dabei aufgefallen: bei leisem Singen meldet die Seite das Mikrofon als aus, lauter geht es wieder – behoben: Rauschsperre gilt als „leise“ (gelb), rot erst nach 10 s Stille. [2026-12-21]
 - [x] TD-18 - **Neues Stück Stufe 3 (Liederliste):** `docs/songs/index.json` aus `tools/lied.py`, Startseite und Gesangstrainer aus der Liste, Kurzname je Stimme am Handy – auf main und veröffentlicht. [2026-12-21]

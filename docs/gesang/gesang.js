@@ -3,17 +3,18 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=e74e4e51";
-import { mikroCheck } from "../js/mikrocheck.js?v=e74e4e51";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=e74e4e51";
-import { noteName } from "../js/bewertung.js?v=e74e4e51";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=e74e4e51";
-import { mitKopfhoerern } from "../js/kurs.js?v=e74e4e51";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=e74e4e51";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=e74e4e51";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=e74e4e51";
-import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=e74e4e51";
-import { ladeJson, songUrl } from "../js/schutz.js?v=e74e4e51";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=06bfec9e";
+import { mikroCheck } from "../js/mikrocheck.js?v=06bfec9e";
+import { wachHalter } from "../js/wach.js?v=06bfec9e";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=06bfec9e";
+import { noteName } from "../js/bewertung.js?v=06bfec9e";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=06bfec9e";
+import { mitKopfhoerern } from "../js/kurs.js?v=06bfec9e";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=06bfec9e";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=06bfec9e";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=06bfec9e";
+import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=06bfec9e";
+import { ladeJson, songUrl } from "../js/schutz.js?v=06bfec9e";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -202,10 +203,24 @@ function stimme() {   // für den Mikro-Check: eine „Stimme“ im aktuellen Um
     kind: "voice", notes: [{ m: mitte }, { m: l.lo }, { m: l.hi }] };
 }
 
+// Das Mikrofon der Seite: Dauerbetrieb (verbindet sich nach Sperre und App-Wechsel selbst neu, js/mikro.js) und
+// Bildschirm wach, solange es offen ist (js/wach.js).
+const wach = wachHalter();
+function mikroAnlegen() {
+  if (G.mik) return;
+  G.mik = new Mikro(SY.ctx);
+  G.mik.onEreignis(({ art }) => {
+    wach.setze("mikro", G.mik.offen);
+    if (art === "wieder") verbinden();   // neuer Strom, neue Abtastrate möglich: Erkennung neu verdrahten
+  });
+}
+
 async function mikEin() {
   SY.ensure();
   if (SY.ctx.state === "suspended") await SY.ctx.resume();
-  if (!G.mik) G.mik = new Mikro(SY.ctx);
+  mikroAnlegen();
+  // offen, aber gerade ohne Signal (Wiederverbinden nach Sperre oder Ausfall): nichts starten, das ins Leere hört
+  if (G.mik.verbindet) { melden("Mikrofon verbindet sich gerade neu – gleich nochmal.", "bad"); return false; }
   if (!G.mik.offen) {
     const e = einstellungen.laden();
     if (!e.geprueft) { await pruefen(); return G.mik.offen; }
@@ -219,7 +234,7 @@ async function mikEin() {
 
 async function pruefen() {
   SY.ensure();
-  if (!G.mik) G.mik = new Mikro(SY.ctx);
+  mikroAnlegen();
   const lief = G.laeuft; stoppen();
   await mikroCheck({ mikro: G.mik, part: stimme(), synth: SY, start: G.mik.offen ? 2 : 1 });
   hilfWarn();
