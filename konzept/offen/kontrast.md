@@ -1,6 +1,6 @@
 # Konzept: Kontrast der Seite
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 und 2 am 2026-12-21)** · betrifft `docs/style.css`, `docs/viewer/viewer.css`, `docs/viewer/viewer.js`, `docs/gesang/gesang.css`,
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 bis 3 am 2026-12-21)** · betrifft `docs/style.css`, `docs/viewer/viewer.css`, `docs/viewer/viewer.js`, `docs/gesang/gesang.css`,
 `docs/handbuch/handbuch.css`, `docs/js/mikrocheck.js`, `tests/`, `GESTALTUNG.md`
 
 ## 1 Ziel
@@ -129,6 +129,19 @@ auch `details.leise` direkt auf dem Seitengrund. Dunkel bleibt. Die Tonkurve lie
 Zu `.vk-z` prüft die Umsetzung im dunklen Schema, wie der Umkehr-Filter der Karte auf die Zeichen wirkt, und trägt
 das Ergebnis ein.
 
+**Ergebnis der Prüfung (Stufe 3):** Der Filter `invert(1) hue-rotate(180deg)` macht aus dem weißen Kartengrund Schwarz und
+hellt die dunklen Töne der Zeichen auf – gemessen im Bildschirmfoto (Chrome), und der Test rechnet ihn nach
+(`umgekehrt()`, stimmt mit den Pixeln überein):
+
+| Zeichen | hell auf Weiß | dunkel nach dem Filter auf Schwarz |
+|---|---|---|
+| ok `#1f7a3d` | 5,37 | `#5ab578`, 8,32 |
+| near `#a45d08` | 5,06 | `#d7903b`, 7,94 |
+| bad `#b3332a` | 6,13 | `#ff978e`, 10,07 |
+
+Die hellen Werte tragen also in beiden Schemata. Die dunklen Text-Töne (`--ok-t` …) wären falsch: nach dem Filter kämen
+sie mit 3,00 / 3,10 / 4,94 an. Die alten Flächen-Töne waren dunkel schon ausreichend (6,05 / 4,66 / 8,54), hell nicht.
+
 ## 5 Prüfung
 
 - **Test** `tests/kontrast.test.mjs`, ohne Browser (`node --test tests/*.test.mjs`): ein kleiner Auszug liest
@@ -177,6 +190,22 @@ hatte `opacity: .8` – damit fiel das Rot auf 3,93:1; jetzt volle Schrift in `-
 gedämpft. (2) Im dunklen Schema behalten die Kästen die Fläche `--bg`; der neue Rahmen ist dort durchsichtig, die Kästen
 sind dadurch 2px größer. (3) Keine Text-Farbe stand nur als JS-String in `viewer.js` oder `gesang.js` (`.vk-z` und `#c00`
 in `viewer.js` sind Stufe 3).
+
+**Stufe 3 umgesetzt am 2026-12-21** (Zweig `kontrast-farben`, aufbauend auf `kontrast-text`, noch nicht in `main`). Neue
+feste Töne in `viewer.css` (nur im Block `:root`, dunkel gleich): `--ok-fest` `#1f7a3d`, `--near-fest` `#a45d08`,
+`--bad-fest` `#b3332a`, `--auf-fest` `#fff`. `.fertig.an` Weiß auf `--ok-fest` (5,37), `.randleiste button.rec.an` Weiß
+auf `--bad-fest` (6,13), jeweils hell und dunkel. `.vk-z.ok/.near/.bad` lesen `--vk-ok/-near/-bad`; weil die Karte eine
+eigene Seite im Rahmen ist, reicht `karteCss()` in `viewer.js` die Werte beim Verbinden aus den `--*-fest` der
+Übungsseite hinein (eine Quelle statt dreier Hex-Werte im Skript). Die Fehlermeldung beim Laden ist die Klasse
+`.ladefehler` (`color: var(--bad-t)`, Rest `padding` wie vorher) statt Inline-Stil. Ergebnis zum Umkehr-Filter in
+Abschnitt 4.5. `tests/kontrast.test.mjs`: Paare für „fertig“, Aufnahme-Knopf, Zeichen auf Weiß (dunkel mit nachgerechnetem
+Filter) und Fehlermeldung auf `--u-bg`; Wächter, dass die festen Töne den hellen Text-Tönen gleichen, der Filter im
+Stylesheet so steht, wie der Test ihn rechnet, und weder `viewer.css` noch `viewer.js` die alten Hex-Werte tragen.
+`GESTALTUNG.md` Abschnitt 3.2, 7.1 und G-8 in Abschnitt 13 nachgezogen. Abweichungen: keine bei den Werten. Technik:
+(1) Die Fehlermeldung liest `--bad-t` über eine Klasse in `viewer.css`, nicht im JS, weil der Wächter von Leitlinie 1 in
+`viewer.js` keinen `-t`-Namen duldet. (2) Auf Wunsch der Regie (aus der Prüfung von Stufe 2) steht auch das Aufnahme-Zeichen ⏺ im Ruhezustand
+(`.randleiste button.rec b`) auf einer Variable: `--rec-symbol` `#d4453b`, Wert und Aussehen unverändert (4,38 hell, 3,73
+dunkel; Symbol, 3:1) – als Symbol-Paar im Test. Damit ist G-8 vollständig behoben, soweit es Kontrast betrifft.
 
 ## 7 Entscheidungen
 

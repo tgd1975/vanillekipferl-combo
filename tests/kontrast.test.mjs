@@ -2,7 +2,7 @@
 // Stylesheets und aus dem CSS-Text des Mikro-Checks und prüft eine feste Liste von Paaren (Schrift auf Grund)
 // nach WCAG 2.2 AA. Ohne Browser. Aufruf: node --test tests/
 //
-// Neue Paare (Stufe 3 des Konzepts) kommen nur in PAARE dazu – am Rest ändert sich nichts.
+// Neue Paare kommen nur in PAARE dazu (Stufe 3: feste Farben, am Ende der Liste).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -34,6 +34,13 @@ export function kontrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 const ueber = (oben, a, unten) => oben.map((v, i) => Math.round(v * a + unten[i] * (1 - a)));
+// `filter: invert(1) hue-rotate(180deg)` (Schüttelei-Karte im dunklen Schema, viewer.css) auf eine sRGB-Farbe;
+// hue-rotate nach der Matrix aus der CSS-Filter-Spezifikation für 180 Grad, auf 0..255 begrenzt
+const klemme = (v) => Math.max(0, Math.min(255, Math.round(v)));
+export function umgekehrt([r, g, b]) {
+  [r, g, b] = [255 - r, 255 - g, 255 - b];
+  return [-0.574 * r + 1.43 * g + 0.144 * b, 0.426 * r + 0.43 * g + 0.144 * b, 0.426 * r + 1.43 * g - 0.856 * b].map(klemme);
+}
 
 // ---------------------------------------------------------------- Variablen auslesen
 // Zusammengefasst werden alle Blöcke mit dem Auswahltext (später überschreibt früher); Wert nur als #hex.
@@ -73,7 +80,8 @@ function wert(angabe, datei, vars, unten) {
 
 // ---------------------------------------------------------------- Paare
 // datei: Datei mit den Variablen (das Handbuch erbt von style.css) · schema · schrift/grund: Variable oder fester Wert ·
-// deckend: halb durchsichtige Schicht über dem Grund (Stand-Pille) · min: 4,5 (Text) oder 3 (große Schrift, Symbol)
+// deckend: halb durchsichtige Schicht über dem Grund (Stand-Pille) · min: 4,5 (Text) oder 3 (große Schrift, Symbol) ·
+// filter: beide Farben laufen durch den Umkehr-Filter der Schüttelei-Karte (dunkel)
 const AKZENT = [ // Schrift auf Akzent-Fläche (G-1, G-4): je Bereich Variable der Fläche
   ["Startseite und Handbuch", "style.css", "--accent"],
   ["Übung", "viewer/viewer.css", "--u-acc"],
@@ -125,13 +133,28 @@ PAARE.push({ name: "Gesang: --bad-t auf --bg", datei: "gesang/gesang.css", schem
 for (const schema of ["hell", "dunkel"])
   PAARE.push({ name: "Gesang: ausgelassener Ton (--bad-t) auf --panel", datei: "gesang/gesang.css", schema, schrift: "--bad-t", grund: "--panel", min: 4.5 });
 
+// Stufe 3 (feste Farben, E-3): Weiß auf „fertig“ und auf dem Aufnahme-Knopf, Zeichen über der Schüttelei-Karte,
+// Fehlermeldung. `--ok-fest`/`--near-fest`/`--bad-fest`/`--auf-fest` sind in beiden Schemata gleich.
+for (const schema of ["hell", "dunkel"]) {
+  PAARE.push({ name: "Übung: „fertig“ an (Weiß auf --ok-fest)", datei: "viewer/viewer.css", schema, schrift: "--auf-fest", grund: "--ok-fest", min: 4.5 });
+  PAARE.push({ name: "Übung: Aufnahme-Knopf an (Weiß auf --bad-fest)", datei: "viewer/viewer.css", schema, schrift: "--auf-fest", grund: "--bad-fest", min: 4.5 });
+  PAARE.push({ name: "Übung: Fehlermeldung (--bad-t) auf --u-bg", datei: "viewer/viewer.css", schema, schrift: "--bad-t", grund: "--u-bg", min: 4.5 });
+  // Aufnahme-Zeichen ⏺ im Ruhezustand: Symbol (3:1) auf der Knopf-Fläche `--u-panel`
+  PAARE.push({ name: "Übung: Aufnahme-Zeichen (--rec-symbol) auf --u-panel", datei: "viewer/viewer.css", schema, schrift: "--rec-symbol", grund: "--u-panel", min: 3 });
+  // Zeichen über der Schüttelei-Karte: 18px fett, also normaler Text. Die Karte hat Weiß als Grund (eigene Seite im Rahmen,
+  // `body` ohne Hintergrund); dunkel läuft alles durch den Umkehr-Filter.
+  for (const ton of ["--ok-fest", "--near-fest", "--bad-fest"])
+    PAARE.push({ name: `Schüttelei-Karte: Zeichen ${ton} auf Weiß${schema === "dunkel" ? " nach dem Umkehr-Filter" : ""}`, datei: "viewer/viewer.css", schema,
+      schrift: ton, grund: "#fff", filter: schema === "dunkel", min: 4.5 });
+}
 
 for (const p of PAARE) {
   test(`${p.name} (${p.datei}, ${p.schema})${p.deckend ? ` mit ${p.deckend}` : ""}`, () => {
     const vars = farben(p.datei, p.schema);
     let grund = wert(p.grund, p.datei, vars);
     if (p.deckend) grund = wert(p.deckend, p.datei, vars, grund);
-    const schrift = wert(p.schrift, p.datei, vars);
+    let schrift = wert(p.schrift, p.datei, vars);
+    if (p.filter) { schrift = umgekehrt(schrift); grund = umgekehrt(grund); }
     const k = kontrast(schrift, grund);
     assert.ok(k >= p.min, `Kontrast ${k.toFixed(2)}:1, verlangt ${p.min}:1`);
   });
@@ -221,4 +244,32 @@ test("Kästen im Gesangstrainer: hell Panel-Fläche mit Rahmen, dunkel wie bishe
   assert.match(kritik, /background:\s*var\(--panel\)/);
   assert.match(css, /:root\[data-thema="dunkel"\] \.anzeige > div\s*\{[^}]*background:\s*var\(--bg\)/);
   assert.match(css, /:root\[data-thema="dunkel"\] \.kritik\s*\{[^}]*background:\s*var\(--bg\)/);
+});
+
+// ---------------------------------------------------------------- Stufe 3: Regeln, die die Paare voraussetzen
+test("feste Töne haben in beiden Schemata dieselben Werte wie die hellen Text-Töne", () => {
+  const h = farben("viewer/viewer.css", "hell"), d = farben("viewer/viewer.css", "dunkel");
+  for (const [fest, t] of [["--ok-fest", "--ok-t"], ["--near-fest", "--near-t"], ["--bad-fest", "--bad-t"]]) {
+    assert.equal(h[fest], h[t], `${fest} hell`);
+    assert.equal(d[fest], h[t], `${fest} dunkel muss der helle Text-Ton bleiben (nicht ${d[t]})`);
+  }
+  assert.equal(h["--auf-fest"], "#fff"); assert.equal(d["--auf-fest"], "#fff");
+});
+
+test("Umkehr-Filter der Schüttelei-Karte steht, wie der Test ihn nachrechnet; Weiß wird Schwarz", () => {
+  assert.match(text("viewer/viewer.css"), /\.page\.html iframe\s*\{\s*filter:\s*invert\(1\) hue-rotate\(180deg\);/);
+  assert.deepEqual(umgekehrt([255, 255, 255]), [0, 0, 0]);
+});
+
+test("„fertig“, Aufnahme-Knopf und Karten-Zeichen nehmen die festen Variablen, keine Hex-Werte", () => {
+  const css = text("viewer/viewer.css"), js = text("viewer/viewer.js");
+  assert.match(css, /\.fertig\.an\s*\{[^}]*background:\s*var\(--ok-fest\)[^}]*color:\s*var\(--auf-fest\)/);
+  assert.match(css, /button\.rec\.an\s*\{[^}]*background:\s*var\(--bad-fest\)/);
+  assert.match(css, /button\.rec\.an b, \.randleiste button\.rec\.an small\s*\{\s*color:\s*var\(--auf-fest\)/);
+  const z = /\.vk-z\.ok[^`]*/.exec(js)?.[0] ?? "";
+  assert.match(z, /--vk-ok/); assert.match(z, /--vk-near/); assert.match(z, /--vk-bad/);
+  assert.ok(!/#[0-9a-f]{3,6}\b/i.test(z), "Zeichen über der Karte haben wieder feste Hex-Werte");
+  assert.ok(!/color:\s*#c00/i.test(js), "Fehlermeldung hat wieder festes Rot");
+  assert.match(css, /button\.rec b\s*\{\s*color:\s*var\(--rec-symbol\)/);
+  assert.match(css, /\.ladefehler\s*\{[^}]*color:\s*var\(--bad-t\)/);
 });

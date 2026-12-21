@@ -82,6 +82,7 @@ Bedeutung:
 | noch nichts | `--st-leer` | `#c9bfb0` | – | `#5d5348` |
 | Soll-Tonlinie im Streifen | `--st-linie` | `#1d2a6b` | – | `#9fc2ff` |
 | Sterne | `--stern` (Text, nie im Canvas) | – | `#8f6300` (5,23:1 auf `#fffdf8`, 4,97:1 auf `#fbf7ef`) | `#d99a00` (6,79:1 auf `#241d17`) |
+| feste Töne (viewer.css) | `--ok-fest`, `--near-fest`, `--bad-fest`, `--auf-fest` | – | `#1f7a3d` · `#a45d08` · `#b3332a`, Schrift darauf `#fff` – in **beiden** Schemata gleich: „fertig“ an (Weiß auf `--ok-fest`, 5,37:1), Aufnahme-Knopf an (Weiß auf `--bad-fest`, 6,13:1), Zeichen über der Schüttelei-Karte (Weiß als Grund: 5,37:1 · 5,06:1 · 6,13:1) | wie hell; Karte: nach dem Umkehr-Filter auf Schwarz 8,32:1 · 7,94:1 · 10,07:1 (gemessen im Bildschirmfoto) |
 | Wiedergabe-Strich | `--cursor` | `rgba(230,120,0,.9)` | – | `rgba(255,170,60,.95)` |
 | aktueller Abschnitt | `--band` | `rgba(232,192,122,.22)` | – | `rgba(232,192,122,.13)` |
 
@@ -97,6 +98,14 @@ Regeln:
   Seitengrund wie bisher (E-2).
 - Farbe nie allein: jede Bewertung hat zusätzlich ein Zeichen oder Wort (✓, ✗, „zu früh“, Sterne ★☆☆,
   Prozentzahl). Ein Teil der Familie sieht Rot und Grün womöglich schlecht.
+- **Feste Töne** (`--*-fest`) haben dunkel denselben Wert wie hell, weil sie auf Flächen stehen, die in beiden Schemata
+  gleich bleiben. Die Zeichen über der Schüttelei-Karte (`.vk-z`, 18px fett = normaler Text) stehen auf Weiß: die Karte ist
+  eine eigene Seite im Rahmen, sie bekommt die Töne beim Verbinden (`karteCss()` in `viewer.js`) als `--vk-*`. Dunkel
+  kehrt der Filter `invert(1) hue-rotate(180deg)` Grund **und** Zeichen um – aus Weiß wird Schwarz, aus den dunklen
+  Tönen werden helle (Grün `#5ab578`, Orange `#d7903b`, Rot `#ff978e`). Die dunklen Text-Töne (`--ok-t` …) wären hier
+  falsch: sie kämen nach dem Filter mit 3,0:1 bis 4,9:1 an. Der Test rechnet den Filter nach (`umgekehrt()`).
+- Das Aufnahme-Zeichen ⏺ im Ruhezustand ist `--rec-symbol` `#d4453b` in beiden Schemata (Symbol, 3:1: 4,38 hell, 3,73 dunkel).
+- Die Fehlermeldung beim Laden (`.ladefehler`) nimmt `--bad-t` auf `--u-bg` (4,77:1 hell, 7,39:1 dunkel).
 - Die Mikrofon-Ampel hat eigene, kräftigere Töne (`#3fcf6e`, `#f0b429`, `#ff5c4d`, aus `#8a7d6d`), weil sie auf der
   dunklen Kopfleiste steht.
 
@@ -171,7 +180,7 @@ Rahmen: 1px `--line`. Aktiv/ausgewählt: Rahmen in Akzent, bei Kacheln der Randl
 | Leiste | `.randleiste button` | Symbol 1.35rem über Beschriftung .72rem, 78px breit | Wiedergabe, Aufnahme, Einstellungen |
 
 Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .45`, Aufmerksamkeit `.blink`
-(Ring `0 0 0 3px var(--acc2)`). Aufnahme ist der einzige Knopf in Rot (`.rec`); läuft sie, ist er rot gefüllt.
+(Ring `0 0 0 3px var(--acc2)`). Aufnahme ist der einzige Knopf in Rot (`.rec`); läuft sie, ist er mit `--bad-fest` gefüllt, die Schrift weiß (`--auf-fest`); „fertig“ an ebenso mit `--ok-fest`.
 
 ### 7.2 Flächen
 
@@ -285,7 +294,7 @@ als Konzept oder Auftrag zu klären.
 | G-5 (Nebenschrift auf Grund) | `--muted` `#7a6a58` auf dem Grund `#e9e2d6` 4,05:1 – betroffen war der Gesangstrainer (Kästen, Ist-Zeile, „So funktioniert's“); auf der Übungsseite steht die Nebenschrift auf der Panel-Fläche. | `gesang.css`, alle Farbsätze | **Behoben 2026-12-21** (Stufe 2): `--muted` hell `#6c5d4c` in allen Bereichen (4,93:1 auf `#e9e2d6`, 6,25:1 auf `#fffdf8`); dunkel unverändert. |
 | G-6 (drei Farbsätze) | Dieselben Rollen heißen `--accent`/`--u-acc`/`--acc`/`--mc-acc`; Werte doppelt gepflegt. Die Startseite weicht dunkel ab (Grund `#000`, Akzent `#c8752a`, Schrift `#fff`, Nebenschrift `#c4b6a3`). | alle CSS, `mikrocheck.js` | ein Satz in `style.css`, Bereiche nur mit Ergänzungen; Startseite dunkel angleichen. |
 | G-7 (Kopf doppelt) | Kopfleiste, Ampel, Hell/Dunkel-Knopf in `viewer.css` und `gesang.css` kopiert; Ampel einmal 1rem, einmal .9rem. | `viewer.css`, `gesang.css` | gemeinsame Regeln nach `style.css`. |
-| G-8 (feste Farben) | Feste Werte statt Variablen: Aufnahme `#d4453b`, „fertig an“ `#2e9d4f` (Weiß darauf 3,47:1), Zeichen der Schüttelei (`viewer.js`), Fehlermeldung `#c00` (`viewer.js`). | `viewer.css`, `viewer.js` | über Rückmelde-Variablen; „fertig an“ mit dunklerem Grün `#1f7a3d` (5,4:1). |
+| G-8 (feste Farben) | Feste Werte statt Variablen: Aufnahme `#d4453b`, „fertig an“ `#2e9d4f` (Weiß darauf 3,47:1), Zeichen der Schüttelei (`viewer.js`), Fehlermeldung `#c00` (`viewer.js`). | `viewer.css`, `viewer.js` | **Behoben 2026-12-21, soweit es Kontrast betrifft** (Konzept Kontrast, Stufe 3): „fertig“ an Weiß auf `--ok-fest` `#1f7a3d` (5,37:1), Aufnahme-Knopf an Weiß auf `--bad-fest` `#b3332a` (6,13:1), beide hell und dunkel; Zeichen über der Karte `--*-fest` (hell 5,37 / 5,06 / 6,13:1 auf Weiß, dunkel nach dem Filter 8,32 / 7,94 / 10,07:1); Fehlermeldung `--bad-t` über die Klasse `.ladefehler`; Aufnahme-Zeichen ⏺ im Ruhezustand `--rec-symbol` `#d4453b` (unverändert; 4,38:1 hell, 3,73:1 dunkel, Symbol ≥ 3:1). Es gibt keine festen Farbwerte mehr in `viewer.css`/`viewer.js` für Schrift und Knöpfe. |
 | G-9 (Fokus) | Nur die Kacheln haben eine eigene `:focus-visible`-Wirkung; andere Knöpfe verlassen sich auf den Browser-Rahmen, der auf der dunklen Kopfleiste kaum sichtbar ist. | alle CSS | einheitlich `outline: 2px solid var(--accent); outline-offset: 2px`, auf der Kopfleiste `var(--u-acc2)` (9,2:1). |
 | G-10 (Bewegung) | Kein `prefers-reduced-motion`; die rote Ampel blinkt dauerhaft. | `viewer.css`, `gesang.css` | Blinken und Kachel-Hub bei reduzierter Bewegung abschalten. |
 
