@@ -23,7 +23,6 @@ nach dem Übernehmen ab.
 
 ### Layout ([konzept/offen/layout.md](konzept/offen/layout.md))
 
-- [ ] TD-12 - **Stufe 1 (Kopf und Daumen):** gleiche Kopfleiste überall, 44px-Ziele, Messskript `tools/layout-pruefen.cjs`. *(Regie)*
 - [ ] TD-13 - **Stufe 2 (Gesang):** Einstellungen eingeklappt, Knöpfe über der Kurve. *(Regie)*
 - [ ] TD-14 - **Stufe 3 (Übung quer):** Kopf und Schritt-Zeile in einer Zeile, keine leeren Streifenplätze. *(Regie)*
 - [ ] TD-15 - **Stufe 4 (Startseite):** „weiter üben“ mit `vk.zuletzt`, Kacheln zweispaltig, PDF-Liste aufklappbar. *(Regie)*
@@ -39,6 +38,7 @@ nach dem Übernehmen ab.
 
 ## Erledigt
 
+- [x] TD-12 - **Layout Stufe 1 (Kopf und Daumen):** dunkle Kopfleiste überall (`docs/kopf.css`) mit „?“ und Hell/Dunkel, 44px-Ziele am Handy, Messskript `tools/layout-pruefen.cjs` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-21 - **Neues Stück Stufe 6 (Arbeitsweise):** `besetzung.toml`, Vorlage `tools/vorlage/`, Skill `neues-stueck`, Agent `notenlektor`, Workflows `neues-stueck` und `stueck-pruefen` – auf main; Probelauf offen (TD-25). [2026-12-21]
 - [x] TD-19 - **Neues Stück Stufe 4 (Bundangaben):** `tools/lied.py` ergänzt fehlende Saite/Bund in `noten.ly`, prüft vorhandene – auf main. [2026-12-21]
 - [x] TD-17 - **Neues Stück Stufe 2 (Werkzeug):** `tools/lied.py` statt `build.py`, `lied.toml`, Rollen je Stimme, Probestück `tests/probestueck/` – auf main und veröffentlicht. [2026-12-21]
