@@ -1,6 +1,6 @@
 # Konzept: Kontrast der Seite
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 am 2026-12-21)** · betrifft `docs/style.css`, `docs/viewer/viewer.css`, `docs/viewer/viewer.js`, `docs/gesang/gesang.css`,
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 und 2 am 2026-12-21)** · betrifft `docs/style.css`, `docs/viewer/viewer.css`, `docs/viewer/viewer.js`, `docs/gesang/gesang.css`,
 `docs/handbuch/handbuch.css`, `docs/js/mikrocheck.js`, `tests/`, `GESTALTUNG.md`
 
 ## 1 Ziel
@@ -160,6 +160,23 @@ Stand-Pille; Messwerte wie in 4.1) und Wächtern (kein `color: #fff` auf Akzent-
 `GESTALTUNG.md` Abschnitt 3, 7, 9, 11 und G-1, G-4 in Abschnitt 13 nachgezogen. Abweichungen: keine bei den Werten.
 Technik: `--auf-akzent` heißt auch im Mikro-Check so (nicht `--mc-…`) und steht im Block `.mc`. Die Hover-Töne der Kacheln
 bleiben feste Werte in `style.css` und stehen als feste Paare im Test (Wert muss dort in der Datei vorkommen).
+
+**Stufe 2 umgesetzt am 2026-12-21** (Zweig `kontrast-text`, noch nicht in `main`). `--ok-t`/`--near-t`/`--bad-t` (hell
+`#1f7a3d`/`#a45d08`/`#b3332a`, dunkel die bisherigen Werte) und `--stern` (hell `#8f6300`, dunkel `#d99a00`) in
+`style.css`, `viewer.css` und `gesang.css`; das Handbuch erbt sie aus `style.css` (eigene Werte und der Text-Ton `--near`
+in `handbuch.css` entfallen, `.near` liest `--near-t`). Jeder Rückmeldetext aus G-2 liest sie: Übung `.pop .warn`, `.leg.*`,
+`.zusammenfassung.bad`; Gesang `.rat.*`, `.reihe button.ok/.aus`, `.k-best.neu`, `.kritik h3.*`, `.k-zeichen`,
+`.chk small.warn`, `.anzeige .ist b`; Sterne `.sterne`, `.schrittliste button b`, `.stern`. `--muted` hell `#6c5d4c` in
+allen vier Farbsätzen (auch `--u-muted`, `--mc-muted`). Kästen im Gesangstrainer nach E-2: `.anzeige > div` und `.kritik`
+hell `--panel` mit Rahmen 1px `--line`, dunkel wie bisher auf `--bg`. Canvas (`gesang.js`, `streifen.js`) liest weiter nur
+`--ok`/`--near`/`--bad`/`--st-*` – ein Wächter im Test prüft, dass kein Skript einen `-t`-Namen oder `--stern` liest.
+`tests/kontrast.test.mjs`: Paare je Bereich und Schema (Text-Töne auf den Gründen, auf denen sie stehen, Sterne,
+Nebenschrift) und Wächter für Werte, Flächen-Töne in Schrift, Leitlinie 1 und die Kästen. `GESTALTUNG.md` Abschnitt 3.1,
+3.2 und G-2, G-3, G-5 in Abschnitt 13 nachgezogen. Abweichungen: keine bei den Werten. Technik: (1) `.reihe button.aus`
+hatte `opacity: .8` – damit fiel das Rot auf 3,93:1; jetzt volle Schrift in `--bad-t`, der Rahmen ist über `color-mix`
+gedämpft. (2) Im dunklen Schema behalten die Kästen die Fläche `--bg`; der neue Rahmen ist dort durchsichtig, die Kästen
+sind dadurch 2px größer. (3) Keine Text-Farbe stand nur als JS-String in `viewer.js` oder `gesang.js` (`.vk-z` und `#c00`
+in `viewer.js` sind Stufe 3).
 
 ## 7 Entscheidungen
 

@@ -55,7 +55,7 @@ Regeln:
 | Kopfleiste | – · `--u-bar` · `--bar` | `#2b2118` | `#0d0a07` |
 | Schrift auf Kopfleiste | – · `--u-bar-ink` · `--bar-ink` | `#ffffff` | `#f1e8da` |
 | Schrift | `--ink` · `--u-ink` · `--ink` | `#2b2118` | `#f1e8da`; Start: `#ffffff` |
-| Nebenschrift | `--muted` · `--u-muted` · `--muted` | `#7a6a58` | `#b4a48f`; Start: `#c4b6a3` |
+| Nebenschrift | `--muted` · `--u-muted` · `--muted` (Mikro-Check `--mc-muted`) | `#6c5d4c` (4,93:1 auf `#e9e2d6`, 6,25:1 auf `#fffdf8`) | `#b4a48f` (6,85:1 auf `#241d17`); Start: `#c4b6a3` |
 | Linie, Rahmen | `--line` · `--u-line` · `--line` | `#e6dccb` | `#3d3229` |
 | Akzent (Fläche) | `--accent` · `--u-acc` · `--acc` (Mikro-Check `--mc-acc`) | `#a85b17` (Weiß darauf 5,03:1; als Link auf `#fbf7ef` 4,71:1) | `#e39a52`; Start: `#c8752a` |
 | Schrift auf Akzent-Fläche | `--auf-akzent` (in jedem Bereich, auch im Mikro-Check) | `#fff` (5,03:1) | `#1a120b` (7,94:1 auf `#e39a52`; 5,31:1 auf `#c8752a`) |
@@ -76,20 +76,25 @@ Bedeutung:
 
 | Bedeutung | Variable | hell (Fläche/Grafik) | hell (Text) | dunkel |
 |---|---|---|---|---|
-| getroffen, gut | `--st-ok`, `--ok` | `#2e9d4f` | `#1f7a3d` (`--ok-t`) | `#5fd38a` |
-| knapp, zu früh/spät, „daran arbeiten“ | `--st-near`, `--near` | `#e08a1e` | `#b86a0c` (`--near` im Handbuch) | `#f2a64b` |
-| falsch, fehlt, Aufnahme | `--st-bad`, `--bad` | `#d4453b` | `#b3332a` (`--bad-t`) | `#ff7a6e` |
+| getroffen, gut | `--st-ok`, `--ok` | `#2e9d4f` | `#1f7a3d` (`--ok-t`; 5,28:1 auf `#fffdf8`, 5,03:1 auf `#fbf7ef`) | `#5fd38a` (`--ok-t` ebenso; 8,84:1 auf `#241d17`) |
+| knapp, zu früh/spät, „daran arbeiten“ | `--st-near`, `--near` | `#e08a1e` | `#a45d08` (`--near-t`; 4,98:1 auf `#fffdf8`, 4,74:1 auf `#fbf7ef`) | `#f2a64b` (`--near-t` ebenso; 8,18:1) |
+| falsch, fehlt, Aufnahme | `--st-bad`, `--bad` | `#d4453b` | `#b3332a` (`--bad-t`; 6,03:1 auf `#fffdf8`, 4,77:1 auf `#e9e2d6`) | `#ff7a6e` (`--bad-t` ebenso; 6,54:1) |
 | noch nichts | `--st-leer` | `#c9bfb0` | – | `#5d5348` |
 | Soll-Tonlinie im Streifen | `--st-linie` | `#1d2a6b` | – | `#9fc2ff` |
-| Sterne | (fest) | `#d99a00` | – | `#d99a00` |
+| Sterne | `--stern` (Text, nie im Canvas) | – | `#8f6300` (5,23:1 auf `#fffdf8`, 4,97:1 auf `#fbf7ef`) | `#d99a00` (6,79:1 auf `#241d17`) |
 | Wiedergabe-Strich | `--cursor` | `rgba(230,120,0,.9)` | – | `rgba(255,170,60,.95)` |
 | aktueller Abschnitt | `--band` | `rgba(232,192,122,.22)` | – | `rgba(232,192,122,.13)` |
 
 Regeln:
 
 - Grün/Orange/Rot nur für Rückmeldung und Mikrofon-Ampel, nie als Schmuck oder für Navigation.
-- Die Flächen-Töne (`#2e9d4f`, `#e08a1e`, `#d4453b`) sind für Streifen, Punkte, Rahmen und große Zahlen. Für
-  **Fließtext** in hellem Schema die dunkleren Text-Töne nehmen (Abschnitt 11).
+- Die Flächen-Töne (`#2e9d4f`, `#e08a1e`, `#d4453b`; Variablen `--st-*`, `--ok`/`--near`/`--bad`) sind für Streifen,
+  Punkte, Rahmen und die Tonkurve. **Schrift** – auch große Zahlen wie der Ist-Ton im Gesangstrainer – nimmt immer die
+  Text-Töne `--ok-t`/`--near-t`/`--bad-t` und `--stern` (in jedem Bereich mit demselben Wert; das Handbuch erbt sie
+  aus `style.css`). Ein Canvas liest diese Namen nie, Schrift nie die Flächen-Töne (Test).
+- Text-Töne stehen nur auf hellen Flächen (`--panel`, `--card`, `--bg` der Startseite); darum haben `.anzeige > div`
+  und `.kritik` im Gesangstrainer im hellen Schema die Panel-Fläche mit Rahmen 1px `--line`, im dunklen den
+  Seitengrund wie bisher (E-2).
 - Farbe nie allein: jede Bewertung hat zusätzlich ein Zeichen oder Wort (✓, ✗, „zu früh“, Sterne ★☆☆,
   Prozentzahl). Ein Teil der Familie sieht Rot und Grün womöglich schlecht.
 - Die Mikrofon-Ampel hat eigene, kräftigere Töne (`#3fcf6e`, `#f0b429`, `#ff5c4d`, aus `#8a7d6d`), weil sie auf der
@@ -274,13 +279,13 @@ als Konzept oder Auftrag zu klären.
 | Nr. | Befund | Ort | Vorschlag |
 |---|---|---|---|
 | G-1 (Hauptknopf dunkel) | Weiß auf dunklem Akzent `#e39a52` hat 2,33:1 – Hauptknöpfe, aktive Segmentwahl und aktueller Ton der Tonfolge im dunklen Schema schlecht lesbar. | `viewer.css`, `gesang.css`, `mikrocheck.js` | **Behoben 2026-12-21** (Konzept Kontrast, Stufe 1): `--auf-akzent` dunkel `#1a120b` (7,94:1 auf `#e39a52`, 5,31:1 auf `#c8752a`) in allen Bereichen. |
-| G-2 (Rückmeldetext hell) | Flächen-Töne als Text im hellen Schema: Orange `#e08a1e` 2,64:1, Grün `#2e9d4f` 3,41:1 auf `#fffdf8` – etwa `.rat.ok`, `.reihe button.ok`, `.kritik h3.arbeiten`, `.pop .warn`. | `gesang.css`, `viewer.css` | Text-Töne wie im Handbuch (`#1f7a3d`, `#b86a0c`, `#b3332a`) als eigene Variablen in alle Bereiche. |
-| G-3 (Sterne hell) | `#d99a00` auf hellem Grund 2,41:1. | `viewer.css`, `handbuch.css` | als Variable mit hellem Wert `#a87400` (4,0:1). |
+| G-2 (Rückmeldetext hell) | Flächen-Töne als Text im hellen Schema: Orange `#e08a1e` 2,64:1, Grün `#2e9d4f` 3,41:1 auf `#fffdf8` – etwa `.rat.ok`, `.reihe button.ok`, `.kritik h3.arbeiten`, `.pop .warn`. | `gesang.css`, `viewer.css` | **Behoben 2026-12-21** (Konzept Kontrast, Stufe 2): Text-Töne `--ok-t` `#1f7a3d` (5,28:1), `--near-t` `#a45d08` (4,98:1), `--bad-t` `#b3332a` (6,03:1) auf `#fffdf8`, dunkel die bisherigen Werte (≥ 6,54:1), in allen Bereichen; im Handbuch wird `--near` zu `--near-t`. Kästen im Gesangstrainer hell auf `--panel` mit Rahmen. |
+| G-3 (Sterne hell) | `#d99a00` auf hellem Grund 2,41:1. | `viewer.css`, `handbuch.css` | **Behoben 2026-12-21** (Stufe 2): `--stern` hell `#8f6300` (5,23:1 auf `#fffdf8`, 4,97:1 auf `#fbf7ef`), dunkel `#d99a00`; statt des zuerst genannten `#a87400`, das im Handbuch-Fließtext unter 4,5:1 blieb. |
 | G-4 (Akzent hell knapp) | Weiß auf `#b5651d` 4,34:1, Akzent-Link auf `#fbf7ef` 4,06:1 – knapp unter 4,5 für normalen Text (Kacheln: „Melodie“, „Gesang“ in .8rem). | `style.css` | **Behoben 2026-12-21** (Konzept Kontrast, Stufe 1): Akzent hell `#a85b17` in allen Farbsätzen (Weiß darauf 5,03:1, als Link 4,71:1); Kachel-Zusatz ohne Durchsichtigkeit; Stand-Pille hell `rgba(0,0,0,.18)` (6,78:1). |
-| G-5 (Nebenschrift Übung) | `--u-muted` auf `--u-bg` 4,05:1 (Schritt-Hinweis direkt auf Grund). | `viewer.css` | nur auf Panel-Fläche verwenden oder `--u-muted` hell `#6c5d4c` (4,9:1). |
+| G-5 (Nebenschrift auf Grund) | `--muted` `#7a6a58` auf dem Grund `#e9e2d6` 4,05:1 – betroffen war der Gesangstrainer (Kästen, Ist-Zeile, „So funktioniert's“); auf der Übungsseite steht die Nebenschrift auf der Panel-Fläche. | `gesang.css`, alle Farbsätze | **Behoben 2026-12-21** (Stufe 2): `--muted` hell `#6c5d4c` in allen Bereichen (4,93:1 auf `#e9e2d6`, 6,25:1 auf `#fffdf8`); dunkel unverändert. |
 | G-6 (drei Farbsätze) | Dieselben Rollen heißen `--accent`/`--u-acc`/`--acc`/`--mc-acc`; Werte doppelt gepflegt. Die Startseite weicht dunkel ab (Grund `#000`, Akzent `#c8752a`, Schrift `#fff`, Nebenschrift `#c4b6a3`). | alle CSS, `mikrocheck.js` | ein Satz in `style.css`, Bereiche nur mit Ergänzungen; Startseite dunkel angleichen. |
 | G-7 (Kopf doppelt) | Kopfleiste, Ampel, Hell/Dunkel-Knopf in `viewer.css` und `gesang.css` kopiert; Ampel einmal 1rem, einmal .9rem. | `viewer.css`, `gesang.css` | gemeinsame Regeln nach `style.css`. |
-| G-8 (feste Farben) | Feste Werte statt Variablen: Aufnahme `#d4453b`, „fertig an“ `#2e9d4f` (Weiß darauf 3,47:1), Sterne, Zeichen der Schüttelei (`viewer.js`), Fehlermeldung `#c00` (`viewer.js`). | `viewer.css`, `viewer.js` | über Rückmelde-Variablen; „fertig an“ mit dunklerem Grün `#1f7a3d` (5,4:1). |
+| G-8 (feste Farben) | Feste Werte statt Variablen: Aufnahme `#d4453b`, „fertig an“ `#2e9d4f` (Weiß darauf 3,47:1), Zeichen der Schüttelei (`viewer.js`), Fehlermeldung `#c00` (`viewer.js`). | `viewer.css`, `viewer.js` | über Rückmelde-Variablen; „fertig an“ mit dunklerem Grün `#1f7a3d` (5,4:1). |
 | G-9 (Fokus) | Nur die Kacheln haben eine eigene `:focus-visible`-Wirkung; andere Knöpfe verlassen sich auf den Browser-Rahmen, der auf der dunklen Kopfleiste kaum sichtbar ist. | alle CSS | einheitlich `outline: 2px solid var(--accent); outline-offset: 2px`, auf der Kopfleiste `var(--u-acc2)` (9,2:1). |
 | G-10 (Bewegung) | Kein `prefers-reduced-motion`; die rote Ampel blinkt dauerhaft. | `viewer.css`, `gesang.css` | Blinken und Kachel-Hub bei reduzierter Bewegung abschalten. |
 

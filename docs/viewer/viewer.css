@@ -1,8 +1,9 @@
 /* Übungsseite: Notenblatt mit Randleiste, Lernpfad-Zeile, Rückmelde-Streifen. Hell und dunkel. */
 :root {
-  --u-bg: #e9e2d6; --u-bar: #2b2118; --u-bar-ink: #fff; --u-panel: #fffdf8; --u-ink: #2b2118; --u-muted: #7a6a58;
+  --u-bg: #e9e2d6; --u-bar: #2b2118; --u-bar-ink: #fff; --u-panel: #fffdf8; --u-ink: #2b2118; --u-muted: #6c5d4c;
   --u-line: #e6dccb; --u-acc: #a85b17; --auf-akzent: #fff; --u-acc2: #e8c07a; --u-page: #fff; --u-note: #000;
   --st-ok: #2e9d4f; --st-near: #e08a1e; --st-bad: #d4453b; --st-leer: #c9bfb0; --st-bg: rgba(60, 40, 20, .06);
+  --ok-t: #1f7a3d; --near-t: #a45d08; --bad-t: #b3332a; --stern: #8f6300; /* Text-Töne, nur für Schrift (nie im Canvas) */
   --st-ink: #2b2118; --st-linie: #1d2a6b; --st-mitte: rgba(0, 0, 0, .25);
   --cursor: rgba(230, 120, 0, .9); --band: rgba(232, 192, 122, .22);
 }
@@ -11,6 +12,7 @@
   --u-bg: #15110d; --u-bar: #0d0a07; --u-bar-ink: #f1e8da; --u-panel: #241d17; --u-ink: #f1e8da; --u-muted: #b4a48f;
   --u-line: #3d3229; --u-acc: #e39a52; --auf-akzent: #1a120b; --u-acc2: #e8c07a; --u-page: #000; --u-note: #fff;
   --st-ok: #5fd38a; --st-near: #f2a64b; --st-bad: #ff7a6e; --st-leer: #5d5348; --st-bg: rgba(255, 255, 255, .06);
+  --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e; --stern: #d99a00;
   --st-ink: #f1e8da; --st-linie: #9fc2ff; --st-mitte: rgba(255, 255, 255, .3);
   --cursor: rgba(255, 170, 60, .95); --band: rgba(232, 192, 122, .13);
 }
@@ -43,7 +45,7 @@ body:not(.mit-stimme) .nur-stimme { display: none !important; }
 .schrittzeile { background: var(--u-panel); border-bottom: 1px solid var(--u-line); position: relative; }
 .pfad { display: flex; align-items: center; gap: 10px; padding: 7px 14px; flex-wrap: wrap; }
 .schrittname { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--u-ink); cursor: pointer; text-align: left; }
-.sterne { color: #d99a00; letter-spacing: 1px; font-size: 1.05rem; }
+.sterne { color: var(--stern); letter-spacing: 1px; font-size: 1.05rem; }
 .schritthinweis { color: var(--u-muted); font-size: .85rem; }
 .sp { flex: 1; }
 button.klein { font: inherit; font-size: .9rem; font-weight: 600; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--u-line);
@@ -55,9 +57,9 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
   padding: 7px 8px; font: inherit; color: var(--u-ink); text-align: left; cursor: pointer; }
 .schrittliste button:hover { background: var(--band); }
 .schrittliste button.akt { background: var(--band); font-weight: 700; }
-.schrittliste button b { color: #d99a00; white-space: nowrap; }
+.schrittliste button b { color: var(--stern); white-space: nowrap; }
 .zusammenfassung { background: var(--u-panel); border-bottom: 1px solid var(--u-line); padding: 8px 14px; font-weight: 600; }
-.zusammenfassung.bad { color: var(--st-bad); }
+.zusammenfassung.bad { color: var(--bad-t); }
 .zusammenfassung .sterne { margin-right: 4px; }
 
 /* ---------------------------------------------------------------- Randleiste + Blatt */
@@ -108,10 +110,10 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; }
   border: 1px solid var(--u-line); background: transparent; color: var(--u-ink); cursor: pointer; }
 .pop button.breit:disabled { opacity: .45; }
 .pop .leise { color: var(--u-muted); font-size: .85rem; }
-.pop .warn { color: var(--st-near); font-size: .85rem; }
+.pop .warn { color: var(--near-t); font-size: .85rem; }
 .pop details { margin-top: 8px; font-size: .9rem; }
 .leg { font-weight: 800; }
-.leg.ok { color: var(--st-ok); } .leg.near { color: var(--st-near); } .leg.bad { color: var(--st-bad); }
+.leg.ok { color: var(--ok-t); } .leg.near { color: var(--near-t); } .leg.bad { color: var(--bad-t); }
 
 /* ---------------------------------------------------------------- Handy: Leiste unten (hochkant und quer) */
 @media (max-width: 760px), (max-height: 500px) {

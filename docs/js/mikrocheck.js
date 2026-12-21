@@ -8,7 +8,7 @@ const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
   background: var(--mc-bg); color: var(--mc-ink); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
 .mc::backdrop { background: rgba(20,14,8,.55); }
-.mc { --mc-bg: #fffdf8; --mc-ink: #2b2118; --mc-muted: #7a6a58; --mc-line: #e6dccb; --mc-acc: #a85b17; --auf-akzent: #fff;
+.mc { --mc-bg: #fffdf8; --mc-ink: #2b2118; --mc-muted: #6c5d4c; --mc-line: #e6dccb; --mc-acc: #a85b17; --auf-akzent: #fff;
   --mc-ok: #1f7a3d; --mc-okbg: #dcf3e2; --mc-warn: #8a5a00; --mc-warnbg: #fff3d6; --mc-bad: #9b2a21; --mc-badbg: #fbe0dd;
   --mc-bar: #f0e8da; }
 :root[data-thema="dunkel"] .mc { --mc-bg: #241d17; --mc-ink: #f1e8da; --mc-muted: #b4a48f; --mc-line: #3d3229;
