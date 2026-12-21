@@ -940,6 +940,8 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
     erstes, rest = e["sheets"][0], e["sheets"][1:]
     gesamt = "Gesamtsicht (Partitur)" if erstes["id"] == "partitur" else esc(erstes["title"])
     blaetter = "\n".join(f'      <a class="btn" href="{blatt(b)}">{esc(b["title"])}</a>' for b in rest)
+    # ohne Gesangsstimme kann man nichts „durchsingen“
+    noten_titel = "Noten – ansehen, anhören, durchsingen" if any(p["kind"] == "voice" for p in e["parts"]) else "Noten – ansehen und anhören"
     block = f"""  <section class="song" id="{esc(k)}" data-song="{esc(k)}" data-kurztitel="{esc(e['kurztitel'])}"{" data-geschuetzt" if e.get("protected") else ""}>
     <h2>{esc(titel_mit_jahr(e, liste, neuestes))}</h2>
     <p class="meta">{esc(e['credits'])}{satz} · {esc(e['key'])}, {e['time'][0]}/{e['time'][1]}</p>
@@ -949,7 +951,7 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
 {kacheln}
     </div>
 
-    <h3 class="cta">📄 Noten – ansehen, anhören, durchsingen:</h3>
+    <h3 class="cta">📄 {noten_titel}:</h3>
     <div class="links">
       <a class="btn primary" href="{blatt(erstes)}">{gesamt}</a>
       <a class="btn" href="{esc(e['pdf']['file'])}"{pdf_attr}>zum Ausdrucken (PDF, {e['pdf']['pages']} Seiten)</a>

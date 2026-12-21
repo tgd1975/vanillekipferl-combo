@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=5fbb971f"></script>
+<script src="../js/thema.js?v=c957b913"></script>
 <title>Der Gesangstrainer · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=5fbb971f">
-<link rel="stylesheet" href="../kopf.css?v=5fbb971f">
-<link rel="stylesheet" href="handbuch.css?v=5fbb971f">
+<link rel="stylesheet" href="../style.css?v=c957b913">
+<link rel="stylesheet" href="../kopf.css?v=c957b913">
+<link rel="stylesheet" href="handbuch.css?v=c957b913">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -82,7 +82,7 @@
       nicht, endet die Richtung, und der letzte gehaltene Ton ist dein tiefster bzw. höchster. <span class="k">🔊 Ton
       nochmal</span> spielt den Ton noch einmal vor und zählt nicht als Fehlversuch. Während der Messung zeigt die Kurve
       ein Fenster von zwölf Halbtönen um den Zielton. Ein Wechsel der Übung oder <span class="k">■ Stopp</span> bricht die
-      Messung ab; nichts wird gemerkt.</p>
+      Messung ab; die davor gemerkte bleibt, wie sie war.</p>
     <h3>Das Ergebnis</h3>
     <p>Es steht unter der Kurve, wie die Manöverkritik:</p>
     <ul>
@@ -110,8 +110,19 @@
       Umfang schmaler als eine Oktave, gibt es keinen Vorschlag („Zu wenig Töne für einen Vorschlag – noch einmal
       messen.“). Eine Richtung, in der du keinen Ton gehalten hast, endet am Startton; ein Satz im Ergebnis sagt es.</p>
     <div class="tipp">Die Messung sagt, was du <b>heute</b> schaffst – nicht, wie deine Stimme klingt, wo ihre
-      Registerwechsel liegen oder welches Stimmfach zu dir passt; das sagt dir eine Gesangslehrerin. Das Ergebnis wird
-      noch nicht gemerkt: Mit „Start“ beginnt die nächste Messung von vorn.</div>
+      Registerwechsel liegen oder welches Stimmfach zu dir passt; das sagt dir eine Gesangslehrerin. Gemerkt wird nur
+      die <b>letzte</b> Messung (Umfang, Sprechlage, Datum, im Browser): Öffnest du die Übung Stimmlage wieder, steht sie gleich
+      unter der Kurve, mit „Letzte Messung: 21.12.2026“. Eine neue Messung ersetzt sie. Hast du an einem schlechten Tag gemessen
+      (morgens, nicht eingesungen), miss einfach noch einmal.</div>
+    <h3 id="meine">„Meine“ – in deinem bequemen Bereich üben</h3>
+    <p>Ist eine Messung gemerkt, steht bei <b>Zufall</b> und <b>Sequenz</b> in der Auswahl „Stimmlage“ ein sechster Eintrag
+      <span class="k">Meine</span>: Die Töne kommen dann aus deinem <b>bequemen Bereich</b> (Umfang ohne die äußersten zwei
+      Halbtöne an jedem Ende; beim Darauf-Zeigen steht er als Tooltip). Die Zeile über den Einstellungen sagt es:
+      „Zufall · Meine · ganzer Umfang · …“. Damit die Sequenzen Platz haben, gibt es „Meine“ nur, wenn der bequeme
+      Bereich <b>mindestens 14 Halbtöne</b> breit ist; sonst fehlt der Eintrag (und „Welche Stimmlage habe ich?“ am besten an
+      einem anderen Tag wiederholen). Der Bestwert einer Sequenz zählt für „Meine“ je Bereich: Nach einer neuen Messung mit
+      anderem Bereich beginnt er von vorn, damit Rekorde über verschiedene Bereiche nicht verglichen werden. Löschst du die
+      Browser-Daten, fällt „Meine“ weg und die Auswahl steht wieder auf Alt.</p>
 
     <h2 id="aufbau">Aufbau</h2>
     <div class="skizze skizze-gesang" aria-hidden="true">
@@ -235,8 +246,8 @@
       <tr><td>Stimmlage</td><td class="lang">Zufall, Sequenz, Frei</td><td class="lang">Sopran (c'–e''), Alt (g–c''),
           Tenor (c–f'), Bariton (A–e'), Bass (F–c') – aus diesem Umfang kommen die Töne. Beim Lied gilt der Umfang der
           gewählten Stimme. Das sind <b>bequeme Übungsbereiche</b>; die Tabelle im Ergebnis der Messung
-          <a href="#stimmlage">„Welche Stimmlage habe ich?“</a> zeigt weitere Chorlagen. Gemerkte Einstellungen von früher
-          bleiben gültig.</td></tr>
+          <a href="#stimmlage">„Welche Stimmlage habe ich?“</a> zeigt weitere Chorlagen. Nach einer Messung kommt <b>Meine</b> dazu (dein bequemer Bereich, ab 14 Halbtönen Breite, <a href="#meine">mehr</a>).
+          Gemerkte Einstellungen von früher bleiben gültig.</td></tr>
       <tr><td>Bereich</td><td class="lang">Zufall</td><td class="lang">ganzer Umfang, tief, Mitte, hoch – gezielt die
           Tiefe oder die Höhe deiner Stimmlage üben</td></tr>
       <tr><td>Sprünge</td><td class="lang">Zufall</td><td class="lang">klein, mittel, groß: wie weit der nächste Ton
@@ -293,6 +304,6 @@
     <a href="einstellungen.html">Alle Einstellungen →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=5fbb971f"></script>
+<script src="handbuch.js?v=c957b913"></script>
 </body>
 </html>

@@ -100,7 +100,8 @@ export function rangeFor(part) {
 
 /* Laufende Auswertung eines Mikrofon-Signals.
  * feed(samples, t0) mit t0 = Zeit (Sekunden) des ersten Abtastwerts.
- * Alle `hop` Sekunden entsteht ein Messpunkt {t, rms, m (MIDI, Kommazahl) | null, clarity, onset}.
+ * Alle `hop` Sekunden entsteht ein Messpunkt {t, rms, m (MIDI, Kommazahl) | null, clarity, onset, ton}
+ * (ton: der Einsatz wurde nur am Wechsel der Tonhöhe erkannt, nicht am Pegelsprung).
  * t ist die Mitte des jüngsten Teils des Fensters (Einsätze werden so nicht zu spät datiert).
  * gate: Schwelle für Einsätze, tonGate: Schwelle für die Tonhöhensuche (beide aus dem gemessenen Grundrauschen, siehe setNoise),
  * hoerGate: die Schwelle für „ich höre dich“ (Ampel, Pegelbalken).
@@ -196,16 +197,16 @@ export class Analysator {
     }
     // Einsatz auch bei Tonwechsel ohne Pegelsprung (gebundene Töne, Gesang). Der neue Ton setzt sich im
     // Tonhöhen-Fenster durch, wenn er etwa die Hälfte davon füllt – so weit zurück wird er datiert.
-    let onset = onsetCand, ot = onsetCand ? tShort : null;
+    let onset = onsetCand, ot = onsetCand ? tShort : null, ton = false;
     const tPitch = tEnd - w / this.sr / 2;
     if (!onset && m !== null && this.stableM !== null && Math.abs(m - this.stableM) > 0.6 &&
-        this.prevM !== null && Math.abs(m - this.prevM) < 0.3 && tPitch - this.lastOnset > 0.12) { onset = true; ot = tPitch; }
+        this.prevM !== null && Math.abs(m - this.prevM) < 0.3 && tPitch - this.lastOnset > 0.12) { onset = true; ot = tPitch; ton = true; }
     if (m !== null && this.prevM !== null && Math.abs(m - this.prevM) < 0.3) this.stableM = m;
     if (m === null && short < this.tonGate) this.stableM = null;
     this.prevM = m;
     if (onset) this.lastOnset = ot;
     // t: Mitte des Tonhöhen-Fensters (dort gilt die gemessene Tonhöhe), ot: Zeitpunkt des Einsatzes
-    return { t: m !== null ? tPitch : tShort, tl: tShort, rms: short, m, clarity, onset, ot };
+    return { t: m !== null ? tPitch : tShort, tl: tShort, rms: short, m, clarity, onset, ot, ton };
   }
 }
 

@@ -1,4 +1,4 @@
-// Stimmlage messen (Konzept konzept/offen/stimmlage-messen.md): Chorlagen, Vorschlag, Ergebnis, Ablauf der Messung und die
+// Stimmlage messen (Konzept konzept/erledigt/stimmlage-messen.md): Chorlagen, Vorschlag, Ergebnis, Ablauf der Messung und die
 // Erkennung über die ganze Spanne (großes C bis c''') mit künstlichen Tönen – gestuft und gleitend, ohne Oktavfehler.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { Analysator, median, midiToHz } from "../docs/js/erkennung.js";
 import { noteName } from "../docs/js/bewertung.js";
-import { LAGEN } from "../docs/js/tonziel.js";
-import { CHORLAGEN, MESS, SPRECH_HZ, TEXTE, Messung, bereichFuer, ergebnisRechnen, timbreFuer, uebereinstimmung, vorschlag } from "../docs/js/stimmlage.js";
+import { LAGEN, MEINE_MIN, meineLage, lageAus, lageName, lageSchluessel, wahlZeile, bereichVon } from "../docs/js/tonziel.js";
+import { CHORLAGEN, MESS, SPRECH_HZ, TEXTE, STIMMLAGE_KEY, Messung, bereichFuer, ergebnisAus, ergebnisRechnen, datumText, messungLesen, messungText, timbreFuer, uebereinstimmung, vorschlag } from "../docs/js/stimmlage.js";
 
 const DOCS = join(dirname(fileURLToPath(import.meta.url)), "..", "docs");
 
@@ -239,18 +239,37 @@ test("Erkennung gleitend: ein Glissando von MIDI 36 bis 84, der Bereich folgt de
   assert.deepEqual(fehler, []);
 });
 
-test("Rechenzeit: ein Messpunkt mit dem gewählten Bereich braucht im Schnitt unter 3 ms (48 kHz, am Rechner)", () => {
-  const sr = 48000, langsam = [];
-  for (const ziel of [28, 36, 43, 50, 57, 64, 72, 84, 96]) {
-    const ana = new Analysator({ sr, range: bereichFuer(ziel) }); ana.setNoise(0.0008);
-    const roh = stimme(sr, 1.2, () => ziel);
+test("Rechenzeit: ein Messpunkt mit dem gewählten Bereich ist nicht teurer als einer der Bass-Übung (48 kHz)", async () => {
+  /* Eine feste Grenze in Millisekunden hängt an der Last des Rechners: läuft der Gesamtlauf neben anderen Programmen, rechnen
+   * die Kerne bis zu viermal langsamer, und 3 ms wurden zufällig verfehlt. Verglichen wird darum mit der Übung „Bass“ des
+   * Gesangstrainers (Bereich aus gesang.js: Lage ±14 Halbtöne), die heute schon am Handy läuft – beide im selben Moment
+   * gemessen, je Messpunkt das schnellste Zehntel. Am leeren Rechner kostet die Messung 0,2- bis 0,8-mal so viel; der Umbau,
+   * vor dem der Test schützt (ein Bereich über die ganze Spanne nach der Formel von gesang.js), kostet etwa 25-mal so viel.
+   * Ein Durchgang, der die Grenze verfehlt, wird nach einer Pause wiederholt (höchstens sechsmal, der beste Wert je Ton zählt). */
+  const sr = 48000, hop = Math.round(MESS.hop * sr), ziele = [28, 36, 43, 50, 57, 64, 72, 84, 96], beste = new Map();
+  const bass = { fmin: Math.max(30, midiToHz(LAGEN.bass.lo - 14) * 0.95), fmax: midiToHz(LAGEN.bass.hi + 14) * 1.05 };
+  const messe = (range, ton) => {
+    const ana = new Analysator({ sr, range }); ana.setNoise(0.0008);
+    const roh = stimme(sr, 1.2, () => ton);
     messen(ana, roh.subarray(0, sr * 0.6));              // Fenster füllen, Anlauf des JIT
-    const gemessen = roh.subarray(Math.round(sr * 0.6)), t0 = process.hrtime.bigint();
-    const frames = messen(ana, gemessen, 0.6);
-    const ms = Number(process.hrtime.bigint() - t0) / 1e6 / frames.length;
-    if (ms >= 3) langsam.push(`${noteName(ziel)}: ${ms.toFixed(2)} ms`);
+    const gemessen = roh.subarray(Math.round(sr * 0.6)), zeiten = [];
+    for (let k = 0; k + hop <= gemessen.length; k += hop) {
+      const t0 = process.hrtime.bigint(), fr = ana.feed(gemessen.subarray(k, k + hop), 0.6 + k / sr);
+      if (fr.length) zeiten.push(Number(process.hrtime.bigint() - t0) / 1e6);
+    }
+    zeiten.sort((a, b) => a - b);
+    const schnell = zeiten.slice(0, Math.max(3, Math.ceil(zeiten.length / 10)));
+    return schnell.reduce((a, b) => a + b, 0) / schnell.length;
+  };
+  const verhaeltnis = (ziel) => messe(bereichFuer(ziel), ziel) / messe(bass, 48);
+  let teuer = [];
+  for (let durchgang = 0; durchgang < 6; durchgang++) {
+    if (durchgang) await new Promise((fertig) => setTimeout(fertig, 1500));
+    for (const ziel of ziele) if (!(beste.get(ziel) <= 1)) beste.set(ziel, Math.min(beste.get(ziel) ?? Infinity, verhaeltnis(ziel)));
+    teuer = ziele.filter((z) => !(beste.get(z) <= 1)).map((z) => `${noteName(z)}: ${beste.get(z).toFixed(2)}× Bass-Übung`);
+    if (!teuer.length) break;
   }
-  assert.deepEqual(langsam, []);
+  assert.deepEqual(teuer, []);
 });
 
 // ------------------------------------------------------------------ ganze Messung mit künstlicher Stimme (Regelkreis)
@@ -313,4 +332,65 @@ test("Ganze Messung: tiefe Stimme (großes C bis f, spricht auf G) – tiefste T
   assert.equal(m.phase, "fertig", `nach ${t.toFixed(0)} s nicht fertig`);
   assert.deepEqual([m.ergebnis.lo, m.ergebnis.hi], [36, 53]);
   assert.equal(m.ergebnis.vorschlag.erste.id, "bass");
+});
+
+// ------------------------------------------------------------------ Stufe 2: letzte Messung merken, „Meine“
+test("Gemerkte Messung: nur tiefster und höchster Ton, Sprechlage und Datum; Schreiben und Lesen sind umkehrbar", () => {
+  assert.equal(STIMMLAGE_KEY, "vk.gesang.stimmlage");
+  const e = ergebnisAus({ lo: 41, hi: 64, sprech: 47.4 });
+  const text = messungText(e, new Date(2026, 11, 21, 9, 30));
+  assert.deepEqual(JSON.parse(text), { lo: 41, hi: 64, sprech: 47, datum: "2026-12-21" });
+  assert.deepEqual(messungLesen(text), { lo: 41, hi: 64, sprech: 47, datum: "2026-12-21" });
+  assert.equal(datumText("2026-12-21"), "21.12.2026"); assert.equal(datumText("2027-01-05"), "5.1.2027");
+  assert.equal(ergebnisAus(messungLesen(text)).umfangText, e.umfangText, "aus dem Gemerkten entsteht dieselbe Anzeige");
+});
+
+test("Gemerkte Messung: fehlender oder kaputter Eintrag heißt „noch nicht gemessen“", () => {
+  const gut = { lo: 41, hi: 64, sprech: 47, datum: "2026-12-21" };
+  for (const schlecht of [null, undefined, "", "x", "null", "[]", "{}", "7", '{"lo":41}', JSON.stringify({ ...gut, lo: 64, hi: 41 }), JSON.stringify({ ...gut, lo: "41" }),
+    JSON.stringify({ ...gut, hi: 41.5 }), JSON.stringify({ ...gut, sprech: null }), JSON.stringify({ ...gut, datum: "gestern" }), JSON.stringify({ ...gut, datum: "2026-13-45" }),
+    JSON.stringify({ ...gut, datum: 20261221 }), JSON.stringify({ ...gut, hi: 400 })])
+    assert.equal(messungLesen(schlecht), null, String(schlecht));
+  assert.deepEqual(messungLesen(JSON.stringify({ ...gut, zusatz: 1 })), gut, "Unbekanntes wird ignoriert");
+});
+
+test("Meine: bequemer Bereich der Messung, erst ab 14 Halbtönen Breite (E-10), sonst nicht", () => {
+  assert.equal(MEINE_MIN, 14);
+  assert.deepEqual(meineLage({ lo: 41, hi: 64 }), { name: "Meine", lo: 43, hi: 62, meine: true });
+  assert.ok(meineLage({ lo: 40, hi: 58 }), "Umfang 18 → bequem 14: gerade noch");
+  assert.equal(meineLage({ lo: 40, hi: 57 }), null, "Umfang 17 → bequem 13: zu schmal");
+  assert.equal(meineLage({ lo: 50, hi: 55 }), null);
+  assert.equal(meineLage(null), null); assert.equal(meineLage({}), null);
+  // „Meine“ trägt alle Zugriffe des Trainers: Bereiche und Zieltöne bleiben darin
+  const b = bereichVon(meineLage({ lo: 41, hi: 64 }), "tief");
+  assert.ok(b.lo >= 43 && b.hi <= 62 && b.hi - b.lo >= 9);
+});
+
+test("Lage auflösen: „meine“ aus der Messung, ohne Messung oder bei zu schmalem Bereich und bei Unbekanntem auf Alt", () => {
+  const m = { lo: 41, hi: 64 };
+  assert.equal(lageAus("meine", m).lo, 43);
+  assert.equal(lageAus("meine", null), LAGEN.alt, "gemerkte Einstellung „meine“ nach gelöschter Messung");
+  assert.equal(lageAus("meine", { lo: 50, hi: 60 }), LAGEN.alt);
+  assert.equal(lageAus("bass", m), LAGEN.bass); assert.equal(lageAus("bariton", null), LAGEN.bariton);
+  assert.equal(lageAus("gibts-nicht", m), LAGEN.alt); assert.equal(lageAus(undefined, m), LAGEN.alt);
+  assert.equal(lageName("meine"), "Meine"); assert.equal(lageName("bass"), "Bass");
+});
+
+test("Bestwert-Schlüssel: „Meine“ trägt den Bereich, die anderen Lagen bleiben wie bisher", () => {
+  assert.equal(`sequenz:dreiklang:${lageSchluessel("meine", { lo: 43, hi: 62 })}`, "sequenz:dreiklang:meine:43-62");
+  assert.equal(`sequenz:dreiklang:${lageSchluessel("alt", LAGEN.alt)}`, "sequenz:dreiklang:alt");
+  assert.equal(`sequenz:ganzton:${lageSchluessel("bariton", LAGEN.bariton)}`, "sequenz:ganzton:bariton");
+  const gesang = readFileSync(join(DOCS, "gesang", "gesang.js"), "utf8");
+  assert.match(gesang, /`sequenz:\$\{cfg\.seq\}:\$\{lageSchluessel\(cfg\.lage, lageAkt\(\)\)\}`/, "der Trainer benutzt ihn");
+  assert.equal((gesang.match(/LAGEN\[cfg\.lage\]/g) || []).length, 1, "alle Zugriffe auf die Lage gehen über lageAkt() – nur die Prüfung der gemerkten Einstellung nicht");
+});
+
+test("Zeile der Wahl kennt „Meine“", () => {
+  assert.equal(wahlZeile({ uebung: "treffen", lage: "meine", bereich: "ganz", sprung: "klein" }), "Zufall · Meine · ganzer Umfang · Sprünge klein");
+  assert.equal(wahlZeile({ uebung: "sequenz", lage: "meine" }, { sequenz: "Dur-Tonleiter" }), "Sequenz · Meine · Dur-Tonleiter");
+});
+
+test("Alter Stand bleibt lesbar: gemerkte Einstellungen mit den alten Lagen gelten weiter", () => {
+  for (const alt of ["sopran", "alt", "tenor", "bass"]) assert.equal(lageAus(alt, null), LAGEN[alt]);
+  assert.equal(lageSchluessel("bass", LAGEN.bass), "bass", "Bestwerte der alten Lagen behalten ihren Schlüssel");
 });

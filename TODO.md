@@ -21,12 +21,8 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 Konzept [konzept/offen/geschuetzte-stuecke.md](konzept/offen/geschuetzte-stuecke.md).
 
-- [ ] TD-34 - **Geschützte Stücke Stufe 3 (Canon in D):** Noten im privaten Repo (Gitarre 1 nach den Scans, Gitarre 2), danach Bau, Prüfung, Veröffentlichung mit Passwort. *(Regie)*
+- [ ] TD-34 - **Geschützte Stücke Stufe 3 (Canon in D):** Noten im privaten Repo (Gitarre 1 nach den Scans, Gitarre 2), danach Bau, Prüfung, Veröffentlichung mit Passwort. Noten fertig im privaten Zweig `canon` (Notenlektor: Freigabe), die verschlüsselte Ausgabe erzeugt die Action des privaten Repos beim ersten Lauf; wartet auf Prüfung. *(Regie)*
 - [ ] TD-39 - **Geschützte Stücke Stufe 4 (CI):** GitHub Action im privaten Repo verschlüsselt und veröffentlicht; Canon in D als erstes Stück darüber. *(Regie)*
-
-Konzept [konzept/offen/stimmlage-messen.md](konzept/offen/stimmlage-messen.md).
-
-- [ ] TD-33 - **Stimmlage messen Stufe 2 (Meine Lage):** letzte Messung gemerkt, Übungsbereich „Meine“ in Zufall und Sequenz – Zweig `stimmlage`. *(Regie)*
 
 Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
@@ -38,6 +34,7 @@ Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
 ## Erledigt
 
+- [x] TD-33 - **Stimmlage messen Stufe 2 (Meine Lage):** letzte Messung gemerkt und beim Öffnen gezeigt, Übungsbereich „Meine“ in Zufall und Sequenz (ab 14 Halbtönen bequem) – auf main und veröffentlicht; Konzept nach `erledigt/`. [2026-12-21]
 - [x] TD-35 - **Lagentrainer Stufe 1 (Fragen):** Seite `docs/lagen/` mit beiden Aufgaben, Lagen 0, 2, 5, 7, Stammtönen, Punkten und Sternen, Block auf der Startseite und Handbuch-Kapitel auf main (Zweig `lagen-fragen`). [2026-12-21]
 - [x] TD-41 - **Leise Töne am Pixel 9 ausprobiert:** laut Besitzer „fürs Erste gut“ (Chrome 159, Verzögerung 231 ms gemessen, Rauschen −52 dBFS); Aufnehmen am Handy gilt damit als stabil. Bei neuen strichlierten Stellen: ⋯ Mehr → „Protokoll kopieren“. [2026-12-21]
 - [x] TD-31 - **Beleg vom Pixel 9 (leise Stellen strichliert):** Diagnosezeile (Rauschen −60 dBFS, Firefox) und Angaben des Besitzers (Bass, Stille Nacht, c in Takt 2, eingebautes Mikrofon) haben gereicht – Ursache mit künstlichem Gesang nachgewiesen und behoben (Schritt „Leise Töne“, 817c34f); Probe und Protokoll nicht mehr nötig, Bestätigung als TD-41. [2026-12-21]
