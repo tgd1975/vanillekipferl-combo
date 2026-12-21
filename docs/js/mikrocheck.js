@@ -1,18 +1,18 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung } from "./erkennung.js?v=715497e1";
-import { noteName } from "./bewertung.js?v=715497e1";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=715497e1";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung } from "./erkennung.js?v=93d3ff60";
+import { noteName } from "./bewertung.js?v=93d3ff60";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=93d3ff60";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
   background: var(--mc-bg); color: var(--mc-ink); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
 .mc::backdrop { background: rgba(20,14,8,.55); }
-.mc { --mc-bg: #fffdf8; --mc-ink: #2b2118; --mc-muted: #7a6a58; --mc-line: #e6dccb; --mc-acc: #b5651d;
+.mc { --mc-bg: #fffdf8; --mc-ink: #2b2118; --mc-muted: #7a6a58; --mc-line: #e6dccb; --mc-acc: #a85b17; --auf-akzent: #fff;
   --mc-ok: #1f7a3d; --mc-okbg: #dcf3e2; --mc-warn: #8a5a00; --mc-warnbg: #fff3d6; --mc-bad: #9b2a21; --mc-badbg: #fbe0dd;
   --mc-bar: #f0e8da; }
 :root[data-thema="dunkel"] .mc { --mc-bg: #241d17; --mc-ink: #f1e8da; --mc-muted: #b4a48f; --mc-line: #3d3229;
-  --mc-acc: #e39a52; --mc-ok: #7fdc9b; --mc-okbg: #1d3a26; --mc-warn: #f3c66b; --mc-warnbg: #3d3016; --mc-bad: #ff9a8f;
+  --mc-acc: #e39a52; --auf-akzent: #1a120b; --mc-ok: #7fdc9b; --mc-okbg: #1d3a26; --mc-warn: #f3c66b; --mc-warnbg: #3d3016; --mc-bad: #ff9a8f;
   --mc-badbg: #45201c; --mc-bar: #3a3028; }
 .mc header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 6px; }
 .mc header h2 { margin: 0; font-size: 1.15rem; }
@@ -23,7 +23,7 @@ const CSS = `
 .mc .mc-big { font-size: 1.15rem; font-weight: 600; }
 .mc button.mc-btn { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--mc-line);
   background: transparent; color: var(--mc-ink); cursor: pointer; }
-.mc button.mc-btn.prim { background: var(--mc-acc); border-color: var(--mc-acc); color: #fff; }
+.mc button.mc-btn.prim { background: var(--mc-acc); border-color: var(--mc-acc); color: var(--auf-akzent); }
 .mc button.mc-btn:disabled { opacity: .45; cursor: default; }
 .mc .mc-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .mc .mc-row .sp { flex: 1; }

@@ -57,15 +57,17 @@ Regeln:
 | Schrift | `--ink` · `--u-ink` · `--ink` | `#2b2118` | `#f1e8da`; Start: `#ffffff` |
 | Nebenschrift | `--muted` · `--u-muted` · `--muted` | `#7a6a58` | `#b4a48f`; Start: `#c4b6a3` |
 | Linie, Rahmen | `--line` · `--u-line` · `--line` | `#e6dccb` | `#3d3229` |
-| Akzent | `--accent` · `--u-acc` · `--acc` | `#b5651d` | `#e39a52`; Start: `#c8752a` |
+| Akzent (Fläche) | `--accent` · `--u-acc` · `--acc` (Mikro-Check `--mc-acc`) | `#a85b17` (Weiß darauf 5,03:1; als Link auf `#fbf7ef` 4,71:1) | `#e39a52`; Start: `#c8752a` |
+| Schrift auf Akzent-Fläche | `--auf-akzent` (in jedem Bereich, auch im Mikro-Check) | `#fff` (5,03:1) | `#1a120b` (7,94:1 auf `#e39a52`; 5,31:1 auf `#c8752a`) |
 | Akzent hell (auf dunklem Grund) | `--accent2` · `--u-acc2` · `--acc2` | `#e8c07a` | `#e8c07a` |
 | Notenblatt | – · `--u-page` / `--u-note` | `#fff` / `#000` | `#000` / `#fff` |
 
 Bedeutung:
 
-- **Akzent** heißt „hier handeln“ oder „das ist das Aktuelle“: Hauptknopf (`.prim`, `.btn.primary`), Kacheln,
+- **Akzent** (Fläche) heißt „hier handeln“ oder „das ist das Aktuelle“: Hauptknopf (`.prim`, `.btn.primary`), Kacheln,
   aktive Segmentwahl, aktueller Ton in der Tonfolge, Handbuch-Seite in der Navigation, Links. Pro Bereich höchstens
-  ein Hauptknopf.
+  ein Hauptknopf. Schrift auf einer Akzent-Fläche ist immer `--auf-akzent`, nie ein fester Wert (E-1: dunkel dunkle
+  Schrift auf dem Orange). Akzent als Text (Links, große Zahlen) bleibt `--accent`/`--u-acc`/`--acc`.
 - **Akzent hell** steht nur auf der dunklen Kopfleiste (Zurück-Pfeil) und für Hervorhebungen (Einzählen, Band).
 - Das Notenblatt ist hell rein schwarz auf weiß, dunkel rein weiß auf schwarz – die SVG-Noten zeichnen mit
   `currentColor`. Die Schüttelei-Karte (fertiges HTML) wird dunkel per `filter: invert(1) hue-rotate(180deg)` umgekehrt.
@@ -156,7 +158,7 @@ Rahmen: 1px `--line`. Aktiv/ausgewählt: Rahmen in Akzent, bei Kacheln der Randl
 
 | Art | Klasse | Aussehen | Wofür |
 |---|---|---|---|
-| Hauptknopf | `.prim`, `.btn.primary` | Akzent-Fläche, weiße Schrift, 600 | die eine nächste Handlung („Start“, „Noten ansehen“) |
+| Hauptknopf | `.prim`, `.btn.primary` | Akzent-Fläche, Schrift `--auf-akzent`, 600 | die eine nächste Handlung („Start“, „Noten ansehen“) |
 | Knopf | `.btn`, `.knoepfe button` | Rahmen `--line`, Grund transparent/Fläche, 600, `10px 16px` | weitere Handlungen |
 | Klein | `button.klein` | wie Knopf, `5px 12px`, .9rem | Schritt-Zeile („nochmal“, „weiter ▶“) |
 | Breit | `.pop .breit` | volle Breite, linksbündig | Listen von Handlungen im Popup |
@@ -171,8 +173,10 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
 - **Karte** (`.song`): Fläche, Rahmen, Radius 14px, Innenabstand 20/22px – ein Thema je Karte.
 - **Panel** (`.wahl`, `.buehne`, `.schrittzeile`): wie Karte, kompakter (12–14px); Schritt-Zeile ohne Radius, nur
   Linie unten.
-- **Kachel** (`.tile`): Akzent-Fläche, Emoji 1.9rem, Name fett, Zusatz klein; Hover/Fokus dunkler und 2px höher;
-  Fortschritt als Pille `.stand` darunter.
+- **Kachel** (`.tile`): Akzent-Fläche, Emoji 1.9rem, Name fett, Zusatz klein (volle Deckkraft); Hover/Fokus 2px höher, hell dunkler
+  (`#9a5416`, Weiß darauf 5,75:1), dunkel heller (`#d98a45`, `#1a120b` darauf 6,76:1); Fortschritt als Pille `.stand`
+  darunter – hell dunkel unterlegt `rgba(0,0,0,.18)` (Weiß darauf 6,78:1), dunkel hell aufgehellt `rgba(255,255,255,.22)`
+  (7,15:1).
 - **Popup** (`.pop`): fest positioniert, höchstens 340px breit, Überschriften als kleine Großbuchstaben.
 - **Dialog** (Mikro-Check): `<dialog>` mit abgedunkeltem Hintergrund.
 - **Tipp** (`.tipp`): Fläche mit 4px-Akzentrand links; Warnung (`.tipp.warn`) mit Rot.
@@ -223,8 +227,8 @@ Feste Zuordnung – nicht umdeuten:
 - Dunkel ist **nicht** einfach umgekehrt: Flächen werden dunkelbraun (`#15110d`, `#241d17`), nicht grau; Schrift
   warmweiß `#f1e8da`; Akzent und Rückmeldefarben heller und gesättigter, damit sie auf dunklem Grund tragen.
 - Notenblatt dunkel rein weiß auf rein schwarz (bester Kontrast beim Lesen auf Abstand).
-- Feste Weiß-Werte (`#fff`, `background: #fff`) nur dort, wo das Schema es verlangt (Schrift auf Akzent, Blatt hell);
-  sonst die Variable. Bei `.btn` setzt `style.css` dunkel eigens `background: var(--card)`.
+- Feste Weiß-Werte (`#fff`, `background: #fff`) nur dort, wo das Schema es verlangt (Blatt hell); Schrift auf Akzent
+  ist `--auf-akzent`, sonst die Variable. Bei `.btn` setzt `style.css` dunkel eigens `background: var(--card)`.
 - Prüfen: Bildschirmfotos hell und dunkel (`--force-dark-mode`), Handy 390×844 – nach Skill `seite-ansehen`.
 
 ## 10 Bildschirmgrößen
@@ -244,7 +248,8 @@ Neue Grenzen nur, wenn keine vorhandene passt.
 ## 11 Zugänglichkeit
 
 - Kontrast nach WCAG 2.2 AA: Fließtext ≥ 4,5:1, große/fette Schrift ab 18,7px fett und Grafik ≥ 3:1.
-  Messwerte des Bestands in Abschnitt 13.
+  Messwerte des Bestands in Abschnitt 13. `tests/kontrast.test.mjs` prüft die Paare aus den Stylesheets (Liste `PAARE`
+  im Test; neue Farbpaare dort eintragen).
 - Jeder Knopf ohne Text hat `title` und `aria-label`; versteckter Text mit `.sr`.
 - Fokus sichtbar lassen: kein `outline: none` ohne Ersatz; eigene Hover-Wirkung gilt auch für `:focus-visible`.
 - Zustand nie nur über Farbe (Abschnitt 3.2).
@@ -263,14 +268,15 @@ Neue Grenzen nur, wenn keine vorhandene passt.
 
 ## 13 Abweichungen im Bestand
 
-Gemessen am 2026-12-21. Nicht behoben – Reihenfolge nach Gewicht; vor einer Änderung als Konzept oder Auftrag klären.
+Gemessen am 2026-12-21. Reihenfolge nach Gewicht; was nicht als behoben markiert ist, ist offen und vor einer Änderung
+als Konzept oder Auftrag zu klären.
 
 | Nr. | Befund | Ort | Vorschlag |
 |---|---|---|---|
-| G-1 (Hauptknopf dunkel) | Weiß auf dunklem Akzent `#e39a52` hat 2,33:1 – Hauptknöpfe, aktive Segmentwahl und aktueller Ton der Tonfolge im dunklen Schema schlecht lesbar. | `viewer.css`, `gesang.css`, `mikrocheck.js` | Schrift auf Akzent dunkel `#1a120b` (7,9:1) oder Akzent-Fläche dunkel wie hell, mit Weiß. |
+| G-1 (Hauptknopf dunkel) | Weiß auf dunklem Akzent `#e39a52` hat 2,33:1 – Hauptknöpfe, aktive Segmentwahl und aktueller Ton der Tonfolge im dunklen Schema schlecht lesbar. | `viewer.css`, `gesang.css`, `mikrocheck.js` | **Behoben 2026-12-21** (Konzept Kontrast, Stufe 1): `--auf-akzent` dunkel `#1a120b` (7,94:1 auf `#e39a52`, 5,31:1 auf `#c8752a`) in allen Bereichen. |
 | G-2 (Rückmeldetext hell) | Flächen-Töne als Text im hellen Schema: Orange `#e08a1e` 2,64:1, Grün `#2e9d4f` 3,41:1 auf `#fffdf8` – etwa `.rat.ok`, `.reihe button.ok`, `.kritik h3.arbeiten`, `.pop .warn`. | `gesang.css`, `viewer.css` | Text-Töne wie im Handbuch (`#1f7a3d`, `#b86a0c`, `#b3332a`) als eigene Variablen in alle Bereiche. |
 | G-3 (Sterne hell) | `#d99a00` auf hellem Grund 2,41:1. | `viewer.css`, `handbuch.css` | als Variable mit hellem Wert `#a87400` (4,0:1). |
-| G-4 (Akzent hell knapp) | Weiß auf `#b5651d` 4,34:1, Akzent-Link auf `#fbf7ef` 4,06:1 – knapp unter 4,5 für normalen Text (Kacheln: „Melodie“, „Gesang“ in .8rem). | `style.css` | Akzent um eine Stufe dunkler (`#a85b17`: Weiß darauf 5,0:1, als Link 4,7:1) oder Kachel-Zusatz größer/fetter. |
+| G-4 (Akzent hell knapp) | Weiß auf `#b5651d` 4,34:1, Akzent-Link auf `#fbf7ef` 4,06:1 – knapp unter 4,5 für normalen Text (Kacheln: „Melodie“, „Gesang“ in .8rem). | `style.css` | **Behoben 2026-12-21** (Konzept Kontrast, Stufe 1): Akzent hell `#a85b17` in allen Farbsätzen (Weiß darauf 5,03:1, als Link 4,71:1); Kachel-Zusatz ohne Durchsichtigkeit; Stand-Pille hell `rgba(0,0,0,.18)` (6,78:1). |
 | G-5 (Nebenschrift Übung) | `--u-muted` auf `--u-bg` 4,05:1 (Schritt-Hinweis direkt auf Grund). | `viewer.css` | nur auf Panel-Fläche verwenden oder `--u-muted` hell `#6c5d4c` (4,9:1). |
 | G-6 (drei Farbsätze) | Dieselben Rollen heißen `--accent`/`--u-acc`/`--acc`/`--mc-acc`; Werte doppelt gepflegt. Die Startseite weicht dunkel ab (Grund `#000`, Akzent `#c8752a`, Schrift `#fff`, Nebenschrift `#c4b6a3`). | alle CSS, `mikrocheck.js` | ein Satz in `style.css`, Bereiche nur mit Ergänzungen; Startseite dunkel angleichen. |
 | G-7 (Kopf doppelt) | Kopfleiste, Ampel, Hell/Dunkel-Knopf in `viewer.css` und `gesang.css` kopiert; Ampel einmal 1rem, einmal .9rem. | `viewer.css`, `gesang.css` | gemeinsame Regeln nach `style.css`. |

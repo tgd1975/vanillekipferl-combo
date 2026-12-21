@@ -6,14 +6,14 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=715497e1";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=715497e1";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=715497e1";
-import { mikroCheck } from "../js/mikrocheck.js?v=715497e1";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=715497e1";
-import * as K from "../js/kurs.js?v=715497e1";
-import * as ST from "./streifen.js?v=715497e1";
-import * as U from "../js/uebung.js?v=715497e1";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=93d3ff60";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=93d3ff60";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=93d3ff60";
+import { mikroCheck } from "../js/mikrocheck.js?v=93d3ff60";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=93d3ff60";
+import * as K from "../js/kurs.js?v=93d3ff60";
+import * as ST from "./streifen.js?v=93d3ff60";
+import * as U from "../js/uebung.js?v=93d3ff60";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
