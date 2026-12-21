@@ -1,6 +1,6 @@
 # Konzept: Neues Stück anlegen
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufen 1, 2, 4, 5 und 6 von 6 am 2026-12-21)** · betrifft
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufen 1 bis 6 von 6 am 2026-12-21)** · betrifft
 `stille-nacht-heilige-nacht-2026/build.py`, `tools/`, `docs/index.html`, `docs/viewer/`, `docs/js/kurs.js`,
 `docs/js/bewertung.js`, `docs/js/synth.js`, `docs/gesang/gesang.js`, `docs/handbuch/`, `tests/`, `.claude/`
 (Skills, Agenten, Workflows)
@@ -192,7 +192,7 @@ Gitarre und Klavier, die für sich üben.
 - Je Stück ein Block: Überschrift mit Titel und Jahr („Stille Nacht, heilige Nacht (2026)“), Herkunft · Tonart ·
   Taktart, Kacheln der Stimmen, Noten-Knöpfe mit Seitenzahl des PDFs, Seitenliste. Die Blöcke schreibt das Werkzeug
   aus der Liederliste in `docs/index.html` – die Seite braucht dafür kein JavaScript.
-- Der Übe-Hinweis („Du übst am Notenblatt: Schritt für Schritt, Teil für Teil …“) steht einmal über allen Stücken,
+- Der Übe-Hinweis („Du übst am Notenblatt: Schritt für Schritt, Teil für Teil …“) *(entfällt – Layout E-9 hat ihn gestrichen, Stufe 3 setzt ihn nicht wieder ein)* steht einmal über allen Stücken,
   gleich unter der Überschrift der Seite (E-12 (Übe-Hinweis)).
 - Stücke des neuesten Jahrs stehen offen oben, in der Reihenfolge aus `lied.toml`. Stücke früherer Jahre liegen
   darunter eingeklappt unter „Frühere Jahre“.
@@ -478,6 +478,37 @@ Abweichungen und Einzelheiten:
   `neues-stueck`), sind nachgezogen. README und Stück-README beschreiben die erzeugte Karte.
 - Nicht geprüft: das echte Üben auf der Karte mit Aufnahme im Browser (die Seite findet die Eier wie vorher, gesehen nur das Bild), Firefox und Handy.
   Versionsstempel nicht gesetzt (er hängt am Inhalt von `viewer/*.html` und ist nach dem Merge ohnehin zu erneuern).
+
+**Stufe 3 (Liederliste) umgesetzt am 2026-12-21** (Zweig `stueck-liste`, aufgesetzt auf `layout-start`, danach `main` mit Stufe 5 und dem Pedal eingemergt). Abweichungen und Einzelheiten:
+
+- `tools/lied.py` schreibt `docs/songs/index.json` (`{"stuecke": […]}`; je Eintrag `id`, `title`, `kurztitel`, `year`, `order`, `credits`, `key`,
+  `time`, `parts` mit `id`, `name`, `kind` und `tile` (`icon`, `title`, `sub`), `pdf` (`file`, `pages`) und `pages`, die Seitenliste) und die
+  Blöcke in `docs/index.html` zwischen `<!-- stuecke:anfang … -->` und `<!-- stuecke:ende -->`; das Markup eines Blocks ist
+  Zeichen für Zeichen das von Layout Stufe 4 (der Block von Stille Nacht ist byte-gleich wie vorher). Das Schreiben liegt in eigenen
+  Funktionen (`listeneintrag`, `liederliste_schreiben`, `startseite_schreiben` …), `bauen()` gibt nur den Eintrag zurück; geschrieben wird einmal
+  am Ende von `main`, nach allen Stücken – ein Abbruch beim Bau lässt Liste und Seite unberührt.
+- **Liste und Einzelbau:** ein Einzelbau ersetzt nur den Eintrag seines Stücks und lässt die anderen stehen, soweit ihr `<kennung>.json` im Ziel noch da
+  ist; `--alle` schreibt die Liste neu aus den gebauten Stücken. Deshalb stehen im Wegwerf-Ordner `--docs` (eine Kopie von `docs/`) nach dem Bau
+  des Probestücks zwei Blöcke da. Fehlt `index.html` im Ziel (Wegwerf-Ordner ohne Seite), wird die Seite übergangen; in `docs/` ist das ein Fehler.
+  Auch fehlende Markierungen sind ein Abbruch; die Seite bleibt dann unverändert.
+- **Überschrift mit Jahr:** Abschnitt 6.1 nennt „Stille Nacht, heilige Nacht (2026)“, die Abnahme dieser Stufe verlangt aber, dass die Startseite mit einem Stück
+  aussieht wie vorher. Annahme: das Jahr steht in der Überschrift nur bei Stücken früherer Jahre und wenn derselbe Titel in zwei Jahren vorkommt (wie im
+  Gesangstrainer, 6.2); das neueste Jahr bleibt ohne. Zum Umstellen: `titel_mit_jahr` in `tools/lied.py`.
+- **Frühere Jahre:** `<details class="pdf-liste fruehere"><summary>Frühere Jahre</summary> …`, ohne neue CSS-Regel (dieselbe Gestalt wie „Was steht im PDF?“).
+- **Übe-Hinweis:** steht nicht über den Stücken, weil Layout E-9 den Absatz „Du übst am Notenblatt …“ gestrichen hat (E-12 sagt nur, wo er stünde).
+  Der Satz beim Gesangstrainer lautet wörtlich nach E-11.
+- **Neue Pflichtangaben:** jede Stimme braucht `symbol`, `kachel` und `unterzeile` (aus `besetzung.toml` oder selbst), das Stück `seiten` (nicht leer); der Eintrag
+  in der Liste nimmt die Zahl der PDF-Seiten aus der Seitenliste, die beim vollen Bau gegen das PDF geprüft wird.
+- **Gesangstrainer und Vorgabe:** neues Modul `docs/js/liste.js` (reine Funktionen: `erstesStueck`, `gesangsStuecke`, `liedTitel`, `kopfName`, dazu `ladeListe`; Tests
+  `tests/liste.test.mjs`). `LIEDER` in `gesang.js` entfällt; ohne gemerkte Wahl ist das erste Lied der Liste vorgewählt (`lied` ist vorbesetzt mit leer, eine
+  schon gemerkte Wahl bleibt gültig). `viewer.js` nimmt ohne `song` das erste Stück der Liste (5.5). Ein Aufruf des Gesangstrainers mit `part` ohne `song` nimmt es auch.
+- **Kurzname (Annahme der Regie, Layout L-14):** `kurzname` je Stimme in `besetzung.toml` (dort für beide Ukulelen: „Ukulele“) oder `lied.toml`; im Stück-JSON `short`.
+  Die Kopfleiste zeigt am Handy (bis 599px, `matchMedia`) den Kurzname, sonst wie bisher den Namen ohne Klammer; keine CSS-Änderung. Im Tooltip steht weiter der volle Name.
+- Probestück-Test (`tests/probestueck.py`, Abschnitt „Liederliste und Startseite“): zwei Blöcke, gleiches Jahr ohne Aufklapper, älteres Jahr unter „Frühere Jahre“,
+  gleicher Titel in zwei Jahren, zweiter Bau ändert nichts, Abbruch ohne Markierungen, ohne Kachel, ohne Seitenliste, `--alle` schreibt die Liste frisch.
+- Nachgezogen aus der Prüfung der Layout-Stufen 2 und 4 (Handbuch `einstellungen.html`): „zuletzt geöffnete Stimme“ unter „Was gemerkt wird“, Kammerton im Gesangstrainer „unter ‚ändern ▾‘, zuunterst“.
+- Nicht geprüft: Firefox und Handy; die Aufklapp-Darstellung „Frühere Jahre“ nur in Chrome (Bild vom Probestück mit Jahr 2025); der Gesangstrainer mit zwei Liedern nur über die
+  Optionsliste im DOM (kein Singen). Versionsstempel nicht gesetzt (setzt die Regie nach dem Merge); die neuen Importe von `liste.js` tragen den Stempel von `main`.
 
 ## 10 Entscheidungen
 

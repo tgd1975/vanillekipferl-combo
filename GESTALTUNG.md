@@ -206,7 +206,7 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
 - **Stück-Block** der Startseite (`<section class="song" data-song data-kurztitel>`): Karte mit Titel `h2`, einer Metazeile
   `.meta`, den Kacheln `.tiles`, den Noten-Knöpfen `.links` (Hauptknopf „Noten ansehen und anhören“, Knopf „zum Ausdrucken“) und
   der Seitenliste des PDFs im Aufklapper `details.pdf-liste` („Was steht im PDF?“, Zeile 44px hoch). Je Stück derselbe Aufbau,
-  nur Kennung, Texte und Kacheln wechseln (`tests/startseite.test.mjs` nennt ihn). Die Kacheln stehen am Handy in zwei Spalten
+  nur Kennung, Texte und Kacheln wechseln (`tests/startseite.test.mjs` nennt ihn; `tools/lied.py` schreibt die Blöcke aus `docs/songs/index.json`, frühere Jahre stehen in `details.pdf-liste.fruehere` unter „Frühere Jahre“). Die Kacheln stehen am Handy in zwei Spalten
   (E-10), Raster `repeat(2, 1fr)`, Lücke 8px, Höhe ca. 90px (mit Stand-Pille ca. 105px); die Knöpfe nehmen dort die volle Breite.
 - **Weiter üben** (`.weiter`): Karte über den Stücken mit 2px Rahmen in Akzent, Text „Stimme · Stück · Stand“ (600) und dem
   großen Hauptknopf `.btn.primary.gross` (52px hoch; am Handy volle Breite). Sie ist ohne Skript versteckt (`hidden`) und erscheint
