@@ -1,10 +1,11 @@
 // Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=d53b3e4e";
+import { sterne } from "./bewertung.js?v=58845217";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Klavier, E-Bass, übrige
-// Stimmen, dazu Metronom an/aus. Ohne Kopfhörer wird beim Aufnehmen nur eingezählt und das Metronom gespielt.
+// Stimmen, dazu Metronom an/aus. Das gilt fürs Abspielen und, mit Kopfhörern, fürs Aufnehmen; ohne Kopfhörer klingt
+// beim Aufnehmen nichts mit (viewer.js, lautstaerken), damit das Mikrofon nur den Spieler hört.
 export const SPUREN = {
   anhoeren: { leit: 0.9, klavier: 0.35, bass: 0.35, andere: 0, metro: false },
   langsam:  { leit: 0.6, klavier: 0.5, bass: 0, andere: 0, metro: false },
@@ -12,7 +13,6 @@ export const SPUREN = {
   zusammen: { leit: 0, klavier: 0.55, bass: 0.6, andere: 0, metro: false },
   auftritt: { leit: 0, klavier: 0.55, bass: 0.6, andere: 0.4, metro: false },
   frei:     { leit: 0.45, klavier: 0.55, bass: 0.6, andere: 0, metro: false },
-  ohneKopfhoerer: { leit: 0, klavier: 0, bass: 0, andere: 0, metro: true },
 };
 
 // Instrumente, die für sich üben: es klingt nur die eigene Stimme (kein Gesang, kein Bass, keine übrigen Instrumente).
@@ -20,7 +20,7 @@ export const SPUREN = {
 export const ALLEIN = new Set(["gitarre", "klavier"]);
 export function spurenFuer(part, name) {
   const s = { ...SPUREN[name] };
-  if (!part || !ALLEIN.has(part.id) || name === "ohneKopfhoerer") return s;
+  if (!part || !ALLEIN.has(part.id)) return s;
   s.klavier = 0; s.bass = 0; s.andere = 0;
   if (!s.leit && name !== "auftritt") s.metro = true;
   return s;

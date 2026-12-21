@@ -98,6 +98,7 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; }
 .pop { position: fixed; z-index: 10; overflow: auto; background: var(--u-panel); color: var(--u-ink); border: 1px solid var(--u-line); border-radius: 14px;
   box-shadow: 0 8px 30px rgba(0,0,0,.25); padding: 12px 14px; width: min(340px, calc(100vw - 16px)); }
 .pop h3 { margin: 0 0 8px; font-size: .8rem; text-transform: uppercase; letter-spacing: .6px; color: var(--u-muted); }
+.pop h3.abst { margin-top: 14px; }
 .pop .zeile { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
 .pop .zeile input[type=range] { flex: 1; }
 .pop label.chk { display: flex; align-items: center; gap: 6px; margin: 6px 0; cursor: pointer; flex: 1; }

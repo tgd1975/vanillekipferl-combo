@@ -169,7 +169,11 @@ Schrittzeile zu („frei üben“) und stellt alles selbst ein.
 - **Teile** sind die Textzeilen des Stücks (bei „Stille Nacht“ sechs Zweitakter: „Stille Nacht, heilige Nacht“ T1–2,
   „Alles schläft, einsam wacht“ T3–4, …). Sie stehen im Lied-JSON (`phrases`: Name, Takt von–bis), eingetragen einmal
   je Stück in `build.py`. Teile, die für eine Stimme notengleich sind, werden zu einem Schritt zusammengelegt.
-- Ohne Kopfhörer gelten für die Spuren die Regeln aus 5.2 (Voreinstellung nur Einzählen und Metronom).
+- Die Spuren der Tabelle gelten fürs Abspielen und, mit Kopfhörern, fürs Aufnehmen. Ohne Kopfhörer klingt beim
+  Aufnehmen nichts mit außer dem Einzählen; das Metronom ist zuschaltbar (E-3, geändert am 2026-12-21). Ob Kopfhörer
+  auf sind, stellt man im Mikro-Check oder direkt unter „Spuren“ ein.
+- **Anfangston:** Wahlweise spielt der Trainer vor dem Einzählen den ersten eigenen Ton (bei Akkorden den ersten
+  Anschlag) 1,2 s lang vor; er gilt nicht als Aufnahme. Voreinstellung: an für Gesang, aus für Instrumente.
 - **Sterne** nach jeder Aufnahme eines Schritts: ★ ab 60 %, ★★ ab 80 %, ★★★ ab 95 % getroffener Töne (Startwerte);
   es zählt das beste Ergebnis. Mit ★★ gilt der Schritt als geschafft, „weiter“ wird dann der hervorgehobene Knopf,
   sonst „nochmal“. Ohne Mikrofon gibt es statt Sternen ein Häkchen „geübt“.
@@ -253,7 +257,7 @@ damit eine Prüfung, die bei jeder Änderung läuft, und keine Vermutung.
 - **Fenster nach Tonlage:** mindestens vier Schwingungen des tiefsten erwarteten Tons (E-Bass: 100 ms). Für den
   E-Bass zusätzlich Erkennung über die Obertöne, weil kleine Mikrofone den Grundton nicht liefern. (M-7)
 - **Eigenes Signal:** Mit Kopfhörern kein Problem. Ohne Kopfhörer spielt der Trainer während der Bewertung in der
-  Voreinstellung nichts Tonhaltiges; wer die Begleitung einschaltet, bekommt den Warnhinweis (siehe 5.2). (M-2)
+  nichts Tonhaltiges, höchstens auf Wunsch das Metronom (E-3). (M-2)
 - **Fehler** werden nach ihrem Namen unterschieden (`NotAllowedError`, `NotFoundError`, `NotReadableError`, …) und
   nie per `alert` gemeldet. (M-4)
 
@@ -323,7 +327,7 @@ Entschieden am 2026-12-20 (Fragebogen im Chat). Offen ist nichts mehr.
 |---|---|---|
 | E-1 (Eine Seite) | Trainer und Noten-Viewer zusammenlegen, Laufband entfällt? | **Ja, zusammenlegen.** |
 | E-2 (Gesangsblätter) | Eigenes Blatt je Gesangsstimme oder gemeinsames Blatt? | **Eigenes einzeiliges Blatt je Stimme**; das gemeinsame bleibt zum Ansehen und im PDF. |
-| E-3 (Ohne Kopfhörer) | Was klingt beim Aufnehmen ohne Kopfhörer mit? | **Selbst wählbar:** Voreinstellung nur Einzählen und Metronom, Begleitung unter „Spuren“ einschaltbar, mit Warnhinweis an der Ampel. |
+| E-3 (Ohne Kopfhörer) | Was klingt beim Aufnehmen ohne Kopfhörer mit? | **Beim Aufnehmen klingt nichts mit** außer dem Einzählen, das Metronom ist zuschaltbar; die Spuren gelten fürs Abspielen und fürs Aufnehmen mit Kopfhörern. *(Geändert am 2026-12-21 – vorher: Begleitung beim Aufnehmen einschaltbar, mit Warnhinweis; das war in der Praxis nur störend.)* |
 | E-4 (Hinweise) | Wie viele Sprechblasen von selbst? | **Eine je Notenzeile**, die übrigen auf Antippen. |
 | E-5 (Tempo) | Stufen oder Regler? | **Nur stufenloser Regler**, keine Stufen. |
 | E-6 (Lernpfad) | Geführter Weg mit Sternen? | **Ja, von Anfang an** – Teil von Stufe 2 (Blatt mit Streifen und Lernpfad), siehe 4.5. |

@@ -6,13 +6,13 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=d53b3e4e";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=d53b3e4e";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=d53b3e4e";
-import { mikroCheck } from "../js/mikrocheck.js?v=d53b3e4e";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=d53b3e4e";
-import * as K from "../js/kurs.js?v=d53b3e4e";
-import * as ST from "./streifen.js?v=d53b3e4e";
+import { Analysator, rangeFor, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=58845217";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=58845217";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=58845217";
+import { mikroCheck } from "../js/mikrocheck.js?v=58845217";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=58845217";
+import * as K from "../js/kurs.js?v=58845217";
+import * as ST from "./streifen.js?v=58845217";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -28,6 +28,8 @@ const V = {
   systems: [], pos: 0, lastSys: null, zoom: 1,
   tempo: 50, bereich: null, wiederholen: false, folgen: true,
   spuren: { ...K.SPUREN.frei }, aufnSpur: 0.8,
+  aufnMetro: false,        // Metronom beim Aufnehmen ohne Kopfhörer
+  anfangston: false,       // vor dem Einzählen den ersten eigenen Ton vorspielen
   schritte: [], schritt: null, frei: false,
   lauf: null,              // laufendes Abspielen/Aufnehmen
   mik: null, ana: null, offBlock: null,
@@ -63,6 +65,8 @@ async function init() {
   const pk = V.part ? V.part.id : "-";
   V.tempo = store.get(`tempo.${pk}`, V.song.tempo);
   V.spuren = { ...K.spurenFuer(V.part, "frei"), ...store.get(`spuren2.${pk}`, {}) };   // spuren2: ältere Einstellungen mit Begleitung verwerfen
+  V.aufnMetro = store.get(`aufnMetro.${pk}`, false);
+  V.anfangston = store.get(`anfangston.${pk}`, !!V.part && V.part.kind === "voice");
   V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);
   V.folgen = store.get("folgen", true);
   V.frei = store.get(`frei.${pk}`, false);
@@ -299,8 +303,7 @@ function waehleSchritt(s, still) {
   stop();
   V.schritt = s; V.frei = false; store.set(`frei.${V.part.id}`, false);
   V.tempo = Math.round(V.song.tempo * s.tempo);
-  const e = einstellungen.laden();
-  V.spuren = K.spurenFuer(V.part, e.headphones === false && s.aufnahme ? "ohneKopfhoerer" : s.spuren);
+  V.spuren = K.spurenFuer(V.part, s.spuren);
   V.bereich = { from: s.from, to: s.to };
   V.wiederholen = false;
   V.pos = s.from;
@@ -377,8 +380,9 @@ function verbinden() {
   if (V.offBlock) V.offBlock();
   V.offBlock = V.mik.onBlock((d, t) => {
     const L = V.lauf;
-    if (L && L.art === "rec" && t >= L.T0 - L.vorlauf - 0.1) L.roh.push({ t, d: new Float32Array(d) });
-    for (const f of V.ana.feed(d, t)) if (L && L.art === "rec") L.frames.push(f);
+    const mit = L && L.art === "rec" && t >= L.T0 - L.vorlauf - 0.1;   // ab dem Einzählen, ohne den Anfangston
+    if (mit) L.roh.push({ t, d: new Float32Array(d) });
+    for (const f of V.ana.feed(d, t)) if (mit) L.frames.push(f);
   });
 }
 
@@ -397,10 +401,7 @@ function ampel() {
   let z = "aus", t = "Mikrofon aus – antippen zum Einrichten";
   if (V.mik && V.mik.offen) {
     const s = V.mik.zustand(V.ana ? V.ana.gate : 0.002);
-    const e = einstellungen.laden();
-    const tonal = V.spuren.leit + V.spuren.klavier + V.spuren.bass + V.spuren.andere > 0;
     if (s === "stumm") { z = "rot"; t = `„${V.mik.label}“ liefert nur Stille – stummgeschaltet? Antippen für den Mikro-Check`; }
-    else if (e.headphones === false && tonal && V.lauf && V.lauf.art === "rec") { z = "gelb"; t = "Begleitung wird mit aufgenommen – Rückmeldung ungenauer (Kopfhörer helfen)"; }
     else if (s === "hoert") { z = "gruen"; t = `ich höre dich (${V.mik.label})`; }
     else { z = "gelb"; t = `Mikrofon an (${V.mik.label}) – gerade ist nichts zu hören`; }
   } else if (V.mik && V.mik.beendet) { z = "rot"; t = "Mikrofon getrennt – antippen für den Mikro-Check"; }
@@ -414,9 +415,14 @@ function spurTeile() {
   return V.song.parts.map((p) => ({ p, k: kat(p) }));
 }
 
+// Ohne Kopfhörer klingt beim Aufnehmen nichts mit (höchstens das Metronom): sonst hört das Mikrofon die Begleitung
+// statt des Spielers. Unbekannt (kein Mikro-Check) zählt als „mit Kopfhörern“ – aufnehmen geht ohnehin erst nach dem Check.
+const kopfhoerer = () => einstellungen.laden().headphones !== false;
+const STILL = { leit: 0, klavier: 0, bass: 0, andere: 0 };
+
 function lautstaerken(L) {
   if (!L) return;
-  const s = V.spuren;
+  const s = L.art === "rec" && !kopfhoerer() ? { ...STILL, metro: V.aufnMetro } : V.spuren;
   for (const k of ["leit", "klavier", "bass", "andere"]) L.g[k].gain.value = V.part || k !== "leit" ? s[k] : 0;
   L.g.metro.gain.value = s.metro ? 0.7 : 0;
   L.g.aufn.gain.value = L.art === "play" ? V.aufnSpur : 0;
@@ -434,19 +440,29 @@ async function starten(art) {
   const b = V.bereich || { from: 0, to: V.song.length };
   let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;
   if (art === "rec") from = V.frei ? Math.floor(from / V.song.barLength + 1e-6) * V.song.barLength : b.from;
-  planen(art, from, b.to);
+  planen(art, from, b.to, art === "rec" && V.anfangston);
   if (art === "rec") { $("zusammenfassung").hidden = true; ST.blasenWeg(V.systems); }
   knoepfe();
   requestAnimationFrame(frame);
 }
 
-function planen(art, from, to) {
+// Anfangston: der erste eigene Ton (bei Akkorden alle Töne des ersten Anschlags) ab `from`, vor dem Einzählen
+const TON = 1.2, TON_PAUSE = 0.6;
+function ersterAnschlag(from) {
+  const n = V.part.notes.find((x) => x.t >= from - 1e-6);
+  return n ? V.part.notes.filter((x) => Math.abs(x.t - n.t) < 1e-6).map((x) => x.m) : [];
+}
+
+function planen(art, from, to, mitTon = false) {
   const ctx = SY.ctx, spw = 60 / V.tempo / V.song.beatLength;
   const out = ctx.createGain(); out.connect(SY.master);
   const g = {};
   for (const k of ["leit", "klavier", "bass", "andere", "metro", "aufn"]) { g[k] = ctx.createGain(); g[k].connect(out); }
   const vorlauf = art === "rec" ? V.song.barLength * spw : 0;
-  const T0 = ctx.currentTime + 0.15 + vorlauf;
+  const ton = mitTon && V.part ? ersterAnschlag(from) : [];
+  const vorTon = ton.length ? TON + TON_PAUSE : 0;
+  const T0 = ctx.currentTime + 0.15 + vorTon + vorlauf;
+  if (ton.length) { const tb = SY.timbreFor(V.part); for (const m of ton) SY.tone(out, ctx.currentTime + 0.15, m, TON, tb, 0.9); }
   const at = (t) => T0 + (t - from) * spw;
   for (const { p, k } of spurTeile()) {
     const tb = SY.timbreFor(p);
@@ -472,7 +488,7 @@ function planen(art, from, to) {
       src.start(at(beg), (beg - s0) * spw, Math.max(0, (Math.min(to, r.to) - beg) * spw));
     }
   }
-  V.lauf = { art, from, to, T0, spw, vorlauf, out, g, frames: [], roh: [], lastEval: 0, takt: 80, kosten: null };
+  V.lauf = { art, from, to, T0, spw, vorlauf, vorTon, out, g, frames: [], roh: [], lastEval: 0, takt: 80, kosten: null };
   lautstaerken(V.lauf);
   V.pos = from;
 }
@@ -485,7 +501,7 @@ function frame() {
   const p = L.from + (ctx.currentTime - out - L.T0) / L.spw;
   if (p < L.from) {
     const n = Math.floor((p - (L.from - V.song.barLength)) / V.song.beatLength) + 1;
-    $("einzaehlen").hidden = false; $("einzaehlen").textContent = n >= 1 ? n : "";
+    $("einzaehlen").hidden = false; $("einzaehlen").textContent = n >= 1 ? n : L.vorTon ? "♪" : "";
   } else $("einzaehlen").hidden = true;
   V.pos = clamp(p, L.from, L.to);
   drawCursor();
@@ -777,16 +793,20 @@ function schleifePop(p) {
 }
 
 function spurenPop(p) {
-  const e = einstellungen.laden();
+  const kh = kopfhoerer(), pk = V.part ? V.part.id : "-";
   const name = { leit: V.part ? `Leitstimme (${V.part.name})` : "", klavier: "Klavier", bass: "E-Bass", andere: "übrige Stimmen" };
   const rows = Object.keys(name).filter((k) => (V.part || k !== "leit") &&
     !(V.part && ((k === "klavier" && V.part.id === "klavier") || (k === "bass" && V.part.id === "e-bass"))));
   if (!V.part) name.andere = "alle übrigen Stimmen";
-  const box = h(`<div><h3>Spuren – was mitklingt</h3>${rows.map((k) => `<div class="zeile"><label class="chk"><input type="checkbox" data-k="${k}" ${V.spuren[k] > 0 ? "checked" : ""}> ${name[k]}</label><input type="range" min="0" max="100" data-v="${k}" value="${Math.round((V.spuren[k] || 0.5) * 100)}"></div>`).join("")}
+  const chk = (a, an, text) => `<label class="chk"><input type="checkbox" data-a="${a}" ${an ? "checked" : ""}> ${text}</label>`;
+  const box = h(`<div><h3>Spuren – was mitklingt</h3>
+    ${V.part ? `${chk("kh", kh, "🎧 Ich habe Kopfhörer auf")}<p class="leise">${kh ? "Beim Abspielen und beim Aufnehmen:" : "Beim Abspielen:"}</p>` : ""}
+    ${rows.map((k) => `<div class="zeile"><label class="chk"><input type="checkbox" data-k="${k}" ${V.spuren[k] > 0 ? "checked" : ""}> ${name[k]}</label><input type="range" min="0" max="100" data-v="${k}" value="${Math.round((V.spuren[k] || 0.5) * 100)}"></div>`).join("")}
     <div class="zeile"><label class="chk"><input type="checkbox" data-k="metro" ${V.spuren.metro ? "checked" : ""}> Metronom</label></div>
-    ${V.roh ? `<div class="zeile"><label class="chk"><input type="checkbox" data-k="aufn" ${V.aufnSpur > 0 ? "checked" : ""}> meine letzte Aufnahme (beim Abspielen)</label></div>` : ""}
-    ${V.part && e.headphones === false ? `<p class="warn">Ohne Kopfhörer hört das Mikrofon mit, was hier eingeschaltet ist – die Rückmeldung wird ungenauer.</p>` : ""}</div>`);
-  const pk = V.part ? V.part.id : "-";
+    ${V.roh ? `<div class="zeile"><label class="chk"><input type="checkbox" data-k="aufn" ${V.aufnSpur > 0 ? "checked" : ""}> meine letzte Aufnahme</label></div>` : ""}
+    ${V.part ? `<h3 class="abst">Beim Aufnehmen</h3>
+      ${kh ? "" : `<p class="leise">Ohne Kopfhörer klingt nichts mit – so hört das Mikrofon nur dich.</p>${chk("rmetro", V.aufnMetro, "Metronom trotzdem")}`}
+      ${chk("ton", V.anfangston, "Anfangston vor dem Einzählen")}` : ""}</div>`);
   const save = () => { store.set(`spuren2.${pk}`, V.spuren); lautstaerken(V.lauf); };
   box.querySelectorAll("[data-k]").forEach((c) => {
     c.onchange = () => {
@@ -798,6 +818,15 @@ function spurenPop(p) {
     };
   });
   box.querySelectorAll("[data-v]").forEach((r) => { r.oninput = () => { const k = r.dataset.v; box.querySelector(`[data-k=${k}]`).checked = +r.value > 0; V.spuren[k] = +r.value / 100; save(); }; });
+  if (V.part) {
+    box.querySelector("[data-a=kh]").onchange = (e) => {
+      einstellungen.speichern({ headphones: e.target.checked }); lautstaerken(V.lauf);
+      setTimeout(() => { p.innerHTML = ""; spurenPop(p); });   // Abschnitt „Beim Aufnehmen“ neu aufbauen (nach dem Klick)
+    };
+    const rm = box.querySelector("[data-a=rmetro]");
+    if (rm) rm.onchange = (e) => { V.aufnMetro = e.target.checked; store.set(`aufnMetro.${pk}`, V.aufnMetro); lautstaerken(V.lauf); };
+    box.querySelector("[data-a=ton]").onchange = (e) => { V.anfangston = e.target.checked; store.set(`anfangston.${pk}`, V.anfangston); };
+  }
   p.appendChild(box);
 }
 
