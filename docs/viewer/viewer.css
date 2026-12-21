@@ -104,7 +104,7 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; }
 .pop label.chk { display: flex; align-items: center; gap: 6px; margin: 6px 0; cursor: pointer; flex: 1; }
 .pop label.stapel { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .pop select { font: inherit; padding: 7px; border-radius: 8px; border: 1px solid var(--u-line); background: var(--u-panel); color: var(--u-ink); width: 100%; }
-.pop button.breit { display: block; width: 100%; text-align: left; margin: 6px 0; font: inherit; font-weight: 600; padding: 9px 12px; border-radius: 10px;
+.pop button.breit, .pop a.breit { display: block; box-sizing: border-box; text-decoration: none; width: 100%; text-align: left; margin: 6px 0; font: inherit; font-weight: 600; padding: 9px 12px; border-radius: 10px;
   border: 1px solid var(--u-line); background: transparent; color: var(--u-ink); cursor: pointer; }
 .pop button.breit:disabled { opacity: .45; }
 .pop .leise { color: var(--u-muted); font-size: .85rem; }

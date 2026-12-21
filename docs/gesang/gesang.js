@@ -2,11 +2,11 @@
 // Übungen: Zufall (einzelne Töne), Sequenz und Lied (Tonfolgen: getroffen → gleich der nächste), Frei singen.
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=e91bb3b8";
-import { mikroCheck } from "../js/mikrocheck.js?v=e91bb3b8";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=e91bb3b8";
-import { noteName } from "../js/bewertung.js?v=e91bb3b8";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=e91bb3b8";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=be3cf522";
+import { mikroCheck } from "../js/mikrocheck.js?v=be3cf522";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=be3cf522";
+import { noteName } from "../js/bewertung.js?v=be3cf522";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=be3cf522";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";

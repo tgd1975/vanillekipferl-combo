@@ -1,0 +1,101 @@
+/* Handbuch: Textseiten auf Grundlage von ../style.css (Farben, Hell/Dunkel). */
+:root { --near: #b86a0c; --ok-t: #1f7a3d; --bad-t: #b3332a; --skizze: #efe7da; --leiste: #2b2118; }
+:root[data-thema="dunkel"] { --near: #f2a64b; --ok-t: #5fd38a; --bad-t: #ff7a6e; --skizze: #241d17; --leiste: #0d0a07; }
+
+.hb .wrap { max-width: 920px; padding-top: 14px; }
+.hb-kopf { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.hb-kopf .zur { text-decoration: none; font-weight: 600; }
+.hb-kopf .titel { flex: 1; font-weight: 700; color: var(--muted); }
+.hb-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.hb-nav a { padding: 5px 11px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  text-decoration: none; font-size: .9rem; }
+.hb-nav a:hover { border-color: var(--accent); }
+.hb-nav a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+.hb main h1 { font-size: 1.9rem; margin: 24px 0 4px; }
+.hb main .lead { color: var(--muted); font-size: 1.05rem; margin: 0 0 10px; }
+.hb main h2 { font-size: 1.35rem; margin: 34px 0 8px; padding-top: 4px; scroll-margin-top: 12px; }
+.hb main h3 { font-size: 1.08rem; margin: 22px 0 6px; scroll-margin-top: 12px; }
+.hb main p, .hb main li { max-width: 74ch; }
+.hb main li { margin: 4px 0; }
+.hb main ol.schritte > li { margin: 8px 0; }
+
+/* Tabellen: auf dem Handy waagrecht scrollbar statt gequetscht */
+.tab { overflow-x: auto; margin: 10px 0 8px; }
+.hb table { border-collapse: separate; border-spacing: 0; width: 100%; background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; font-size: .95rem; }
+.hb th, .hb td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.hb th { background: color-mix(in srgb, var(--accent) 13%, var(--card)); font-weight: 700; }
+.hb th:first-child { border-top-left-radius: 9px; } .hb th:last-child { border-top-right-radius: 9px; }
+.hb tr:last-child td { border-bottom: 0; }
+.hb td:first-child { white-space: nowrap; }
+.hb td.lang:first-child { white-space: normal; }
+
+/* Knöpfe, Tasten, Zeichen im Text */
+.k { display: inline-block; white-space: nowrap; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--card); font-weight: 600; font-size: .92em; line-height: 1.6; }
+.k.voll { background: var(--accent); border-color: var(--accent); color: #fff; }
+kbd { font: .85em ui-monospace, Menlo, monospace; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 5px; background: var(--card); }
+.ok { color: var(--ok-t); font-weight: 700; } .near { color: var(--near); font-weight: 700; } .bad { color: var(--bad-t); font-weight: 700; }
+.stern { color: #d99a00; letter-spacing: 1px; }
+
+.tipp { border-left: 4px solid var(--accent); background: var(--card); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 14px 0; }
+.tipp.warn { border-left-color: var(--bad-t); }
+.tipp p { margin: 4px 0; }
+
+/* Übersicht: Kacheln zu den Kapiteln */
+.kapitel { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 12px 0; }
+.kapitel a { display: block; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card);
+  color: var(--ink); text-decoration: none; }
+.kapitel a:hover { border-color: var(--accent); }
+.kapitel b { display: block; color: var(--accent); margin-bottom: 2px; }
+.kapitel span { color: var(--muted); font-size: .9rem; }
+
+/* Skizze der Übungsseite mit Nummern */
+.skizze { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--skizze); margin: 12px 0;
+  font-size: .85rem; max-width: 640px; }
+.skizze .s-kopf { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--leiste); color: #f1e8da; }
+.skizze .s-kopf .sp { flex: 1; }
+.skizze .s-pill { border: 1px solid rgba(255,255,255,.3); border-radius: 12px; padding: 1px 8px; }
+.skizze .s-zeile { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--card); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.skizze .s-zeile .sp { flex: 1; }
+.skizze .s-flaeche { display: flex; min-height: 210px; }
+.skizze .s-leiste { display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--card); border-right: 1px solid var(--line); }
+.skizze .s-leiste span { display: block; text-align: center; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); white-space: nowrap; }
+.skizze .s-leiste span.nr { display: inline-flex; padding: 0; border: 0; align-self: center; }
+.skizze .s-blatt { flex: 1; padding: 12px 14px; display: flex; flex-direction: column; gap: 14px; }
+.skizze .s-streifen { height: 16px; border-radius: 5px; background: linear-gradient(90deg, #2e9d4f 0 38%, transparent 38% 40%,
+  #e08a1e 40% 55%, transparent 55% 57%, #2e9d4f 57% 80%, transparent 80% 82%, #d4453b 82% 100%); opacity: .85; position: relative; }
+.skizze .s-system { height: 34px; position: relative;
+  background: repeating-linear-gradient(180deg, var(--muted) 0 1px, transparent 1px 8px); opacity: .55; }
+.skizze .s-system.band { box-shadow: 0 0 0 6px rgba(232,192,122,.35); }
+.skizze .s-strich { position: absolute; left: 30%; top: -24px; bottom: -4px; width: 3px; background: rgba(230,120,0,.95); }
+.nr { display: inline-flex; align-items: center; justify-content: center; width: 1.45em; height: 1.45em; border-radius: 50%;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: .8rem; flex: none; }
+ol.legende { list-style: none; padding: 0; }
+ol.legende li { display: flex; gap: 10px; align-items: baseline; }
+
+/* Zurück/Weiter am Ende jeder Seite */
+.hb-fuss { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 40px; padding-top: 14px;
+  border-top: 1px solid var(--line); }
+.hb-fuss a { text-decoration: none; font-weight: 600; }
+
+@media (max-width: 600px) {
+  .hb main h1 { font-size: 1.55rem; }
+  /* Tabellen als Karten: erste Spalte als Überschrift, die übrigen mit Spaltennamen (data-l, handbuch.js) */
+  .hb table, .hb tbody, .hb tr, .hb td, .hb th { display: block; }
+  .hb tr.spaltenkopf { display: none; }
+  .hb tr { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  .hb tr:last-child { border-bottom: 0; }
+  .hb td, .hb th { border-bottom: 0; padding: 3px 12px; }
+  .hb td:first-child { white-space: normal; font-weight: 700; }
+  .hb td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-size: .85em; }
+  .hb th { border-radius: 0 !important; }
+  .skizze .s-flaeche { flex-direction: column-reverse; }
+  .skizze .s-leiste { flex-direction: row; flex-wrap: wrap; border-right: 0; border-top: 1px solid var(--line); }
+}
+@media print {
+  .hb-nav, .hb-kopf .thema, .hb-fuss { display: none; }
+  .hb .wrap { max-width: none; }
+}

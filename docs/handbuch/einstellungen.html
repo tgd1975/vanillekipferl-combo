@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script src="../js/thema.js?v=be3cf522"></script>
+<title>Alle Einstellungen · Handbuch · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../style.css?v=be3cf522">
+<link rel="stylesheet" href="handbuch.css?v=be3cf522">
+</head>
+<body class="hb">
+<div class="wrap">
+  <header class="hb-kopf">
+    <a class="zur" href="../">← Startseite</a>
+    <span class="titel">Handbuch</span>
+    <button class="thema" data-thema-knopf type="button"></button>
+  </header>
+  <nav class="hb-nav">
+    <a href="./">Überblick</a>
+    <a href="ueben.html">Übungsseite</a>
+    <a href="lernpfad.html">Lernpfad</a>
+    <a href="rueckmeldung.html">Rückmeldung</a>
+    <a href="mikrofon.html">Mikrofon und Stimmgerät</a>
+    <a href="gesang.html">Gesangstrainer</a>
+    <a href="einstellungen.html" aria-current="page">Alle Einstellungen</a>
+  </nav>
+  <main>
+    <h1>Alle Einstellungen</h1>
+    <p class="lead">Jede Einstellung auf einen Blick: wo sie steckt, was sie tut, wofür sie gilt und ob die Seite sie
+      sich merkt. Gemerkt heißt immer: auf diesem Gerät, in diesem Browser.</p>
+
+    <h2 id="alle-seiten">Für alle Seiten</h2>
+    <div class="tab"><table>
+      <tr><th>Einstellung</th><th>Wo</th><th>Was sie tut</th><th>Gemerkt</th></tr>
+      <tr><td>Hell / Dunkel</td><td class="lang">Knopf oben rechts, jede Seite</td><td class="lang">Noten schwarz auf
+          weiß oder weiß auf schwarz. Ohne eigene Wahl folgt die Seite dem Gerät.</td><td>ja</td></tr>
+      <tr><td>Kammerton a'</td><td class="lang">Übungsseite: <span class="k">⋯ Mehr</span>; Gesangstrainer: oben</td>
+        <td class="lang">440 oder 443 Hz – Stimmton für Klang, Stimmgerät und Erkennung
+          (<a href="mikrofon.html#kammerton">mehr</a>)</td><td>ja</td></tr>
+    </table></div>
+
+    <h2 id="mikrofon">Mikrofon</h2>
+    <p>Alle aus dem <a href="mikrofon.html#check">Mikro-Check</a>; sie gelten für die Übungsseite aller Stimmen und
+      für den Gesangstrainer.</p>
+    <div class="tab"><table>
+      <tr><th>Einstellung</th><th>Wo</th><th>Was sie tut</th><th>Gemerkt</th></tr>
+      <tr><td>Mikrofon (Gerät)</td><td class="lang">Mikro-Check, Schritt 2</td><td class="lang">welches Mikrofon der
+          Trainer benutzt</td><td>ja</td></tr>
+      <tr><td>Grundrauschen</td><td class="lang">Mikro-Check, Schritt 2 (gemessen)</td><td class="lang">was leiser ist,
+          gilt als Stille</td><td>ja</td></tr>
+      <tr><td>Kopfhörer ja/nein</td><td class="lang">Mikro-Check, Schritt 4; Übungsseite:
+          <span class="k">♫ Spuren</span></td><td class="lang">mit Kopfhörern klingt beim Aufnehmen die Begleitung mit,
+          ohne nicht; im Gesangstrainer nur mit Kopfhörern Hilfston</td><td>ja</td></tr>
+      <tr><td>Verzögerung</td><td class="lang">Mikro-Check, Schritt 4 (gemessen oder geschätzt)</td>
+        <td class="lang">wird beim Bewerten des Timings abgezogen</td><td>ja</td></tr>
+    </table></div>
+
+    <h2 id="ueben">Übungsseite</h2>
+    <div class="tab"><table>
+      <tr><th>Einstellung</th><th>Wo</th><th>Was sie tut</th><th>Gemerkt</th></tr>
+      <tr><td>Tempo</td><td><span class="k">🐢 Tempo</span></td><td class="lang">25–80 Schläge pro Minute, Original 50
+          (<a href="ueben.html#tempo">mehr</a>)</td><td class="lang">je Stimme; jeder Lernpfad-Schritt setzt sein
+          eigenes</td></tr>
+      <tr><td>Schleife (Bereich)</td><td><span class="k">↻ Schleife</span></td><td class="lang">nur diese Takte
+          abspielen und aufnehmen; wechselt ins freie Üben (<a href="ueben.html#schleife">mehr</a>)</td>
+        <td class="lang">je Stimme</td></tr>
+      <tr><td>immer wieder von vorn</td><td><span class="k">↻ Schleife</span></td><td class="lang">Bereich wiederholen,
+          bis du stoppst</td><td>nein</td></tr>
+      <tr><td>Spuren: was mitklingt, wie laut</td><td><span class="k">♫ Spuren</span></td><td class="lang">deine Stimme,
+          Klavier, E-Bass, übrige Stimmen, Metronom (<a href="ueben.html#spuren">mehr</a>)</td><td class="lang">je
+          Stimme fürs freie Üben; jeder Lernpfad-Schritt setzt seine eigenen</td></tr>
+      <tr><td>meine letzte Aufnahme</td><td><span class="k">♫ Spuren</span></td><td class="lang">die letzte Aufnahme
+          beim Abspielen mithören</td><td class="lang">nein – nur solange die Seite offen ist</td></tr>
+      <tr><td>Metronom trotzdem</td><td><span class="k">♫ Spuren</span></td><td class="lang">ohne Kopfhörer beim
+          Aufnehmen das Metronom hören</td><td class="lang">je Stimme</td></tr>
+      <tr><td>Anfangston vor dem Einzählen</td><td><span class="k">♫ Spuren</span></td><td class="lang">vor jeder
+          Aufnahme den ersten eigenen Ton hören</td><td class="lang">je Stimme; beim Gesang anfangs an</td></tr>
+      <tr><td>Blatt</td><td><span class="k">⋯ Mehr</span></td><td class="lang">anderes Notenblatt zeigen</td>
+        <td class="lang">mit Stimme: nein (immer das eigene Blatt); ohne Stimme: ja</td></tr>
+      <tr><td>Größe</td><td><span class="k">⋯ Mehr</span></td><td class="lang">Notengröße 60–260 %</td>
+        <td class="lang">ja, für alle Stimmen</td></tr>
+      <tr><td>mitscrollen</td><td><span class="k">⋯ Mehr</span></td><td class="lang">Blatt folgt beim Abspielen dem
+          Strich</td><td class="lang">ja, für alle Stimmen</td></tr>
+      <tr><td>fertig</td><td class="lang">Knopf in der Kopfzeile</td><td class="lang">Stimme auf der Startseite als
+          „✓ fertig“ zeigen</td><td class="lang">je Stimme</td></tr>
+    </table></div>
+
+    <h3>Was gemerkt wird, ohne dass du etwas einstellst</h3>
+    <ul>
+      <li>der Stand im <a href="lernpfad.html">Lernpfad</a>: Sterne und „geübt“ je Schritt, je Stimme,</li>
+      <li>ob du zuletzt frei geübt hast, und welcher Bereich,</li>
+      <li>die <a href="rueckmeldung.html#merken">Rückmelde-Streifen</a> je Stimme (die Bewertung, nicht der Ton).</li>
+    </ul>
+
+    <h3>Aktionen</h3>
+    <div class="tab"><table>
+      <tr><th>Knopf</th><th>Wo</th><th>Was passiert</th></tr>
+      <tr><td><span class="k">🎙️ Mikro-Check</span></td><td><span class="k">⋯ Mehr</span>, Ampel</td>
+        <td class="lang">Mikrofon neu einrichten</td></tr>
+      <tr><td><span class="k">Streifen löschen</span></td><td><span class="k">⋯ Mehr</span></td><td class="lang">alle
+          Streifen dieser Stimme und die letzte Aufnahme weg; Sterne bleiben</td></tr>
+      <tr><td><span class="k">🎯 Nur die Töne treffen</span></td><td><span class="k">⋯ Mehr</span> (Gesang)</td>
+        <td class="lang">Töne des aktuellen Bereichs im <a href="gesang.html#von-der-uebungsseite">Gesangstrainer</a></td></tr>
+      <tr><td><span class="k">🎚 Stimmen</span> / <span class="k">Anfangston</span></td><td>Knopfleiste</td>
+        <td class="lang"><a href="mikrofon.html#stimmgeraet">Stimmgerät</a> bzw.
+          <a href="mikrofon.html#anfangston">Anfangston</a></td></tr>
+    </table></div>
+
+    <h2 id="gesang">Gesangstrainer</h2>
+    <div class="tab"><table>
+      <tr><th>Einstellung</th><th>Auswahl</th><th>Gemerkt</th></tr>
+      <tr><td>Stimmlage</td><td class="lang">Sopran, Alt, Tenor, Bass</td><td>ja</td></tr>
+      <tr><td>Übung</td><td class="lang">Zufall, Sequenz, Lied, Frei singen</td><td>ja</td></tr>
+      <tr><td>Bereich</td><td class="lang">ganzer Umfang, tief, Mitte, hoch (Zufall)</td><td>ja</td></tr>
+      <tr><td>Sprünge</td><td class="lang">klein, mittel, groß (Zufall)</td><td>ja</td></tr>
+      <tr><td>Sequenz</td><td class="lang">Stufe 1 bis 11 (Sequenz)</td><td>ja</td></tr>
+      <tr><td>Stimme, Teil</td><td class="lang">Lied und Stimme, ganzes Lied oder ein Teil (Lied)</td><td>ja</td></tr>
+      <tr><td>Vorspielen</td><td class="lang">jeden Ton, nur den ersten (Sequenz, Lied)</td><td>ja</td></tr>
+      <tr><td>Genauigkeit</td><td class="lang">locker (±40 Cent), normal (±25), streng (±12)</td><td>ja</td></tr>
+      <tr><td>Hilfston</td><td class="lang">Zielton leise mitklingen lassen (nur mit Kopfhörern)</td><td>ja</td></tr>
+    </table></div>
+    <p>Mehr dazu unter <a href="gesang.html#einstellungen">Der Gesangstrainer</a>.</p>
+
+    <h2 id="zuruecksetzen">Alles zurücksetzen</h2>
+    <p>Einen Knopf dafür gibt es nicht. Wer wirklich ganz von vorn anfangen will, löscht in den Einstellungen des
+      Browsers die gespeicherten Daten dieser Website (meist über das Schloss-Symbol links in der Adresszeile →
+      „Cookies und Website-Daten“). Dann ist alles weg: Lernpfad, Streifen, Mikro-Check und alle Einstellungen.</p>
+  </main>
+  <nav class="hb-fuss">
+    <a href="gesang.html">← Der Gesangstrainer</a>
+    <a href="./">Zum Überblick</a>
+  </nav>
+</div>
+<script src="handbuch.js?v=be3cf522"></script>
+</body>
+</html>

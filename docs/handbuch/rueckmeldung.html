@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script src="../js/thema.js?v=be3cf522"></script>
+<title>Die Rückmeldung · Handbuch · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../style.css?v=be3cf522">
+<link rel="stylesheet" href="handbuch.css?v=be3cf522">
+</head>
+<body class="hb">
+<div class="wrap">
+  <header class="hb-kopf">
+    <a class="zur" href="../">← Startseite</a>
+    <span class="titel">Handbuch</span>
+    <button class="thema" data-thema-knopf type="button"></button>
+  </header>
+  <nav class="hb-nav">
+    <a href="./">Überblick</a>
+    <a href="ueben.html">Übungsseite</a>
+    <a href="lernpfad.html">Lernpfad</a>
+    <a href="rueckmeldung.html" aria-current="page">Rückmeldung</a>
+    <a href="mikrofon.html">Mikrofon und Stimmgerät</a>
+    <a href="gesang.html">Gesangstrainer</a>
+    <a href="einstellungen.html">Alle Einstellungen</a>
+  </nav>
+  <main>
+    <h1>Die Rückmeldung</h1>
+    <p class="lead">Beim Aufnehmen hört der Trainer über das Mikrofon mit und bewertet jede Note: kam sie zur rechten
+      Zeit, und – bei Gesang und Saiteninstrumenten – war es der richtige Ton? Das Ergebnis steht direkt im Blatt.</p>
+
+    <h2 id="streifen">Der Streifen über jeder Notenzeile</h2>
+    <p>Über jeder Notenzeile liegt ein schmaler grauer Balken – der Platz für die Rückmeldung. Beim Aufnehmen wächst
+      dort mit, was du spielst:</p>
+    <ul>
+      <li><b>Je Note ein Abschnitt</b>, genau über der Note. Seine Höhe folgt deiner Lautstärke: laut = breit,
+        leise = schmal.</li>
+      <li><b>Die Farbe</b> sagt, wie es gepasst hat:
+        <span class="ok">grün</span> = getroffen,
+        <span class="near">orange</span> = knapp (etwas daneben, etwas zu früh oder zu spät),
+        <span class="bad">rot</span> = falscher Ton.</li>
+      <li><b>Ein leerer, rot gestrichelter Rahmen</b> heißt: Hier hat der Trainer dich nicht gehört.</li>
+      <li><b>Ein Zeichen</b> unten links in jedem Abschnitt sagt, was los war (siehe unten).</li>
+    </ul>
+
+    <h3 id="zeichen">Die Zeichen</h3>
+    <div class="tab"><table>
+      <tr><th>Zeichen</th><th>Bedeutung</th></tr>
+      <tr><td><span class="ok">✓</span></td><td class="lang">getroffen – richtiger Ton zur rechten Zeit</td></tr>
+      <tr><td><span class="near">⏱</span></td><td class="lang">richtiger Ton, aber zu früh oder zu spät</td></tr>
+      <tr><td><span class="near">↑</span> <span class="near">↓</span></td><td class="lang">knapp zu hoch bzw. zu tief</td></tr>
+      <tr><td><span class="bad">↑</span> <span class="bad">↓</span></td><td class="lang">falscher Ton, zu hoch bzw. zu tief</td></tr>
+      <tr><td><span class="bad">–</span></td><td class="lang">nicht gehört</td></tr>
+    </table></div>
+
+    <h3 id="blasen">Hinweise an der Stelle</h3>
+    <ul>
+      <li>Nach der Aufnahme steht über jeder Zeile, in der etwas nicht gepasst hat, eine <b>Sprechblase</b> an der
+        schlimmsten Stelle, mit Takt: „T5: Einsatz zu spät“.</li>
+      <li><b>Einen Streifen antippen</b> zeigt den Hinweis zu genau dieser Note.</li>
+    </ul>
+
+    <h3 id="gesang">Gesang: die Tonlinie</h3>
+    <p>Bei den Gesangsstimmen zeichnet der Streifen zusätzlich eine Linie: wie hoch du gesungen hast, verglichen mit
+      der Note.</p>
+    <ul>
+      <li>Die <b>gestrichelte Mitte</b> ist genau richtig; über der Mitte warst du zu hoch, darunter zu tief.</li>
+      <li>Die beiden <b>gepunkteten Linien</b> darüber und darunter liegen einen Halbton daneben.</li>
+      <li>Kleine Abweichungen sind fein aufgelöst, große werden zusammengedrängt: Erst ein Tritonus (sechs Halbtöne)
+        reicht bis zum Rand.</li>
+      <li>Ob du in der Oktave der Noten singst oder eine Oktave höher oder tiefer, ist egal.</li>
+    </ul>
+
+    <h2 id="zusammenfassung">Das Ergebnis nach der Aufnahme</h2>
+    <p>Unter der Schrittzeile erscheint eine Zeile wie:</p>
+    <p class="tipp"><span class="stern">★★☆</span> <b>12 von 14 Tönen getroffen (86 %) · schwierigste Stelle: Takt 7</b>
+      <span class="k">üben</span></p>
+    <ul>
+      <li><b>Sterne</b> nur, wenn die Aufnahme ein ganzer Lernpfad-Schritt war (siehe
+        <a href="lernpfad.html#sterne">Sterne</a>).</li>
+      <li><b>Getroffen</b> heißt grün. Gezählt werden Töne, beim Klavier Anschläge, bei der Schüttelei Schüttler.</li>
+      <li><b>Schwierigste Stelle</b> ist der Takt mit dem kleinsten Anteil grüner Noten.
+        <span class="k">üben</span> stellt genau diesen Takt als Schleife ein, auf 70 % Tempo und „immer wieder von
+        vorn“ – zum Ausbessern im <a href="lernpfad.html#frei">freien Üben</a>.</li>
+    </ul>
+
+    <h2 id="instrumente">Was je Instrument bewertet wird</h2>
+    <div class="tab"><table>
+      <tr><th>Stimme</th><th>bewertet</th><th>typische Hinweise</th></tr>
+      <tr><td>Gesang</td><td class="lang">Tonhöhe und Einsatz; Oktave egal</td>
+        <td class="lang">„Einsatz zu früh“, „Einsatz zu spät“, „etwas zu hoch“, „einen Halbton zu tief“, „hier warst du
+          nicht zu hören“</td></tr>
+      <tr><td>Gitarre, Ukulele, E-Bass</td><td class="lang">Ton und Anschlag jeder Note</td>
+        <td class="lang">„Ton fehlt – A-Saite, Bund 2“, „A-Saite Bund 3 gehört – gemeint ist Bund 2“, „etwas zu hoch –
+          Saite nachstimmen?“, „zu früh – warte auf den Schlag“, „zu spät“</td></tr>
+      <tr><td>Klavier</td><td class="lang">nur das Timing jedes Anschlags (gleichzeitige Töne zählen als einer)</td>
+        <td class="lang">„zu früh“, „zu spät“, „Anschlag fehlt“</td></tr>
+      <tr><td>Schüttelei</td><td class="lang">das Timing jedes Schüttlers</td>
+        <td class="lang">„zu früh“, „zu spät“, „Schüttler fehlt“</td></tr>
+    </table></div>
+
+    <h3 id="schuettelei">Die Schüttelei-Karte</h3>
+    <p>Die Schüttelei übt nicht mit Noten, sondern mit der Bildkarte: ein Ei je Schüttler, in der richtigen
+      Reihenfolge.</p>
+    <ul>
+      <li>Beim Abspielen und Aufnehmen <b>leuchtet das Ei auf, das gerade dran ist</b>.</li>
+      <li>Nach der Aufnahme bekommt jedes Ei sein Zeichen: <span class="ok">✓</span>, <span class="near">⏱</span>
+        oder <span class="bad">–</span>. Ausgelassene Eier werden blass.</li>
+      <li>Ein Ei antippen setzt die Stelle dorthin.</li>
+    </ul>
+
+    <h2 id="genauigkeit">Wie genau der Trainer ist</h2>
+    <div class="tab"><table>
+      <tr><th></th><th>Gesang</th><th>Saiten</th><th>Klavier, Schüttelei</th></tr>
+      <tr><td>rechtzeitig, wenn</td><td>bis 0,2 s daneben</td><td>bis 0,12 s daneben</td><td>bis 0,12 s daneben</td></tr>
+      <tr><td>richtiger Ton, wenn</td><td>bis ¼ Ton (50 Cent) daneben</td><td>bis 40 Cent daneben</td><td>–</td></tr>
+      <tr><td>„knapp“, wenn</td><td>bis einen Halbton (100 Cent) daneben</td><td>bis 80 Cent daneben</td><td>–</td></tr>
+    </table></div>
+    <p>Die Verzögerung zwischen Lautsprecher und Mikrofon zieht der Trainer ab – gemessen im
+      <a href="mikrofon.html#check">Mikro-Check</a>, Schritt 4. Stimmt das Timing dauernd in dieselbe Richtung nicht
+      (alles „zu spät“), lohnt es sich, den Mikro-Check zu wiederholen.</p>
+
+    <h2 id="merken">Was bleibt</h2>
+    <ul>
+      <li>Die Streifen bleiben stehen, auch nach dem Schließen der Seite (gemerkt wird nur die Bewertung je Note, nicht
+        der Ton; die Lautstärke-Form wird dann als flacher Balken gezeigt).</li>
+      <li>Eine neue Aufnahme ersetzt nur ihren eigenen Bereich – der Rest des Blatts bleibt, wie er war.</li>
+      <li><b>Anhören:</b> Nach einer Aufnahme lässt sie sich unter <span class="k">♫ Spuren</span> → „meine letzte
+        Aufnahme“ beim Abspielen mithören, solange die Seite offen ist.</li>
+      <li><span class="k">⋯ Mehr</span> → <span class="k">Streifen löschen</span> räumt alles weg.</li>
+    </ul>
+    <div class="tipp">
+      <p><b>Fühlt sich eine Bewertung falsch an</b> – etwa ein richtig gespielter Ton, der als falsch oder fehlend
+        gilt? Im Mikro-Check (Schritt 3) mit <span class="k">Probe aufnehmen</span> fünf Sekunden aufnehmen und die
+        Datei samt Diagnosezeile schicken. Siehe <a href="mikrofon.html#probe">Probe aufnehmen</a>.</p>
+    </div>
+  </main>
+  <nav class="hb-fuss">
+    <a href="lernpfad.html">← Der Lernpfad</a>
+    <a href="mikrofon.html">Mikrofon und Stimmgerät →</a>
+  </nav>
+</div>
+<script src="handbuch.js?v=be3cf522"></script>
+</body>
+</html>

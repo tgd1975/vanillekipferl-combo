@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script src="../js/thema.js?v=be3cf522"></script>
+<title>Die Übungsseite · Handbuch · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../style.css?v=be3cf522">
+<link rel="stylesheet" href="handbuch.css?v=be3cf522">
+</head>
+<body class="hb">
+<div class="wrap">
+  <header class="hb-kopf">
+    <a class="zur" href="../">← Startseite</a>
+    <span class="titel">Handbuch</span>
+    <button class="thema" data-thema-knopf type="button"></button>
+  </header>
+  <nav class="hb-nav">
+    <a href="./">Überblick</a>
+    <a href="ueben.html" aria-current="page">Übungsseite</a>
+    <a href="lernpfad.html">Lernpfad</a>
+    <a href="rueckmeldung.html">Rückmeldung</a>
+    <a href="mikrofon.html">Mikrofon und Stimmgerät</a>
+    <a href="gesang.html">Gesangstrainer</a>
+    <a href="einstellungen.html">Alle Einstellungen</a>
+  </nav>
+  <main>
+    <h1>Die Übungsseite</h1>
+    <p class="lead">Du übst am Notenblatt: Es steht ruhig da, ein oranger Strich zeigt, wo die Musik gerade ist, und
+      über jeder Notenzeile ist Platz für die Rückmeldung. Alles Übrige steckt in der Knopfleiste.</p>
+
+    <h2 id="aufbau">Aufbau</h2>
+    <div class="skizze" aria-hidden="true">
+      <div class="s-kopf"><span>←</span><b>Alt 1</b><span class="sp"></span><span class="nr">1</span>
+        <span class="s-pill">☾ Dunkel</span><span class="s-pill">● 🎙</span><span class="s-pill">fertig</span></div>
+      <div class="s-zeile"><span class="nr">2</span><b>Schritt 3 von 15 · Teil 1 im Tempo ▾</b><span class="stern">★☆☆</span>
+        <span class="sp"></span><span class="k">nochmal</span><span class="k">weiter ▶</span></div>
+      <div class="s-zeile"><span class="nr">3</span><span>★☆☆ 9 von 14 Tönen getroffen (64 %) · schwierigste Stelle: Takt 3</span>
+        <span class="k">üben</span></div>
+      <div class="s-flaeche">
+        <div class="s-leiste"><span class="nr">4</span><span>⏺</span><span>▶</span><span>🐢</span><span>↻</span><span>♫</span><span>🎚</span><span>⋯</span></div>
+        <div class="s-blatt">
+          <span class="nr">5</span>
+          <div class="s-streifen"></div>
+          <div class="s-system band"><div class="s-strich"></div></div>
+          <div class="s-streifen" style="opacity:.25"></div>
+          <div class="s-system"></div>
+        </div>
+      </div>
+    </div>
+    <ol class="legende">
+      <li><span class="nr">1</span><span><b>Kopfzeile:</b> <span class="k">←</span> zurück zur Startseite, Name der
+        Stimme und des Lieds, Hell/Dunkel, die <a href="mikrofon.html#ampel">Mikrofon-Ampel</a> und
+        <span class="k">fertig</span>.</span></li>
+      <li><span class="nr">2</span><span><b>Schrittzeile:</b> der aktuelle Schritt im
+        <a href="lernpfad.html">Lernpfad</a> mit Sternen, <span class="k">nochmal</span> und
+        <span class="k">weiter ▶</span>. Beim freien Üben steht hier „Frei üben · Takt 5–6“.</span></li>
+      <li><span class="nr">3</span><span><b>Ergebniszeile:</b> erscheint nach einer Aufnahme (und für kurze Hinweise).
+        Siehe <a href="rueckmeldung.html#zusammenfassung">Rückmeldung</a>.</span></li>
+      <li><span class="nr">4</span><span><b>Knopfleiste:</b> am Rechner links, am Handy unten.
+        <a href="#knoepfe">Die Knöpfe einzeln</a>.</span></li>
+      <li><span class="nr">5</span><span><b>Notenblatt</b> mit dem orangen Strich, dem hellen Band für den gewählten
+        Bereich und den <a href="rueckmeldung.html">Rückmelde-Streifen</a> über den Notenzeilen.</span></li>
+    </ol>
+
+    <h2 id="blatt">Das Notenblatt</h2>
+    <ul>
+      <li><b>Der orange Strich</b> zeigt die aktuelle Stelle. <b>Ins Blatt tippen</b> setzt ihn dorthin (auf die
+        nächste Achtel davor). Läuft gerade die Wiedergabe, spielt sie von dort weiter.</li>
+      <li><b>Mitscrollen:</b> Beim Abspielen und Aufnehmen rollt das Blatt so, dass die Zeile mit dem Strich oben zu
+        sehen ist. Abschaltbar unter <span class="k">⋯ Mehr</span>.</li>
+      <li><b>Das helle Band</b> markiert den Bereich, der gerade dran ist – den Teil des Lernpfad-Schritts oder deine
+        <a href="#schleife">Schleife</a>. Abspielen und Aufnehmen bleiben in diesem Bereich.</li>
+      <li><b>Welches Blatt:</b> Jede Stimme öffnet ihr eigenes Übungsblatt. Unter <span class="k">⋯ Mehr</span> →
+        „Blatt“ lässt sich ein anderes wählen, etwa die Partitur. Das gilt nur, bis du die Seite wieder öffnest.</li>
+      <li><b>Größe:</b> unter <span class="k">⋯ Mehr</span> mit <span class="k">−</span> und
+        <span class="k">+</span> (60 % bis 260 %). Ist das Blatt breiter als der Bildschirm, rollt es beim Abspielen
+        auch seitlich mit.</li>
+    </ul>
+
+    <h2 id="knoepfe">Die Knopfleiste</h2>
+    <div class="tab"><table>
+      <tr><th>Knopf</th><th>Was er tut</th><th>Taste</th></tr>
+      <tr><td><span class="k">⏺ Aufnehmen</span></td><td class="lang">Einzählen, dann spielst oder singst du, das
+          Mikrofon hört mit; danach erscheint die Rückmeldung. Während der Aufnahme heißt der Knopf
+          <span class="k">■ Stopp</span>. <a href="#aufnehmen">Details</a></td><td><kbd>R</kbd></td></tr>
+      <tr><td><span class="k">▶ Abspielen</span></td><td class="lang">spielt den Bereich ab dem Strich ab. Während der
+          Wiedergabe <span class="k">⏸ Pause</span> – ein neuerlicher Druck auf ▶ macht an der Stelle weiter.
+          <a href="#abspielen">Details</a></td><td><kbd>Leertaste</kbd></td></tr>
+      <tr><td><span class="k">🐢 Tempo</span></td><td class="lang">Geschwindigkeit; die Zahl am Knopf ist das aktuelle
+          Tempo. <a href="#tempo">Details</a></td><td></td></tr>
+      <tr><td><span class="k">↻ Schleife</span></td><td class="lang">einen Bereich von Takten wählen und
+          wiederholen. <a href="#schleife">Details</a></td><td></td></tr>
+      <tr><td><span class="k">♫ Spuren</span></td><td class="lang">was mitklingt und wie laut, Kopfhörer, Metronom,
+          Anfangston. <a href="#spuren">Details</a></td><td></td></tr>
+      <tr><td><span class="k">🎚 Stimmen</span> /<br><span class="k">🎚 Anfangston</span></td><td class="lang">bei
+          Gitarre, Ukulele und E-Bass das <a href="mikrofon.html#stimmgeraet">Stimmgerät</a>, beim Gesang den
+          <a href="mikrofon.html#anfangston">Anfangston</a> anhören und treffen. Bei Klavier und Schüttelei gibt es
+          den Knopf nicht.</td><td></td></tr>
+      <tr><td><span class="k">⋯ Mehr</span></td><td class="lang">Blatt, Größe, Kammerton, Mitscrollen, Mikro-Check,
+          Streifen löschen, beim Gesang „Nur die Töne treffen“, Zeichenerklärung, Handbuch.
+          <a href="#mehr">Details</a></td><td></td></tr>
+    </table></div>
+    <p>Ein Knopf, dessen Einstellung vom Normalen abweicht (anderes Tempo, Schleife gesetzt), ist hervorgehoben.
+      <kbd>Esc</kbd> schließt ein offenes Fenster der Knopfleiste, ebenso ein Tipp daneben.</p>
+
+    <h3 id="abspielen">Abspielen</h3>
+    <ul>
+      <li>Gespielt wird der aktuelle Bereich (Schritt oder Schleife; ohne Schleife beim freien Üben das ganze Stück) –
+        ab dem Strich, wenn er im Bereich steht, sonst ab dem Anfang des Bereichs.</li>
+      <li>Was mitklingt, bestimmen die <a href="#spuren">Spuren</a>.</li>
+      <li>Am Ende des Stücks springt der Strich an den Anfang des Bereichs zurück.</li>
+      <li>Mit „immer wieder von vorn“ (unter <span class="k">↻ Schleife</span>) läuft der Bereich in einer Schleife,
+        bis du stoppst.</li>
+      <li>Im Lernpfad zählt ein ganz durchgehörter Schritt als „geübt“, wenn er keine Aufnahme braucht (Anhören) oder
+        kein Mikrofon eingeschaltet ist – siehe <a href="lernpfad.html#ohne-mikrofon">Lernpfad ohne Mikrofon</a>.</li>
+    </ul>
+
+    <h3 id="aufnehmen">Aufnehmen</h3>
+    <ol>
+      <li>Ist das Mikrofon noch nicht eingerichtet, öffnet sich zuerst der
+        <a href="mikrofon.html#check">Mikro-Check</a>.</li>
+      <li><b>Wo es losgeht:</b> im Lernpfad immer am Anfang des Schritts. Beim freien Üben am Anfang des Takts, in dem
+        der Strich steht (bzw. am Anfang der Schleife).</li>
+      <li><b>Anfangston</b> (wenn eingeschaltet, beim Gesang von selbst an): Der erste eigene Ton klingt kurz vor,
+        in der Mitte steht ♪.</li>
+      <li><b>Einzählen:</b> ein Takt Klicks in Achteln, die Schläge betont; in der Mitte erscheinen groß
+        <b>1</b> und <b>2</b>.</li>
+      <li><b>Mitspielen:</b> Der Streifen über der Notenzeile wächst mit, während du spielst.</li>
+      <li><b>Ende:</b> Am Ende des Bereichs ist die Aufnahme fertig, und die
+        <a href="rueckmeldung.html">Rückmeldung</a> erscheint. Mit <span class="k">■ Stopp</span> (oder
+        <kbd>R</kbd>) kannst du früher aufhören – bewertet wird dann bis zum Ende des angefangenen Takts.</li>
+    </ol>
+    <div class="tipp">
+      <p><b>Mit Kopfhörern</b> klingt beim Aufnehmen mit, was unter Spuren eingestellt ist. <b>Ohne Kopfhörer</b>
+        klingt beim Aufnehmen nichts mit (auf Wunsch nur das Metronom) – sonst hört das Mikrofon die Begleitung statt
+        dich. Ob du Kopfhörer hast, fragt der Mikro-Check; umstellen lässt es sich jederzeit unter
+        <span class="k">♫ Spuren</span>.</p>
+    </div>
+
+    <h3 id="tempo">Tempo</h3>
+    <ul>
+      <li>Schieberegler von 25 bis 80 Schlägen pro Minute; ein Schlag ist im 6/8-Takt eine punktierte Viertel (drei
+        Achtel). Das Original ist 50, der Knopf <span class="k">Original</span> setzt es zurück.</li>
+      <li>Jeder Lernpfad-Schritt bringt sein Tempo mit: „langsam“ ist 70 % (35), sonst das Original. Du kannst es
+        innerhalb des Schritts trotzdem ändern.</li>
+      <li>Das Tempo wird je Stimme gemerkt.</li>
+    </ul>
+
+    <h3 id="schleife">Schleife</h3>
+    <div class="tab"><table>
+      <tr><th>Im Fenster</th><th>Was passiert</th></tr>
+      <tr><td><span class="k">Takte antippen …</span></td><td class="lang">dann im Blatt den ersten Takt antippen und
+          danach den letzten. Die Ergebniszeile sagt dir, was als Nächstes kommt („Anfang: Takt 5. Jetzt den letzten
+          Takt antippen.“). Nur ein Takt: zweimal denselben antippen.</td></tr>
+      <tr><td><span class="k">diese Notenzeile</span></td><td class="lang">die Zeile, in der der Strich steht</td></tr>
+      <tr><td>☐ immer wieder von vorn</td><td class="lang">Abspielen und Aufnehmen beginnen am Ende des Bereichs von
+          vorn, bis du stoppst. Bei Aufnahmen gilt jeweils die letzte Runde.</td></tr>
+      <tr><td><span class="k">Bereich aufheben</span></td><td class="lang">wieder das ganze Stück</td></tr>
+    </table></div>
+    <p>Eine Schleife wechselt vom Lernpfad ins <a href="lernpfad.html#frei">freie Üben</a>; die Schrittzeile zeigt
+      dann „Frei üben · Takt 5–6“ und <span class="k">zum Lernpfad</span>. Der Bereich wird je Stimme gemerkt.</p>
+
+    <h3 id="spuren">Spuren – was mitklingt</h3>
+    <div class="tab"><table>
+      <tr><th>Im Fenster</th><th>Bedeutung</th></tr>
+      <tr><td>☐ 🎧 Ich habe Kopfhörer auf</td><td class="lang">dieselbe Angabe wie im Mikro-Check, Schritt 4. Mit
+          Kopfhörern gelten die Lautstärken darunter auch beim Aufnehmen.</td></tr>
+      <tr><td>Leitstimme (deine Stimme)</td><td class="lang">deine eigene Stimme, vom Computer gespielt – zum
+          Mitspielen oder Mitsingen</td></tr>
+      <tr><td>Klavier</td><td class="lang">die Klavierbegleitung (fehlt, wenn du selbst Klavier spielst)</td></tr>
+      <tr><td>E-Bass</td><td class="lang">die Basslinie (fehlt, wenn du selbst E-Bass spielst)</td></tr>
+      <tr><td>übrige Stimmen</td><td class="lang">alle anderen Stimmen und Instrumente zusammen</td></tr>
+      <tr><td>Metronom</td><td class="lang">Klick auf jede Achtel, die Schläge betont</td></tr>
+      <tr><td>meine letzte Aufnahme</td><td class="lang">erscheint nach einer Aufnahme: spielt sie beim Abspielen an
+          der richtigen Stelle mit. Nur im selben Tempo, und nur bis du die Seite schließt.</td></tr>
+      <tr><th colspan="2">Beim Aufnehmen</th></tr>
+      <tr><td>☐ Metronom trotzdem</td><td class="lang">nur ohne Kopfhörer: das Metronom klingt beim Aufnehmen mit</td></tr>
+      <tr><td>☐ Anfangston vor dem Einzählen</td><td class="lang">vor jeder Aufnahme klingt dein erster Ton (bei
+          Akkorden alle Töne des ersten Anschlags). Beim Gesang von selbst an.</td></tr>
+    </table></div>
+    <p>Jede Zeile hat ein Häkchen (an/aus) und einen Schieberegler (Lautstärke). Jeder Lernpfad-Schritt setzt die
+      Spuren passend (<a href="lernpfad.html#spuren">welche</a>); was du selbst einstellst, wird je Stimme gemerkt
+      und gilt beim freien Üben.</p>
+
+    <h3 id="mehr">Mehr</h3>
+    <div class="tab"><table>
+      <tr><th>Im Fenster</th><th>Bedeutung</th></tr>
+      <tr><td>Blatt</td><td class="lang">anderes Notenblatt: Partitur, Gesang, die Blätter der Instrumente, die
+          Übungsblätter, die Schüttelei-Karte</td></tr>
+      <tr><td>Größe − / +</td><td class="lang">Notengröße, 60 % bis 260 %</td></tr>
+      <tr><td>Kammerton a' 440 / 443 Hz</td><td class="lang">Stimmton für Klang, Stimmgerät und Tonerkennung –
+          <a href="mikrofon.html#kammerton">wann 443</a></td></tr>
+      <tr><td>☐ beim Abspielen mitscrollen</td><td class="lang">Blatt rollt mit dem Strich mit</td></tr>
+      <tr><td><span class="k">🎙️ Mikro-Check</span></td><td class="lang">Gerät, Kopfhörer, Verzögerung neu
+          einrichten</td></tr>
+      <tr><td><span class="k">Streifen löschen</span></td><td class="lang">alle Rückmelde-Streifen dieser Stimme
+          und die letzte Aufnahme weg. Der Stand im Lernpfad (Sterne) bleibt.</td></tr>
+      <tr><td><span class="k">🎯 Nur die Töne treffen</span></td><td class="lang">nur bei Gesangsstimmen: öffnet den
+          <a href="gesang.html#von-der-uebungsseite">Gesangstrainer</a> mit den Tönen deiner Stimme im aktuellen
+          Bereich, der Reihe nach und ohne Rhythmus</td></tr>
+      <tr><td>Was die Zeichen bedeuten</td><td class="lang">Kurzfassung der <a href="rueckmeldung.html#zeichen">Zeichen</a></td></tr>
+      <tr><td><span class="k">📖 Handbuch</span></td><td class="lang">dieses Handbuch, in einem neuen Tab</td></tr>
+    </table></div>
+
+    <h3 id="fertig">Fertig</h3>
+    <p><span class="k">fertig</span> oben rechts hakt das Stück für diese Stimme ab: Der Knopf wird grün
+      (<span class="k">✓ fertig</span>), die Kachel auf der Startseite zeigt „✓ fertig“. Noch einmal tippen hebt es
+      auf. Am Lernpfad ändert das nichts.</p>
+
+    <h2 id="tasten">Tasten (am Rechner)</h2>
+    <div class="tab"><table>
+      <tr><th>Taste</th><th>Wirkung</th></tr>
+      <tr><td><kbd>Leertaste</kbd></td><td>Abspielen / Pause</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Aufnehmen / Stopp</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>offenes Fenster der Knopfleiste schließen</td></tr>
+    </table></div>
+
+    <h2 id="ohne-stimme">Noten ansehen ohne Stimme</h2>
+    <p>„Noten ansehen und anhören“ auf der Startseite öffnet dieselbe Seite ohne gewählte Stimme. Dann gibt es nur
+      <span class="k">▶ Abspielen</span>, Tempo, Schleife, Spuren und Mehr – keine Aufnahme, keinen Lernpfad, keine
+      Mikrofon-Ampel. Unter Spuren lassen sich Klavier, E-Bass, alle übrigen Stimmen und das Metronom zuschalten. Das
+      gewählte Blatt (anfangs die Partitur) wird gemerkt.</p>
+  </main>
+  <nav class="hb-fuss">
+    <a href="./">← Überblick</a>
+    <a href="lernpfad.html">Der Lernpfad →</a>
+  </nav>
+</div>
+<script src="handbuch.js?v=be3cf522"></script>
+</body>
+</html>

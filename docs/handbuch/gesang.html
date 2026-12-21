@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script src="../js/thema.js?v=be3cf522"></script>
+<title>Der Gesangstrainer · Handbuch · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../style.css?v=be3cf522">
+<link rel="stylesheet" href="handbuch.css?v=be3cf522">
+</head>
+<body class="hb">
+<div class="wrap">
+  <header class="hb-kopf">
+    <a class="zur" href="../">← Startseite</a>
+    <span class="titel">Handbuch</span>
+    <button class="thema" data-thema-knopf type="button"></button>
+  </header>
+  <nav class="hb-nav">
+    <a href="./">Überblick</a>
+    <a href="ueben.html">Übungsseite</a>
+    <a href="lernpfad.html">Lernpfad</a>
+    <a href="rueckmeldung.html">Rückmeldung</a>
+    <a href="mikrofon.html">Mikrofon und Stimmgerät</a>
+    <a href="gesang.html" aria-current="page">Gesangstrainer</a>
+    <a href="einstellungen.html">Alle Einstellungen</a>
+  </nav>
+  <main>
+    <h1>Der Gesangstrainer</h1>
+    <p class="lead">Töne treffen, ohne Rhythmus: Du hörst einen Ton, singst ihn nach und siehst an einer Kurve, ob du
+      zu hoch oder zu tief bist – bis er sitzt. Mit Zufallstönen, mit Tonfolgen vom Anfänger bis zum Hobbychor, mit den
+      Tönen deiner Stimme im Lied, oder frei. Zu finden auf der <a href="../">Startseite</a> unter „Gesangstrainer
+      öffnen“.</p>
+
+    <h2 id="uebungen">Die vier Übungen</h2>
+    <div class="tab"><table>
+      <tr><th>Übung</th><th>Was passiert</th></tr>
+      <tr><td>Zufall</td><td class="lang">Ein Ton aus deiner Stimmlage klingt, du singst ihn nach und hältst ihn,
+          bis der Balken voll ist (knapp eine Sekunde). Dann kommt der nächste.</td></tr>
+      <tr><td>Sequenz</td><td class="lang">Eine Tonfolge, jedes Mal von einem anderen Ton aus. Ist ein Ton getroffen
+          (eine halbe Sekunde gehalten), geht es gleich zum nächsten – geübt wird der Wechsel. Am Ende „✓ Sequenz – 7 von
+          7 Tönen getroffen“, kurz darauf die nächste Runde.</td></tr>
+      <tr><td>Lied</td><td class="lang">Die Töne deiner Stimme in einem Lied der Reihe nach, ohne Rhythmus, mit der
+          Silbe dazu. Ein Ton, der mehrmals hintereinander kommt, zählt nur einmal. Am Ende „✓ Bis zum Ende – …“;
+          <span class="k">▶ Start</span> für noch einmal.</td></tr>
+      <tr><td>Frei singen</td><td class="lang">ohne Zielton: Sing irgendetwas, und du siehst, welcher Ton es ist und
+          wie sauber – <span class="ok">grün</span> „sauber auf g'“ (bis ±15 Cent), <span class="near">orange</span>
+          „zwischen zwei Tönen – etwas höher für g'“. Gut zum Einsingen.</td></tr>
+    </table></div>
+
+    <h2 id="ablauf">So geht's</h2>
+    <ol class="schritte">
+      <li>Oben die <b>Übung</b> wählen, dazu Stimmlage bzw. Sequenz oder Lied (siehe
+        <a href="#einstellungen">Einstellungen</a>).</li>
+      <li><span class="k voll">▶ Start</span> – beim ersten Mal führt der <a href="mikrofon.html#check">Mikro-Check</a>
+        durch die Einrichtung.</li>
+      <li>Der Ton klingt („Hör zu …“), dann bist du dran („Jetzt du – sing den Ton nach.“).</li>
+      <li>Die Kurve zeigt, wo deine Stimme liegt; darunter steht ein Rat in Worten: „etwas höher“, „einen Halbton zu
+        tief – höher singen“, „passt – halten …“.</li>
+      <li>Halte den Ton im grünen Band, bis der <b>Balken</b> unter der Kurve voll ist. Kurze Wackler und Atempausen
+        setzen ihn nicht zurück.</li>
+    </ol>
+
+    <h2 id="anzeige">Was du siehst</h2>
+    <ul>
+      <li><b>Zielton</b> und <b>du singst</b>: der Name des Tons, darunter die Abweichung in Cent („+18 Cent zum
+        Ziel“). Bei Sequenz und Lied steht beim Zielton „Ton 3 von 7“ bzw. die Silbe. Singst du eine Oktave höher oder
+        tiefer – Männer- und Frauenstimmen –, zählt das auch; dann steht „eine Oktave tiefer“ dabei.</li>
+      <li><b>Die Tonfolge</b> (Sequenz, Lied): eine Reihe mit allen Tönen der Runde; der aktuelle ist markiert,
+        getroffene werden grün, ausgelassene rot. <b>Einen Ton antippen</b> springt dorthin – beim Lied steht unter
+        jedem Ton seine Silbe, beim Darauf-Zeigen der Takt.</li>
+      <li><b>Die Kurve</b> ist wie eine liegende Klaviatur: Jede Zeile ist ein Halbton (dunkle Zeilen = schwarze
+        Tasten), links die Notennamen, die C-Zeilen mit stärkerer Linie. Die Zielzeile ist hervorgehoben, das grüne
+        Band darin zeigt, wie genau du sein musst. Von rechts läuft deine Stimme der letzten sieben Sekunden ein:
+        <span class="ok">grün</span> = im Band, <span class="near">orange</span> = bis einen Halbton daneben,
+        <span class="bad">rot</span> = weiter weg. Liegt dein Ton außerhalb des Bilds, zeigt ein Pfeil am Rand in seine
+        Richtung.</li>
+      <li><b>Die gestrichelte Linie</b> (Sequenz, Lied) zeigt den nächsten Ton – wohin der Wechsel geht. Nach einem
+        Treffer sagt der Rat, wie weit: „✓ getroffen – weiter: große Terz hinauf“.</li>
+      <li><b>Die Statistik</b> darunter zählt mit: „12 getroffen · 2 ausgelassen · im Schnitt 3,1 s bis zum Treffer“.</li>
+    </ul>
+
+    <h2 id="knoepfe">Knöpfe und Tasten</h2>
+    <div class="tab"><table>
+      <tr><th>Knopf</th><th>Wirkung</th><th>Taste</th></tr>
+      <tr><td><span class="k">▶ Start</span> / <span class="k">■ Stopp</span></td><td class="lang">beginnen bzw.
+          aufhören</td><td><kbd>Leertaste</kbd></td></tr>
+      <tr><td><span class="k">🔊 Ton nochmal</span></td><td class="lang">den Zielton noch einmal anhören. Blinkt, wenn du
+          nach zwölf Sekunden noch nicht getroffen hast.</td><td><kbd>T</kbd></td></tr>
+      <tr><td><span class="k">⏭ nächster Ton</span> /<br><span class="k">⏭ auslassen</span></td><td class="lang">diesen
+          Ton auslassen (zählt als ausgelassen)</td><td><kbd>N</kbd></td></tr>
+      <tr><td class="lang">Notenzeile in der Kurve antippen</td><td class="lang">beim Zufall: dieser Ton wird dein
+          Zielton – so übst du gezielt einen bestimmten Ton. Bei den anderen Übungen spielt er ihn nur vor.</td><td></td></tr>
+      <tr><td><span class="k">● Mikrofon</span></td><td class="lang">oben rechts: Ampel wie auf der Übungsseite,
+          antippen öffnet den <a href="mikrofon.html#check">Mikro-Check</a></td><td></td></tr>
+    </table></div>
+
+    <h2 id="einstellungen">Einstellungen</h2>
+    <p>Es erscheinen nur die Einstellungen, die zur gewählten Übung passen.</p>
+    <div class="tab"><table>
+      <tr><th>Einstellung</th><th>bei</th><th>Auswahl und Wirkung</th></tr>
+      <tr><td>Stimmlage</td><td class="lang">Zufall, Sequenz, Frei</td><td class="lang">Sopran (c'–e''), Alt (g–c''),
+          Tenor (c–f'), Bass (F–c') – aus diesem Umfang kommen die Töne. Beim Lied gilt der Umfang der gewählten
+          Stimme.</td></tr>
+      <tr><td>Bereich</td><td class="lang">Zufall</td><td class="lang">ganzer Umfang, tief, Mitte, hoch – gezielt die
+          Tiefe oder die Höhe deiner Stimmlage üben</td></tr>
+      <tr><td>Sprünge</td><td class="lang">Zufall</td><td class="lang">klein, mittel, groß: wie weit der nächste Ton
+          vom vorigen entfernt sein darf – bis zur großen Terz, bis zur Quint, bis zur Oktave</td></tr>
+      <tr><td>Sequenz</td><td class="lang">Sequenz</td><td class="lang">elf Stufen, siehe <a href="#sequenzen">unten</a></td></tr>
+      <tr><td>Stimme</td><td class="lang">Lied</td><td class="lang">Lied und Stimme, etwa „Stille Nacht, heilige
+          Nacht – Alt 1“</td></tr>
+      <tr><td>Teil</td><td class="lang">Lied</td><td class="lang">ganzes Lied oder ein Teil („T5–6 · Nur das traute
+          hochheilige Paar“)</td></tr>
+      <tr><td>Vorspielen</td><td class="lang">Sequenz, Lied</td><td class="lang"><b>jeden Ton</b> – vor jedem Ton
+          hören; <b>nur den ersten</b> – nur den Anfangston hören und die übrigen selbst finden. Dann sagt der Rat, wohin
+          es geht: „Jetzt: Quint hinauf – auf g'“. Jede Sequenz-Stufe bringt ihre Voreinstellung mit.</td></tr>
+      <tr><td>Genauigkeit</td><td class="lang">alle außer Frei</td><td class="lang">locker, normal, streng – wie breit
+          das grüne Band ist: ±40, ±25 oder ±12 Cent</td></tr>
+      <tr><td>Kammerton a'</td><td class="lang">alle</td><td class="lang">440 oder 443 Hz – Stimmton für vorgespielte
+          Töne und Erkennung; gilt für alle Seiten (<a href="mikrofon.html#kammerton">mehr</a>)</td></tr>
+      <tr><td class="lang">☐ Zielton beim Singen leise mitklingen lassen</td><td class="lang">alle außer Frei</td>
+        <td class="lang">ein leiser Dauerton als Stütze, solange du singst. Nur mit Kopfhörern: Hast du im Mikro-Check
+          „Lautsprecher“ angegeben, bleibt er aus – sonst würde das Mikrofon ihn als deinen Ton hören.</td></tr>
+    </table></div>
+    <p>Alle Einstellungen werden gemerkt. Übung, Stimmlage, Bereich, Sequenz, Stimme oder Teil während des Übens zu
+      wechseln, beginnt neu; Sprünge, Genauigkeit und Vorspielen gelten sofort.</p>
+
+    <h3 id="sequenzen">Die Sequenzen</h3>
+    <div class="tab"><table>
+      <tr><th>Stufe</th><th>Niveau</th><th>Sequenz</th></tr>
+      <tr><td>1</td><td>Anfänger</td><td class="lang">Ganzton hinauf und zurück</td></tr>
+      <tr><td>2</td><td>Anfänger</td><td class="lang">Drei Töne auf und ab</td></tr>
+      <tr><td>3</td><td>Anfänger</td><td class="lang">Fünf Töne (Dur)</td></tr>
+      <tr><td>4</td><td>Fortgeschritten</td><td class="lang">Dur-Dreiklang</td></tr>
+      <tr><td>5</td><td>Fortgeschritten</td><td class="lang">Terzen in Dur</td></tr>
+      <tr><td>6</td><td>Fortgeschritten</td><td class="lang">Dur-Tonleiter</td></tr>
+      <tr><td>7</td><td>Fortgeschritten</td><td class="lang">Moll: fünf Töne und Dreiklang</td></tr>
+      <tr><td>8</td><td>Hobbychor</td><td class="lang">Quart, Quint, Oktave</td></tr>
+      <tr><td>9</td><td>Hobbychor</td><td class="lang">Halbtonschritte</td></tr>
+      <tr><td>10</td><td>Hobbychor</td><td class="lang">Septakkord</td></tr>
+      <tr><td>11</td><td>Hobbychor</td><td class="lang">Zufällige Intervalle bis zur Oktave</td></tr>
+    </table></div>
+    <p>Bei den Anfänger-Stufen wird anfangs jeder Ton vorgespielt, ab „Fortgeschritten“ nur der erste.</p>
+
+    <h2 id="von-der-uebungsseite">Von der Übungsseite aus</h2>
+    <p>Bei den Gesangsstimmen gibt es auf der <a href="ueben.html#mehr">Übungsseite</a> unter
+      <span class="k">⋯ Mehr</span> den Knopf <span class="k">🎯 Nur die Töne treffen (Gesangstrainer)</span>. Er öffnet
+      den Gesangstrainer gleich mit der Übung „Lied“, deiner Stimme und dem Bereich, den du gerade übst (dem Teil des
+      Lernpfad-Schritts oder deiner Schleife) – um die Töne einer schwierigen Stelle ohne Rhythmus zu sichern.</p>
+
+    <div class="tipp">
+      <p>Ohne Kopfhörer klingt der vorgespielte Ton kurz nach; deshalb hört der Trainer erst einen Moment nach dem
+        Vorspielen hin. Mit Kopfhörern gibt es dieses Problem nicht.</p>
+    </div>
+  </main>
+  <nav class="hb-fuss">
+    <a href="mikrofon.html">← Mikrofon und Stimmgerät</a>
+    <a href="einstellungen.html">Alle Einstellungen →</a>
+  </nav>
+</div>
+<script src="handbuch.js?v=be3cf522"></script>
+</body>
+</html>

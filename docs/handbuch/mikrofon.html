@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script src="../js/thema.js?v=be3cf522"></script>
+<title>Mikrofon und Stimmgerät · Handbuch · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../style.css?v=be3cf522">
+<link rel="stylesheet" href="handbuch.css?v=be3cf522">
+</head>
+<body class="hb">
+<div class="wrap">
+  <header class="hb-kopf">
+    <a class="zur" href="../">← Startseite</a>
+    <span class="titel">Handbuch</span>
+    <button class="thema" data-thema-knopf type="button"></button>
+  </header>
+  <nav class="hb-nav">
+    <a href="./">Überblick</a>
+    <a href="ueben.html">Übungsseite</a>
+    <a href="lernpfad.html">Lernpfad</a>
+    <a href="rueckmeldung.html">Rückmeldung</a>
+    <a href="mikrofon.html" aria-current="page">Mikrofon und Stimmgerät</a>
+    <a href="gesang.html">Gesangstrainer</a>
+    <a href="einstellungen.html">Alle Einstellungen</a>
+  </nav>
+  <main>
+    <h1>Mikrofon und Stimmgerät</h1>
+    <p class="lead">Der Trainer hört über das Mikrofon mit. Die Aufnahme bleibt auf deinem Gerät und wird nirgends
+      hingeschickt. Eingerichtet wird es einmal pro Gerät mit dem Mikro-Check.</p>
+
+    <h2 id="ampel">Die Mikrofon-Ampel</h2>
+    <p>Oben rechts auf der Übungsseite (und im Gesangstrainer) zeigt ein Punkt, wie es dem Mikrofon geht. Antippen
+      öffnet den Mikro-Check.</p>
+    <div class="tab"><table>
+      <tr><th>Punkt</th><th>Bedeutung</th></tr>
+      <tr><td>grau</td><td class="lang">Mikrofon aus – noch nicht eingerichtet. Antippen zum Einrichten.</td></tr>
+      <tr><td><span class="ok">grün</span></td><td class="lang">„ich höre dich“</td></tr>
+      <tr><td><span class="near">gelb</span></td><td class="lang">Mikrofon an, gerade ist nichts zu hören</td></tr>
+      <tr><td><span class="bad">rot, blinkend</span></td><td class="lang">das Mikrofon liefert nur Stille (stummgeschaltet?)
+          oder wurde getrennt – antippen für den Mikro-Check</td></tr>
+    </table></div>
+    <p>Ist das Mikrofon schon eingerichtet, schaltet es sich beim Öffnen der Übungsseite von selbst ein.</p>
+
+    <h2 id="check">Der Mikro-Check</h2>
+    <p>Er öffnet sich beim ersten Aufnehmen von selbst, über die Ampel oder unter <span class="k">⋯ Mehr</span> →
+      <span class="k">🎙️ Mikro-Check</span>. Vier kurze Schritte; mit ✕ lässt er sich jederzeit schließen.</p>
+
+    <h3>Schritt 1 – Erlauben</h3>
+    <p><span class="k voll">🎙️ Mikrofon einschalten</span> antippen; der Browser fragt, ob die Seite das Mikrofon
+      benutzen darf – „Erlauben“. Geht es nicht, steht dort der Grund in Worten (siehe
+      <a href="#probleme">Wenn das Mikrofon nicht geht</a>).</p>
+
+    <h3>Schritt 2 – Welches Mikrofon?</h3>
+    <ul>
+      <li>Oben die Auswahl der Mikrofone – etwa das eingebaute, die Webcam oder das Headset. Darunter ein Pegelbalken.</li>
+      <li>Zuerst <b>kurz still sein</b>: Der Trainer misst das Grundrauschen im Raum.</li>
+      <li>Dann <b>etwas sagen, singen oder spielen</b>, bis „✓ Ich höre dich.“ erscheint, dann
+        <span class="k">weiter ›</span>.</li>
+      <li>Liefert das gewählte Mikrofon nur Stille, bietet der Check <span class="k">andere Mikrofone
+        ausprobieren</span> an: Er prüft alle der Reihe nach („hört etwas ✓“, „geht, eher leise“, „still (stumm?)“), und
+        du wählst eines mit <span class="k">nehmen</span>.</li>
+      <li>Hört der Check auch nach acht Sekunden kaum etwas, darfst du trotzdem weiter.</li>
+    </ul>
+
+    <h3>Schritt 3 – Ton erkennen</h3>
+    <div class="tab"><table>
+      <tr><th>Stimme</th><th>Aufgabe</th></tr>
+      <tr><td>Gesang</td><td class="lang">den ersten Ton deiner Stimme singen. <span class="k">▶ Ton anhören</span>
+          spielt ihn vor; solange er klingt (und zwei Sekunden danach), hört der Trainer nicht hin – dann „Jetzt du“.
+          Oktave egal.</td></tr>
+      <tr><td>Gitarre, Ukulele, E-Bass</td><td class="lang">die leere A-Saite zupfen</td></tr>
+      <tr><td>Klavier</td><td class="lang">dreimal eine Taste anschlagen</td></tr>
+      <tr><td>Schüttelei</td><td class="lang">dreimal schütteln</td></tr>
+    </table></div>
+    <p>Groß steht der Ton, den der Trainer hört, darunter „etwas zu hoch“, „passt – halten …“ und schließlich
+      „✓ erkannt“. <span class="k">überspringen</span> geht auch.</p>
+    <h3 id="probe">Probe aufnehmen</h3>
+    <p>Bei Gesang und Saiteninstrumenten gibt es in Schritt 3 <span class="k">Probe aufnehmen</span>: fünf Sekunden
+      Aufnahme, gespeichert als Datei <code>probe-&lt;stimme&gt;-&lt;ton&gt;.wav</code> in deinen Downloads. Wenn der
+      Trainer deinen Ton nicht oder falsch erkennt, diese Datei zusammen mit der Diagnosezeile (unten) schicken – damit
+      lässt sich die Erkennung verbessern.</p>
+
+    <h3>Schritt 4 – Kopfhörer und Verzögerung</h3>
+    <ul>
+      <li><span class="k voll">🎧 ja, mit Kopfhörern</span>: Nach vier Klicks Einzählen klatschst du bei acht Klicks
+        mit.</li>
+      <li><span class="k voll">🔈 nein, Lautsprecher</span>: still sein – der Trainer spielt acht Klicks und misst,
+        wann das Mikrofon sie hört.</li>
+      <li>Hört er mindestens fünf der acht, steht dort „✓ Verzögerung gemessen: 85 ms – wird beim Bewerten
+        abgezogen.“ Sonst: lauter klatschen bzw. Lautsprecher lauter drehen und nochmal.</li>
+      <li><span class="k">überspringen</span> nimmt eine geschätzte Verzögerung.</li>
+    </ul>
+    <p>Die Antwort zu den Kopfhörern entscheidet, ob beim Aufnehmen Begleitung mitklingt (siehe
+      <a href="ueben.html#aufnehmen">Aufnehmen</a>). Umstellen lässt sie sich jederzeit unter
+      <span class="k">♫ Spuren</span>.</p>
+
+    <h3 id="diagnose">Fertig – die Diagnosezeile</h3>
+    <p>Am Ende steht eine Zeile mit Browser, System, Mikrofon, Abtastraten, Verzögerung, Grundrauschen und Kopfhörern.
+      Klappt später etwas nicht, diese Zeile mit <span class="k">Kopieren</span> kopieren und schicken.</p>
+
+    <h2 id="probleme">Wenn das Mikrofon nicht geht</h2>
+    <div class="tab"><table>
+      <tr><th>Meldung</th><th>Was tun</th></tr>
+      <tr><td class="lang">Der Browser erlaubt das Mikrofon nicht.</td><td class="lang">
+          <b>Firefox:</b> links in der Adresszeile auf das durchgestrichene Mikrofon tippen, die Sperre aufheben, Seite
+          neu laden.<br><b>Chrome, Edge:</b> links in der Adresszeile auf das Symbol neben der Adresse →
+          Website-Einstellungen → Mikrofon „Zulassen“, neu laden.<br><b>iPhone, iPad:</b> Einstellungen → Safari →
+          Mikrofon → „Erlauben“, neu laden.</td></tr>
+      <tr><td class="lang">Kein Mikrofon gefunden.</td><td class="lang">Ist eines angesteckt? Kopfhörer mit Mikrofon
+          einmal ab- und wieder anstecken.</td></tr>
+      <tr><td class="lang">Das Mikrofon ist gerade belegt.</td><td class="lang">Ein anderes Programm (Videokonferenz,
+          Aufnahme) benutzt es – dort beenden, nochmal versuchen.</td></tr>
+      <tr><td class="lang">„…“ liefert nur Stille</td><td class="lang">im System stummgeschaltet oder abgedreht – in
+          den Ton-Einstellungen des Geräts (Eingabe) einschalten, oder im Check ein anderes Mikrofon nehmen.</td></tr>
+      <tr><td class="lang">Mikrofon nur über https.</td><td class="lang">die Seite über die https-Adresse öffnen</td></tr>
+      <tr><td class="lang">Das gewählte Mikrofon ist nicht mehr da.</td><td class="lang">im Check ein anderes
+          auswählen; meist nimmt die Seite von selbst das Standardgerät</td></tr>
+    </table></div>
+    <div class="tipp">
+      <p><b>Bluetooth-Kopfhörer</b> haben viel Verzögerung. Der Mikro-Check misst sie und zieht sie ab; wechselst du
+        zwischen Kabel und Bluetooth, den Check (Schritt 4) wiederholen.</p>
+    </div>
+
+    <h2 id="stimmgeraet">Das Stimmgerät (Gitarre, Ukulele, E-Bass)</h2>
+    <p><span class="k">🎚 Stimmen</span> in der Knopfleiste öffnet das Stimmgerät für dein Instrument.</p>
+    <ul>
+      <li><b>Einfach eine Saite anzupfen</b> – das Stimmgerät erkennt, welche es ist, und markiert sie oben.</li>
+      <li><b>Eine Saite oben antippen</b> legt sie fest und spielt ihren Ton zum Vergleich vor; noch einmal antippen
+        hebt die Wahl auf. Das hilft, wenn eine Saite so verstimmt ist, dass sie für eine andere gehalten wird.</li>
+      <li>Die <b>Nadel</b> zeigt die Abweichung: links zu tief, rechts zu hoch, in der Mitte grün = gestimmt (bis
+        ±6 Cent). Darunter Saite und Cent, etwa „A-Saite · −12 Cent“, und ein Rat: „zu tief – Wirbel etwas fester
+        drehen“ bzw. „zu hoch – Wirbel etwas lockern“.</li>
+      <li>Hält die Saite den Ton, wird sie oben grün. <span class="k voll">Fertig</span> schließt das Stimmgerät.</li>
+      <li>Oben steht der gültige <a href="#kammerton">Kammerton</a> (a' = 440 Hz oder 443 Hz).</li>
+    </ul>
+
+    <h2 id="anfangston">Der Anfangston (Gesang)</h2>
+    <p>Bei den Gesangsstimmen heißt der Knopf <span class="k">🎚 Anfangston</span>. Er nennt den ersten Ton ab der
+      aktuellen Stelle („Erster Ton ab Takt 5: e'“), <span class="k voll">▶ Ton anhören</span> spielt ihn vor, und du
+      singst ihn nach. Die Nadel zeigt, ob du zu hoch oder zu tief bist (grün bis ±20 Cent); die Oktave ist egal.</p>
+    <p>Unabhängig davon kann der Anfangston vor jeder Aufnahme von selbst klingen – <span class="k">♫ Spuren</span> →
+      „Anfangston vor dem Einzählen“.</p>
+
+    <h2 id="kammerton">Kammerton a' = 440 oder 443 Hz</h2>
+    <p>Der Kammerton ist der Stimmton, nach dem sich alles richtet: wie die Begleitung klingt, wohin das Stimmgerät
+      stimmt und was die Erkennung als „richtig“ zählt. Üblich ist 440 Hz; manche Klaviere und Ensembles stimmen etwas
+      höher auf 443 Hz. Stell ein, worauf die Band stimmt. Die Wahl gilt für alle Seiten – einstellen unter
+      <span class="k">⋯ Mehr</span> auf der Übungsseite oder im Gesangstrainer.</p>
+  </main>
+  <nav class="hb-fuss">
+    <a href="rueckmeldung.html">← Die Rückmeldung</a>
+    <a href="gesang.html">Der Gesangstrainer →</a>
+  </nav>
+</div>
+<script src="handbuch.js?v=be3cf522"></script>
+</body>
+</html>

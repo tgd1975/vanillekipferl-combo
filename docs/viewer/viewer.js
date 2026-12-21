@@ -6,13 +6,13 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=e91bb3b8";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=e91bb3b8";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=e91bb3b8";
-import { mikroCheck } from "../js/mikrocheck.js?v=e91bb3b8";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=e91bb3b8";
-import * as K from "../js/kurs.js?v=e91bb3b8";
-import * as ST from "./streifen.js?v=e91bb3b8";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=be3cf522";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=be3cf522";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=be3cf522";
+import { mikroCheck } from "../js/mikrocheck.js?v=be3cf522";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=be3cf522";
+import * as K from "../js/kurs.js?v=be3cf522";
+import * as ST from "./streifen.js?v=be3cf522";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -846,7 +846,8 @@ function mehrPop(p) {
     ${V.part && V.part.kind === "voice" ? `<button class="breit" data-a="toene">🎯 Nur die Töne treffen (Gesangstrainer)</button>` : ""}
     ${V.part ? `<button class="breit" data-a="check">🎙️ Mikro-Check (Gerät, Kopfhörer, Verzögerung)</button>
     <button class="breit" data-a="loeschen">Streifen löschen</button>` : `<p class="leise">Zum Üben mit Rückmeldung auf der Startseite deine Stimme wählen.</p>`}
-    <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> getroffen · <span class="leg near">⏱</span> zu früh oder zu spät · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Einen Streifen antippen zeigt den Hinweis zu dieser Note. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details></div>`);
+    <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> getroffen · <span class="leg near">⏱</span> zu früh oder zu spät · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Einen Streifen antippen zeigt den Hinweis zu dieser Note. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details>
+    <a class="breit" href="../handbuch/ueben.html" target="_blank" rel="noopener">📖 Handbuch (neuer Tab)</a></div>`);
   const sel = $("sheetSelect"); sel.hidden = false; box.querySelector("[data-a=sel]").appendChild(sel);
   const zb = box.querySelector(".zeile b");
   box.querySelector("[data-a=minus]").onclick = () => { setZoom(V.zoom - 0.2); zb.textContent = `${Math.round(V.zoom * 100)} %`; };
