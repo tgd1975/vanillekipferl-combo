@@ -5,10 +5,10 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=b4486038"></script>
+<script src="js/thema.js?v=a3009942"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=b4486038">
-<link rel="stylesheet" href="kopf.css?v=b4486038">
+<link rel="stylesheet" href="style.css?v=a3009942">
+<link rel="stylesheet" href="kopf.css?v=a3009942">
 </head>
 <body>
 <header class="kopf">
@@ -47,9 +47,19 @@
       <a class="tile" href="viewer/?song=stille-nacht&amp;part=schuettelei"><span class="ico">🥚</span><b>Schüttelei</b><small>für den Ei-Chef</small></a>
     </div>
 
+    <h3 class="cta">📄 Noten – ansehen, anhören, durchsingen:</h3>
     <div class="links">
-      <a class="btn primary" href="viewer/?song=stille-nacht">Noten ansehen und anhören</a>
+      <a class="btn primary" href="viewer/?song=stille-nacht&amp;sheet=partitur">Gesamtsicht (Partitur)</a>
       <a class="btn" href="noten/stille-nacht-notensatz.pdf">zum Ausdrucken (PDF, 10 Seiten)</a>
+    </div>
+    <div class="links blaetter">
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=gesang">Gesang</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=gitarre">Gitarre</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=uke-high">Ukulele (hohes g)</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=uke-low">Ukulele (low G)</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=e-bass">E-Bass</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=klavier">Klavier</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=schuettelei">Schüttelei-Karte</a>
     </div>
     <details class="pdf-liste">
       <summary>Was steht im PDF?</summary>
@@ -77,7 +87,7 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=b4486038";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=a3009942";
   for (const a of document.querySelectorAll(".tile")) {
     const q = new URL(a.href).searchParams;
     const t = standText({ id: q.get("song") }, { id: q.get("part") });

@@ -3557,7 +3557,8 @@
     "svg/stille-nacht-1.svg",
     "svg/stille-nacht-2.svg",
     "svg/stille-nacht-3.svg"
-   ]
+   ],
+   "print": true
   },
   {
    "id": "gesang",
@@ -3571,7 +3572,8 @@
     "alt1",
     "alt2",
     "bass"
-   ]
+   ],
+   "print": true
   },
   {
    "id": "gitarre",
@@ -3582,7 +3584,8 @@
    "parts": [
     "gitarre",
     "bass"
-   ]
+   ],
+   "print": true
   },
   {
    "id": "uke-high",
@@ -3592,7 +3595,8 @@
    ],
    "parts": [
     "uke-high"
-   ]
+   ],
+   "print": true
   },
   {
    "id": "uke-low",
@@ -3602,7 +3606,8 @@
    ],
    "parts": [
     "uke-low"
-   ]
+   ],
+   "print": true
   },
   {
    "id": "e-bass",
@@ -3612,7 +3617,8 @@
    ],
    "parts": [
     "e-bass"
-   ]
+   ],
+   "print": true
   },
   {
    "id": "klavier",
@@ -3623,7 +3629,8 @@
    "parts": [
     "klavier",
     "alt2"
-   ]
+   ],
+   "print": true
   },
   {
    "id": "ueb-sopran",
@@ -3691,7 +3698,8 @@
    "html": "stille-nacht-schuettelei.html",
    "parts": [
     "schuettelei"
-   ]
+   ],
+   "print": true
   }
  ]
 }

@@ -12,8 +12,8 @@ const mitBegleitung = { parts: [stimme("gesang", "uebrige"), stimme("orgel", "be
 test("Sänger in einem Stück ohne Begleitung und Bass: im Tempo und Zusammensetzen gibt das Metronom den Takt", () => {
   const sing = ohneBegleitung.parts[0];
   for (const name of ["imTempo", "zusammen"]) assert.equal(spurenFuer(sing, name, ohneBegleitung).metro, true, name);
-  // wo die eigene Stimme klingt oder der Auftritt läuft, bleibt das Metronom aus
-  for (const name of ["anhoeren", "langsam", "frei", "auftritt"]) assert.equal(spurenFuer(sing, name, ohneBegleitung).metro, false, name);
+  // wo die eigene Stimme klingt, bleibt das Metronom aus
+  for (const name of ["anhoeren", "langsam", "frei"]) assert.equal(spurenFuer(sing, name, ohneBegleitung).metro, false, name);
 });
 
 test("Mit Begleitung oder Bass (egal, wie die Stimmen heißen) bleibt das Metronom für Sänger aus", () => {

@@ -65,10 +65,10 @@ const part = (id) => song.parts.find((p) => p.id === id);
 
 test("Gitarre und Klavier hören nur sich selbst – in jedem Schritt des Lernpfads", () => {
   for (const id of ["gitarre", "klavier"]) {
-    for (const name of ["anhoeren", "langsam", "imTempo", "zusammen", "auftritt", "frei"]) {
+    for (const name of ["anhoeren", "langsam", "imTempo", "zusammen", "frei"]) {
       const s = spurenFuer(part(id), name, song);
       assert.equal(s.begleitung + s.bass + s.andere, 0, `${id}/${name}: Begleitung klingt mit`);
-      if (!s.leit && name !== "auftritt") assert.ok(s.metro, `${id}/${name}: weder eigene Stimme noch Metronom`);
+      if (!s.leit) assert.ok(s.metro, `${id}/${name}: weder eigene Stimme noch Metronom`);
     }
   }
   // Gesang behält die Begleitung

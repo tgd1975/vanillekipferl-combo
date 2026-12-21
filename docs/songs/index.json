@@ -121,6 +121,40 @@
    "pages": [
     "Seiten 1–3 Partitur · 4 Gesang (Sopran, Alt 1, Alt 2, Bass)",
     "5 Gitarre · 6 Ukulele (hohes g) · 7 Ukulele (low G) · 8 E-Bass · 9 Klavier · 10 Schüttelei-Bildkarte"
+   ],
+   "sheets": [
+    {
+     "id": "partitur",
+     "title": "Partitur"
+    },
+    {
+     "id": "gesang",
+     "title": "Gesang"
+    },
+    {
+     "id": "gitarre",
+     "title": "Gitarre"
+    },
+    {
+     "id": "uke-high",
+     "title": "Ukulele (hohes g)"
+    },
+    {
+     "id": "uke-low",
+     "title": "Ukulele (low G)"
+    },
+    {
+     "id": "e-bass",
+     "title": "E-Bass"
+    },
+    {
+     "id": "klavier",
+     "title": "Klavier"
+    },
+    {
+     "id": "schuettelei",
+     "title": "Schüttelei-Karte"
+    }
    ]
   }
  ]

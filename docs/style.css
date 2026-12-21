@@ -44,6 +44,8 @@ a { color: var(--accent); }
 footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 36px; }
 .song h3 { margin: 22px 0 10px; font-size: 1.1rem; }
 .song h3.cta { color: var(--accent); font-size: 1.25rem; margin-top: 4px; }
+.song .tiles + h3.cta { margin-top: 26px; }   /* „Noten“ unter den Kacheln: eigener Abschnitt */
+.song .links.blaetter { margin-top: 10px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .tile {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 10px 14px;
@@ -82,6 +84,8 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
   .weiter-text { flex-basis: 100%; }
   .weiter .btn.gross { flex: 1 1 100%; }
   .song .links .btn { flex: 1 1 100%; justify-content: center; }
+  .song .tiles + h3.cta { margin-top: 20px; }
+  .song .links.blaetter .btn { flex: 1 1 calc(50% - 5px); }
   .song.gesangstrainer { padding: 12px 14px 14px; }
 }
 /* Touch (Leitlinie 3, Konzept Layout): alles Antippbare mindestens 44px hoch; Fließtext-Links ausgenommen */

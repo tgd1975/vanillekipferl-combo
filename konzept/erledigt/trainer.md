@@ -164,7 +164,14 @@ Schrittzeile zu („frei üben“) und stellt alles selbst ein.
 | je Teil | langsam | die Takte des Teils | 70 % | Leitstimme + Klavier |
 | je Teil | im Tempo | die Takte des Teils | Original | Klavier + E-Bass, keine Leitstimme |
 | Zusammensetzen | je Notenzeile des Blatts | die Zeile | Original | Klavier + E-Bass |
-| Auftritt | ganzes Stück | alles | Original | alle anderen Stimmen |
+| ~~Auftritt~~ | ~~ganzes Stück~~ | ~~alles~~ | ~~Original~~ | ~~alle anderen Stimmen~~ |
+
+*(Geändert am 2026-12-21 – „Auftritt“ entfällt, der Lernpfad endet mit „Zusammensetzen“; Grund: „Schritt 17 von 17
+Auftritt – das ist sinnlos … Auftritt ist hier nicht das Thema … der Block [Kacheln] ist das Üben, und drunter sollten
+die Noten sein, also die Gesamtsicht, das PDF und die einzelnen Blätter (wie im PDF) als Webview mit optionalem
+Taktbalken“. Das ganze Stück durchsingen geht jetzt über „Noten“ auf der Startseite – je Blatt des PDFs ein Knopf in
+den Viewer ohne Stimme, dort „│ Strich“ zum Ausblenden – oder mit „frei üben“. Gespeicherte Ergebnisse des Schritts
+verfallen.)*
 
 - **Teile** sind die Textzeilen des Stücks, je um einen Takt verlängert, damit sich benachbarte Teile überlappen (bei
   „Stille Nacht“ sechs Teile: „Stille Nacht, heilige Nacht“ T1–3, „Alles schläft, einsam wacht“ T3–5, …, zuletzt T11–12

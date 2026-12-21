@@ -54,6 +54,8 @@ test("Liederliste von Stille Nacht: Titel, Jahr, Stimmen mit Kachel, PDF und Sei
   assert.deepEqual(e.parts[0], { id: "sopran", name: "Sopran (Melodie)", kind: "voice", tile: { icon: "🎤", title: "Sopran", sub: "Melodie" } });
   assert.deepEqual(e.pdf, { file: "noten/stille-nacht-notensatz.pdf", pages: 10 });
   assert.equal(e.pages.length, 2);
+  // Blätter wie im PDF (für „Noten“ auf der Startseite), ohne die Übungsblätter
+  assert.deepEqual(e.sheets.map((b) => b.id), ["partitur", "gesang", "gitarre", "uke-high", "uke-low", "e-bass", "klavier", "schuettelei"]);
   assert.equal(gesangsStuecke(liste).length >= 1, true);
 });
 

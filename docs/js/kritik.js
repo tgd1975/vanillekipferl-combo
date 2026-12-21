@@ -7,10 +7,10 @@
 //     punkte: [{ t (s seit „jetzt du“), c (Cent zum Ziel, + = zu hoch, oktavgefaltet) | null (still) }],
 //     zeit (s bis zum Treffer, bei „ausgelassen“ egal), ausgelassen, nochmal, silbe, takt }
 
-import { noteName, abstandText } from "./bewertung.js?v=b4486038";
-import { intervall } from "./tonziel.js?v=b4486038";
-import { median } from "./erkennung.js?v=b4486038";
-import { taktName } from "./uebung.js?v=b4486038";
+import { noteName, abstandText } from "./bewertung.js?v=a3009942";
+import { intervall } from "./tonziel.js?v=a3009942";
+import { median } from "./erkennung.js?v=a3009942";
+import { taktName } from "./uebung.js?v=a3009942";
 
 // ------------------------------------------------------------------ Grenzwerte
 // Alle Zahlen aus den Abschnitten 4 bis 6 des Konzepts an einer Stelle. Startwerte: sie werden nach den ersten

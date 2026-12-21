@@ -328,6 +328,11 @@ def taktart(ly_text: str) -> dict:
             "subdivision": unterteilung, "pickup": auftakt}
 
 
+def druckblaetter(notensatz_text: str) -> list:
+    """Kennungen der Blätter im Druck (vkblatt im \\header jedes \\bookpart von notensatz.ly), in ihrer Reihenfolge."""
+    return re.findall(r'vkblatt\s*=\s*"([^"]+)"', ohne_kommentare(notensatz_text))
+
+
 def kopfdaten(notensatz_text: str) -> dict:
     """Titel, Komponist und Dichter aus dem ersten \\header von notensatz.ly."""
     t = ohne_kommentare(notensatz_text)
@@ -791,6 +796,7 @@ def listeneintrag(s: dict, song: dict) -> dict:
                   for st in s["stimme"]],
         "pdf": {"file": f"noten/{kennung}-notensatz.pdf", "pages": max(seiten)},
         "pages": s["seiten"],
+        "sheets": [{"id": b["id"], "title": b["title"]} for b in song["sheets"] if b.get("print")],
     }
 
 
@@ -829,6 +835,12 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
         f'      <a class="tile" href="viewer/?song={esc(k)}&amp;part={esc(p["id"])}"><span class="ico">{esc(p["tile"]["icon"])}</span>'
         f'<b>{esc(p["tile"]["title"])}</b><small>{esc(p["tile"]["sub"])}</small></a>' for p in e["parts"])
     seiten = "\n".join(f"        <li>{esc(z)}</li>" for z in e["pages"])
+    # Noten (unter den Kacheln): die Gesamtsicht, das PDF und jedes Blatt wie im PDF im Web-Viewer ohne Stimme – zum
+    # Ansehen, Anhören und Durchsingen, ohne Lernpfad
+    blatt = lambda b: f'viewer/?song={esc(k)}&amp;sheet={esc(b["id"])}'   # noqa: E731
+    erstes, rest = e["sheets"][0], e["sheets"][1:]
+    gesamt = "Gesamtsicht (Partitur)" if erstes["id"] == "partitur" else esc(erstes["title"])
+    blaetter = "\n".join(f'      <a class="btn" href="{blatt(b)}">{esc(b["title"])}</a>' for b in rest)
     block = f"""  <section class="song" id="{esc(k)}" data-song="{esc(k)}" data-kurztitel="{esc(e['kurztitel'])}">
     <h2>{esc(titel_mit_jahr(e, liste, neuestes))}</h2>
     <p class="meta">{esc(e['credits'])} · {esc(e['key'])}, {e['time'][0]}/{e['time'][1]}</p>
@@ -838,9 +850,13 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
 {kacheln}
     </div>
 
+    <h3 class="cta">📄 Noten – ansehen, anhören, durchsingen:</h3>
     <div class="links">
-      <a class="btn primary" href="viewer/?song={esc(k)}">Noten ansehen und anhören</a>
+      <a class="btn primary" href="{blatt(erstes)}">{gesamt}</a>
       <a class="btn" href="{esc(e['pdf']['file'])}">zum Ausdrucken (PDF, {e['pdf']['pages']} Seiten)</a>
+    </div>
+    <div class="links blaetter">
+{blaetter}
     </div>
     <details class="pdf-liste">
       <summary>Was steht im PDF?</summary>
@@ -891,7 +907,9 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
     Stücke gebaut sind)."""
     ordner, kennung = s["ordner"], s["kennung"]
     lilypond = find_lilypond()
-    kopf = kopfdaten((ordner / s["notensatz"]).read_text())
+    notensatz_text = (ordner / s["notensatz"]).read_text()
+    kopf = kopfdaten(notensatz_text)
+    druck = set(druckblaetter(notensatz_text))
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         parts, takt = export_trainer(lilypond, s, tmp, schreiben)
@@ -902,6 +920,11 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         if schuettler:
             sheets.append({"id": "schuettelei", "title": "Schüttelei-Karte", "html": karte, "parts": [schuettler["id"]]})
             karte_schreiben(s, melodie, schuettler, takt, docs / "viewer" / karte)
+        # Blätter wie im PDF (Notensatz und Schüttelei-Karte) – die Startseite verlinkt sie unter „Noten“; die
+        # Übungsblätter aus viewer.ly stehen nur auf der Übungsseite
+        for b in sheets:
+            if b["id"] in druck or b.get("html"):
+                b["print"] = True
         credits = " · ".join(kopf[k] for k in ("composer", "poet") if k in kopf)
         bar, pickup = float(takt["barLength"]), float(takt["pickup"])
         song = {

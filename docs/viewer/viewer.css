@@ -24,6 +24,8 @@
 :root[data-thema="dunkel"] .page.html iframe { filter: invert(1) hue-rotate(180deg); }
 body.ueben { background: var(--u-bg); color: var(--u-ink); }
 body:not(.mit-stimme) .nur-stimme { display: none !important; }
+body.mit-stimme .nur-noten { display: none !important; }
+.cursor.aus { visibility: hidden; }
 
 /* ---------------------------------------------------------------- Kopf */
 .kopfbereich { position: sticky; top: 0; z-index: 6; }

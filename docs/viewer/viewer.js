@@ -6,16 +6,16 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=b4486038";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=b4486038";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=b4486038";
-import { mikroCheck } from "../js/mikrocheck.js?v=b4486038";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=b4486038";
-import * as K from "../js/kurs.js?v=b4486038";
-import * as ST from "./streifen.js?v=b4486038";
-import * as U from "../js/uebung.js?v=b4486038";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=b4486038";
-import * as L from "../js/liste.js?v=b4486038";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=a3009942";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=a3009942";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=a3009942";
+import { mikroCheck } from "../js/mikrocheck.js?v=a3009942";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=a3009942";
+import * as K from "../js/kurs.js?v=a3009942";
+import * as ST from "./streifen.js?v=a3009942";
+import * as U from "../js/uebung.js?v=a3009942";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=a3009942";
+import * as L from "../js/liste.js?v=a3009942";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -31,6 +31,7 @@ const V = {
   song: null, part: null, sheet: null,
   systems: [], pos: 0, lastSys: null, zoom: 1,
   tempo: 50, bereich: null, wiederholen: false, folgen: true,
+  strich: true,            // Noten ohne Stimme: Strich zeigen (ein-/ausschaltbar); mit Stimme immer an
   spuren: { ...K.SPUREN.frei }, aufnSpur: 0.8,
   aufnMetro: false,        // Metronom beim Aufnehmen ohne Kopfhörer
   anfangston: false,       // vor dem Einzählen den ersten eigenen Ton vorspielen
@@ -82,6 +83,7 @@ async function init() {
   V.anfangston = store.get("anfangston", !!V.part && V.part.kind === "voice", pk);
   V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);
   V.folgen = store.get("folgen", true);
+  V.strich = V.part ? true : store.get("strich", true);
   V.frei = store.get("frei", false, pk);
   ladeAufnahme();
 
@@ -92,6 +94,7 @@ async function init() {
   $("loopBtn").addEventListener("click", (e) => popup(e.currentTarget, schleifePop));
   $("spurenBtn").addEventListener("click", (e) => popup(e.currentTarget, spurenPop));
   $("mehrBtn").addEventListener("click", (e) => popup(e.currentTarget, mehrPop));
+  $("strichBtn").addEventListener("click", () => { V.strich = !V.strich; store.set("strich", V.strich); drawCursor(false); kopf(); });
   $("ampel").addEventListener("click", () => openCheck());
   $("stimmBtn").addEventListener("click", stimmen);
   if (V.part) {
@@ -248,6 +251,7 @@ function drawCursor(force) {
   const top = s.lane ? Math.min(s.lane.top, s.top) : s.top;
   c.style.left = `${x * W}px`; c.style.top = `${(top - 0.008) * W}px`; c.style.height = `${(s.bottom - top + 0.02) * W}px`;
   c.hidden = false;
+  c.classList.toggle("aus", !V.strich);   // ausgeblendet, aber vermessen – Mitscrollen läuft weiter
   if ((force || s !== V.lastSys) && V.folgen && (V.lauf || force)) {
     const r = c.getBoundingClientRect();
     const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
@@ -340,6 +344,8 @@ function kopf() {
   $("tempoVal").textContent = `${V.tempo}`;
   $("tempoBtn").classList.toggle("an", V.tempo !== V.song.tempo);
   $("loopBtn").classList.toggle("an", !!V.bereich && (V.frei || !V.part));
+  $("strichBtn").classList.toggle("an", V.strich);
+  $("strichBtn").setAttribute("aria-pressed", String(V.strich));
   if (!V.part) return;
   const st = K.stand(V.song, V.part);
   $("fertigBtn").textContent = st.fertig ? "✓ fertig" : "fertig";
@@ -813,7 +819,7 @@ function karteVerbinden(fr) {
 
 function karteJetzt() {
   const K2 = V.karte; if (!K2) return;
-  K2.eier.forEach((e, k) => { const { n } = K2.ziel[k]; const next = K2.ziel[k + 1]; e.classList.toggle("vk-jetzt", !!V.lauf && V.pos >= n.t - 0.02 && V.pos < (next ? next.n.t : n.t + n.d) - 0.02 && V.pos - n.t < 0.2); });
+  K2.eier.forEach((e, k) => { const { n } = K2.ziel[k]; const next = K2.ziel[k + 1]; e.classList.toggle("vk-jetzt", !!V.lauf && V.strich && V.pos >= n.t - 0.02 && V.pos < (next ? next.n.t : n.t + n.d) - 0.02 && V.pos - n.t < 0.2); });
 }
 
 function karteZeichnen() {

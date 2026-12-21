@@ -41,7 +41,15 @@ test("Stille Nacht: Teile überlappen um einen Takt und schließen lückenlos an
   assert.equal(sop.to - sop.from, 3 * song.barLength);
 });
 
-test("Alter Stand: Teile der Zweitakter-Zeit verfallen, der Rest bleibt, nichts stürzt ab", () => {
+test("Lernpfad ohne „Auftritt“: endet mit dem Zusammensetzen, kein Schritt mit dieser Kennung", () => {
+  for (const p of song.parts) {
+    const liste = schritte(song, p, [{ t0: 0, t1: 2 }, { t0: 2, t1: song.length }]);
+    assert.ok(!liste.some((x) => x.id === "auftritt" || x.abschnitt === "Auftritt"), p.id);
+    assert.equal(liste[liste.length - 1].abschnitt, "Zusammensetzen", p.id);
+  }
+});
+
+test("Alter Stand: Teile der Zweitakter-Zeit und der entfallene Auftritt verfallen, der Rest bleibt, nichts stürzt ab", () => {
   const speicher = new Map();
   globalThis.localStorage = { getItem: (k) => speicher.get(k) ?? null, setItem: (k, v) => speicher.set(k, v) };
   const p = part("sopran"), key = `vk.kurs.${song.id}.${p.id}`;
@@ -50,7 +58,7 @@ test("Alter Stand: Teile der Zweitakter-Zeit verfallen, der Rest bleibt, nichts 
     "teil6-tempo": { geuebt: true, mitMikro: true, best: 80, sterne: 2 }, auftritt: { geuebt: true, mitMikro: true, best: 70, sterne: 2 },
   } }));
   const st = stand(song, p);
-  assert.deepEqual(Object.keys(st.schritte).sort(), ["anhoeren", "auftritt"]);
+  assert.deepEqual(Object.keys(st.schritte).sort(), ["anhoeren"]);
   assert.equal(st.teile, TEILE_STAND);
   // neu eintragen schreibt die Kennung mit, danach bleibt ein neues Ergebnis erhalten
   eintragen(song, p, { id: "teil1-langsam", aufnahme: true }, 85, 15);

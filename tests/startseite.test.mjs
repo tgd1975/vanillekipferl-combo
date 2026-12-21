@@ -24,7 +24,13 @@ for (const [, id, kennung, , inhalt] of bloecke) {
     assert.ok(kacheln.length >= 1, "keine Kachel");
     for (const k of kacheln) assert.equal(k[1], kennung, `Kachel ${k[2]} gehört zu einem anderen Stück`);
     assert.equal((inhalt.match(/class="tile"/g) || []).length, kacheln.length, "Kachel mit anderem Aufbau");
-    assert.match(inhalt, new RegExp(`<a class="btn primary" href="viewer/\\?song=${kennung}">Noten ansehen und anhören</a>`));
+    // unter den Kacheln (Üben) die Noten: Gesamtsicht, PDF und jedes Blatt wie im PDF im Viewer ohne Stimme
+    assert.ok(inhalt.indexOf("📄 Noten") > inhalt.lastIndexOf('class="tile"'), "Noten stehen unter den Kacheln");
+    assert.match(inhalt, new RegExp(`<a class="btn primary" href="viewer/\\?song=${kennung}&amp;sheet=[^"]+">[^<]+</a>`));
+    const blaetter = inhalt.match(/<div class="links blaetter">([\s\S]*?)<\/div>/);
+    assert.ok(blaetter, "Zeile mit den Blättern fehlt");
+    for (const a of blaetter[1].matchAll(/<a [^>]*>/g)) assert.match(a[0], new RegExp(`^<a class="btn" href="viewer/\\?song=${kennung}&amp;sheet=[^"&]+">$`));
+    assert.ok(!/part=[^"]*&amp;sheet=|sheet=ueb-/.test(inhalt), "keine Übungsblätter, keine Stimme unter den Noten");
     assert.match(inhalt, /<a class="btn" href="noten\/[^"]+\.pdf">zum Ausdrucken \(PDF, \d+ Seiten\)<\/a>/);
     assert.match(inhalt, /<details class="pdf-liste">\s*<summary>Was steht im PDF\?<\/summary>\s*<ul class="pages">(\s*<li>[^<]+<\/li>)+\s*<\/ul>\s*<\/details>/);
     assert.ok(!/class="hint"/.test(inhalt), "der Absatz „Du übst am Notenblatt …“ entfällt (E-9)");

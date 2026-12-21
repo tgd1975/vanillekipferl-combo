@@ -3,16 +3,16 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=b4486038";
-import { mikroCheck } from "../js/mikrocheck.js?v=b4486038";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=b4486038";
-import { noteName } from "../js/bewertung.js?v=b4486038";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=b4486038";
-import { mitKopfhoerern } from "../js/kurs.js?v=b4486038";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=b4486038";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=b4486038";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=b4486038";
-import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=b4486038";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=a3009942";
+import { mikroCheck } from "../js/mikrocheck.js?v=a3009942";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=a3009942";
+import { noteName } from "../js/bewertung.js?v=a3009942";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=a3009942";
+import { mitKopfhoerern } from "../js/kurs.js?v=a3009942";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=a3009942";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=a3009942";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=a3009942";
+import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=a3009942";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
