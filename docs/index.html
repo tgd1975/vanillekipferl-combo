@@ -78,6 +78,9 @@
       Sequenzen vom Anfänger bis zum Hobbychor, den Tönen deiner Stimme in einem unserer Lieder der Reihe nach, oder frei
       singen und sehen, welcher Ton es ist und wie sauber.</p>
     <div class="links"><a class="btn primary" href="gesang/">Gesangstrainer öffnen</a></div>
+    <div class="tiles stimmlage-kachel">
+      <a class="tile" href="gesang/?uebung=stimmlage"><span class="ico">📏</span><b>Welche Stimmlage habe ich?</b><small>Umfang messen · etwa 3 Minuten</small></a>
+    </div>
   </section>
 
   <footer>
@@ -95,6 +98,7 @@
   }
   for (const a of document.querySelectorAll(".tile")) {
     const q = new URL(a.href).searchParams;
+    if (!q.get("song")) continue;   // die Kachel „Welche Stimmlage habe ich?“ gehört zu keinem Stück
     const t = standText({ id: q.get("song") }, { id: q.get("part") });
     if (t) { const s = document.createElement("span"); s.className = "stand"; s.textContent = t; a.appendChild(s); }
   }
