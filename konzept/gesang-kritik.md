@@ -1,6 +1,6 @@
 # Konzept: Gesangstrainer – Punkte und Manöverkritik
 
-Stand: 2026-12-21 · Status: **Konzept, noch nicht umgesetzt**
+Stand: 2026-12-21 · Status: **entschieden (Abschnitt 10), noch nicht umgesetzt**
 
 ## 1 Ziel
 
@@ -223,7 +223,7 @@ Entschieden am 2026-12-21 (Formular im Chat).
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
-| E-1 (Sequenz hält an) | Soll die Sequenz nach jedem Durchgang für die Kritik stehen bleiben? | **offen** – Vorschlag: ja (Abschnitt 3) |
+| E-1 (Sequenz hält an) | Soll die Sequenz nach jedem Durchgang für die Kritik stehen bleiben? | **Ja, stehen bleiben**; „Start“ beginnt die nächste Tonfolge (Abschnitt 3). |
 | E-2 (Zufall) | Kritik auch im Zufall bei „Stopp“? | **Nein, nur Sequenz und Lied.** |
 | E-3 (Gewichtung) | Woraus setzen sich die Punkte je Ton zusammen? | **Einstieg 50, Zeit 30, Ruhe 20** (Abschnitt 5). |
 | E-4 (Wortlaut) | Texte in 6.3 bis 6.5 | **Passen so.** |
