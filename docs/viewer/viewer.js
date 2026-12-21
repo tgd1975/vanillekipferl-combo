@@ -6,13 +6,13 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=be3cf522";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=be3cf522";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=be3cf522";
-import { mikroCheck } from "../js/mikrocheck.js?v=be3cf522";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=be3cf522";
-import * as K from "../js/kurs.js?v=be3cf522";
-import * as ST from "./streifen.js?v=be3cf522";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=eb715f58";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=eb715f58";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=eb715f58";
+import { mikroCheck } from "../js/mikrocheck.js?v=eb715f58";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=eb715f58";
+import * as K from "../js/kurs.js?v=eb715f58";
+import * as ST from "./streifen.js?v=eb715f58";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -861,10 +861,8 @@ function mehrPop(p) {
   if (V.part) {
     box.querySelector("[data-a=check]").onclick = () => { popupZu(); openCheck(); };
     const tb = box.querySelector("[data-a=toene]");
-    if (tb) tb.onclick = () => {   // Töne der Stimme der Reihe nach, ohne Rhythmus – im Bereich des Schritts bzw. der Schleife
-      const b = V.bereich, ganz = !b || (b.from <= 1e-6 && b.to >= V.song.length - 1e-6);
-      location.href = `../gesang/?song=${V.song.id}&part=${V.part.id}${ganz ? "" : `&von=${taktVon(b.from)}&bis=${taktVon(b.to - 1e-6)}`}`;
-    };
+    // Töne der Stimme der Reihe nach, ohne Rhythmus – Lied und Stimme vorgewählt, Teil: ganzes Lied (dort änderbar)
+    if (tb) tb.onclick = () => { location.href = `../gesang/?song=${V.song.id}&part=${V.part.id}`; };
     box.querySelector("[data-a=loeschen]").onclick = () => {
       V.aufn = { urteile: new Map(), env: [], linie: [], bereiche: [] }; V.roh = null;
       speichereAufnahme(); ST.blasenWeg(V.systems); zeichneAlle(); $("zusammenfassung").hidden = true; popupZu();
