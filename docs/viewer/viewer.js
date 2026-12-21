@@ -679,7 +679,7 @@ function tippStreifen(s, e) {
   const t = tAt(s, s.lane.x0 + (e.clientX - r.left) / s.W);
   let hit = null;
   for (const [i, u] of V.aufn.urteile) { const n = V.part.notes[i]; if (t >= n.t - 1e-6 && t < n.t + n.d && n.t >= s.t0 && n.t < s.t1) hit = { n, u }; }
-  if (!hit) return;
+  if (!hit) { onPageClick(e, s.el); return; }   // kein Urteil an dieser Stelle (auch: noch nichts aufgenommen, der Streifen ist unsichtbar): der Tipp gilt dem Blatt
   ST.blase(s, xAt(s, hit.n.t + Math.min(hit.n.d, s.t1 - hit.n.t) / 2), `${taktText(taktNr(hit.n.t))}: ${hit.u.hinweis}`, hit.u.stufe);
 }
 

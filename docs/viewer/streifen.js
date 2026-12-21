@@ -15,6 +15,22 @@ const farben = () => {
 const LOG_K = 0.25;
 export const linienHoehe = (d) => Math.sign(d) * Math.min(1, Math.log1p(Math.abs(d) / LOG_K) / Math.log1p(6 / LOG_K));
 
+// Mindesthöhe der Tippfläche eines Streifens (Konzept Layout, Leitlinie 3, L-13) in px
+export const TIPP_MIN = 44;
+
+// Polster oben und unten (px, ganze Pixel nach oben gerundet), damit die Tippfläche eines Streifens der Höhe h mindestens
+// `ziel` hoch wird, ohne die Zeichnung zu ändern. Zuerst nimmt es die freie Lücke über und unter dem Streifen
+// (`luecke.oben`/`.unten`, px); was dort nicht Platz hat, geht nach unten über die Notenzeile selbst – das Polster ist
+// unsichtbar, ein Tipp ohne Treffer gilt dem Blatt (viewer.js, tippStreifen).
+export function tippPolster(h, luecke, ziel = TIPP_MIN) {
+  const fehlt = Math.max(0, ziel - h);
+  if (!fehlt) return { oben: 0, unten: 0 };
+  const oben = Math.min(fehlt / 2, Math.max(0, luecke.oben));
+  const unten = Math.min(fehlt - oben, Math.max(0, luecke.unten));
+  const rest = fehlt - oben - unten;
+  return { oben: Math.ceil(oben), unten: Math.ceil(unten + rest) };
+}
+
 // Lage des Streifens: freier Streifen direkt über der Notenzeile (aus der Belegung der SVG-Elemente)
 export function lanes(systems) {
   const byPage = new Map();
@@ -51,7 +67,8 @@ export function lanes(systems) {
       if (!g) { s.lane = null; return; }
       const h = Math.min(0.05, (g[1] - g[0]) * 0.8);
       const x0 = s.pts.length ? s.pts[0].x - 0.012 : 0.1, x1 = s.pts.length ? s.pts[s.pts.length - 1].x + 0.005 : 0.95;
-      s.lane = { top: g[1] - (g[1] - g[0] - h) / 2 - h, h, x0, x1 };
+      const top = g[1] - (g[1] - g[0] - h) / 2 - h;
+      s.lane = { top, h, x0, x1, frei: { oben: top - g[0], unten: g[1] - top - h } };   // frei: Platz über/unter dem Streifen (Anteile der Seitenbreite)
     });
   }
 }
@@ -69,8 +86,11 @@ export function aufbauen(systems, onTap) {
     }
     const c = s.canvas, dpr = window.devicePixelRatio || 1;
     const w = (s.lane.x1 - s.lane.x0) * W, h = s.lane.h * W;
-    c.style.left = `${s.lane.x0 * W}px`; c.style.top = `${s.lane.top * W}px`;
+    // unsichtbares Polster: Tippfläche ≥ 44px, der Streifen selbst bleibt, wie er ist
+    const pol = tippPolster(h, { oben: s.lane.frei.oben * W, unten: s.lane.frei.unten * W });
+    c.style.left = `${s.lane.x0 * W}px`; c.style.top = `${s.lane.top * W - pol.oben}px`;
     c.style.width = `${w}px`; c.style.height = `${h}px`;
+    c.style.paddingTop = `${pol.oben}px`; c.style.paddingBottom = `${pol.unten}px`;
     c.width = Math.max(1, Math.round(w * dpr)); c.height = Math.max(1, Math.round(h * dpr));
     s.cw = w; s.ch = h; s.W = W;
   }
@@ -92,10 +112,10 @@ export function zeichnen(s, d) {
   const hat = (t) => d.bereiche.some(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
   const ziel = d.ziel.filter(({ n }) => n.t >= s.t0 - 1e-6 && n.t < s.t1 - 1e-6);
   const any = ziel.some(({ n, i }) => d.urteile.has(i) || hat(n.t));
-  // Grundlinie (zeigt, dass hier ein Streifen hingehört)
-  g.fillStyle = F.bg;
-  roundRect(g, 0, mid - amp - 2, s.cw, 2 * amp + 4, 6); g.fill();
+  // Vor der ersten Aufnahme dieser Zeile bleibt der Platz frei: keine graue Grundlinie (Konzept Layout, E-4)
   if (!any) return;
+  g.fillStyle = F.bg;   // Grundlinie unter der Aufnahme
+  roundRect(g, 0, mid - amp - 2, s.cw, 2 * amp + 4, 6); g.fill();
   ziel.forEach(({ n, i }, k) => {
     const next = ziel[k + 1];
     const t1 = Math.min(next ? next.n.t : n.t + n.d, s.t1, d.bis ?? Infinity);

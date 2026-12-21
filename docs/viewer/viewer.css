@@ -71,7 +71,7 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 .cursor { position: absolute; width: 3px; margin-left: -1.5px; background: var(--cursor); border-radius: 2px; pointer-events: none;
   box-shadow: 0 0 0 3px rgba(255,176,0,.25); z-index: 3; }
 .band { position: absolute; background: var(--band); border-radius: 6px; pointer-events: none; z-index: 0; }
-canvas.streifen { position: absolute; z-index: 2; cursor: pointer; }
+canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: content-box; }   /* Polster oben/unten (inline) vergrößert nur die Tippfläche, nicht die Zeichnung */
 .blase { position: absolute; z-index: 5; transform: translate(-50%, calc(-100% - 8px)); background: var(--u-panel); color: var(--u-ink);
   border: 2px solid var(--st-bad); border-radius: 10px; padding: 5px 10px; font: 600 .88rem/1.25 system-ui, sans-serif; max-width: 260px;
   width: max-content; box-shadow: 0 3px 10px rgba(0,0,0,.2); pointer-events: none; }
@@ -117,8 +117,40 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; }
 @media (max-height: 500px) {
   .kopf { padding: 4px 10px; }
   .pfad { padding: 4px 14px; }
-  .randleiste { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+  .randleiste { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
   .randleiste button { padding: 2px; }
+  .pages { padding-bottom: 64px; }
+}
+/* Quer, breit genug (Konzept Layout, 4.3, E-5): Kopfleiste und Schritt-Zeile sind eine Zeile – „← Sopran · Schritt 3 von 17 ·
+   Teil 1 im Tempo ▾ ★★☆ … weiter ▶ ? ☾ 🎙 fertig“ –, die Leiste bleibt unten. Der Wrapper .kopfbereich wird ein Raster; Kopf,
+   Schritt-Zeile und Lernpfad-Zeilen lösen ihre Kästen auf (display: contents), ihre Bedienelemente stehen als Raster-Zellen
+   nebeneinander. Name und Titel dürfen schrumpfen (… am Ende), alles Antippbare behält seine Größe. Schrittliste und
+   Zusammenfassung stehen darunter über die ganze Breite. Schmaler als 600px bleibt es bei zwei Zeilen. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .kopfbereich { display: grid; align-items: center; row-gap: 3px; background: var(--kopf-bg);
+    grid-template-columns: auto minmax(0, max-content) minmax(0, max-content) auto 1fr auto auto auto auto auto auto;
+    padding: 3px max(10px, env(safe-area-inset-right)) 3px max(10px, env(safe-area-inset-left)); }
+  .kopfbereich .kopf, .kopfbereich .schrittzeile, .kopfbereich #pfad, .kopfbereich #freiZeile { display: contents; }
+  .kopfbereich .kopf > *, .kopfbereich #pfad > *, .kopfbereich #freiZeile > * { grid-row: 1; margin: 0 0 0 8px; }
+  .kopfbereich .zur { grid-column: 1; margin-left: 0; }
+  .kopfbereich .kopf-titel { grid-column: 2; margin-left: 4px; font-size: 1rem; }
+  .kopfbereich .kopf-titel small { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); }
+  .kopfbereich #schrittName, .kopfbereich #freiText { grid-column: 3; min-width: 0; max-width: 100%; display: block; height: var(--kz); line-height: var(--kz);
+    padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--kopf-ink); font-size: .95rem; font-weight: 700; }
+  .kopfbereich #schrittName::before, .kopfbereich #freiText::before { content: "·"; margin-right: 8px; opacity: .7; }
+  .kopfbereich #schrittSterne { grid-column: 4; white-space: nowrap; color: var(--kopf-akz); }
+  .kopfbereich .sp { grid-column: 5; margin: 0; }
+  .kopfbereich #nochmalBtn { grid-column: 6; }
+  .kopfbereich #weiterBtn, .kopfbereich #zumPfad { grid-column: 7; }
+  .kopfbereich .hilfe { grid-column: 8; }
+  .kopfbereich .thema-kopf { grid-column: 9; }
+  .kopfbereich #ampel { grid-column: 10; }
+  .kopfbereich #fertigBtn { grid-column: 11; }
+  .kopfbereich #pfad > button.klein, .kopfbereich #freiZeile > button.klein { white-space: nowrap; min-height: var(--kz); }
+  .kopfbereich #pfad > button.klein:not(.prim), .kopfbereich #freiZeile > button.klein:not(.prim) { color: var(--kopf-ink); border-color: var(--kopf-rand); }
+  .kopfbereich .schrittliste, .kopfbereich .zusammenfassung { grid-column: 1 / -1; grid-row: auto;
+    margin: 0 calc(-1 * max(10px, env(safe-area-inset-right))) 0 calc(-1 * max(10px, env(safe-area-inset-left))); }
+  .kopfbereich .schrittliste { background: var(--u-panel); }
 }
 
 /* ---------------------------------------------------------------- Touch: Daumengröße (Leitlinie 3, Konzept Layout)

@@ -3,7 +3,8 @@
  *
  * Es öffnet alle Seiten – mit Popups, Schrittliste, Mikro-Check und den Übungen des Gesangstrainers – bei 390×844 und
  * 844×390 mit Touch (Chromium, `pointer: coarse`) und meldet
- *   - jede antippbare Fläche unter 44px Höhe (Leitlinie 3; Fließtext-Links im Handbuch ausgenommen),
+ *   - jede antippbare Fläche unter 44px Höhe (Leitlinie 3; auch die Streifen über den Notenzeilen, `canvas.streifen`; Fließtext-Links im
+ *     Handbuch ausgenommen),
  *   - nebeneinanderliegende Flächen mit weniger als 8px Abstand (Segmente einer Wahl, `.seg`, zählen als ein Bedienelement),
  *   - die Werte der Stufen: Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, Titel einzeilig, „Start“ im Bild,
  *     Kacheln im Bild, waagrechtes Überlaufen.
@@ -75,7 +76,7 @@ function messen(MIN) {
   };
   // Fließtext-Link im Handbuch: Teil eines Absatzes oder einer Tabellenzelle, nicht Navigation/Kapitelkachel/Fuß
   const fliess = (e) => e.tagName === "A" && !!e.closest(".hb main") && !e.closest(".kapitel, .hb-nav, .hb-fuss, .kopf") && !!e.closest("p, li, td, th, dd");
-  const kand = [...document.querySelectorAll("a[href], button, select, summary, input:not([type=hidden]), textarea, [role=button], [tabindex]:not([tabindex='-1'])")]
+  const kand = [...document.querySelectorAll("a[href], button, select, summary, input:not([type=hidden]), textarea, [role=button], canvas.streifen, [tabindex]:not([tabindex='-1'])")]
     .filter((e) => !(e.tagName === "INPUT" && e.closest("label") && e.type === "checkbox") && !(e.tagName === "INPUT" && e.type === "radio" && e.closest("label")))
     .concat([...document.querySelectorAll("label")].filter((l) => l.querySelector("input[type=checkbox], input[type=radio]") || l.control))
     .filter((e) => sichtbar(e));
@@ -164,7 +165,7 @@ function messen(MIN) {
         if (m.startImBild) werte.push(`Start im Bild: ${m.startImBild}`);
         if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}`);
         if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
-        if (m.streifenHoehe != null) werte.push(`Streifen-Höhe ${m.streifenHoehe} (Tippfläche, nur Hinweis)`);
+        if (m.streifenHoehe != null) werte.push(`Streifen-Tippfläche ${m.streifenHoehe}`);
         const status = m.klein.length || m.nah.length || m.ragt.length ? "MELDUNG" : "ok";
         console.log(`${status.padEnd(8)} ${s.name} – ${m.flaechen} Flächen${werte.length ? "; " + werte.join("; ") : ""}`);
         for (const k of m.klein) { console.log(`           unter ${MIN_HOEHE}px: ${k}`); meldungen++; }

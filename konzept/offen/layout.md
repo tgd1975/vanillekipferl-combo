@@ -46,7 +46,7 @@ Mikro-Check und Handbuch kamen vier weitere Befunde dazu (L-10 ist damit erledig
 |---|---|---|---|
 | L-11 (Gesang breiter als der Bildschirm) | Bei „Sequenz“ und „Lied“ ist die Seite am Handy 425 bzw. 421px breit statt 390px: das Auswahlfeld lässt sich wegen der langen Namen nicht schmaler machen; mobiles Chrome zoomt heraus und alles wirkt kleiner. | `gesang.css`, `.feld select` | **Behoben in Stufe 1** (`min-width: 0`); ohne das ist „Start im Bild“ (Stufe 2) nicht messbar. |
 | L-12 (Leiste unten ohne Abstand) | Die sieben Knöpfe der Leiste unten liegen mit 2px Abstand nebeneinander; Leitlinie 3 verlangt 8px. | `viewer.css`, Medienabfrage `max-width: 760px` | **Behoben in Stufe 1**: 8px Abstand; bei 390px ist ein Knopf nur noch 48px breit. Die Beschriftung behält Wortlaut und Größe (.72rem); lange Wörter brechen an weichen Trennstellen in zwei Zeilen um („Auf-nehmen“, „Ab-spielen“, „Anfangs-ton“, „Schlei-fe“, „Stim-men“, „Tempo / 50“), die Symbole stehen oben in einer Linie. Die Leiste wird dadurch am Handy hochkant rund 10px höher (62 → 72px). Das Messskript prüft jetzt auch, dass keine Beschriftung über ihre Fläche ragt. |
-| L-13 (Streifen als Tippfläche) | Antippen eines Streifens über der Notenzeile zeigt den Hinweis; die Fläche ist hochkant 30px, quer 42px hoch. Das Messskript erfasst nur Knöpfe, Links und Eingabefelder und nennt die Streifenhöhe als Hinweis. | `streifen.js` | **Offen**; ein höherer Streifen kostet Blatthöhe, der Hinweis lässt sich auch über die Zusammenfassung erreichen – gehört in Stufe 3 (Übung quer, E-4). |
+| L-13 (Streifen als Tippfläche) | Antippen eines Streifens über der Notenzeile zeigt den Hinweis; die Fläche ist hochkant 30px, quer 42px hoch. Das Messskript erfasst nur Knöpfe, Links und Eingabefelder und nennt die Streifenhöhe als Hinweis. | `streifen.js` | **Behoben in Stufe 3** (unsichtbares Polster am Canvas, die Zeichnung und die Notenzeilen bleiben, wie sie sind; Näheres im Absatz „Stufe 3 umgesetzt“). |
 | L-14 (Namen am Handy abgeschnitten) | Mit 88px Platz für den Titel passt „Schüttelei“, aber „Tenor-Ukulele“ (Stimmen „hohes g“ und „low G“) wird am Handy zu „Tenor-Ukul…“; das Eingeklammerte steht nur im Tooltip. | Kopfleiste, `part.name` | **Offen**: Kurzname je Stimme („Ukulele“) im Lied-JSON wäre die saubere Lösung; das ist Sache des Werkzeugs (`neues-stueck.md`, Stufe 2). |
 
 Nicht gemessen (braucht Ton oder Klicks): Mikro-Check ab Schritt 3, Stimmgerät-Dialog. Beide nutzen dieselben Klassen
@@ -196,6 +196,37 @@ Abweichungen und Einzelheiten:
   Stylesheets; `tests/kontrast.test.mjs` hat Paare für die Kopfleiste. Handbuch (Übersicht „Die Kopfleiste“, `ueben.html`-Skizze und
   Legende, `gesang.html`, `einstellungen.html`), `GESTALTUNG.md` (2, 3.1, 7.1, 7.3, 10, 11, G-7, 14) und der Skill `seite-ansehen`
   sind nachgezogen.
+
+**Stufe 3 (Übung quer) umgesetzt am 2026-12-21** (Zweig `layout-quer`, noch nicht in `main`). Gemessen mit
+`tools/layout-pruefen.cjs` bei 844×390 (vorher `main`, nachher Zweig):
+
+| Seite | Kopf plus Schritt-Zeile | Leiste unten | Kopf plus Leiste | Blatt (von 390px) | Meldungen |
+|---|---|---|---|---|---|
+| Übung sopran / gitarre / Schüttelei | 105 → **50** | 53 → 49 | 158 → **99** | 232 → **291** | – |
+| Übung ohne Stimme | 52 → 50 | 53 → 49 | 105 → 99 | 285 → 291 | – |
+
+Alle Seiten und Zustände zusammen (390×844 und 844×390): keine Fläche unter 44px, kein Abstand unter 8px, kein Überlauf. Hochkant
+ist unverändert (Kopf 56, mit Schritt-Zeile 109, Leiste 72px). Streifen-Tippfläche: quer 45–46px, hochkant 44–45px (vorher 42 bzw. 30).
+
+Abweichungen und Einzelheiten:
+
+- **Eine Zeile (E-5)** ab Breite 600px und unter 500px Höhe: `.kopfbereich` wird ein Raster, `.kopf`, `.schrittzeile` und die Lernpfad-Zeilen
+  lösen ihre Kästen auf (`display: contents`), ihre Bedienelemente stehen nebeneinander (`viewer.css`, kein Eingriff in HTML oder
+  `viewer.js`). Der Name des Schritts schrumpft mit „…“, alles Antippbare behält seine Größe; geprüft bei 600, 640, 667, 844 und 915px
+  Breite. Schmaler als 600px bleibt es bei den zwei Zeilen von Stufe 1. Die Leiste schmäler (2 statt 4px Innenabstand oben und unten), der
+  Titel zeigt quer nur den Namen („Sopran“, das Stück steht nicht mehr daneben), die Schritt-Zeile ist dunkel wie die Kopfleiste; die
+  Schrittliste und die Ergebniszeile stehen darunter über die ganze Breite. Beim freien Üben steht „Sopran · Frei üben · …“ und
+  „zum Lernpfad“ an der Stelle von „weiter ▶“.
+- **Leere Streifenplätze (E-4):** `streifen.js` zeichnet vor der ersten Aufnahme einer Zeile nichts; der Platz bleibt frei. Weil der unsichtbare
+  Streifen sonst Tipps verschluckt hätte, gilt ein Tipp auf einen Streifen ohne Urteil an dieser Stelle dem Blatt (setzt den Strich), nicht
+  mehr „nichts“ (`tippStreifen` in `viewer.js`, nur diese Zeile).
+- **Tippfläche der Streifen (L-13):** Der Canvas bekommt oben und unten ein unsichtbares Polster (`tippPolster`), bis die Fläche 44px hoch
+  ist; es nimmt zuerst die freie Lücke über der Zeile. Wo die nicht reicht (hochkant, erste Zeilen: bis zu 15px), geht der Rest nach unten
+  über die Notenzeile: dort gilt ein Tipp auf eine bewertete Note als Hinweis statt als „Strich setzen“. Die Zeichnung und der Platz der
+  Notenzeilen ändern sich nicht. Das Messskript zählt die Streifen jetzt als antippbare Fläche.
+- Technik: `tests/quer.test.mjs` (keine Grundlinie ohne Aufnahme mit künstlichem Zeichenkontext, `tippPolster`, Aufbau des
+  Querformat-Blocks); Handbuch (`ueben.html`: Abschnitt „Am Handy quer“ mit Skizze, Skizze hochkant ohne graue Grundlinie;
+  `rueckmeldung.html`: Streifen und Tippfläche), `GESTALTUNG.md` (7.3, 7.4, 10) und der Skill `seite-ansehen` sind nachgezogen.
 
 Reihenfolge zu den anderen Konzepten:
 - Stufe 1 kommt **nach** Stufe 1 von `kontrast.md` – beide ändern dieselben Regeln (Kopfleiste, `.thema-kopf`,

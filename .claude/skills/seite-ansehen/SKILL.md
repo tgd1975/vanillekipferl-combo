@@ -91,5 +91,6 @@ Je Seite eine Zeile mit Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten
 Bild; darunter jede antippbare Fläche unter 44px Höhe und jedes Paar nebeneinanderliegender Flächen mit weniger als 8px
 Abstand (Segmente einer Wahl `.seg` zählen als eines, Fließtext-Links im Handbuch gar nicht). Rückgabewert 1, wenn etwas
 gemeldet wird. Vor jeder sichtbaren Änderung an Knöpfen, Popups oder Listen laufen lassen; neue Seite oder neuer Zustand
-(Popup, Dialog) kommt in die Liste `SEITEN` im Skript. Nicht erfasst: Flächen, die keine Knöpfe sind (Tippen ins
-Notenblatt, in den Streifen über den Zeilen, in die Kurve) – ihre Höhe steht nur als Hinweis in der Zeile.
+(Popup, Dialog) kommt in die Liste `SEITEN` im Skript. Auch die Streifen über den Notenzeilen (`canvas.streifen`, Tippfläche mit unsichtbarem
+Polster) zählen als Fläche. Nicht erfasst: Tippen ins Notenblatt und in die Kurve. Quer (844×390) steht „Kopfbereich+Leiste“ für Kopfleiste,
+Schritt-Zeile und Leiste zusammen – Vorgabe höchstens 100px (Stufe 3 des Konzepts; Kopfleiste und Schritt-Zeile sind dort eine Zeile).

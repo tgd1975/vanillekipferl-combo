@@ -221,10 +221,14 @@ Reihenfolge links nach rechts:
 6. **fertig** (`.fertig`, nur Übung mit Stimme).
 
 Alle Flächen sind auf Touch-Geräten 44px hoch (`--kz`), Abstand 8px, Leiste 56px hoch. Fokus: 2px Ring in `--kopf-akz`.
+Auf der Übungsseite quer (Höhe unter 500px, Breite ab 600px) steht der Lernpfad in derselben Zeile: `← Name · Schritt n von m ▾ ★★☆ … weiter ▶ ? ☾ 🎙 fertig`,
+50px hoch (3px Rand um die 44px-Flächen); „weiter“ und „nochmal“ in der Leiste sind Umriss-Knöpfe in `--kopf-ink`, „weiter ▶“ bleibt der Akzent-Knopf.
 
 ### 7.4 Rückmeldung am Notenblatt
 
-- **Streifen** über jeder Notenzeile (Canvas, `streifen.js`): je Note gefärbt, Zeichen darunter.
+- **Streifen** über jeder Notenzeile (Canvas, `streifen.js`): je Note gefärbt, Zeichen darunter. Vor der ersten Aufnahme einer
+  Zeile zeichnet er nichts (keine graue Grundlinie), der Platz darüber bleibt frei. Seine Tippfläche ist mindestens 44px hoch
+  (unsichtbares Polster am Canvas, `tippPolster`), die Zeichnung bleibt gleich.
 - **Blase** (`.blase`): Hinweis an der Stelle, Rahmen 2px in der Stufenfarbe, Spitze nach unten.
 - **Wiedergabe-Strich** (`.cursor`): 3px orange mit weichem Ring.
 - **Band** (`.band`): der geübte Abschnitt, hinterlegt.
@@ -272,6 +276,7 @@ Feste Zuordnung – nicht umdeuten:
 |---|---|
 | `max-width: 760px` oder `max-height: 500px` | Übungsseite: Randleiste wird Leiste unten (`env(safe-area-inset-bottom)` beachten), Hinweis in der Schritt-Zeile entfällt |
 | `max-height: 500px` | Handy quer: Kopf und Schritt-Zeile schmaler; Hell/Dunkel nur als Symbol |
+| `max-height: 500px` und `min-width: 600px` | Übungsseite quer: Kopfleiste und Schritt-Zeile sind **eine** Zeile (Raster auf `.kopfbereich`, `display: contents` für Kopf, Schrittzeile, Lernpfad; Name des Schritts schrumpft mit „…“), Leiste unten; Kopf und Leiste zusammen unter 100px (Konzept Layout, Stufe 3) |
 | `max-width: 599px` | Kopfleiste: Titel nur der Name, Hell/Dunkel nur Symbol, Ampel ohne Wort |
 | `pointer: coarse` | Touch: Bedienflächen 44px, Abstände 8px (Konzept Layout, Leitlinie 3) |
 | `max-width: 600px` | Handbuch: Tabellen als Karten, kleinere Titel |
