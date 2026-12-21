@@ -31,6 +31,25 @@ test("Für sich übende Stimmen (`alone`) hören nur sich selbst, auch wenn das 
   assert.equal(s.metro, true);
 });
 
+test("Stück mit Gegenstimme (`duet`): beim Anhören beide, sonst nur die andere Stimme – für beide Richtungen", () => {
+  const g1 = stimme("gitarre1", "uebrige", { kind: "fretted", alone: true });
+  const g2 = stimme("gitarre2", "begleitung", { kind: "fretted", alone: true });
+  const song = { duet: true, parts: [g1, g2] };
+  for (const ich of [g1, g2]) {
+    const an = spurenFuer(ich, "anhoeren", song);
+    assert.ok(an.leit > 0, `${ich.id} anhoeren: eigene Stimme`);
+    for (const k of ["begleitung", "andere"]) assert.ok(an[k] > 0, `${ich.id} anhoeren: ${k}`);
+    for (const name of ["langsam", "imTempo", "zusammen", "frei"]) {
+      const s = spurenFuer(ich, name, song);
+      assert.equal(s.leit, 0, `${ich.id} ${name}: eigene Stimme aus`);
+      assert.ok(s.begleitung > 0 && s.andere > 0, `${ich.id} ${name}: Gegenstimme an`);
+      assert.equal(s.metro, false, `${ich.id} ${name}: Metronom aus`);
+    }
+  }
+  // ohne `duet` bleibt es beim Üben für sich
+  assert.equal(spurenFuer(g1, "imTempo", { parts: [g1, g2] }).begleitung, 0);
+});
+
 test("Der Noten-Viewer ohne Stimme bekommt die Voreinstellung unverändert", () => {
   assert.deepEqual(spurenFuer(null, "frei", mitBegleitung), spurenFuer(null, "frei"));
 });

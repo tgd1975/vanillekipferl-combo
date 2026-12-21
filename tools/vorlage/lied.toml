@@ -18,6 +18,10 @@ kurztitel = "Titel"             # ÄNDERN: Überschrift der Schüttelei-Karte
 notensatz = "notensatz.ly"      # Druck: Partitur und Einzelstimmen
 viewer = "viewer.ly"            # Web-Viewer: derselbe Satz als SVG samt Übungsblättern
 
+# Nur für ein Stück aus zwei gleichwertigen Stimmen (Canon in D, zwei Gitarren): geübt wird mit der anderen Stimme statt
+# mit der eigenen – beim Anhören klingen beide, in jedem anderen Schritt und beim freien Üben nur die andere.
+# gegenstimme = true
+
 melodie = "sopran"              # Melodie-Stimme: Silben und Namen der Teile
 text = "verseOne"               # Liedtext-Variable in noten.ly
 # Stück ohne Gesang: `melodie` ist eine Instrumentalstimme (z. B. "gitarre1"), `text` entfällt, die Teile heißen
