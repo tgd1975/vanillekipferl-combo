@@ -2,7 +2,7 @@
 // Stylesheets und aus dem CSS-Text des Mikro-Checks und prüft eine feste Liste von Paaren (Schrift auf Grund)
 // nach WCAG 2.2 AA. Ohne Browser. Aufruf: node --test tests/
 //
-// Neue Paare (Stufe 2, 3 des Konzepts) kommen nur in PAARE dazu – am Rest ändert sich nichts.
+// Neue Paare (Stufe 3 des Konzepts) kommen nur in PAARE dazu – am Rest ändert sich nichts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -96,6 +96,36 @@ export const PAARE = [
   { name: "Kachel Stand-Pille bei Hover", datei: "style.css", schema: "dunkel", schrift: "--auf-akzent", grund: "#d98a45", deckend: "rgba(255,255,255,.22)", min: 4.5 },
 ];
 
+// Stufe 2 (Text): Rückmelde-Töne, Sterne und Nebenschrift auf den Gründen, auf denen sie stehen (G-2, G-3, G-5).
+// Je Bereich: Datei der Variablen, Namen von Seitengrund/Fläche und die Variable der Nebenschrift. `ton` = Rückmeldetext
+// (`--ok-t`/`--near-t`/`--bad-t`), `stern` = Sterne. Das Handbuch erbt von style.css; Handbuch-Fließtext steht auf `--bg`,
+// Tipp-Kästen und Skizzen-Zeilen auf `--card`.
+const TEXT = [
+  { bereich: "Startseite/Handbuch", datei: "style.css", gruende: ["--bg", "--card"], muted: "--muted", sterne: ["--bg", "--card"] },
+  { bereich: "Übung", datei: "viewer/viewer.css", gruende: ["--u-panel"], muted: "--u-muted", mutedGruende: ["--u-bg", "--u-panel"], sterne: ["--u-panel"] },
+  { bereich: "Gesang", datei: "gesang/gesang.css", gruende: ["--panel"], muted: "--muted", mutedGruende: ["--bg", "--panel"], sterne: [] },
+  { bereich: "Mikro-Check", datei: "js/mikrocheck.js", gruende: [], muted: "--mc-muted", mutedGruende: ["--mc-bg", "--mc-bar"], sterne: [] },
+];
+const TOENE = ["--ok-t", "--near-t", "--bad-t"];
+for (const schema of ["hell", "dunkel"])
+  for (const t of TEXT) {
+    for (const grund of t.gruende) for (const ton of TOENE)
+      PAARE.push({ name: `${t.bereich}: ${ton} auf ${grund}`, datei: t.datei, schema, schrift: ton, grund, min: 4.5 });
+    for (const grund of t.sterne)
+      PAARE.push({ name: `${t.bereich}: Sterne auf ${grund}`, datei: t.datei, schema, schrift: "--stern", grund, min: 4.5 });
+    for (const grund of t.mutedGruende || t.gruende)
+      PAARE.push({ name: `${t.bereich}: Nebenschrift auf ${grund}`, datei: t.datei, schema, schrift: t.muted, grund, min: 4.5 });
+  }
+// Gesang: `.chk small.warn` steht auf `--bg` (hell und dunkel); im dunklen Schema bleiben die Kästen auf `--bg` (E-2),
+// dort stehen alle drei Töne. Im hellen Schema stehen ok/near nie auf `--bg`.
+for (const ton of TOENE)
+  PAARE.push({ name: `Gesang: ${ton} auf --bg`, datei: "gesang/gesang.css", schema: "dunkel", schrift: ton, grund: "--bg", min: 4.5 });
+PAARE.push({ name: "Gesang: --bad-t auf --bg", datei: "gesang/gesang.css", schema: "hell", schrift: "--bad-t", grund: "--bg", min: 4.5 });
+// `.reihe button.aus` (rote Schrift, früher `opacity: .8`): voll deckend auf `--panel`
+for (const schema of ["hell", "dunkel"])
+  PAARE.push({ name: "Gesang: ausgelassener Ton (--bad-t) auf --panel", datei: "gesang/gesang.css", schema, schrift: "--bad-t", grund: "--panel", min: 4.5 });
+
+
 for (const p of PAARE) {
   test(`${p.name} (${p.datei}, ${p.schema})${p.deckend ? ` mit ${p.deckend}` : ""}`, () => {
     const vars = farben(p.datei, p.schema);
@@ -137,4 +167,58 @@ test("Kachel-Zusatztext ohne Durchsichtigkeit", () => {
   const regel = /\.tile small\s*\{([^}]*)\}/.exec(text("style.css"));
   assert.ok(regel, ".tile small fehlt");
   assert.ok(!/opacity/.test(regel[1]), ".tile small hat wieder opacity");
+});
+
+// ---------------------------------------------------------------- Stufe 2: Regeln, die die Paare voraussetzen
+const BEREICHE = [
+  ["Startseite/Handbuch", "style.css"], ["Übung", "viewer/viewer.css"], ["Gesang", "gesang/gesang.css"],
+];
+
+test("Text-Töne und Sterne haben in allen Bereichen dieselben Werte; Handbuch erbt von style.css", () => {
+  const hell = { "--ok-t": "#1f7a3d", "--near-t": "#a45d08", "--bad-t": "#b3332a", "--stern": "#8f6300" };
+  const dunkel = { "--ok-t": "#5fd38a", "--near-t": "#f2a64b", "--bad-t": "#ff7a6e", "--stern": "#d99a00" };
+  for (const [bereich, datei] of BEREICHE) {
+    const h = farben(datei, "hell"), d = farben(datei, "dunkel");
+    for (const name of Object.keys(hell)) {
+      if (name === "--stern" && datei === "gesang/gesang.css") continue; // Gesangstrainer hat keine Sterne
+      assert.equal(h[name], hell[name], `${bereich} hell ${name}`);
+      assert.equal(d[name], dunkel[name], `${bereich} dunkel ${name}`);
+    }
+  }
+  assert.ok(!/--(ok-t|near-t|bad-t|stern|near)\s*:/.test(text("handbuch/handbuch.css")), "handbuch.css hat eigene Text-Töne");
+});
+
+test("Nebenschrift hell #6c5d4c in allen Farbsätzen, dunkel wie bisher", () => {
+  const f = [["style.css", "--muted", "#c4b6a3"], ["viewer/viewer.css", "--u-muted", "#b4a48f"],
+    ["gesang/gesang.css", "--muted", "#b4a48f"], ["js/mikrocheck.js", "--mc-muted", "#b4a48f"]];
+  for (const [datei, name, dunkel] of f) {
+    assert.equal(farben(datei, "hell")[name], "#6c5d4c", `${datei} hell`);
+    assert.equal(farben(datei, "dunkel")[name], dunkel, `${datei} dunkel`);
+  }
+});
+
+test("Schrift nimmt die Text-Töne, nie die Flächen-Töne (--ok/--near/--bad, --st-*) und kein festes Sterne-Gelb", () => {
+  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "handbuch/handbuch.css"]) {
+    for (const regel of text(datei).matchAll(/\{([^{}]*)\}/g)) {
+      const k = regel[1];
+      assert.ok(!/(^|[;\s])color:\s*var\(--(ok|near|bad|st-ok|st-near|st-bad)\)/.test(k), `${datei}: Schrift in Flächen-Ton: ${k.trim().slice(0, 80)}`);
+      assert.ok(!/(^|[;\s])color:\s*#d99a00/i.test(k), `${datei}: festes Sterne-Gelb: ${k.trim().slice(0, 80)}`);
+    }
+  }
+});
+
+test("Leitlinie 1: kein Canvas liest einen -t-Namen oder --stern", () => {
+  for (const datei of ["gesang/gesang.js", "viewer/streifen.js", "viewer/viewer.js"])
+    assert.ok(!/--(ok-t|near-t|bad-t|stern)\b/.test(text(datei)), `${datei} liest einen Text-Ton`);
+});
+
+test("Kästen im Gesangstrainer: hell Panel-Fläche mit Rahmen, dunkel wie bisher auf dem Grund", () => {
+  const css = text("gesang/gesang.css");
+  const anzeige = /(?:^|\n)\.anzeige > div\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+  const kritik = /(?:^|\n)\.kritik\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+  assert.match(anzeige, /background:\s*var\(--panel\)/);
+  assert.match(anzeige, /border:\s*1px solid var\(--line\)/);
+  assert.match(kritik, /background:\s*var\(--panel\)/);
+  assert.match(css, /:root\[data-thema="dunkel"\] \.anzeige > div\s*\{[^}]*background:\s*var\(--bg\)/);
+  assert.match(css, /:root\[data-thema="dunkel"\] \.kritik\s*\{[^}]*background:\s*var\(--bg\)/);
 });

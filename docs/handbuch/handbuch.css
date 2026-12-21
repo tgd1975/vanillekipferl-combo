@@ -1,6 +1,6 @@
 /* Handbuch: Textseiten auf Grundlage von ../style.css (Farben, Hell/Dunkel). */
-:root { --near: #b86a0c; --ok-t: #1f7a3d; --bad-t: #b3332a; --skizze: #efe7da; --leiste: #2b2118; }
-:root[data-thema="dunkel"] { --near: #f2a64b; --ok-t: #5fd38a; --bad-t: #ff7a6e; --skizze: #241d17; --leiste: #0d0a07; }
+:root { --skizze: #efe7da; --leiste: #2b2118; } /* Text-Töne und Sterne erbt das Handbuch aus style.css */
+:root[data-thema="dunkel"] { --skizze: #241d17; --leiste: #0d0a07; }
 
 .hb .wrap { max-width: 920px; padding-top: 14px; }
 .hb-kopf { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
@@ -37,8 +37,8 @@
 .k.voll { background: var(--accent); border-color: var(--accent); color: var(--auf-akzent); }
 kbd { font: .85em ui-monospace, Menlo, monospace; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px;
   border-radius: 5px; background: var(--card); }
-.ok { color: var(--ok-t); font-weight: 700; } .near { color: var(--near); font-weight: 700; } .bad { color: var(--bad-t); font-weight: 700; }
-.stern { color: #d99a00; letter-spacing: 1px; }
+.ok { color: var(--ok-t); font-weight: 700; } .near { color: var(--near-t); font-weight: 700; } .bad { color: var(--bad-t); font-weight: 700; }
+.stern { color: var(--stern); letter-spacing: 1px; }
 
 .tipp { border-left: 4px solid var(--accent); background: var(--card); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 14px 0; }
 .tipp.warn { border-left-color: var(--bad-t); }

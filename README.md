@@ -38,7 +38,7 @@ sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/er
 ## Gestaltung
 
 Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: [`GESTALTUNG.md`](GESTALTUNG.md) –
-samt Abweichungen im Bestand (G-1 bis G-10; G-1 und G-4 behoben) und einer Prüfliste für jede sichtbare Änderung.
+samt Abweichungen im Bestand (G-1 bis G-10; G-1 bis G-5 behoben) und einer Prüfliste für jede sichtbare Änderung.
 `tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/offen/kontrast.md`](konzept/offen/kontrast.md)).
 
 ## Konzepte

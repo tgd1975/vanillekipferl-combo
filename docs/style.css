@@ -2,12 +2,13 @@
   --bg: #fbf7ef;
   --card: #ffffff;
   --ink: #2b2118;
-  --muted: #7a6a58;
+  --muted: #6c5d4c;
   --accent: #a85b17;
   --auf-akzent: #fff;
   --accent2: #e8c07a;
   --ok: #2e9d4f;
   --bad: #d4453b;
+  --ok-t: #1f7a3d; --near-t: #a45d08; --bad-t: #b3332a; --stern: #8f6300; /* Text-Töne, nur für Schrift (nie im Canvas) */
   --line: #e6dccb;
 }
 * { box-sizing: border-box; }
@@ -46,7 +47,7 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 .hint { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
 .tile .stand { margin-top: 4px; font-size: .75rem; background: rgba(0,0,0,.18); border-radius: 10px; padding: 1px 8px; }
 /* dunkel: schwarzer Grund, helle Schrift */
-:root[data-thema="dunkel"] { --bg: #000; --card: #15110d; --ink: #fff; --muted: #c4b6a3; --accent: #c8752a; --auf-akzent: #1a120b; --line: #3d3229; }
+:root[data-thema="dunkel"] { --bg: #000; --card: #15110d; --ink: #fff; --muted: #c4b6a3; --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e; --stern: #d99a00; --accent: #c8752a; --auf-akzent: #1a120b; --line: #3d3229; }
 :root[data-thema="dunkel"] .btn { background: var(--card); color: var(--ink); }
 :root[data-thema="dunkel"] .tile:hover, :root[data-thema="dunkel"] .tile:focus-visible { background: #d98a45; }
 :root[data-thema="dunkel"] .tile .stand { background: rgba(255,255,255,.22); }
