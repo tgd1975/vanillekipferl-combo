@@ -1,11 +1,12 @@
 // Gesangstrainer: Ton anhören, nachsingen, an der Kurve sehen, ob zu hoch oder zu tief – bis er sitzt.
-// Unabhängig von einem Lied. Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
+// Übungen: Zufall (einzelne Töne), Sequenz und Lied (Tonfolgen: getroffen → gleich der nächste), Frei singen.
+// Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=d87b912c";
-import { mikroCheck } from "../js/mikrocheck.js?v=d87b912c";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=d87b912c";
-import { noteName } from "../js/bewertung.js?v=d87b912c";
-import { LAGEN, GENAU, naechsterTon, falte, Halten, rat, stufe } from "../js/tonziel.js?v=d87b912c";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=e91bb3b8";
+import { mikroCheck } from "../js/mikrocheck.js?v=e91bb3b8";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=e91bb3b8";
+import { noteName } from "../js/bewertung.js?v=e91bb3b8";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=e91bb3b8";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -13,16 +14,27 @@ const FENSTER = 7;          // Sekunden Verlauf in der Kurve
 const VOR = 1.2;            // Dauer des vorgespielten Tons
 const NACHHALL = 0.35;      // danach kurz nicht zuhören (ohne Kopfhörer hört das Mikrofon den Ton noch)
 const ZU_LANG = 12;         // nach so vielen Sekunden ohne Treffer: Tipp zum Anhören
+const LIEDER = ["stille-nacht"];   // Lieder mit Gesangsstimmen (docs/songs/<id>.json)
+const REIHE_WECHSEL = 0.45; // Sequenz/Lied: so bald nach dem Treffer kommt der nächste Ton
+const REIHE_HALTEN = 0.5;   // Sequenz/Lied: so lange halten (Zufall: 0,8 s)
 
-const cfg = { lage: "alt", uebung: "treffen", sprung: "klein", genau: "normal", hilfston: false };
+const cfg = { lage: "alt", uebung: "treffen", bereich: "ganz", sprung: "klein", seq: "ganzton", vorspielen: "alle",
+  lied: "stille-nacht:sopran", teil: "ganz", genau: "normal", hilfston: false };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* egal */ }
 if (!LAGEN[cfg.lage]) cfg.lage = "alt";
+if (!["treffen", "sequenz", "lied", "frei"].includes(cfg.uebung)) cfg.uebung = "treffen";
+// Aufruf von der Übungsseite: ?song=…&part=…&von=Takt&bis=Takt → Lied-Übung mit diesem Teil
+const URLQ = new URLSearchParams(location.search);
+if (URLQ.get("part")) {
+  cfg.uebung = "lied"; cfg.lied = `${URLQ.get("song") || "stille-nacht"}:${URLQ.get("part")}`;
+  cfg.teil = URLQ.get("von") && URLQ.get("bis") ? `takt:${+URLQ.get("von")}-${+URLQ.get("bis")}` : "ganz";
+}
 const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* egal */ } };
 
 const G = {
   mik: null, ana: null, off: null,
   laeuft: false, phase: "aus",          // aus | hoeren | singen | getroffen | frei
-  ziel: null, halten: null, singenAb: 0, weiterAb: 0, tStart: 0, anteil: 0, dauer: 0,
+  ziel: null, halten: null, reihe: null, songs: {}, singenAb: 0, weiterAb: 0, tStart: 0, anteil: 0, dauer: 0,
   letzte: [], ist: null, verlauf: [],
   hilf: null, meldung: { text: "Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.", art: "" },
   stat: { treffer: 0, ausgelassen: 0, zeiten: [] },
@@ -34,7 +46,8 @@ const zahl = (x) => x.toLocaleString("de-AT", { minimumFractionDigits: 1, maximu
 // ------------------------------------------------------------------ Einstellungen
 function knoepfeSetzen() {
   $("lage").innerHTML = Object.entries(LAGEN).map(([k, l]) => `<button data-v="${k}" title="${noteName(l.lo)} – ${noteName(l.hi)}">${l.name}</button>`).join("");
-  for (const id of ["lage", "uebung", "sprung", "genau"]) {
+  $("bereich").innerHTML = Object.entries(BEREICHE).map(([k, n]) => `<button data-v="${k}">${n}</button>`).join("");
+  for (const id of ["lage", "uebung", "bereich", "sprung", "vorspielen", "genau"]) {
     const seg = $(id);
     const markieren = () => seg.querySelectorAll("button").forEach((b) => b.classList.toggle("an", b.dataset.v === cfg[id]));
     markieren();
@@ -56,8 +69,87 @@ function knoepfeSetzen() {
   $("hilfston").checked = cfg.hilfston;
   $("hilfston").onchange = (e) => { cfg.hilfston = e.target.checked; speichern(); if (G.phase === "singen") (cfg.hilfston ? hilfAn() : hilfAus()); hilfWarn(); };
   hilfWarn();
-  document.body.classList.toggle("frei", cfg.uebung === "frei");
+  // Sequenzen nach Niveau gruppiert, durchnummeriert = Schwierigkeit
+  let html = "", gr = null;
+  SEQUENZEN.forEach((q, i) => {
+    if (q.niveau !== gr) { html += `${gr ? "</optgroup>" : ""}<optgroup label="${q.niveau}">`; gr = q.niveau; }
+    html += `<option value="${q.id}">Stufe ${i + 1} · ${q.name}</option>`;
+  });
+  $("seq").innerHTML = html + "</optgroup>";
+  if (!SEQUENZEN.some((q) => q.id === cfg.seq)) cfg.seq = SEQUENZEN[0].id;
+  $("seq").value = cfg.seq;
+  $("seq").onchange = (e) => {
+    cfg.seq = e.target.value;
+    cfg.vorspielen = seqAkt().alle ? "alle" : "erster";   // Voreinstellung der Stufe, danach frei änderbar
+    $("vorspielen").querySelectorAll("button").forEach((b) => b.classList.toggle("an", b.dataset.v === cfg.vorspielen));
+    speichern(); geaendert("seq"); e.target.blur();
+  };
+  $("lied").onchange = (e) => { cfg.lied = e.target.value; cfg.teil = "ganz"; speichern(); liedListen(); geaendert("lied"); };
+  $("teil").onchange = (e) => { cfg.teil = e.target.value; speichern(); geaendert("teil"); };
+  uebungKlasse();
 }
+
+function uebungKlasse() {
+  for (const u of ["treffen", "sequenz", "lied", "frei"]) document.body.classList.toggle(`u-${u}`, cfg.uebung === u);
+}
+
+const seqAkt = () => SEQUENZEN.find((q) => q.id === cfg.seq) || SEQUENZEN[0];
+const reiheArt = () => cfg.uebung === "sequenz" || cfg.uebung === "lied";
+
+// ------------------------------------------------------------------ Lieder
+async function liederLaden() {
+  const ver = new URL(import.meta.url).search.replace("?", "&");
+  await Promise.all(LIEDER.map(async (id) => {
+    try { G.songs[id] = await (await fetch(`../songs/${id}.json?x=1${ver}`)).json(); } catch { /* dann ohne dieses Lied */ }
+  }));
+  liedListen();
+}
+
+function liedListen() {
+  const opts = [];
+  for (const id of LIEDER) {
+    const song = G.songs[id]; if (!song) continue;
+    for (const p of song.parts) if (p.kind === "voice") opts.push(`<option value="${id}:${p.id}">${song.title} – ${p.name}</option>`);
+  }
+  $("lied").innerHTML = opts.join("") || `<option value="">(Lied nicht geladen)</option>`;
+  if (![...$("lied").options].some((o) => o.value === cfg.lied)) cfg.lied = $("lied").options[0].value;
+  $("lied").value = cfg.lied;
+  const w = liedWahl(), teile = [`<option value="ganz">ganzes Lied</option>`];
+  if (w) {
+    (w.song.phrases || []).forEach((ph, i) => teile.push(`<option value="${i}">T${ph.from}–${ph.to} · ${ph.name}</option>`));
+    const m = /^takt:(\d+)-(\d+)$/.exec(cfg.teil);
+    if (m) {
+      const i = (w.song.phrases || []).findIndex((ph) => ph.from === +m[1] && ph.to === +m[2]);
+      if (i >= 0) cfg.teil = String(i); else teile.push(`<option value="${cfg.teil}">Takt ${m[1]}–${m[2]}</option>`);
+    }
+  }
+  $("teil").innerHTML = teile.join("");
+  if (![...$("teil").options].some((o) => o.value === cfg.teil)) cfg.teil = "ganz";
+  $("teil").value = cfg.teil;
+}
+
+// gewähltes Lied, Stimme und Bereich (Song-Zeit in ganzen Noten)
+function liedWahl() {
+  const [sid, pid] = (cfg.lied || "").split(":"), song = G.songs[sid];
+  const part = song && song.parts.find((p) => p.id === pid);
+  if (!part) return null;
+  const T = (b) => (b - 1) * song.barLength;
+  let from = 0, to = Infinity;
+  const ph = /^\d+$/.test(cfg.teil) && (song.phrases || [])[+cfg.teil], m = /^takt:(\d+)-(\d+)$/.exec(cfg.teil);
+  if (ph) { from = T(ph.from); to = T(ph.to + 1); } else if (m) { from = T(+m[1]); to = T(+m[2] + 1); }
+  return { song, part, from, to };
+}
+
+// Tonumfang für Kurve und Erkennung: im Lied der Umfang der Stimme, sonst die Stimmlage
+function umfang() {
+  if (cfg.uebung === "lied") {
+    const w = liedWahl();
+    if (w) { const ms = w.part.notes.map((n) => n.m); return { lo: Math.min(...ms), hi: Math.max(...ms) }; }
+  }
+  return LAGEN[cfg.lage];
+}
+// woraus die Zielton-Zeilen kommen (für die Beschriftung der Kurve)
+const zielUmfang = () => (cfg.uebung === "treffen" ? bereichVon(LAGEN[cfg.lage], cfg.bereich) : umfang());
 
 function hilfWarn() {
   const w = $("hilfWarn"), ohne = einstellungen.laden().headphones === false;
@@ -67,17 +159,20 @@ function hilfWarn() {
 }
 
 function geaendert(was) {
-  if (was === "lage") { if (G.mik && G.mik.offen) verbinden(); G.verlauf = []; G.ziel = null; }
-  if (was === "uebung") document.body.classList.toggle("frei", cfg.uebung === "frei");
-  if ((was === "lage" || was === "uebung") && G.laeuft) { stoppen(); starten(); return; }
-  if (was === "uebung") stoppen();   // passenden Starttext zeigen
+  const neuAufbau = ["lage", "uebung", "bereich", "seq", "lied", "teil"].includes(was);
+  if (was === "uebung") uebungKlasse();
+  if (["lage", "uebung", "lied"].includes(was)) { if (G.mik && G.mik.offen) verbinden(); G.verlauf = []; }
+  if (neuAufbau) { G.ziel = null; G.reihe = null; reiheZeichnen(); }
+  if (neuAufbau && G.laeuft) { stoppen(); starten(); return; }
+  if (neuAufbau) stoppen();   // passenden Starttext zeigen
   if (was === "genau" && G.halten) G.halten.tol = tol();
 }
 
 // ------------------------------------------------------------------ Mikrofon
-function stimme() {   // für den Mikro-Check: eine „Stimme“ in der gewählten Lage
-  const l = LAGEN[cfg.lage], mitte = Math.round((l.lo + l.hi) / 2);
-  return { id: `gesang-${cfg.lage}`, name: `Gesangstrainer (${l.name})`, kind: "voice", notes: [{ m: mitte }, { m: l.lo }, { m: l.hi }] };
+function stimme() {   // für den Mikro-Check: eine „Stimme“ im aktuellen Umfang
+  const l = umfang(), mitte = Math.round((l.lo + l.hi) / 2), w = cfg.uebung === "lied" && liedWahl();
+  return { id: w ? `gesang-${w.part.id}` : `gesang-${cfg.lage}`, name: `Gesangstrainer (${w ? w.part.name : LAGEN[cfg.lage].name})`,
+    kind: "voice", notes: [{ m: mitte }, { m: l.lo }, { m: l.hi }] };
 }
 
 async function mikEin() {
@@ -105,7 +200,7 @@ async function pruefen() {
 }
 
 function verbinden() {
-  const l = LAGEN[cfg.lage];
+  const l = umfang();
   // Stimmlage ±1 Oktave (Oktave tiefer/höher gesungen bleibt erkennbar)
   G.ana = new Analysator({ sr: G.mik.sr, range: { fmin: Math.max(30, midiToHz(l.lo - 14) * 0.95), fmax: midiToHz(l.hi + 14) * 1.05 } });
   const rauschen = einstellungen.laden().noise || 0.002;
@@ -122,20 +217,69 @@ async function starten() {
   if (!(await mikEin())) return;
   G.laeuft = true;
   if (cfg.uebung === "frei") { G.phase = "frei"; G.ziel = null; }
+  else if (reiheArt()) neueReihe();
   else neuerTon(G.ziel);
   knoepfe();
 }
 
-function stoppen() {
+const STARTTEXT = {
+  treffen: "Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.",
+  sequenz: "Auf „Start“ tippen: eine Tonfolge, Ton für Ton – getroffen, dann gleich der nächste.",
+  lied: "Auf „Start“ tippen: die Töne deiner Stimme der Reihe nach, jeder einmal.",
+  frei: "Auf „Start“ tippen und einfach singen.",
+};
+
+function stoppen(text) {
   G.laeuft = false; G.phase = "aus"; G.anteil = 0;
   hilfAus();
-  melden(cfg.uebung === "frei" ? "Auf „Start“ tippen und einfach singen." : "Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.");
+  melden(text || STARTTEXT[cfg.uebung], text ? "ok" : "");
   knoepfe();
 }
 
 function neuerTon(m) {
-  G.ziel = m != null ? m : naechsterTon(LAGEN[cfg.lage], G.ziel, cfg.sprung);
+  G.ziel = m != null ? m : naechsterTon(bereichVon(LAGEN[cfg.lage], cfg.bereich), G.ziel, cfg.sprung);
   anspielen();
+}
+
+// ------------------------------------------------------------------ Tonfolgen (Sequenz, Lied)
+function neueReihe() {
+  let toene;
+  if (cfg.uebung === "sequenz") toene = sequenzToene(seqAkt(), LAGEN[cfg.lage]).map((m) => ({ m }));
+  else { const w = liedWahl(); toene = w ? liedToene(w.part, w.from, w.to) : []; }
+  if (!toene.length) { stoppen(); melden("Kein Lied geladen – Seite neu laden?", "bad"); return; }
+  G.reihe = { toene, i: 0, ok: new Set(), aus: new Set(), nr: (G.reihe ? G.reihe.nr : 0) + 1 };
+  zielSetzen(0);
+}
+
+function zielSetzen(i) {
+  const R = G.reihe; R.i = i; G.ziel = R.toene[i].m;
+  reiheZeichnen();
+  if (cfg.vorspielen === "alle" || i === 0) anspielen();
+  else { G.phase = "hoeren"; G.singenAb = SY.ctx.currentTime; G.anteil = 0; hilfAus(); }   // gleich singen, ohne Vorspielen
+}
+
+function weiter() {
+  if (!reiheArt()) { neuerTon(); return; }
+  const R = G.reihe;
+  if (R.i + 1 < R.toene.length) { zielSetzen(R.i + 1); return; }
+  const text = `✓ ${cfg.uebung === "lied" ? "Bis zum Ende" : "Sequenz"} – ${R.ok.size} von ${R.toene.length} Tönen getroffen${R.aus.size ? `, ${R.aus.size} ausgelassen` : ""}`;
+  if (cfg.uebung === "lied") { stoppen(`${text}. „Start“ für noch einmal.`); return; }
+  G.phase = "fertig"; G.fertigText = text; hilfAus();
+  G.weiterAb = SY.ctx.currentTime + 2.2;   // dann die nächste Sequenz von einem anderen Ton aus
+}
+
+function reiheZeichnen() {
+  const el = $("reihe"), R = G.reihe;
+  if (!R) { el.innerHTML = ""; return; }
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const lied = cfg.uebung === "lied", bar = lied && liedWahl() ? liedWahl().song.barLength : 1;
+  el.innerHTML = R.toene.map((x, j) => {
+    const z = j === R.i ? "akt" : R.ok.has(j) ? "ok" : R.aus.has(j) ? "aus" : "";
+    return `<button data-i="${j}" class="${z}" title="${lied ? `Takt ${Math.floor(x.t / bar + 1e-6) + 1}` : `Ton ${j + 1}`}"><b>${noteName(x.m)}</b>${lied ? `<small>${esc(x.syl) || "&nbsp;"}</small>` : ""}</button>`;
+  }).join("");
+  // aktuellen Ton in die Mitte rollen (nur waagrecht, die Seite bleibt stehen)
+  const akt = el.children[R.i];
+  if (akt) el.scrollTo({ left: akt.offsetLeft - el.offsetLeft - (el.clientWidth - akt.offsetWidth) / 2, behavior: "smooth" });
 }
 
 function anspielen() {
@@ -149,24 +293,26 @@ function anspielen() {
 }
 
 function auslassen() {
-  if (!G.laeuft || cfg.uebung !== "treffen") return;
-  if (G.phase === "singen" || G.phase === "hoeren") G.stat.ausgelassen++;
-  neuerTon();
+  if (!G.laeuft || cfg.uebung === "frei" || G.phase === "fertig") return;
+  if (G.phase === "singen" || G.phase === "hoeren") { G.stat.ausgelassen++; if (G.reihe && reiheArt()) G.reihe.aus.add(G.reihe.i); }
+  weiter();
 }
 
 function getroffen(t) {
   G.phase = "getroffen"; hilfAus();
   G.dauer = Math.max(0, t - G.tStart);
   G.stat.treffer++; G.stat.zeiten.push(G.dauer);
-  G.weiterAb = SY.ctx.currentTime + 1.4;
+  if (G.reihe && reiheArt()) { G.reihe.ok.add(G.reihe.i); reiheZeichnen(); }
+  G.weiterAb = SY.ctx.currentTime + (reiheArt() ? REIHE_WECHSEL : 1.4);
 }
 
 // Zustandswechsel nach Uhrzeit (im Bild-Takt geprüft)
 function takt(now) {
   if (G.phase === "hoeren" && now >= G.singenAb) {
-    G.phase = "singen"; G.tStart = now; G.halten = new Halten({ tol: tol() });
+    G.phase = "singen"; G.tStart = now; G.halten = new Halten({ tol: tol(), dauer: reiheArt() ? REIHE_HALTEN : 0.8 });
     if (cfg.hilfston && einstellungen.laden().headphones !== false) hilfAn();
-  } else if (G.phase === "getroffen" && now >= G.weiterAb && G.laeuft) neuerTon();
+  } else if (G.phase === "getroffen" && now >= G.weiterAb && G.laeuft) weiter();
+  else if (G.phase === "fertig" && now >= G.weiterAb && G.laeuft) neueReihe();
 }
 
 // leiser Dauerton als Hilfe (nur mit Kopfhörern)
@@ -193,7 +339,7 @@ function messpunkt(f) {
   const m = G.letzte.length >= 3 ? median(G.letzte) : null;
   let ist = null;
   if (m != null) {
-    if (cfg.uebung === "treffen" && G.ziel != null) {
+    if (cfg.uebung !== "frei" && G.ziel != null) {
       const fz = falte(m, G.ziel);
       ist = { m: fz.m, roh: m, oktaven: fz.oktaven, cents: Math.round((fz.m - G.ziel) * 100), t: f.t };
       ist.z = G.phase === "singen" || G.phase === "getroffen" ? stufe(ist.cents, tol()) : "leise";
@@ -218,15 +364,19 @@ function melden(text, art = "") { G.meldung = { text, art }; }
 function knoepfe() {
   $("startBtn").textContent = G.laeuft ? "■ Stopp" : "▶ Start";
   $("weiterBtn").disabled = !G.laeuft;
+  $("weiterBtn").textContent = reiheArt() ? "⏭ auslassen" : "⏭ nächster Ton";
   $("nochBtn").disabled = G.ziel == null;
 }
 
 function texte(now) {
   const ist = G.ist && now - G.ist.t < 0.35 ? G.ist : null;
   $("zielName").textContent = G.ziel != null ? noteName(G.ziel) : "–";
+  const R = reiheArt() && G.reihe, zx = R && R.toene[R.i];
+  $("zielInfo").textContent = !zx ? "" : cfg.uebung === "lied" ? (zx.syl ? `„${zx.syl}“` : `Ton ${R.i + 1} von ${R.toene.length}`)
+    : `Ton ${R.i + 1} von ${R.toene.length}`;
   const istEl = $("istName"), cent = $("istCent"), box = istEl.parentElement;
   if (ist) {
-    const n = cfg.uebung === "treffen" && G.ziel != null ? Math.round(ist.roh) : ist.naechste;
+    const n = cfg.uebung !== "frei" && G.ziel != null ? Math.round(ist.roh) : ist.naechste;
     istEl.textContent = noteName(n);
     const c = ist.cents;
     cent.textContent = cfg.uebung === "frei" || G.ziel == null ? `${c > 0 ? "+" : ""}${c} Cent` :
@@ -242,9 +392,14 @@ function texte(now) {
     art = "";
     if (G.phase === "hoeren") text = "Hör zu …";
     else if (G.phase === "singen") {
-      if (!ist) text = now - G.tStart > ZU_LANG ? "Schwierig? 🔊 Ton nochmal anhören – oder ⏭ nächster Ton." : "Jetzt du – sing den Ton nach.";
+      const ohneVor = R && R.i > 0 && cfg.vorspielen !== "alle";
+      if (!ist) text = now - G.tStart > ZU_LANG ? `Schwierig? 🔊 Ton nochmal anhören – oder ⏭ ${R ? "auslassen" : "nächster Ton"}.`
+        : ohneVor ? `Jetzt: ${intervall(R.toene[R.i - 1].m, G.ziel)} – auf ${noteName(G.ziel)}` : "Jetzt du – sing den Ton nach.";
       else { text = rat(ist.cents, tol()); if (ist.z === "ok") art = "ok"; }
-    } else if (G.phase === "getroffen") { text = `✓ getroffen – nach ${zahl(G.dauer)} s`; art = "ok"; }
+    } else if (G.phase === "getroffen") {
+      const nx = R && R.toene[R.i + 1];
+      text = R ? `✓ getroffen${nx ? ` – weiter: ${intervall(G.ziel, nx.m)}` : ""}` : `✓ getroffen – nach ${zahl(G.dauer)} s`; art = "ok";
+    } else if (G.phase === "fertig") { text = `${G.fertigText} – gleich die nächste`; art = "ok"; }
     else if (G.phase === "frei") {
       text = !ist ? "Sing einen Ton – die Kurve zeigt, welcher es ist." : ist.z === "ok" ? `sauber auf ${noteName(ist.naechste)}`
         : `zwischen zwei Tönen – ${ist.cents < 0 ? "etwas höher" : "etwas tiefer"} für ${noteName(ist.naechste)}`;
@@ -254,7 +409,7 @@ function texte(now) {
   const r = $("rat"); if (r.textContent !== text) r.textContent = text; r.className = `rat ${art}`;
 
   const s = G.stat, n = s.zeiten.length;
-  $("statistik").textContent = cfg.uebung === "treffen" && (s.treffer || s.ausgelassen)
+  $("statistik").textContent = cfg.uebung !== "frei" && (s.treffer || s.ausgelassen)
     ? `${s.treffer} getroffen${s.ausgelassen ? ` · ${s.ausgelassen} ausgelassen` : ""}${n ? ` · im Schnitt ${zahl(s.zeiten.reduce((a, b) => a + b, 0) / n)} s bis zum Treffer` : ""}` : "";
 }
 
@@ -266,7 +421,7 @@ function leseFarben() {
 }
 document.addEventListener("vk-thema", leseFarben);
 
-function bereich() { const l = LAGEN[cfg.lage]; return { unten: l.lo - 3, oben: l.hi + 3 }; }
+function bereich() { const l = umfang(); return { unten: l.lo - 3, oben: l.hi + 3 }; }
 
 function kurve(now) {
   const cv = $("kurve"), dpr = window.devicePixelRatio || 1;
@@ -274,7 +429,7 @@ function kurve(now) {
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const c = cv.getContext("2d"), F = farben;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const { unten, oben } = bereich(), l = LAGEN[cfg.lage];
+  const { unten, oben } = bereich(), l = zielUmfang();
   const zh = H / (oben - unten + 1), y = (m) => H - (m - unten + 0.5) * zh;
   const LX = 46, RX = W - 18, pps = (RX - LX) / FENSTER, x = (t) => RX - (now - t) * pps;
   // Notenzeilen wie eine liegende Klaviatur
@@ -284,7 +439,13 @@ function kurve(now) {
     c.fillStyle = pc === 0 ? F.c : F.linie; c.fillRect(0, y(m) + zh / 2 - (pc === 0 ? 1.5 : 1), W, pc === 0 ? 1.5 : 1);
   }
   // Zielton: Zeile hervorheben, grünes Band = Toleranz
-  const zielDa = cfg.uebung === "treffen" && G.ziel != null;
+  const zielDa = cfg.uebung !== "frei" && G.ziel != null;
+  // nächster Ton der Folge: gestrichelte Linie – wohin der Wechsel geht
+  const R = reiheArt() && G.reihe, nx = R && G.phase !== "fertig" && R.toene[R.i + 1];
+  if (nx && nx.m !== G.ziel) {
+    c.strokeStyle = F.acc; c.globalAlpha = 0.7; c.lineWidth = 2; c.setLineDash([8, 6]);
+    c.beginPath(); c.moveTo(LX, y(nx.m)); c.lineTo(W, y(nx.m)); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+  }
   if (zielDa) {
     const yz = y(G.ziel), bt = (tol() / 100) * zh;
     c.fillStyle = F.band; c.fillRect(LX, yz - zh / 2, W - LX, zh);
@@ -355,13 +516,19 @@ function init() {
   $("nochBtn").onclick = () => anspielen();
   $("weiterBtn").onclick = () => auslassen();
   $("mikBtn").onclick = () => pruefen();
+  // in der Tonfolge auf einen Ton tippen: dorthin springen
+  $("reihe").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-i]"); if (!b || !G.reihe) return;
+    if (!G.laeuft) { if (!(await mikEin())) return; G.laeuft = true; knoepfe(); }
+    zielSetzen(+b.dataset.i);
+  });
   // Auf eine Notenzeile tippen: dieser Ton wird das Ziel (bei „Frei singen“: nur anhören)
   $("kurve").addEventListener("click", async (e) => {
     const r = e.currentTarget.getBoundingClientRect(), { unten, oben } = bereich();
     const zh = r.height / (oben - unten + 1);
     const m = Math.max(unten, Math.min(oben, Math.round(unten + (r.bottom - e.clientY) / zh - 0.5)));
     SY.ensure(); if (SY.ctx.state === "suspended") await SY.ctx.resume();
-    if (cfg.uebung === "frei") { SY.tone(SY.master, SY.ctx.currentTime + 0.05, m, VOR, "voice", 0.9); return; }
+    if (cfg.uebung !== "treffen") { SY.tone(SY.master, SY.ctx.currentTime + 0.05, m, VOR, "voice", 0.9); return; }
     if (!G.laeuft) { G.ziel = m; await starten(); } else neuerTon(m);
   });
   document.addEventListener("keydown", (e) => {
@@ -372,6 +539,7 @@ function init() {
   });
   stoppen();
   requestAnimationFrame(bild);
+  liederLaden();
 }
 
 init();

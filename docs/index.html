@@ -5,9 +5,9 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=d87b912c"></script>
+<script src="js/thema.js?v=e91bb3b8"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=d87b912c">
+<link rel="stylesheet" href="style.css?v=e91bb3b8">
 </head>
 <body>
 <div class="wrap">
@@ -51,8 +51,9 @@
 
   <div class="song">
     <h2>🎤 Gesangstrainer</h2>
-    <div class="meta">Für jede Stimme, ohne Lied</div>
-    <p>Ton anhören, nachsingen – und an der Kurve sehen, ob du zu hoch oder zu tief bist, bis er sitzt. Oder frei
+    <div class="meta">Für jede Stimme – Zufallstöne, Sequenzen, die Töne eines Lieds</div>
+    <p>Ton anhören, nachsingen – und an der Kurve sehen, ob du zu hoch oder zu tief bist, bis er sitzt. Mit
+      Sequenzen vom Anfänger bis zum Hobbychor, den Tönen deiner Stimme in „Stille Nacht“ der Reihe nach, oder frei
       singen und sehen, welcher Ton es ist und wie sauber.</p>
     <div class="links"><a class="btn primary" href="gesang/">Gesangstrainer öffnen</a></div>
   </div>
@@ -64,7 +65,7 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“)
-  import { standText } from "./js/kurs.js?v=d87b912c";
+  import { standText } from "./js/kurs.js?v=e91bb3b8";
   for (const a of document.querySelectorAll(".tile")) {
     const q = new URL(a.href).searchParams;
     const t = standText({ id: q.get("song") }, { id: q.get("part") });

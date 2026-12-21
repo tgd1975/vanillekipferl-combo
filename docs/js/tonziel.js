@@ -1,6 +1,7 @@
-// Gesangstrainer (ohne Lied): Stimmlagen, nächster Zielton, „Ton halten, bis er sitzt“, Rat in Worten.
+// Gesangstrainer: Stimmlagen, Tonbereiche, Zufallstöne, Sequenzen (Anfänger bis Hobbychor), Tonfolge eines Lieds,
+// „Ton halten, bis er sitzt“, Rat in Worten.
 // Reine Funktionen, ohne Browser (Tests: node --test tests/).
-import { abstandText } from "./bewertung.js?v=d87b912c";
+import { abstandText } from "./bewertung.js?v=e91bb3b8";
 
 // Bequemer Umfang je Stimmlage (MIDI): daraus werden die Zieltöne gewählt
 export const LAGEN = {
@@ -13,6 +14,16 @@ export const LAGEN = {
 export const SPRUENGE = { klein: 4, mittel: 7, gross: 12 };
 // Toleranz in Cent, ab der ein Ton als getroffen gilt
 export const GENAU = { locker: 40, normal: 25, streng: 12 };
+
+// Teil der Stimmlage, aus dem die Zufallstöne kommen (je mindestens eine Sext)
+export const BEREICHE = { ganz: "ganzer Umfang", tief: "tief", mitte: "Mitte", hoch: "hoch" };
+export function bereichVon(lage, name = "ganz") {
+  const { lo, hi } = lage, halb = Math.max(9, Math.ceil((hi - lo) / 2)), v = Math.max(0, Math.round((hi - lo - halb) / 2));
+  if (name === "tief") return { lo, hi: Math.min(hi, lo + halb) };
+  if (name === "hoch") return { lo: Math.max(lo, hi - halb), hi };
+  if (name === "mitte") return { lo: lo + v, hi: Math.min(hi, lo + v + halb) };
+  return { lo, hi };
+}
 
 /* Nächster Zielton: der erste aus dem mittleren Drittel der Stimmlage, danach höchstens `sprung` entfernt,
  * nie derselbe Ton zweimal hintereinander. rnd: Zufallszahl 0…1 (für Tests austauschbar). */
@@ -71,3 +82,56 @@ export function rat(cents, tol = GENAU.normal) {
 // Farbstufe eines Messpunkts: ok (getroffen), near (bis einen Halbton daneben), bad
 export const stufe = (cents, tol = GENAU.normal) =>
   cents == null ? null : Math.abs(cents) <= tol ? "ok" : Math.abs(cents) <= 100 ? "near" : "bad";
+
+// Sequenzen: Halbtöne ab einem Startton, der zufällig so gewählt wird, dass die ganze Folge in die Stimmlage passt.
+// Reihenfolge = Schwierigkeit. `alle`: Voreinstellung, ob jeder Ton vorgespielt wird (sonst nur der erste).
+export const SEQUENZEN = [
+  { id: "ganzton",   niveau: "Anfänger",       name: "Ganzton hinauf und zurück", toene: [0, 2, 0], alle: true },
+  { id: "drei",      niveau: "Anfänger",       name: "Drei Töne auf und ab",      toene: [0, 2, 4, 2, 0], alle: true },
+  { id: "fuenf",     niveau: "Anfänger",       name: "Fünf Töne (Dur)",           toene: [0, 2, 4, 5, 7, 5, 4, 2, 0], alle: true },
+  { id: "dreiklang", niveau: "Fortgeschritten", name: "Dur-Dreiklang",            toene: [0, 4, 7, 12, 7, 4, 0], alle: false },
+  { id: "terzen",    niveau: "Fortgeschritten", name: "Terzen in Dur",            toene: [0, 4, 2, 5, 4, 7, 5, 9, 7, 4, 0], alle: false },
+  { id: "tonleiter", niveau: "Fortgeschritten", name: "Dur-Tonleiter",            toene: [0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0], alle: false },
+  { id: "moll",      niveau: "Fortgeschritten", name: "Moll: fünf Töne und Dreiklang", toene: [0, 2, 3, 5, 7, 3, 0], alle: false },
+  { id: "spruenge",  niveau: "Hobbychor",      name: "Quart, Quint, Oktave",      toene: [0, 5, 0, 7, 0, 12, 7, 0], alle: false },
+  { id: "halbtoene", niveau: "Hobbychor",      name: "Halbtonschritte",           toene: [0, 1, 2, 1, 0, -1, 0], alle: false },
+  { id: "septakkord", niveau: "Hobbychor",     name: "Septakkord",                toene: [0, 4, 7, 10, 7, 4, 0], alle: false },
+  { id: "intervalle", niveau: "Hobbychor",     name: "Zufällige Intervalle bis zur Oktave", zufall: 6, alle: false },
+];
+
+/* Töne einer Sequenz (MIDI) in der Stimmlage. rnd: Zufallszahl 0…1 (für Tests austauschbar). */
+export function sequenzToene(seq, lage, rnd = Math.random) {
+  if (seq.zufall) {
+    const out = [naechsterTon(lage, null, "klein", rnd)];
+    while (out.length < seq.zufall) out.push(naechsterTon(lage, out[out.length - 1], "gross", rnd));
+    return out;
+  }
+  const min = Math.min(...seq.toene), max = Math.max(...seq.toene);
+  const a = lage.lo - min, b = lage.hi - max;
+  const start = b >= a ? a + Math.min(b - a, Math.floor(rnd() * (b - a + 1))) : Math.round((lage.lo + lage.hi - min - max) / 2);
+  return seq.toene.map((d) => start + d);
+}
+
+/* Tonfolge einer Liedstimme zum Treffen: jede Tonhöhe einmal, auch wenn sie mehrmals hintereinander kommt.
+ * from/to in Song-Zeit (ganze Noten). Liefert [{m, t, syl}] – syl: die Silben, die auf diesem Ton gesungen werden. */
+export function liedToene(part, from = 0, to = Infinity) {
+  const out = [];
+  for (const n of [...part.notes].sort((a, b) => a.t - b.t)) {
+    if (n.t < from - 1e-6 || n.t >= to - 1e-6) continue;
+    const syl = n.syl || "";
+    const last = out[out.length - 1];
+    if (last && last.m === n.m) { if (syl) last.syl = !last.syl ? syl : last.syl.endsWith("-") ? last.syl + syl : `${last.syl} ${syl}`; continue; }
+    out.push({ m: n.m, t: n.t, syl });
+  }
+  return out;
+}
+
+const INTERVALLE = ["gleicher Ton", "Halbton", "Ganzton", "kleine Terz", "große Terz", "Quart", "Tritonus", "Quint",
+  "kleine Sext", "große Sext", "kleine Septim", "große Septim", "Oktave"];
+// Schritt vom vorigen zum nächsten Ton in Worten: „große Terz hinauf“
+export function intervall(von, nach) {
+  const d = nach - von, a = Math.abs(d);
+  if (d === 0) return "gleicher Ton";
+  const name = a <= 12 ? INTERVALLE[a] : `${a} Halbtöne`;
+  return `${name} ${d > 0 ? "hinauf" : "hinunter"}`;
+}

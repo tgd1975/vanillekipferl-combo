@@ -6,13 +6,13 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=d87b912c";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=d87b912c";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=d87b912c";
-import { mikroCheck } from "../js/mikrocheck.js?v=d87b912c";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=d87b912c";
-import * as K from "../js/kurs.js?v=d87b912c";
-import * as ST from "./streifen.js?v=d87b912c";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=e91bb3b8";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=e91bb3b8";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=e91bb3b8";
+import { mikroCheck } from "../js/mikrocheck.js?v=e91bb3b8";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=e91bb3b8";
+import * as K from "../js/kurs.js?v=e91bb3b8";
+import * as ST from "./streifen.js?v=e91bb3b8";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -843,6 +843,7 @@ function mehrPop(p) {
     <div class="zeile">Größe <button class="klein" data-a="minus">−</button><b>${Math.round(V.zoom * 100)} %</b><button class="klein" data-a="plus">+</button></div>
     <div class="zeile" title="Stimmton für Klang, Stimmgerät und Tonerkennung">Kammerton a' ${KAMMERTOENE.map((k) => `<button class="klein ${k === kammerton ? "prim" : ""}" data-kt="${k}">${k} Hz</button>`).join("")}</div>
     <label class="chk"><input type="checkbox" data-a="folgen" ${V.folgen ? "checked" : ""}> beim Abspielen mitscrollen</label>
+    ${V.part && V.part.kind === "voice" ? `<button class="breit" data-a="toene">🎯 Nur die Töne treffen (Gesangstrainer)</button>` : ""}
     ${V.part ? `<button class="breit" data-a="check">🎙️ Mikro-Check (Gerät, Kopfhörer, Verzögerung)</button>
     <button class="breit" data-a="loeschen">Streifen löschen</button>` : `<p class="leise">Zum Üben mit Rückmeldung auf der Startseite deine Stimme wählen.</p>`}
     <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> getroffen · <span class="leg near">⏱</span> zu früh oder zu spät · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Einen Streifen antippen zeigt den Hinweis zu dieser Note. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details></div>`);
@@ -858,6 +859,11 @@ function mehrPop(p) {
   box.querySelector("[data-a=folgen]").onchange = (e) => { V.folgen = e.target.checked; store.set("folgen", V.folgen); };
   if (V.part) {
     box.querySelector("[data-a=check]").onclick = () => { popupZu(); openCheck(); };
+    const tb = box.querySelector("[data-a=toene]");
+    if (tb) tb.onclick = () => {   // Töne der Stimme der Reihe nach, ohne Rhythmus – im Bereich des Schritts bzw. der Schleife
+      const b = V.bereich, ganz = !b || (b.from <= 1e-6 && b.to >= V.song.length - 1e-6);
+      location.href = `../gesang/?song=${V.song.id}&part=${V.part.id}${ganz ? "" : `&von=${taktVon(b.from)}&bis=${taktVon(b.to - 1e-6)}`}`;
+    };
     box.querySelector("[data-a=loeschen]").onclick = () => {
       V.aufn = { urteile: new Map(), env: [], linie: [], bereiche: [] }; V.roh = null;
       speichereAufnahme(); ST.blasenWeg(V.systems); zeichneAlle(); $("zusammenfassung").hidden = true; popupZu();

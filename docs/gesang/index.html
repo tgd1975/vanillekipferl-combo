@@ -5,25 +5,31 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=d87b912c"></script>
+<script src="../js/thema.js?v=e91bb3b8"></script>
 <title>Gesangstrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="gesang.css?v=d87b912c">
+<link rel="stylesheet" href="gesang.css?v=e91bb3b8">
 </head>
 <body>
 <header class="kopf">
   <a href="../" class="zur" title="zur Startseite">←</a>
-  <h1>Gesangstrainer<small>Töne treffen – für jede Stimme, ohne Lied</small></h1>
+  <h1>Gesangstrainer<small>Töne treffen – Zufall, Sequenzen, Lied</small></h1>
   <button class="thema-kopf" data-thema-knopf type="button"></button>
   <button id="mikBtn" class="ampel aus" title="Mikrofon einrichten"><span class="punkt"></span><span id="mikText">Mikrofon</span></button>
 </header>
 
 <main class="wrap">
   <section class="wahl">
-    <div class="feld"><span>Stimmlage</span><div class="seg" id="lage"></div></div>
     <div class="feld"><span>Übung</span><div class="seg" id="uebung">
-      <button data-v="treffen">Ton treffen</button><button data-v="frei">Frei singen</button></div></div>
-    <div class="feld nur-treffen"><span>Sprünge</span><div class="seg" id="sprung">
+      <button data-v="treffen" title="Zufällige Töne in deiner Stimmlage">Zufall</button><button data-v="sequenz" title="Tonfolgen vom Anfänger bis zum Hobbychor">Sequenz</button><button data-v="lied" title="Die Töne deiner Stimme in einem Lied, der Reihe nach">Lied</button><button data-v="frei">Frei singen</button></div></div>
+    <div class="feld ohne-lied"><span>Stimmlage</span><div class="seg" id="lage"></div></div>
+    <div class="feld nur-zufall"><span>Bereich</span><div class="seg" id="bereich"></div></div>
+    <div class="feld nur-zufall"><span>Sprünge</span><div class="seg" id="sprung">
       <button data-v="klein">klein</button><button data-v="mittel">mittel</button><button data-v="gross">groß</button></div></div>
+    <div class="feld nur-sequenz"><span>Sequenz</span><select id="seq" aria-label="Sequenz"></select></div>
+    <div class="feld nur-lied"><span>Stimme</span><select id="lied" aria-label="Lied und Stimme"></select></div>
+    <div class="feld nur-lied"><span>Teil</span><select id="teil" aria-label="Teil des Lieds"></select></div>
+    <div class="feld nur-reihe" title="Vor jedem Ton hören – oder nur den ersten und die übrigen selbst finden"><span>Vorspielen</span><div class="seg" id="vorspielen">
+      <button data-v="alle">jeden Ton</button><button data-v="erster">nur den ersten</button></div></div>
     <div class="feld nur-treffen"><span>Genauigkeit</span><div class="seg" id="genau">
       <button data-v="locker">locker</button><button data-v="normal">normal</button><button data-v="streng">streng</button></div></div>
     <div class="feld" title="Stimmton: nach diesem a' richten sich vorgespielte Töne und die Erkennung"><span>Kammerton a'</span><div class="seg" id="kammer">
@@ -34,9 +40,10 @@
 
   <section class="buehne">
     <div class="anzeige">
-      <div class="ziel nur-treffen"><small>Zielton</small><b id="zielName">–</b></div>
+      <div class="ziel nur-treffen"><small>Zielton</small><b id="zielName">–</b><span id="zielInfo"></span></div>
       <div class="ist"><small>du singst</small><b id="istName">–</b><span id="istCent"></span></div>
     </div>
+    <div id="reihe" class="reihe nur-reihe" aria-label="Tonfolge"></div>
     <canvas id="kurve" aria-label="Tonhöhe der letzten Sekunden"></canvas>
     <div class="halten nur-treffen" title="so lange halten, bis der Balken voll ist"><i id="haltenBalken"></i></div>
     <p id="rat" class="rat">Auf „Start“ tippen: du hörst einen Ton, dann singst du ihn nach.</p>
@@ -50,16 +57,23 @@
 
   <details class="leise">
     <summary>So funktioniert's</summary>
-    <p><b>Ton treffen:</b> Du hörst einen Ton und singst ihn nach. Die Kurve zeigt, wo deine Stimme liegt – über dem
+    <p><b>Zufall:</b> Du hörst einen Ton und singst ihn nach. Die Kurve zeigt, wo deine Stimme liegt – über dem
       grünen Band bist du zu hoch, darunter zu tief. Halte den Ton, bis der Balken voll ist; dann kommt der nächste.
-      Eine Oktave tiefer oder höher zählt auch (Männer- und Frauenstimmen).</p>
-    <p><b>Selbst wählen:</b> Auf eine Notenlinie in der Kurve tippen – dann ist das dein Zielton.</p>
+      Eine Oktave tiefer oder höher zählt auch (Männer- und Frauenstimmen). Mit „Bereich“ übst du gezielt die Tiefe
+      oder die Höhe deiner Stimmlage.</p>
+    <p><b>Sequenz:</b> Tonfolgen, jedes Mal von einem anderen Ton aus – von „Ganzton hinauf und zurück“ für Anfänger
+      bis zu Septakkord und zufälligen Intervallen für den Hobbychor. Ist ein Ton getroffen, geht es gleich zum
+      nächsten: geübt wird der Wechsel. Mit „nur den ersten“ hörst du nur den Anfangston und findest die übrigen
+      selbst – die gestrichelte Linie zeigt, wohin es als Nächstes geht.</p>
+    <p><b>Lied:</b> Die Töne deiner Stimme der Reihe nach, ohne Rhythmus. Ein Ton, der mehrmals hintereinander kommt,
+      zählt nur einmal. Einen Ton in der Reihe antippen springt dorthin.</p>
+    <p><b>Selbst wählen (Zufall):</b> Auf eine Notenlinie in der Kurve tippen – dann ist das dein Zielton.</p>
     <p><b>Frei singen:</b> Sing irgendetwas und sieh, welcher Ton es ist und wie sauber (grün = sauber, orange =
       zwischen zwei Tönen).</p>
-    <p>Tasten: Leertaste = Start/Stopp, N = nächster Ton, T = Ton nochmal.</p>
+    <p>Tasten: Leertaste = Start/Stopp, N = nächster Ton (auslassen), T = Ton nochmal.</p>
   </details>
 </main>
-<script src="../js/synth.js?v=d87b912c"></script>
-<script type="module" src="gesang.js?v=d87b912c"></script>
+<script src="../js/synth.js?v=e91bb3b8"></script>
+<script type="module" src="gesang.js?v=e91bb3b8"></script>
 </body>
 </html>

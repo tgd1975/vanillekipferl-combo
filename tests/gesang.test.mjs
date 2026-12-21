@@ -110,3 +110,41 @@ test("Tonverlauf im Streifen: logarithmisch, ein Halbton auf halber Höhe, erst 
   assert.equal(linienHoehe(6), 1);
   assert.equal(linienHoehe(9), 1);
 });
+
+test("Bereiche der Stimmlage: tief, Mitte, hoch – je mindestens eine Sext, innerhalb der Lage", async () => {
+  const { bereichVon, BEREICHE } = await import("../docs/js/tonziel.js");
+  for (const l of Object.values(LAGEN)) for (const b of Object.keys(BEREICHE)) {
+    const r = bereichVon(l, b);
+    assert.ok(r.lo >= l.lo && r.hi <= l.hi && r.hi - r.lo >= 9, `${l.name} ${b}`);
+  }
+  assert.equal(bereichVon(LAGEN.alt, "tief").lo, LAGEN.alt.lo);
+  assert.equal(bereichVon(LAGEN.alt, "hoch").hi, LAGEN.alt.hi);
+});
+
+test("Sequenzen: passen in jede Stimmlage, Startton wechselt, zufällige Intervalle höchstens eine Oktave", async () => {
+  const { SEQUENZEN, sequenzToene } = await import("../docs/js/tonziel.js");
+  for (const q of SEQUENZEN) for (const l of Object.values(LAGEN)) for (const x of [0, 0.5, 0.999]) {
+    const t = sequenzToene(q, l, () => x);
+    assert.ok(t.every((m) => m >= l.lo && m <= l.hi), `${q.id} ${l.name}: ${t}`);
+    if (q.toene) assert.deepEqual(t.map((m) => m - t[0]), q.toene);
+    else for (let i = 1; i < t.length; i++) assert.ok(t[i] !== t[i - 1] && Math.abs(t[i] - t[i - 1]) <= 12);
+  }
+  const q = SEQUENZEN.find((s) => s.id === "dreiklang");
+  assert.notEqual(sequenzToene(q, LAGEN.alt, () => 0)[0], sequenzToene(q, LAGEN.alt, () => 0.99)[0]);
+});
+
+test("Lied-Tonfolge: gleiche Töne hintereinander nur einmal, Silben zusammengefasst, Teil nach Takten", async () => {
+  const { liedToene, intervall } = await import("../docs/js/tonziel.js");
+  const part = { notes: [{ t: 0, m: 67, syl: "Stil-" }, { t: 0.2, m: 69 }, { t: 0.25, m: 67, syl: "le" }, { t: 0.4, m: 67, syl: "Nacht," },
+    { t: 0.8, m: 64, syl: "Al-" }, { t: 0.9, m: 64, syl: "les" }] };
+  assert.deepEqual(liedToene(part).map((x) => [x.m, x.syl]), [[67, "Stil-"], [69, ""], [67, "le Nacht,"], [64, "Al-les"]]);
+  assert.deepEqual(liedToene(part, 0.25, 0.75).map((x) => x.m), [67]);
+  const song = JSON.parse(readFileSync(new URL("../docs/songs/stille-nacht.json", import.meta.url)));
+  for (const p of song.parts.filter((x) => x.kind === "voice")) {
+    const t = liedToene(p);
+    assert.ok(t.length >= 8 && t.every((x, i) => i === 0 || x.m !== t[i - 1].m), p.id);
+  }
+  assert.equal(intervall(60, 64), "große Terz hinauf");
+  assert.equal(intervall(67, 60), "Quint hinunter");
+  assert.equal(intervall(60, 72), "Oktave hinauf");
+});
