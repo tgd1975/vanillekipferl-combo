@@ -2,7 +2,7 @@
 # Titel, Komponist und Dichter stehen im \header von notensatz.ly; Tonart, Taktart und Auftakt in `global` von
 # noten.ly; das Tempo meldet LilyPond. Name, Kachel, Saiten und Rolle jeder Stimme kommen als Vorgabe aus
 # besetzung.toml (Repo-Wurzel) – hier steht nur, wer mitspielt und was in diesem Stück anders ist.
-# Konzept: konzept/offen/neues-stueck.md, Abschnitt 4.2.
+# Konzept: konzept/erledigt/neues-stueck.md, Abschnitt 4.2.
 
 kennung = "vorlage"             # ÄNDERN: kurz, klein, a–z/0–9/Bindestriche; kommt das Lied in einem anderen Jahr neu: mit Jahr (stille-nacht-2027)
 jahr = 2026                     # ÄNDERN

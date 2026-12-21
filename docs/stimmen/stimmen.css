@@ -1,0 +1,83 @@
+/* Stimmgerät: gleiche Farben wie Lagentrainer und Gesangstrainer. Hell und dunkel.
+   Die Skala (.sg-skala, .sg-cent) kommt aus dem Stil der Dialoge (mikrocheck.js, mcStil) und liest die --mc-*-Farben. */
+:root {
+  --bg: #e9e2d6; --panel: #fffdf8; --ink: #2b2118; --muted: #6c5d4c;
+  --line: #e6dccb; --acc: #a85b17; --auf-akzent: #fff;
+  --ok-t: #1f7a3d; --near-t: #a45d08; --bad-t: #b3332a; --okbg: #dcf3e2;
+  --mc-bg: #fffdf8; --mc-ink: #2b2118; --mc-muted: #6c5d4c; --mc-line: #e6dccb; --mc-acc: #a85b17;   /* Farben der Skala, wie --panel … */
+  --mc-ok: #1f7a3d; --mc-okbg: #dcf3e2; --mc-warn: #8a5a00; --mc-bar: #f0e8da;
+}
+:root[data-thema="dunkel"] {
+  --bg: #15110d; --panel: #241d17; --ink: #f1e8da; --muted: #b4a48f;
+  --line: #3d3229; --acc: #e39a52; --auf-akzent: #1a120b;
+  --ok-t: #7fdc9b; --near-t: #f2a64b; --bad-t: #ff9a8f; --okbg: #1d3a26;
+  --mc-bg: #241d17; --mc-ink: #f1e8da; --mc-muted: #b4a48f; --mc-line: #3d3229; --mc-acc: #e39a52;
+  --mc-ok: #7fdc9b; --mc-okbg: #1d3a26; --mc-warn: #f3c66b; --mc-bar: #3a3028;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+[hidden] { display: none !important; }
+.kopf { position: sticky; top: 0; z-index: 5; }   /* Aussehen der Leiste: ../kopf.css */
+
+.wrap { max-width: 640px; margin: 0 auto; padding: 14px 14px 24px; }
+/* Einstellungen: immer eingeklappt, die Zeile zeigt die Wahl (wie Lagen- und Gesangstrainer) */
+.wahl { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.wahl > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
+  padding: 8px 14px; min-height: 44px; font-size: .92rem; font-weight: 600; }
+.wahl > summary::-webkit-details-marker { display: none; }
+.wahl-zeile { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.aendern { flex: 0 0 auto; color: var(--acc); white-space: nowrap; font-weight: 600; }
+.aendern::after { content: " ▾"; }
+.wahl[open] .aendern::after { content: " ▴"; }
+.wahl[open] > summary { border-bottom: 1px solid var(--line); }
+.wahl-felder { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 14px; }
+.feld { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.feld > span { color: var(--muted); font-size: .88rem; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { font: inherit; font-size: .92rem; min-height: 40px; padding: 6px 12px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button.an { background: var(--acc); color: var(--auf-akzent); font-weight: 600; }
+/* vier Instrumente: am Handy zwei mal zwei */
+.feld-instrument { flex: 1 1 100%; }
+.seg-instrument { display: grid; grid-template-columns: repeat(4, auto); }
+.seg-instrument button { border-bottom: 0; white-space: nowrap; }
+@media (max-width: 599px) {
+  .seg-instrument { grid-template-columns: 1fr 1fr; flex: 1 1 100%; }
+  .seg-instrument button:nth-child(2) { border-right: 0; }
+  .seg-instrument button:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+}
+.knopf { font: inherit; font-size: .92rem; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+
+.buehne { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 16px; }
+/* Saiten: wie am Instrument, von der obersten zur untersten */
+.saiten { display: flex; gap: 8px; justify-content: center; }
+.saiten button { flex: 1 1 0; max-width: 72px; min-height: 56px; font: inherit; font-size: 1.3rem; font-weight: 800; border-radius: 12px;
+  border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.saiten button.akt { border-color: var(--acc); box-shadow: inset 0 0 0 2px var(--acc); }
+.saiten button.ok { background: var(--okbg); color: var(--ok-t); }
+.saiten button[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); }
+.saiten button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.saiten-hinweis { margin: 6px 0 0; text-align: center; color: var(--muted); font-size: .85rem; min-height: 1.3em; }
+.ton { font-size: 3.4rem; font-weight: 800; text-align: center; line-height: 1.1; margin: 10px 0 0; min-height: 1.1em; }
+.rat { text-align: center; color: var(--muted); font-weight: 600; min-height: 2.8em; margin: 6px 0 4px; }
+.rat.ok { color: var(--ok-t); }
+.pegel { position: relative; height: 6px; border-radius: 3px; background: var(--mc-bar); overflow: hidden; margin: 4px 0 12px; }
+.pegel i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--muted); transition: width .06s linear; }
+.pegel i.an { background: var(--ok-t); }
+.knoepfe { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.gross { font: inherit; font-size: 1.05rem; font-weight: 700; min-height: 48px; padding: 8px 22px; border-radius: 12px;
+  border: 1px solid var(--acc); background: var(--acc); color: var(--auf-akzent); cursor: pointer; }
+.gross.an { background: transparent; color: var(--ink); border-color: var(--line); }
+.gestimmt { color: var(--ok-t); font-weight: 700; }
+.fehler { margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--bad-t); color: var(--bad-t); font-size: .92rem; }
+@media (pointer: coarse) { .seg button { min-height: 44px; } }
+/* Handy quer: zwei Spalten – links Saiten und Knopf, rechts Ton, Nadel und Rat –, damit alles ohne Scrollen im Bild steht */
+@media (orientation: landscape) and (max-height: 500px) {
+  .wrap { max-width: 860px; padding: 8px 14px 12px; }
+  .buehne { margin-top: 8px; padding: 10px 14px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: center;
+    grid-template-areas: "saiten ton" "hinweis skala" "knoepfe rat" "knoepfe pegel" "fehler fehler"; }
+  .saiten { grid-area: saiten; } .saiten-hinweis { grid-area: hinweis; } .ton { grid-area: ton; font-size: 2.4rem; margin: 0; }
+  #skala { grid-area: skala; } .rat { grid-area: rat; min-height: 2.6em; margin: 2px 0; } .pegel { grid-area: pegel; margin: 2px 0 0; }
+  .knoepfe { grid-area: knoepfe; } .fehler { grid-area: fehler; }
+  .sg-skala { margin-top: 0; }
+}

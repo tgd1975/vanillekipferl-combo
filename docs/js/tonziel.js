@@ -1,7 +1,7 @@
 // Gesangstrainer: Stimmlagen, Tonbereiche, Zufallstöne, Sequenzen (Anfänger bis Hobbychor), Tonfolge eines Lieds,
 // „Ton halten, bis er sitzt“, Rat in Worten.
 // Reine Funktionen, ohne Browser (Tests: node --test tests/).
-import { abstandText } from "./bewertung.js?v=e8f3b228";
+import { abstandText } from "./bewertung.js?v=e13b08c4";
 
 // Bequemer Umfang je Stimmlage (MIDI): daraus werden die Zieltöne gewählt
 export const LAGEN = {
@@ -104,6 +104,10 @@ export class Halten {
     return { zustand: cents == null ? "still" : "daneben", anteil: 0 };
   }
 }
+
+// Nächster Halbton zum gesungenen Ton (Messpunkt `ist` aus dem Mikrofon: `roh` = Tonhöhe in Halbtönen). Hängt nur an `roh`: ein Messpunkt
+// aus der Zeit mit Zielton hat kein `naechste`, und das Ziel kann leer werden, solange er noch angezeigt wird.
+export const gesungenerTon = (ist) => Math.round(ist.roh);
 
 // Rat in Worten zum Abstand (Cent, + = zu hoch)
 export function rat(cents, tol = GENAU.normal) {

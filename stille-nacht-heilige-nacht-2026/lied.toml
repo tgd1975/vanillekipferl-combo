@@ -1,6 +1,6 @@
 # Stückbeschreibung für tools/lied.py – nur, was nicht aus den Noten hervorgeht.
 # Titel, Komponist und Dichter stehen im \header von notensatz.ly; Tonart, Taktart und Auftakt in `global` von
-# noten.ly; das Tempo meldet LilyPond. Konzept: konzept/offen/neues-stueck.md, Abschnitt 4.2.
+# noten.ly; das Tempo meldet LilyPond. Konzept: konzept/erledigt/neues-stueck.md, Abschnitt 4.2.
 
 kennung = "stille-nacht"        # kurz; kommt das Lied in einem anderen Jahr neu, bekommt sie das Jahr (stille-nacht-2027)
 jahr = 2026

@@ -332,6 +332,12 @@ const SEITEN = [
   { name: "Lagen alter Gitarrenstand (ohne Instrument) · Übersicht", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "gitarre", saiten: 6,
     vorher: async (p) => { await p.evaluate(() => localStorage.setItem("vk.lagen", '{"v":1,"lage":5,"aufgabe":"benennen","toene":"stamm","klang":false,"instrumente":{"gitarre":{"stellen":{"3.10":[[1,1.2],[1,1.5],[1,1.1]]},"beste":{"5.benennen.stamm":{"sterne":2,"punkte":131}},"blitz":{"0.stamm":23},"abzeichen":{"lage0.stamm":"2026-12-19"}}}}'));
       await p.reload({ waitUntil: "load" }); await p.waitForSelector("#brett svg"); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
+  // Stimmgerät (docs/stimmen/): jedes Instrument, Einstellungen offen, eine Saite festgelegt
+  { name: "Stimmgerät Gitarre", url: "/docs/stimmen/?instrument=gitarre", warte: "#saiten button" },
+  { name: "Stimmgerät Ukulele hohes g", url: "/docs/stimmen/?instrument=uke-high", warte: "#saiten button" },
+  { name: "Stimmgerät E-Bass", url: "/docs/stimmen/?instrument=e-bass", warte: "#saiten button" },
+  { name: "Stimmgerät · Einstellungen offen", url: "/docs/stimmen/", warte: "#saiten button", vorher: klick("#wahlKopf") },
+  { name: "Stimmgerät · Saite festgelegt", url: "/docs/stimmen/", warte: "#saiten button", vorher: klick("#saiten button[data-n='5']") },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [

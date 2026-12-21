@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script src="../js/thema.js?v=e13b08c4"></script>
+<title>Stimmgerät · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../kopf.css?v=e13b08c4">
+<link rel="stylesheet" href="stimmen.css?v=e13b08c4">
+</head>
+<body>
+<header class="kopf">
+  <a href="../" class="zur" title="zur Startseite" aria-label="zur Startseite">←</a>
+  <h1 class="kopf-titel" title="Stimmgerät · Gitarre, Ukulele, E-Bass">Stimmgerät<small>Gitarre, Ukulele, E-Bass</small></h1>
+  <a href="../handbuch/mikrofon.html#stimmgeraet" class="hilfe" target="_blank" rel="noopener" title="Hilfe: Handbuch (öffnet in neuem Tab)" aria-label="Hilfe – Handbuch, öffnet in neuem Tab">?</a>
+  <button class="thema-kopf" data-thema-knopf type="button"></button>
+</header>
+
+<main class="wrap">
+  <details class="wahl" id="wahl">
+    <summary id="wahlKopf"><span class="wahl-zeile" id="wahlZeile">Gitarre · a' = 440 Hz</span><span class="aendern" aria-hidden="true">ändern</span></summary>
+    <div class="wahl-felder">
+      <div class="feld feld-instrument"><span>Instrument</span>
+        <div class="seg seg-instrument" id="instrument" role="group" aria-label="Instrument"></div></div>
+      <div class="feld"><span>Kammerton a'</span><div class="seg" id="kammer" role="group" aria-label="Kammerton">
+        <button data-v="440" type="button">440 Hz</button><button data-v="443" type="button">443 Hz</button></div></div>
+      <div class="feld"><span>Mikrofon</span><button class="knopf" id="pruefBtn" type="button" title="Mikrofon wählen, Pegel und Erkennung prüfen">🎙️ Mikro-Check</button></div>
+    </div>
+  </details>
+
+  <section class="buehne" id="buehne" aria-label="Stimmgerät">
+    <div class="saiten" id="saiten" role="group" aria-label="Saite wählen"></div>
+    <p class="saiten-hinweis" id="saitenHinweis">Saite antippen: Ton anhören und festlegen</p>
+    <div class="ton" id="ton" aria-live="off">–</div>
+    <div id="skala"></div>
+    <p class="rat" id="rat" role="status" aria-live="polite">Mikrofon einschalten – dann eine Saite anzupfen.</p>
+    <div class="pegel" aria-hidden="true"><i id="pegel"></i></div>
+    <div class="knoepfe">
+      <button class="gross" id="startBtn" type="button">🎤 Mikrofon an</button>
+      <span class="gestimmt" id="gestimmt"></span>
+    </div>
+    <p class="fehler" id="fehler" role="alert" hidden></p>
+  </section>
+</main>
+<script src="../js/synth.js?v=e13b08c4"></script>
+<script type="module" src="stimmen.js?v=e13b08c4"></script>
+</body>
+</html>

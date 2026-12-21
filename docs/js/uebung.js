@@ -1,5 +1,5 @@
 // Takt und Zeit der Übungsseite, dazu die Namen der gemerkten Einstellungen – reine Funktionen ohne Browser
-// (Tests: node --test tests/uebung.test.mjs). Konzept: konzept/offen/neues-stueck.md, Abschnitt 5.
+// (Tests: node --test tests/uebung.test.mjs). Konzept: konzept/erledigt/neues-stueck.md, Abschnitt 5.
 //
 // Zeiten in ganzen Noten wie im Lied-JSON; t = 0 ist der Anfang des Stücks – bei einem Auftakt der Anfang des
 // Auftakts. `song` ist das Lied-JSON (oder ein Objekt mit denselben Feldern):

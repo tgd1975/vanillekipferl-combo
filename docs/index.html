@@ -5,10 +5,10 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=e8f3b228"></script>
+<script src="js/thema.js?v=e13b08c4"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=e8f3b228">
-<link rel="stylesheet" href="kopf.css?v=e8f3b228">
+<link rel="stylesheet" href="style.css?v=e13b08c4">
+<link rel="stylesheet" href="kopf.css?v=e13b08c4">
 </head>
 <body>
 <header class="kopf">
@@ -110,6 +110,18 @@
     </div>
   </section>
 
+  <section class="song stimmgeraet">
+    <h2>🎚 Stimmgerät</h2>
+    <p class="meta">Für Gitarre, Ukulele und E-Bass – mit dem Mikrofon</p>
+    <p>Saite anzupfen, die Nadel zeigt, ob sie zu tief oder zu hoch ist. Kammerton 440 oder 443 Hz, wie die Band stimmt.</p>
+    <div class="tiles">
+      <a class="tile" href="stimmen/?instrument=gitarre"><span class="ico">🎸</span><b>Gitarre</b><small>E A D G H e</small></a>
+      <a class="tile" href="stimmen/?instrument=uke-high"><span class="ico">🪕</span><b>Ukulele</b><small>hohes g · g C E A</small></a>
+      <a class="tile" href="stimmen/?instrument=uke-low"><span class="ico">🪕</span><b>Ukulele</b><small>low G · G C E A</small></a>
+      <a class="tile" href="stimmen/?instrument=e-bass"><span class="ico">🎸</span><b>E-Bass</b><small>E A D G</small></a>
+    </div>
+  </section>
+
   <section class="song lagentrainer">
     <h2>🎸 Lagentrainer</h2>
     <p class="meta">Für Gitarre, E-Bass und Ukulele – die Töne am Griffbrett</p>
@@ -129,15 +141,15 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=e8f3b228";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=e8f3b228";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=e13b08c4";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=e13b08c4";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   for (const a of document.querySelectorAll("a[data-geschuetzt]")) {
     a.addEventListener("click", (e) => { e.preventDefault(); oeffneGeschuetzt(a.href, { name: a.dataset.name }); });
   }
   for (const a of document.querySelectorAll(".tile")) {
     const q = new URL(a.href).searchParams;
-    if (!q.get("song")) continue;   // die Kachel „Welche Stimmlage habe ich?“ gehört zu keinem Stück
+    if (!q.get("song")) continue;   // „Welche Stimmlage habe ich?“ und die Stimmgerät-Kacheln gehören zu keinem Stück
     const t = standText({ id: q.get("song") }, { id: q.get("part") });
     if (t) { const s = document.createElement("span"); s.className = "stand"; s.textContent = t; a.appendChild(s); }
   }

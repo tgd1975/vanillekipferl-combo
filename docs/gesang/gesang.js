@@ -4,21 +4,21 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=e8f3b228";
-import { mikroCheck } from "../js/mikrocheck.js?v=e8f3b228";
-import { wachHalter } from "../js/wach.js?v=e8f3b228";
-import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=e8f3b228";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=e8f3b228";
-import { noteName } from "../js/bewertung.js?v=e8f3b228";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=e8f3b228";
-import { mitKopfhoerern } from "../js/kurs.js?v=e8f3b228";
-import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=e8f3b228";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=e8f3b228";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=e8f3b228";
-import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=e8f3b228";
-import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=e8f3b228";
-import { abfrage, meldung } from "../js/schutzabfrage.js?v=e8f3b228";
-import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=e8f3b228";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=e13b08c4";
+import { mikroCheck } from "../js/mikrocheck.js?v=e13b08c4";
+import { wachHalter } from "../js/wach.js?v=e13b08c4";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=e13b08c4";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=e13b08c4";
+import { noteName } from "../js/bewertung.js?v=e13b08c4";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=e13b08c4";
+import { mitKopfhoerern } from "../js/kurs.js?v=e13b08c4";
+import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, gesungenerTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=e13b08c4";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=e13b08c4";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=e13b08c4";
+import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=e13b08c4";
+import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=e13b08c4";
+import { abfrage, meldung } from "../js/schutzabfrage.js?v=e13b08c4";
+import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=e13b08c4";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -636,7 +636,7 @@ function messpunkt(f) {
       ist.z = G.phase === "singen" || G.phase === "getroffen" ? stufe(ist.cents, tol()) : "leise";
     } else {
       const n = Math.round(m), c = Math.round((m - n) * 100);
-      ist = { m, roh: m, oktaven: 0, naechste: n, cents: c, t: f.t, z: Math.abs(c) <= 15 ? "ok" : "near" };
+      ist = { m, roh: m, oktaven: 0, cents: c, t: f.t, z: Math.abs(c) <= 15 ? "ok" : "near" };
     }
   }
   G.ist = ist;
@@ -673,8 +673,7 @@ function texte(now) {
     : `Ton ${R.i + 1} von ${R.toene.length}`;
   const istEl = $("istName"), cent = $("istCent"), box = istEl.parentElement;
   if (ist) {
-    const n = cfg.uebung !== "frei" && G.ziel != null ? Math.round(ist.roh) : ist.naechste;
-    istEl.textContent = noteName(n);
+    istEl.textContent = noteName(gesungenerTon(ist));
     const c = ist.cents;
     cent.textContent = cfg.uebung === "frei" || G.ziel == null ? `${c > 0 ? "+" : ""}${c} Cent` :
       `${c > 0 ? "+" : ""}${c} Cent zum Ziel${ist.oktaven ? ` · eine Oktave ${ist.oktaven < 0 ? "tiefer" : "höher"}` : ""}`;
@@ -702,8 +701,8 @@ function texte(now) {
       const nx = R && R.toene[R.i + 1];
       text = R ? `✓ getroffen${nx ? ` – weiter: ${intervall(G.ziel, nx.m)}` : ""}` : `✓ getroffen – nach ${zahl(G.dauer)} s`; art = "ok";
     } else if (G.phase === "frei") {
-      text = !ist ? "Sing einen Ton – die Kurve zeigt, welcher es ist." : ist.z === "ok" ? `sauber auf ${noteName(ist.naechste)}`
-        : `zwischen zwei Tönen – ${ist.cents < 0 ? "etwas höher" : "etwas tiefer"} für ${noteName(ist.naechste)}`;
+      text = !ist ? "Sing einen Ton – die Kurve zeigt, welcher es ist." : ist.z === "ok" ? `sauber auf ${noteName(gesungenerTon(ist))}`
+        : `zwischen zwei Tönen – ${ist.cents < 0 ? "etwas höher" : "etwas tiefer"} für ${noteName(gesungenerTon(ist))}`;
       if (ist && ist.z === "ok") art = "ok";
     }
   }
@@ -806,13 +805,21 @@ function mikAnzeige(now) {
   b.title = G.mik && G.mik.offen ? `${G.mik.label} – antippen für den Mikro-Check` : "Mikrofon einrichten";
 }
 
+// Eine Ausnahme in einem Teil darf die Bildschleife nicht beenden (sonst friert die Seite ein): die nächste Runde ist zuerst
+// geplant, jeder Teil läuft für sich, der Fehler kommt gedrosselt (je Teil höchstens alle 5 s) ins Protokoll.
+function sicher(name, f, now) {
+  try { f(now); } catch (e) {
+    if (P.drossel(`bild-${name}`, 5000)) P.schreibe("fehler", `Bildtakt ${name}: ${e && e.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : e && e.message || e}`);
+  }
+}
+
 function bild() {
-  const now = SY.ctx ? SY.ctx.currentTime : performance.now() / 1000;
-  takt(now);
-  texte(now);
-  kurve(now);
-  mikAnzeige(now);
   requestAnimationFrame(bild);
+  const now = SY.ctx ? SY.ctx.currentTime : performance.now() / 1000;
+  sicher("takt", takt, now);
+  sicher("texte", texte, now);
+  sicher("kurve", kurve, now);
+  sicher("mikAnzeige", mikAnzeige, now);
 }
 
 // ------------------------------------------------------------------ Fußpedal
