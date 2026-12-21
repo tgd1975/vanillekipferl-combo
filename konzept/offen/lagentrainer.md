@@ -222,7 +222,7 @@ V. Lage“, das Mikrofon hört die Tonhöhe (`erkennung.js`), kann aber nur die 
 ## 8 Entscheidungen
 
 Entschieden am 2026-12-21 (Formular im Chat, drei Runden, nach der Zweitmeinung des Agenten `konzept-pruefer`; E-13
-bis E-15 in einer vierten Runde während Stufe 1, E-16 bis E-26 in weiteren Runden während Stufe 2, 6, 3 und 4). Offen ist nichts mehr.
+bis E-15 in einer vierten Runde während Stufe 1, E-16 bis E-28 in weiteren Runden während Stufe 2, 6, 3, 4 und 5). Offen ist nichts mehr.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
@@ -252,6 +252,8 @@ bis E-15 in einer vierten Runde während Stufe 1, E-16 bis E-26 in weiteren Rund
 | E-24 (Nächste Lage) | In welcher Reihenfolge geht „Nächste Lage ▶“, jetzt wo alle Lagen da sind? | **Erst die Fokus-Lagen 0 → 2 → 5 → 7, dann I., III., IV., VI., VIII.–XII.**, danach wieder die 0. Lage. Statt der Nummer nach oder nur der Fokus-Lagen im Kreis. |
 | E-25 (Kleine Kacheln) | Zeigen die Kacheln der weiteren Lagen „n von m sitzen“? | **Nein, so lassen**: römische Zahl, meiste Sterne, Farbbalken; die Zahl steht nur bei den vier großen. Statt „5/24“ unter dem Balken. |
 | E-26 (Blitz-Stand) | Fließen die Antworten der Blitzrunde in den Stand je Stelle (und damit in Karte und Abzeichen)? | **Ja, sie zählen mit** – eine schnelle richtige Antwort zeigt echtes Können; eine hastige falsche macht die Stelle „unsicher“. Statt nur richtige zu zählen oder die Blitzrunde nur für den Bestwert. |
+| E-27 (Ukulele-Zeile) | Die Einstellungszeile „Ukulele hohes g · …“ bricht am kleinen iPhone um – kürzen? | **„Ukulele (g)“ / „Ukulele (G)“** – klein/groß wie die Beschriftung „4 · g“ / „4 · G“. Statt „Uke hohes g“ oder ausgeschrieben. |
+| E-28 (Merksätze Bass und Ukulele) | Merksätze für die leeren Saiten auch bei E-Bass und Ukulele? | **Ja, die verbreiteten englischen**: Bass „Eddie Ate Dynamite, Good-Bye“ (E A D G), Ukulele „My Dog Has Fleas“ (g C E A, die Stimm-Melodie). Statt keiner oder eigener deutscher. |
 
 Technik, von Claude entschieden (Widerspruch jederzeit): Handbuch-Kapitel schon in Stufe 1; Prüflisten für die neue
 Seite erweitern; ein Schlüssel `vk.lagen` mit Versionsnummer; Zählweise bei „Finden“ und Gewichte (Abschnitt 4);
