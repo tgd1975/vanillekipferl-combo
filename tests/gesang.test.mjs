@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { LAGEN, naechsterTon, falte, Halten, rat, stufe } from "../docs/js/tonziel.js";
+import { LAGEN, naechsterTon, gesungenerTon, falte, Halten, rat, stufe } from "../docs/js/tonziel.js";
 import { spurenFuer } from "../docs/js/kurs.js";
 
 const zufall = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -147,4 +147,24 @@ test("Lied-Tonfolge: gleiche Töne hintereinander nur einmal, Silben zusammengef
   assert.equal(intervall(60, 64), "große Terz hinauf");
   assert.equal(intervall(67, 60), "Quint hinunter");
   assert.equal(intervall(60, 72), "Oktave hinauf");
+});
+
+// Stimmlage messen fror ein: Endet eine Richtung (G.ziel wird leer), während der letzte Messpunkt – ohne `naechste`, weil mit
+// Zielton gemessen – noch angezeigt wird, warf noteName(undefined) im Bildtakt, und die Bildschleife endete für immer.
+test("Notenname des gesungenen Tons hängt nur an der Tonhöhe, nicht an Feldern, die vom Zielton abhängen", () => {
+  const mitZiel = { m: 61.2, roh: 61.2, oktaven: 0, cents: 20, t: 1, z: "near" };   // so baut messpunkt() ihn bei gesetztem Ziel
+  const frei = { m: 61.2, roh: 61.2, oktaven: 0, naechste: 61, cents: 20, t: 1, z: "near" };  // und so im Frei-Zweig (alte Form)
+  assert.equal(gesungenerTon(mitZiel), 61);
+  assert.equal(gesungenerTon(frei), 61);
+  assert.equal(gesungenerTon({ roh: 59.6 }), 60);
+  assert.equal(gesungenerTon({ roh: 59.4 }), 59);
+});
+
+test("Gesangsseite: kein Feld `naechste` mehr im Bildtakt, und eine Ausnahme beendet die Bildschleife nicht", () => {
+  const q = readFileSync(new URL("../docs/gesang/gesang.js", import.meta.url), "utf8");
+  assert.ok(!/\.naechste\b/.test(q), "ist.naechste fehlt bei gesetztem Zielton – gesungenerTon(ist) nehmen");
+  const bild = q.match(/function bild\(\) \{([\s\S]*?)\n\}/)[1];
+  assert.ok(bild.indexOf("requestAnimationFrame(bild)") >= 0 && bild.indexOf("requestAnimationFrame(bild)") < bild.indexOf("takt"), "die nächste Runde zuerst planen");
+  assert.match(q, /function sicher\([\s\S]*?catch \(e\)[\s\S]*?P\.schreibe\("fehler"/, "Fehler des Bildtakts kommen ins Protokoll");
+  assert.ok(!/^\s*(takt|texte|kurve|mikAnzeige)\(now\);/m.test(bild), "jeder Teil läuft über sicher()");
 });
