@@ -1,15 +1,17 @@
 # Konzept: Kontrast der Seite
 
-Stand: 2026-12-21 · Status: **in Diskussion** (Zweitmeinung `konzept-pruefer` eingearbeitet, Entscheidungsrunde
-steht aus) · betrifft `docs/style.css`, `docs/viewer/viewer.css`, `docs/viewer/viewer.js`, `docs/gesang/gesang.css`,
+Stand: 2026-12-21 · Status: **entschieden (Abschnitt 7), noch nicht umgesetzt** · betrifft `docs/style.css`, `docs/viewer/viewer.css`, `docs/viewer/viewer.js`, `docs/gesang/gesang.css`,
 `docs/handbuch/handbuch.css`, `docs/js/mikrocheck.js`, `tests/`, `GESTALTUNG.md`
 
 ## 1 Ziel
 
 Alle Texte der Seite sind in hell und dunkel gut lesbar – auch kleine Beschriftungen, auf dem Handy und bei
 schlechtem Licht. Maßstab ist WCAG 2.2 AA: Text mindestens 4,5:1, große Schrift (ab 24px oder ab 18,7px fett) und
-Symbole mindestens 3:1. Im hellen Schema bleibt das Aussehen erkennbar dasselbe (dieselben Farbtöne, dunkler
-gestellt); im dunklen Schema ändern sich je nach E-1 die Hauptknöpfe sichtbar.
+Symbole mindestens 3:1. Das Aussehen bleibt erkennbar dasselbe: dieselben Farbtöne, im hellen Schema dunkler
+gestellt; im dunklen Schema bekommen die Knöpfe auf Orange dunkle Schrift (E-1).
+
+Die Noten selbst stehen immer in reinem Schwarz auf Weiß bzw. Weiß auf Schwarz (E-6) – das ist heute so (die
+Notenblätter zeichnen mit `currentColor`, `--u-note`/`--u-page`) und bleibt unangetastet.
 
 Nicht Ziel:
 - Zusammenlegen der vier Farbsätze (`--accent`/`--u-acc`/`--acc`/`--mc-acc`) und der doppelten Kopfleiste –
@@ -44,13 +46,14 @@ einem dunkleren Grund als vorgesehen (G-2, G-5). Das Handbuch hat für G-2 schon
 1. **Fläche und Text trennen – mit neuen Namen.** Die vorhandenen Variablen `--accent`/`--u-acc`/`--acc`/
    `--mc-acc`, `--ok`/`--near`/`--bad` und `--st-*` behalten ihre Rolle als Flächen- und Grafikfarbe; die
    Tonkurve (`gesang.js`, liest `--acc`, `--ok`, `--near`, `--bad`, `--muted`) und der Streifen (`streifen.js`, liest
-   `--st-*`) lesen sie. Für Text kommen neue Namen dazu: `--ok-t`, `--near-t`, `--bad-t`, `--stern`, und je nach
-   E-1 `--auf-akzent` oder `--akzent-flaeche`. Im Handbuch wird der heutige Text-Ton `--near` zu `--near-t`. Text
+   `--st-*`) lesen sie. Für Text kommen neue Namen dazu: `--ok-t`, `--near-t`, `--bad-t`, `--stern` und
+   `--auf-akzent` (Schrift auf Akzent-Fläche, E-1). Im Handbuch wird der heutige Text-Ton `--near` zu `--near-t`. Text
    liest nur die `-t`-Namen; Canvas liest sie nie. Feste Werte (`#fff` auf Akzent, `#d99a00`, die Farben in
    `viewer.js`) werden zu Variablen.
 2. **Ein Wert für alle Bereiche.** Startseite, Handbuch, Übung, Gesang und Mikro-Check bekommen dieselben neuen
-   Werte – Ausnahme der dunkle Akzent der Startseite und des Handbuchs, solange G-6 offen ist (Abschnitt 4.1).
-3. **Grafik bleibt.** Rückmelde-Grafik behält ihre kräftigen Töne (E-4). Einzige bewusste Ausnahme: Der helle Akzent
+   Werte. Der dunkle Akzent von Startseite und Handbuch (`#c8752a`) bleibt, solange G-6 offen ist.
+3. **Grafik und Notenblatt bleiben.** Rückmelde-Grafik behält ihre kräftigen Töne (E-4); Band und
+   Wiedergabe-Strich bleiben auf der Notenzeile (E-6). Einzige bewusste Ausnahme: Der helle Akzent
    wird überall eine Stufe dunkler, auch dort, wo die Tonkurve ihn liest – die Ziel-Linie im Gesangstrainer wird
    damit im hellen Schema einen Ton dunkler.
 4. **Messen statt schätzen.** Jeder Wert wird gegen die dunkelste helle bzw. hellste dunkle Fläche gemessen, auf der
@@ -66,31 +69,38 @@ trägt das als Abweichung ein.
 **Hell, beide Wege gleich:** Akzent eine Stufe dunkler, `#b5651d` → `#a85b17` (Weiß darauf 5,03; als Link 4,71
 auf `#fbf7ef`).
 
-**Dunkel, zwei Wege (E-1):**
+**Dunkel (E-1):** Die Akzent-Flächen bleiben, wie sie sind; die Schrift darauf wird dunkel. Neue Variable
+`--auf-akzent`: hell Weiß, dunkel `#1a120b`.
 
-| | Weg A: dunkle Schrift auf hellem Akzent | Weg B: Weiß bleibt, Akzent-Fläche gedeckt |
+| Bereich | Fläche (bleibt) | Schrift darauf |
 |---|---|---|
-| Übung, Gesang, Mikro-Check: Fläche / Schrift | `#e39a52` (bleibt) / `#1a120b` (7,94) | `#a85b17` / Weiß (5,03) |
-| Startseite, Handbuch: Fläche / Schrift | `#c8752a` (bleibt) / `#1a120b` (5,31) | `#a85b17` / Weiß (5,03); Kacheln heute `#c8752a`, also deutlich dunkler |
-| Akzent als Text (Links, große Zahlen) | unverändert: `#e39a52` bzw. auf der Startseite `#c8752a` | unverändert, ebenso |
-| neue Variable | `--auf-akzent`: hell Weiß, dunkel `#1a120b` | `--akzent-flaeche`: hell und dunkel `#a85b17`; der bisherige Akzent bleibt für Text |
-| Hover der Kacheln | hell `#9a5416`, dunkel heller `#f0ad6a` | `#8f4f14` in beiden Schemata (nur 1,27 gegen die Fläche – der Hub um 2px trägt den Hover mit) |
-| Wirkung im dunklen Schema | Knöpfe leuchten orange, Schrift dunkel | Knöpfe gedecktes Kipferl-Braun, weiße Schrift; ruhiger, aber deutlich anders als heute |
+| Übung, Gesang, Mikro-Check | `#e39a52` | `#1a120b` (7,94) |
+| Startseite, Handbuch | `#c8752a` | `#1a120b` (5,31) |
+| Hover der Kacheln, dunkel | heute dunkler `#a95f1c` → heller `#d98a45` | `#1a120b` (6,76) |
+| Hover der Kacheln, hell | `#9a5416` (bleibt) | Weiß (5,75) |
+
+Akzent als Text (Links, große Zahlen) bleibt dunkel unverändert.
 
 **Kacheln (G-4, E-5):** Der Zusatztext (`.tile small`) verliert die Durchsichtigkeit `opacity: .85` (mit `#a85b17`
-sonst 4,10), die Stand-Pille bekommt statt der weißen Aufhellung eine dunkle Unterlegung `rgba(0,0,0,.18)` (Weiß
-darauf 6,78; mit Aufhellung 3,36). Bei Weg A im dunklen Schema entsprechend mit `--auf-akzent`.
+sonst 4,10). Die Stand-Pille wird im hellen Schema dunkel unterlegt `rgba(0,0,0,.18)` (Weiß darauf 6,78; mit
+Aufhellung 3,36); im dunklen Schema, mit dunkler Schrift, bleibt sie hell aufgehellt `rgba(255,255,255,.22)`
+(`#1a120b` darauf 7,15 auf `#c8752a`).
 
 ### 4.2 Rückmeldetext (G-2)
 
 Neue Text-Töne für das helle Schema, in allen Bereichen gleich; dunkel bekommen `--ok-t`/`--near-t`/`--bad-t`
-die heutigen Werte (alle mindestens 6,54). Welche Spalte gilt, hängt an E-2.
+die heutigen Werte (alle mindestens 6,54). Sie stehen nur auf hellen Flächen (`#fffdf8`, `#fff`, `#fbf7ef`), weil die Kästen im Gesangstrainer
+hell werden (E-2).
 
-| Bedeutung | Fläche/Grafik (bleibt) | Text, wenn die Kästen hell werden (E-2 Weg A) | Text, wenn die Kästen bleiben (E-2 Weg B) |
-|---|---|---|---|
-| gut | `#2e9d4f` | `#1f7a3d` (5,28 auf `#fffdf8`) | `#1b6e36` (4,90 auf `#e9e2d6`) |
-| knapp, daran arbeiten | `#e08a1e` | `#a45d08` (4,98) | `#8f5000` (4,92 auf `#e9e2d6`) |
-| falsch, fehlt | `#d4453b` | `#b3332a` (6,03) | `#a8302a` (5,23 auf `#e9e2d6`) |
+| Bedeutung | Fläche/Grafik (bleibt) | Text hell |
+|---|---|---|
+| gut | `#2e9d4f` | `#1f7a3d` (5,28 auf `#fffdf8`) |
+| knapp, daran arbeiten | `#e08a1e` | `#a45d08` (4,98) |
+| falsch, fehlt | `#d4453b` | `#b3332a` (6,03) |
+
+**Kästen im Gesangstrainer (E-2):** `.anzeige > div` und `.kritik` bekommen im hellen Schema die Panel-Fläche
+`--panel` und einen Rahmen 1px `--line` (`.anzeige > div` hat heute keinen). Im dunklen Schema bleiben sie, wie
+sie sind.
 
 Die großen Ist-Töne im Gesangstrainer (`.anzeige .ist b`, 2,2rem fett) sind große Schrift (3:1) und bekommen
 trotzdem die Text-Töne – Orange käme sonst auf 2,09. Das Handbuch übernimmt dieselben Werte.
@@ -103,8 +113,8 @@ bleibt `#d99a00` (6,79). In `style.css` (für das Handbuch) und `viewer.css`. `G
 
 ### 4.4 Nebenschrift (G-5)
 
-`--muted` hell in allen Bereichen `#6c5d4c` statt `#7a6a58` (4,93 auf `#e9e2d6`, 6,25 auf `#fffdf8`). Das greift
-unabhängig von E-2 und erfasst auch `details.leise` direkt auf dem Seitengrund. Dunkel bleibt. Die Tonkurve liest
+`--muted` hell in allen Bereichen `#6c5d4c` statt `#7a6a58` (4,93 auf `#e9e2d6`, 6,25 auf `#fffdf8`). Das erfasst
+auch `details.leise` direkt auf dem Seitengrund. Dunkel bleibt. Die Tonkurve liest
 `--muted` für die Notennamen am Rand; sie werden damit ebenfalls eine Spur dunkler.
 
 ### 4.5 Feste Farben aus G-8 (E-3)
@@ -137,20 +147,24 @@ Jede Stufe ist für sich benutzbar, wird einzeln ausgeliefert und trägt ihre We
 
 | Stufe | Inhalt | Fertig, wenn |
 |---|---|---|
-| Stufe 1 (Akzent) | G-1, G-4 nach E-1 und E-5: Akzent hell `#a85b17`, `--auf-akzent` bzw. `--akzent-flaeche` in allen fünf Bereichen, Kacheln; Kontrast-Test mit den Akzent- und Kachel-Paaren | Test grün; Vorher/Nachher-Bildschirmfotos liegen dem Besitzer vor; `GESTALTUNG.md` G-1, G-4 behoben |
-| Stufe 2 (Text) | G-2, G-3, G-5 nach E-2: `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell; bei E-2 Weg A die Kästen im Gesangstrainer; Test um diese Paare erweitert | Test grün, Leitlinie 1 eingehalten (kein Canvas liest einen `-t`-Namen); `GESTALTUNG.md` G-2, G-3, G-5 behoben |
-| Stufe 3 (feste Farben) | nach E-3: Abschnitt 4.5; Test um diese Paare erweitert | Test grün; `GESTALTUNG.md` G-8 behoben, soweit es Kontrast betrifft |
+| Stufe 1 (Akzent) | G-1, G-4 nach E-1 und E-5: Akzent hell `#a85b17`, `--auf-akzent` in allen fünf Bereichen, Kacheln; Kontrast-Test mit den Akzent- und Kachel-Paaren | Test grün; Vorher/Nachher-Bildschirmfotos liegen dem Besitzer vor; `GESTALTUNG.md` G-1, G-4 behoben |
+| Stufe 2 (Text) | G-2, G-3, G-5 nach E-2: `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell; Kästen im Gesangstrainer (E-2); Test um diese Paare erweitert | Test grün, Leitlinie 1 eingehalten (kein Canvas liest einen `-t`-Namen); `GESTALTUNG.md` G-2, G-3, G-5 behoben |
+| Stufe 3 (feste Farben) | Abschnitt 4.5 (E-3); Test um diese Paare erweitert | Test grün; `GESTALTUNG.md` G-8 behoben, soweit es Kontrast betrifft |
 
-## 7 Offene Fragen
+## 7 Entscheidungen
 
-| Nr. | Frage | Vorschlag |
+Entschieden am 2026-12-21 (Formular im Chat, zwei Runden und eine Nachfrage). Offen ist nichts mehr.
+
+| Nr. | Frage | Entscheidung |
 |---|---|---|
-| E-1 (Schrift auf Akzent) | Im dunklen Schema: dunkle Schrift auf dem heutigen hellen Akzent (Weg A) oder Weiß auf einem gedeckten Braun `#a85b17` (Weg B)? Auf der Startseite heißt Weg B: Kacheln deutlich dunkler als heute. | **Weg A** – das dunkle Schema behält sein Orange, auch auf der Startseite; nur die Schrift auf den Knöpfen wird dunkel. Weg B ändert mehr am heutigen Bild. |
-| E-2 (Kästen im Gesangstrainer) | Die Kästen `.anzeige` (Ziel/Ist) und `.kritik` haben heute den dunkleren Seitengrund. Bekommen sie im hellen Schema die Panel-Fläche mit Rahmen `--line` (Weg A; dunkel bleibt, wie es ist) – oder bleiben sie, und die Text-Töne werden dafür dunkler (Weg B)? | **Weg A, nur hell, mit Rahmen** – die Text-Töne bleiben näher an den Farben, die man kennt; im dunklen Schema sind die Kästen heute schon richtig. |
-| E-3 (Umfang) | Die festen Farben aus Abschnitt 4.5 mitnehmen: „fertig“, Aufnahme-Knopf, Zeichen über der Schüttelei-Karte, Fehlermeldung? | **Ja**, als Stufe 3 – gleiche Art Fehler, wenige Zeilen. |
-| E-4 (Grafik) | Rückmelde-Grafik behält das kräftige Orange `#e08a1e` (2,64–2,68 auf Weiß, unter 3:1 für Grafik). Im Streifen der Übungsseite tragen zusätzlich die Zeichen je Note die Bedeutung. Die Tonkurve im Gesangstrainer hat keine Zeichen: Dort tragen sie nur das grüne Band, die Zahl in der Ist-Anzeige (mit Text-Ton) und die Cent-Angabe. Reicht das, oder soll die Kurve im hellen Schema mit dem Text-Orange `#a45d08` gezeichnet werden? | **Orange bleibt in beiden** – ein dunkleres Orange ist vom Rot schlechter zu unterscheiden; die Kurve liest man zusammen mit der Anzeige darüber. |
-| E-5 (Kacheln) | Kachel-Zusatz („Melodie“, „Gesang“) ohne Durchsichtigkeit, Stand-Pille („7 von 15“) dunkel statt hell unterlegt (Abschnitt 4.1)? | **Ja** – die Kacheln sehen fast gleich aus; die Alternative wäre größere oder fette Schrift. |
+| E-1 (Schrift auf Akzent) | Im dunklen Schema: dunkle Schrift auf dem heutigen Akzent (A) oder Weiß auf gedecktem Braun `#a85b17` (B)? | **A: dunkle Schrift `#1a120b` auf dem heutigen Orange**, auch auf der Startseite – statt Weiß auf Braun, das das dunkle Bild stärker verändert hätte. |
+| E-2 (Kästen im Gesangstrainer) | Kästen `.anzeige` und `.kritik` hell mit Rahmen (A) oder Text-Töne dunkler (B)? | **A: im hellen Schema Panel-Fläche mit Rahmen `--line`, dunkel unverändert** – statt brauner Text-Töne für den dunkleren Grund. |
+| E-3 (Umfang) | Die festen Farben aus G-8 mitnehmen („fertig“, Aufnahme-Knopf, Zeichen über der Schüttelei-Karte, Fehlermeldung)? | **Ja, als Stufe 3** – statt sie in G-8 offen zu lassen. |
+| E-4 (Grafik) | Rückmelde-Streifen und Tonkurve behalten das kräftige Orange `#e08a1e`? | **Ja, in beiden** – statt die Kurve im hellen Schema mit `#a45d08` zu zeichnen. |
+| E-5 (Kacheln) | Kachel-Zusatz ohne Durchsichtigkeit, Stand-Pille anders unterlegt? | **Ja** (Abschnitt 4.1) – statt größerer oder fetter Schrift. |
+| E-6 (Noten) | Vorgabe des Besitzers: „es ist wichtig, dass die noten maximalen kontrast haben – also noten immer nur s/w oder w/s“. Nachgefragt: Was gilt für das Band hinter dem geübten Abschnitt (Grund unter den Noten 18,8:1 hell, 17,5:1 dunkel) und den orangen Wiedergabe-Strich durch die Notenzeile? | **Noten immer reines Schwarz auf Weiß bzw. Weiß auf Schwarz** (harte Anforderung, gilt über dieses Konzept hinaus). **Band und Strich bleiben** als Bedienhilfen – statt das Band aus der Notenzeile zu nehmen oder auch den Strich. |
 
-## 8 Entscheidungen
-
-Noch keine. Die Fragen in Abschnitt 7 gehen über den Skill `entscheidungsrunde` an den Besitzer.
+Von Claude entschieden (Technik oder Folge der obigen, Widerspruch möglich): Namen der neuen Variablen und
+Trennung von Flächen- und Text-Namen (Leitlinie 1); Sterne hell `#8f6300` statt des in `GESTALTUNG.md` genannten
+`#a87400`, weil dieser im Handbuch-Fließtext unter 4,5 bleibt; `--muted` hell `#6c5d4c` in allen Bereichen, weil nur
+so auch „So funktioniert's“ im Gesangstrainer reicht; Kontrast-Test als Datei-Test mit fester Paarliste (Abschnitt 5).

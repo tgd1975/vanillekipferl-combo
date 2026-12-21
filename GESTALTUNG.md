@@ -10,6 +10,9 @@ wird nichts stillschweigend als Regel übernommen.
 
 1. **Das Notenblatt ist die Hauptsache.** Es steht ruhig, groß und ohne Verzierung da. Bedienung liegt am Rand
    (Kopfleiste, Schritt-Zeile, Randleiste) und überdeckt keine Notenzeile.
+   Die Noten selbst stehen **immer** in reinem Schwarz auf Weiß (hell) bzw. Weiß auf Schwarz (dunkel) – keine
+   Farbe, kein Grau, keine Tönung der Noten (Vorgabe des Besitzers, [`konzept/offen/kontrast.md`](konzept/offen/kontrast.md) E-6).
+   Bedienhilfen wie das Band hinter dem geübten Abschnitt und der Wiedergabe-Strich dürfen auf der Notenzeile liegen.
 2. **Hell und dunkel sind gleichwertig.** Jede Farbe gibt es in beiden Schemata; jede sichtbare Änderung wird in
    beiden angesehen (Skill `seite-ansehen`).
 3. **Handy zuerst mitdenken.** Alles muss hochkant und quer auf einem Telefon bedienbar sein, mit einer Hand und
