@@ -6,7 +6,8 @@
  *   - jede antippbare Fläche unter 44px Höhe (Leitlinie 3; Fließtext-Links im Handbuch ausgenommen),
  *   - nebeneinanderliegende Flächen mit weniger als 8px Abstand (Segmente einer Wahl, `.seg`, zählen als ein Bedienelement),
  *   - die Werte der Stufen: Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, Titel einzeilig, „Start“ im Bild,
- *     Kacheln im Bild, waagrechtes Überlaufen.
+ *     Kacheln im Bild, waagrechtes Überlaufen; Startseite hochkant: „weiter üben“ bzw. erste Kachelreihe im ersten Bild und
+ *     alle Kacheln eines Stücks nach höchstens einer Bildschirmhöhe (Meldung, sonst).
  * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb.
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
@@ -37,9 +38,22 @@ function server() {
 // ------------------------------------------------------------------ Seiten und Zustände
 const SN = "/docs/viewer/?song=stille-nacht";
 const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout(300); };
+// Startseite mit gemerktem Stand: `vk.zuletzt` und sieben von fünfzehn Schritten der Sopran-Stimme (Stand-Pille auf der Kachel)
+async function startseiteMitZuletzt(p) {
+  await p.evaluate(() => {
+    const st = { schritte: {}, teile: 2, n: 15 };
+    for (let i = 0; i < 7; i++) st.schritte["x" + i] = { geuebt: true };
+    localStorage.setItem("vk.kurs.stille-nacht.sopran", JSON.stringify(st));
+    localStorage.setItem("vk.zuletzt", JSON.stringify({ song: "stille-nacht", part: "sopran", t: Date.now() }));
+  });
+  await p.reload({ waitUntil: "load" });
+  await p.waitForSelector("#weiter:not([hidden])");
+  await p.waitForTimeout(300);
+}
 const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "einstellungen"];
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile" },
+  { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
   { name: "Übung sopran", url: `${SN}&part=sopran`, warte: "#pages svg", zeilen: true },
   { name: "Übung sopran · Schrittliste", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#schrittName") },
   { name: "Übung sopran · Popup Tempo", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#tempoBtn") },
@@ -119,6 +133,27 @@ function messen(MIN) {
     const rs = tiles.map((x) => x.getBoundingClientRect());
     m.kacheln = `${rs.filter((r) => r.bottom <= H).length} von ${tiles.length} ganz im Bild, Höhe ${Math.round(rs[0].height)}px, erste Reihe ab ${Math.round(rs[0].top)}px`;
   }
+  // Startseite hochkant (Stufe 4 des Layout-Konzepts): „weiter üben“ bzw. die erste Kachelreihe im ersten Bild, alle Kacheln
+  // eines Stücks nach höchstens einer Bildschirmhöhe, d. h. ihr Ende liegt vor 2 × Bildschirmhöhe
+  const hoch = W < H, hinweise = [];
+  const weiter = rect("#weiter");
+  if (weiter) m.weiterKarte = `${Math.round(weiter.top)}–${Math.round(weiter.bottom)}px${weiter.bottom <= H ? " im Bild" : " NICHT im Bild"}`;
+  const stuecke = [...document.querySelectorAll(".song[data-song]")];
+  if (stuecke.length) {
+    m.stuecke = stuecke.map((b) => {
+      const ts = [...b.querySelectorAll(".tile")].map((x) => x.getBoundingClientRect());
+      if (!ts.length) return null;
+      const unten = Math.max(...ts.map((r) => r.bottom)) + scrollY;
+      const reihe = Math.max(...ts.filter((r) => Math.abs(r.top - ts[0].top) < 2).map((r) => r.bottom));
+      const hoeheMax = Math.max(...ts.map((r) => r.height));
+      if (hoch) {
+        if (weiter ? weiter.bottom > H : reihe > H) hinweise.push(`${weiter ? "„weiter üben“" : "erste Kachelreihe"} nicht ganz im ersten Bild`);
+        if (unten > 2 * H) hinweise.push(`Kacheln von ${b.dataset.song} enden bei ${Math.round(unten)}px, nach mehr als einer Bildschirmhöhe (${2 * H}px)`);
+      }
+      return `${b.dataset.song}: Kacheln enden bei ${Math.round(unten)}px (${(unten / H).toFixed(2)} Bildschirmhöhen), erste Reihe unten bei ${Math.round(reihe)}px, höchste Kachel ${Math.round(hoeheMax)}px`;
+    }).filter(Boolean).join("; ");
+  }
+  m.hinweise = hinweise;
   const streifen = [...document.querySelectorAll("canvas.streifen")].filter(sichtbar);
   if (streifen.length) m.streifenHoehe = Math.round(streifen[0].getBoundingClientRect().height);
   // Ist etwas breiter als der Bildschirm, zoomt mobiles Chrome heraus: innerWidth wird größer als das Gerät
@@ -164,12 +199,15 @@ function messen(MIN) {
         if (m.startImBild) werte.push(`Start im Bild: ${m.startImBild}`);
         if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}`);
         if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
+        if (m.weiterKarte) werte.push(`weiter üben ${m.weiterKarte}`);
+        if (m.stuecke) werte.push(m.stuecke);
         if (m.streifenHoehe != null) werte.push(`Streifen-Höhe ${m.streifenHoehe} (Tippfläche, nur Hinweis)`);
-        const status = m.klein.length || m.nah.length || m.ragt.length ? "MELDUNG" : "ok";
+        const status = m.klein.length || m.nah.length || m.ragt.length || m.hinweise.length ? "MELDUNG" : "ok";
         console.log(`${status.padEnd(8)} ${s.name} – ${m.flaechen} Flächen${werte.length ? "; " + werte.join("; ") : ""}`);
         for (const k of m.klein) { console.log(`           unter ${MIN_HOEHE}px: ${k}`); meldungen++; }
         for (const k of m.ragt) { console.log(`           Beschriftung ragt über die Fläche: ${k}`); meldungen++; }
         for (const k of m.nah) { console.log(`           Abstand unter ${MIN_ABSTAND}px: ${k}`); meldungen++; }
+        for (const k of m.hinweise) { console.log(`           Startseite: ${k}`); meldungen++; }
         if (m.ueberlauf) { console.log(`           Überlauf: ${m.ueberlauf}`); meldungen++; }
       } catch (e) { console.log(`FEHLER   ${s.name}: ${e.message.split("\n")[0]}`); meldungen++; }
       await p.close();

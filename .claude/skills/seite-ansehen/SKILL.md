@@ -88,7 +88,7 @@ NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hoch
 ```
 
 Je Seite eine Zeile mit Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, „Titel 1 Zeile“, „Start im Bild“, Kacheln im
-Bild; darunter jede antippbare Fläche unter 44px Höhe und jedes Paar nebeneinanderliegender Flächen mit weniger als 8px
+Bild (Startseite hochkant, auch mit gemerktem `vk.zuletzt`: „weiter üben“ bzw. erste Kachelreihe im ersten Bild, Ende der Kacheln je Stück); darunter jede antippbare Fläche unter 44px Höhe und jedes Paar nebeneinanderliegender Flächen mit weniger als 8px
 Abstand (Segmente einer Wahl `.seg` zählen als eines, Fließtext-Links im Handbuch gar nicht). Rückgabewert 1, wenn etwas
 gemeldet wird. Vor jeder sichtbaren Änderung an Knöpfen, Popups oder Listen laufen lassen; neue Seite oder neuer Zustand
 (Popup, Dialog) kommt in die Liste `SEITEN` im Skript. Nicht erfasst: Flächen, die keine Knöpfe sind (Tippen ins

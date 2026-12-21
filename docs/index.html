@@ -22,9 +22,17 @@
     <p>Familien-Weihnachtsband · Noten und Übungs-Trainer · <a href="handbuch/">📖 Handbuch</a></p>
   </div>
 
-  <div class="song">
+  <!-- Weiter üben (E-2): bleibt versteckt, bis `vk.zuletzt` ein Stück und eine Stimme dieser Seite nennt (Skript unten) -->
+  <section class="weiter" id="weiter" aria-label="Weiter üben" hidden>
+    <p class="weiter-text" id="weiterText"></p>
+    <a class="btn primary gross" id="weiterKnopf" href="viewer/">weiter üben</a>
+  </section>
+
+  <!-- Ein Block je Stück: <section class="song" data-song="<Kennung>" data-kurztitel="<Kurztitel>"> mit Titel, Metazeile,
+       Kacheln, Noten-Knöpfen und der Seitenliste des PDFs – nur die Kennung, der Titel und die Texte unterscheiden die Blöcke -->
+  <section class="song" id="stille-nacht" data-song="stille-nacht" data-kurztitel="Stille Nacht">
     <h2>Stille Nacht, heilige Nacht</h2>
-    <div class="meta">Melodie: Franz Xaver Gruber (1818) · Text: Joseph Mohr (1816) · C-Dur, 6/8</div>
+    <p class="meta">Melodie: Franz Xaver Gruber (1818) · Text: Joseph Mohr (1816) · C-Dur, 6/8</p>
 
     <h3 class="cta">🎵 Üben mit dem Trainer – wähle deine Stimme:</h3>
     <div class="tiles">
@@ -39,29 +47,28 @@
       <a class="tile" href="viewer/?song=stille-nacht&amp;part=klavier"><span class="ico">🎹</span><b>Klavier</b><small>Rückmeldung zum Timing</small></a>
       <a class="tile" href="viewer/?song=stille-nacht&amp;part=schuettelei"><span class="ico">🥚</span><b>Schüttelei</b><small>für den Ei-Chef</small></a>
     </div>
-    <p class="hint">Du übst am Notenblatt: Schritt für Schritt, Teil für Teil. Beim Aufnehmen hört der Trainer über das
-      Mikrofon mit, und über jeder Notenzeile zeigt ein Streifen, was gepasst hat – grün, orange, rot, mit einem Hinweis
-      an der Stelle. Mit Kopfhörern funktioniert das am besten.</p>
 
-    <h3>📄 Noten</h3>
     <div class="links">
       <a class="btn primary" href="viewer/?song=stille-nacht">Noten ansehen und anhören</a>
       <a class="btn" href="noten/stille-nacht-notensatz.pdf">zum Ausdrucken (PDF, 10 Seiten)</a>
     </div>
-    <ul class="pages">
-      <li>Seiten 1–3 Partitur · 4 Gesang (Sopran, Alt 1, Alt 2, Bass)</li>
-      <li>5 Gitarre · 6 Ukulele (hohes g) · 7 Ukulele (low G) · 8 E-Bass · 9 Klavier · 10 Schüttelei-Bildkarte</li>
-    </ul>
-  </div>
+    <details class="pdf-liste">
+      <summary>Was steht im PDF?</summary>
+      <ul class="pages">
+        <li>Seiten 1–3 Partitur · 4 Gesang (Sopran, Alt 1, Alt 2, Bass)</li>
+        <li>5 Gitarre · 6 Ukulele (hohes g) · 7 Ukulele (low G) · 8 E-Bass · 9 Klavier · 10 Schüttelei-Bildkarte</li>
+      </ul>
+    </details>
+  </section>
 
-  <div class="song">
+  <section class="song gesangstrainer">
     <h2>🎤 Gesangstrainer</h2>
-    <div class="meta">Für jede Stimme – Zufallstöne, Sequenzen, die Töne eines Lieds</div>
+    <p class="meta">Für jede Stimme – Zufallstöne, Sequenzen, die Töne eines Lieds</p>
     <p>Ton anhören, nachsingen – und an der Kurve sehen, ob du zu hoch oder zu tief bist, bis er sitzt. Mit
       Sequenzen vom Anfänger bis zum Hobbychor, den Tönen deiner Stimme in „Stille Nacht“ der Reihe nach, oder frei
       singen und sehen, welcher Ton es ist und wie sauber.</p>
     <div class="links"><a class="btn primary" href="gesang/">Gesangstrainer öffnen</a></div>
-  </div>
+  </section>
 
   <footer>
     Notensatz mit LilyPond · Quellen auf
@@ -69,12 +76,26 @@
   </footer>
 </div>
 <script type="module">
-  // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“)
-  import { standText } from "./js/kurs.js?v=1b5010fa";
+  // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=1b5010fa";
   for (const a of document.querySelectorAll(".tile")) {
     const q = new URL(a.href).searchParams;
     const t = standText({ id: q.get("song") }, { id: q.get("part") });
     if (t) { const s = document.createElement("span"); s.className = "stand"; s.textContent = t; a.appendChild(s); }
+  }
+  // Stimme und Kurztitel kommen aus dem Block des Stücks; gibt es Stück oder Stimme dort nicht, bleibt die Karte weg
+  const k = weiterKarte(zuletzt(), (song, part) => {
+    const block = [...document.querySelectorAll(".song[data-song]")].find((b) => b.dataset.song === song);
+    const kachel = block && [...block.querySelectorAll(".tile")].find((a) => new URL(a.href).searchParams.get("part") === part);
+    if (!kachel) return null;
+    const name = kachel.querySelector("b").textContent, zusatz = kachel.querySelector("small").textContent;
+    const doppelt = [...block.querySelectorAll(".tile b")].filter((b) => b.textContent === name).length > 1;   // zwei Ukulelen
+    return { stimme: doppelt ? `${name} (${zusatz})` : name, stueck: block.dataset.kurztitel || block.querySelector("h2").textContent };
+  });
+  if (k) {
+    document.getElementById("weiterText").textContent = k.text;
+    document.getElementById("weiterKnopf").href = k.href;
+    document.getElementById("weiter").hidden = false;
   }
 </script>
 </body>

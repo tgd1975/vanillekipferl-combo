@@ -53,6 +53,7 @@ async function init() {
   try { U.uebernehmeAlte(localStorage); } catch { /* kein Speicher: nichts zu übernehmen */ }
   V.part = V.song.parts.find((p) => p.id === q.get("part")) || null;
   document.body.classList.toggle("mit-stimme", !!V.part);
+  K.merkeZuletzt(V.song, V.part);   // „weiter üben“ auf der Startseite
   // Kopfleiste: am Handy nur der Name („Sopran“), das Eingeklammerte („Melodie“) und das Stück stehen klein daneben (ab 600px)
   // bzw. im Tooltip und für Vorleser (kopf.css)
   const voll = V.part ? V.part.name : "Noten", klammer = voll.match(/^(.*?)\s*\((.*)\)\s*$/);

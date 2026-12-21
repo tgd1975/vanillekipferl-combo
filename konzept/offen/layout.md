@@ -203,6 +203,45 @@ Reihenfolge zu den anderen Konzepten:
 - Stufe 4 kommt **vor** Stufe 3 von `neues-stueck.md` (Startseite aus der Liederliste) – sonst wird die alte Seite
   erst als Vorlage gebaut und dann umgebaut.
 
+**Stufe 4 (Startseite) umgesetzt am 2026-12-21** (Zweig `layout-start`, noch nicht in `main`). Gemessen mit `tools/layout-pruefen.cjs`
+bei 390×844 (vorher `main`, nachher Zweig):
+
+| Startseite | vorher | nachher ohne `vk.zuletzt` | nachher mit `vk.zuletzt` |
+|---|---|---|---|
+| Kacheln im ersten Bild | 6 von 10 | **10 von 10** | 8 von 10 |
+| „weiter üben“ | – | – | 167–282px, im Bild |
+| erste Kachelreihe | ab 430px | ab 322px, unten bei 406px | ab 450px, unten bei 557px |
+| Höhe einer Kachel | 110px | 85px (Klavier mit Zusatz in zwei Zeilen 100px) | bis 107px (mit Stand-Pille) |
+| letzte Kachel unten bei | rund 1040px (1,2 Bildschirmhöhen) | **791px (0,94)** | **943px (1,12)** |
+
+Alle Seiten und Zustände zusammen: **keine Meldung** (die Messung der Startseite meldet jetzt auch, wenn „weiter üben“ bzw. die erste
+Kachelreihe nicht im ersten Bild liegt oder die Kacheln eines Stücks nach mehr als einer Bildschirmhöhe enden). Quer (844×390) ändert
+sich nichts am Aufbau; die Kacheln stehen dort ab 352px, wie bisher außerhalb des ersten Bilds (kein Ziel der Stufe).
+
+Abweichungen und Einzelheiten:
+
+- **Stand auf der Karte** nennt `standText` unverändert („Sopran · Stille Nacht · 7 von 15 Schritten“ statt „Schritt 7 von 15“): das
+  ist dieselbe Zahl wie auf der Kachel (erledigte Schritte), der Besitzer sieht sie so an beiden Orten gleich. Ohne Stand nur „Sopran ·
+  Stille Nacht“, fertig: „✓ fertig“.
+- **`vk.zuletzt`** ist `{ "song": "<Kennung>", "part": "<Stimme>", "t": <ms> }`, geschrieben von `merkeZuletzt` (`kurs.js`) in der
+  Init von `viewer.js` (eine Zeile, nur mit Stimme); gelesen von `zuletzt`, das einen beschädigten oder unvollständigen Eintrag als
+  „keiner“ behandelt. `weiterKarte` baut Text und Adresse; gibt es das Stück oder die Stimme auf der Startseite nicht, entfällt die Karte.
+- **Block je Stück** (für `neues-stueck.md`, Stufe 3): `<section class="song" id="<Kennung>" data-song="<Kennung>" data-kurztitel="<Kurztitel>">`
+  mit `h2`, `p.meta`, `.tiles`, `.links` und `details.pdf-liste`; der Kurztitel (`kurztitel` aus `lied.toml`) steht auf der Karte „weiter
+  üben“. Der Aufbau ist in `tests/startseite.test.mjs` festgehalten. Stimmen, die im Block doppelt heißen (zwei Ukulelen), erhalten
+  auf der Karte den Zusatz in Klammern („Ukulele (low G)“).
+- Die Zwischenüberschrift „📄 Noten“ entfällt (der Absatz nach E-9 ist weg, „Noten ansehen und anhören“ steht direkt unter den
+  Kacheln); „🎵 Üben mit dem Trainer – wähle deine Stimme:“ bleibt, am Handy kleiner. Der Satz beim Gesangstrainer bleibt wie heute (E-11 kommt mit
+  `neues-stueck.md`, Stufe 3); die Karte ist schmaler (weniger Innenabstand, Überschrift 1,3rem).
+- Am Handy nehmen die beiden Knöpfe der Noten die volle Breite (44px hoch, Abstand 8px), „weiter üben“ ist 52px hoch.
+- **Fehler aus früherer Prüfung behoben:** `.btn.primary` bekam im dunklen Schema keine Akzent-Fläche, weil
+  `:root[data-thema="dunkel"] .btn` (0,3,0) die Regel `.btn.primary` (0,2,0) schlug; die dunkle Regel gilt jetzt nur für
+  `.btn:not(.primary)`. `tests/kontrast.test.mjs` prüft das (schlägt mit der alten Regel fehl) und hat ein Paar für den Akzent-Link
+  „Was steht im PDF?“ auf `--card` dunkel.
+- Technik: `tests/kurs.test.mjs` (gemerkt, gelesen, beschädigt, Text der Karte), `tests/startseite.test.mjs` (Aufbau). Handbuch (Überblick,
+  „Weiter üben“, Kacheln, PDF-Liste) und `GESTALTUNG.md` (2, 5, 7.1, 7.2, 9) nachgezogen. Der Versionsstempel ist in diesem Zweig
+  noch nicht gesetzt.
+
 ## 7 Entscheidungen
 
 Entschieden am 2026-12-21 (Formular im Chat, drei Runden). Offen ist nichts mehr. Anlass: Vorgabe des Besitzers
