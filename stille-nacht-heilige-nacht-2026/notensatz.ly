@@ -1,7 +1,10 @@
 % ============================================================================
 %  Stille Nacht, heilige Nacht – Die Vanillekipferl-Combo, Weihnachten 2026
 %  Layout der PDF-Ausgabe. Die Noten selbst stehen in noten.ly.
-%  PDFs erzeugen: python3 build.py
+%  PDFs erzeugen: python3 tools/lied.py stille-nacht-heilige-nacht-2026   (an der Repo-Wurzel)
+%
+%  Jedes \bookpart trägt im \header die Kennung seines Blatts (vkblatt = "…"); sie steht in lied.toml. Im Druck
+%  bleibt das Feld unsichtbar, für den Web-Viewer macht tools/lilypond/zeitmarken.ily eine Marke daraus.
 %
 %  \bookpart je Ausgabe: Partitur, Gesang, Gitarre, Ukulele (hohes g / low G),
 %  E-Bass, Klavier
@@ -27,7 +30,7 @@
 }
 
 \bookpart {
-  \header { subtitle = "Partitur" }
+  \header { subtitle = "Partitur" vkblatt = "partitur" }
 
 \score {
   <<
@@ -83,7 +86,7 @@
 }
 
 \bookpart {
-  \header { subtitle = "Gesang – Sopran (Melodie), Alt 1, Alt 2, Bass" }
+  \header { subtitle = "Gesang – Sopran (Melodie), Alt 1, Alt 2, Bass" vkblatt = "gesang" }
 
 \score {
   <<
@@ -123,7 +126,7 @@
 }
 
 \bookpart {
-  \header { subtitle = "Gitarre (mit Bass-Gesang zum Mitsingen)" }
+  \header { subtitle = "Gitarre (mit Bass-Gesang zum Mitsingen)" vkblatt = "gitarre" }
 \markup \override #'(size . 1.6) \fill-line { \null
   \center-column { \bold "C" \fret-diagram-terse "x;3;2;o;1;o;" }
   \center-column { \bold "F (leicht)" \fret-diagram-terse "x;x;3;2;1;1;" }
@@ -148,7 +151,7 @@
 }
 
 \bookpart {
-  \header { subtitle = "Tenor-Ukulele – normale Stimmung (hohes g)" }
+  \header { subtitle = "Tenor-Ukulele – normale Stimmung (hohes g)" vkblatt = "uke-high" }
 \markup \override #'(fret-diagram-details . ((string-count . 4) (fret-count . 4))) \override #'(size . 1.6)
 \fill-line { \null
   \center-column { \bold "C" \fret-diagram-terse "o;o;o;3;" }
@@ -172,7 +175,7 @@
 }
 
 \bookpart {
-  \header { subtitle = "Tenor-Ukulele – low G" }
+  \header { subtitle = "Tenor-Ukulele – low G" vkblatt = "uke-low" }
 \markup \override #'(fret-diagram-details . ((string-count . 4) (fret-count . 4))) \override #'(size . 1.6)
 \fill-line { \null
   \center-column { \bold "C" \fret-diagram-terse "o;o;o;3;" }
@@ -197,7 +200,7 @@
 }
 
 \bookpart {
-  \header { subtitle = "E-Bass (Noten und Tabulatur)" }
+  \header { subtitle = "E-Bass (Noten und Tabulatur)" vkblatt = "e-bass" }
 
 \score {
   <<
@@ -220,7 +223,7 @@
 }
 
 \bookpart {
-  \header { subtitle = "Klavier (mit Alt 2 zum Mitsingen)" }
+  \header { subtitle = "Klavier (mit Alt 2 zum Mitsingen)" vkblatt = "klavier" }
 
 \score {
   <<
