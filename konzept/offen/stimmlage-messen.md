@@ -1,6 +1,6 @@
 # Konzept: Welche Stimmlage habe ich? – Stimmlage messen im Gesangstrainer
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 von 2, Zweig stimmlage)** · betrifft `docs/index.html` (Kachel), `docs/gesang/`, `docs/js/tonziel.js`, `docs/js/erkennung.js`,
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 2 von 2, Zweig stimmlage; Stufe 1 veröffentlicht)** · betrifft `docs/index.html` (Kachel), `docs/gesang/`, `docs/js/tonziel.js`, `docs/js/erkennung.js`,
 `docs/js/synth.js`, `docs/handbuch/gesang.html`, `tools/layout-pruefen.cjs`, mittelbar `besetzung.toml`
 
 ## 1 Ziel
@@ -124,8 +124,8 @@ Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 | Stufe 1 (Messen) | Kachel auf der Startseite und Übung „Stimmlage“ mit den drei Schritten, Fehlerfällen (Abschnitt 3) und dem Ergebnis (Abschnitt 4); nur Anzeige, nichts gemerkt. Bariton in `LAGEN`. Handbuch. | Tests mit künstlichen Tönen (gleitend und gestuft, großes C bis c''') liefern tiefsten und höchsten Ton ohne Oktavfehler; Rechenzeit je Frame im Test unter 3 ms am Rechner; Layout-Prüfung am Handy ohne Scrollen; Seite hell und dunkel angesehen; Probe des Besitzers mit eigener Stimme am Handy und am Laptop (tiefe Töne hörbar, Umfang passt zum Eindruck). |
 | Stufe 2 (Meine Lage) | Ergebnis gemerkt; „Meine“ in der Lagenauswahl von Zufall und Sequenz. Handbuch. | Nach einer Messung und Neuladen übt Zufall im bequemen Bereich; ohne Messung erscheint „Meine“ nicht; nach schmaler Messung (unter 14 Halbtönen) kein „Meine“; Tests grün. |
 
-**Stufe 1 (Messen), umgesetzt am 2026-12-21 auf dem Zweig `stimmlage`** (noch nicht in `main`; Probe des Besitzers mit eigener
-Stimme am Handy und am Laptop offen): Kachel auf der Startseite (unter dem Gesangstrainer, außerhalb der Stück-Blöcke), Übung
+**Stufe 1 (Messen), umgesetzt am 2026-12-21 auf dem Zweig `stimmlage`** (veröffentlicht; Probe des Besitzers mit eigener
+Stimme am Handy und am Laptop offen, TD-40): Kachel auf der Startseite (unter dem Gesangstrainer, außerhalb der Stück-Blöcke), Übung
 „Stimmlage“ als fünfte Übung (`?uebung=stimmlage`), Ablauf und Rechnung in `docs/js/stimmlage.js`, Bariton A–e' in `LAGEN`,
 Handbuch, Tests (`tests/stimmlage.test.mjs`), Layout-Prüfung. Annahmen und Abweichungen (der Besitzer war nicht erreichbar):
 
@@ -143,6 +143,21 @@ Handbuch, Tests (`tests/stimmlage.test.mjs`), Layout-Prüfung. Annahmen und Abwe
 - Die Kachel trägt das Zeichen 📏 und die Unterzeile „Umfang messen · etwa 3 Minuten“.
 - Beim Lauf im Test (künstliche Töne, 48 kHz) braucht ein Messpunkt 0,3–0,9 ms mit dem Bereich je Zielton (über die ganze Spanne
   fest 1,7–2,3 ms); echte Stimmen, echtes Mikrofon und Firefox sind nicht geprüft.
+
+**Stufe 2 (Meine Lage), umgesetzt am 2026-12-21 auf dem Zweig `stimmlage`:** die letzte Messung wird unter `vk.gesang.stimmlage`
+gemerkt (`{ lo, hi, sprech, datum }`, MIDI und JJJJ-MM-TT; Lesen und Schreiben in `docs/js/stimmlage.js`), „Meine“ steht in der
+Stimmlagen-Wahl von Zufall und Sequenz, alle Zugriffe auf die Lage laufen über `lageAkt()` (`lageAus` in `tonziel.js`). Annahmen:
+
+- Gemerkt wird jede vollständige Messung, auch eine mit Umfang unter einer Oktave (sie ersetzt die alte); „Meine“ gibt es dann nicht.
+  Ein Stopp oder Wechsel mitten in der Messung lässt die gemerkte unverändert; sie steht danach wieder unter der Kurve.
+- Die Mindestbreite von 14 Halbtönen gilt für den bequemen Bereich als Höhe minus Tiefe (Umfang 18 → bequem 14 reicht, 17 nicht).
+- Das Ergebnis aus dem Speicher zeigt über der Zeile „Letzte Messung: 21.12.2026“; nicht gemerkt werden die Sätze zu Richtungen
+  ohne Ton („Nach oben habe ich keinen Ton gehört …“), die nur nach der Messung selbst erscheinen.
+- Ein kaputter oder unsinniger Eintrag (kein JSON, Töne keine ganzen Zahlen, tiefster nicht unter dem höchsten, Datum ungültig) gilt als
+  „noch nicht gemessen“ und wird nicht überschrieben, bis eine neue Messung fertig ist. Eine gemerkte Wahl „Meine“ ohne gültige Messung
+  oder bei zu schmalem Bereich fällt still auf Alt zurück.
+- Die Wahl „Meine“ trägt den bequemen Bereich als Tooltip; die Wahlknöpfe sind am Handy etwas enger gesetzt (sechs Lagen, fünf Übungen).
+- Die Kachel auf der Startseite ist am Handy so breit wie der Knopf „Gesangstrainer öffnen“.
 
 ## 7 Offene Fragen
 

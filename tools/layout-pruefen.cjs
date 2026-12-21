@@ -64,6 +64,9 @@ const stimmlageErgebnis = async (p) => {
   });
   await p.waitForTimeout(300);
 };
+// gemerkte Messung (Stufe 2): „Meine“ in der Wahl, das letzte Ergebnis unter der Kurve
+const messungGemerkt = async (p) => { await p.evaluate(() => localStorage.setItem("vk.gesang.stimmlage", JSON.stringify({ lo: 41, hi: 64, sprech: 47, datum: "2026-12-21" }))); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(400); };
+const meineWaehlen = async (p) => { await messungGemerkt(p); await p.click("#wahlKopf"); await p.click("#lage [data-v=meine]"); await p.waitForTimeout(300); };
 const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "pedal", "einstellungen"];
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile" },
@@ -92,6 +95,8 @@ const SEITEN = [
   { name: "Gesang Stimmlage · Zählen läuft", url: "/docs/gesang/?uebung=stimmlage", warte: "#startBtn", gesang: true, vorher: stimmlageLaeuft },
   { name: "Gesang Stimmlage · Ergebnis", url: "/docs/gesang/?uebung=stimmlage", warte: "#startBtn", gesang: true, vorher: stimmlageErgebnis },
   { name: "Gesang Stimmlage · Einstellungen offen", url: "/docs/gesang/?uebung=stimmlage", warte: "#startBtn", gesang: true, vorher: klick("#wahlKopf") },
+  { name: "Gesang Stimmlage · letzte Messung gemerkt", url: "/docs/gesang/?uebung=stimmlage", warte: "#startBtn", gesang: true, vorher: messungGemerkt },
+  { name: "Gesang Zufall · Meine (Einstellungen offen)", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: meineWaehlen },
   { name: "Gesang Frei singen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("frei") },
   { name: "Gesang · So funktioniert's offen", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: klick("details.leise summary") },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),

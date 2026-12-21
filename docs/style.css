@@ -71,6 +71,7 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 :root[data-thema="dunkel"] .tile .stand { background: rgba(255,255,255,.22); }
 /* Handy (E-10): zwei Spalten, niedrigere Kacheln, kleinere Überschriften; „weiter üben“ und die erste Kachelreihe liegen im ersten Bild */
 @media (max-width: 600px) {
+  .song.gesangstrainer .stimmlage-kachel { grid-template-columns: 1fr; }   /* so breit wie der Knopf darüber */
   .wrap { padding: 8px 12px 36px; }
   .hero { padding: 10px 0 0; }
   .hero p { margin-top: 2px; font-size: .92rem; }
