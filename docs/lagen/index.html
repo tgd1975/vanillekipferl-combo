@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=0547328a"></script>
+<script src="../js/thema.js?v=207c6280"></script>
 <title>Lagentrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=0547328a">
-<link rel="stylesheet" href="lagen.css?v=0547328a">
-<link rel="stylesheet" href="merkhilfe.css?v=0547328a">
+<link rel="stylesheet" href="../kopf.css?v=207c6280">
+<link rel="stylesheet" href="lagen.css?v=207c6280">
+<link rel="stylesheet" href="merkhilfe.css?v=207c6280">
 </head>
 <body>
 <header class="kopf">
@@ -36,9 +36,9 @@
         <button data-v="stamm" title="C D E F G A H">Stammtöne</button><button data-v="alle" title="Alle zwölf Töne, mit Vorzeichen (Fis / Ges …)">alle zwölf</button></div></div>
       <div class="feld"><span>Klang</span><div class="seg" id="klang">
         <button data-v="an">an</button><button data-v="aus">aus</button></div></div>
-      <div class="feld" id="resetFeld"><span>Stand</span><button class="knopf" id="resetBtn" type="button" title="Sterne und Stand aller Stellen löschen">Stand zurücksetzen</button><span class="meldung" id="resetMeldung" role="status" aria-live="polite"></span></div>
+      <div class="feld" id="resetFeld"><span>Stand</span><button class="knopf" id="resetBtn" type="button" title="Sterne, Bestwerte, Abzeichen und Stand aller Stellen löschen">Stand zurücksetzen</button><span class="meldung" id="resetMeldung" role="status" aria-live="polite"></span></div>
       <div class="rueckfrage" id="rueckfrage" role="alert" hidden>
-        <p>Alle Sterne und der Stand aller Stellen werden gelöscht – Lage, Aufgabe und Klang bleiben. Das lässt sich nicht rückgängig machen.</p>
+        <p>Alle Sterne, Bestwerte, Abzeichen und der Stand aller Stellen werden gelöscht – Lage, Aufgabe und Klang bleiben. Das lässt sich nicht rückgängig machen.</p>
         <div class="knoepfe">
           <button id="loeschBtn" type="button" class="gefahr">Wirklich löschen</button>
           <button id="abbrBtn" type="button">Abbrechen</button>
@@ -61,6 +61,7 @@
         <button id="zuKarte" type="button" title="Mein Griffbrett: was schon sitzt">Griffbrett</button>
       </span>
     </div>
+    <div class="blitzuhr" id="blitzUhr" role="img" aria-label="Blitzrunde: Zeit" hidden><i></i></div>
 
     <div class="aufgabe" id="aufgabeBox">
       <p class="frage" id="frage"></p>
@@ -76,6 +77,7 @@
       <p class="e-zeile" id="eBest"></p>
       <p class="e-zeile" id="eSass" hidden></p>
       <p class="e-zeile" id="eNoch" hidden></p>
+      <p class="e-zeile e-abz" id="eAbz" role="status" hidden></p>
       <div class="knoepfe e-knoepfe">
         <button id="nochmalBtn" class="prim" type="button">Noch einmal</button>
         <button id="naechsteBtn" type="button">Nächste Lage ▶</button>
@@ -96,12 +98,15 @@
     </div>
     <div class="knoepfe start" id="startBox" hidden>
       <button id="startRundeBtn" type="button" class="prim">Runde starten</button>
+      <button id="blitzBtn" type="button" title="Blitzrunde: 60 Sekunden, so viele Töne wie möglich benennen – ein Fehler kostet 3 Sekunden">⚡ Blitzrunde</button>
     </div>
+    <p class="blitz-info" id="blitzInfo" hidden></p>
   </section>
 
   <section class="buehne ansicht" id="lagenAnsicht" aria-label="Lagen" hidden>
     <div class="leiste">
       <button id="lagenZurueck" class="zurueck" type="button">← Üben</button>
+      <button id="zuAbzeichen" type="button" title="Die Abzeichen: Meilensteine mit Datum">🏅 Abzeichen</button>
       <h2>Lagen</h2>
     </div>
     <div class="kacheln" id="kacheln"></div>
@@ -109,6 +114,14 @@
     <div class="kacheln klein" id="kachelnMehr"></div>
     <div class="kacheln gemischt" id="kachelGemischt"></div>
     <p class="hinweis">Tippe eine Lage an, um dort zu üben.</p>
+  </section>
+
+  <section class="buehne ansicht" id="abzeichenAnsicht" aria-label="Abzeichen" hidden>
+    <div class="leiste">
+      <button id="abzeichenZurueck" class="zurueck" type="button">← Lagen</button>
+      <h2 id="abzeichenTitel">Abzeichen</h2>
+    </div>
+    <ul class="abzeichen" id="abzeichenListe"></ul>
   </section>
 
   <section class="buehne ansicht" id="karteAnsicht" aria-label="Mein Griffbrett" hidden>
@@ -122,7 +135,7 @@
   </section>
 </main>
 
-<script src="../js/synth.js?v=0547328a"></script>
-<script type="module" src="lagen.js?v=0547328a"></script>
+<script src="../js/synth.js?v=207c6280"></script>
+<script type="module" src="lagen.js?v=207c6280"></script>
 </body>
 </html>

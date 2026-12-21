@@ -3,7 +3,7 @@
 // Merkhilfe und Fragen nicht auseinander (tests/merkhilfe.test.mjs vergleicht jede Zeile mit der Stelle am Griffbrett). Fest sind
 // nur Sätze wie „Eine Alte Dame Geht Heute Einkaufen“ und „die nächste leere Saite“. Die Seite (docs/lagen/merkhilfe-kasten.js)
 // zeigt den Kasten nur, wo er erreichbar ist (`erreichbar`).
-import { SAITEN, STAMMTOENE, GEMISCHT, klasse, istStammton, tonName, tonPaar, saiteName, lageBuende, lageName } from "./griffbrett.js?v=0547328a";
+import { SAITEN, STAMMTOENE, GEMISCHT, klasse, istStammton, tonName, tonPaar, saiteName, lageBuende, lageName } from "./griffbrett.js?v=207c6280";
 
 export const MERKSATZ = "Eine Alte Dame Geht Heute Einkaufen";   // E A D G H E: die leeren Saiten der Gitarre, 6. → 1. Saite
 

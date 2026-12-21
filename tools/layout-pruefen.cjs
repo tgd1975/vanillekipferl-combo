@@ -114,6 +114,43 @@ async function lagenMitStand(p, { toene = "stamm" } = {}) {
   await p.reload({ waitUntil: "load" });
   await p.waitForSelector("#brett svg");
 }
+// Stufe 4: einen Stand setzen – alle Stammton-Stellen der Lagen `lagen` sitzen (bis auf `ausnahme`: zwei schnelle richtige Antworten, „geht“), dazu Bestwerte,
+// Blitz-Bestwerte und Abzeichen mit Datum; die Seite wird neu geladen. Die Aufgabe steht auf „Benennen“ (die Blitzrunde fragt nur das).
+async function lagenSetzen(p, { lagen = [], ausnahme = null, abzeichen = {}, blitz = {}, beste = {}, lage = 0, toene = "stamm" } = {}) {
+  await p.evaluate(([lagen, ausnahme, abzeichen, blitz, beste, lage, toene]) => {
+    const inLage = (l, bund) => { const von = Math.max(1, l); return (l === 0 && bund === 0) || (bund >= von && bund <= von + 3); };
+    const stellen = {};
+    for (let saite = 1; saite <= 6; saite++) for (let bund = 0; bund <= 15; bund++) {
+      if (!lagen.some((l) => inLage(l, bund)) || ![0, 2, 4, 5, 7, 9, 11].includes(([64, 59, 55, 50, 45, 40][saite - 1] + bund) % 12)) continue;
+      stellen[`${saite}.${bund}`] = [[1, 1], [1, 1.2], [1, 1]];
+    }
+    if (ausnahme) stellen[ausnahme] = [[1, 1], [1, 1]];
+    localStorage.setItem("vk.lagen", JSON.stringify({ v: 1, lage, aufgabe: "benennen", toene, klang: false, instrumente: { gitarre: { stellen, beste, blitz, abzeichen } } }));
+  }, [lagen, ausnahme, abzeichen, blitz, beste, lage, toene]);
+  await p.reload({ waitUntil: "load" });
+  await p.waitForSelector("#brett svg");
+  await p.waitForTimeout(300);
+}
+// Blitzrunde: starten, `richtig` Antworten richtig geben, dann `falsch` falsche (die Rückmeldung bleibt stehen), `vorspulen` Sekunden der Uhr vorspulen
+const blitzAntwort = (p, falsch) => p.evaluate((falsch) => { const f = VKL.runde.st.frage; document.querySelector(`#tasten [data-ton="${falsch ? [0, 2, 4, 5, 7, 9, 11].find((k) => k !== f.ton) : f.ton}"]`).click(); }, falsch);
+const blitzSpielen = ({ richtig = 0, falsch = 0, vorspulen = 0, ende = false } = {}) => async (p) => {
+  await p.click("#blitzBtn"); await p.waitForTimeout(250);
+  for (let i = 0; i < richtig; i++) { await blitzAntwort(p, false); await p.waitForTimeout(330); }
+  if (vorspulen) { await p.evaluate((s) => { VKL.runde.uhr.summe += s * 1000; }, vorspulen); await p.waitForTimeout(250); }
+  for (let i = 0; i < falsch; i++) { await blitzAntwort(p, true); await p.waitForTimeout(i + 1 < falsch ? 1350 : 150); }
+  if (ende) { await p.evaluate(() => { VKL.runde.uhr.summe += 70000; }); await p.waitForSelector("#ende:not([hidden])"); await p.waitForTimeout(300); }
+};
+// Ein Abzeichen frisch erreichen: bis auf eine Stelle sitzt die 0. Lage (Stammtöne); Runden spielen, bis die Seite das neue Abzeichen meldet
+async function abzeichenFrisch(p) {
+  await lagenSetzen(p, { lagen: [0], ausnahme: "6.0", lage: 0 });
+  for (let versuch = 0; versuch < 10; versuch++) {
+    if (await p.isVisible("#startRundeBtn")) await p.click("#startRundeBtn"); else await p.click("#nochmalBtn");
+    await p.waitForTimeout(150);
+    for (let i = 0; i < 10; i++) { await blitzAntwort(p, false); await p.click("#weiterBtn"); }
+    await p.waitForSelector("#ende:not([hidden])"); await p.waitForTimeout(300);
+    if (await p.isVisible("#eAbz")) return;
+  }
+}
 const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "lagen", "pedal", "einstellungen"];
 // gemerkte Messung (Stufe 2): „Meine“ in der Wahl, das letzte Ergebnis unter der Kurve
 const messungGemerkt = async (p) => { await p.evaluate(() => localStorage.setItem("vk.gesang.stimmlage", JSON.stringify({ lo: 41, hi: 64, sprech: 47, datum: "2026-12-21" }))); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(400); };
@@ -212,6 +249,43 @@ const SEITEN = [
   { name: "Lagen · Übersicht mit allen Lagen und Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p, { toene: "alle" }); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
   { name: "Lagen · Mein Griffbrett · alle zwölf Töne (von 96)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p, { toene: "alle" }); await p.click("#zuKarte"); await p.waitForTimeout(300); } },
   { name: "Lagen · Rundenende mit Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p); await aufgabe("benennen")(p); await rundeSpielen(p); } },
+  // Stufe 4: Blitzrunde und Abzeichen
+  { name: "Lagen Startbild mit Blitzrunden-Knopf (Bestwert)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzKnopf: true, blitzUhr: false,
+    vorher: (p) => lagenSetzen(p, { blitz: { "0.stamm": 12 } }) },
+  { name: "Lagen Startbild mit Blitzrunden-Knopf (noch kein Bestwert)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzKnopf: true, blitzUhr: false },
+  { name: "Lagen Startbild gemischt: keine Blitzrunde", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzKnopf: false, blitzUhr: false,
+    vorher: async (p) => { await lagenMitStand(p); await wahl({ lage: "gemischt", startbild: true })(p); } },
+  { name: "Lagen Blitzrunde läuft (Uhr)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: true,
+    vorher: async (p) => { await lagenSetzen(p, { blitz: { "0.stamm": 12 } }); await blitzSpielen({ richtig: 3, vorspulen: 22 })(p); } },
+  { name: "Lagen Blitzrunde · Fehler (3 Sekunden Strafe)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: true,
+    vorher: async (p) => { await lagenSetzen(p, { blitz: { "0.stamm": 12 } }); await blitzSpielen({ richtig: 2, falsch: 1, vorspulen: 5 })(p); } },
+  { name: "Lagen Blitzrunde · alle zwölf Töne (12 Knöpfe)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: true,
+    vorher: async (p) => { await lagenSetzen(p, { toene: "alle", lage: 12 }); await blitzSpielen({ richtig: 1 })(p); } },
+  { name: "Lagen Blitzrunde · letzte 10 Sekunden", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: true,
+    vorher: async (p) => { await lagenSetzen(p); await blitzSpielen({ richtig: 2, vorspulen: 52 })(p); } },
+  // Ohne Abkürzung über die Uhr: nach einem Fehler steht die Uhr nur für die Rückmeldung, danach sinkt die Restzeit weiter (Meldung, wenn nicht)
+  { name: "Lagen Blitzrunde · Uhr läuft nach einem Fehler weiter", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: true, uhrNachFehler: true,
+    vorher: async (p) => { await lagenSetzen(p); await p.click("#blitzBtn"); await p.waitForTimeout(250); await blitzAntwort(p, true);
+      await p.waitForTimeout(1500);   // Rückmeldung (1,2 s) vorbei, nächste Frage da
+      const t = () => p.evaluate(() => VKL.runde.uhr.sekunden(performance.now()));
+      const a = await t(); await p.waitForTimeout(1200); const b = await t();
+      await p.evaluate((d) => { window.__uhrNachFehler = d; }, { a, b, laeuft: await p.evaluate(() => VKL.runde.uhr.laeuft()), phase: await p.evaluate(() => VKL.runde.phase) }); } },
+  { name: "Lagen Blitzrunde Ende mit Bestwert", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: false,
+    vorher: async (p) => { await lagenSetzen(p, { blitz: { "0.stamm": 12 } }); await blitzSpielen({ richtig: 13, falsch: 1, ende: true })(p); } },
+  { name: "Lagen Blitzrunde Ende ohne Bestwert", url: "/docs/lagen/", warte: "#brett svg", lagen: true, blitzUhr: false,
+    vorher: async (p) => { await lagenSetzen(p, { blitz: { "0.stamm": 30 } }); await blitzSpielen({ richtig: 3, ende: true })(p); } },
+  { name: "Lagen · Übersicht mit Abzeichen-Knopf", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await lagenSetzen(p, { lagen: [0, 2, 5, 7], lage: 5, abzeichen: { "lage0.stamm": "2026-12-14", "vier.stamm": "2026-12-19" },
+      beste: { "0.beides.stamm": { sterne: 3, punkte: 143 }, "5.finden.stamm": { sterne: 2, punkte: 120 } } }); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
+  { name: "Lagen · Abzeichen (erreichte und offene)", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await lagenSetzen(p, { lagen: [0, 2, 5, 7], lage: 5, abzeichen: { "lage0.stamm": "2026-12-14", "vier.stamm": "2026-12-19" },
+      beste: { "0.benennen.alle": { sterne: 2, punkte: 119 } } }); await p.click("#zuLagen"); await p.click("#zuAbzeichen"); await p.waitForTimeout(300); } },
+  { name: "Lagen · Abzeichen ohne Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await p.click("#zuLagen"); await p.click("#zuAbzeichen"); await p.waitForTimeout(300); } },
+  { name: "Lagen · Abzeichen (alle erreicht)", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await lagenSetzen(p, { abzeichen: { "lage0.stamm": "2026-12-14", "lage0.alle": "2026-12-15", "vier.stamm": "2026-12-19", "vier.alle": "2026-12-20", "vorzeichen": "2026-12-21", "brett": "2026-12-21" } });
+      await p.click("#zuLagen"); await p.click("#zuAbzeichen"); await p.waitForTimeout(300); } },
+  { name: "Lagen Rundenende · Abzeichen frisch erreicht", url: "/docs/lagen/", warte: "#brett svg", lagen: true, abzeichenFrisch: true, vorher: abzeichenFrisch },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [
@@ -282,6 +356,10 @@ function messen(MIN) {
   const kacheln = [...document.querySelectorAll(".kachel")].filter(sichtbar);
   if (kacheln.length) { m.seiteH = document.documentElement.scrollHeight; m.kachelnH = Math.round(Math.max(...kacheln.map((x) => x.getBoundingClientRect().bottom))); }
   const tasten = rect("#tasten"); if (tasten) m.tastenImBild = tasten.bottom <= H;
+  // Stufe 4: Blitzrunde (Uhr, Knopf im Startbild), Liste der Abzeichen ganz im Bild, neues Abzeichen am Rundenende
+  m.blitzUhr = !!rect("#blitzUhr"); m.blitzKnopf = !!rect("#blitzBtn");
+  const abz = rect("#abzeichenListe"); if (abz) { m.abzImBild = abz.bottom <= H; m.seiteH = document.documentElement.scrollHeight; m.abzH = Math.round(abz.bottom); }
+  const eAbz = rect("#eAbz"); m.neuesAbzeichen = eAbz ? document.querySelector("#eAbz").textContent : null;
   const weiterB = rect("#weiterBtn"); if (weiterB) m.weiterImBild = weiterB.bottom <= H;
   const an = rect(".anzeige"), kn = rect(".knoepfe");
   if (an && kn && kurve) m.reihenfolge = an.bottom <= kn.top + 1 && kn.bottom <= kurve.top + 1 && (!rat || kurve.bottom <= rat.top + 1);
@@ -363,6 +441,10 @@ function messen(MIN) {
         if (m.brettImBild != null) werte.push(`Griffbrett ${m.brettH}px hoch, ${m.brettImBild ? "im Bild" : "NICHT im Bild"}, Seite ${m.seiteH}px von ${f.h}px`);
         if (m.merkhilfe) werte.push(`Merkhilfe ${m.merkhilfe.sichtbar ? (m.merkhilfe.offen ? "offen" : "zu") : "nicht da"}`);
         if (m.karteImBild != null) werte.push(`Karte ${m.karteH}px hoch, ${m.karteImBild ? "samt Legende im Bild" : "NICHT ganz im Bild"}, Seite ${m.seiteH}px von ${f.h}px`);
+        if (m.blitzUhr) werte.push("Blitz-Uhr da");
+        if (m.blitzKnopf) werte.push("⚡-Knopf da");
+        if (m.abzH) werte.push(`Abzeichen enden bei ${m.abzH}px, Seite ${m.seiteH}px von ${f.h}px`);
+        if (m.neuesAbzeichen) werte.push(`„${m.neuesAbzeichen}“`);
         if (m.kachelnH) werte.push(`Kacheln enden bei ${m.kachelnH}px, Seite ${m.seiteH}px von ${f.h}px`);
         if (m.wahlZeile) werte.push(`Einstellungen ${m.wahlZeile.zu ? "zu" : "offen"}, Zeile ${m.wahlZeile.h}px „${m.wahlZeile.text}“`);
         if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
@@ -384,11 +466,18 @@ function messen(MIN) {
           if (m.merkhilfe.sichtbar !== soll) m.sonst.push(`Lagen: Merkhilfe ${m.merkhilfe.sichtbar ? "ist da, wo sie nicht da sein darf (Frage, Pause oder andere Ansicht)" : "fehlt im Startbild oder nach der Runde"}`);
           if (m.merkhilfe.offen !== !!s.merkhilfeOffen) m.sonst.push(`Lagen: Merkhilfe ist ${m.merkhilfe.offen ? "offen" : "zu"}, erwartet ${s.merkhilfeOffen ? "offen" : "zu"}`);
         }
+        if (s.lagen) {   // Stufe 4: Blitz-Uhr nur in der Blitzrunde, ⚡-Knopf im Startbild (nicht bei „gemischt“), neues Abzeichen am Rundenende
+          if (s.blitzUhr !== undefined && m.blitzUhr !== s.blitzUhr) m.sonst.push(`Lagen: Blitz-Uhr ${m.blitzUhr ? "ist da, wo sie nicht da sein darf" : "fehlt in der Blitzrunde"}`);
+          if (s.blitzKnopf !== undefined && m.blitzKnopf !== s.blitzKnopf) m.sonst.push(`Lagen: ⚡-Knopf ${m.blitzKnopf ? "ist da, wo er nicht da sein darf (gemischt)" : "fehlt im Startbild"}`);
+          if (s.uhrNachFehler) { const d = await p.evaluate(() => window.__uhrNachFehler); if (!d || !d.laeuft || d.phase !== "frage" || d.b - d.a < 1) m.sonst.push(`Lagen: nach einem Fehler läuft die Blitz-Uhr nicht weiter (${JSON.stringify(d)})`); }
+          if (s.abzeichenFrisch && !m.neuesAbzeichen) m.sonst.push("Lagen: das frisch erreichte Abzeichen wird am Rundenende nicht gezeigt");
+        }
         if (s.lagen && f.w < f.h && !(m.wahlZeile && !m.wahlZeile.zu) && !s.merkhilfeOffen) {   // aufgeklappt darf die Seite scrollen
           if (m.seiteH > f.h + 1) m.sonst.push(`Lagen: die Seite scrollt (${m.seiteH}px bei ${f.h}px)`);
           if (m.brettImBild === false) m.sonst.push("Lagen: das Griffbrett ist nicht ganz im Bild");
           if (m.tastenImBild === false || m.weiterImBild === false) m.sonst.push("Lagen: Antworten oder „Weiter“ nicht im Bild");
           if (m.karteImBild === false) m.sonst.push("Lagen: die Karte „Mein Griffbrett“ ist mit ihrer Legende nicht ganz im Bild (E-6)");
+          if (m.abzImBild === false) m.sonst.push("Lagen: die Liste der Abzeichen ist nicht ganz im Bild");
           if (m.karteUeberlauf) m.sonst.push(`Lagen: die Karte ist breiter als ihr Feld (${m.karteUeberlauf})`);
         }
         if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");

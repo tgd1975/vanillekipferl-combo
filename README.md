@@ -51,7 +51,7 @@ Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-co
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
 `docs/handbuch/pedal.html`. Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md).
 
-Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufen 1 „Fragen“, 2 „Stand und Landkarte“, 3 „Alle Töne, alle Lagen“ und 6 „Merkhilfen“) übt am Bildschirm
+Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufen 1 „Fragen“, 2 „Stand und Landkarte“, 3 „Alle Töne, alle Lagen“, 4 „Blitzrunde und Abzeichen“ und 6 „Merkhilfen“) übt am Bildschirm
 die Töne am Griffbrett der Gitarre, ohne Mikrofon und ohne Stück: „Wo ist überall ein A?“ (alle Stellen antippen, Kästchen zeigen die Zahl) und
 „Welcher Ton ist das?“ (Stelle in „VII. Lage · 3. Saite · Bund 10“, Knöpfe C D E F G A H), in allen 13 Lagen (0. bis 12., die 12. bis Bund 15) mit den sieben Stammtönen oder allen zwölf Tönen, in Runden
 von 10 Fragen mit Punkten, Serie und Sternen am Ende. Bünde zählen vom Sattel, das Griffbrett steht wie die Tabulatur (hohes e oben,
@@ -78,6 +78,13 @@ C D E F G A H, B und Umschalt + C D F G A (Cis Dis Fis Gis Ais; `tonVonTaste`). 
 irgendwo (irgendeine Aufgabe, irgendein Tonvorrat) schon ein Stern erreicht ist (`lagenMitStern`; Lage nach dem mittleren Gewicht, ohne Stern erklärt das Startbild statt einer leeren Runde; Bestwerte unter dem Schlüssel
 `gemischt.<Aufgabe>.<Tonvorrat>`). „Nächste Lage“ geht 0 → 2 → 5 → 7, dann I., III., IV., VI., VIII. … XII. und von dort wieder zur 0. Lage (E-24; `LAGEN_FOLGE`). Die Lagen-Übersicht hat vier große Kacheln, neun kleine („Weitere Lagen“) und die Kachel „gemischt“, ohne Scrollen auch beim kleinen iPhone;
 Karte und Kacheln zählen je Tonvorrat („von 59“ bzw. „von 96“). Die Merkhilfe gilt für alle Lagen (bei „gemischt“ nur „In jeder Lage“) und nennt mit allen zwölf Tönen beide Namen („Fis/Ges“).
+**Blitzrunde und Abzeichen (Stufe 4, E-4, E-7, E-8):** Im Startbild steht neben „Runde starten“ der Knopf „⚡ Blitzrunde“ (nicht bei „gemischt“) und darunter eine Zeile mit der Regel und dem Bestwert: 60 Sekunden, so viele
+„Benennen“-Fragen wie möglich in der gewählten Lage und im gewählten Tonvorrat, ein Fehler kostet 3 Sekunden (`BLITZ`, `blitzRest` in `griffbrett.js`). Die Restzeit steht groß in der Leiste samt Balken (die letzten 10 s rot); die Uhr steht, wenn die Seite
+nicht sichtbar ist oder eine andere Ansicht offen ist und während der Rückmeldung nach einem Fehler (1,2 s, danach geht es von selbst weiter); eine richtige Antwort geht nach 0,25 s weiter. Gezählt werden die richtigen Antworten, der Bestwert gilt je Lage und Tonvorrat
+(`blitz: {"5.stamm": 23}` im Stand des Instruments, `merkeBlitz`); die Antworten gehen wie in jeder Runde in den Stand je Stelle (nach Gewicht gefragt), geben aber keine Sterne. Die **Abzeichen** (`ABZEICHEN`, `pruefeAbzeichen` in `griffbrett.js`, Test
+`tests/lagen-blitz.test.mjs`) sind nur Meilensteine: „0. Lage sitzt“ und „Vier Lagen“ (0., 2., 5., 7.) je Tonvorrat – Stammtöne bzw. alle zwölf –, „Mit Vorzeichen“ (eine Lage mit allen zwölf Tönen auf ★★★, irgendeine Aufgabe) und „Ganzes Griffbrett“
+(alle 96 Stellen sitzen). Geprüft wird nach jeder Antwort und am Rundenende; ein neues Abzeichen steht am Ende der Runde hervorgehoben, jedes mit Datum (`abzeichen: {"lage0.stamm": "2026-12-21"}`), und bleibt, auch wenn eine Stelle später wieder unsicher wird;
+„Stand zurücksetzen“ löscht es mit dem Stand. Zu sehen unter „Lagen“ → „🏅 Abzeichen“ (Ansicht mit erreichten und offenen Abzeichen samt Fortschritt). Der Stand aus Stufe 2 und 3 bleibt lesbar (beide Felder sind neu und fehlen dort).
 
 ## Geschützte Stücke
 
