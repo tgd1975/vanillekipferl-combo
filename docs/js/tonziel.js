@@ -1,7 +1,7 @@
 // Gesangstrainer: Stimmlagen, Tonbereiche, Zufallstöne, Sequenzen (Anfänger bis Hobbychor), Tonfolge eines Lieds,
 // „Ton halten, bis er sitzt“, Rat in Worten.
 // Reine Funktionen, ohne Browser (Tests: node --test tests/).
-import { abstandText } from "./bewertung.js?v=57de3855";
+import { abstandText } from "./bewertung.js?v=8ccde1f9";
 
 // Bequemer Umfang je Stimmlage (MIDI): daraus werden die Zieltöne gewählt
 export const LAGEN = {
@@ -17,6 +17,22 @@ export const GENAU = { locker: 40, normal: 25, streng: 12 };
 
 // Teil der Stimmlage, aus dem die Zufallstöne kommen (je mindestens eine Sext)
 export const BEREICHE = { ganz: "ganzer Umfang", tief: "tief", mitte: "Mitte", hoch: "hoch" };
+
+// Zeile über den eingeklappten Einstellungen des Gesangstrainers (Konzept Layout 4.4, E-1):
+// Zufall · Alt · ganzer Umfang · Sprünge klein | Sequenz · Alt · <Name> | Lied · Stille Nacht · Sopran · <Teil> | Frei singen.
+// `info`: sequenz = Name der Sequenz, lied = { titel, stimme } (Stück und Stimme wie im Lied-JSON), teil = Text der Teil-Wahl.
+const SPRUNG_WORT = { klein: "klein", mittel: "mittel", gross: "groß" };
+export function wahlZeile(cfg, info = {}) {
+  if (cfg.uebung === "frei") return "Frei singen";
+  if (cfg.uebung === "sequenz") return ["Sequenz", LAGEN[cfg.lage].name, info.sequenz].filter(Boolean).join(" · ");
+  if (cfg.uebung === "lied") {
+    const l = info.lied;
+    if (!l) return "Lied";
+    // „Stille Nacht, heilige Nacht“ → „Stille Nacht“, „Sopran (Melodie)“ → „Sopran“
+    return ["Lied", l.titel.split(",")[0].trim(), l.stimme.replace(/\s*\(.*\)\s*$/, ""), info.teil].filter(Boolean).join(" · ");
+  }
+  return ["Zufall", LAGEN[cfg.lage].name, BEREICHE[cfg.bereich], `Sprünge ${SPRUNG_WORT[cfg.sprung] || cfg.sprung}`].join(" · ");
+}
 export function bereichVon(lage, name = "ganz") {
   const { lo, hi } = lage, halb = Math.max(9, Math.ceil((hi - lo) / 2)), v = Math.max(0, Math.round((hi - lo - halb) / 2));
   if (name === "tief") return { lo, hi: Math.min(hi, lo + halb) };

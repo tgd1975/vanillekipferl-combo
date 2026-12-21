@@ -3,15 +3,15 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=57de3855";
-import { mikroCheck } from "../js/mikrocheck.js?v=57de3855";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=57de3855";
-import { noteName } from "../js/bewertung.js?v=57de3855";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=57de3855";
-import { mitKopfhoerern } from "../js/kurs.js?v=57de3855";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=57de3855";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=57de3855";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=57de3855";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=8ccde1f9";
+import { mikroCheck } from "../js/mikrocheck.js?v=8ccde1f9";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=8ccde1f9";
+import { noteName } from "../js/bewertung.js?v=8ccde1f9";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=8ccde1f9";
+import { mitKopfhoerern } from "../js/kurs.js?v=8ccde1f9";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=8ccde1f9";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=8ccde1f9";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=8ccde1f9";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -92,7 +92,17 @@ function knoepfeSetzen() {
   };
   $("lied").onchange = (e) => { cfg.lied = e.target.value; cfg.teil = "ganz"; speichern(); liedListen(); geaendert("lied"); };
   $("teil").onchange = (e) => { cfg.teil = e.target.value; speichern(); geaendert("teil"); };
-  uebungKlasse();
+  uebungKlasse(); wahlZeigen();
+}
+
+// Zusammenfassung der Wahl über den eingeklappten Einstellungen (Konzept Layout 4.4, E-1; Text in tonziel.js)
+function wahlText() {
+  const w = cfg.uebung === "lied" && liedWahl(), o = $("teil").selectedOptions[0];
+  return wahlZeile(cfg, { sequenz: seqAkt().name, lied: w ? { titel: w.song.title, stimme: w.part.name } : null, teil: o ? o.textContent : "" });
+}
+function wahlZeigen() {
+  const t = wahlText();
+  if ($("wahlZeile").textContent !== t) { $("wahlZeile").textContent = t; $("wahlKopf").title = t; }
 }
 
 function uebungKlasse() {
@@ -132,6 +142,7 @@ function liedListen() {
   $("teil").innerHTML = teile.join("");
   if (![...$("teil").options].some((o) => o.value === cfg.teil)) cfg.teil = "ganz";
   $("teil").value = cfg.teil;
+  wahlZeigen();
 }
 
 // gewähltes Lied, Stimme und Bereich (Song-Zeit in ganzen Noten)
@@ -167,6 +178,7 @@ function hilfWarn() {
 }
 
 function geaendert(was) {
+  wahlZeigen();
   const neuAufbau = ["lage", "uebung", "bereich", "seq", "lied", "teil"].includes(was);
   if (was === "uebung") uebungKlasse();
   if (["lage", "uebung", "lied"].includes(was)) { if (G.mik && G.mik.offen) verbinden(); G.verlauf = []; }
@@ -644,6 +656,8 @@ function pedalSeite() {
 // ------------------------------------------------------------------ Bedienung
 function init() {
   knoepfeSetzen(); leseFarben(); knoepfe();
+  // mit Maus oder Finger angetippt: Fokus lösen (wie bei den Segmenten), damit die Leertaste weiter Start/Stopp bleibt
+  $("wahlKopf").addEventListener("click", (e) => { if (e.detail > 0) e.currentTarget.blur(); });
   $("startBtn").onclick = () => (G.laeuft ? stoppen() : starten());
   $("nochBtn").onclick = () => nochmal();
   $("weiterBtn").onclick = () => auslassen();
