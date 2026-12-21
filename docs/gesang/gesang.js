@@ -3,18 +3,18 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=a116efb6";
-import { mikroCheck } from "../js/mikrocheck.js?v=a116efb6";
-import { wachHalter } from "../js/wach.js?v=a116efb6";
-import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=a116efb6";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=a116efb6";
-import { noteName } from "../js/bewertung.js?v=a116efb6";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=a116efb6";
-import { mitKopfhoerern } from "../js/kurs.js?v=a116efb6";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=a116efb6";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=a116efb6";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=a116efb6";
-import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=a116efb6";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=4919ce6b";
+import { mikroCheck } from "../js/mikrocheck.js?v=4919ce6b";
+import { wachHalter } from "../js/wach.js?v=4919ce6b";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=4919ce6b";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=4919ce6b";
+import { noteName } from "../js/bewertung.js?v=4919ce6b";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=4919ce6b";
+import { mitKopfhoerern } from "../js/kurs.js?v=4919ce6b";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=4919ce6b";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=4919ce6b";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=4919ce6b";
+import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=4919ce6b";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";

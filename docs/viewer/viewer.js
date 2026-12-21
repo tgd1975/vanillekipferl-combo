@@ -6,18 +6,18 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=a116efb6";
-import { bewerte, zielNoten, sterne, noteName } from "../js/bewertung.js?v=a116efb6";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=a116efb6";
-import { mikroCheck } from "../js/mikrocheck.js?v=a116efb6";
-import { wachHalter } from "../js/wach.js?v=a116efb6";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, SPUR_LEGENDE } from "../js/protokoll.js?v=a116efb6";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=a116efb6";
-import * as K from "../js/kurs.js?v=a116efb6";
-import * as ST from "./streifen.js?v=a116efb6";
-import * as U from "../js/uebung.js?v=a116efb6";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=a116efb6";
-import * as L from "../js/liste.js?v=a116efb6";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=4919ce6b";
+import { bewerte, zielNoten, sterne, noteName } from "../js/bewertung.js?v=4919ce6b";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=4919ce6b";
+import { mikroCheck } from "../js/mikrocheck.js?v=4919ce6b";
+import { wachHalter } from "../js/wach.js?v=4919ce6b";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=4919ce6b";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=4919ce6b";
+import * as K from "../js/kurs.js?v=4919ce6b";
+import * as ST from "./streifen.js?v=4919ce6b";
+import * as U from "../js/uebung.js?v=4919ce6b";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=4919ce6b";
+import * as L from "../js/liste.js?v=4919ce6b";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -625,7 +625,7 @@ function frame() {
   V.pos = clamp(p, L.from, L.to);
   drawCursor();
   if (L.art === "rec" && performance.now() - L.lastEval > L.takt) live(L, Math.min(p, L.to));
-  if (L.art === "rec" && V.ana && performance.now() - L.schwelleZeit >= 1000) { L.schwelleZeit = performance.now(); L.schwelle.push({ noise: V.ana.noise, gate: V.ana.gate }); }   // nur lesen, fürs Protokoll
+  if (L.art === "rec" && V.ana && performance.now() - L.schwelleZeit >= 1000) { L.schwelleZeit = performance.now(); L.schwelle.push({ t: SY.ctx.currentTime, noise: V.ana.noise, gate: V.ana.gate }); }   // nur lesen, fürs Protokoll
   if (p >= L.to + 0.01) {
     endeLog(L, "regulär zu Ende");
     if (L.art === "rec") { L.ende = "regulär zu Ende"; abschliessen(L); }
@@ -760,6 +760,9 @@ const zahlDb = (x) => `${x.toPrecision(3)} (${dB(x)})`;
 const gemerktRauschen = () => { const e = einstellungen.laden(); return e.noise ? zahlDb(e.noise) : "–"; };
 
 function protokollStart(L, mitTon) {
+  try { protokollStart2(L, mitTon); } catch { /* das Protokoll darf nichts abbrechen */ }
+}
+function protokollStart2(L, mitTon) {
   const e = einstellungen.laden(), ms = Math.round(latenz() * 1000), a = V.ana;
   if (L.art === "rec" && a) L.ana0 = { noise: a.noise, gate: a.gate };
   const bez = (t) => taktText(taktNr(Math.max(0, t)));
@@ -770,6 +773,9 @@ function protokollStart(L, mitTon) {
 }
 
 function endeLog(L, wie) {
+  try { endeLog2(L, wie); } catch { /* das Protokoll darf nichts abbrechen */ }
+}
+function endeLog2(L, wie) {
   P.schreibe("uebung", `Ende ${L.art === "rec" ? "Aufnahme" : "Abspielen"}: ${wie}, bei ${taktBez(V.pos)}, Messpunkte ${L.frames.length}, Rohblöcke ${L.roh.length}, ` +
     `Kosten der Live-Auswertung ${L.kosten == null ? "–" : `${L.kosten.toFixed(1)} ms`}, Takt der Live-Auswertung ${Math.round(L.takt)} ms`);
 }
@@ -784,7 +790,8 @@ function aufnahmeProtokoll(L, r) {
       `Rauschen zu Beginn ${L.ana0 ? zahlDb(L.ana0.noise) : "–"}, Schwelle zu Beginn ${L.ana0 ? zahlDb(L.ana0.gate) : "–"}, ` +
       `Rauschen am Ende ${a ? zahlDb(a.noise) : "–"}, Schwelle am Ende ${a ? zahlDb(a.gate) : "–"}, gemerktes Rauschen ${gemerktRauschen()}`;
     P.schreibe("aufn", `Nachrechnen: ${rechne}`);
-    const gate = a ? a.gate : 0.002;
+    // die Schwelle wandert während der Aufnahme: je Messpunkt die zu seiner Zeit gültige (aus der Schwellenspur), sonst die vom Ende
+    const gate = L.schwelle && L.schwelle.length ? (f) => schwelleBei(L.schwelle, f.t) : (a ? a.gate : 0.002);
     const zuSong = (sec) => songZeit(L, sec);
     P.schreibe("aufn", messpunktStatistik(L.frames, gate).text);
     P.schreibe("aufn", urteilSumme(r.noten).text);

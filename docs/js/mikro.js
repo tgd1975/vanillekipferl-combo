@@ -1,7 +1,7 @@
 // Mikrofon: Gerät öffnen (Rohsignal, gewähltes Gerät), Abtastwerte per Audio-Worklet mit Zeitstempel,
 // Fehler in Worten, gemerkte Einstellungen aus dem Mikro-Check. Konzept Abschnitt 6.2.
-import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=a116efb6";
-import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=a116efb6";
+import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=4919ce6b";
+import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=4919ce6b";
 
 const KEY = "vk.mikro";
 export const einstellungen = {
@@ -198,7 +198,7 @@ export class Mikro {
       track.addEventListener("unmute", () => { if (track === this.track) { this.mutedSeit = 0; this.ruheSeit = performance.now(); this._wacht(); } });
       if (merken) einstellungen.speichern({ deviceId: this.deviceId, label: this.label });
       this._ueberwachen();
-      this._offenProtokoll(track, st, ctx);
+      try { this._offenProtokoll(track, st, ctx); } catch { /* das Protokoll darf das Öffnen nie abbrechen */ }
       this._melden(wieder && warVerloren ? "wieder" : "offen", wieder ? `Neuöffnen, Versuch ${this.versuche}` : "");
       return this;
     } catch (e) {
@@ -250,6 +250,9 @@ export class Mikro {
   }
 
   _sammelzeile() {
+    try { this._sammelzeile2(); } catch { /* nur Protokoll */ }
+  }
+  _sammelzeile2() {
     if (!this.offen) return;
     const j = performance.now(), extra = [];
     const c = this.ctx;
@@ -358,7 +361,7 @@ export class Mikro {
       for (const fn of this.hoerer) fn(data, t);
     };
     if (ctx.audioWorklet && window.AudioWorkletNode) {
-      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=a116efb6", import.meta.url)); ctx._vkWorklet = true; }
+      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=4919ce6b", import.meta.url)); ctx._vkWorklet = true; }
       const node = new AudioWorkletNode(ctx, "vk-abgriff", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: "explicit" });
       node.port.onmessage = (ev) => {
         const m = ev.data;

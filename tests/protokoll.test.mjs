@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   Protokoll, begrenze, zeile, MAX_ZEILEN, MAX_ZEICHEN, SCHLUESSEL, Blockstatistik, SPRUNG_S, protokoll, kopieren,
-  messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, pegelBuchstabe, SPUR_LEGENDE,
+  messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, gateAusNoise, pegelBuchstabe, SPUR_LEGENDE,
 } from "../docs/js/protokoll.js";
 
 const speicherNeu = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, m }; };
@@ -199,7 +199,7 @@ const notenListe = () => [
 test("fehlende Noten: je Note Messpunkte, Tonhöhe, Schwelle, Stille – und was dahintersteckt", () => {
   const z = fehltZeilen(notenListe(), messpunkte(), { zuSong: songZeit, spw: 2, gate: GATE, takt: (t) => `T${Math.floor(t) + 1}`, name: (m) => `n${m}` });
   assert.equal(z.length, 4);
-  assert.match(z[0], /^fehlt T2 n61: 1\.00 s, Messpunkte \d+, mit Tonhöhe 0, unter der Schwelle \d+, digital still \d+, RMS-Median –∞ dBFS \(Schwelle -54\.0 dBFS\) → digital still$/);
+  assert.match(z[0], /^fehlt T2 n61: 1\.00 s, Messpunkte \d+, mit Tonhöhe 0, unter der Schwelle \d+, digital still \d+, RMS-Median –∞ dBFS \(Schwelle während der Note -54\.0 dBFS\) → digital still$/);
   assert.match(z[1], /→ Pegel unter der Schwelle$/);
   assert.match(z[2], /→ Pegel da, keine Tonhöhe gefunden$/);
   assert.match(z[3], /Messpunkte 0, .* → keine Messpunkte \(keine Blöcke\?\)$/);
@@ -251,6 +251,65 @@ test("Schwellenspur: Rauschschätzung und Schwelle je Sekunde – steigt sie bei
   assert.equal(r.length, 100); assert.equal(r.slice(0, 5), "iiiii"); assert.ok(r.at(-1) > r[0], "die Buchstaben steigen");
   assert.match(z[3], /^\[100 s\]/);
   assert.deepEqual(schwellenZeilen([]), ["Schwellenspur: keine Proben"]);
+});
+
+test("Schwelle zum jeweiligen Zeitpunkt: gate wie im Analysator, nächster Wert in der Zeit", async () => {
+  const { Analysator } = await import("../docs/js/erkennung.js");
+  for (const n of [0.0001, 0.002, 0.0063, 0.05]) { const a = new Analysator({ sr: SR }); a.setNoise(n); assert.equal(gateAusNoise(a.noise), a.gate); }
+  const v = [{ t: 0, noise: 0.002 }, { t: 1, noise: 0.004 }, { t: 2, noise: 0.008 }];
+  assert.equal(schwelleBei(v, -5), gateAusNoise(0.002), "vor dem ersten Wert: der erste");
+  assert.equal(schwelleBei(v, 0.4), gateAusNoise(0.002));
+  assert.equal(schwelleBei(v, 0.6), gateAusNoise(0.004));
+  assert.equal(schwelleBei(v, 0.5), gateAusNoise(0.002), "bei Gleichstand der frühere");
+  assert.equal(schwelleBei(v, 1.6), gateAusNoise(0.008));
+  assert.equal(schwelleBei(v, 99), gateAusNoise(0.008), "nach dem letzten: der letzte");
+  assert.equal(schwelleBei([], 1), null);
+});
+
+test("steigende Schwelle: gleicher Pegel zählt früh als „über“, spät als „unter der Schwelle“ – in Statistik, fehlt-Zeilen und Tonspur", () => {
+  // 10 s gleichmäßiger Pegel 0,01 ohne Tonhöhe; die Rauschschätzung steigt von 0,001 (gate 0,0025) auf 0,007 (gate 0,0175)
+  const frames = []; for (let t = 0; t < 10; t += 0.02) frames.push({ t, tl: t, rms: 0.01, m: null, onset: false });
+  const verlauf = Array.from({ length: 11 }, (_, i) => ({ t: i, noise: 0.001 + 0.0006 * i }));
+  const gate = (f) => schwelleBei(verlauf, f.t);
+  const s = messpunktStatistik(frames, gate);
+  assert.ok(s.unter > 150 && s.unter < 350, `etwa die Hälfte unter der Schwelle, nicht alle oder keine (${s.unter} von ${s.n})`);
+  assert.match(s.text, /unter der Schwelle \d+ % \(Schwelle zum jeweiligen Zeitpunkt: Median -\d+\.\d dBFS, -52\.0 dBFS bis -3[45]\.\d dBFS\)/);
+  assert.equal(messpunktStatistik(frames, 0.0025).unter, 0, "mit fester Schwelle vom Anfang wäre nichts unter der Schwelle");
+  assert.equal(messpunktStatistik(frames, 0.0175).unter, frames.length, "mit der Schwelle vom Ende wäre alles darunter – das wäre irreführend");
+  const noten = [{ n: { t: 0.5, d: 1, m: 60 }, urteil: "fehlt" }, { n: { t: 4.5, d: 1, m: 62 }, urteil: "fehlt" }];   // spw 2: Sekunden 1–3 und 9–11
+  const z = fehltZeilen(noten, frames, { zuSong: songZeit, spw: 2, gate, takt: () => "T", name: (m) => `n${m}` });
+  assert.match(z[0], /→ Pegel da, keine Tonhöhe gefunden$/, "früh: Schwelle um −48 dBFS, Pegel −40 dBFS darüber");
+  assert.match(z[0], /Schwelle während der Note -4[0-9]\.\d dBFS/);
+  assert.match(z[1], /→ Pegel unter der Schwelle$/, "spät: dieselbe Pegelhöhe liegt unter der gewanderten Schwelle");
+  assert.match(z[1], /Schwelle während der Note -3\d\.\d dBFS/);
+  const sp = spurZeilen(frames, [], { zuSong: songZeit, takt: () => "T", gate });
+  const ton = sp[1].slice(sp[1].indexOf("Ton   ") + 6);
+  assert.equal(ton.slice(0, 10), "-".repeat(10), "früh: Pegel über der Schwelle");
+  assert.equal(ton.slice(90, 100), ".".repeat(10), "spät: alle unter der Schwelle");
+});
+
+test("das Protokoll bricht nie etwas ab: Speicher, der bei jedem Zugriff wirft, Einträge, deren Text sich nicht bilden lässt, Fenster ohne addEventListener", () => {
+  const wirft = { getItem() { throw new Error("SecurityError"); }, setItem() { throw new Error("SecurityError"); } };
+  const { p, z } = protNeu({ speicher: wirft });
+  p.schreibe("a", "eins");
+  assert.doesNotThrow(() => p.schreibe("a", { toString() { throw new Error("kein Text"); } }), "Umwandlung in Text wirft");
+  assert.doesNotThrow(() => p.schreibe(Symbol("x"), "y"));
+  assert.doesNotThrow(() => z.ablaufen(), "gebündeltes Speichern wirft nicht");
+  assert.equal(p.speichern(), false);
+  assert.doesNotThrow(() => { p.zeilen(); p.text(); });
+  assert.equal(p.zeilen().length, 2, "die brauchbaren Einträge bleiben im Arbeitsspeicher");
+  // Uhr und Datum werfen
+  const q = new Protokoll({ speicher: speicherNeu(), uhr: () => { throw new Error("Uhr"); }, zeitgeber: zeitgeber() });
+  assert.doesNotThrow(() => q.schreibe("a", "b"));
+  // anbinden mit kaputter Umgebung
+  const r = protNeu().p;
+  assert.doesNotThrow(() => r.anbinden({ win: { addEventListener() { throw new Error("x"); }, get location() { throw new Error("y"); } }, doc: { addEventListener() { throw new Error("z"); } }, nav: null }));
+  assert.doesNotThrow(() => protNeu().p.anbinden({ win: null, doc: null }));
+  // ein werfender Hörer stört das Ereignis nicht
+  const s = seiteNachgestellt(), t = protNeu();
+  t.p.anbinden({ win: s.win, doc: s.doc, nav: s.nav });
+  t.p.schreibe = () => { throw new Error("kaputt"); };
+  assert.doesNotThrow(() => { s.doc.dispatchEvent(new Event("visibilitychange")); });
 });
 
 test("Zwischenablage: kopiert das ganze Protokoll und zählt die Zeilen; ohne Erlaubnis kommt der Text zurück", async () => {

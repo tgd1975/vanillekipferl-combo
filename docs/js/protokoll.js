@@ -62,10 +62,13 @@ export class Protokoll {
 
   jetzt() { return this._uhr(); }
 
+  // Wirft nie: das Protokoll darf nichts abbrechen (ein Eintrag, der sich nicht in Text wandeln lässt, geht verloren)
   schreibe(bereich, text) {
-    this.ausstehend.push(zeile(this._datum(), this._uhr(), bereich, text));
-    if (this.ausstehend.length > MAX_ZEILEN) this.ausstehend.splice(0, this.ausstehend.length - MAX_ZEILEN);
-    if (!this._geplant) this._geplant = this._zeit.set(() => { this._geplant = null; this.speichern(); }, SPEICHER_MS);
+    try {
+      this.ausstehend.push(zeile(this._datum(), this._uhr(), bereich, text));
+      if (this.ausstehend.length > MAX_ZEILEN) this.ausstehend.splice(0, this.ausstehend.length - MAX_ZEILEN);
+      if (!this._geplant) this._geplant = this._zeit.set(() => { this._geplant = null; this.speichern(); }, SPEICHER_MS);
+    } catch { /* egal */ }
   }
 
   // Darf eine Zeile mit diesem Schlüssel jetzt geschrieben werden (höchstens eine je `ms`)? Merkt sich den Zeitpunkt.
@@ -85,20 +88,24 @@ export class Protokoll {
 
   // Wartende Zeilen zu den gespeicherten hängen und schreiben (liest vorher neu: zwei Tabs überschreiben einander nicht)
   speichern() {
-    if (this._geplant) { this._zeit.clear(this._geplant); this._geplant = null; }
-    if (!this.ausstehend.length) return true;
-    const s = this.speicher;
-    if (!s) return false;
-    const alle = begrenze(this._lesen(s).concat(this.ausstehend));
-    for (const z of [alle, alle.slice(Math.floor(alle.length / 2))]) {   // voll? dann mit der halben Menge
-      try { s.setItem(SCHLUESSEL, JSON.stringify({ v: 1, z })); this.ausstehend = []; return true; } catch { /* nächster Versuch */ }
-    }
+    try {
+      if (this._geplant) { this._zeit.clear(this._geplant); this._geplant = null; }
+      if (!this.ausstehend.length) return true;
+      const s = this.speicher;
+      if (!s) return false;
+      const alle = begrenze(this._lesen(s).concat(this.ausstehend));
+      for (const z of [alle, alle.slice(Math.floor(alle.length / 2))]) {   // voll? dann mit der halben Menge
+        try { s.setItem(SCHLUESSEL, JSON.stringify({ v: 1, z })); this.ausstehend = []; return true; } catch { /* nächster Versuch */ }
+      }
+    } catch { /* egal */ }
     return false;
   }
 
   zeilen() {
-    const s = this.speicher;
-    return begrenze((s ? this._lesen(s) : []).concat(this.ausstehend));
+    try {
+      const s = this.speicher;
+      return begrenze((s ? this._lesen(s) : []).concat(this.ausstehend));
+    } catch { return [...this.ausstehend]; }
   }
   text() { return this.zeilen().join("\n"); }
 
@@ -109,10 +116,15 @@ export class Protokoll {
 
   // Ereignisse der Seite: Sichtbarkeit, pagehide/pageshow, freeze/resume, Fenster-Fokus, Fehler, Geräteliste, Hauptthread-Takt.
   // Einmal je Seite aufrufen; win/doc/nav sind austauschbar.
-  anbinden({ win = globalThis.window, doc = globalThis.document, nav = globalThis.navigator, stempel = "" } = {}) {
+  // Wirft nie.
+  anbinden(opt = {}) {
+    try { this._anbinden(opt); } catch { /* egal */ }
+    return this;
+  }
+  _anbinden({ win = globalThis.window, doc = globalThis.document, nav = globalThis.navigator, stempel = "" } = {}) {
     if (this._angebunden || !win || !doc) return this;
     this._angebunden = true;
-    const on = (ziel, art, fn) => { if (ziel && ziel.addEventListener) ziel.addEventListener(art, fn); };
+    const on = (ziel, art, fn) => { if (ziel && ziel.addEventListener) ziel.addEventListener(art, (e) => { try { return fn(e); } catch { /* egal */ } }); };
     const sicht = () => doc.visibilityState || "?";
     const loc = win.location || {};
     this.start({
@@ -146,10 +158,12 @@ export class Protokoll {
     });
     // Hauptthread: kommt der Takt mehr als 700 ms zu spät, stand er; nicht im Hintergrund, höchstens eine Zeile je Sekunde
     this._zeit.wiederhole(() => {
-      const j = this._uhr(), luecke = j - takt;
-      takt = j;
-      if (sicht() === "hidden") return;
-      if (luecke - 250 > 700 && this.drossel("hauptthread", 1000)) this.schreibe("haupt", `Hauptthread stand ${Math.round(luecke)} ms`);
+      try {
+        const j = this._uhr(), luecke = j - takt;
+        takt = j;
+        if (sicht() === "hidden") return;
+        if (luecke - 250 > 700 && this.drossel("hauptthread", 1000)) this.schreibe("haupt", `Hauptthread stand ${Math.round(luecke)} ms`);
+      } catch { /* egal */ }
     }, 250);
     return this;
   }
@@ -231,16 +245,37 @@ export class Blockstatistik {
 
 export const STILL_RMS = 1e-6;   // darunter ist ein Messpunkt digital still
 const med = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), i = b.length >> 1; return b.length % 2 ? b[i] : (b[i - 1] + b[i]) / 2; };
+// Die Schwelle des Analysators aus seiner Rauschschätzung (wie `Analysator.gate`: knapp über dem Grundrauschen)
+export const gateAusNoise = (noise) => Math.max(noise * 2.5, 0.0008);
+// Die Schwelle zur Zeit t (Sekunden der Audio-Uhr) aus dem Verlauf der einmal je Sekunde festgehaltenen Proben [{ t, noise }]:
+// der zeitlich nächste Wert (bei Gleichstand der frühere). Ohne Verlauf: null.
+export function schwelleBei(verlauf, t) {
+  if (!verlauf.length) return null;
+  let lo = 0, hi = verlauf.length - 1;   // der Verlauf ist nach t sortiert: erstes Element mit p.t >= t suchen
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (verlauf[mid].t < t) lo = mid + 1; else hi = mid; }
+  const nach = verlauf[lo], vor = lo > 0 ? verlauf[lo - 1] : null;
+  const best = nach.t >= t && vor && t - vor.t <= nach.t - t ? vor : nach;   // nach.t < t: alle früher, der letzte ist der nächste
+  return gateAusNoise(best.noise);
+}
+// gate darf eine Zahl oder eine Funktion (Messpunkt -> Schwelle zu dessen Zeit) sein
+const gateFn = (g) => (typeof g === "function" ? g : () => g);
 const prozent = (a, n) => (n ? `${Math.round(a / n * 100)} %` : "–");
 
 // Messpunkte insgesamt: Anzahl, Anteil mit Tonhöhe, unter der Schwelle, digital still, RMS-Median und -Maximum
 export function messpunktStatistik(frames, gate) {
-  const n = frames.length;
+  const n = frames.length, gf = gateFn(gate), schwellen = [];
   let mitTon = 0, unter = 0, still = 0, max = 0;
-  for (const f of frames) { if (f.m !== null && f.m !== undefined) mitTon++; if (f.rms < gate) unter++; if (f.rms < STILL_RMS) still++; if (f.rms > max) max = f.rms; }
+  for (const f of frames) {
+    const g = gf(f); schwellen.push(g);
+    if (f.m !== null && f.m !== undefined) mitTon++;
+    if (f.rms < g) unter++;
+    if (f.rms < STILL_RMS) still++;
+    if (f.rms > max) max = f.rms;
+  }
   const m = med(frames.map((f) => f.rms));
+  const sw = typeof gate === "function" ? `Schwelle zum jeweiligen Zeitpunkt: Median ${dB(med(schwellen))}, ${dB(Math.min(...schwellen))} bis ${dB(Math.max(...schwellen))}` : `Schwelle ${dB(gate)}`;
   return { n, mitTon, unter, still, rmsMedian: m, rmsMax: n ? max : null,
-    text: n ? `Messpunkte ${n}: mit Tonhöhe ${prozent(mitTon, n)}, unter der Schwelle ${prozent(unter, n)} (Schwelle ${dB(gate)}), digital still ${prozent(still, n)}, RMS-Median ${dB(m)}, RMS-Maximum ${dB(max)}` : "Messpunkte 0" };
+    text: n ? `Messpunkte ${n}: mit Tonhöhe ${prozent(mitTon, n)}, unter der Schwelle ${prozent(unter, n)} (${sw}), digital still ${prozent(still, n)}, RMS-Median ${dB(m)}, RMS-Maximum ${dB(max)}` : "Messpunkte 0" };
 }
 
 // Rohblöcke {t, d}: Zahl, Abtastwerte, Zeit des ersten, Lücken (aus Blockzeit t und Länge; kleiner als 5 ms zählt nicht)
@@ -263,22 +298,22 @@ export function urteilSumme(noten) {
 // Eine Zeile je Note mit Urteil „fehlt“ (höchstens `max`, danach „… und n weitere“).
 // opt: zuSong(sec) -> Song-Zeit, spw (s je ganzer Note), gate, takt(songzeit) -> Text, name(midi) -> Text
 export function fehltZeilen(noten, frames, { zuSong, spw, gate, takt = (t) => `t=${t.toFixed(2)}`, name = (m) => String(m), max = 40 }) {
-  const out = [], fehlend = noten.filter((r) => r.urteil === "fehlt");
+  const out = [], fehlend = noten.filter((r) => r.urteil === "fehlt"), gf = gateFn(gate);
   const st = frames.map((f) => zuSong(f.t));
   fehlend.forEach((r, i) => {
     if (i >= max) return;
     const n = r.n, settle = Math.min(0.1 / spw, n.d / 4), a = n.t + settle, b = n.t + n.d;
     const im = frames.filter((f, k) => st[k] >= a && st[k] < b);
-    const mitTon = im.filter((f) => f.m !== null && f.m !== undefined).length, unter = im.filter((f) => f.rms < gate).length, still = im.filter((f) => f.rms < STILL_RMS).length;
+    const mitTon = im.filter((f) => f.m !== null && f.m !== undefined).length, unter = im.filter((f) => f.rms < gf(f)).length, still = im.filter((f) => f.rms < STILL_RMS).length;
     let befund;
     if (!im.length) befund = "keine Messpunkte (keine Blöcke?)";
     else if (still / im.length > 0.7) befund = "digital still";
     else if (unter / im.length > 0.7) befund = "Pegel unter der Schwelle";
     else if (!mitTon) befund = "Pegel da, keine Tonhöhe gefunden";
     else befund = "zu wenig Messpunkte mit Tonhöhe";
-    const m = med(im.map((f) => f.rms));
+    const m = med(im.map((f) => f.rms)), sw = med(im.map((f) => gf(f)));
     out.push(`fehlt ${takt(n.t)} ${n.m !== undefined ? name(n.m) : "?"}: ${(n.d * spw).toFixed(2)} s, Messpunkte ${im.length}, mit Tonhöhe ${mitTon}, unter der Schwelle ${unter}, digital still ${still}, ` +
-      `RMS-Median ${im.length ? dB(m) : "–"} (Schwelle ${dB(gate)}) → ${befund}`);
+      `RMS-Median ${im.length ? dB(m) : "–"} (Schwelle während der Note ${im.length ? dB(sw) : "–"}) → ${befund}`);
   });
   if (fehlend.length > max) out.push(`… und ${fehlend.length - max} weitere fehlende Noten`);
   return out;
@@ -297,6 +332,7 @@ export function pegelBuchstabe(rms) {
 // Pegel-, Ton- und Sollspur als Textzeilen (je Zeile `proZeile` Zeichen = 10 s, jede mit Takt und Sekunde des Beginns).
 // opt: zuSong, takt(songzeit) -> Text, gate, zelle (s), proZeile, maxZeilen
 export function spurZeilen(frames, noten, { zuSong, takt = (t) => `t=${t.toFixed(2)}`, gate, zelle = 0.1, proZeile = 100, maxBloecke = 20 }) {
+  const gf = gateFn(gate);
   if (!frames.length) return ["Spuren: keine Messpunkte"];
   const t0 = Math.min(...frames.map((f) => f.t)), tEnde = Math.max(...frames.map((f) => f.t));
   const nZellen = Math.floor((tEnde - t0) / zelle) + 1;
@@ -305,7 +341,7 @@ export function spurZeilen(frames, noten, { zuSong, takt = (t) => `t=${t.toFixed
     const i = Math.min(nZellen - 1, Math.floor((f.t - t0) / zelle));
     anzahl[i]++; if (f.rms > rmsMax[i]) rmsMax[i] = f.rms;
     if (f.m !== null && f.m !== undefined) mitTon[i]++;
-    if (f.rms >= gate) ueber[i]++;
+    if (f.rms >= gf(f)) ueber[i]++;
   }
   let pegel = "", ton = "", soll = "";
   const ns = noten.map((n) => n.n || n);
