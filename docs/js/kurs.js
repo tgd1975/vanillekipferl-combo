@@ -1,7 +1,7 @@
 // Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=a0a0ad81";
+import { sterne } from "./bewertung.js?v=c2540b3b";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Klavier, E-Bass, übrige
 // Stimmen, dazu Metronom an/aus. Ohne Kopfhörer wird beim Aufnehmen nur eingezählt und das Metronom gespielt.
