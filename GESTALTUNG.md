@@ -33,6 +33,7 @@ wird nichts stillschweigend als Regel übernommen.
 | `docs/gesang/gesang.css` | Gesangstrainer: eigener Farbsatz (gleiche Werte wie die Übungsseite), eingeklappte Einstellungen mit Wahl-Zeile, Segmentwahl, Anzeige, Knöpfe, Tonfolge, Kurve, Kritik |
 | `docs/handbuch/handbuch.css` | Handbuch auf Grundlage von `style.css`: Text-Farben für Rückmeldung, Tabellen, Tipp-Kästen, Skizzen |
 | `docs/js/mikrocheck.js` | Mikro-Check als `<dialog>` mit eigenem, eingebettetem CSS (`--mc-*`) |
+| `docs/js/schutzabfrage.js` | Passwortabfrage für geschützte Stücke als `<dialog class="sa">` mit eigenem, eingebettetem CSS (`--sa-*`, dieselben Werte wie `--mc-*`); 🔒 an den Kacheln in `style.css` (`.tile .schloss`) |
 | `docs/js/thema.js` | Hell/Dunkel: setzt `<html data-thema="hell|dunkel">` und `color-scheme`, merkt die Wahl in `localStorage` (`vk.thema`), meldet Wechsel als Ereignis `vk-thema`; beschriftet den Knopf in kurzer (Symbol) und langer Form (Symbol und Wort) |
 
 Regeln:

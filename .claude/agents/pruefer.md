@@ -25,6 +25,19 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
 - Ein Zweig kann ein neues Stück bringen (Ordner `<titel>-<jahr>/` aus `tools/vorlage/`) – dann prüfst du es wie
   jedes andere; ob die Musik stimmt (Lage, Silben, Griffe, Quelle), prüft der Agent `notenlektor`, nicht du.
 
+## Geschützte Stücke
+
+Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privaten Repo, im öffentlichen Zweig nur `.enc`-Dateien; der
+Auftrag nennt den privaten Zweig und Worktree `../vanillekipferl-combo-privat-<kurzname>`), prüfst du zusätzlich:
+- **Nichts Lesbares im öffentlichen Zweig:** `git diff --stat main...<zweig>` zeigt für das Stück nur `.enc`-Dateien, Liste, Startseite;
+  keine `.ly`, kein `lied.toml`, keine `geheim.toml`, kein Klartext-PDF; `node --test tests/geschuetzt.test.mjs` in der Kopie; im Verlauf des
+  Zweigs nie eine offene Datei (`git log --name-only main..<zweig>`). Der Befund „Quelle im öffentlichen Repo“ ist immer [blockiert].
+- **Erzeugtes passt zur Quelle:** in der Kopie `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Pfad im privaten Worktree> --pruefen --docs <Scratchpad>/neu`
+  und `diff -r` der `.enc`-Dateien gegen die im Zweig – der Bau ist bestimmt, es darf **kein** Unterschied sein (das Werkzeug liest das Passwort selbst).
+- **Das Passwort** liest, nennt und kopierst du nie, auch nicht in Befehle oder Befunde; Bilder entstehen mit einem Probe-Passwort
+  (Kopie von `docs/`, `--geheim <Scratchpad>/geheim-probe.toml`, Skill `seite-ansehen`).
+- Der private Zweig: nur Quellen (`git -C ../vanillekipferl-combo-privat-<kurzname> log --stat main..<kurzname>`), keine erzeugten Dateien außer `pdf/`.
+
 ## Was du prüfst
 
 1. **Auftrag:** Tut der Zweig, was der Schritt verlangt – vollständig, ohne Zusätzliches? Sind die Entscheidungen
@@ -36,7 +49,7 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
    Unterschied. Ein Unterschied heißt: von Hand geändert oder nicht neu gebaut, [blockiert]. Ändert der Zweig das
    Druckbild (`noten.ly`, `notensatz.ly`, `[karte_inhalt]` in `lied.toml`), muss auch `pdf/` und `docs/noten/` im Diff stehen.
    Ändert der Zweig `tools/lied.py` oder `tools/lilypond/`: zusätzlich das Probestück –
-   `uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat` (ca. 15 s, baut in einen
+   `uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat` (ca. 2 min, baut in einen
    Wegwerf-Ordner, muss mit „Probestück: alles ok“ enden) und `--alle`. Ändert er die Struktur eines Stück-Ordners
    oder `besetzung.toml`, baut zusätzlich die Vorlage (`tools/lied.py tools/vorlage --pruefen --docs <Wegwerf>`).
    Bringt er ein neues Stück: Kennung, Jahr, Reihenfolge, Teile, Blätter, Seitenliste und Karte in `lied.toml`

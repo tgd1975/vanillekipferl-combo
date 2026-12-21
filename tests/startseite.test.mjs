@@ -4,23 +4,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
+import { DOCS, WURZEL } from "./stuecke.mjs";   // VK_DOCS lenkt um (probestueck.py: Startseite mit einem geschützten Probestück)
 
-const DOCS = join(dirname(fileURLToPath(import.meta.url)), "..", "docs");
 const html = readFileSync(join(DOCS, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
-const bloecke = [...html.matchAll(/<section class="song" id="([^"]+)" data-song="([^"]+)" data-kurztitel="([^"]+)">([\s\S]*?)<\/section>/g)];
+const bloecke = [...html.matchAll(/<section class="song" id="([^"]+)" data-song="([^"]+)" data-kurztitel="([^"]+)"( data-geschuetzt)?>([\s\S]*?)<\/section>/g)];
 
 test("Startseite: mindestens ein Stück-Block mit Kennung und Kurztitel", () => {
   assert.ok(bloecke.length >= 1);
   assert.equal(new Set(bloecke.map((b) => b[2])).size, bloecke.length, "Kennungen doppelt");
 });
 
-for (const [, id, kennung, , inhalt] of bloecke) {
+for (const [, id, kennung, , geschuetzt, inhalt] of bloecke) {
   test(`Block ${kennung}: Titel, Metazeile, Kacheln, Noten-Knöpfe, Seitenliste im Aufklapper`, () => {
     assert.equal(id, kennung);
-    assert.match(inhalt, /^\s*<h2>[^<]+<\/h2>\s*<p class="meta">[^<]+<\/p>/, "Titel und eine Metazeile zuerst");
-    const kacheln = [...inhalt.matchAll(/<a class="tile" href="viewer\/\?song=([^&"]+)&amp;part=([^"]+)"><span class="ico">[^<]+<\/span><b>[^<]+<\/b><small>[^<]+<\/small><\/a>/g)];
+    // Metazeile: Komponist und Dichter, ggf. „Satz: Name“ (mit Link), Tonart und Takt
+    assert.match(inhalt, /^\s*<h2>[^<]+<\/h2>\s*<p class="meta">(?:[^<]|<a href="https?:[^"]+" target="_blank" rel="noopener">[^<]+<\/a>)+<\/p>/, "Titel und eine Metazeile zuerst");
+    const schloss = '<span class="schloss" role="img" aria-label="geschützt – nur mit Passwort" title="Nur für die Combo – mit Passwort">🔒</span>';
+    const kacheln = [...inhalt.matchAll(/<a class="tile" href="viewer\/\?song=([^&"]+)&amp;part=([^"]+)"><span class="ico">[^<]+<\/span><b>[^<]+<\/b><small>[^<]+<\/small>(<span class="schloss"[^>]*>🔒<\/span>)?<\/a>/g)];
+    // geschützt: jede Kachel trägt das 🔒, sonst keine
+    for (const k of kacheln) assert.equal(!!k[3], !!geschuetzt, `Kachel ${k[2]}: 🔒 genau bei geschützten Stücken`);
+    if (geschuetzt) assert.ok(kacheln.every((k) => k[3] === schloss), "Schloss der Kachel in der festgelegten Form");
     assert.ok(kacheln.length >= 1, "keine Kachel");
     for (const k of kacheln) assert.equal(k[1], kennung, `Kachel ${k[2]} gehört zu einem anderen Stück`);
     assert.equal((inhalt.match(/class="tile"/g) || []).length, kacheln.length, "Kachel mit anderem Aufbau");
@@ -31,7 +35,8 @@ for (const [, id, kennung, , inhalt] of bloecke) {
     assert.ok(blaetter, "Zeile mit den Blättern fehlt");
     for (const a of blaetter[1].matchAll(/<a [^>]*>/g)) assert.match(a[0], new RegExp(`^<a class="btn" href="viewer/\\?song=${kennung}&amp;sheet=[^"&]+">$`));
     assert.ok(!/part=[^"]*&amp;sheet=|sheet=ueb-/.test(inhalt), "keine Übungsblätter, keine Stimme unter den Noten");
-    assert.match(inhalt, /<a class="btn" href="noten\/[^"]+\.pdf">zum Ausdrucken \(PDF, \d+ Seiten\)<\/a>/);
+    if (geschuetzt) assert.match(inhalt, new RegExp(`<a class="btn" href="noten/${kennung}-notensatz\\.pdf\\.enc" data-geschuetzt data-name="${kennung}-notensatz\\.pdf">zum Ausdrucken \\(PDF, \\d+ Seiten\\)</a>`));
+    else assert.match(inhalt, /<a class="btn" href="noten\/[^"]+\.pdf">zum Ausdrucken \(PDF, \d+ Seiten\)<\/a>/);
     assert.match(inhalt, /<details class="pdf-liste">\s*<summary>Was steht im PDF\?<\/summary>\s*<ul class="pages">(\s*<li>[^<]+<\/li>)+\s*<\/ul>\s*<\/details>/);
     assert.ok(!/class="hint"/.test(inhalt), "der Absatz „Du übst am Notenblatt …“ entfällt (E-9)");
   });
@@ -59,6 +64,6 @@ test("Startseite: Kachel „Welche Stimmlage habe ich?“ im festen Teil, neben 
 });
 
 test("Stylesheet: Handy zwei Spalten (E-10)", () => {
-  const css = readFileSync(join(DOCS, "style.css"), "utf8");
+  const css = readFileSync(join(WURZEL, "docs", "style.css"), "utf8");
   assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.tiles \{ grid-template-columns: repeat\(2, 1fr\)/);
 });

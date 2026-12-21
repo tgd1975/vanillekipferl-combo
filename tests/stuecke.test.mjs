@@ -2,9 +2,9 @@
 // Lernpfads und die Schüttelei-Karte. Was nur für Stille Nacht gilt, steht in stille-nacht.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { stuecke, DOCS, karteInhalt, karteLesen, taktNr } from "./stuecke.mjs";
+import { stuecke, DOCS, karteInhalt, karteLesen, taktNr, lesenText } from "./stuecke.mjs";
 
 const ARTEN = ["voice", "fretted", "keys", "shaker"];
 const ROLLEN = ["begleitung", "bass", "uebrige"];
@@ -25,7 +25,7 @@ for (const song of stuecke) {
     assert.ok(song.tempo > 0 && song.pickup >= 0 && song.pickup < song.barLength);
     assert.ok(song.title && song.key && Number.isInteger(song.year));
     assert.equal(new Set(song.parts.map((p) => p.id)).size, song.parts.length, "Stimmen-Kennungen doppelt");
-    assert.ok(song.parts.some((p) => p.kind === "voice"), "keine Gesangsstimme");
+    assert.ok(song.parts.some((p) => p.kind !== "shaker"), "keine Melodiestimme (Gesang, Saiten oder Tasten)");   // ein Stück ohne Gesang ist erlaubt (E-7)
     assert.ok(song.parts.filter((p) => p.kind === "shaker").length <= 1, "mehr als eine Schüttelei-Stimme");
     for (const p of song.parts) {
       assert.ok(ARTEN.includes(p.kind), `${p.id}: Art ${p.kind}`);
@@ -76,10 +76,10 @@ for (const song of stuecke) {
     continue;
   }
 
-  test(N("Karte: ein Ei je Schüttler, Text je Zelle = Silbe oder Ersatz, ✋ am Schluss"), () => {
+  test(N("Karte: ein Ei je Schüttler, Text je Zelle = Silbe oder Ersatz, ✋ am Schluss"), async () => {
     const blatt = song.sheets.find((b) => b.id === "schuettelei");
-    assert.ok(blatt && blatt.html === `${song.id}-schuettelei.html` && blatt.parts[0] === schuettler.id);
-    const karte = karteLesen(readFileSync(join(DOCS, "viewer", blatt.html), "utf8"));
+    assert.ok(blatt && blatt.html.replace(/\.enc$/, "") === `${song.id}-schuettelei.html` && blatt.parts[0] === schuettler.id);
+    const karte = karteLesen(await lesenText(`viewer/${blatt.html}`));
     const { zeilen, ersatz } = karteInhalt(song);
     assert.equal(karte.length, zeilen.length, "eine Karten-Zeile je Eintrag in lied.toml");
     const eier = karte.flatMap((z) => z.zellen).filter((z) => z.ei).length;

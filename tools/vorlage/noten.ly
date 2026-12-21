@@ -10,6 +10,11 @@
 %  notiert: in der Variable steht der Ton eine Oktave höher und `\transpose c c,` setzt ihn herunter (Schlüssel
 %  treble_8 im Satz); die Saiten und Bünde gelten für den klingenden Ton. Zweiklänge: <c' e'>4.
 %  Schüttler: je eine Note c pro Schlag mit Akzent (c4->), Pausen dazwischen.
+%  Statt Bundangaben: Lage und Fingersatz (lied.toml: bund_in_noten = false). Finger -0 … -4 an der Note
+%  (fis'4-1 e'4-0), Lage als römische Zahl, wo sie wechselt (fis'4-1 \lage "II"), Halb-Barré als Klammer über die
+%  gehaltenen Noten (\halbBarre "VII" vor der ersten Note, \startTextSpan und \stopTextSpan an der ersten und letzten);
+%  die Hilfsfunktionen `lage` und `halbBarre` aus tests/probestueck-instrumental/noten.ly hier einfügen.
+%  Stück ohne Gesang: kein Liedtext und keine Schüttelei, `melodie` in lied.toml ist die Instrumentalstimme.
 %  Diese Vorlage ist ein kleines, baubares Lied (4/4, Viertel-Auftakt): Töne, Text und Titel ersetzen, Stimmen
 %  ergänzen oder streichen (dann auch in lied.toml und notensatz.ly).
 % ============================================================================

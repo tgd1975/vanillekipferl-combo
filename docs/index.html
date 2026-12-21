@@ -5,10 +5,10 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=35d41a93"></script>
+<script src="js/thema.js?v=452fba1a"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=35d41a93">
-<link rel="stylesheet" href="kopf.css?v=35d41a93">
+<link rel="stylesheet" href="style.css?v=452fba1a">
+<link rel="stylesheet" href="kopf.css?v=452fba1a">
 </head>
 <body>
 <header class="kopf">
@@ -90,7 +90,12 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=35d41a93";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=452fba1a";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=452fba1a";
+  // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
+  for (const a of document.querySelectorAll("a[data-geschuetzt]")) {
+    a.addEventListener("click", (e) => { e.preventDefault(); oeffneGeschuetzt(a.href, { name: a.dataset.name }); });
+  }
   for (const a of document.querySelectorAll(".tile")) {
     const q = new URL(a.href).searchParams;
     if (!q.get("song")) continue;   // die Kachel „Welche Stimmlage habe ich?“ gehört zu keinem Stück

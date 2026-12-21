@@ -15,6 +15,9 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
    `docs/viewer/svg/`, PDFs; nach einem Umbau am Werkzeug selbst auch das Probestück und `--alle`). Gilt für jedes
    Stück; kommt ein neues dazu, steht es nach dem Push gleich auf der Startseite (kein Entwurf) – darum erst
    veröffentlichen, wenn Notenlektor und Prüfer freigegeben haben (Skill `neues-stueck`).
+1a. **Geschütztes Stück:** bevor etwas committet wird, `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` von den Noten nichts lesbar
+   sein, im Verlauf nie eine offene Datei. Die Quellen liegen im privaten Repo und werden **dort** committet und gepusht (zuerst); ins öffentliche gehen nur die
+   `.enc`-Dateien, Liste und Startseite. Das Passwort steht nie in einem Commit-Text, einer Datei oder einem Bild.
 2. Versionsstempel setzen – **nach** der letzten Änderung unter `docs/`, sonst ist er wieder veraltet:
 
    ```sh
@@ -40,8 +43,9 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 
 - Standard: nach fertiger, getesteter Änderung committen und pushen, ohne zu fragen (der Besitzer sieht nur GitHub Pages; 2026-12-21). Commit-Texte auf Deutsch (österreichisch), im Stil des
   Verlaufs: Bereich voran, dann was sich für die Spielenden ändert („Trainer Stufe 4: Stimmgerät und Anfangston, …“).
-- Größere Umbauten laufen auf einem eigenen Zweig und kommen erst nach der Freigabe des Besitzers nach `main`
-  (so beim neuen Trainer, TD-4). Kleine Korrekturen gehen direkt auf `main`.
+- Größere Umbauten laufen auf einem eigenen Zweig, bis Tests und Prüfer grün sind – dann gleich nach `main` und
+  veröffentlichen. **Kein „erst ausprobieren, dann veröffentlichen“:** der Besitzer kann nur testen, was online ist
+  (2026-12-21). Ausnahme nur mit echtem Grund, etwa Noten, die nicht frei sind. Kleine Korrekturen gehen direkt auf `main`.
 - Ein Push auf `main` **ist** die Veröffentlichung – die Familie übt mit dieser Seite. Deshalb nie mit roten Tests.
 
 ## Kontrolle nach dem Push

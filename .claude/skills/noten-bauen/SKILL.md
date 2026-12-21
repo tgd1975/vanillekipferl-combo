@@ -14,13 +14,14 @@ Dort wird **nur in den Quellen** geändert; alles unter `pdf/`, `docs/songs/` (a
 
 | Was soll sich ändern | Datei |
 |---|---|
-| Töne, Rhythmus, Liedtext, Akkorde, Bundangaben (`\2\fr "3"`, nur bei bewusst anderem Griff – den Rest ergänzt der Bau), Tonart, Taktart, Auftakt, Tempo (`global`) | `noten.ly` |
+| Töne, Rhythmus, Liedtext, Akkorde, Bundangaben (`\2\fr "3"`, nur bei bewusst anderem Griff – den Rest ergänzt der Bau) oder Lage und Fingersatz (`-1`, `\lage "VII"`, `\halbBarre`), Tonart, Taktart, Auftakt, Tempo (`global`) | `noten.ly` |
 | Titel, Komponist, Dichter, Aussehen von Partitur und Einzelstimmen im Druck | `notensatz.ly` (`\header`, `\bookpart`) |
 | Notenblätter im Browser (Platz für den Streifen, Übungsblätter) | `viewer.ly` |
 | Wer mitspielt (Stimmen, Variable), Teile des Lernpfads, Blätter, Seitenliste, Karte; was in diesem Stück von der Besetzung abweicht | `lied.toml` |
 | Name, Kachel, Saiten, Rolle der Stimmen und Lagen der Gesangsstimmen für alle Stücke | `besetzung.toml` an der Repo-Wurzel (Vorgabe für jede `lied.toml`) |
 | Schüttelei-Karte: Zeilen, Ersatzsilben, Hinweis, „Für Erwachsene“ | `[karte_inhalt]` in `lied.toml`; die Karte selbst erzeugt das Werkzeug (`tools/karte.py`) aus der Schüttelei-Stimme und dem Liedtext – nie von Hand |
 | Zeitmarken für den Viewer, Export der Notenereignisse (für alle Stücke) | `tools/lilypond/` |
+| Ein Stück nur für die Combo (fremdes Arrangement): `geschuetzt = true`, Nennung des Arrangeurs `arrangeur`, `arrangeur_link` | `lied.toml` (siehe „Geschützte Stücke“ unten) |
 
 `trainer.ly` gibt es nicht mehr im Stück-Ordner: das Werkzeug erzeugt sie beim Bauen aus der Stimmenliste in
 `lied.toml`. Jedes `\bookpart` trägt im `\header` die Kennung seines Blatts (`vkblatt = "ueb-sopran"`), die in
@@ -67,11 +68,50 @@ Der Bau liest `noten.ly` mit LilyPond und mit einigen Prüfungen; diese Regeln h
   Dauer, vor Bögen (`g'8.\3\fr "0"( a'16\3\fr "2")`). Beim Schreiben der Noten genügt es, sie wegzulassen: das Werkzeug ergänzt
   sie beim Bauen (siehe Ablauf, Schritt 2); eine vorhandene bleibt, wie sie ist. Ein Stück mit Gitarre oder Ukulele
   also erst ohne Schalter bauen und `noten.ly` mit committen.
+- **Stück ohne Gesang** (Konzept `geschuetzte-stuecke.md`, E-7): `melodie` in `lied.toml` darf eine Instrumentalstimme sein
+  (Gitarre, Klavier …), `text` entfällt dann, und es gibt keine Gesangsstimme im Stück. Die Teile des Lernpfads heißen
+  ohne Liedtext „Takt a–b“ („Takt 5–9“, bei einem einzelnen Takt „Takt 5“). Eine Schüttelei-Karte gibt es dann nicht
+  (sie zeigt die Silben des Liedtexts): ohne Gesang keine Schüttelei-Stimme. Mit Gesangsstimme ist `text` Pflicht.
+- **Lage und Fingersatz statt Bundangaben** (E-8): eine Saitenstimme kann ohne `\N\fr`-Angaben auskommen – in `lied.toml`
+  `bund_in_noten = false` (wie beim E-Bass), dann schreibt `tools/lied.py` nichts in `noten.ly`, und Saite und Bund, die
+  der Trainer intern braucht, rechnet es wie die LilyPond-Tabulatur selbst. Mit `griff_nennen = false` in der Stimme
+  nennen die Hinweise des Trainers auch keine Saite und keinen Bund (nur den Ton; im JSON `noGrip`), weil die Noten dort
+  Lage und Finger zeigen. Der Fingersatz steht LilyPond-eigen in `noten.ly`; Schreibweise (Beispiel:
+  `tests/probestueck-instrumental/noten.ly`, die Hilfsfunktionen `lage` und `halbBarre` dort kopieren):
+  - **Finger innerhalb der Lage:** LilyPond-Fingersatz `-0` … `-4` an der Note (`fis'4-1 g'4-2 e'4-0`), steht über der
+    Note; 0 = leere Saite, 1–4 = Bund innerhalb der Lage. Keine Saitenkreise.
+  - **Lage:** römische Zahl als `^\markup` an der Note, wo die Lage wechselt: `fis'4-1 \lage "II"` mit
+    `lage = #(define-event-function (n) (string?) #{ ^\markup \bold #n #})`.
+  - **Halb-Barré:** Text „½C VII“ mit Klammer über die gehaltenen Noten: `\halbBarre "VII"` *vor* der ersten Note,
+    `\startTextSpan` an der ersten, `\stopTextSpan` an der letzten (TextSpanner, Hilfsfunktion `halbBarre` im `noten.ly`).
+  Nichts davon ist eine Note für den Export: Fingersatz, Lage und Spanner landen weder in den Trainer-Daten noch stören sie
+  den Bau. Zwei Gitarren in einem Stück: Kennungen `gitarre1` und `gitarre2` mit `vorgabe = "gitarre"`, je eigener
+  `name`, `kachel` und `unterzeile` in `lied.toml`.
 - **Schüttler-Noten:** die Variable `shaker` hat eine Note `c` mit Akzent (`c4.->`) für jeden Schüttler und eine
   Pause für jeden Schlag ohne Ei; die Notenzeile im Druck ist eine `RhythmicStaff`. Muster und Schluss entscheidet
   der Besitzer (README des Stücks).
 - **Nur eine Quelle je Wert:** Titel, Komponist, Dichter im `\header` von `notensatz.ly`, Tonart, Taktart und Auftakt
   nur in `global`, Tempo nur dort – nichts doppelt in `lied.toml`.
+
+## Geschützte Stücke
+
+Ein Stück mit `geschuetzt = true` in `lied.toml` liegt im **privaten Repo** (`../vanillekipferl-combo-privat/<titel>-<jahr>/`, ein Worktree
+davon beim Arbeiten auf einem Zweig) – nie im öffentlichen. Gebaut wird trotzdem mit dem Werkzeug dieses Repos, aus dem öffentlichen Checkout, mit dem Pfad
+des Stück-Ordners; zusätzlich braucht der Bau das Paket `cryptography`:
+
+```sh
+uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../vanillekipferl-combo-privat/<Stück-Ordner> 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
+```
+
+- Das Werkzeug liest das Passwort aus `geheim.toml` (im Stück-Ordner, sonst nach oben gesucht – im privaten Repo liegt sie an der Wurzel;
+  `--geheim <Datei>` nennt eine andere) und schreibt nach `docs/` **nur verschlüsselt**: `songs/<kennung>.json.enc`, `viewer/svg/<kennung>-<n>.svg.enc`,
+  `viewer/<kennung>-schuettelei.html.enc`, `noten/<kennung>-notensatz.pdf.enc` (Format in `tools/schutz.py`, AES-256-GCM, Schlüssel aus dem Passwort). Liste und
+  Startseite zeigen Titel, Arrangeur, Kacheln (mit 🔒) und Seitenliste weiter offen. Das Klartext-PDF landet in `pdf/` des (privaten) Stück-Ordners.
+- Ein Neubau ohne Notenänderung ergibt dieselben Bytes: im Git erscheint kein Unterschied. Wechselt `geschuetzt`, räumt der Bau die jeweils andere Fassung weg.
+- **Das Passwort steht nie** in Befehlen, Tests, Commits, Berichten, Bildern – nicht `cat`en, nicht kopieren. Tests und Bilder bauen mit einem Probe-Passwort in eine Kopie
+  (`--geheim <Scratchpad>/geheim-probe.toml --docs <Scratchpad>/seite/docs`).
+- `--alle` baut die Stücke des privaten Repos mit, wenn es neben diesem liegt (`--privat <Ordner>` sonst); ohne privates Repo bleiben geschützte Einträge und Dateien in `docs/` unverändert.
+- Das Probestück für das Werkzeug samt geschützter Fassung: `uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat` (ca. 2 Minuten).
 
 ## Ablauf
 
@@ -101,8 +141,8 @@ Der Bau liest `noten.ly` mit LilyPond und mit einigen Prüfungen; diese Regeln h
    Stück-Ordners betroffen, dazu die Vorlage (`tools/lied.py tools/vorlage --pruefen --docs <Scratchpad>/x`):
 
    ```sh
-   uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"   # ca. 15 s, muss „Probestück: alles ok“ melden
-   uv run --with lilypond --with pypdf python tools/lied.py --alle 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
+   uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"   # ca. 2 min, muss „Probestück: alles ok“ melden
+   uv run --with lilypond --with pypdf --with cryptography python tools/lied.py --alle 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
    ```
 4. Versionsstempel setzen und prüfen, an der Repo-Wurzel:
 
@@ -126,6 +166,9 @@ nehmen. Diese Fehler heißen, dass die Quelle nicht stimmig ist – dort beheben
 - **„x Bundangaben für y Noten“** – in der Gitarren- oder Ukulelen-Variable hat nicht jede Note ihr `\Saite\fr "Bund"`.
 - **„<Stimme>, Takt n: Saite s Bund b passt nicht zum Ton“** – Saite plus Bund ergibt nicht den notierten Ton
   (Saiten in `lied.toml`).
+- **„`text` fehlt“ / „`melodie` … ist keine Stimme dieses Stücks“ / „Schüttelei-Karte: … ein Stück ohne Gesang hat keine
+  (Silben)“** – mit Gesangsstimme braucht `lied.toml` den Liedtext (`text`); die Melodie ist eine Stimme des Stücks, aber nie
+  die Schüttelei; eine Schüttelei-Stimme setzt einen Liedtext voraus (die Karte zeigt die Silben).
 - **„kein Tempo gefunden“, „das Tempo wechselt“, „Taktartwechsel“, „keine Schlagregel“, „Wiederholungszeichen“** –
   `global` braucht genau ein `\tempo 4 = 96` (mit Metronomangabe) und eine Taktart aus 2/4, 3/4, 4/4, 2/2, 3/8, 6/8,
   9/8, 12/8; Wechsel und Wiederholungen werden nicht unterstützt (Takte ausschreiben).
@@ -140,6 +183,8 @@ nehmen. Diese Fehler heißen, dass die Quelle nicht stimmig ist – dort beheben
 
 ## Stolpersteine
 
+- Ein Stück ohne Gesang (`tests/probestueck-instrumental/`) und das Probestück mit Gesang baut `tests/probestueck.py`; die
+  Tests über alle Stücke (`tests/stuecke.test.mjs`) verlangen eine Melodiestimme, nicht mehr eine Gesangsstimme.
 - Der E-Bass (`bund_in_noten = false`) hat keine Bundangaben in `noten.ly`; das Werkzeug verteilt die Töne wie die
   LilyPond-Tabulatur. Beim Zweiklang zählt im Trainer jeder der beiden Töne als richtig (`alt`).
 - Die Tests rechnen mit künstlichen Aufnahmen **aller** Stimmen aus dem JSON. Fallen sie nach einer Notenänderung

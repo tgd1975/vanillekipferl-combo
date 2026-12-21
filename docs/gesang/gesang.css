@@ -130,6 +130,7 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe, body.
 .sl-legende { color: var(--muted); font-size: .8rem; }
 .sl-hinweis { color: var(--muted); font-size: .9rem; margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid var(--line); }
 .leise { color: var(--muted); font-size: .9rem; text-align: center; }
+.nebenknopf { font: inherit; font-size: .9rem; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
 details.leise { text-align: left; margin-top: 16px; }
 details.leise summary { cursor: pointer; }
 /* Handy hochkant: Anzeige, Knöpfe und die ganze Kurve in einem Bild (Layout Stufe 2). Die Kurve nimmt die Höhe, die nach
@@ -167,5 +168,6 @@ details.leise summary { cursor: pointer; }
   .reihe button { min-height: 44px; }
   .knoepfe button { min-height: 44px; }
   .k-zeile { display: inline-flex; align-items: center; min-height: 44px; }
+  .nebenknopf { min-height: 44px; }
   details.leise summary { display: flex; align-items: center; min-height: 44px; }
 }
