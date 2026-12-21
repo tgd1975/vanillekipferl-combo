@@ -87,6 +87,7 @@ const AKZENT = [ // Schrift auf Akzent-Fläche (G-1, G-4): je Bereich Variable d
   ["Übung", "viewer/viewer.css", "--u-acc"],
   ["Gesang", "gesang/gesang.css", "--acc"],
   ["Lagen", "lagen/lagen.css", "--acc"],
+  ["Stimmgerät", "stimmen/stimmen.css", "--acc"],
   ["Mikro-Check", "js/mikrocheck.js", "--mc-acc"],
 ];
 export const PAARE = [
@@ -120,6 +121,7 @@ const TEXT = [
   { bereich: "Übung", datei: "viewer/viewer.css", gruende: ["--u-panel"], muted: "--u-muted", mutedGruende: ["--u-bg", "--u-panel"], sterne: ["--u-panel"] },
   { bereich: "Gesang", datei: "gesang/gesang.css", gruende: ["--panel"], muted: "--muted", mutedGruende: ["--bg", "--panel"], sterne: [] },
   { bereich: "Lagen", datei: "lagen/lagen.css", gruende: ["--panel"], muted: "--muted", mutedGruende: ["--bg", "--panel"], sterne: ["--panel"] },
+  { bereich: "Stimmgerät", datei: "stimmen/stimmen.css", gruende: ["--panel"], muted: "--muted", mutedGruende: ["--bg", "--panel"], sterne: [] },
   { bereich: "Mikro-Check", datei: "js/mikrocheck.js", gruende: [], muted: "--mc-muted", mutedGruende: ["--mc-bg", "--mc-bar"], sterne: [] },
 ];
 const TOENE = ["--ok-t", "--near-t", "--bad-t"];
@@ -181,6 +183,16 @@ for (const schema of ["hell", "dunkel"]) {
   lagen("Akzent als Schrift auf --panel", "--acc", "--panel", 4.5);
 }
 
+// Stimmgerät (docs/stimmen/): gestimmte Saite (Grün auf hellgrüner Fläche), Akzent als Rahmen der gemeinten Saite, die Nadel
+// (--mc-ok / --mc-warn / --mc-muted) auf der Bahn und auf dem Grund
+for (const schema of ["hell", "dunkel"]) {
+  const st = (name, schrift, grund, min) => PAARE.push({ name: `Stimmgerät: ${name}`, datei: "stimmen/stimmen.css", schema, schrift, grund, min });
+  st("--ok-t auf --okbg (gestimmte Saite)", "--ok-t", "--okbg", 4.5);
+  st("Rahmen --acc auf --panel (Grafik)", "--acc", "--panel", 3);
+  for (const n of ["--mc-ok", "--mc-warn", "--mc-muted"]) st(`Nadel ${n} auf --mc-bg (Grafik)`, n, "--mc-bg", 3);
+  st("--muted auf --mc-bar (Pegel)", "--muted", "--mc-bar", 3);
+}
+
 for (const p of PAARE) {
   test(`${p.name} (${p.datei}, ${p.schema})${p.deckend ? ` mit ${p.deckend}` : ""}`, () => {
     const vars = farben(p.datei, p.schema);
@@ -210,7 +222,7 @@ test("heller Akzent in allen Farbsätzen #a85b17, dunkler wie bisher", () => {
 });
 
 test("keine Regel mit Akzent-Fläche setzt feste weiße Schrift (dafür gibt es --auf-akzent)", () => {
-  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "lagen/lagen.css", "handbuch/handbuch.css", "js/mikrocheck.js"]) {
+  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "lagen/lagen.css", "stimmen/stimmen.css", "handbuch/handbuch.css", "js/mikrocheck.js"]) {
     for (const regel of text(datei).matchAll(/\{([^{}]*)\}/g)) {
       const k = regel[1];
       if (/background:\s*var\(--(accent|u-acc|acc|mc-acc)\)/.test(k))

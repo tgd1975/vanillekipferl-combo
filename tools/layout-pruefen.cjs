@@ -286,6 +286,12 @@ const SEITEN = [
     vorher: async (p) => { await lagenSetzen(p, { abzeichen: { "lage0.stamm": "2026-12-14", "lage0.alle": "2026-12-15", "vier.stamm": "2026-12-19", "vier.alle": "2026-12-20", "vorzeichen": "2026-12-21", "brett": "2026-12-21" } });
       await p.click("#zuLagen"); await p.click("#zuAbzeichen"); await p.waitForTimeout(300); } },
   { name: "Lagen Rundenende · Abzeichen frisch erreicht", url: "/docs/lagen/", warte: "#brett svg", lagen: true, abzeichenFrisch: true, vorher: abzeichenFrisch },
+  // Stimmgerät (docs/stimmen/): jedes Instrument, Einstellungen offen, eine Saite festgelegt
+  { name: "Stimmgerät Gitarre", url: "/docs/stimmen/?instrument=gitarre", warte: "#saiten button" },
+  { name: "Stimmgerät Ukulele hohes g", url: "/docs/stimmen/?instrument=uke-high", warte: "#saiten button" },
+  { name: "Stimmgerät E-Bass", url: "/docs/stimmen/?instrument=e-bass", warte: "#saiten button" },
+  { name: "Stimmgerät · Einstellungen offen", url: "/docs/stimmen/", warte: "#saiten button", vorher: klick("#wahlKopf") },
+  { name: "Stimmgerät · Saite festgelegt", url: "/docs/stimmen/", warte: "#saiten button", vorher: klick("#saiten button[data-n='5']") },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [
