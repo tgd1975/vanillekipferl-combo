@@ -174,6 +174,8 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
                 pflicht(st, "griff_nennen", bool, w)
             if len(st["saiten"]) != len(st["saitennamen"]):
                 abbruch(f"{w}: `saiten` und `saitennamen` haben nicht gleich viele Einträge")
+        elif "griff_nennen" in st:
+            print(f"Hinweis: {w}: `griff_nennen` wirkt nur bei Saitenstimmen (`art = \"saiten\"`) und wird hier ignoriert")
         ids.append(sid)
     if len(set(ids)) != len(ids):
         abbruch(f"{wo}: Stimmen-Kennungen kommen doppelt vor")
@@ -203,6 +205,9 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
             abbruch(f"{wo}: `teile` besteht aus Paaren [von, bis] ganzer Taktnummern")
     if not isinstance(s.get("geschuetzt", False), bool):
         abbruch(f"{wo}: `geschuetzt` muss true oder false sein")
+    if s.get("geschuetzt") and pathlib.Path(s["ordner"]).resolve().is_relative_to(WURZEL):
+        abbruch(f"{wo}: ein geschütztes Stück gehört ins private Repo ({PRIVAT.name}), nicht unter {WURZEL} – dieses Repo ist öffentlich, "
+                "seine Quellen (.ly, lied.toml) wären für alle lesbar. Den Ordner dorthin verschieben und von dort bauen.")
     for k in ("arrangeur", "arrangeur_link"):
         if k in s and not (isinstance(s[k], str) and s[k].strip()):
             abbruch(f"{wo}: `{k}` muss ein Text sein")

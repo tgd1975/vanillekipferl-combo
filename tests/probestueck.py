@@ -227,6 +227,14 @@ def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
            "--alle mit privatem Repo neben der Wurzel: das geschützte Stück wird mitgebaut, dieselben Bytes")
     pruefe(PROBE_PASSWORT not in r.stdout + r.stderr, "--alle gibt das Passwort nicht aus")
 
+    # Versehen: ein geschütztes Stück unter der Wurzel des öffentlichen Repos – seine Quellen wären öffentlich; der Bau bricht ab
+    shutil.copytree(ordner, wurzel / "versehentlich")
+    r = subprocess.run([sys.executable, str(wurzel / "tools" / "lied.py"), str(wurzel / "versehentlich"), "--web", "--docs",
+                        str(tmp / "docs-versehen"), "--geheim", str(tmp / "geheim.toml")], capture_output=True, text=True)
+    pruefe(r.returncode != 0 and "gehört ins private Repo" in r.stdout + r.stderr and not (tmp / "docs-versehen").exists(),
+           "ein geschütztes Stück unter der Wurzel des öffentlichen Repos: Abbruch, nichts geschrieben")
+    shutil.rmtree(wurzel / "versehentlich")
+
     # Das Format ist festgelegt: derselbe Klartext, dasselbe Passwort, dieselben Bytes wie die Probedatei des Browser-Tests
     spec = importlib.util.spec_from_file_location("erzeugen", WURZEL / "tests" / "schutz" / "erzeugen.py")
     mod = importlib.util.module_from_spec(spec)
@@ -634,6 +642,12 @@ console.log(JSON.stringify(out));
         ohne_kachel = kopie(tmp, "ohne-kachel", {"lied.toml": ('symbol = "🎤"\n', "")})
         r = bauen(ohne_kachel, tmp / "docs-ohne-kachel", "--web")
         pruefe(r.returncode != 0 and "`symbol` fehlt" in r.stdout + r.stderr, "Abbruch: eine Stimme ohne Kachel")
+        # `griff_nennen` gehört zu Saitenstimmen: bei einer Gesangsstimme ein Hinweis (kein Abbruch), der Bau läuft weiter
+        griff_gesang = kopie(tmp, "griff-gesang", {"lied.toml": ('variable = "melody"\n', 'variable = "melody"\ngriff_nennen = false\n')})
+        r = bauen(griff_gesang, tmp / "docs-griff-gesang", "--web")
+        pruefe(r.returncode == 0 and "Hinweis: " in r.stdout and "Stimme gesang: `griff_nennen` wirkt nur bei Saitenstimmen" in r.stdout
+               and "noGrip" not in (tmp / "docs-griff-gesang" / "songs" / "probestueck.json").read_text(),
+               "griff_nennen bei einer Gesangsstimme: Hinweis, Bau läuft, kein noGrip im JSON")
         ohne_seiten = kopie(tmp, "ohne-seiten", {"lied.toml": ('seiten = ["1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte"]\n', "")})
         r = bauen(ohne_seiten, tmp / "docs-ohne-seiten", "--web")
         pruefe(r.returncode != 0 and "`seiten` fehlt" in r.stdout + r.stderr, "Abbruch: Seitenliste fehlt")

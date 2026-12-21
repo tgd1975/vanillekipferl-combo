@@ -15,6 +15,20 @@ export class FalschesPasswort extends Error { constructor() { super("Falsches Pa
 /** Die Person hat die Abfrage geschlossen, ohne ein Passwort einzugeben. */
 export class Abgebrochen extends Error { constructor() { super("Ohne Passwort bleibt das Stück zu"); this.name = "Abgebrochen"; } }
 
+/** Der Browser hat kein WebCrypto: das gibt es nur auf einer sicheren Adresse (https oder localhost), nicht über http im LAN. */
+export class KeinKrypto extends Error {
+  constructor() { super("Zum Entschlüsseln braucht die Seite eine sichere Adresse (https)."); this.name = "KeinKrypto"; }
+}
+
+/** Ein Satz für die Person zu einem Fehler beim Laden eines geschützten Stücks – nie die rohe Meldung des Browsers. */
+export function verstaendlich(fehler) {
+  if (fehler instanceof KeinKrypto) return fehler.message;
+  if (fehler instanceof FalschesPasswort) return "Falsches Passwort.";
+  if (fehler instanceof Abgebrochen) return "Ohne Passwort bleiben die Noten zu.";
+  if (fehler instanceof TypeError || /nicht geladen \(/.test(String(fehler && fehler.message))) return "Die Datei konnte nicht geladen werden. Bitte die Verbindung prüfen und die Seite neu laden.";
+  return "Das Stück konnte nicht geöffnet werden. Bitte die Seite neu laden; hilft das nicht, melde dich beim Besitzer der Seite.";
+}
+
 /** Trägt die Datei die Kennung eines geschützten Stücks? */
 export function istVerschluesselt(bytes) {
   return bytes.length >= KOPF_LAENGE + 16 && MAGIE.every((b, i) => bytes[i] === b);
@@ -24,6 +38,7 @@ const schluesselCache = new Map();   // Salz, Iterationen und Passwort → Crypt
 const hex = (u8) => [...u8].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 async function schluessel(salz, iterationen, passwort) {
+  if (!globalThis.crypto || !globalThis.crypto.subtle) throw new KeinKrypto();
   const k = `${hex(salz)}:${iterationen}:${passwort}`;
   if (!schluesselCache.has(k)) {   // das Versprechen wird gemerkt, nicht der Schlüssel: gleichzeitige Dateien leiten nur einmal ab
     const sub = globalThis.crypto.subtle;
@@ -77,8 +92,10 @@ function frageEinmal(abfrage, fehler) {
  *  gemerkt. Ohne `abfrage` gibt es nur den stillen Versuch mit dem gemerkten Passwort: sonst `Abgebrochen`.
  *  `optionen`: { abfrage, speicher, holen } – `holen(url)` liefert die Bytes (Vorgabe: fetch). */
 export async function ladeBytes(url, { abfrage = null, speicher = speicherNeu(), holen = holeMitFetch } = {}) {
+  const verschluesselt = /\.enc(\?|#|$)/.test(url);
+  if (verschluesselt && (!globalThis.crypto || !globalThis.crypto.subtle)) throw new KeinKrypto();   // vor Laden und Abfrage: ein Passwort hülfe hier nicht
   const bytes = await holen(url);
-  if (!/\.enc(\?|#|$)/.test(url)) return bytes;
+  if (!verschluesselt) return bytes;
   let pw = gemerkt(speicher), fehler = null, getippt = false;
   for (;;) {
     if (pw) {

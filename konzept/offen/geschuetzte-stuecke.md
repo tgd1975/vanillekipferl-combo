@@ -55,16 +55,23 @@ Nicht Ziel:
   `--privat <Ordner>` nennt das private Repo für `--alle` (Vorgabe: `../vanillekipferl-combo-privat`); fehlt es, bleiben geschützte Einträge und Dateien in `docs/` stehen (E-6).
   Der Bau braucht das Paket `cryptography` (`uv run --with cryptography …`).
 - **Seiten:** Übungsseite und Noten-Viewer fragen beim Laden der Daten nach dem Passwort (Dialog, „Dieses Stück ist nur für die Combo. Passwort:“), melden ein falsches, merken ein
-  richtiges im `localStorage` (`vk.passwort`); bei „Abbrechen“ bleibt die Seite leer mit „Passwort eingeben“ und „Zur Startseite“. Der Gesangstrainer fragt **nicht**: er nimmt ein geschütztes
-  Lied nur mit schon gemerktem Passwort.
+  richtiges im `localStorage` (`vk.passwort`); bei „Abbrechen“ bleibt die Seite leer mit „Passwort eingeben“ und „Zur Startseite“. Der Gesangstrainer führt geschützte Lieder mit 🔒 in der Auswahl und **fragt beim
+  Auswählen** (Besitzer, 2026-12-21: „Nachfragen“); ist das Passwort schon gemerkt, sind sie gleich da, bei „Abbrechen“ bleibt das bisherige Lied.
 - **Tests:** `tests/schutz.test.mjs` (Entschlüsseln, falsches Passwort, verfälschte Dateien, gemerktes Passwort, eine Abfrage für mehrere Dateien),
   `tests/geschuetzt.test.mjs` (in `docs/` keine Quelle, keine offene Fassung, keine Tonhöhen, kein SVG, kein PDF, nichts im Verlauf; mit Probe-Passwort zusätzlich, dass die
   verschlüsselten Dateien wirklich die Noten enthalten), `tests/probestueck.py` (geschützte Fassung des Probestücks mit Probe-Passwort: bestimmt, entschlüsselt gleich der offenen Fassung,
   `--alle` mit und ohne privates Repo, Node-Tests über das Ergebnis, der Leck-Test schlägt bei absichtlichem Leck an).
 - **Arbeitsweise:** Workflows `neues-stueck` (Felder `geschuetzt`, `privat`) und `stueck-pruefen`, Agenten `umsetzer`, `notenlektor`, `pruefer`, Skills `neues-stueck`, `noten-bauen`,
   `seite-ansehen`, `veroeffentlichen`, `regie`: Quellen-Commits im privaten Repo (eigener Zweig und Worktree dort), verschlüsselte Ausgabe im Zweig des öffentlichen; das Passwort liest kein Agent.
-- **Abweichungen** von E-1 bis E-6: keine. Offen für den Besitzer: Wortlaut des Handbuch-Absatzes und der Meldungen („Falsches Passwort.“, „Ohne Passwort bleiben die Noten zu“);
-  ob der Gesangstrainer geschützte Lieder anbieten und dafür auch fragen soll. Nicht prüfbar ohne den Besitzer: PDF öffnen in Firefox und am Handy, die Abfrage in Safari.
+- **Abweichungen** von E-1 bis E-6: keine. Wortlaut der Abfrage und der Meldungen („Falsches Passwort.“ u. a.) und das Merken des Passworts im
+  Klartext im `localStorage` hat der Besitzer freigegeben (2026-12-21). Nicht prüfbar ohne den Besitzer: PDF öffnen in Firefox und am Handy, die Abfrage in Safari.
+- **Nachgezogen nach der Prüfung (2026-12-21):**
+  - Das Werkzeug bricht ab, wenn ein Stück mit `geschuetzt = true` unter der Wurzel des öffentlichen Repos liegt; ein Test prüft, dass keine
+    getrackte `lied.toml` dort `geschuetzt = true` trägt und keine `geheim*.toml` im Repo liegt.
+  - Ohne `crypto.subtle` (Seite über http im LAN) meldet die Seite „Zum Entschlüsseln braucht die Seite eine sichere Adresse (https).“, ohne
+    vorher nach dem Passwort zu fragen; sonstige Fehler beim Laden zeigen einen Satz, die Technik steht in der Konsole (`verstaendlich` in `docs/js/schutz.js`).
+  - Abbruch-Seite des Noten-Viewers: der Hinweis ist kein Fehler (normale Schriftfarbe), beide Knöpfe gleich groß, die leeren Werkzeugknöpfe sind ausgeblendet.
+  - Ein gelöschtes oder umbenanntes geschütztes Stück räumt der Bau nicht weg (steht im README): `.enc`-Dateien und Listeneintrag von Hand entfernen.
 
 ## 5 Umgesetzt – Stufe 2 (Instrumentalstück), 2026-12-21, Zweig `instrumental`
 
@@ -79,3 +86,6 @@ Nicht Ziel:
 - **Abweichung (Technik, nicht im Konzept):** neues Feld `griff_nennen = false` je Stimme in `lied.toml` (JSON `noGrip`,
   `docs/js/bewertung.js`): die Hinweise des Trainers nennen dann nur den Ton, keine (gerechnete, für die Lage falsche)
   Saite und keinen Bund – so setzt es „keine Saiten“ des Besitzers auch für die Rückmeldung um. Test `tests/instrumental.test.mjs`.
+- **Nachgezogen nach der Prüfung (2026-12-21):** `griff_nennen` bei einer Stimme, die keine Saitenstimme ist, meldet der Bau mit „Hinweis: …“ und
+  ignoriert es (Test in `tests/probestueck.py`); ein dritter Testfall in `tests/instrumental.test.mjs` hält fest, dass bei `noGrip` der Tipp
+  „etwas zu hoch – Saite nachstimmen?“ bei einem knappen Ton bleibt (ein Rat zum Instrument, keine Saitenangabe).

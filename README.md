@@ -50,7 +50,11 @@ Schüttelei-Karte, PDF; AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort, For
 `docs/js/schutz.js`, Passwortabfrage in `docs/js/schutzabfrage.js`). Titel, Arrangeur mit Link, Kacheln (🔒) und Seitenliste bleiben auf der
 Startseite sichtbar; die Seite fragt beim ersten Öffnen nach dem Passwort und merkt es im Browser (`vk.passwort`). Ein Neubau ohne Notenänderung
 ändert keine Datei; wer das private Repo nicht hat, baut die öffentlichen Stücke wie bisher (`--alle` lässt geschützte Einträge stehen).
-`tests/geschuetzt.test.mjs` prüft, dass in `docs/` und im Verlauf nichts Lesbares liegt. Konzept
+`tests/geschuetzt.test.mjs` prüft, dass in `docs/` und im Verlauf nichts Lesbares liegt und dass im öffentlichen Repo keine `lied.toml` mit
+`geschuetzt = true` steht; das Werkzeug selbst bricht ab, wenn ein geschützter Stück-Ordner unter der Wurzel dieses Repos liegt. Der
+Gesangstrainer führt geschützte Lieder mit 🔒 in der Auswahl und fragt beim Auswählen nach dem Passwort. **Wird ein geschütztes Stück gelöscht oder
+umbenannt, räumt `--alle` nicht auf:** seine `.enc`-Dateien in `docs/` (Daten, Blätter, Karte, PDF) und sein Eintrag in `docs/songs/index.json` (samt
+Block auf der Startseite) müssen von Hand entfernt werden, danach `tools/lied.py --alle`. Konzept
 [`konzept/offen/geschuetzte-stuecke.md`](konzept/offen/geschuetzte-stuecke.md), Handbuch `docs/handbuch/index.html#geschuetzt`.
 
 ## Trainer prüfen

@@ -6,19 +6,19 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=77a0fdb0";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=77a0fdb0";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=77a0fdb0";
-import { mikroCheck } from "../js/mikrocheck.js?v=77a0fdb0";
-import { wachHalter } from "../js/wach.js?v=77a0fdb0";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=77a0fdb0";
-import * as K from "../js/kurs.js?v=77a0fdb0";
-import * as ST from "./streifen.js?v=77a0fdb0";
-import * as U from "../js/uebung.js?v=77a0fdb0";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=77a0fdb0";
-import * as L from "../js/liste.js?v=77a0fdb0";
-import * as S from "../js/schutz.js?v=77a0fdb0";
-import { abfrage } from "../js/schutzabfrage.js?v=77a0fdb0";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=e1c0f4f2";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=e1c0f4f2";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=e1c0f4f2";
+import { mikroCheck } from "../js/mikrocheck.js?v=e1c0f4f2";
+import { wachHalter } from "../js/wach.js?v=e1c0f4f2";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=e1c0f4f2";
+import * as K from "../js/kurs.js?v=e1c0f4f2";
+import * as ST from "./streifen.js?v=e1c0f4f2";
+import * as U from "../js/uebung.js?v=e1c0f4f2";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=e1c0f4f2";
+import * as L from "../js/liste.js?v=e1c0f4f2";
+import * as S from "../js/schutz.js?v=e1c0f4f2";
+import { abfrage } from "../js/schutzabfrage.js?v=e1c0f4f2";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1002,12 +1002,14 @@ function hinweis(text, art = "") {
 }
 
 init().catch((e) => {
-  if (e instanceof S.Abgebrochen) {   // Passwortabfrage geschlossen: nichts anzeigen, aber einen Weg zurück und noch einmal
-    document.body.insertAdjacentHTML("beforeend", `<div class="ladefehler"><p>Dieses Stück ist nur für die Combo – ohne Passwort bleiben die Noten zu.</p>
-      <p><button class="btn primary" id="pwNochmal" type="button">Passwort eingeben</button> <a class="btn" href="../">Zur Startseite</a></p></div>`);
+  console.error(e);   // die Technik in die Konsole, auf der Seite steht ein Satz
+  document.body.classList.add("gesperrt");   // ohne Stück sind die Werkzeugknöpfe nutzlos (viewer.css blendet sie aus)
+  if (e instanceof S.Abgebrochen) {   // Passwortabfrage geschlossen: ein Hinweis (kein Fehler), ein Weg zurück und noch einmal
+    document.body.insertAdjacentHTML("beforeend", `<div class="ladehinweis"><p>Dieses Stück ist nur für die Combo – ohne Passwort bleiben die Noten zu.</p>
+      <p class="lh-knoepfe"><button class="lh-knopf prim" id="pwNochmal" type="button">Passwort eingeben</button> <a class="lh-knopf" href="../">Zur Startseite</a></p></div>`);
     $("pwNochmal").addEventListener("click", () => location.reload());
     return;
   }
-  document.body.insertAdjacentHTML("beforeend", `<p class="ladefehler">Fehler beim Laden: ${e.message}</p>`);
-  console.error(e);
+  document.body.insertAdjacentHTML("beforeend", `<div class="ladefehler"><p>${S.verstaendlich(e)}</p>
+    <p class="lh-knoepfe"><a class="lh-knopf" href="../">Zur Startseite</a></p></div>`);
 });

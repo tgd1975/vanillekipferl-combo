@@ -53,6 +53,19 @@ test("Git-Verlauf: nie eine offene Datei eines geschützten Stücks unter docs/"
   }
 });
 
+// Ein geschütztes Stück gehört ins private Repo: stünde seine lied.toml im öffentlichen, lägen auch seine Quellen (.ly) offen
+// (tools/lied.py bricht dann schon beim Bauen ab; das hier fängt ein Stück, das gar nicht gebaut wurde). Geprüft: alles, was
+// Git kennt oder was neu und nicht ignoriert ist.
+test("öffentliches Repo: kein lied.toml mit geschuetzt = true, keine geheim.toml", { skip: !existsSync(join(WURZEL, ".git")) && "kein Repo" }, () => {
+  const r = spawnSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: WURZEL, encoding: "utf8", maxBuffer: 1 << 26 });
+  assert.equal(r.status, 0, r.stderr);
+  const dateienGit = r.stdout.split("\n").filter((f) => f && existsSync(join(WURZEL, f)));
+  assert.ok(dateienGit.some((f) => f.endsWith("lied.toml")), "es gibt Stücke im Repo (sonst prüft der Test nichts)");
+  const geschuetztLied = dateienGit.filter((f) => /(^|\/)lied\.toml$/.test(f) && /^\s*geschuetzt\s*=\s*true\b/m.test(readFileSync(join(WURZEL, f), "utf8")));
+  assert.deepEqual(geschuetztLied, [], "diese Stücke gehören ins private Repo");
+  assert.deepEqual(dateienGit.filter((f) => /(^|\/)geheim[^/]*\.toml$/i.test(f)), [], "das Passwort gehört nicht ins öffentliche Repo");
+});
+
 test("Liste: ein geschütztes Stück nennt sein PDF mit .enc, nichts von den Noten selbst", () => {
   for (const e of geschuetzte) {
     assert.ok(e.pdf.file.endsWith(".pdf.enc"), `${e.id}: PDF-Name`);

@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { erstesStueck, gesangsStuecke, liedTitel, kopfName } from "../docs/js/liste.js";
+import { erstesStueck, gesangsStuecke, liedTitel, kopfName, liedOptionen } from "../docs/js/liste.js";
 import { DOCS, WURZEL, lesenText } from "./stuecke.mjs";   // VK_DOCS lenkt um (probestueck.py); geschützte Stücke nur mit VK_PASSWORT lesbar
 
 const lesen = (p) => readFileSync(join(DOCS, p), "utf8");
@@ -110,4 +110,23 @@ test("Startseite: Satz beim Gesangstrainer nach E-11 (Wortlaut), kein Hinweis ü
 
 test("Übungsseite und Gesangstrainer nennen kein festes Stück mehr (Vorgabe: erstes der Liste)", () => {
   for (const d of ["viewer/viewer.js", "gesang/gesang.js"]) assert.ok(!/["'`]stille-nacht["'`:]/.test(readFileSync(join(WURZEL, "docs", d), "utf8")), `${d} nennt Stille Nacht fest`);
+});
+
+test("Lied-Auswahl des Gesangstrainers: geschützte Lieder stehen mit 🔒 drin, auch ohne geladene Daten", () => {
+  const stimmen = (...ids) => ids.map((id) => ({ id, name: id.toUpperCase(), kind: id.startsWith("g") ? "fretted" : "voice" }));
+  const liste = { stuecke: [
+    { id: "geheim", title: "Geheim", year: 2026, protected: true, parts: stimmen("sopran", "gitarre") },
+    { id: "offen", title: "Offen", year: 2025, parts: stimmen("sopran", "alt") },
+    { id: "defekt", title: "Defekt", year: 2024, parts: stimmen("sopran") },
+    { id: "instr", title: "Instrumental", year: 2026, protected: true, parts: stimmen("gitarre") },
+  ] };
+  const da = new Set(["offen"]);
+  const opts = liedOptionen(liste, (k) => da.has(k));
+  assert.deepEqual(opts.map((o) => o.wert), ["geheim:sopran", "offen:sopran", "offen:alt"], "nur Gesangsstimmen; ein offenes Stück ohne Daten fehlt");
+  assert.equal(opts[0].text, "🔒 Geheim – SOPRAN");
+  assert.equal(opts[1].text, "Offen – SOPRAN");
+  assert.deepEqual(opts.map((o) => o.geschuetzt), [true, false, false]);
+  assert.deepEqual(opts.map((o) => o.stueck), ["geheim", "offen", "offen"]);
+  assert.deepEqual(liedOptionen(liste).map((o) => o.wert).includes("defekt:sopran"), true, "ohne Angabe gelten alle als geladen");
+  assert.deepEqual(liedOptionen({}), []);
 });

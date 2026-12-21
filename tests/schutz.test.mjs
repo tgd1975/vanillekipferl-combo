@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   entschluessle, istVerschluesselt, ladeBytes, ladeText, gemerkt, merke, vergiss, songUrl,
-  FalschesPasswort, Abgebrochen, PASSWORT_SCHLUESSEL, KOPF_LAENGE,
+  FalschesPasswort, Abgebrochen, KeinKrypto, verstaendlich, PASSWORT_SCHLUESSEL, KOPF_LAENGE,
 } from "../docs/js/schutz.js";
 
 const PROBE = new Uint8Array(readFileSync(new URL("./schutz/probe.txt.enc", import.meta.url)));
@@ -115,4 +115,39 @@ test("songUrl: geschützte Stücke der Liste liegen als .json.enc, andere wie bi
   assert.equal(songUrl("../", { id: "a", protected: true }, "a", "?v=1"), "../songs/a.json.enc?v=1");
   assert.equal(songUrl("../", { id: "a" }, "a"), "../songs/a.json");
   assert.equal(songUrl("../", undefined, "a"), "../songs/a.json", "ohne Eintrag in der Liste: offen versuchen");
+});
+
+// ------------------------------------------------------------------ ohne WebCrypto (http im LAN) und verständliche Meldungen
+/** Läuft `f` in einer Umgebung ohne `crypto.subtle`, wie bei einer Seite über http auf einer LAN-Adresse. */
+async function ohneKrypto(f) {
+  const alt = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  Object.defineProperty(globalThis, "crypto", { value: {}, configurable: true });
+  try { return await f(); } finally { Object.defineProperty(globalThis, "crypto", alt); }
+}
+
+test("ohne crypto.subtle: ein verständlicher Satz, und die Seite fragt gar nicht erst nach dem Passwort", async () => {
+  await ohneKrypto(async () => {
+    await assert.rejects(entschluessle(PROBE, PW), KeinKrypto);
+    let gefragt = 0;
+    const optionen = { abfrage: () => { gefragt++; return PW; }, speicher: speicher(), holen: async () => PROBE };
+    await assert.rejects(ladeBytes("songs/x.json.enc", optionen), (e) => e instanceof KeinKrypto &&
+      e.message === "Zum Entschlüsseln braucht die Seite eine sichere Adresse (https).");
+    assert.equal(gefragt, 0);
+    // eine offene Datei braucht kein WebCrypto
+    assert.equal(text(await ladeBytes("songs/x.json", { speicher: speicher(), holen: async () => new TextEncoder().encode("offen") })), "offen");
+  });
+  assert.equal(text(await entschluessle(PROBE, PW)), KLAR, "danach ist WebCrypto wieder da");
+});
+
+test("verstaendlich: für jede Art Fehler ein ganzer Satz, nie die rohe Meldung des Browsers", () => {
+  assert.equal(verstaendlich(new KeinKrypto()), "Zum Entschlüsseln braucht die Seite eine sichere Adresse (https).");
+  assert.equal(verstaendlich(new FalschesPasswort()), "Falsches Passwort.");
+  assert.match(verstaendlich(new Abgebrochen()), /Ohne Passwort bleiben die Noten zu\./);
+  for (const roh of [new TypeError("Failed to fetch"), new Error("songs/x.json.enc nicht geladen (404)")]) {
+    const s = verstaendlich(roh);
+    assert.match(s, /konnte nicht geladen werden/);
+    assert.ok(!/Failed|404|fetch/.test(s), s);
+  }
+  const s = verstaendlich(new Error("OperationError: The operation failed for an operation-specific reason"));
+  assert.ok(/^Das Stück konnte nicht geöffnet werden/.test(s) && !/Operation/.test(s), s);
 });

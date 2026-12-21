@@ -2,7 +2,7 @@
 // dem Passwort fragt, ein falsches meldet und nichts anzeigt, bis es stimmt. Die Entschlüsselung selbst steht in schutz.js.
 // Farben wie der Mikro-Check (`.mc`), hell und dunkel; ohne feste Farben im Skript außerhalb dieses CSS.
 
-import { ladeBytes, Abgebrochen } from "./schutz.js?v=77a0fdb0";
+import { ladeBytes, Abgebrochen, verstaendlich } from "./schutz.js?v=e1c0f4f2";
 
 const CSS = `
 .sa { border: 0; border-radius: 16px; padding: 0; width: min(420px, 94vw); background: var(--sa-bg); color: var(--sa-ink);
@@ -74,7 +74,8 @@ export async function oeffneGeschuetzt(url, { typ = "application/pdf", name = "d
     bytes = await ladeBytes(url, { abfrage });
   } catch (e) {
     if (e instanceof Abgebrochen) return;
-    await meldung(`Das hat nicht geklappt: ${e.message}`);
+    console.error(e);   // die Technik gehört in die Konsole, die Person liest einen Satz
+    await meldung(verstaendlich(e));
     return;
   }
   const blobUrl = URL.createObjectURL(new Blob([bytes], { type: typ }));

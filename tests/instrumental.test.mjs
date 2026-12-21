@@ -45,3 +45,12 @@ test("mit noGrip nennt der Hinweis den Ton, keine Saite und keinen Bund", () => 
   assert.match(r.noten[2].hinweis, /gehört – gemeint ist a'$/);
   for (const n of r.noten) assert.doesNotMatch(n.hinweis, /Saite|Bund/, n.hinweis);
 });
+
+test("mit noGrip bleibt der Tipp bei einem knappen Ton: „Saite nachstimmen?“ ist ein Rat zum Instrument, keine Saitenangabe", () => {
+  const knapp = { 2: { halbtoene: 0.6 } };   // 60 Cent zu hoch: über der Toleranz (40), unter dem Doppelten
+  for (const extra of [{}, { noGrip: true }]) {
+    const r = durchlauf(stimme(extra), knapp);
+    assert.equal(r.noten[2].urteil, "knapp", JSON.stringify(extra));
+    assert.equal(r.noten[2].hinweis, "etwas zu hoch – Saite nachstimmen?", JSON.stringify(extra));
+  }
+});
