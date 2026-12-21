@@ -8,12 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
-- [ ] TD-30 - **Taster D am Pedal reparieren:** Lötstellen, Kabel und Masse-Leitung zum Taster D (GPIO 14) prüfen – das Prüfprogramm zählt dort keinen Druck; bis dahin läuft `docs/pedal/vanillekipferl-combo-3-tasten.json` (ohne „weiter“ und „fertig“). Danach „D nochmal testen“ sagen, dann kommt die 4-Taster-Belegung wieder aufs Pedal. *(Pedal)*
 - [ ] TD-25 - **Workflow „neues Stück“ einmal probelaufen lassen:** im Chat „neues Stück: <Titel>“ sagen und auf die Fragen „los“ – der Workflow `neues-stueck` legt das Stück in einem Zweig an, Notenlektor und Prüfer prüfen; bisher nur trocken geprüft (Abnahme aus Stufe 6, braucht dein Wort; am besten gleich mit einem echten neuen Stück). *(Regie)*
-- [ ] TD-24 - **Fußpedal ausprobieren:** sobald TD-23 veröffentlicht ist, `docs/pedal/vanillekipferl-combo.json` (Download im Handbuch, Kapitel „Fußpedal“) mit der Pedal-App hochladen – Achtung, ersetzt alle Profile am Pedal – und am Rechner, Handy und Tablet auf der Übungsseite und im Gesangstrainer A–D durchdrücken. *(Regie)*
-- [ ] TD-8 - **Mikro-Check in Firefox noch einmal durchgehen:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ (Stimme wählen, 🎙️ Mikro-Check), sobald der Zweig `mikrocheck` veröffentlicht ist – Schritt 3 (Gesang): zeigt die Nadel, ob du zu hoch oder zu tief bist; Schritt 4 „mit Kopfhörern“: schlägt der Pegelbalken beim Klatschen aus, blinkt „👏 Klatscher gehört“, werden die Punkte grün? Kommt wieder „Nur … von 8“, bitte die Diagnosezeile und den Text der roten Meldung (mit „Abstand zum nächsten Klick“) in den Chat. *(Mikro-Check)*
-- [ ] TD-6 - **Am Handy und Tablet ausprobieren:** sobald der Zweig `handy-quer` veröffentlicht ist, auf https://tgd1975.github.io/vanillekipferl-combo/docs/ eine Stimme hochkant und quer öffnen, Mikro-Check samt Verzögerungsmessung (Schritt 4) durchlaufen, einen Schritt aufnehmen – erreichbar alle Knöpfe, bleibt der Bildschirm beim Abspielen an, stimmt die Bewertung (mit Bluetooth-Kopfhörern vor allem das Timing), am iPhone/iPad: bleibt die Begleitung bei laufendem Mikrofon laut genug? Bisher nur in Chrome am Rechner nachgebildet. *(Handy-Check)*
-- [ ] TD-5 - **Mit echten Instrumenten ausprobieren:** nach TD-4 auf https://tgd1975.github.io/vanillekipferl-combo/docs/ eine Stimme wählen, Mikro-Check durchlaufen, einen Schritt aufnehmen; bei Fehlbewertung die Diagnosezeile aus dem Mikro-Check und „Probe aufnehmen“ (WAV) in den Chat – bisher nur mit künstlichen Tönen getestet. *(Trainer-Konzept)*
 
 ## In Umsetzung
 
@@ -23,6 +18,11 @@ Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
 
 ## Erledigt
 
+- [x] TD-30 - **Taster D am Pedal reparieren:** verworfen – Pedal-Hardware ist nicht Aufgabe dieses Projekts (laut Besitzer). [2026-12-21]
+- [x] TD-5 - **Mit echten Instrumenten ausprobiert:** laut Besitzer erledigt. [2026-12-21]
+- [x] TD-6 - **Am Handy und Tablet ausprobiert:** laut Besitzer erledigt. [2026-12-21]
+- [x] TD-8 - **Mikro-Check in Firefox durchgegangen:** laut Besitzer erledigt. [2026-12-21]
+- [x] TD-24 - **Fußpedal ausprobiert:** laut Besitzer erledigt (Taster D am Pedal klemmt noch, siehe TD-30). [2026-12-21]
 - [x] TD-38 - **Lagentrainer Stufe 4 (Blitzrunde und Abzeichen):** „⚡ Blitzrunde“ (60 s, Fehler −3 s, Bestwert je Lage und Tonvorrat), sechs Abzeichen mit Datum hinter „🏅 Abzeichen“ – auf main und online (Zweig `lagen-blitz`). [2026-12-21]
 - [x] TD-45 - **Canon in D ausprobiert:** laut Besitzer erledigt (Passwort, Aufnahme mit der Gitarre, PDF). [2026-12-21]
 - [x] TD-43 - **Lagentrainer am Handy ausprobiert:** laut Besitzer erledigt. [2026-12-21]
