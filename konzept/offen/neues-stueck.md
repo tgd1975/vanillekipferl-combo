@@ -1,6 +1,6 @@
 # Konzept: Neues Stück anlegen
 
-Stand: 2026-12-21 · Status: **entschieden (Abschnitt 10), noch nicht umgesetzt** · betrifft
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 von 6 am 2026-12-21)** · betrifft
 `stille-nacht-heilige-nacht-2026/build.py`, `tools/`, `docs/index.html`, `docs/viewer/`, `docs/js/kurs.js`,
 `docs/js/bewertung.js`, `docs/js/synth.js`, `docs/gesang/gesang.js`, `docs/handbuch/`, `tests/`, `.claude/`
 (Skills, Agenten, Workflows)
@@ -308,6 +308,29 @@ vorher.
 | Stufe 4 (Bundangaben) | Fehlende Bundangaben berechnen und in `noten.ly` schreiben (E-3, Abschnitt 4.4) | Aus einer Kopie von `noten.ly` von Stille Nacht ohne Bundangaben schreibt der Bau eine Datei, die Zeichen für Zeichen dem Original gleicht; mit allen Angaben bleibt sie unverändert; eine falsche Angabe bricht den Bau mit Stimme und Takt ab; `--pruefen` und `--alle` schreiben nichts |
 | Stufe 5 (Karte und Prüfen) | Karte erzeugt (E-2, E-10), Tests über alle Stücke, `probe.mjs`, README | Die erzeugte Karte von Stille Nacht hat dieselben 6 Zeilen, 23 Eier auf denselben Silben und dieselben Texte wie die heutige (samt „Ruuuh“), Seite 10 des PDFs sieht gleich aus; `node --test` prüft jedes Stück |
 | Stufe 6 (Arbeitsweise) | `besetzung.toml` (E-9), Skill `neues-stueck`, geänderte Skills, Agent `notenlektor`, geänderte Agenten `umsetzer` und `pruefer`, Workflows `neues-stueck` und `stueck-pruefen` (Abschnitt 8) | Einmalige Abnahme, kein wiederholbarer Test: Probelauf in einem Wegwerf-Zweig – der Workflow `neues-stueck` legt aus dem PDF des Probestücks, in dem ein Ton absichtlich über der Alt-Lage liegt, ein Stück an; der Notenlektor meldet den Ton als Frage; der Prüfer gibt frei; veröffentlicht wird nichts |
+
+**Stufe 1 (Fehler) umgesetzt am 2026-12-21** (Zweig `stueck-fehler`). Abweichungen und Einzelheiten:
+
+- Das Modul heißt `docs/js/uebung.js`, die Tests `tests/uebung.test.mjs` (Taktgitter, Einzählen, Metronom, Einrasten für
+  6/8 ohne Auftakt, 4/4 mit Viertel-Auftakt und 6/8 mit Achtel-Auftakt; Übernahme mit nachgebildetem Speicher; dazu
+  Anwendung in Lernpfad, Bewertung und Gesangskritik).
+- `build.py` liest Taktart, Auftakt und Tempo mit einem regulären Ausdruck aus `global` in `noten.ly` und rechnet das
+  Tempo auf den Schlag um; der Export über LilyPond (Abschnitt 4.1) kommt erst mit `tools/lied.py` in Stufe 2. Schon
+  jetzt bricht der Bau ab, wenn `global` nicht genau ein `\time`, ein `\tempo` und höchstens ein `\partial` hat oder die
+  Taktart keine Schlagregel hat (vorher galt still 50). Die Schlagregel steht doppelt (`schlag_regel` in `build.py`,
+  `schlagRegel` im Modul) – in Stufe 2 fällt die Python-Seite mit dem Werkzeug zusammen.
+- Neue Felder im JSON: `subdivision` (3 oder 2) und `pickup` (Länge des Auftakts in ganzen Noten, 0 ohne); `time`,
+  `barLength` und `beatLength` gab es schon. `chords` und `lyrics` bleiben bis Stufe 2.
+- Zeiten bleiben wie im Export (t = 0 ist der Anfang des Auftakts; mit einer Mini-Probe bestätigt: ein `\partial 4` in
+  4/4 liefert die Auftaktnote bei t = 0 und den ersten vollen Takt ab t = 0,25).
+- Schleifen und Bereiche, die bei Takt 1 beginnen, beginnen mit dem Auftakt davor (wie Teil 1); „schwierigste Stelle:
+  Auftakt“ stellt genau den Auftakt als Schleife ein. Ein Tipp in den Auftakt wählt beim Schleife-Wählen Takt 1.
+- Das große Einzählen erscheint nur noch bei Aufnahmen (vorher blitzte beim Abspielen für einen Augenblick eine Zahl auf).
+- Das Handbuch ist nachgezogen: „je Stück und Stimme“, Tempo-Regler, Einzählen mit Auftakt, „Auftakt“ in der
+  Rückmeldung und im Lernpfad.
+- Nicht geprüft: ein Stück mit Auftakt auf der echten Seite (Stille Nacht hat keinen; das Probestück kommt in Stufe 2) –
+  die Rechnungen sind getestet, der Strich und die Notenzeilen im Blatt mit Auftakt nicht gesehen. Versionsstempel
+  nicht gesetzt (setzt die Regie nach dem Merge auf `main`).
 
 ## 10 Entscheidungen
 

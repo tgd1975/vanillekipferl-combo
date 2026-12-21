@@ -1,7 +1,8 @@
 // Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=93d3ff60";
+import { sterne } from "./bewertung.js?v=3d1965a7";
+import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=3d1965a7";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Klavier, E-Bass, übrige
 // Stimmen, dazu Metronom an/aus. Das gilt fürs Abspielen und, mit Kopfhörern, fürs Aufnehmen; ohne Kopfhörer klingt
@@ -31,7 +32,6 @@ export function spurenFuer(part, name) {
   return s;
 }
 
-const takt = (song, b) => (b - 1) * song.barLength;
 const sameNotes = (a, b, offA, offB) => a.length === b.length &&
   a.every((n, i) => n.m === b[i].m && Math.abs(n.d - b[i].d) < 1e-6 && Math.abs(n.t - offA - (b[i].t - offB)) < 1e-6);
 
@@ -42,21 +42,21 @@ export function schritte(song, part, zeilen = []) {
   // Teile – notengleiche Teile (für diese Stimme) werden zusammengelegt
   const teile = [];
   for (const ph of song.phrases || []) {
-    const from = takt(song, ph.from), to = takt(song, ph.to + 1);
+    const from = bereichAnfang(song, ph.from), to = taktGrenze(song, ph.to + 1);   // Teil 1 beginnt mit dem Auftakt
     const notes = part.notes.filter((n) => n.t >= from - 1e-6 && n.t < to - 1e-6);
     const gleich = teile.find((t) => sameNotes(t.notes, notes, t.from, from));
     if (gleich) { gleich.auch.push(`T${ph.from}–${ph.to}`); continue; }
-    teile.push({ ...ph, from, to, notes, auch: [] });
+    teile.push({ ...ph, von: ph.from, bis: ph.to, from, to, notes, auch: [] });   // von/bis: Taktnummern, from/to: Zeiten
   }
   teile.forEach((t, i) => {
-    const name = `${t.name} (T${t.from / song.barLength + 1}–${t.to / song.barLength}${t.auch.length ? `, gilt auch für ${t.auch.join(", ")}` : ""})`;
+    const name = `${t.name} (T${t.von}–${t.bis}${t.auch.length ? `, gilt auch für ${t.auch.join(", ")}` : ""})`;
     out.push({ id: `teil${i + 1}-langsam`, abschnitt: `Teil ${i + 1}`, titel: `${name} – langsam`, kurz: `Teil ${i + 1} langsam`, from: t.from, to: t.to, tempo: 0.7, spuren: "langsam", aufnahme: true });
     out.push({ id: `teil${i + 1}-tempo`, abschnitt: `Teil ${i + 1}`, titel: `${name} – im Tempo`, kurz: `Teil ${i + 1} im Tempo`, from: t.from, to: t.to, tempo: 1, spuren: "imTempo", aufnahme: true });
   });
   // Zusammensetzen: je Notenzeile des Blatts (nur wenn es mehr als eine gibt)
   if (zeilen.length > 1) {
     zeilen.forEach((z, i) => {
-      const a = Math.round(z.t0 / song.barLength) + 1, b = Math.round(z.t1 / song.barLength);
+      const a = Math.max(1, taktNr(song, z.t0)), b = Math.max(1, letzterTakt(song, z.t1));
       out.push({ id: `zeile${i + 1}`, abschnitt: "Zusammensetzen", titel: `Zeile ${i + 1} (T${a}–${b})`, kurz: `Zeile ${i + 1}`, from: z.t0, to: z.t1, tempo: 1, spuren: "zusammen", aufnahme: true });
     });
   }

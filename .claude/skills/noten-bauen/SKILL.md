@@ -6,7 +6,7 @@ description: Noten eines Stücks ändern und alles daraus neu erzeugen – PDF-N
 # Noten ändern und neu bauen
 
 Jedes Stück hat seinen Ordner (derzeit nur `stille-nacht-heilige-nacht-2026/`). Dort wird **nur in den Quellen**
-geändert; alles unter `pdf/`, `docs/songs/`, `docs/viewer/svg/`, `docs/viewer/schuettelei.html` und `docs/noten/` ist
+geändert; alles unter `pdf/`, `docs/songs/`, `docs/viewer/svg/`, `docs/viewer/<kennung>-schuettelei.html` und `docs/noten/` ist
 erzeugt und wird nie von Hand bearbeitet.
 
 | Was soll sich ändern | Datei |

@@ -7,9 +7,10 @@
 //     punkte: [{ t (s seit „jetzt du“), c (Cent zum Ziel, + = zu hoch, oktavgefaltet) | null (still) }],
 //     zeit (s bis zum Treffer, bei „ausgelassen“ egal), ausgelassen, nochmal, silbe, takt }
 
-import { noteName, abstandText } from "./bewertung.js?v=93d3ff60";
-import { intervall } from "./tonziel.js?v=93d3ff60";
-import { median } from "./erkennung.js?v=93d3ff60";
+import { noteName, abstandText } from "./bewertung.js?v=3d1965a7";
+import { intervall } from "./tonziel.js?v=3d1965a7";
+import { median } from "./erkennung.js?v=3d1965a7";
+import { taktName } from "./uebung.js?v=3d1965a7";
 
 // ------------------------------------------------------------------ Grenzwerte
 // Alle Zahlen aus den Abschnitten 4 bis 6 des Konzepts an einer Stelle. Startwerte: sie werden nach den ersten
@@ -199,7 +200,7 @@ export function tonPunkte(m, { tol = 25, halt = 0.5 } = {}) {
 export function befunde(ms, { tol = 25, halt = 0.5, lied = false } = {}) {
   const arbeiten = [], gut = [];
   const nT = ms.length;
-  const name = (m) => (lied && m.takt != null ? (m.silbe ? `Takt ${m.takt}, „${m.silbe}“ (${noteName(m.ziel)})` : `Takt ${m.takt} (${noteName(m.ziel)})`) : noteName(m.ziel));
+  const name = (m) => (lied && m.takt != null ? (m.silbe ? `${taktName(m.takt)}, „${m.silbe}“ (${noteName(m.ziel)})` : `${taktName(m.takt)} (${noteName(m.ziel)})`) : noteName(m.ziel));
   const schlechtester = (a) => a.reduce((x, y) => (y.punkte < x.punkte ? y : x));
   const add = (nr, stufe, betroffen, text, toene, extra = {}) => arbeiten.push({ nr, stufe, betroffen, text, toene, vorzeichen: 0, art: "einzel", ...extra });
   const einstiege = (liste_) => liste_.map((m) => m.einstieg);

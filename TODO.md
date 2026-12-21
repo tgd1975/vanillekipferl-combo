@@ -22,7 +22,6 @@ nach dem Übernehmen ab.
 
 ### Kontrast ([konzept/offen/kontrast.md](konzept/offen/kontrast.md))
 
-- [ ] TD-10 - **Stufe 2 (Text):** `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell, Kästen im Gesangstrainer. *(Regie)*
 - [ ] TD-11 - **Stufe 3 (feste Farben):** „fertig“, Aufnahme-Knopf, Zeichen über der Schüttelei-Karte, Fehlermeldung. *(Regie)*
 
 ### Layout ([konzept/offen/layout.md](konzept/offen/layout.md))
@@ -34,7 +33,6 @@ nach dem Übernehmen ab.
 
 ### Neues Stück ([konzept/offen/neues-stueck.md](konzept/offen/neues-stueck.md))
 
-- [ ] TD-16 - **Stufe 1 (Fehler):** Karte und Einstellungen je Stück, Taktart, Tempo, Auftakt, Modul ohne Browser. *(Regie)*
 - [ ] TD-17 - **Stufe 2 (Werkzeug):** `tools/lied.py`, `lied.toml`, Rollen je Stimme, Probestück. *(Regie)*
 - [ ] TD-18 - **Stufe 3 (Liederliste):** `docs/songs/index.json`, Startseite und Gesangstrainer aus der Liste. *(Regie)*
 - [ ] TD-19 - **Stufe 4 (Bundangaben):** fehlende Saite/Bund berechnen und in `noten.ly` schreiben. *(Regie)*
@@ -47,6 +45,8 @@ nach dem Übernehmen ab.
 
 ## Erledigt
 
+- [x] TD-10 - **Kontrast Stufe 2 (Text):** Text-Töne `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell, Kästen im Gesangstrainer – auf main und veröffentlicht. [2026-12-21]
+- [x] TD-16 - **Neues Stück Stufe 1 (Fehler):** Karte und Einstellungen je Stück, Taktart, Tempo, Auftakt, Modul `docs/js/uebung.js` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-9 - **Kontrast Stufe 1 (Akzent):** Akzent hell `#a85b17`, `--auf-akzent` in allen Bereichen, Kacheln, `tests/kontrast.test.mjs` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-7 - **Gesangstrainer-Kritik mit echter Stimme ausprobieren:** vom Besitzer erledigt, ohne Befund gemeldet – Grenzwerte (`GRENZEN` in `docs/js/kritik.js`) bleiben vorerst bei den Startwerten. [2026-12-21]
 - [x] TD-3 - **Mikrofon für Firefox wählen:** vom Besitzer erledigt, Mikro-Check läuft durch; dabei aufgefallen: „Ton anhören“ in Schritt 3 erkannte den eigenen Lautsprecherton – behoben. [2026-12-21]

@@ -24,6 +24,10 @@ und werden mit künstlichen Aufnahmen aller Stimmen geprüft:
 node --test tests/*.test.mjs
 ```
 
+Die Rechnungen um Takt und Zeit der Übungsseite (Takt 1 = erster voller Takt, „Auftakt“, Einzählen, Metronom-Betonung,
+Einrasten, Tempo-Bereich) und die Schlüssel der gemerkten Einstellungen je Stück und Stimme samt einmaliger Übernahme
+der alten stehen in `docs/js/uebung.js` (ohne Browser, Tests in `tests/uebung.test.mjs`).
+
 Vor jedem Commit, der etwas unter `docs/` ändert: `python3 tools/stempel.py`. Das hängt an alle Verweise auf Skripte,
 Stylesheets und Daten einen Versionsstempel (`?v=…`), damit Browser nach einem Update nicht alte und neue Dateien
 mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlagen fehl, wenn der Stempel veraltet ist.

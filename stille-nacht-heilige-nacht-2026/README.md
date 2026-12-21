@@ -12,7 +12,7 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
 | `trainer.ly` | Export der Notenereignisse für den Web-Trainer (bindet `noten.ly` ein) |
 | `viewer.ly` | Notensatz als SVG mit Zeitmarken je Note für den Web-Viewer (bindet `stille-nacht.ly` ein) |
 | `schuettelei.html` | Bildkarte für die Schüttelei (Ei über der Silbe = einmal schütteln) |
-| `build.py` | erzeugt die PDFs in `pdf/` sowie `../docs/songs/stille-nacht.json` und `../docs/noten/` für GitHub Pages |
+| `build.py` | erzeugt die PDFs in `pdf/` sowie `../docs/songs/stille-nacht.json`, `../docs/noten/` und die Kopie der Karte `../docs/viewer/stille-nacht-schuettelei.html` für GitHub Pages; Taktart, Schlag, Auftakt (`\partial`) und Tempo liest es aus `global` in `noten.ly` und bricht ab, wo etwas fehlt oder keine Schlagregel hat |
 | `pdf/stille-nacht-notensatz.pdf` | fertiger Notensatz zum Ausdrucken |
 
 ## Seiten im Notensatz
@@ -47,7 +47,8 @@ leuchtet; nach dem Aufnehmen steht über jedem Ei ✓, ⏱ oder –). Ohne Stimm
 
 Die Daten erzeugt `build.py` aus `noten.ly`:
 - `docs/songs/stille-nacht.json` – Notenereignisse jeder Stimme (über `trainer.ly` und `event-listener.ly`), Silben aus
-  dem Liedtext, Saite/Bund aus den `\fr`-Angaben (E-Bass wie in der Tab), die Teile des Lernpfads (`PHRASES`)
+  dem Liedtext, Saite/Bund aus den `\fr`-Angaben (E-Bass wie in der Tab), die Teile des Lernpfads (`PHRASES`), Taktart
+  mit Schlag (`time`, `barLength`, `beatLength`, `subdivision`), Länge des Auftakts (`pickup`, 0 ohne) und Tempo in Schlägen
 - `docs/viewer/svg/` – die Notenblätter aus `viewer.ly`: derselbe Satz wie im Druck, aber mit Platz über jeder
   Notenzeile für den Streifen und mit einem eigenen Übungsblatt je Gesangsstimme sowie für Gitarre und Klavier. Jeder Notenkopf, jede Pause und jeder
   Taktstrich trägt `data-t` (Zeitpunkt) und `data-sys` (Notenzeile); daraus berechnet die Seite Strich und Streifen.
