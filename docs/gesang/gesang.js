@@ -3,16 +3,17 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=d19d01fe";
-import { mikroCheck } from "../js/mikrocheck.js?v=d19d01fe";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=d19d01fe";
-import { noteName } from "../js/bewertung.js?v=d19d01fe";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=d19d01fe";
-import { mitKopfhoerern } from "../js/kurs.js?v=d19d01fe";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=d19d01fe";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=d19d01fe";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=d19d01fe";
-import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=d19d01fe";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=e74e4e51";
+import { mikroCheck } from "../js/mikrocheck.js?v=e74e4e51";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=e74e4e51";
+import { noteName } from "../js/bewertung.js?v=e74e4e51";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=e74e4e51";
+import { mitKopfhoerern } from "../js/kurs.js?v=e74e4e51";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=e74e4e51";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=e74e4e51";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=e74e4e51";
+import { ladeListe, gesangsStuecke, liedTitel } from "../js/liste.js?v=e74e4e51";
+import { ladeJson, songUrl } from "../js/schutz.js?v=e74e4e51";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -119,8 +120,10 @@ async function liederLaden() {
   try { G.liste = await ladeListe("../", ver ? `?x=1${ver}` : ""); } catch { G.liste = { stuecke: [] }; }
   G.lieder = gesangsStuecke(G.liste);
   await Promise.all(G.lieder.map(async (s) => {
-    try { G.songs[s.id] = await (await fetch(`../songs/${s.id}.json?x=1${ver}`)).json(); } catch { /* dann ohne dieses Lied */ }
+    // ein geschütztes Stück (verschlüsselt) nur mit dem schon gemerkten Passwort – der Gesangstrainer fragt nicht danach
+    try { G.songs[s.id] = await ladeJson(songUrl("../", s, s.id, `?x=1${ver}`)); } catch { /* dann ohne dieses Lied */ }
   }));
+  G.lieder = G.lieder.filter((s) => G.songs[s.id]);
   if (cfg.lied.startsWith(":") && G.lieder[0]) cfg.lied = G.lieder[0].id + cfg.lied;   // Aufruf mit Stimme, aber ohne Stück
   liedListen();
 }

@@ -3,11 +3,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { erstesStueck, gesangsStuecke, liedTitel, kopfName } from "../docs/js/liste.js";
+import { DOCS, WURZEL, lesenText } from "./stuecke.mjs";   // VK_DOCS lenkt um (probestueck.py); geschützte Stücke nur mit VK_PASSWORT lesbar
 
-const DOCS = join(dirname(fileURLToPath(import.meta.url)), "..", "docs");
 const lesen = (p) => readFileSync(join(DOCS, p), "utf8");
 const liste = JSON.parse(lesen("songs/index.json"));
 
@@ -59,12 +58,19 @@ test("Liederliste von Stille Nacht: Titel, Jahr, Stimmen mit Kachel, PDF und Sei
   assert.equal(gesangsStuecke(liste).length >= 1, true);
 });
 
-test("Liederliste: neuestes Jahr zuerst, dann Reihenfolge aus lied.toml; jedes Stück hat seine Daten", () => {
+test("Liederliste: neuestes Jahr zuerst, dann Reihenfolge aus lied.toml; jedes Stück hat seine Daten", async () => {
   const s = liste.stuecke;
   for (let i = 1; i < s.length; i++) {
     assert.ok(s[i - 1].year > s[i].year || (s[i - 1].year === s[i].year && s[i - 1].order <= s[i].order), "Reihenfolge");
   }
   for (const e of s) {
+    if (e.protected) {   // verschlüsselt: ohne Probe-Passwort nur, dass die Datei da ist
+      assert.ok(e.pdf.file.endsWith(".pdf.enc"), `${e.id}: das PDF eines geschützten Stücks heißt .enc`);
+      const text = await lesenText(`songs/${e.id}.json.enc`);
+      if (text === null) continue;
+      assert.equal(JSON.parse(text).title, e.title);
+      continue;
+    }
     const song = JSON.parse(lesen(`songs/${e.id}.json`));
     assert.equal(song.title, e.title);
     assert.deepEqual(song.parts.map((p) => p.id), e.parts.map((p) => p.id), `${e.id}: Stimmen wie im Stück`);
@@ -90,6 +96,7 @@ test("Startseite: ein Block je Stück der Liste, in der Reihenfolge der Liste, m
     const kacheln = [...block.slice(0, block.indexOf("</section>")).matchAll(/part=([^"]+)"><span class="ico">([^<]+)<\/span><b>([^<]+)<\/b><small>([^<]+)<\/small>/g)];
     assert.deepEqual(kacheln.map((k) => [k[1], k[2], k[3], k[4]]), e.parts.map((p) => [p.id, p.tile.icon, p.tile.title, p.tile.sub]), `${e.id}: Kacheln`);
     assert.ok(block.includes(`zum Ausdrucken (PDF, ${e.pdf.pages} Seiten)`));
+    assert.equal(block.slice(0, block.indexOf("</section>")).includes("🔒"), !!e.protected, `${e.id}: 🔒 auf den Kacheln genau bei geschützten Stücken`);
     for (const z of e.pages) assert.ok(block.includes(`<li>${z}</li>`), `${e.id}: Seitenliste`);
   }
   assert.ok(!/class="[^"]*fruehere/.test(mitte) || liste.stuecke.some((s) => s.year !== liste.stuecke[0].year), "Frühere Jahre nur mit älterem Stück");
@@ -102,5 +109,5 @@ test("Startseite: Satz beim Gesangstrainer nach E-11 (Wortlaut), kein Hinweis ü
 });
 
 test("Übungsseite und Gesangstrainer nennen kein festes Stück mehr (Vorgabe: erstes der Liste)", () => {
-  for (const d of ["viewer/viewer.js", "gesang/gesang.js"]) assert.ok(!/["'`]stille-nacht["'`:]/.test(lesen(d)), `${d} nennt Stille Nacht fest`);
+  for (const d of ["viewer/viewer.js", "gesang/gesang.js"]) assert.ok(!/["'`]stille-nacht["'`:]/.test(readFileSync(join(WURZEL, "docs", d), "utf8")), `${d} nennt Stille Nacht fest`);
 });

@@ -14,7 +14,8 @@ der Notenereignisse (export.ily); `trainer.ly` entsteht beim Bauen aus der Stimm
 tools/karte.py aus der Schüttelei-Stimme, dem Liedtext der Melodie und `karte_inhalt` in lied.toml (Konzept 6.3); ein Stück ohne
 Schüttelei-Stimme hat weder Karte noch Kachel.
 
-Ausgabe (Ziel = docs/ oder der Ordner von --docs):
+Ausgabe (Ziel = docs/ oder der Ordner von --docs; bei einem geschützten Stück – `geschuetzt = true` in lied.toml – steht an
+jeder Datei mit Noten ein `.enc` dahinter und ihr Inhalt ist verschlüsselt, siehe tools/schutz.py):
   <Ziel>/songs/<kennung>.json                Notenereignisse aller Stimmen für den Web-Trainer
   <Ziel>/songs/index.json                    Liederliste (Konzept 4.3): ein Eintrag je Stück, neuestes Jahr zuerst; ein
                                              Einzelbau ersetzt nur den Eintrag seines Stücks, --alle schreibt sie neu
@@ -38,6 +39,12 @@ Aufruf, an der Repo-Wurzel:
   ... --pruefen          baut und prüft, schreibt nichts in die Quellen (fehlende Bundangaben sind dann ein Fehler)
   uv run --with lilypond --with pypdf python tools/lied.py --alle                     alle Stücke (schreibt wie
                                                                                       --pruefen nichts in die Quellen)
+
+Geschützte Stücke (Konzept konzept/offen/geschuetzte-stuecke.md): ihre Quellen liegen im privaten Repo
+(../vanillekipferl-combo-privat/<titel>-<jahr>/, mit --privat ein anderer Ort); das Passwort steht dort in geheim.toml (im
+Stück-Ordner oder darüber gesucht, mit --geheim <Datei> ausdrücklich) und wird nie ausgegeben. Der Bau braucht dann das Paket
+`cryptography` (`uv run --with cryptography …`). `--alle` baut die Stücke des privaten Repos mit, wenn es da ist; sonst bleiben
+ihre verschlüsselten Dateien und Einträge in docs/ unverändert.
 """
 import argparse
 import html
@@ -51,12 +58,14 @@ import tempfile
 import tomllib
 from fractions import Fraction
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # tools/karte.py
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # tools/karte.py, tools/schutz.py
 import karte as kartenbau
+import schutz
 
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
 GEMEINSAM = WURZEL / "tools" / "lilypond"
 DOCS = WURZEL / "docs"
+PRIVAT = WURZEL.parent / "vanillekipferl-combo-privat"   # das private Repo mit den geschützten Stücken, neben diesem
 
 ARTEN = {"gesang": "voice", "saiten": "fretted", "tasten": "keys", "schuettler": "shaker"}
 ROLLEN = ("begleitung", "bass", "uebrige")
@@ -177,6 +186,16 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
     for a in s["teile"]:
         if not (isinstance(a, list) and len(a) == 2 and all(isinstance(x, int) for x in a) and 1 <= a[0] <= a[1]):
             abbruch(f"{wo}: `teile` besteht aus Paaren [von, bis] ganzer Taktnummern")
+    if not isinstance(s.get("geschuetzt", False), bool):
+        abbruch(f"{wo}: `geschuetzt` muss true oder false sein")
+    for k in ("arrangeur", "arrangeur_link"):
+        if k in s and not (isinstance(s[k], str) and s[k].strip()):
+            abbruch(f"{wo}: `{k}` muss ein Text sein")
+    if "arrangeur_link" in s:
+        if "arrangeur" not in s:
+            abbruch(f"{wo}: `arrangeur_link` ohne `arrangeur`")
+        if not re.fullmatch(r"https?://\S+", s["arrangeur_link"]):
+            abbruch(f"{wo}: `arrangeur_link` muss eine Adresse mit http:// oder https:// sein")
     if "karte" in s:
         abbruch(f"{wo}: `karte` entfällt – die Schüttelei-Karte entsteht aus den Noten (Zeilen und Texte unter [karte_inhalt])")
     schuettler = [st for st in s["stimme"] if st["art"] == "schuettler"]
@@ -680,12 +699,45 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
     return parts, takt
 
 
+# ---------------------------------------------------------------- Ausgabe (offen oder verschlüsselt)
+
+class Ausgabe:
+    """Schreibt die Dateien eines Stücks nach <docs>/<rel>. Bei einem geschützten Stück (`schloss`) wird jede Datei
+    verschlüsselt und heißt <rel>.enc; die unverschlüsselte Fassung unter <rel> – etwa von einem früheren, offenen Bau –
+    wird dabei gelöscht (und umgekehrt), damit nie Klartext neben dem Schloss liegen bleibt. Eine Datei, deren Bytes sich
+    nicht ändern, wird nicht neu geschrieben."""
+
+    def __init__(self, docs: pathlib.Path, schloss=None):
+        self.docs = docs
+        self.schloss = schloss
+
+    @property
+    def geschuetzt(self) -> bool:
+        return self.schloss is not None
+
+    def name(self, rel: str) -> str:
+        """Der Name der Datei, wie sie in docs/ heißt (mit .enc, wenn geschützt)."""
+        return rel + ".enc" if self.schloss else rel
+
+    def schreibe(self, rel: str, inhalt) -> pathlib.Path:
+        daten = inhalt.encode("utf-8") if isinstance(inhalt, str) else inhalt
+        ziel, zwilling = self.docs / self.name(rel), self.docs / (rel if self.schloss else rel + ".enc")
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        if zwilling.is_file():
+            zwilling.unlink()
+        if self.schloss:
+            daten = self.schloss.verschluesseln(rel, daten)
+        if not ziel.is_file() or ziel.read_bytes() != daten:
+            ziel.write_bytes(daten)
+        return ziel
+
+
 # ---------------------------------------------------------------- Viewer-Blätter
 
 MARKE = re.compile(r'<g transform="[^"]*">\s*<a xlink:href="vkblatt:([^"]*)">.*?</a>\s*</g>\n', re.S)
 
 
-def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path):
+def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, aus: Ausgabe):
     """viewer.ly -> SVG-Seiten nach <docs>/viewer/svg/, liefert die Blatt-Liste für das JSON."""
     kennung = s["kennung"]
     work = tmp / "viewer"
@@ -695,12 +747,10 @@ def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path)
     seiten = sorted(work.glob("viewer*.svg"), key=lambda f: int(m.group(1)) if (m := re.search(r"-(\d+)$", f.stem)) else 1)
     if not seiten:
         abbruch("LilyPond hat keine SVG-Seiten erzeugt")
-    out = docs / "viewer" / "svg"
+    out = aus.docs / "viewer" / "svg"
     out.mkdir(parents=True, exist_ok=True)
-    alt = re.compile(re.escape(kennung) + r"-\d+\.svg")
-    for f in out.iterdir():
-        if alt.fullmatch(f.name):      # nur genau <kennung>-<n>.svg
-            f.unlink()
+    alt = re.compile(re.escape(kennung) + r"-\d+\.svg(?:\.enc)?")
+    geschrieben = set()
     soll = {b["kennung"]: b for b in s["blatt"]}
     gesehen, sheets, cur = set(), [], None
     for i, seite in enumerate(seiten, 1):
@@ -726,16 +776,21 @@ def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path)
         if cur is None:
             abbruch(f"Seite {i} der Notenblätter gehört zu keinem Blatt (das erste \\bookpart braucht vkblatt)")
         name = f"{kennung}-{i}.svg"
-        (out / name).write_text(svg)
-        cur["pages"].append(f"svg/{name}")
+        aus.schreibe(f"viewer/svg/{name}", svg)
+        geschrieben.add(aus.name(name))
+        cur["pages"].append(f"svg/{aus.name(name)}")
+    for f in out.iterdir():           # was von früheren Bauten übrig ist: nur genau <kennung>-<n>.svg (und .svg.enc)
+        if alt.fullmatch(f.name) and f.name not in geschrieben:
+            f.unlink()
     fehlt = [b for b in soll if b not in gesehen]
     if fehlt:
         abbruch(f"lied.toml nennt Blätter, die im Notensatz nicht vorkommen: {', '.join(fehlt)}")
     return sheets
 
 
-def karte_schreiben(s: dict, melodie: dict, schuettler: dict, takt: dict, ziel: pathlib.Path):
-    """Die Schüttelei-Karte aus den Noten erzeugen (tools/karte.py) und nach `ziel` schreiben."""
+def karte_schreiben(s: dict, melodie: dict, schuettler: dict, takt: dict, aus: Ausgabe, rel: str, klartext: pathlib.Path):
+    """Die Schüttelei-Karte aus den Noten erzeugen (tools/karte.py) und nach `rel` schreiben (offen oder verschlüsselt);
+    `klartext` ist die Datei, die Chrome fürs PDF liest – bei einem geschützten Stück im Wegwerf-Ordner."""
     try:
         text, warnungen = kartenbau.karte_html(s["kurztitel"], s["ordner"].name, melodie["notes"], schuettler["notes"], takt,
                                                s["karte_inhalt"])
@@ -743,9 +798,9 @@ def karte_schreiben(s: dict, melodie: dict, schuettler: dict, takt: dict, ziel: 
         abbruch(f"Schüttelei-Karte: {e}")
     for w in warnungen:
         print("Warnung:", w)
-    ziel.parent.mkdir(parents=True, exist_ok=True)
-    ziel.write_text(text, encoding="utf-8")
-    print("erzeugt:", ziel)
+    klartext.parent.mkdir(parents=True, exist_ok=True)
+    klartext.write_text(text, encoding="utf-8")
+    print("erzeugt:", aus.schreibe(rel, text))
 
 
 def gelistete_seiten(s: dict) -> list:
@@ -775,14 +830,14 @@ START_ANFANG = "<!-- stuecke:anfang – erzeugt von tools/lied.py aus songs/inde
 START_ENDE = "<!-- stuecke:ende -->"
 
 
-def listeneintrag(s: dict, song: dict) -> dict:
+def listeneintrag(s: dict, song: dict, aus: Ausgabe) -> dict:
     """Ein Eintrag der Liederliste (docs/songs/index.json): was die Startseite und die Seiten ohne Stückangabe
     (Übungsseite, Gesangstrainer) über das Stück wissen müssen."""
     kennung = s["kennung"]
     seiten = gelistete_seiten(s)
     if not seiten:
         abbruch("lied.toml: `seiten` ist leer – die Seitenliste des PDFs für die Startseite fehlt")
-    return {
+    eintrag = {
         "id": kennung,
         "title": song["title"],
         "kurztitel": s["kurztitel"],
@@ -794,10 +849,15 @@ def listeneintrag(s: dict, song: dict) -> dict:
         "parts": [{"id": st["kennung"], "name": st["name"], "kind": ARTEN[st["art"]],
                    "tile": {"icon": st["symbol"], "title": st["kachel"], "sub": st["unterzeile"]}}
                   for st in s["stimme"]],
-        "pdf": {"file": f"noten/{kennung}-notensatz.pdf", "pages": max(seiten)},
+        "pdf": {"file": aus.name(f"noten/{kennung}-notensatz.pdf"), "pages": max(seiten)},
         "pages": s["seiten"],
         "sheets": [{"id": b["id"], "title": b["title"]} for b in song["sheets"] if b.get("print")],
     }
+    if "arrangeur" in s:                                  # Satz von …, mit Link, wenn es einen gibt (bleibt sichtbar, E-4)
+        eintrag["arranger"] = {"name": s["arrangeur"], **({"url": s["arrangeur_link"]} if "arrangeur_link" in s else {})}
+    if aus.geschuetzt:
+        eintrag["protected"] = True                       # Daten, Blätter und PDF nur verschlüsselt (Endung .enc)
+    return eintrag
 
 
 def reihenfolge(eintraege: list) -> list:
@@ -805,14 +865,20 @@ def reihenfolge(eintraege: list) -> list:
     return sorted(eintraege, key=lambda e: (-e["year"], e["order"], e["id"]))
 
 
+def song_datei(docs: pathlib.Path, e: dict) -> pathlib.Path:
+    """Die Datei mit den Daten eines Stücks der Liste (verschlüsselt, wenn der Eintrag `protected` trägt)."""
+    return docs / "songs" / (f"{e['id']}.json.enc" if e.get("protected") else f"{e['id']}.json")
+
+
 def liederliste_schreiben(docs: pathlib.Path, neue: list, frisch: bool) -> list:
     """docs/songs/index.json schreiben. Ein Einzelbau ersetzt nur die Einträge seiner Stücke und lässt die anderen stehen
-    (soweit ihre Daten noch da sind); `frisch` (--alle) schreibt die Liste nur aus den gebauten Stücken neu."""
+    (soweit ihre Daten noch da sind); `frisch` (--alle) schreibt die Liste aus den gebauten Stücken neu – geschützte
+    Stücke, die nicht mitgebaut wurden (das private Repo fehlt), bleiben mit ihrem Eintrag stehen (E-6)."""
     pfad = docs / "songs" / "index.json"
     alt = []
-    if pfad.is_file() and not frisch:
+    if pfad.is_file():
         alt = [e for e in json.loads(pfad.read_text())["stuecke"]
-               if e["id"] not in {n["id"] for n in neue} and (docs / "songs" / f"{e['id']}.json").is_file()]
+               if e["id"] not in {n["id"] for n in neue} and song_datei(docs, e).is_file() and (e.get("protected") or not frisch)]
     liste = reihenfolge(alt + neue)
     pfad.parent.mkdir(parents=True, exist_ok=True)
     pfad.write_text(json.dumps({"stuecke": liste}, ensure_ascii=False, indent=1) + "\n")
@@ -831,9 +897,18 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
     """Der Block eines Stücks – genau das Markup, das tests/startseite.test.mjs festlegt."""
     esc = lambda x: html.escape(x, quote=True)   # noqa: E731
     k = e["id"]
+    schloss = ('<span class="schloss" role="img" aria-label="geschützt – nur mit Passwort" title="Nur für die Combo – mit Passwort">🔒</span>'
+               if e.get("protected") else "")
     kacheln = "\n".join(
         f'      <a class="tile" href="viewer/?song={esc(k)}&amp;part={esc(p["id"])}"><span class="ico">{esc(p["tile"]["icon"])}</span>'
-        f'<b>{esc(p["tile"]["title"])}</b><small>{esc(p["tile"]["sub"])}</small></a>' for p in e["parts"])
+        f'<b>{esc(p["tile"]["title"])}</b><small>{esc(p["tile"]["sub"])}</small>{schloss}</a>' for p in e["parts"])
+    arr = e.get("arranger")
+    satz = ""
+    if arr:
+        name = esc(arr["name"])
+        satz = " · Satz: " + (f'<a href="{esc(arr["url"])}" target="_blank" rel="noopener">{name}</a>' if arr.get("url") else name)
+    # ein geschütztes PDF liegt verschlüsselt: die Startseite entschlüsselt es beim Anklicken (docs/js/schutzabfrage.js)
+    pdf_attr = f' data-geschuetzt data-name="{esc(k)}-notensatz.pdf"' if e.get("protected") else ""
     seiten = "\n".join(f"        <li>{esc(z)}</li>" for z in e["pages"])
     # Noten (unter den Kacheln): die Gesamtsicht, das PDF und jedes Blatt wie im PDF im Web-Viewer ohne Stimme – zum
     # Ansehen, Anhören und Durchsingen, ohne Lernpfad
@@ -841,9 +916,9 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
     erstes, rest = e["sheets"][0], e["sheets"][1:]
     gesamt = "Gesamtsicht (Partitur)" if erstes["id"] == "partitur" else esc(erstes["title"])
     blaetter = "\n".join(f'      <a class="btn" href="{blatt(b)}">{esc(b["title"])}</a>' for b in rest)
-    block = f"""  <section class="song" id="{esc(k)}" data-song="{esc(k)}" data-kurztitel="{esc(e['kurztitel'])}">
+    block = f"""  <section class="song" id="{esc(k)}" data-song="{esc(k)}" data-kurztitel="{esc(e['kurztitel'])}"{" data-geschuetzt" if e.get("protected") else ""}>
     <h2>{esc(titel_mit_jahr(e, liste, neuestes))}</h2>
-    <p class="meta">{esc(e['credits'])} · {esc(e['key'])}, {e['time'][0]}/{e['time'][1]}</p>
+    <p class="meta">{esc(e['credits'])}{satz} · {esc(e['key'])}, {e['time'][0]}/{e['time'][1]}</p>
 
     <h3 class="cta">🎵 Üben mit dem Trainer – wähle deine Stimme:</h3>
     <div class="tiles">
@@ -853,7 +928,7 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
     <h3 class="cta">📄 Noten – ansehen, anhören, durchsingen:</h3>
     <div class="links">
       <a class="btn primary" href="{blatt(erstes)}">{gesamt}</a>
-      <a class="btn" href="{esc(e['pdf']['file'])}">zum Ausdrucken (PDF, {e['pdf']['pages']} Seiten)</a>
+      <a class="btn" href="{esc(e['pdf']['file'])}"{pdf_attr}>zum Ausdrucken (PDF, {e['pdf']['pages']} Seiten)</a>
     </div>
     <div class="links blaetter">
 {blaetter}
@@ -902,10 +977,21 @@ def startseite_schreiben(docs: pathlib.Path, liste: list):
 
 # ---------------------------------------------------------------- Bauen
 
-def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schreiben: bool) -> dict:
+def schloss_fuer(s: dict, geheim: pathlib.Path | None):
+    """Das Schloss eines geschützten Stücks (Passwort aus geheim.toml), sonst None."""
+    if not s.get("geschuetzt"):
+        return None
+    try:
+        return schutz.Schloss(schutz.passwort_finden(s["ordner"], geheim), s["kennung"])
+    except schutz.SchutzFehler as e:
+        abbruch(f"{s['kennung']} ist geschützt: {e}")
+
+
+def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schreiben: bool, geheim=None) -> dict:
     """Baut ein Stück und gibt seinen Eintrag für die Liederliste zurück (geschrieben wird sie in `main`, wenn alle
-    Stücke gebaut sind)."""
+    Stücke gebaut sind). Ein geschütztes Stück schreibt nach <docs> nur verschlüsselt (`Ausgabe`)."""
     ordner, kennung = s["ordner"], s["kennung"]
+    aus = Ausgabe(docs, schloss_fuer(s, geheim))
     lilypond = find_lilypond()
     notensatz_text = (ordner / s["notensatz"]).read_text()
     kopf = kopfdaten(notensatz_text)
@@ -914,12 +1000,14 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         tmp = pathlib.Path(tmp)
         parts, takt = export_trainer(lilypond, s, tmp, schreiben)
         melodie = next(p for p in parts if p["id"] == s["melodie"])
-        sheets = export_viewer(lilypond, s, tmp, docs)
+        sheets = export_viewer(lilypond, s, tmp, aus)
         karte = f"{kennung}-schuettelei.html"        # je Stück, damit ein zweites Stück die Karte nicht ersetzt
         schuettler = next((p for p in parts if p["kind"] == "shaker"), None)
+        karte_klartext = None
         if schuettler:
-            sheets.append({"id": "schuettelei", "title": "Schüttelei-Karte", "html": karte, "parts": [schuettler["id"]]})
-            karte_schreiben(s, melodie, schuettler, takt, docs / "viewer" / karte)
+            sheets.append({"id": "schuettelei", "title": "Schüttelei-Karte", "html": aus.name(karte), "parts": [schuettler["id"]]})
+            karte_klartext = tmp / "karte" / karte      # Chrome liest den Klartext, auch bei einem geschützten Stück
+            karte_schreiben(s, melodie, schuettler, takt, aus, f"viewer/{karte}", karte_klartext)
         # Blätter wie im PDF (Notensatz und Schüttelei-Karte) – die Startseite verlinkt sie unter „Noten“; die
         # Übungsblätter aus viewer.ly stehen nur auf der Übungsseite
         for b in sheets:
@@ -944,18 +1032,15 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
             "parts": parts,
             "sheets": sheets,
         }
-        dst = docs / "songs" / f"{kennung}.json"
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_text(json.dumps(song, ensure_ascii=False, indent=1))
-        print("erzeugt:", dst)
-        print(f"erzeugt: {len(sheets)} Blätter in {docs / 'viewer' / 'svg'}")
-        eintrag = listeneintrag(s, song)
+        print("erzeugt:", aus.schreibe(f"songs/{kennung}.json", json.dumps(song, ensure_ascii=False, indent=1)))
+        print(f"erzeugt: {len(sheets)} Blätter in {docs / 'viewer' / 'svg'}" + (" (verschlüsselt)" if aus.geschuetzt else ""))
+        eintrag = listeneintrag(s, song, aus)
         if not nur_web:
-            pdf_bauen(lilypond, s, tmp, docs, in_stueck_pdf, docs / "viewer" / karte if schuettler else None)
+            pdf_bauen(lilypond, s, tmp, aus, in_stueck_pdf, karte_klartext)
         return eintrag
 
 
-def pdf_bauen(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path, in_stueck_pdf: bool, karte):
+def pdf_bauen(lilypond: str, s: dict, tmp: pathlib.Path, aus: Ausgabe, in_stueck_pdf: bool, karte):
     from pypdf import PdfReader, PdfWriter
     ordner, kennung = s["ordner"], s["kennung"]
     chrome = find_chrome() if karte else None
@@ -973,13 +1058,11 @@ def pdf_bauen(lilypond: str, s: dict, tmp: pathlib.Path, docs: pathlib.Path, in_
         writer.write(fh)
     seitenzahl = len(PdfReader(str(fertig)).pages)
     seitenliste_pruefen(s, seitenzahl)
-    ziele = [docs / "noten"]
-    if in_stueck_pdf:
-        ziele.append(ordner / "pdf")
-    for z in ziele:
-        z.mkdir(parents=True, exist_ok=True)
-        shutil.copy(fertig, z / fertig.name)
-        print("erzeugt:", z / fertig.name, f"({seitenzahl} Seiten)")
+    print("erzeugt:", aus.schreibe(f"noten/{fertig.name}", fertig.read_bytes()), f"({seitenzahl} Seiten)")
+    if in_stueck_pdf:      # die Quelle behält das PDF im Klartext (bei einem geschützten Stück liegt sie im privaten Repo)
+        (ordner / "pdf").mkdir(parents=True, exist_ok=True)
+        shutil.copy(fertig, ordner / "pdf" / fertig.name)
+        print("erzeugt:", ordner / "pdf" / fertig.name, f"({seitenzahl} Seiten)")
 
 
 def main():
@@ -989,12 +1072,20 @@ def main():
     ap.add_argument("--docs", metavar="ZIEL", help="statt nach docs/ in diesen Ordner schreiben")
     ap.add_argument("--pruefen", action="store_true", help="bauen und prüfen, nichts in die Quellen schreiben")
     ap.add_argument("--alle", action="store_true", help="alle Stücke neu bauen (schreibt nichts in die Quellen)")
+    ap.add_argument("--privat", metavar="ORDNER", help=f"das private Repo mit den geschützten Stücken (Vorgabe: {PRIVAT.name} neben diesem Repo)")
+    ap.add_argument("--geheim", metavar="DATEI", help="geheim.toml mit dem Passwort geschützter Stücke (Vorgabe: im Stück-Ordner oder darüber gesucht)")
     a = ap.parse_args()
     if a.alle == bool(a.ordner):
         ap.error("entweder einen Stück-Ordner angeben oder --alle")
     docs = pathlib.Path(a.docs).resolve() if a.docs else DOCS
+    geheim = pathlib.Path(a.geheim).resolve() if a.geheim else None
     if a.alle:
         ordner = sorted(p.parent for p in WURZEL.glob("*/lied.toml"))
+        privat = pathlib.Path(a.privat).resolve() if a.privat else PRIVAT
+        if privat.is_dir():
+            ordner += sorted(p.parent for p in privat.glob("*/lied.toml"))
+        else:
+            print(f"privates Repo nicht gefunden ({privat}) – geschützte Stücke bleiben in docs/ unverändert")
         if not ordner:
             abbruch("kein Stück mit lied.toml gefunden")
     else:
@@ -1006,7 +1097,7 @@ def main():
     eintraege = []
     for s in stuecke:
         print(f"== {s['kennung']} ({s['ordner'].name})")
-        eintraege.append(bauen(s, docs, a.web, in_stueck_pdf=not a.docs, schreiben=not (a.pruefen or a.alle)))
+        eintraege.append(bauen(s, docs, a.web, in_stueck_pdf=not a.docs, schreiben=not (a.pruefen or a.alle), geheim=geheim))
     startseite_schreiben(docs, liederliste_schreiben(docs, eintraege, frisch=a.alle))
     if a.pruefen or a.alle:
         print("geprüft:", ", ".join(kennungen))

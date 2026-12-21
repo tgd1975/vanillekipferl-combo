@@ -14,6 +14,15 @@ das Löschen nur genau passender Blätter, die Abbrüche des Baus (nach Konzept 
 ergänzt fehlende zeichengenau, lässt vorhandene in Ruhe, bricht bei einer falschen ab; --pruefen und --alle schreiben
 nichts) und – mit Node – dass bei „im Tempo“ das Metronom für Sänger den Takt gibt und Einzählen und Taktgitter zum
 Auftakt passen.
+
+Dazu das geschützte Probestück (Konzept geschuetzte-stuecke.md, Stufe 1): dasselbe Stück mit `geschuetzt = true` und einem
+Probe-Passwort (nicht das der Combo), gebaut in einen Wegwerf-Ordner: alles verschlüsselt (`.enc`), nichts offen daneben,
+entschlüsselt gleich der offenen Fassung, ein zweiter Bau ändert keine Datei, ohne geheim.toml bricht der Bau ab (und gibt das
+Passwort nie aus), `--alle` ohne privates Repo lässt geschützte Einträge stehen – und die Node-Tests (auch der Leck-Test
+`tests/geschuetzt.test.mjs`) laufen gegen das Ergebnis.
+
+Aufruf mit dem Paket `cryptography`:
+  uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat
 """
 import json
 import os
@@ -27,7 +36,9 @@ import tempfile
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
 STUECK = WURZEL / "tests" / "probestueck"
 LIED = WURZEL / "tools" / "lied.py"
+PROBE_PASSWORT = "Probe-Passwort-nur-fuer-Tests"     # nicht das der Combo (das steht im privaten Repo)
 fehler = []
+sys.path.insert(0, str(WURZEL / "tools"))
 
 
 def pruefe(bedingung, text):
@@ -85,6 +96,168 @@ def bricht_ab(tmp, name, aenderung, meldung, *schalter):
     pruefe(r.returncode != 0 and meldung in (r.stdout + r.stderr), f"Abbruch: {name} -> „{meldung}“")
     if r.returncode == 0 or meldung not in r.stdout + r.stderr:
         print("   stdout/stderr:", (r.stdout + r.stderr)[-600:])
+
+
+def lesen_aller(ordner):
+    """{relativer Pfad: Bytes} aller Dateien unter ordner."""
+    return {str(p.relative_to(ordner)): p.read_bytes() for p in sorted(pathlib.Path(ordner).rglob("*")) if p.is_file()}
+
+
+def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
+    """Das geschützte Probestück (Konzept geschuetzte-stuecke.md, Stufe 1)."""
+    import importlib.util
+    import schutz
+    print("Geschütztes Probestück (Konzept geschuetzte-stuecke.md, Stufe 1)")
+    aend = {"lied.toml": ("jahr = 2026", 'jahr = 2026\ngeschuetzt = true\narrangeur = "Erika Beispiel"\n'
+                                       'arrangeur_link = "https://example.org/beispiel"')}
+    ordner = kopie(tmp, "geschuetzt", aend)
+    (tmp / "geheim.toml").write_text(f'passwort = "{PROBE_PASSWORT}"\n')        # im Elternordner gesucht, wie im privaten Repo
+    g = tmp / "docs-g"
+    r = bauen(ordner, g)
+    pruefe(r.returncode == 0, "Bau des geschützten Probestücks (voll, mit PDF) gelingt")
+    if r.returncode != 0:
+        print(r.stdout[-800:], r.stderr[-800:])
+        return
+    pruefe(PROBE_PASSWORT not in r.stdout + r.stderr, "das Passwort steht nirgends in der Ausgabe des Baus")
+    dateien = sorted(lesen_aller(g))
+    pruefe(dateien == ["noten/probestueck-notensatz.pdf.enc", "songs/index.json", "songs/probestueck.json.enc",
+                       "viewer/probestueck-schuettelei.html.enc", "viewer/svg/probestueck-1.svg.enc",
+                       "viewer/svg/probestueck-2.svg.enc", "viewer/svg/probestueck-3.svg.enc"],
+           f"nur verschlüsselte Dateien (und die Liederliste) in docs: {dateien}")
+    alle = lesen_aller(g)
+    pruefe(all(b[:4] == b"VKE1" for k, b in alle.items() if k.endswith(".enc")), "jede Datei beginnt mit der Kennung VKE1")
+    # entschlüsselt (Python) = die offene Fassung desselben Baus; PDF und SVG sind also gleich, nur verpackt
+    entschl = {k[:-4]: schutz.entschluesseln(b, PROBE_PASSWORT) for k, b in alle.items() if k.endswith(".enc")}
+    ref = tmp / "ref" / "geschuetzt"                  # offene Fassung desselben Stücks, im Ordner gleichen Namens (steht in der Karte)
+    shutil.copytree(STUECK, ref)
+    pruefe(bauen(ref, tmp / "docs-ref").returncode == 0, "Vergleich: dasselbe Stück offen gebaut")
+    offen = lesen_aller(tmp / "docs-ref")
+    gleich = all(entschl[k] == offen[k] for k in entschl if k != "songs/probestueck.json")
+    pruefe(gleich, "entschlüsselt sind Blätter, Karte und PDF gleich der offenen Fassung")
+    sg = json.loads(entschl["songs/probestueck.json"])
+    so = json.loads(offen["songs/probestueck.json"])
+    for b in sg["sheets"]:
+        b.update({k: v[:-4] if isinstance(v, str) else [x[:-4] for x in v] for k, v in b.items() if k in ("html", "pages")})
+    pruefe(sg == so, "entschlüsselt ist das JSON gleich der offenen Fassung (Blattnamen ohne .enc)")
+    pruefe(all(n.endswith(".enc") for b in json.loads(entschl["songs/probestueck.json"])["sheets"] for n in (b.get("pages") or [b["html"]])),
+           "im JSON heißen Blätter und Karte .enc")
+    e = json.loads(alle["songs/index.json"])["stuecke"][0]
+    pruefe(e["protected"] is True and e["pdf"]["file"] == "noten/probestueck-notensatz.pdf.enc" and e["pdf"]["pages"] == 3
+           and e["arranger"] == {"name": "Erika Beispiel", "url": "https://example.org/beispiel"},
+           f"Eintrag der Liste: protected, PDF .enc, Arrangeur mit Link – {e}")
+    pruefe(b"Gesang" in alle["songs/index.json"] and b"notes" not in alle["songs/index.json"], "die Liste nennt die Kacheln, keine Noten")
+
+    # Ein zweiter Bau ändert nichts (keine neuen Bytes, keine neue Änderungszeit); ein Bau in einen frischen Ordner ergibt dieselben Bytes
+    verschluesselt = [k for k in alle if k.endswith(".enc")]
+    vorher = {k: (g / k).stat().st_mtime_ns for k in verschluesselt}
+    r2 = bauen(ordner, g)
+    pruefe(r2.returncode == 0 and lesen_aller(g) == alle and {k: (g / k).stat().st_mtime_ns for k in verschluesselt} == vorher,
+           "zweiter Bau ohne Änderung: alle Dateien unverändert (auch die Änderungszeit)")
+    r3 = bauen(ordner, tmp / "docs-g2")
+    pruefe(r3.returncode == 0 and lesen_aller(tmp / "docs-g2") == alle, "Bau in einen frischen Ordner: dieselben Bytes (bestimmt, kein Zufall)")
+
+    # Wechsel offen <-> geschützt räumt die jeweils andere Fassung weg
+    wechsel = tmp / "docs-wechsel"
+    shutil.copytree(g, wechsel)
+    r4 = bauen(kopie(tmp, "offen-wieder", {}), wechsel)
+    nun = sorted(lesen_aller(wechsel))
+    pruefe(r4.returncode == 0 and not any(k.endswith(".enc") for k in nun) and "noten/probestueck-notensatz.pdf" in nun,
+           f"wird das Stück wieder offen gebaut, verschwinden die .enc-Dateien – {nun}")
+    r5 = bauen(ordner, wechsel)
+    pruefe(r5.returncode == 0 and sorted(lesen_aller(wechsel)) == sorted(alle), "und umgekehrt: geschützt gebaut, verschwindet die offene Fassung")
+
+    # Passwort: nicht gefunden / leer / ausdrücklich angegeben
+    with tempfile.TemporaryDirectory() as t2:
+        solo = pathlib.Path(t2)
+        shutil.copytree(ordner, solo / "stueck")
+        r = bauen(solo / "stueck", solo / "docs", "--web")
+        pruefe(r.returncode != 0 and "geheim.toml nicht gefunden" in r.stdout + r.stderr, "ohne geheim.toml: Abbruch mit klarer Meldung")
+        (solo / "leer.toml").write_text('passwort = ""\n')
+        r = bauen(solo / "stueck", solo / "docs", "--web", "--geheim", str(solo / "leer.toml"))
+        pruefe(r.returncode != 0 and "`passwort` fehlt oder ist leer" in r.stdout + r.stderr, "leeres Passwort: Abbruch")
+        r = bauen(solo / "stueck", solo / "docs", "--web", "--geheim", str(tmp / "geheim.toml"))
+        pruefe(r.returncode == 0 and (solo / "docs" / "songs" / "probestueck.json.enc").is_file(), "--geheim <Datei> gibt das Passwort ausdrücklich an")
+        pruefe(not (solo / "docs" / "songs" / "probestueck.json").exists(), "ohne Passwort entsteht keine offene Notiz des Stücks")
+
+    # Startseite: 🔒 auf den Kacheln, Satz mit Link, PDF verschlüsselt
+    z = mit_seite("docs-geschuetzt-liste")
+    r = bauen_schreibend(ordner, z)
+    seite = (z / "index.html").read_text()
+    block = seite[seite.index('id="probestueck"'):]
+    pruefe(r.returncode == 0 and block.count("🔒") == 3 and " data-geschuetzt>" in block and 'id="stille-nacht"' in seite
+           and seite[seite.index('id="stille-nacht"'):seite.index('id="probestueck"')].count("🔒") == 0,
+           "Startseite: 🔒 auf den drei Kacheln des geschützten Stücks, keines bei Stille Nacht")
+    pruefe('Satz: <a href="https://example.org/beispiel" target="_blank" rel="noopener">Erika Beispiel</a>' in block,
+           "Startseite: Arrangeur mit Link in der Metazeile")
+    pruefe('href="noten/probestueck-notensatz.pdf.enc" data-geschuetzt data-name="probestueck-notensatz.pdf"' in block,
+           "Startseite: PDF-Link auf die verschlüsselte Datei, vom Skript zu öffnen")
+    r = bauen_schreibend(ordner, z)
+    pruefe(r.returncode == 0 and (z / "index.html").read_text() == seite, "ein zweiter Bau ändert die Startseite nicht")
+
+    # --alle: ohne privates Repo bleiben geschützte Einträge und Dateien stehen; mit ihm werden sie mitgebaut
+    wurzel = tmp / "wurzel-g"
+    shutil.copytree(WURZEL / "tools", wurzel / "tools", ignore=shutil.ignore_patterns("__pycache__"))
+    (wurzel / "docs" / "js").mkdir(parents=True)
+    shutil.copy(WURZEL / "docs" / "js" / "uebung.js", wurzel / "docs" / "js" / "uebung.js")
+    shutil.copy(WURZEL / "besetzung.toml", wurzel / "besetzung.toml")
+    shutil.copytree(kopie(tmp, "offen-alle", {"lied.toml": ('kennung = "probestueck"', 'kennung = "probe-offen"')}), wurzel / "stueck-offen")
+    ziel = tmp / "docs-alle"
+    shutil.copytree(g, ziel)
+    vorher = {k: v for k, v in lesen_aller(ziel).items() if k != "songs/index.json"}
+    alle_cmd = [sys.executable, str(wurzel / "tools" / "lied.py"), "--alle", "--web", "--docs", str(ziel)]
+    r = subprocess.run(alle_cmd, capture_output=True, text=True)
+    nach = lesen_aller(ziel)
+    liste = json.loads(nach["songs/index.json"])["stuecke"]
+    pruefe(r.returncode == 0 and "privates Repo nicht gefunden" in r.stdout and all(nach.get(k) == v for k, v in vorher.items())
+           and sorted(e["id"] for e in liste) == ["probe-offen", "probestueck"] and [e for e in liste if e["id"] == "probestueck"][0]["protected"],
+           "--alle ohne privates Repo: geschütztes Stück bleibt mit Eintrag und Dateien unverändert, das offene wird gebaut")
+    privat = tmp / "vanillekipferl-combo-privat"           # neben der Wurzel (tmp/wurzel-g): so findet das Werkzeug es von selbst
+    shutil.copytree(kopie(tmp, "privat-stueck", {"lied.toml": aend["lied.toml"], }), privat / "geschuetzt")        # derselbe Ordnername, er steht in der Karte
+    (privat / "geheim.toml").write_text(f'passwort = "{PROBE_PASSWORT}"\n')
+    ziel2 = tmp / "docs-alle2"
+    r = subprocess.run([*alle_cmd[:-1], str(ziel2)], capture_output=True, text=True)
+    nach2 = lesen_aller(ziel2)
+    liste2 = json.loads(nach2["songs/index.json"])["stuecke"]
+    pruefe(r.returncode == 0 and sorted(e["id"] for e in liste2) == ["probe-offen", "probestueck"]
+           and {k: v for k, v in nach2.items() if k.endswith(".enc")} == {k: v for k, v in alle.items() if k.endswith(".enc") and not k.endswith("pdf.enc")},
+           "--alle mit privatem Repo neben der Wurzel: das geschützte Stück wird mitgebaut, dieselben Bytes")
+    pruefe(PROBE_PASSWORT not in r.stdout + r.stderr, "--alle gibt das Passwort nicht aus")
+
+    # Das Format ist festgelegt: derselbe Klartext, dasselbe Passwort, dieselben Bytes wie die Probedatei des Browser-Tests
+    spec = importlib.util.spec_from_file_location("erzeugen", WURZEL / "tests" / "schutz" / "erzeugen.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    pruefe(mod.erzeugen() == (WURZEL / "tests" / "schutz" / "probe.txt.enc").read_bytes(),
+           "Format: tests/schutz/probe.txt.enc ist genau das, was tools/schutz.py heute schreibt")
+    try:
+        schutz.entschluesseln(alle["songs/probestueck.json.enc"], "falsch")
+        pruefe(False, "falsches Passwort wird abgelehnt")
+    except schutz.SchutzFehler:
+        pruefe(True, "falsches Passwort wird abgelehnt")
+
+    print("Node: Aufbau, Karte, künstliche Aufnahmen und der Leck-Test gegen das geschützte Probestück (mit Probe-Passwort)")
+    umgebung = {**os.environ, "VK_DOCS": str(g), "VK_STUECKE": str(ordner), "VK_PASSWORT": PROBE_PASSWORT}
+    r = subprocess.run(["node", "--test", "tests/stuecke.test.mjs", "tests/trainer.test.mjs", "tests/geschuetzt.test.mjs"], cwd=WURZEL,
+                       capture_output=True, text=True, env=umgebung)
+    pruefe(r.returncode == 0 and "✔ probestueck: mit dem Probe-Passwort lesbar" in r.stdout and "✔ probestueck: Tonhöhe: jeder Ton von Gesang" in r.stdout,
+           "node --test (stuecke, trainer, geschuetzt) mit dem geschützten Probestück besteht – auch die Tests über den entschlüsselten Inhalt laufen")
+    if r.returncode != 0:
+        print((r.stdout + r.stderr)[-2500:])
+    r = subprocess.run(["node", "--test", "tests/startseite.test.mjs", "tests/liste.test.mjs"], cwd=WURZEL, capture_output=True, text=True,
+                       env={**umgebung, "VK_DOCS": str(z)})
+    pruefe(r.returncode == 0, "node --test (startseite, liste) mit Startseite und Liste samt geschütztem Probestück besteht")
+    if r.returncode != 0:
+        print((r.stdout + r.stderr)[-2500:])
+    # Der Leck-Test hat Zähne: eine offene Fassung neben der verschlüsselten, oder Klartext unter .enc, lässt ihn scheitern
+    for name, aenderung in (("offene Karte daneben", lambda d: (d / "viewer" / "probestueck-schuettelei.html").write_bytes(entschl["viewer/probestueck-schuettelei.html"])),
+                            ("Klartext statt Verschlüsselung", lambda d: (d / "viewer" / "svg" / "probestueck-1.svg.enc").write_bytes(entschl["viewer/svg/probestueck-1.svg"])),
+                            ("Quelle in docs", lambda d: (d / "noten.ly").write_text("\\version \"2.24.0\"\n"))):
+        leck = tmp / f"docs-leck-{len(name)}"
+        shutil.copytree(g, leck)
+        aenderung(leck)
+        r = subprocess.run(["node", "--test", "tests/geschuetzt.test.mjs"], cwd=WURZEL, capture_output=True, text=True,
+                           env={**umgebung, "VK_DOCS": str(leck)})
+        pruefe(r.returncode != 0, f"Leck-Test schlägt an: {name}")
 
 
 def main():
@@ -361,6 +534,8 @@ console.log(JSON.stringify(out));
         ohne_seiten = kopie(tmp, "ohne-seiten", {"lied.toml": ('seiten = ["1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte"]\n', "")})
         r = bauen(ohne_seiten, tmp / "docs-ohne-seiten", "--web")
         pruefe(r.returncode != 0 and "`seiten` fehlt" in r.stdout + r.stderr, "Abbruch: Seitenliste fehlt")
+
+        geschuetzt(tmp, docs, mit_seite, bauen_schreibend)
 
         print("Abbrüche (Konzept 4.1)")
         bricht_ab(tmp, "ohne-tempo", {"noten.ly": ('\\tempo "Munter" 4 = 96', '\\tempo "Munter"')}, "kein Tempo gefunden")

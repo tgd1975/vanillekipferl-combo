@@ -9,6 +9,12 @@ jahr = 2026                     # ÄNDERN
 reihenfolge = 10                # ÄNDERN: auf der Startseite (kleiner steht weiter oben)
 kurztitel = "Titel"             # ÄNDERN: Überschrift der Schüttelei-Karte
 
+# Nur für ein fremdes Arrangement, dessen Noten nicht öffentlich sein dürfen (Skill neues-stueck, „Ein geschütztes Stück“): der Stück-Ordner liegt dann im
+# privaten Repo und kommt verschlüsselt nach docs/. Die Nennung des Arrangeurs bleibt auf der Startseite sichtbar.
+# geschuetzt = true
+# arrangeur = "Vorname Nachname"
+# arrangeur_link = "https://…"
+
 notensatz = "notensatz.ly"      # Druck: Partitur und Einzelstimmen
 viewer = "viewer.ly"            # Web-Viewer: derselbe Satz als SVG samt Übungsblättern
 
