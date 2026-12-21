@@ -1,6 +1,6 @@
 # Konzept: Neues Stück anlegen
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 und 2 von 6 am 2026-12-21)** · betrifft
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufen 1, 2 und 4 von 6 am 2026-12-21)** · betrifft
 `stille-nacht-heilige-nacht-2026/build.py`, `tools/`, `docs/index.html`, `docs/viewer/`, `docs/js/kurs.js`,
 `docs/js/bewertung.js`, `docs/js/synth.js`, `docs/gesang/gesang.js`, `docs/handbuch/`, `tests/`, `.claude/`
 (Skills, Agenten, Workflows)
