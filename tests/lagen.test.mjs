@@ -313,6 +313,231 @@ test("Zeile der Einstellungen", () => {
   assert.equal(G.wahlZeile({ lage: 7, aufgabe: "finden", klang: false }), "VII. Lage · Finden · Klang aus");
 });
 
+// ---------------------------------------------------------------- Stand je Stelle, Gewicht, Bestwerte (Stufe 2)
+const a = (r, t = null) => [r ? 1 : 0, r ? t : null];
+
+test("Stand je Stelle aus den letzten drei Antworten: sitzt, geht, unsicher, neu (Abschnitt 4)", () => {
+  assert.equal(G.standVon(undefined), "neu"); assert.equal(G.standVon([]), "neu");
+  assert.equal(G.standVon([a(1, 1), a(1, 2), a(1, 2.9)]), "sitzt");           // alle drei richtig, Schnitt 2,0 s
+  assert.equal(G.standVon([a(1, 3), a(1, 3), a(1, 3)]), "geht");              // Schnitt genau 3 s: nicht unter 3
+  assert.equal(G.standVon([a(1, 5), a(1, 4), a(1, 1)]), "geht");              // alle richtig, aber langsam
+  assert.equal(G.standVon([a(0), a(1, 1), a(1, 1)]), "geht");                 // die letzten zwei richtig
+  assert.equal(G.standVon([a(1, 1), a(1, 1)]), "geht");                       // erst zwei Antworten: sitzt braucht drei
+  assert.equal(G.standVon([a(1, 1)]), "geht");                                // eine richtige Antwort: die letzten (zwei) richtig
+  assert.equal(G.standVon([a(0)]), "unsicher");
+  assert.equal(G.standVon([a(1, 1), a(0)]), "unsicher");
+  assert.equal(G.standVon([a(0), a(1, 1)]), "unsicher");
+  assert.equal(G.standVon([a(1, 1), a(0), a(1, 1)]), "unsicher");
+  assert.equal(G.standVon([a(1, 1), a(1, 1), a(1, 1), a(0), a(1, 1)]), "unsicher");   // nur die letzten drei zählen
+  assert.equal(G.standVon([a(0), a(0), a(0), a(1, 1), a(1, 1), a(1, 1)]), "sitzt");
+  assert.deepEqual(G.GEWICHT, { neu: 3, unsicher: 4, geht: 2, sitzt: 1 });
+  const s = G.leererStand();
+  assert.equal(G.gewichtAus(s)({ saite: 3, bund: 2 }), 3);
+  G.lerne(s, { antworten: [{ stelle: { saite: 3, bund: 2 }, richtig: false, zeit: null }] });
+  assert.equal(G.gewichtAus(s)({ saite: 3, bund: 2 }), 4);
+});
+
+test("Antworten einer Frage: Benennen die gefragte Stelle, Finden jede gefundene (mit Zeit), falsch angetippte und aufgelöste Stelle", () => {
+  const b = G.starteFrage({ art: "benennen", lage: 7, stelle: { saite: 3, bund: 10 }, ton: 5 }, 2);
+  G.antworte(b, 5, 3.04);
+  assert.deepEqual(G.ergebnis(b).antworten, [{ stelle: { saite: 3, bund: 10 }, richtig: true, zeit: 1.04 }]);
+  const bf = G.starteFrage({ art: "benennen", lage: 7, stelle: { saite: 3, bund: 10 }, ton: 5 }, 0);
+  G.antworte(bf, 4, 2);
+  assert.deepEqual(G.ergebnis(bf).antworten, [{ stelle: { saite: 3, bund: 10 }, richtig: false, zeit: null }]);
+  const f = G.starteFrage(G.neueFrage({ lage: 2, art: "finden", zufall: () => 0, vorrat: [9] }), 0);   // A: 6/5, 3/2, 1/5
+  G.tippe(f, { saite: 3, bund: 2 }, 1.5);
+  G.tippe(f, { saite: 2, bund: 3 }, 2);                                         // D auf der H-Saite: falsch
+  G.tippe(f, { saite: 6, bund: 5 }, 4);
+  G.loese(f);                                                                    // 1/5 bleibt offen
+  assert.deepEqual(G.ergebnis(f).antworten, [
+    { stelle: { saite: 3, bund: 2 }, richtig: true, zeit: 1.5 }, { stelle: { saite: 6, bund: 5 }, richtig: true, zeit: 2.5 },
+    { stelle: { saite: 2, bund: 3 }, richtig: false, zeit: null }, { stelle: { saite: 1, bund: 5 }, richtig: false, zeit: null }]);
+});
+
+test("Stand merken: je Stelle die letzten drei Antworten, Zeiten auf Zehntel", () => {
+  const s = G.leererStand(), st = { saite: 4, bund: 7 };
+  for (const [r, t] of [[1, 1.26], [1, 2], [0, null], [1, 4.04]]) G.lerne(s, { antworten: [{ stelle: st, richtig: !!r, zeit: t }] });
+  assert.deepEqual(s.stellen["4.7"], [[1, 2], [0, null], [1, 4]]);
+  assert.equal(G.standAn(s, st), "unsicher");
+  assert.equal(G.standAn(s, { saite: 1, bund: 1 }), "neu");
+});
+
+// Eine Runde mit festem Zufall spielen: bei jedem Ton in `fehlerToene` absichtlich falsch antworten (Benennen: anderer Tonname,
+// Finden: „Zeig’s mir“, der Ton ist nicht bekannt), sonst richtig und schnell. Die Fragen werden nach dem Stand gezogen – wie auf der Seite.
+function spieleRunde(stand, { lage, art, z, fehlerToene = [], vorrat }) {
+  const ergebnisse = [];
+  let letzte = null;
+  for (let nr = 0; nr < G.REGELN.runde; nr++) {
+    const frage = G.neueFrage({ lage, art, vorrat, gewicht: G.gewichtAus(stand), zufall: z, letzte });
+    const st = G.starteFrage(frage, 0);
+    const falsch = fehlerToene.includes(frage.ton);
+    if (frage.art === "benennen") G.antworte(st, falsch ? G.STAMMTOENE.find((k) => k !== frage.ton) : frage.ton, 1);
+    else {
+      if (falsch) G.loese(st);
+      else for (const s of frage.stellen) G.tippe(st, s, 1);
+    }
+    const e = G.ergebnis(st); G.lerne(stand, e); ergebnisse.push(e); letzte = frage;
+  }
+  return ergebnisse;
+}
+// Wie oft ein Ton bei 4000 Fragen kommt (ohne „nicht zweimal hintereinander“ zu stören: jede Frage für sich gezogen)
+function anteil(stand, { lage, art, ton, seed, vorrat }) {
+  const z = zufall(seed); let n = 0;
+  for (let i = 0; i < 4000; i++) if (G.neueFrage({ lage, art, vorrat, gewicht: G.gewichtAus(stand), zufall: z }).ton === ton) n++;
+  return n / 4000;
+}
+
+test("Nach zwei Runden mit absichtlichen Fehlern auf einem Ton kommt dieser Ton nachweislich öfter (Benennen, fester Zufall)", () => {
+  const A = 9, stand = G.leererStand();
+  const davor = anteil(stand, { lage: 5, art: "benennen", ton: A, seed: 1 });
+  const e = [...spieleRunde(stand, { lage: 5, art: "benennen", z: zufall(11), fehlerToene: [A] }), ...spieleRunde(stand, { lage: 5, art: "benennen", z: zufall(12), fehlerToene: [A] })];
+  const fehlerAmA = e.filter((x) => x.ton === A && x.fehler > 0).length;
+  assert.ok(fehlerAmA >= 2, `Voraussetzung: A wurde mindestens zweimal falsch beantwortet (${fehlerAmA})`);
+  for (const x of e.filter((x) => x.ton !== A)) assert.equal(x.fehler, 0);
+  const danach = anteil(stand, { lage: 5, art: "benennen", ton: A, seed: 1 });
+  assert.ok(danach > davor * 1.5, `A kommt öfter: ${davor} → ${danach}`);
+  // Jede Stelle mit A in Lage 5 (6/5, 4/7, 1/5), die falsch beantwortet wurde, hat mehr Gewicht als eine, die richtig beantwortet wurde
+  const falschGefragt = G.stellenVonTon(5, A).filter((s) => G.standAn(stand, s) === "unsicher");
+  assert.ok(falschGefragt.length >= 1);
+  const richtigGefragt = G.stellenImVorrat(5).filter((s) => G.tonAn(s) !== A && G.standAn(stand, s) === "geht");
+  assert.ok(richtigGefragt.length >= 1);
+  assert.ok(G.gewichtAus(stand)(falschGefragt[0]) > G.gewichtAus(stand)(richtigGefragt[0]));
+});
+
+test("Dasselbe bei „Finden“: der nicht gewusste Ton wird öfter gezogen (Gewicht = höchstes seiner Stellen)", () => {
+  const D = 2, stand = G.leererStand();
+  const davor = anteil(stand, { lage: 2, art: "finden", ton: D, seed: 3 });
+  const e = [...spieleRunde(stand, { lage: 2, art: "finden", z: zufall(21), fehlerToene: [D] }), ...spieleRunde(stand, { lage: 2, art: "finden", z: zufall(22), fehlerToene: [D] })];
+  assert.ok(e.filter((x) => x.ton === D && x.aufgeloest).length >= 1, "Voraussetzung: D wurde mindestens einmal nicht gewusst");
+  const danach = anteil(stand, { lage: 2, art: "finden", ton: D, seed: 3 });
+  assert.ok(danach > davor * 1.5, `D kommt öfter: ${davor} → ${danach}`);
+});
+
+test("Finden: ein Fehltipp macht die angetippte Stelle unsicher – ihr Ton (der verwechselte) kommt öfter", () => {
+  const stand = G.leererStand(), G7 = 7;
+  const davor = anteil(stand, { lage: 2, art: "finden", ton: G7, seed: 4 });
+  for (let i = 0; i < 2; i++) {   // „Wo ist ein A?“ – getippt wird ein G (3. Saite, Bund 0 liegt nicht in Lage 2; 1. Saite Bund 3 ist G)
+    const st = G.starteFrage(G.neueFrage({ lage: 2, art: "finden", zufall: () => 0, vorrat: [9] }), 0);
+    assert.equal(G.tippe(st, { saite: 1, bund: 3 }, 1).art, "falsch");
+    for (const s of st.frage.stellen) G.tippe(st, s, 1.5);
+    G.lerne(stand, G.ergebnis(st));
+  }
+  assert.equal(G.standAn(stand, { saite: 1, bund: 3 }), "unsicher");
+  assert.equal(G.standAn(stand, { saite: 3, bund: 2 }), "geht");           // die gefundenen A: richtig
+  assert.ok(anteil(stand, { lage: 2, art: "finden", ton: G7, seed: 4 }) > davor * 1.2);
+});
+
+test("Was sitzt, kommt seltener: nach drei schnellen richtigen Antworten sinkt das Gewicht einer Stelle auf 1", () => {
+  const stand = G.leererStand(), st = { saite: 6, bund: 5 };   // A
+  const vorher = G.gewichtAus(stand)(st);
+  for (let i = 0; i < 3; i++) G.lerne(stand, { antworten: [{ stelle: st, richtig: true, zeit: 1.2 }] });
+  assert.equal(G.standAn(stand, st), "sitzt"); assert.equal(G.gewichtAus(stand)(st), 1); assert.equal(vorher, 3);
+  const z = zufall(5); let n = 0;
+  for (let i = 0; i < 3000; i++) { const f = G.neueFrage({ lage: 5, art: "benennen", gewicht: G.gewichtAus(stand), zufall: z }); if (G.gleich(f.stelle, st)) n++; }
+  const erwartet = 3000 * 1 / (1 + 3 * (G.stellenImVorrat(5).length - 1));   // Gewicht 1 gegen 3 bei allen anderen
+  assert.ok(Math.abs(n - erwartet) < 0.3 * erwartet + 5, `${n} statt etwa ${Math.round(erwartet)}`);
+});
+
+test("Bestwerte: je Lage, Aufgabe und Tonvorrat die meisten Sterne und die meisten Punkte, je für sich", () => {
+  const s = G.leererStand();
+  let r = G.merkeBeste(s, 5, "beides", "stamm", { sterne: 2, punkte: 120 });
+  assert.deepEqual(r, { sterne: 2, punkte: 120, rekord: true, davor: null });
+  r = G.merkeBeste(s, 5, "beides", "stamm", { sterne: 1, punkte: 140 });
+  assert.deepEqual(G.besteAn(s, 5, "beides"), { sterne: 2, punkte: 140 }); assert.ok(r.rekord);
+  r = G.merkeBeste(s, 5, "beides", "stamm", { sterne: 1, punkte: 90 });
+  assert.ok(!r.rekord); assert.deepEqual(r.davor, { sterne: 2, punkte: 140 });
+  assert.equal(G.besteAn(s, 5, "finden"), null); assert.equal(G.besteAn(s, 7, "beides"), null);
+  assert.equal(G.besteKey(5, "beides"), "5.beides.stamm");
+});
+
+test("Karte „Mein Griffbrett“: 96 Stellen, 59 mit Stammton; gezählt je Tonvorrat (E-4), je Lage dieselbe Rechnung", () => {
+  assert.equal(G.alleStellen().length, 96);
+  const s = G.leererStand();
+  assert.deepEqual(G.zaehle(s), { gesamt: 59, sitzen: 0, je: { neu: 59, unsicher: 0, geht: 0, sitzt: 0 } });
+  assert.equal(G.zaehle(s, G.alleStellen(), G.ALLE_TOENE).gesamt, 96);
+  assert.equal(G.zaehle(s, G.stellen(0)).gesamt, 18); assert.equal(G.zaehle(s, G.stellen(2)).gesamt, 15);
+  assert.equal(G.zaehle(s, G.stellen(5)).gesamt, 16); assert.equal(G.zaehle(s, G.stellen(7)).gesamt, 17);
+  // 47 Stellen sitzen, zwei gehen, ein Ton mit Vorzeichen (außerhalb des Vorrats) sitzt auch und zählt nicht mit
+  const stammStellen = G.alleStellen().filter((x) => G.istStammton(G.tonAn(x)));
+  stammStellen.slice(0, 47).forEach((x) => { for (let i = 0; i < 3; i++) G.lerne(s, { antworten: [{ stelle: x, richtig: true, zeit: 1 }] }); });
+  stammStellen.slice(47, 49).forEach((x) => G.lerne(s, { antworten: [{ stelle: x, richtig: true, zeit: 1 }] }));
+  const mit = G.alleStellen().find((x) => !G.istStammton(G.tonAn(x)));
+  for (let i = 0; i < 3; i++) G.lerne(s, { antworten: [{ stelle: mit, richtig: true, zeit: 1 }] });
+  const z = G.zaehle(s);
+  assert.deepEqual(z, { gesamt: 59, sitzen: 47, je: { neu: 10, unsicher: 0, geht: 2, sitzt: 47 } });
+  assert.equal(G.sitzenText(z), "47 von 59 Stellen sitzen");
+  assert.equal(G.zaehle(s, G.alleStellen(), G.ALLE_TOENE).sitzen, 48);
+  assert.equal(G.sitzenText(G.zaehle(s, G.alleStellen(), G.ALLE_TOENE)), "48 von 96 Stellen sitzen");
+});
+
+// ---------------------------------------------------------------- Stand im Speicher (vk.lagen, überlebt das Neuladen)
+test("Stand und Bestwerte überleben das Neuladen: schreiben, mit neuem Lesen wieder da; Einstellungen daneben bleiben", () => {
+  const sp = speicher();
+  G.schreibeEinstellung(sp, { lage: 5, aufgabe: "finden", klang: false });
+  const s = G.leseStand(sp);
+  assert.deepEqual(s, { stellen: {}, beste: {} });
+  const st = { saite: 3, bund: 10 };
+  for (let i = 0; i < 3; i++) G.lerne(s, { antworten: [{ stelle: st, richtig: true, zeit: 1.5 }] });
+  G.lerne(s, { antworten: [{ stelle: { saite: 1, bund: 1 }, richtig: false, zeit: null }] });
+  G.merkeBeste(s, 5, "beides", "stamm", { sterne: 3, punkte: 148 });
+  assert.ok(G.schreibeStand(sp, s));
+  const roh = JSON.parse(sp.m.get("vk.lagen"));
+  assert.deepEqual(roh, { v: 1, lage: 5, aufgabe: "finden", klang: false,
+    instrumente: { gitarre: { stellen: { "3.10": [[1, 1.5], [1, 1.5], [1, 1.5]], "1.1": [[0, null]] }, beste: { "5.beides.stamm": { sterne: 3, punkte: 148 } } } } });
+  const neu = G.leseStand(sp);                                         // „Neuladen“: alles frisch aus dem Speicher gelesen
+  assert.equal(G.standAn(neu, st), "sitzt"); assert.equal(G.standAn(neu, { saite: 1, bund: 1 }), "unsicher");
+  assert.deepEqual(G.besteAn(neu, 5, "beides"), { sterne: 3, punkte: 148 });
+  assert.deepEqual(G.leseEinstellung(sp, [0, 2, 5, 7]), { lage: 5, aufgabe: "finden", klang: false });
+  // eine Einstellung ändern lässt den Stand stehen, und umgekehrt
+  G.schreibeEinstellung(sp, { klang: true });
+  assert.deepEqual(JSON.parse(sp.m.get("vk.lagen")).instrumente, roh.instrumente);
+  G.schreibeStand(sp, neu);
+  assert.equal(JSON.parse(sp.m.get("vk.lagen")).klang, true);
+});
+
+test("Stand: Einstellungen aus Stufe 1 ohne Stand lesen sich als leerer Stand; fremde Instrumente und unbekannte Felder bleiben beim Schreiben", () => {
+  const sp = speicher({ "vk.lagen": JSON.stringify({ v: 1, lage: 2, aufgabe: "benennen", klang: true, spaeter: { x: 1 }, instrumente: { ebass: { stellen: { "1.1": [[1, 1]] }, beste: {} } } }) });
+  const s = G.leseStand(sp);
+  assert.deepEqual(s, G.leererStand());
+  G.lerne(s, { antworten: [{ stelle: { saite: 2, bund: 3 }, richtig: true, zeit: 2 }] });
+  G.schreibeStand(sp, s);
+  const roh = JSON.parse(sp.m.get("vk.lagen"));
+  assert.deepEqual(roh.spaeter, { x: 1 });
+  assert.deepEqual(roh.instrumente.ebass, { stellen: { "1.1": [[1, 1]] }, beste: {} });
+  assert.deepEqual(roh.instrumente.gitarre.stellen, { "2.3": [[1, 2]] });
+  assert.equal(G.leseStand(sp, "ebass").stellen["1.1"].length, 1);       // Stufe 5: je Instrument getrennt
+  assert.deepEqual(G.leseEinstellung(sp, [0, 2]), { lage: 2, aufgabe: "benennen", klang: true });
+});
+
+test("Stand: Kaputtes und Gesperrtes wird still ersetzt, nie geworfen", () => {
+  for (const kaputt of ["{", "null", "[]", "5", '{"v":1,"instrumente":5}', '{"v":1,"instrumente":[]}', '{"v":1,"instrumente":{"gitarre":7}}',
+    '{"v":1,"instrumente":{"gitarre":{"stellen":"x","beste":[1]}}}'])
+    assert.deepEqual(G.leseStand(speicher({ "vk.lagen": kaputt })), G.leererStand(), kaputt);
+  // einzelne schlechte Einträge fallen weg, gute bleiben
+  const gemischt = { v: 1, instrumente: { gitarre: {
+    stellen: { "3.10": [[1, 2], [1, 2], [1, 2], [0, null]], "7.1": [[1, 1]], "3.16": [[1, 1]], "2.2": "x", "1.1": [[2, 1]], "4.4": [[1, "schnell"]], "5.5": [[1, 1], null] },
+    beste: { "5.beides.stamm": { sterne: 3, punkte: 99.6 }, "13.beides.stamm": { sterne: 1, punkte: 1 }, "5.beides.stamm2": { sterne: 1, punkte: 1 }, "0.finden.alle": { sterne: 4, punkte: 1 }, "2.finden.stamm": { sterne: 1, punkte: -3 } } } } };
+  const s = G.leseStand(speicher({ "vk.lagen": JSON.stringify(gemischt) }));
+  assert.deepEqual(s.stellen, { "3.10": [[1, 2], [1, 2], [0, null]], "5.5": [[1, 1]] });
+  assert.deepEqual(s.beste, { "5.beides.stamm": { sterne: 3, punkte: 100 } });
+  const gesperrt = { getItem() { throw new Error("gesperrt"); }, setItem() { throw new Error("gesperrt"); } };
+  assert.deepEqual(G.leseStand(gesperrt), G.leererStand());
+  assert.equal(G.schreibeStand(gesperrt, s), false); assert.equal(G.loescheStand(gesperrt), false);
+  // ein kaputter Eintrag wird beim nächsten Schreiben ersetzt, ohne dass etwas hängen bleibt
+  const sp = speicher({ "vk.lagen": "{" });
+  assert.ok(G.schreibeStand(sp, G.leererStand()));
+  assert.deepEqual(JSON.parse(sp.m.get("vk.lagen")), { v: 1, instrumente: { gitarre: { stellen: {}, beste: {} } } });
+});
+
+test("Stand zurücksetzen: Stellen und Bestwerte des Instruments weg, Lage, Aufgabe, Klang und andere Instrumente bleiben", () => {
+  const sp = speicher({ "vk.lagen": JSON.stringify({ v: 1, lage: 7, aufgabe: "finden", klang: false,
+    instrumente: { gitarre: { stellen: { "3.10": [[1, 1]] }, beste: { "7.finden.stamm": { sterne: 1, punkte: 80 } } }, bass: { stellen: { "1.1": [[1, 1]] }, beste: {} } } }) });
+  assert.ok(G.loescheStand(sp));
+  const roh = JSON.parse(sp.m.get("vk.lagen"));
+  assert.deepEqual(roh, { v: 1, lage: 7, aufgabe: "finden", klang: false, instrumente: { bass: { stellen: { "1.1": [[1, 1]] }, beste: {} } } });
+  assert.deepEqual(G.leseStand(sp), G.leererStand());
+});
+
 // ---------------------------------------------------------------- Die Seite
 test("Seite: Kopfleiste, Handbuch-Kapitel, Stempel, nur 0, 2, 5, 7 und Stammtöne in der Oberfläche", () => {
   const h = lies("docs/lagen/index.html");
@@ -327,7 +552,23 @@ test("Seite: Kopfleiste, Handbuch-Kapitel, Stempel, nur 0, 2, 5, 7 und Stammtön
   assert.match(js, /const LAGEN_ANGEBOT = \[0, 2, 5, 7\]/);
   assert.match(js, /const VORRAT = G\.STAMMTOENE/);
   assert.ok(!/confirm\(|alert\(/.test(js), "kein Browser-Dialog");
-  assert.ok(!/fetch\(|https?:\/\//.test(js.replace('xmlns="http://www.w3.org/2000/svg"', "")), "nichts von fremden Servern (der SVG-Namensraum ist keine Adresse)");
+  assert.ok(!/fetch\(|https?:\/\//.test(js.replaceAll('xmlns="http://www.w3.org/2000/svg"', "")), "nichts von fremden Servern (der SVG-Namensraum ist keine Adresse)");
+});
+
+test("Seite Stufe 2: drei Ansichten, Zurücksetzen mit Rückfrage im Seitentext, Stand aus dem gemerkten Speicher, Fragen nach Gewicht", () => {
+  const h = lies("docs/lagen/index.html"), js = lies("docs/lagen/lagen.js");
+  for (const id of ["zuLagen", "zuKarte", "lagenAnsicht", "karteAnsicht", "kacheln", "karte", "karteZeile", "legende", "lagenZurueck", "karteZurueck", "resetBtn", "rueckfrage", "loeschBtn", "abbrBtn", "eBest"])
+    assert.match(h, new RegExp(`id="${id}"`), id);
+  assert.match(h, /<button id="loeschBtn"[^>]*>Wirklich löschen<\/button>/);
+  assert.match(h, /id="rueckfrage"[^>]* hidden>/, "die Rückfrage ist zu Beginn zu");
+  assert.match(h, /id="lagenAnsicht"[^>]* hidden>/); assert.match(h, /id="karteAnsicht"[^>]* hidden>/);
+  assert.match(js, /G\.leseStand\(speicher\)/); assert.match(js, /G\.schreibeStand\(speicher, stand\)/); assert.match(js, /G\.loescheStand\(speicher\)/);
+  assert.match(js, /gewicht: G\.gewichtAus\(stand\)/, "die Fragen werden nach dem Stand gezogen");
+  assert.match(js, /G\.lerne\(stand, e\)/); assert.match(js, /G\.merkeBeste\(stand, R\.lage, R\.aufgabe, VORRAT_KEY, a\)/);
+  // E-6: die Karte ist nur zum Ansehen – kein Klick, keine Tippfläche
+  const karte = js.slice(js.indexOf("function zeichneKarte"), js.indexOf("function zeichneLegende"));
+  assert.ok(karte.length > 200 && !/tabindex|role="button"|addEventListener|class="stelle/.test(karte), "Karte: nichts zum Tippen");
+  assert.ok(!/data-saite/.test(karte));
 });
 
 test("Seite: das Handbuch-Kapitel gibt es und jede Handbuch-Seite verweist darauf", () => {

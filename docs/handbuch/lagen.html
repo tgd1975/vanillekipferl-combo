@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=8b18015b"></script>
+<script src="../js/thema.js?v=72ce40ed"></script>
 <title>Der Lagentrainer · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=8b18015b">
-<link rel="stylesheet" href="../kopf.css?v=8b18015b">
-<link rel="stylesheet" href="handbuch.css?v=8b18015b">
+<link rel="stylesheet" href="../style.css?v=72ce40ed">
+<link rel="stylesheet" href="../kopf.css?v=72ce40ed">
+<link rel="stylesheet" href="handbuch.css?v=72ce40ed">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -33,7 +33,8 @@
     <h1>Der Lagentrainer</h1>
     <p class="lead">Wo liegt welcher Ton am Griffbrett der Gitarre? In kurzen Runden übst du ohne Instrument, bis du in jeder
       Lage ohne Nachrechnen weißt, wo was liegt. Zu finden auf der <a href="../">Startseite</a> unter „Lagentrainer
-      öffnen“. Mikrofon brauchst du keines.</p>
+      öffnen“. Mikrofon brauchst du keines. Die Seite merkt sich, wie sicher jede Stelle sitzt, und fragt das Unsichere
+      öfter.</p>
 
     <h2 id="lagen">Lagen und Bünde</h2>
     <ul>
@@ -74,10 +75,41 @@
         Eine falsche Antwort bei „Benennen“ gibt 6 Punkte ohne Tempo, „Zeig’s mir“ nichts. Steht die Seite im Hintergrund
         (anderer Tab, Bildschirm aus), steht auch die Uhr.</li>
       <li><b>Sterne</b> am Ende nach dem Anteil der Fragen ohne Fehler: ab 60 % ★, ab 80 % ★★, ab 95 % ★★★ – bei zehn Fragen
-        heißt ★★★ also: kein einziger Fehler. Die Sterne werden noch nicht gemerkt.</li>
-      <li>Am Ende siehst du die Punkte, die Sterne, <span class="ok">✓ was saß</span> und <span class="bad">✗ was noch nicht</span>
+        heißt ★★★ also: kein einziger Fehler. Gemerkt wird je Lage und Aufgabe dein bestes Ergebnis (die meisten Sterne und
+        die meisten Punkte, je für sich); ein schlechteres Ergebnis ersetzt es nicht.</li>
+      <li>Am Ende siehst du die Punkte, die Sterne, dein bestes Ergebnis hier (<b>Neuer Bestwert!</b>, wenn du es
+        übertroffen hast), <span class="ok">✓ was saß</span> und <span class="bad">✗ was noch nicht</span>
         – diese Stellen sind auch am Griffbrett mit ✗ markiert. <span class="k">Noch einmal</span> beginnt eine neue Runde in
         derselben Lage, <span class="k">Nächste Lage ▶</span> geht zur nächsten von 0, 2, 5, 7.</li>
+    </ul>
+
+    <h2 id="stand">Wie sicher sitzt jede Stelle?</h2>
+    <p>Die Seite merkt sich für jede Stelle am Griffbrett deine <b>letzten drei Antworten</b> – auch wenn du eine Runde nicht
+      zu Ende spielst. Daraus ergibt sich ihr Stand:</p>
+    <div class="tab"><table>
+      <tr><th>Stand</th><th>Wann</th><th>Wie oft gefragt</th></tr>
+      <tr><td>sitzt</td><td class="lang">die letzten drei Antworten richtig, im Schnitt unter 3 Sekunden</td><td>selten</td></tr>
+      <tr><td>geht</td><td class="lang">die letzten zwei Antworten richtig (auch, wenn du die Stelle erst einmal beantwortet hast)</td><td>etwas seltener</td></tr>
+      <tr><td>unsicher</td><td class="lang">alles andere – etwa ein Fehler in den letzten beiden Antworten</td><td>am häufigsten</td></tr>
+      <tr><td>noch nie gefragt</td><td class="lang">neu</td><td>häufig</td></tr>
+    </table></div>
+    <p>Bei <b>Benennen</b> zählt die gefragte Stelle. Bei <b>Finden</b> zählt jede gefundene Stelle als richtig; eine falsch
+      angetippte Stelle als falsch (dort hast du den Ton verwechselt), ebenso die Stellen, die <span class="k">Zeig’s mir</span>
+      aufgelöst hat. Gefragt wird nach Gewicht: Unsicheres kommt öfter, was sitzt, seltener – und nie zweimal dieselbe Stelle
+      oder derselbe Ton hintereinander.</p>
+
+    <h2 id="uebersicht">Lagen und „Mein Griffbrett“</h2>
+    <p>In der Leiste über dem Griffbrett führen zwei Knöpfe zu den beiden Übersichten; <span class="k">← Üben</span> bringt dich
+      zurück zu deiner Runde (die Uhr steht, solange du dort bist).</p>
+    <ul>
+      <li><span class="k">Lagen</span>: je Lage eine Kachel mit „so viele Stellen sitzen“, einem Balken (grün: sitzt, orange:
+        geht, rot: unsicher, leer: noch nie gefragt) und deinen Sternen für Finden, Benennen und beides. Tippe auf eine Kachel,
+        um dort eine neue Runde zu beginnen – mit der Lage, die schon gewählt ist, geht es mit deiner laufenden Runde weiter.</li>
+      <li><span class="k">Griffbrett</span> („Mein Griffbrett“): das ganze Griffbrett, Bund 0 bis 15, jede Stelle nach ihrem
+        Stand: <b>große Scheibe mit ✓</b> sitzt, <b>kleine Scheibe</b> geht, <b>Scheibe mit ✗</b> unsicher, <b>leerer Ring</b>
+        noch nie gefragt. Töne mit Vorzeichen sind als blasse Punkte dabei, weil gerade nur die sieben Stammtöne gefragt werden.
+        Darüber steht, wie viele Stellen sitzen („47 von 59“). Die Karte ist nur zum Ansehen; die Bünde mit Punkteinlage sind fett
+        nummeriert.</li>
     </ul>
 
     <h2 id="einstellungen">Einstellungen</h2>
@@ -87,14 +119,17 @@
       <tr><td>Lage</td><td class="lang">0., 2., 5. oder 7. Lage – alle sind von Anfang an frei wählbar</td><td>ja</td></tr>
       <tr><td>Aufgabe</td><td class="lang">Finden, Benennen oder beides im Wechsel</td><td>ja</td></tr>
       <tr><td>Klang</td><td class="lang">an: richtige Stellen klingen wie eine gezupfte Saite; aus: still</td><td>ja</td></tr>
+      <tr><td>Stand</td><td class="lang"><span class="k">Stand zurücksetzen</span>: löscht den Stand aller Stellen und alle Sterne</td><td>–</td></tr>
     </table></div>
-    <p>Mehr als diese drei Einstellungen merkt sich die Seite noch nicht: Wie sicher jede Stelle sitzt, kommt später dazu.</p>
+    <p>Beim Zurücksetzen fragt die Seite nach: Es erscheint ein Text mit dem zweiten Knopf <span class="k">Wirklich löschen</span>
+      (und <span class="k">Abbrechen</span>). Lage, Aufgabe und Klang bleiben. Der Stand liegt wie alles auf der Seite nur auf diesem
+      Gerät und in diesem Browser.</p>
   </main>
   <nav class="hb-fuss">
     <a href="gesang.html">← Der Gesangstrainer</a>
     <a href="einstellungen.html">Alle Einstellungen →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=8b18015b"></script>
+<script src="handbuch.js?v=72ce40ed"></script>
 </body>
 </html>

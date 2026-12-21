@@ -5,10 +5,10 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=8b18015b"></script>
+<script src="../js/thema.js?v=72ce40ed"></script>
 <title>Lagentrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=8b18015b">
-<link rel="stylesheet" href="lagen.css?v=8b18015b">
+<link rel="stylesheet" href="../kopf.css?v=72ce40ed">
+<link rel="stylesheet" href="lagen.css?v=72ce40ed">
 </head>
 <body>
 <header class="kopf">
@@ -28,13 +28,24 @@
         <button data-v="finden" title="Wo ist überall ein A?">Finden</button><button data-v="benennen" title="Welcher Ton ist das?">Benennen</button><button data-v="beides" title="Finden und Benennen im Wechsel">beides</button></div></div>
       <div class="feld"><span>Klang</span><div class="seg" id="klang">
         <button data-v="an">an</button><button data-v="aus">aus</button></div></div>
+      <div class="feld" id="resetFeld"><span>Stand</span><button class="knopf" id="resetBtn" type="button" title="Sterne und Stand aller Stellen löschen">Stand zurücksetzen</button><span class="meldung" id="resetMeldung" role="status" aria-live="polite"></span></div>
+      <div class="rueckfrage" id="rueckfrage" role="alert" hidden>
+        <p>Alle Sterne und der Stand aller Stellen werden gelöscht – Lage, Aufgabe und Klang bleiben. Das lässt sich nicht rückgängig machen.</p>
+        <div class="knoepfe">
+          <button id="loeschBtn" type="button" class="gefahr">Wirklich löschen</button>
+          <button id="abbrBtn" type="button">Abbrechen</button>
+        </div>
+      </div>
     </div>
   </details>
 
   <section class="buehne" id="buehne">
-    <div class="status" id="status">
-      <span id="stand">Frage 1 von 10</span>
-      <span id="serie" class="serie" hidden></span>
+    <div class="leiste" id="status">
+      <span class="stand"><span id="stand">Frage 1 von 10</span><span class="stand2"><span id="punkte">0 Punkte</span><span id="serie" class="serie" hidden></span></span></span>
+      <span class="zu-ansicht">
+        <button id="zuLagen" type="button" title="Die Lagen mit ihren Sternen">Lagen</button>
+        <button id="zuKarte" type="button" title="Mein Griffbrett: was schon sitzt">Griffbrett</button>
+      </span>
     </div>
 
     <div class="aufgabe" id="aufgabeBox">
@@ -48,6 +59,7 @@
         <span class="e-sterne" id="eSterne" role="img"></span>
       </div>
       <p class="e-zeile" id="eText"></p>
+      <p class="e-zeile" id="eBest"></p>
       <p class="e-zeile" id="eSass" hidden></p>
       <p class="e-zeile" id="eNoch" hidden></p>
       <div class="knoepfe e-knoepfe">
@@ -69,9 +81,28 @@
       <button id="weiterBtn" type="button" class="prim">Weiter ▶</button>
     </div>
   </section>
+
+  <section class="buehne ansicht" id="lagenAnsicht" aria-label="Lagen" hidden>
+    <div class="leiste">
+      <button id="lagenZurueck" class="zurueck" type="button">← Üben</button>
+      <h2>Lagen</h2>
+    </div>
+    <div class="kacheln" id="kacheln"></div>
+    <p class="hinweis">Tippe eine Lage an, um dort zu üben. Die Sterne zeigen dein bestes Ergebnis je Aufgabe.</p>
+  </section>
+
+  <section class="buehne ansicht" id="karteAnsicht" aria-label="Mein Griffbrett" hidden>
+    <div class="leiste">
+      <button id="karteZurueck" class="zurueck" type="button">← Üben</button>
+      <h2>Mein Griffbrett</h2>
+    </div>
+    <p class="karte-zeile" id="karteZeile"></p>
+    <div class="karte" id="karte"></div>
+    <ul class="legende" id="legende"></ul>
+  </section>
 </main>
 
-<script src="../js/synth.js?v=8b18015b"></script>
-<script type="module" src="lagen.js?v=8b18015b"></script>
+<script src="../js/synth.js?v=72ce40ed"></script>
+<script type="module" src="lagen.js?v=72ce40ed"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* Messskript für das Layout der Seite (Konzept konzept/erledigt/layout.md, Abschnitt 5).
  *
- * Es öffnet alle Seiten – mit Popups, Schrittliste, Mikro-Check und den Übungen des Gesangstrainers – bei 390×844 und
- * 844×390 mit Touch (Chromium, `pointer: coarse`) und meldet
+ * Es öffnet alle Seiten – mit Popups, Schrittliste, Mikro-Check und den Übungen des Gesangstrainers – bei 390×844, dem
+ * kleinen iPhone 375×667 (hochkant-klein) und 844×390 mit Touch (Chromium, `pointer: coarse`) und meldet
  *   - jede antippbare Fläche unter 44px Höhe (Leitlinie 3; auch die Streifen über den Notenzeilen, `canvas.streifen`; Fließtext-Links im
  *     Handbuch ausgenommen),
  *   - nebeneinanderliegende Flächen mit weniger als 8px Abstand (Segmente einer Wahl, `.seg`, und die Stellen des Griffbretts im
@@ -13,7 +13,7 @@
  * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb.
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
- *   NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|quer] [--seite <Teil des Namens>]
+ *   NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer] [--seite <Teil des Namens>]
  * Chromium: Umgebungsvariable CHROME (Pfad), sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
  * Rückgabewert 1, wenn eine Fläche unter 44px oder ein Abstand unter 8px gemeldet wird.
  */
@@ -79,6 +79,22 @@ async function rundeSpielen(p) {
   }
   await p.waitForSelector("#ende:not([hidden])");
 }
+// Lagentrainer mit einem gemischten Stand (alle vier Zustände, ein paar Bestwerte), damit Übersicht und Karte etwas zeigen
+async function lagenMitStand(p) {
+  await p.evaluate(() => {
+    const leer = [64, 59, 55, 50, 45, 40], stellen = {}, zustaende = [[[1, 1], [1, 1.5], [1, 1]], [[1, 4], [1, 4.5], [1, 5]], [[0, null], [1, 2]], [[1, 1], [0, null], [0, null]]];
+    let n = 0;
+    for (let saite = 1; saite <= 6; saite++) for (let bund = 0; bund <= 15; bund++) {
+      if (![0, 2, 4, 5, 7, 9, 11].includes((leer[saite - 1] + bund) % 12)) continue;
+      if (++n % 5 === 0) continue;                       // jede fünfte noch nie gefragt
+      stellen[`${saite}.${bund}`] = zustaende[n % 4];
+    }
+    const beste = { "0.beides.stamm": { sterne: 3, punkte: 143 }, "0.finden.stamm": { sterne: 2, punkte: 120 }, "5.benennen.stamm": { sterne: 1, punkte: 99 }, "7.beides.stamm": { sterne: 2, punkte: 131 } };
+    localStorage.setItem("vk.lagen", JSON.stringify({ v: 1, lage: 5, aufgabe: "beides", klang: true, instrumente: { gitarre: { stellen, beste } } }));
+  });
+  await p.reload({ waitUntil: "load" });
+  await p.waitForSelector("#brett svg");
+}
 const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "lagen", "pedal", "einstellungen"];
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile" },
@@ -131,10 +147,17 @@ const SEITEN = [
         await p.click("#weiterBtn");
       }
       await p.waitForSelector("#ende:not([hidden])"); } },
+  { name: "Lagen · Übersicht", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
+  { name: "Lagen · Übersicht ohne Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: klick("#zuLagen") },
+  { name: "Lagen · Mein Griffbrett", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p); await p.click("#zuKarte"); await p.waitForTimeout(300); } },
+  { name: "Lagen · Mein Griffbrett ohne Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: klick("#zuKarte") },
+  { name: "Lagen · Stand zurücksetzen (Rückfrage)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await p.click("#wahlKopf"); await p.click("#resetBtn"); await p.waitForTimeout(300); } },
+  { name: "Lagen · Rundenende mit Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p); await aufgabe("benennen")(p); await rundeSpielen(p); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [
   { name: "hochkant", w: 390, h: 844 },
+  { name: "hochkant-klein", w: 375, h: 667 },   // kleines iPhone: der Lagentrainer muss auch hier ohne Scrollen im Bild stehen
   { name: "quer", w: 844, h: 390 },
 ];
 
@@ -192,6 +215,12 @@ function messen(MIN) {
   const rat = rect("#rat"); if (rat) m.ratImBild = rat.bottom <= H;
   // Lagentrainer: das ganze Bild ohne Scrollen (hochkant), Griffbrett und Antworten darin
   const brett = rect("#brett svg"); if (brett) { m.brettImBild = brett.bottom <= H; m.seiteH = document.documentElement.scrollHeight; m.brettH = Math.round(brett.h); }
+  // Lagentrainer, Mein Griffbrett: Karte samt Legende ganz im Bild, nicht breiter als ihr Feld (E-6: nur ansehen, nie seitlich scrollen)
+  const karte = rect("#karte svg"), legende = rect("#legende");
+  if (karte) { m.karteImBild = karte.bottom <= H && (!legende || legende.bottom <= H); m.seiteH = document.documentElement.scrollHeight; m.karteH = Math.round(karte.h);
+    const feld = document.querySelector("#karte"); if (karte.w > feld.clientWidth + 1) m.karteUeberlauf = `${Math.round(karte.w)}px in ${feld.clientWidth}px`; }
+  const kacheln = [...document.querySelectorAll(".kachel")].filter(sichtbar);
+  if (kacheln.length) { m.seiteH = document.documentElement.scrollHeight; m.kachelnH = Math.round(Math.max(...kacheln.map((x) => x.getBoundingClientRect().bottom))); }
   const tasten = rect("#tasten"); if (tasten) m.tastenImBild = tasten.bottom <= H;
   const weiterB = rect("#weiterBtn"); if (weiterB) m.weiterImBild = weiterB.bottom <= H;
   const an = rect(".anzeige"), kn = rect(".knoepfe");
@@ -272,6 +301,8 @@ function messen(MIN) {
         if (m.kurveImBild) werte.push(`Kurve im Bild: ${m.kurveImBild}, ${m.kurveH}px hoch`);
         if (m.ratImBild != null) werte.push(`Rückmeldung im Bild: ${m.ratImBild ? "ja" : "nein"}`);
         if (m.brettImBild != null) werte.push(`Griffbrett ${m.brettH}px hoch, ${m.brettImBild ? "im Bild" : "NICHT im Bild"}, Seite ${m.seiteH}px von ${f.h}px`);
+        if (m.karteImBild != null) werte.push(`Karte ${m.karteH}px hoch, ${m.karteImBild ? "samt Legende im Bild" : "NICHT ganz im Bild"}, Seite ${m.seiteH}px von ${f.h}px`);
+        if (m.kachelnH) werte.push(`Kacheln enden bei ${m.kachelnH}px, Seite ${m.seiteH}px von ${f.h}px`);
         if (m.wahlZeile) werte.push(`Einstellungen ${m.wahlZeile.zu ? "zu" : "offen"}, Zeile ${m.wahlZeile.h}px „${m.wahlZeile.text}“`);
         if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
         if (m.weiterKarte) werte.push(`weiter üben ${m.weiterKarte}`);
@@ -284,10 +315,13 @@ function messen(MIN) {
           if (m.wahlZeile.h > 60) m.sonst.push(`Gesang: Zeile der Einstellungen länger als zwei Zeilen (${m.wahlZeile.h}px)`);
         }
         // Lagentrainer hochkant (Konzept Lagentrainer, Abschnitt 3): alles ohne Scrollen im Bild – Griffbrett, Antworten, „Weiter“ bzw. das Ergebnis
-        if (s.lagen && f.name === "hochkant" && !(m.wahlZeile && !m.wahlZeile.zu)) {
+        // (alle Ansichten – Üben, Lagen-Übersicht, Mein Griffbrett –, auch beim kleinen iPhone; bei geöffneten Einstellungen darf die Seite scrollen)
+        if (s.lagen && f.w < f.h && !(m.wahlZeile && !m.wahlZeile.zu)) {
           if (m.seiteH > f.h + 1) m.sonst.push(`Lagen: die Seite scrollt (${m.seiteH}px bei ${f.h}px)`);
-          if (!m.brettImBild) m.sonst.push("Lagen: das Griffbrett ist nicht ganz im Bild");
+          if (m.brettImBild === false) m.sonst.push("Lagen: das Griffbrett ist nicht ganz im Bild");
           if (m.tastenImBild === false || m.weiterImBild === false) m.sonst.push("Lagen: Antworten oder „Weiter“ nicht im Bild");
+          if (m.karteImBild === false) m.sonst.push("Lagen: die Karte „Mein Griffbrett“ ist mit ihrer Legende nicht ganz im Bild (E-6)");
+          if (m.karteUeberlauf) m.sonst.push(`Lagen: die Karte ist breiter als ihr Feld (${m.karteUeberlauf})`);
         }
         if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");
         const status = m.klein.length || m.nah.length || m.ragt.length || m.sonst.length || m.hinweise.length ? "MELDUNG" : "ok";

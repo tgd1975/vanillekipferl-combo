@@ -50,13 +50,20 @@ Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-co
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
 `docs/handbuch/pedal.html`. Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md).
 
-Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufe 1 „Fragen“) übt am Bildschirm
+Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/offen/lagentrainer.md`](konzept/offen/lagentrainer.md), Stufen 1 „Fragen“ und 2 „Stand und Landkarte“) übt am Bildschirm
 die Töne am Griffbrett der Gitarre, ohne Mikrofon und ohne Stück: „Wo ist überall ein A?“ (alle Stellen antippen, Kästchen zeigen die Zahl) und
 „Welcher Ton ist das?“ (Stelle in „VII. Lage · 3. Saite · Bund 10“, Knöpfe C D E F G A H), in der 0., 2., 5. und 7. Lage mit den sieben Stammtönen, in Runden
-von 10 Fragen mit Punkten, Serie und Sternen am Ende (noch nicht gemerkt). Bünde zählen vom Sattel, das Griffbrett steht wie die Tabulatur (hohes e oben,
+von 10 Fragen mit Punkten, Serie und Sternen am Ende. Bünde zählen vom Sattel, das Griffbrett steht wie die Tabulatur (hohes e oben,
 Sattel links). Die Logik ist für Bund 0–15, Lage 0–12 und alle zwölf Töne gebaut (spätere Stufen schalten sie frei) und steht ohne Browser in
-`docs/js/griffbrett.js` (Test `tests/lagen.test.mjs`: Ton jeder Stelle, Fragen, Punkte, Sterne, Einstellungen); `docs/lagen/lagen.js` zeichnet das SVG und führt
-die Runde. Gemerkt werden nur Lage, Aufgabe und Klang unter `vk.lagen` (`{v: 1, …}`). Handbuch `docs/handbuch/lagen.html`, Block „🎸 Lagentrainer“ auf der Startseite.
+`docs/js/griffbrett.js` (Test `tests/lagen.test.mjs`: Ton jeder Stelle, Fragen, Punkte, Sterne, Stand, Speicher); `docs/lagen/lagen.js` zeichnet das SVG und führt
+die Runde. **Stand (Stufe 2):** je Stelle die letzten drei Antworten (richtig, Zeit) – daraus *sitzt* (drei richtig, im Schnitt unter 3 s), *geht* (die letzten zwei richtig),
+*unsicher*, *neu* –, und die Fragen werden nach Gewicht gezogen (neu 3, unsicher 4, geht 2, sitzt 1; „Finden“ nimmt das höchste der Stellen eines Tons), das
+Unsichere kommt also öfter. Je Lage, Aufgabe und Tonvorrat wird das beste Ergebnis (Sterne, Punkte) gemerkt. Neben der Runde zwei Ansichten, erreichbar über die Leiste oben:
+**Lagen** (Kacheln mit „n von m sitzen“, Balken und Sternen) und **Mein Griffbrett** (Bund 0–15, jede Stelle nach Stand, nur zum Ansehen, gezählt je Tonvorrat: „47 von 59“);
+„Stand zurücksetzen“ in den Einstellungen mit Rückfrage im Seitentext. Alles liegt unter **einem** Schlüssel `vk.lagen`
+(`{v: 1, lage, aufgabe, klang, instrumente: {gitarre: {stellen: {"3.10": [[1, 1.8], …]}, beste: {"5.beides.stamm": {sterne, punkte}}}}}`), der Stand je Instrument, damit
+E-Bass und Ukulele (Stufe 5) nichts umbauen müssen; kaputte oder gesperrte Speicher werden still ersetzt. Handbuch `docs/handbuch/lagen.html`, Block „🎸 Lagentrainer“ auf der Startseite.
+`tools/layout-pruefen.cjs` prüft die Seite auch beim kleinen iPhone (375×667, ohne Scrollen), in allen drei Ansichten.
 
 ## Geschützte Stücke
 

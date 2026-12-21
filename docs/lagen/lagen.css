@@ -36,10 +36,20 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .seg button { font: inherit; font-size: .92rem; padding: 6px 12px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .seg button:last-child { border-right: 0; }
 .seg button.an { background: var(--acc); color: var(--auf-akzent); font-weight: 600; }
+.knopf { font: inherit; font-size: .92rem; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.meldung { color: var(--ok-t); font-size: .88rem; font-weight: 600; }
+.rueckfrage { flex: 1 1 100%; border: 1px solid var(--bad-fest); border-radius: 10px; padding: 8px 12px 10px; }
+.rueckfrage p { margin: 0 0 6px; font-size: .92rem; line-height: 1.35; }
 
 .buehne { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; }
-.status { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .88rem; min-height: 1.4em; }
+/* Leiste oben im Bild: links Frage, Punkte und Serie, rechts die Wege zu „Lagen“ und „Griffbrett“ (in den beiden anderen Ansichten: „← Üben“ und der Titel) */
+.leiste { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; color: var(--muted); font-size: .88rem; }
+.leiste h2 { margin: 0; flex: 1 1 auto; text-align: right; font-size: 1.05rem; color: var(--ink); }
+.stand { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.stand2 { white-space: nowrap; }
 .serie { color: var(--near-t); font-weight: 700; }
+.leiste button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.zu-ansicht { display: flex; gap: 8px; flex: 0 0 auto; }
 .frage { margin: 4px 0 2px; font-size: 1.3rem; font-weight: 700; line-height: 1.25; text-align: center; }
 .frage b { color: var(--acc); font-size: 1.15em; }
 .kaestchen { margin: 2px 0 0; text-align: center; font-size: 1.6rem; letter-spacing: .3em; line-height: 1.2; color: var(--ink); }
@@ -74,7 +84,10 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .griffbrett .marke.antwort circle.m { fill: var(--near-fest); }
 .griffbrett .marke.zeig circle.m { fill: var(--panel); stroke: var(--ok-fest); stroke-dasharray: 4 3; }
 .griffbrett .marke.zeig .ton { fill: var(--ok-t); }
+/* Das weiße Zeichen-Abzeichen (✓/✗): im hellen Schema stünde es weiß auf dem weißen Feld wie eine Kerbe – ein Rand in der Farbe der Stelle hebt es ab */
 .griffbrett .marke circle.zeichen { fill: var(--auf-fest); stroke: none; }
+.griffbrett .marke.richtig circle.zeichen { stroke: var(--ok-fest); stroke-width: 1.5; }
+.griffbrett .marke.falsch circle.zeichen { stroke: var(--bad-fest); stroke-width: 1.5; }
 .griffbrett .marke.richtig text.zeichen { fill: var(--ok-fest); }
 .griffbrett .marke.falsch text.zeichen { fill: var(--bad-fest); }
 
@@ -92,7 +105,51 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0 0; }
 .knoepfe button { flex: 1 1 0; font: inherit; font-weight: 600; padding: 10px 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); }
+.knoepfe button.gefahr { background: var(--bad-fest); border-color: var(--bad-fest); color: var(--auf-fest); }
 .knoepfe button:disabled { opacity: .45; cursor: default; }
+
+/* Lagen-Übersicht: Kacheln mit Sternen je Aufgabe */
+.ansicht .leiste { margin-bottom: 4px; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.kachel { display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left; font: inherit; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px 8px; cursor: pointer; }
+.kachel.aktuell { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.kachel .k-name { font-size: 1.25rem; line-height: 1.15; color: var(--acc); }
+.kachel .k-bund { color: var(--muted); font-size: .85rem; }
+.kachel .k-stand { font-size: .9rem; font-weight: 600; margin-top: 2px; }
+.kachel .k-balken { display: flex; height: 6px; margin: 2px 0 4px; border-radius: 3px; overflow: hidden; background: var(--line); }
+.k-balken i { display: block; }
+.k-balken .b-sitzt { background: var(--ok-fest); }
+.k-balken .b-geht { background: var(--near-fest); }
+.k-balken .b-unsicher { background: var(--bad-fest); }
+.k-balken .b-neu { background: var(--line); }
+.kachel .k-zeile { display: flex; justify-content: space-between; gap: 6px; font-size: .88rem; line-height: 1.35; }
+.kachel .sterne { color: var(--stern); letter-spacing: .06em; white-space: nowrap; }
+.kachel .sterne.leer { color: var(--muted); }
+.hinweis { margin: 8px 2px 0; color: var(--muted); font-size: .88rem; line-height: 1.35; }
+@media (hover: hover) { .kachel:hover { border-color: var(--acc); } }
+
+/* Mein Griffbrett: die Karte, nur zum Ansehen */
+.karte-zeile { margin: 2px 0 4px; text-align: center; font-size: 1.05rem; font-weight: 700; }
+.karte { display: flex; justify-content: center; }
+.karte svg { display: block; max-width: 100%; }
+.karte text { font-family: inherit; text-anchor: middle; dominant-baseline: central; font-weight: 700; }
+.karte .name { fill: var(--muted); font-size: 12px; font-weight: 600; }
+.karte .nummer { fill: var(--muted); font-size: 10.5px; font-weight: 500; dominant-baseline: auto; }
+.karte .nummer.ein { fill: var(--ink); font-weight: 800; }
+.karte .saite { stroke: var(--saite); }
+.karte .bund { stroke: var(--bund); stroke-width: 1; }
+.karte .sattel { stroke: var(--nut); stroke-width: 3; }
+.k-sitzt circle { fill: var(--ok-fest); stroke: var(--auf-fest); stroke-width: 1.5; }
+.k-geht circle { fill: var(--near-fest); stroke: var(--auf-fest); stroke-width: 1.5; }
+.k-unsicher circle { fill: var(--bad-fest); stroke: var(--auf-fest); stroke-width: 1.5; }
+.k-sitzt text, .k-unsicher text { fill: var(--auf-fest); }
+.k-neu circle { fill: none; stroke: var(--bund); stroke-width: 1.5; }
+.k-fremd circle { fill: var(--einlage); }
+.legende { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; list-style: none; margin: 6px 0 0; padding: 0; font-size: .88rem; color: var(--muted); }
+.legende li { display: flex; align-items: center; gap: 4px; }
+.legende svg { flex: 0 0 auto; }
+.legende text { text-anchor: middle; dominant-baseline: central; font-weight: 700; font-family: inherit; }
 
 /* Ende der Runde */
 .ende { margin-top: 8px; text-align: center; }
@@ -102,6 +159,7 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .e-sterne { font-size: 2rem; letter-spacing: .1em; color: var(--stern); line-height: 1.1; }
 .e-zeile { margin: 4px 0; font-size: .95rem; line-height: 1.35; }
 .e-zeile b { font-weight: 700; }
+.e-zeile .stern { color: var(--stern); letter-spacing: .05em; }
 .e-zeile .gut { color: var(--ok-t); }
 .e-zeile .noch { color: var(--bad-t); }
 .e-knoepfe { margin-top: 10px; }
@@ -109,10 +167,13 @@ body.ende-da .brett-kopf { margin-top: 2px; }
 
 /* Handy hochkant: alles in einem Bild, ohne Scrollen */
 @media (max-width: 760px) {
-  main.wrap { padding: 10px 10px 12px; }
-  .buehne { padding: 8px 8px 10px; }
-  .frage { font-size: 1.2rem; }
+  main.wrap { padding: 6px 10px 4px; }
+  .buehne { margin-top: 6px; padding: 4px 8px 8px; }
+  .frage { font-size: 1.2rem; margin: 0 0 2px; }
   .kaestchen { font-size: 1.5rem; }
+  .brettbox { margin-top: 2px; }
+  .rat { min-height: 2.4em; margin: 4px 0 2px; }
+  .tasten { margin: 2px 0 6px; }
 }
 /* Handy quer: das Griffbrett links, Frage und Antworten rechts daneben */
 @media (max-height: 500px) and (min-width: 600px) {
