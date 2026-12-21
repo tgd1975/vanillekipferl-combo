@@ -9,7 +9,7 @@ import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/e
 import { noteName } from "../js/bewertung.js?v=1b5010fa";
 import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=1b5010fa";
 import { mitKopfhoerern } from "../js/kurs.js?v=1b5010fa";
-import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe } from "../js/tonziel.js?v=1b5010fa";
+import { LAGEN, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=1b5010fa";
 import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=1b5010fa";
 
 const $ = (id) => document.getElementById(id);
@@ -91,7 +91,17 @@ function knoepfeSetzen() {
   };
   $("lied").onchange = (e) => { cfg.lied = e.target.value; cfg.teil = "ganz"; speichern(); liedListen(); geaendert("lied"); };
   $("teil").onchange = (e) => { cfg.teil = e.target.value; speichern(); geaendert("teil"); };
-  uebungKlasse();
+  uebungKlasse(); wahlZeigen();
+}
+
+// Zusammenfassung der Wahl über den eingeklappten Einstellungen (Konzept Layout 4.4, E-1; Text in tonziel.js)
+function wahlText() {
+  const w = cfg.uebung === "lied" && liedWahl(), o = $("teil").selectedOptions[0];
+  return wahlZeile(cfg, { sequenz: seqAkt().name, lied: w ? { titel: w.song.title, stimme: w.part.name } : null, teil: o ? o.textContent : "" });
+}
+function wahlZeigen() {
+  const t = wahlText();
+  if ($("wahlZeile").textContent !== t) { $("wahlZeile").textContent = t; $("wahlKopf").title = t; }
 }
 
 function uebungKlasse() {
@@ -131,6 +141,7 @@ function liedListen() {
   $("teil").innerHTML = teile.join("");
   if (![...$("teil").options].some((o) => o.value === cfg.teil)) cfg.teil = "ganz";
   $("teil").value = cfg.teil;
+  wahlZeigen();
 }
 
 // gewähltes Lied, Stimme und Bereich (Song-Zeit in ganzen Noten)
@@ -166,6 +177,7 @@ function hilfWarn() {
 }
 
 function geaendert(was) {
+  wahlZeigen();
   const neuAufbau = ["lage", "uebung", "bereich", "seq", "lied", "teil"].includes(was);
   if (was === "uebung") uebungKlasse();
   if (["lage", "uebung", "lied"].includes(was)) { if (G.mik && G.mik.offen) verbinden(); G.verlauf = []; }
@@ -608,6 +620,8 @@ function bild() {
 // ------------------------------------------------------------------ Bedienung
 function init() {
   knoepfeSetzen(); leseFarben(); knoepfe();
+  // mit Maus oder Finger angetippt: Fokus lösen (wie bei den Segmenten), damit die Leertaste weiter Start/Stopp bleibt
+  $("wahlKopf").addEventListener("click", (e) => { if (e.detail > 0) e.currentTarget.blur(); });
   $("startBtn").onclick = () => (G.laeuft ? stoppen() : starten());
   $("nochBtn").onclick = () => nochmal();
   $("weiterBtn").onclick = () => auslassen();

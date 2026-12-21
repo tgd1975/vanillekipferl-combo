@@ -1,6 +1,6 @@
 # Gestaltung – Vanillekipferl-Combo
 
-Stand: 2026-12-21 (Kopfleiste und Daumengröße: Konzept Layout, Stufe 1) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
+Stand: 2026-12-21 (Kopfleiste, Daumengröße und Gesangstrainer: Konzept Layout, Stufe 1 und 2) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
 
 Diese Richtlinie beschreibt, wie die Seite heute aussieht, und legt fest, wie neue Teile aussehen sollen. Grundlage
 sind die vorhandenen Stylesheets; wo der Bestand von der Richtlinie abweicht, steht das in Abschnitt 13 – dort
@@ -29,7 +29,7 @@ wird nichts stillschweigend als Regel übernommen.
 | `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite, Knopf `.btn`, Kacheln |
 | `docs/kopf.css` | Kopfleiste für **alle** Seiten (`.kopf`, `.kopf-titel`, `.zur`, `.hilfe`, `.thema-kopf`, `.ampel`, `.fertig`), ihre Farben `--kopf-*` und die Höhe der Bedienflächen `--kz` (38px, auf Touch-Geräten 44px) |
 | `docs/viewer/viewer.css` | Übungsseite: Farben `--u-*`, Rückmeldung `--st-*`, Kopf, Schritt-Zeile, Randleiste, Notenblatt, Popups |
-| `docs/gesang/gesang.css` | Gesangstrainer: eigener Farbsatz (gleiche Werte wie die Übungsseite), Segmentwahl, Anzeige, Tonfolge, Kritik |
+| `docs/gesang/gesang.css` | Gesangstrainer: eigener Farbsatz (gleiche Werte wie die Übungsseite), eingeklappte Einstellungen mit Wahl-Zeile, Segmentwahl, Anzeige, Knöpfe, Tonfolge, Kurve, Kritik |
 | `docs/handbuch/handbuch.css` | Handbuch auf Grundlage von `style.css`: Text-Farben für Rückmeldung, Tabellen, Tipp-Kästen, Skizzen |
 | `docs/js/mikrocheck.js` | Mikro-Check als `<dialog>` mit eigenem, eingebettetem CSS (`--mc-*`) |
 | `docs/js/thema.js` | Hell/Dunkel: setzt `<html data-thema="hell|dunkel">` und `color-scheme`, merkt die Wahl in `localStorage` (`vk.thema`), meldet Wechsel als Ereignis `vk-thema`; beschriftet den Knopf in kurzer (Symbol) und langer Form (Symbol und Wort) |
@@ -204,6 +204,15 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
 - **Dialog** (Mikro-Check): `<dialog>` mit abgedunkeltem Hintergrund; Knöpfe auf Touch-Geräten 44px hoch.
 - **Tipp** (`.tipp`): Fläche mit 4px-Akzentrand links; Warnung (`.tipp.warn`) mit Rot.
 
+**Gesangstrainer, Aufbau** (Konzept Layout 4.4, E-1, E-7): von oben `.wahl` (ein `<details>`, **immer** eingeklappt; die
+Kopfzeile `summary` zeigt die Wahl – „Zufall · Alt · ganzer Umfang · Sprünge klein“, „Sequenz · Alt · Name der Sequenz“,
+„Lied · Stille Nacht · Sopran · Teil“, „Frei singen“ – und rechts „ändern ▾“/„▴“ in Akzent; höchstens zwei Zeilen, der
+ganze Text im Tooltip), dann `.buehne`: Anzeige Ziel/Ist, Knöpfe (Start, Ton nochmal, nächster Ton), Tonfolge (Sequenz, Lied),
+Kurve, Haltebalken, Rückmeldung in Worten, Kritik. Aufgeklappt stehen Genauigkeit und Kammerton zuunterst. Am Handy
+hochkant (`max-width: 760px`) füllt `main` den Bildschirm unter der Kopfleiste, die Kurve nimmt die Resthöhe (260–440px) –
+Anzeige, Knöpfe und ganze Kurve stehen ohne Scrollen im Bild; „So funktioniert's“ liegt im Fuß darunter und zählt nicht
+mit. „Start“ steht dort über die volle Breite, die beiden anderen Knöpfe nebeneinander darunter.
+
 ### 7.3 Kopfleiste
 
 Dunkle Leiste (`--kopf-bg`, `kopf.css`) auf **jeder** Seite – Startseite, Übung, Gesangstrainer, Handbuch (E-8); die
@@ -275,7 +284,9 @@ Feste Zuordnung – nicht umdeuten:
 | `max-width: 599px` | Kopfleiste: Titel nur der Name, Hell/Dunkel nur Symbol, Ampel ohne Wort |
 | `pointer: coarse` | Touch: Bedienflächen 44px, Abstände 8px (Konzept Layout, Leitlinie 3) |
 | `max-width: 600px` | Handbuch: Tabellen als Karten, kleinere Titel |
+| `max-width: 760px` | Gesangstrainer: Seite füllt den Bildschirm, Kurve nimmt die Resthöhe, „Start“ volle Breite |
 | `max-width: 560px` | Gesangstrainer: große Zahlen 1.7rem, Felder volle Breite |
+| `max-width: 380px` | Gesangstrainer: Wahl-Zeile .86rem, damit sie in zwei Zeilen bleibt |
 
 Regeln: Bedienflächen auf Touch-Geräten mindestens 44px hoch, am Rechner mindestens 38px (Kopfleiste) bzw. 40px (Randleiste, Knöpfe 10px Innenabstand);
 die Leiste unten hat sieben Knöpfe mit 8px Abstand (je 48px breit bei 390px); lange Beschriftungen brechen an weichen Trennstellen (`&shy;`) in zwei Zeilen um, die Symbole stehen oben in einer Linie, unten genug Platz unter dem

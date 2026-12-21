@@ -197,6 +197,47 @@ Abweichungen und Einzelheiten:
   Legende, `gesang.html`, `einstellungen.html`), `GESTALTUNG.md` (2, 3.1, 7.1, 7.3, 10, 11, G-7, 14) und der Skill `seite-ansehen`
   sind nachgezogen.
 
+**Stufe 2 (Gesang) umgesetzt am 2026-12-21** (Zweig `layout-gesang`, noch nicht in `main`). Gemessen mit
+`tools/layout-pruefen.cjs` bei 390×844, Übung wie die Spielenden sie wählen (vorher `main`, nachher Zweig):
+
+| Übung | „Start“ vorher → nachher | Kurve bis vorher → nachher | Kurvenhöhe | Rückmeldung im Bild |
+|---|---|---|---|---|
+| Zufall | 1164–1209 → **bis 281px** | 1073 → **735px** | 393px | ja |
+| Sequenz | 1232–1277 → **bis 281px** | 1114 → **735px** | 339px | ja |
+| Lied | 1230–1275 → **bis 281px** | 1112 → **735px** | 339px | ja |
+| Frei singen | 892–937 → **bis 270px** | 821 → **718px** | 440px | ja |
+
+Anzeige, Knöpfe und die ganze Kurve stehen in allen vier Übungen ohne Scrollen im Bild (auch bei `?part=…&von=…&bis=…`);
+die Zeile der Wahl ist höchstens zwei Zeilen hoch (38,3px; der längste Fall „Lied · Stille Nacht · Alt 1 · T7–9 · Holder Knabe im
+lockigen Haar“ bei 390 und 360px Breite). Das Messskript meldet nichts (hochkant und quer, alle Seiten und Zustände). Aufgeklappt
+(„ändern ▾“) beginnt „Start“ bei ca. 726px und die Kurve (260px) liegt unter dem Bildschirmrand – gewollt, man klappt zum Ändern
+auf und wieder zu.
+
+Abweichungen und Einzelheiten:
+
+- **Tonfolge** (Sequenz, Lied) steht zwischen den Knöpfen und der Kurve, nicht zwischen Anzeige und Knöpfen: E-7 nennt sie
+  nicht, sie gehört zur Kurve. Der Platz (44px) bleibt auch vor „Start“ reserviert.
+- **Aufgeklappt** steht „Zielton beim Singen leise mitklingen lassen“ jetzt vor „Genauigkeit“ (bisher danach), damit Genauigkeit
+  und Kammerton wie verlangt zuunterst stehen; sonst ist es wie heute.
+- **Zeile der Wahl:** Titel bis zum ersten Beistrich („Stille Nacht“), Stimme ohne Klammerzusatz („Sopran“ statt „Sopran
+  (Melodie)“), Teil so wie im Auswahlfeld („ganzes Lied“, „T7–9 · Holder Knabe im lockigen Haar“); „Sequenz“ nennt Stimmlage und Namen
+  der Sequenz ohne „Stufe n“; „Frei singen“ ohne Stimmlage, wie in der Tabelle 4.4. Der Text entsteht in `wahlZeile()` in
+  `docs/js/tonziel.js` (Test `tests/gesang-aufbau.test.mjs`). Zu lang: höchstens zwei Zeilen (`line-clamp`, ganzer Text im Tooltip);
+  unter 380px Breite .86rem, damit auch dort die längsten Teile in zwei Zeilen bleiben. Aufgeklappt wechselt „ändern ▾“ zu „ändern ▴“.
+- **Technik:** Die Einstellungen sind ein `<details>` (kein neuer Zustand im `localStorage`, immer eingeklappt beim Laden); nach einem
+  Tipp mit Maus oder Finger gibt die Zeile den Fokus ab (wie die Segmente), damit die Leertaste weiter Start/Stopp bleibt. Am Handy
+  (`max-width: 760px`) füllt `main` den Bildschirm unter der Kopfleiste und die Kurve nimmt die Resthöhe (260 bis 440px); „So
+  funktioniert's“ steht dafür in einem Fuß (`<footer>`) und zählt nicht mit. „Start“ hat dort die volle Breite, „Ton nochmal“ und
+  „nächster Ton“ teilen sich die Zeile darunter (Wortlaut unverändert); die Rückmeldung in Worten ist 1,05rem und reserviert zwei
+  Zeilen, damit die Kurve nicht springt. Am Rechner (über 760px) bleibt das Layout wie bisher, nur mit der neuen Reihenfolge.
+- **Messskript:** Die Gesang-Seiten beginnen mit leerem `vk.gesang` (vorher steckten spätere Zustände im Gedächtnis des Kontexts); die
+  Übung wird über die aufgeklappte Wahl gewählt und wieder zugeklappt; neue Zustände „Lied von der Übungsseite mit Teil“ und „Zufall bzw.
+  Lied, Einstellungen offen“; gemeldet werden jetzt auch „Start nicht im Bild“, „Kurve nicht ganz im Bild“, Zeile länger als zwei Zeilen und eine
+  falsche Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung.
+- **Handbuch** `gesang.html`: neues Kapitel „Aufbau“ mit Skizze (fünf Nummern), „So geht's“, Manöverkritik („unter der Kurve“) und
+  Einstellungen nachgezogen; `einstellungen.html` und die anderen Kapitel blieben unberührt (Stufe-Grenze). `GESTALTUNG.md`: 2, 7.2
+  (Aufbau Gesangstrainer), 10.
+
 Reihenfolge zu den anderen Konzepten:
 - Stufe 1 kommt **nach** Stufe 1 von `kontrast.md` – beide ändern dieselben Regeln (Kopfleiste, `.thema-kopf`,
   `.fertig.an`, `button.prim`).
