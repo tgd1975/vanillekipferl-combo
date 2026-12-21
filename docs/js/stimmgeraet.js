@@ -1,8 +1,8 @@
 // Stimmgerät (Saiteninstrumente: Saite für Saite) und Anfangston (Gesang: Ton anhören und nachsingen).
 // Konzept Abschnitt 4.2, Knopf „Stimmen“. Öffnet sich als Dialog im Stil des Mikro-Checks.
-import { Analysator, rangeFor, median, kammerton, tonAbweichung } from "./erkennung.js?v=0ad00ae5";
-import { noteName } from "./bewertung.js?v=0ad00ae5";
-import { mcStil, skala, skalaHtml } from "./mikrocheck.js?v=0ad00ae5";
+import { Analysator, rangeFor, median, kammerton, tonAbweichung } from "./erkennung.js?v=d19d01fe";
+import { noteName } from "./bewertung.js?v=d19d01fe";
+import { mcStil, skala, skalaHtml } from "./mikrocheck.js?v=d19d01fe";
 
 function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 

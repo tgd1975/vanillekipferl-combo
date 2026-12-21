@@ -16,7 +16,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 ## Erledigt
 
-- [x] TD-22 - **Layout am eigenen Handy ausprobieren:** passt laut Besitzer; dabei aufgefallen: bei leisem Singen meldet die Seite das Mikrofon als aus, lauter geht es wieder (in Arbeit). [2026-12-21]
+- [x] TD-22 - **Layout am eigenen Handy ausprobieren:** passt laut Besitzer; dabei aufgefallen: bei leisem Singen meldet die Seite das Mikrofon als aus, lauter geht es wieder – behoben: Rauschsperre gilt als „leise“ (gelb), rot erst nach 10 s Stille. [2026-12-21]
 - [x] TD-18 - **Neues Stück Stufe 3 (Liederliste):** `docs/songs/index.json` aus `tools/lied.py`, Startseite und Gesangstrainer aus der Liste, Kurzname je Stimme am Handy – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-14 - **Layout Stufe 3 (Übung quer):** Kopf und Schritt-Zeile in einer Zeile, Streifen-Tippfläche – auf main und veröffentlicht; Konzept nach `erledigt/`. [2026-12-21]
 - [x] TD-23 - **Pedal Stufe 1:** Tasten Bild auf/Pos1/Leertaste/Bild ab/Ende auf Übungsseite und Gesangstrainer, Hinweis je Druck, `docs/pedal/vanillekipferl-combo.json`, Handbuch-Kapitel „Fußpedal“ – auf main und veröffentlicht; echtes Pedal offen (TD-24). [2026-12-21]
