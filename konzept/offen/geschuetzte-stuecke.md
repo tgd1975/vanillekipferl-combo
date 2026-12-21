@@ -118,6 +118,11 @@ Nicht Ziel:
   (das öffentliche `main` kennt `--ci-veroeffentlichen` noch nicht): Lauf „trocken“ auf GitHub grün – Bau auf dem Runner, Stempel, 450 Tests mit Passwort (auch das Probestück und der Leck-Test),
   Commit lokal, „Trocken: nichts gepusht“. Die Push-Logik (Erfolg, abgelehnter Push mit neuem Bau, fehlschlagende Tests ohne Push, kein Stück, kein Schalter im Werkzeug) wurde lokal gegen ein
   Bare-Repo als „öffentliches Repo“ durchgespielt, auch mit einem Commit, der zwischen Bau und Push dazukam.
+- **Nachgezogen nach der Prüfung (2026-12-21):** Tests in der Action mit `--test-concurrency=1`; `VK_PASSWORT` nur für den Testschritt (nicht über `$GITHUB_ENV`, `passwort.py --maskieren` zuerst, `--wert` im
+  Testschritt); Warnung (`::warning::`), wenn ein geschütztes Stück in `docs/songs/index.json` keinen Ordner im privaten Repo hat (gelöscht oder umbenannt); Bausteine der Action auf volle SHA, Dependabot
+  (wöchentlich) im privaten Repo; LilyPond in der Action festgelegt (`LILYPOND` in `veroeffentlichen.sh`); `paths-ignore` für `README.md` und `quellen/**`; nach einem abgelehnten Push `git clean -fdq docs`;
+  Hinweise in Skill `regie`, `veroeffentlichen` (nach einer Werkzeug-, Markup-, Format- oder `schutz.js`-Änderung die Action anstoßen, vor eigenem Push `git pull`) und Agent `pruefer` (Code auf `main` läuft
+  mit Passwort und Deploy-Key). Der Rechenzeit-Test ist auf `main` schon umgebaut (Vergleich mit der Bass-Übung).
 - **Reihenfolge der Übernahme:** zuerst `ci` ins öffentliche `main` (das Werkzeug kennt den Schalter), dann Quellen ins private `main`; bis dahin endet ein Lauf mit einem Stück rot („kennt --ci-veroeffentlichen noch nicht“), gepusht wird nichts.
 - **Nicht prüfbar vom Umsetzer:** der echte Push ins öffentliche `main` (nur lokal gegen ein Bare-Repo und „trocken“ auf GitHub geprüft, um dort nichts Unerwünschtes zu veröffentlichen); der tägliche Lauf (Zeitplan);
   das erste echte Stück (Canon in D) über die CI; Schüttelei-Karte im PDF auf dem Runner mit anderen Schriften als hier (nur bei einem Stück mit Schüttelei, Canon hat keine).
