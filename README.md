@@ -11,7 +11,8 @@ Notensätze der Familien-Weihnachtsband.
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschreibung `lied.toml` und die fertigen PDFs
 unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,
 Instrumente mit Stimmung und Kachel): sie ist die Vorgabe für jede `lied.toml`, die nur nennt, wer mitspielt und was
-abweicht. Ein neues Stück beginnt aus der Vorlage [`tools/vorlage/`](tools/vorlage/) (Skill `neues-stueck`). Gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
+abweicht. Ein Stück darf ohne Gesang sein (`melodie` ist dann eine Instrumentalstimme, die Teile heißen „Takt a–b“), und eine Saitenstimme
+darf statt Bundangaben Lage und Fingersatz tragen (Schreibweise im Skill `noten-bauen`). Ein neues Stück beginnt aus der Vorlage [`tools/vorlage/`](tools/vorlage/) (Skill `neues-stueck`). Gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
 Trainer-Daten und die Schüttelei-Karte, die `tools/karte.py` aus der Schüttelei-Stimme und dem Liedtext erzeugt; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näheres im Kopf der Datei und im Skill
 `noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
 `tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
@@ -59,8 +60,9 @@ Stylesheets und Daten einen Versionsstempel (`?v=…`), damit Browser nach einem
 mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlagen fehl, wenn der Stempel veraltet ist.
 
 Das Werkzeug selbst prüft ein kleines Probestück (`tests/probestueck/`: 4/4 mit Viertel-Auftakt, Gesang, Gitarre,
-Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite) samt seiner erzeugten Karte; dazu lässt es die Node-Tests
-über alle Stücke gegen das gebaute Probestück laufen. Weil es LilyPond braucht, läuft das nicht in
+Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite) samt seiner erzeugten Karte und ein zweites **ohne Gesang**
+(`tests/probestueck-instrumental/`: zwei Gitarren, Melodie-Gitarre mit Lage, Finger 0–4 und Halb-Barré ohne `\N\fr`-Angaben,
+Teile „Takt a–b“); dazu lässt es die Node-Tests über alle Stücke gegen die gebauten Probestücke laufen. Weil es LilyPond braucht, läuft das nicht in
 `node --test`, sondern nach jedem Umbau an `tools/lied.py`, `tools/karte.py` und `tools/lilypond/`:
 
 ```sh

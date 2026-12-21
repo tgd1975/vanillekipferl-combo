@@ -14,6 +14,8 @@ viewer = "viewer.ly"            # Web-Viewer: derselbe Satz als SVG samt Übungs
 
 melodie = "sopran"              # Melodie-Stimme: Silben und Namen der Teile
 text = "verseOne"               # Liedtext-Variable in noten.ly
+# Stück ohne Gesang: `melodie` ist eine Instrumentalstimme (z. B. "gitarre1"), `text` entfällt, die Teile heißen
+# „Takt a–b“, es gibt keine Schüttelei-Stimme. Ein Beispiel baut tests/probestueck-instrumental/.
 
 # Teile des Lernpfads (Takt von, Takt bis): je zwei bis drei Takte, der letzte Takt gehört schon zum nächsten Teil.
 # ÄNDERN: passend zur Taktzahl des Stücks.
@@ -34,6 +36,9 @@ variable = "melody"
 [[stimme]]
 kennung = "gitarre"
 variable = "gtr"
+# Lage und Fingersatz statt Bundangaben (\N\fr) in den Noten: `bund_in_noten = false` (das Werkzeug schreibt dann nichts in
+# noten.ly), `griff_nennen = false` (die Hinweise des Trainers nennen keine Saite und keinen Bund). Schreibweise: noten.ly.
+# Mehrere Gitarren: kennung = "gitarre1" / "gitarre2" mit `vorgabe = "gitarre"`, eigener name, kachel, unterzeile.
 
 [[stimme]]
 kennung = "schuettelei"

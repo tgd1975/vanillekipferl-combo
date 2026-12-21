@@ -25,7 +25,7 @@ for (const song of stuecke) {
     assert.ok(song.tempo > 0 && song.pickup >= 0 && song.pickup < song.barLength);
     assert.ok(song.title && song.key && Number.isInteger(song.year));
     assert.equal(new Set(song.parts.map((p) => p.id)).size, song.parts.length, "Stimmen-Kennungen doppelt");
-    assert.ok(song.parts.some((p) => p.kind === "voice"), "keine Gesangsstimme");
+    assert.ok(song.parts.some((p) => p.kind !== "shaker"), "keine Melodiestimme (Gesang, Saiten oder Tasten)");   // ein Stück ohne Gesang ist erlaubt (E-7)
     assert.ok(song.parts.filter((p) => p.kind === "shaker").length <= 1, "mehr als eine Schüttelei-Stimme");
     for (const p of song.parts) {
       assert.ok(ARTEN.includes(p.kind), `${p.id}: Art ${p.kind}`);

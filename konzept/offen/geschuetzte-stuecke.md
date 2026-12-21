@@ -40,3 +40,17 @@ Nicht Ziel:
 | 1 (Verschlüsselung) | E-1 bis E-6: `lied.py` baut ein Stück aus einem Pfad außerhalb des Repos; `geschuetzt = true` in `lied.toml` verschlüsselt seine Ausgabe; Startseite, Übungsseite, Noten-Viewer und PDF-Link entschlüsseln nach Passworteingabe; Workflows `neues-stueck` und `stueck-pruefen` und die Agenten kennen Stück-Ordner im privaten Repo. | Ein geschütztes Probestück läuft mit dem Probe-Passwort auf allen Seiten; ohne Passwort ist in `docs/` und im Git-Verlauf keine Note lesbar (Test); Stille Nacht unverändert. |
 | 2 (Instrumentalstück) | E-7, E-8 in `tools/lied.py`, Vorlage und Skill `noten-bauen`. | Ein Probestück ohne Gesang mit Lagen-Bundangabe baut, Teile „Takt a–b“, Trainer bewertet die Töne richtig. |
 | 3 (Canon in D) | Stück im privaten Repo nach Skill `neues-stueck` (Workflow auf das Wort des Besitzers), Gitarre 1 nach den Scans des Besitzers, Gitarre 2 selbst gesetzt. | Freigabe von Notenlektor und Prüfer, auf der Seite mit Passwort spielbar. |
+
+### Umgesetzt: Stufe 2 (Instrumentalstück), 2026-12-21, Zweig `instrumental`
+
+- **E-7:** `melodie` in `lied.toml` darf jede Stimme außer der Schüttelei sein; `text` ist nur mit Gesangsstimme Pflicht;
+  ohne Liedtext heißen die Teile „Takt a–b“ (ein einzelner Takt: „Takt a“); eine Schüttelei-Stimme ohne Silben bricht ab
+  (die Karte zeigt die Silben). Stille Nacht und das Probestück mit Gesang bauen byte-gleich wie vorher.
+- **E-8:** Fingersatz, Lage und Halb-Barré stehen LilyPond-eigen in `noten.ly` (Schreibweise im Skill `noten-bauen`, Hilfsfunktionen
+  `lage` und `halbBarre` im Probestück); `bund_in_noten = false` genügt – das Werkzeug rechnet Saite und Bund für den Trainer wie
+  beim E-Bass selbst und schreibt nichts in die Quelle; Fingersatz, Lage und Spanner erscheinen nicht in den Trainer-Daten.
+- Probestück ohne Gesang `tests/probestueck-instrumental/` (zwei Gitarren), geprüft in `tests/probestueck.py`; Vorlage und Skill
+  nennen die Möglichkeit.
+- **Abweichung (Technik, nicht im Konzept):** neues Feld `griff_nennen = false` je Stimme in `lied.toml` (JSON `noGrip`,
+  `docs/js/bewertung.js`): die Hinweise des Trainers nennen dann nur den Ton, keine (gerechnete, für die Lage falsche)
+  Saite und keinen Bund – so setzt es „keine Saiten“ des Besitzers auch für die Rückmeldung um. Test `tests/instrumental.test.mjs`.
