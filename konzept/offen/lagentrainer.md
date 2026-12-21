@@ -1,0 +1,191 @@
+# Konzept: Lagentrainer – die Töne am Griffbrett der Gitarre
+
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 von 4, Zweig lagen-fragen)** · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
+`docs/handbuch/`, `tests/`, `tools/` (Stempel, Layout-Prüfung), `README.md`
+
+## 1 Ziel
+
+Wer Gitarre spielt, weiß danach in jeder Lage ohne Nachrechnen, **wo welcher Ton liegt** – zuerst in der 0., 2., 5.
+und 7. Lage, dann in den übrigen. Geübt wird am Bildschirm, ohne Instrument, in Runden von ein bis zwei Minuten:
+
+- **„Wo ist überall ein A?“** – die Lage ist als Griffbrett-Ausschnitt zu sehen, du tippst alle Stellen an.
+- **„Welcher Ton ist das?“** – eine Stelle ist markiert („VII. Lage · 3. Saite · Bund 10“), du wählst den Tonnamen.
+
+Punkte, Sterne und eine Landkarte des Griffbretts zeigen, was schon sitzt und was nicht, und der Trainer fragt das
+Unsichere öfter.
+
+Der Trainer steht für sich: Er lehrt Lage × Saite × Bund → Ton und zurück, unabhängig von einem Stück. Wie ein Stück
+seine Lagen und Finger schreibt (Canon in D: `geschuetzte-stuecke.md`, E-8), bleibt Sache des Stücks.
+
+Nicht Ziel:
+
+- **Andere Stimmungen und Instrumente.** Nur die Gitarre in Normalstimmung E–A–D–G–H–e (`besetzung.toml`,
+  `instrument.gitarre`). Ukulele und E-Bass wären eine spätere Erweiterung derselben Logik, kein Teil dieses Konzepts.
+- **Fingersatz.** Der Trainer fragt Saite und Bund, nie den Finger.
+- **Akkorde, Tonleitern, Intervalle.** Nur einzelne Töne.
+- **Konten, Bestenliste über Geräte.** Der Stand liegt wie überall auf der Seite am Gerät.
+
+## 2 Begriffe und Musik
+
+- **Saiten** zählen wie in den Noten: 1 = hohes e, 6 = tiefes E. Leere Saiten als MIDI-Töne 64, 59, 55, 50, 45, 40
+  (aus `besetzung.toml`).
+- **Lage n** (n = 1 … 12): die vier Bünde n bis n + 3. **Bünde zählen immer vom Sattel** (E-1): Die 7. Lage sind
+  die Bünde 7–10; „VII. Lage · 3. Saite · Bund 10“ ist die G-Saite am Bund 10 = **F**.
+- **0. Lage**: die leeren Saiten und die Bünde 1–4 (E-2). Die 1. Lage sind dieselben Bünde ohne leere Saiten.
+- In jeder Lage kommen alle zwölf Töne mindestens einmal vor; die Stammtöne ein- bis dreimal. Beispiel 2. Lage: A
+  liegt dreimal (6. Saite Bund 5, 3. Saite Bund 2, 1. Saite Bund 5).
+- **Tonnamen deutsch**: C D E F G A H, B ist das erniedrigte H. Die Oktave spielt keine Rolle – jedes A ist „A“.
+- **Vorzeichen**: ein Knopf je Ton mit beiden Namen („Fis / Ges“), gefragt wird im Wechsel mit einem der beiden
+  (E-3); die Rückmeldung zeigt „Fis = Ges“. Die übrige Seite bleibt bei Kreuz und B.
+- **Stellen**: Bund 0 bis 15 sind 96 Stellen, 59 davon tragen einen Stammton (0. Lage 18 von 30, 2. Lage 15 von 24,
+  5. Lage 16 von 24, 7. Lage 17 von 24).
+
+## 3 Die Seite
+
+Eigene Seite `docs/lagen/` neben dem Gesangstrainer, von der Startseite über einen Block „🎸 Lagentrainer“ erreichbar.
+Aufbau wie der Gesangstrainer: Kopfleiste, Einstellungen eingeklappt mit ihrer Wahl in einer Zeile, darunter die
+Aufgabe. Am Handy hochkant steht alles ohne Scrollen im Bild.
+
+### 3.1 Griffbrett
+
+- Waagrechter Ausschnitt: sechs Saiten, die vier Bünde der Lage (0. Lage: Sattel, leere Saiten als Kreise links
+  davon, Bünde 1–4). Ausrichtung wie die Tabulatur: hohes e oben, tiefes E unten, Sattel links (E-9).
+- Über dem Ausschnitt die Lage römisch: „**V. Lage** · Bund 5–8“. Unter jedem Bund seine Nummer vom Sattel
+  (5, 6, 7, 8); die Saiten sind links mit Nummer und Name beschriftet („3 · G“).
+- Jede Stelle (Saite × Bund) ist eine Tippfläche von mindestens 44px. Punkteinlagen (Bund 3, 5, 7, 9, 12, 15) sind als
+  blasse Punkte eingezeichnet, damit der Ausschnitt wie das eigene Griffbrett aussieht.
+- Gezeichnet als SVG mit den Farben aus `GESTALTUNG.md` (hell und dunkel); Rückmeldung in den vorhandenen
+  Rückmeldefarben, immer mit Symbol (✓, ✗), nie nur über Farbe.
+
+### 3.2 Aufgabe „Wo ist überall …?“ (Finden)
+
+1. Frage: „Wo ist überall ein **A**?“ Dazu die Zahl der Stellen als leere Kästchen („○ ○ ○“), damit klar ist, wann
+   man fertig ist (E-10); sie füllen sich beim Finden.
+2. Tippen: Richtige Stelle wird grün mit ✓ und dem Tonnamen, der Ton erklingt (`synth.js`, Zupfklang). Falsche
+   Stelle wird rot mit ✗ und zeigt, welcher Ton dort wirklich liegt – der Fehler lehrt gleich etwas.
+3. Sind alle gefunden, geht es nach kurzer Pause von selbst weiter. „Zeig’s mir“ löst auf (zählt als nicht gewusst).
+
+### 3.3 Aufgabe „Welcher Ton ist das?“ (Benennen)
+
+1. Eine Stelle ist markiert, darüber als Text: „VII. Lage · 3. Saite · Bund 10“; eine leere Saite heißt „0. Lage · 5. Saite · leer“.
+2. Antwort über Knöpfe: sieben Stammtöne (C D E F G A H), mit Vorzeichen zwölf. Am Rechner auch über die Tasten
+   C D E F G A H.
+3. Richtig: Stelle grün, Ton erklingt, weiter. Falsch: die richtige Antwort erscheint an der Stelle, der gewählte
+   Knopf wird rot; weiter mit Tippen.
+
+### 3.4 Einstellungen
+
+| Einstellung | Auswahl | Vorgabe |
+|---|---|---|
+| Lage | 0. · 2. · 5. · 7. groß nebeneinander; „weitere Lagen“ klappt 1., 3., 4., 6., 8.–12. auf; „gemischt“ (alle, in denen schon ein Stern erreicht ist) | 0. Lage |
+| Aufgabe | Finden · Benennen · beides gemischt | beides gemischt |
+| Töne | Stammtöne · alle zwölf | Stammtöne |
+| Klang | an · aus | an |
+
+Alle Lagen sind von Anfang an wählbar, nichts ist gesperrt (E-5). Die 12. Lage reicht bis Bund 15 (E-11).
+
+## 4 Runden, Punkte, Sterne
+
+Startwerte; sie werden beim Ausprobieren nachgestellt.
+
+- **Runde**: 10 Fragen in einer Lage. Am Ende: Punkte, Sterne, „das saß“, „das noch nicht“ (die Töne mit Fehlern,
+  mit ihren Stellen am Griffbrett), Knöpfe „Noch einmal“ und „Nächste Lage“.
+- **Punkte je Frage** (höchstens 15): 10 für eine Antwort ohne Fehler; je Fehltipp 4 weniger (nie unter 0);
+  aufgelöst = 0. Dazu bis zu 5 Punkte fürs Tempo: Benennen unter 2 s volle 5, bis 6 s linear auf 0; Finden
+  dieselbe Rechnung je gesuchter Stelle (Schnitt über die Stellen).
+- **Was bei „Finden“ gezählt wird**: Die Zeit einer Stelle läuft ab der Frage bzw. ab dem letzten richtigen Tipp. Ein
+  Fehltipp zählt bei der angetippten Stelle als falsch (dort wurde der Ton verwechselt); die gesuchten Stellen zählen
+  als richtig, sobald sie gefunden sind, bei „Zeig’s mir“ als falsch.
+- **Zeit**: Ist die Seite nicht sichtbar (anderer Tab, Bildschirm aus), steht die Uhr.
+- **Serie**: Ab der dritten fehlerfreien Antwort in Folge zeigt die Runde „3 in Folge“, „4 in Folge“ …; ein Fehler
+  setzt sie zurück. Sie gibt keine Punkte, nur Ansporn (und die längste Serie steht im Ergebnis).
+- **Sterne je Runde** nach dem Anteil fehlerfrei beantworteter Fragen, mit derselben Regel wie im Lernpfad (`sterne`
+  in `bewertung.js`: ab 60 % ★, ab 80 % ★★, ab 95 % ★★★ – bei 10 Fragen
+  heißt ★★★ fehlerfrei, E-12). Gemerkt wird je Lage, Aufgabe und Tonvorrat das beste
+  Ergebnis.
+- **Stand je Stelle** aus ihren letzten drei Antworten: **sitzt** = alle drei richtig, im Schnitt unter 3 s;
+  **geht** = die letzten zwei richtig; **unsicher** = alles andere; **neu** = noch nie gefragt.
+- **Auswahl der Fragen**: Gewicht je Stelle: neu 3, unsicher 4, geht 2, sitzt 1. „Benennen“ zieht eine Stelle nach
+  Gewicht; „Finden“ zieht einen Ton, sein Gewicht ist das höchste seiner Stellen in der Lage. Nie zweimal
+  hintereinander dieselbe Stelle bzw. derselbe Ton. So kommt das Unsichere von selbst öfter.
+
+## 5 Anreize über die Runde hinaus
+
+- **Landkarte**: Unter „Mein Griffbrett“ das ganze Griffbrett von Bund 0 bis 15, jede Stelle gefärbt nach Stand:
+  noch nie gefragt (leer) · unsicher · geht · sitzt (Stand wie in Abschnitt 4), dazu eine Legende. Die Karte ist nur
+  zum Ansehen und passt am Handy ganz ins Bild (E-6); Einzelheiten stehen bei den Lagen-Kacheln. Darüber eine Zeile,
+  gezählt **je Tonvorrat** (E-4): mit Stammtönen „47 von 59 Stellen sitzen“, mit allen Tönen „von 96“; Stellen
+  außerhalb des Tonvorrats bleiben blass. Die Karte ganz zu füllen heißt, das Griffbrett zu können.
+- **Lagen-Übersicht**: Die Lagen als Kacheln mit ihren Sternen (bis zu 3 je Aufgabe); die vier Fokus-Lagen zuerst
+  und größer.
+- **Blitzrunde**: 60 Sekunden, so viele Benennen-Fragen wie möglich in einer Lage; ein Fehler kostet 3 Sekunden.
+  Eigener Bestwert je Lage und Tonvorrat („Bestwert: 23“).
+- **Abzeichen** – nur Meilensteine (E-7), jedes mit Datum, zu sehen bei der Lagen-Übersicht: „0. Lage sitzt“ (alle
+  Stellen der Lage im gewählten Tonvorrat sitzen); „Vier Lagen“ (0., 2., 5., 7. sitzen); „Mit Vorzeichen“ (eine Lage
+  mit allen zwölf Tönen auf ★★★); „Ganzes Griffbrett“ (alle 96 Stellen sitzen). Die einzelnen Lagen zeigen ihre
+  Sterne.
+
+Bewusst nicht: Ranglisten, Leben, Zeitdruck in der normalen Runde, gesperrte Lagen (E-5), Zähler „Tage in Folge“ (E-8).
+
+## 6 Technik
+
+- **Logik ohne Browser** in einem neuen Modul `docs/js/griffbrett.js`: Ton einer Stelle, Stellen einer Lage, Stellen
+  eines Tons in einer Lage, Tonnamen deutsch, Frage ziehen nach Gewicht (Zufall als Parameter, damit prüfbar),
+  Punkte, Sterne, Stand je Stelle, Abzeichen. Tests `tests/lagen.test.mjs`.
+  Die Sternregel kommt als eigene kleine Funktion mit denselben Grenzen – ein Import aus `bewertung.js` zöge
+  Erkennung und Übungslogik mit.
+- **Seite** `docs/lagen/index.html`, `lagen.css`, `lagen.js` (Zeichnen, Tippen, Ablauf); Kopfleiste, Thema und Klang
+  aus den vorhandenen Modulen (`kopf.css`, `thema.js`, `synth.js`).
+- **Stand** in `localStorage` unter **einem** Schlüssel `vk.lagen` mit Versionsnummer (`{v: 1, …}`): je Stelle die
+  letzten drei Antworten (richtig, Zeit), Bestwerte, Abzeichen. Lesen und Schreiben über Funktionen, die den
+  Speicher als Parameter bekommen (wie `kurs.js`, so ohne Browser prüfbar); ist der Speicher gesperrt, läuft die
+  Runde und der Stand gilt bis zum Neuladen. Spätere Stufen erweitern das Format, ohne den Stand zu verlieren.
+  „Stand zurücksetzen“ in den Einstellungen mit Rückfrage im Seitentext (zweiter Knopf „Wirklich löschen“), kein
+  Browser-Dialog.
+- **Prüflisten erweitern**, damit die neue Seite erfasst wird: `tools/stempel.py` (`lagen/*`), `tests/kopf.test.mjs`
+  (Seitenliste, „?“ zum Handbuch-Kapitel), `tests/kontrast.test.mjs` (`lagen.css`, Sterne), `tools/layout-pruefen.cjs`
+  (Seite und Kapitel: ohne Scrollen, 44px). Der Block auf der Startseite bekommt eine eigene Klasse, nicht
+  `gesangstrainer` (`tests/startseite.test.mjs` erwartet genau einen solchen).
+- Kein Mikrofon, kein Fußpedal, keine Liederliste – die Seite steht für sich.
+
+## 7 Stufen der Umsetzung
+
+Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
+
+| Stufe | Inhalt | Fertig, wenn |
+|---|---|---|
+| Stufe 1 (Fragen) | Seite mit Griffbrett, beide Aufgaben, Lagen 0, 2, 5, 7, Stammtöne, Runde mit 10 Fragen, Punkte und Sterne am Ende (nicht gemerkt), Klang, Block auf der Startseite, kurzes Handbuch-Kapitel `docs/handbuch/lagen.html` (das „?“ der Kopfleiste zeigt dorthin). | Alle Tests und die Layout-Prüfung laufen mit der neuen Seite in ihren Listen (jede Stelle der vier Lagen hat den richtigen Ton, Beispiel „VII · 3. Saite · Bund 10 = F“), Stempel gesetzt; eine Runde am Handy hochkant und am Rechner in hell und dunkel durchgespielt, ohne Scrollen. |
+| Stufe 2 (Stand und Landkarte) | Stand je Stelle gemerkt, Fragen nach Gewicht, Sterne je Lage und Aufgabe, Lagen-Übersicht, „Mein Griffbrett“, Zurücksetzen. | Nach zwei Runden mit absichtlichen Fehlern auf einem Ton kommt dieser Ton nachweislich öfter (Test mit festem Zufall); Karte und Sterne überleben das Neuladen. |
+| Stufe 3 (Alle Töne, alle Lagen) | Vorzeichen mit Doppelnamen, Lagen 1, 3, 4, 6, 8–12, „gemischt“. | Tests: jede Stelle Bund 0–15 mit beiden Namen; „Wo ist ein Ges?“ und „Wo ist ein Fis?“ verlangen dieselben Stellen. |
+| Stufe 4 (Blitzrunde und Abzeichen) | Blitzrunde mit Bestwert, Abzeichen. | Tests für die Abzeichen (je Tonvorrat); Blitzrunde am Handy gespielt. |
+
+Jede Stufe führt das Handbuch-Kapitel und den Abschnitt im README mit.
+
+Spätere Ideen, keine Stufen dieses Konzepts (jede bräuchte eine eigene Entscheidungsrunde): **vom Notenbild** – eine
+Note im Violinschlüssel der Gitarre, du tippst die Stelle in der Lage; **mit der Gitarre** – „Spiel ein A in der
+V. Lage“, das Mikrofon hört die Tonhöhe (`erkennung.js`), kann aber nur die Oktave unterscheiden, nicht die Saite.
+
+## 8 Entscheidungen
+
+Entschieden am 2026-12-21 (Formular im Chat, drei Runden, nach der Zweitmeinung des Agenten `konzept-pruefer`). Offen
+ist nichts mehr.
+
+| Nr. | Frage | Entscheidung |
+|---|---|---|
+| E-1 (Bundzählung) | „7. Lage, 4. Bund“: der vierte Bund der Lage oder vom Sattel gezählt? | **Vom Sattel gezählt.** Der Trainer nennt immer die echte Bundnummer („VII. Lage · 3. Saite · Bund 10“); die Lage sagt nur, welcher Ausschnitt gezeigt wird. Statt Bünde 1–4 je Lage. |
+| E-2 (0. Lage) | Was ist die 0. Lage? | **Leere Saiten und Bünde 1–4**; die 1. Lage sind dieselben Bünde ohne leere Saiten. Statt leere Saiten + Bund 1–3. |
+| E-3 (Namen mit Vorzeichen) | Nur Kreuz und B wie sonst auf der Seite, oder beide Namen? | **Beide Namen im Wechsel**, ein Knopf „Fis / Ges“. Statt nur Cis, Dis, Fis, Gis, B. |
+| E-4 (Karte und Tonvorrat) | Zählen Karte, „Lage sitzt“ und Abzeichen je Tonvorrat oder immer alle Stellen? | **Je Tonvorrat** („47 von 59“ mit Stammtönen, „von 96“ mit allen); die übrigen Stellen bleiben blass. |
+| E-5 (Freischalten) | Alle Lagen frei wählbar oder nacheinander freischalten? | **Alles frei wählbar**; die vier Fokus-Lagen stehen zuerst und größer. |
+| E-6 (Karte am Handy) | Karte antippbar (dann seitlich scrollen) oder nur zum Ansehen? | **Nur ansehen**, ganz im Bild. |
+| E-7 (Abzeichen) | Abzeichen je Lage oder nur Meilensteine? | **Nur Meilensteine**: „0. Lage sitzt“, „Vier Lagen“, „Mit Vorzeichen“, „Ganzes Griffbrett“. |
+| E-8 (Tage in Folge) | Tageszähler ja oder nein? | **Nein.** Kein Zähler. |
+| E-9 (Ausrichtung) | Griffbrett wie die Tabulatur oder wie beim Hinunterschauen? | **Wie die Tabulatur**: hohes e oben, Sattel links. Nicht umschaltbar. |
+| E-10 (Zahl der Stellen) | Zeigt „Wo ist überall ein A?“ die Zahl der gesuchten Stellen? | **Ja, als Kästchen.** Statt Knopf „Fertig“. |
+| E-11 (Höchste Lage) | Bis zur 9. Lage (Bund 12) oder höher? | **Bis zur 12. Lage** (Bund 15). |
+| E-12 (Drei Sterne) | ★★★ nur mit 10 von 10? | **Ja, drei Sterne = fehlerfrei**, gleiche Regel wie im Lernpfad. |
+
+Technik, von Claude entschieden (Widerspruch jederzeit): Handbuch-Kapitel schon in Stufe 1; Prüflisten für die neue
+Seite erweitern; ein Schlüssel `vk.lagen` mit Versionsnummer; Zählweise bei „Finden“ und Gewichte (Abschnitt 4);
+eigene Sternfunktion statt Import; Rückfrage beim Zurücksetzen im Seitentext; Notenbild und Mikrofon nur als spätere
+Ideen.

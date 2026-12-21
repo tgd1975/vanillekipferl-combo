@@ -28,6 +28,17 @@ test("Aufgeklappt: Genauigkeit und Kammerton zuunterst", () => {
   assert.deepEqual(ids, ["uebung", "lage", "bereich", "sprung", "seq", "lied", "teil", "vorspielen", "hilfston", "genau", "kammer"]);
 });
 
+test("Fünf Übungen: Stimmlage ist die fünfte; Stimmlage, Hilfston und Genauigkeit entfallen beim Messen", () => {
+  const seg = html.match(/<div class="seg" id="uebung">([\s\S]*?)<\/div><\/div>/)[1];
+  assert.deepEqual([...seg.matchAll(/data-v="([^"]+)"/g)].map((m) => m[1]), ["treffen", "sequenz", "lied", "frei", "stimmlage"]);
+  for (const f of ['<div class="feld ohne-lied ohne-stimmlage"><span>Stimmlage</span>', '<label class="chk nur-treffen ohne-stimmlage"><input type="checkbox" id="hilfston">',
+    '<div class="feld nur-treffen ohne-stimmlage"><span>Genauigkeit</span>']) pos(f);
+  assert.match(css, /body\.u-stimmlage \.ohne-stimmlage/);
+  assert.match(html, /<section id="lagen" class="kritik lagen"[^>]*hidden><\/section>/, "Ergebnis unter der Kurve (E-8)");
+  assert.ok(pos('id="lagen"') > pos('id="kurve"') && pos('id="lagen"') > pos('id="kritik"'), "das Ergebnis steht unter der Kurve, wie die Manöverkritik");
+  assert.match(lies("gesang/gesang.js"), /URLQ\.get\("uebung"\) === "stimmlage"/, "die Kachel der Startseite öffnet die Übung per URL");
+});
+
 test("Reihenfolge der Bühne (E-7): Anzeige, Knöpfe, Tonfolge, Kurve, Rückmeldung", () => {
   const f = ['class="anzeige"', 'class="knoepfe"', 'id="reihe"', 'id="kurve"', 'id="rat"', 'id="kritik"'].map(pos);
   assert.deepEqual(f, [...f].sort((a, b) => a - b));
@@ -57,4 +68,6 @@ test("Zeile der Wahl nach der Tabelle in Konzept 4.4", () => {
     "Lied · Stille Nacht · Alt 1 · T7–9 · Holder Knabe im lockigen Haar");
   assert.equal(wahlZeile({ uebung: "lied", lage: "alt" }), "Lied", "Lied noch nicht geladen");
   assert.equal(wahlZeile({ uebung: "frei", lage: "tenor" }), "Frei singen");
+  assert.equal(wahlZeile({ uebung: "stimmlage", lage: "tenor" }), "Stimmlage messen");
+  assert.equal(wahlZeile({ uebung: "treffen", lage: "bariton", bereich: "mitte", sprung: "mittel" }), "Zufall · Bariton · Mitte · Sprünge mittel");
 });

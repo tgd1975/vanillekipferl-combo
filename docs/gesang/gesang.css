@@ -19,8 +19,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
 /* Einstellungen je Übung (Klasse u-<übung> am body) */
-body.u-frei .nur-treffen, body:not(.u-treffen) .nur-zufall, body:not(.u-sequenz) .nur-sequenz, body:not(.u-lied) .nur-lied,
-body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { display: none !important; }
+body.u-frei .nur-treffen, body.u-stimmlage .ohne-stimmlage, body:not(.u-treffen) .nur-zufall, body:not(.u-sequenz) .nur-sequenz, body:not(.u-lied) .nur-lied,
+body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe, body.u-stimmlage .nur-reihe { display: none !important; }
 
 .kopf { position: sticky; top: 0; z-index: 5; }   /* Aussehen der Leiste: ../kopf.css */
 
@@ -107,7 +107,30 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe { disp
 .kritik ul.arbeiten .k-zeichen { color: var(--near-t); }
 .k-zeile { font: inherit; color: inherit; text-align: left; background: transparent; border: 0; border-bottom: 1px dotted var(--muted); padding: 0; cursor: pointer; }
 .k-zeile:hover, .k-zeile.an { background: var(--band); border-bottom-color: var(--acc); }
+/* Ergebnis der Stimmlagen-Messung (Konzept stimmlage-messen.md, Abschnitt 4): Zeile, Vorschlag, Balken der sechs Lagen neben dem eigenen
+   Umfang. Die Farben kommen von der Seite (hell und dunkel); zu jedem Balken steht der Name mit den Tönen in Schrift davor. */
+.lagen { --lw: 10.8em; }
+.lagen p { margin: 0 0 8px; }
+.sl-umfang { font-size: 1.05rem; }
+.sl-vorschlag { font-size: 1.05rem; }
+.sl-vorschlag b { color: var(--acc); }
+.sl-hinweis-richtung { color: var(--near-t); font-size: .92rem; }
+.sl-chart { position: relative; display: grid; row-gap: 4px; margin: 10px 0 4px; }
+.sl-zeile { display: grid; grid-template-columns: var(--lw) 1fr; align-items: center; min-height: 24px; font-size: .82rem; }
+.sl-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-name b { margin-right: .25em; }
+.sl-bahn { position: relative; display: block; height: 16px; }
+.sl-bar { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: color-mix(in srgb, var(--muted) 40%, var(--panel)); }
+.sl-zeile.erste .sl-bar { background: var(--acc); }
+.sl-zeile.zweite .sl-bar { background: color-mix(in srgb, var(--acc) 50%, var(--panel)); }
+.sl-zeile.erste .sl-name { font-weight: 700; }
+.sl-zeile.du .sl-bar { background: color-mix(in srgb, var(--ok) 35%, var(--panel)); border: 1px solid var(--ok); }
+.sl-bequem { position: absolute; top: 0; bottom: 0; background: var(--ok); border-radius: 3px; }
+.sl-linie { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--ok); opacity: .7; pointer-events: none; }
+.sl-legende { color: var(--muted); font-size: .8rem; }
+.sl-hinweis { color: var(--muted); font-size: .9rem; margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid var(--line); }
 .leise { color: var(--muted); font-size: .9rem; text-align: center; }
+.nebenknopf { font: inherit; font-size: .9rem; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
 details.leise { text-align: left; margin-top: 16px; }
 details.leise summary { cursor: pointer; }
 /* Handy hochkant: Anzeige, Knöpfe und die ganze Kurve in einem Bild (Layout Stufe 2). Die Kurve nimmt die Höhe, die nach
@@ -129,8 +152,10 @@ details.leise summary { cursor: pointer; }
 @media (max-width: 380px) { .wahl > summary { font-size: .86rem; padding: 8px 12px; gap: 8px; } }
 @media (max-width: 560px) {
   .anzeige b { font-size: 1.7rem; }
-  .feld { width: 100%; justify-content: space-between; }
+  .feld { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+  #uebung button { padding-left: 8px; padding-right: 8px; }   /* fünf Übungen: sonst breiter als der Bildschirm; die Wahl rutscht notfalls unter ihr Wort */
 }
+@media (max-width: 380px) { #uebung button { padding-left: 5px; padding-right: 5px; font-size: .86rem; } }
 /* Touch: Daumengröße (Leitlinie 3, Konzept Layout). Die Segmente einer Wahl (.seg) sind ein Bedienelement und liegen
    Rand an Rand; getrennte Knöpfe (Start, Tonfolge) haben mindestens 8px Abstand. */
 @media (pointer: coarse) {
@@ -143,5 +168,6 @@ details.leise summary { cursor: pointer; }
   .reihe button { min-height: 44px; }
   .knoepfe button { min-height: 44px; }
   .k-zeile { display: inline-flex; align-items: center; min-height: 44px; }
+  .nebenknopf { min-height: 44px; }
   details.leise summary { display: flex; align-items: center; min-height: 44px; }
 }

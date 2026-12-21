@@ -18,7 +18,7 @@ Trainer-Daten und die Schüttelei-Karte, die `tools/karte.py` aus der Schüttele
 `noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
 `tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
 Trainer-Daten unter `docs/songs/`) samt Gesangstrainer `docs/gesang/` (Töne treffen: Zufall, Sequenzen vom Anfänger bis zum Hobbychor, die Töne
-einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`; die Einstellungen sind
+einer Liedstimme der Reihe nach; Logik in `docs/js/tonziel.js`; dazu die Messung „Welche Stimmlage habe ich?“ – Kachel auf der Startseite, Übung „Stimmlage“ im Trainer: Sprechlage, tiefster und höchster Ton in Halbtonschritten, Vorschlag unter den sechs Chorlagen, Ablauf und Rechnung in `docs/js/stimmlage.js`, Konzept [`konzept/offen/stimmlage-messen.md`](konzept/offen/stimmlage-messen.md); die Einstellungen sind
 immer eingeklappt und zeigen ihre Wahl in einer Zeile, Anzeige, Knöpfe und ganze Kurve stehen am Handy hochkant ohne Scrollen im Bild). Welche Lieder es gibt, steht in der Liederliste `docs/songs/index.json`
 (Kennung, Titel, Jahr, Stimmen mit Kachel, PDF mit Seitenzahl, Seitenliste; neuestes Jahr zuerst): `tools/lied.py` schreibt sie und die Blöcke
 der Stücke auf der Startseite (zwischen den Markierungen `stuecke:anfang` und `stuecke:ende` in `docs/index.html`, ohne JavaScript); der
@@ -32,6 +32,15 @@ beim Sperren üblich) oder kommen keine Blöcke mehr, öffnet `Mikro` dasselbe G
 bleiben angemeldet, der eigene Kontext fürs Mikrofon wird neu angelegt); beim Zurückkommen werden die AudioContexts fortgesetzt (ohne Fingertipp
 beim nächsten Tipp). Die Entscheidungen sind reine Funktionen (`mikroDefekt`, `wiederPlan`; Test `tests/mikro-dauer.test.mjs`); der Ablauf mit
 gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs`. Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“.
+
+Das **Protokoll** (`docs/js/protokoll.js`, Test `tests/protokoll.test.mjs`) schreibt auf allen Seiten mit, was geschieht: Seite (sichtbar/versteckt,
+pagehide, Fehler, Geräteliste), Mikrofon (jedes `open()` mit allen Track-Einstellungen, Track-Ereignisse, „verloren“ mit Grund und Zustand, Neuöffnen,
+Kontexte), Blockstatistik alle 10 s (Lücken, Sprünge, stille Blöcke, Pegel, Uhren), Wake Lock, Hauptthread-Aussetzer, Mikro-Check (Rauschmessung,
+Proben) und je Aufnahme auf der Übungsseite alles zum Nachrechnen samt Pegel-, Ton-, Soll- und Schwellenspur und den fehlenden Noten. Es liegt als
+Ringpuffer (höchstens 600 Zeilen, rund 40 kB) im `localStorage` (`vk.protokoll`), enthält keine Abtastwerte und ändert nie das Verhalten (das Worklet
+zählt leere Eingänge nur mit). Der Besitzer kopiert es mit „Protokoll kopieren“ (Übungsseite: ⋯ Mehr; Gesangstrainer: ganz unten; Mikro-Check: letzter
+Schritt) in den Chat; „Aufnahme speichern (WAV)“ speichert die letzte Aufnahme. `tools/mikro-pruefen.cjs` prüft die Zeilen im Browser und kann mit
+`--experiment` einen stillen Eingang messen (`--protokoll <Datei>` schreibt das Protokoll). Handbuch: `docs/handbuch/mikrofon.html#protokoll`.
 
 Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite und
 Gesangstrainer: Bild auf, Pos1, Leertaste, Bild ab und Ende (Doppeldruck auf D); mit Stimme startet die Leertaste die Aufnahme, ohne
@@ -106,7 +115,8 @@ Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden.
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
 - [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`neues-stueck.md`](konzept/offen/neues-stueck.md),
-  [`pedal.md`](konzept/offen/pedal.md), [`geschuetzte-stuecke.md`](konzept/offen/geschuetzte-stuecke.md);
+  [`pedal.md`](konzept/offen/pedal.md), [`geschuetzte-stuecke.md`](konzept/offen/geschuetzte-stuecke.md),
+  [`stimmlage-messen.md`](konzept/offen/stimmlage-messen.md);
 - [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 

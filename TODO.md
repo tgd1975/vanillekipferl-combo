@@ -1,13 +1,14 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-35
+Nächste Kennung: TD-41
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
-wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erledigt“ (neueste zuerst), nie gelöscht.
+wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
 Überschriften ohne offene Zeile entfallen.
 
 ## Für dich
 
+- [ ] TD-40 - **Stimmlage messen ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ die Kachel „Welche Stimmlage habe ich?“ öffnen und die Messung mit deiner eigenen Stimme durchgehen, am Handy und am Laptop – sind die tiefen Vorspieltöne hörbar, passt der Umfang zu deinem Eindruck, stimmen die Texte? Bei Fehlern die Diagnosezeile aus dem Mikro-Check und, wenn du magst, die Probe (WAV) in den Chat. *(Regie)*
 - [ ] TD-31 - **Aufnehmen am Pixel 9 (Firefox), leise Stellen strichliert – Beleg schicken:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im 🎙️ Mikro-Check die Diagnosezeile kopieren und in Schritt 3 „Probe aufnehmen“, dabei so leise singen wie an den strichlierten Stellen; Stück und Stimme dazusagen – zeigt, ob das Handy bei leisem Singen Nullen liefert oder die Schwelle der Erkennung zu hoch liegt. Sobald „Protokoll kopieren“ veröffentlicht ist, zusätzlich das Protokoll nach einer Aufnahme mit strichlierten Stellen. *(Mikro-Stabilität)*
 - [ ] TD-30 - **Taster D am Pedal reparieren:** Lötstellen, Kabel und Masse-Leitung zum Taster D (GPIO 14) prüfen – das Prüfprogramm zählt dort keinen Druck; bis dahin läuft `docs/pedal/vanillekipferl-combo-3-tasten.json` (ohne „weiter“ und „fertig“). Danach „D nochmal testen“ sagen, dann kommt die 4-Taster-Belegung wieder aufs Pedal. *(Pedal)*
 - [ ] TD-25 - **Workflow „neues Stück“ einmal probelaufen lassen:** im Chat „neues Stück: <Titel>“ sagen und auf die Fragen „los“ – der Workflow `neues-stueck` legt das Stück in einem Zweig an, Notenlektor und Prüfer prüfen; bisher nur trocken geprüft (Abnahme aus Stufe 6, braucht dein Wort; am besten gleich mit einem echten neuen Stück). *(Regie)*
@@ -20,15 +21,23 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 Konzept [konzept/offen/geschuetzte-stuecke.md](konzept/offen/geschuetzte-stuecke.md).
 
-- [ ] TD-34 - **Geschützte Stücke Stufe 3 (Canon in D):** Noten im privaten Repo (Gitarre 1 nach den Scans, Gitarre 2), danach Bau, Prüfung, Veröffentlichung mit Passwort. *(Regie)*
+- [ ] TD-34 - **Geschützte Stücke Stufe 3 (Canon in D):** Noten im privaten Repo (Gitarre 1 nach den Scans, Gitarre 2), danach Bau, Prüfung, Veröffentlichung mit Passwort. Noten fertig im privaten Zweig `canon` (Notenlektor: Freigabe), die verschlüsselte Ausgabe erzeugt die Action des privaten Repos beim ersten Lauf; wartet auf Prüfung. *(Regie)*
+- [ ] TD-39 - **Geschützte Stücke Stufe 4 (CI):** GitHub Action im privaten Repo verschlüsselt und veröffentlicht; Canon in D als erstes Stück darüber. *(Regie)*
 
 Konzept [konzept/offen/stimmlage-messen.md](konzept/offen/stimmlage-messen.md).
 
-- [ ] TD-32 - **Stimmlage messen Stufe 1 (Messen):** Kachel „Welche Stimmlage habe ich?“, Übung „Stimmlage“ im Gesangstrainer (Sprechlage, hinunter, hinauf), Ergebnis mit sechs Lagen und Vorschlag, Bariton in den Übungslagen – Zweig `stimmlage`. *(Regie)*
 - [ ] TD-33 - **Stimmlage messen Stufe 2 (Meine Lage):** letzte Messung gemerkt, Übungsbereich „Meine“ in Zufall und Sequenz – Zweig `stimmlage`. *(Regie)*
+
+Konzept [konzept/offen/lagentrainer.md](konzept/offen/lagentrainer.md).
+
+- [ ] TD-35 - **Lagentrainer Stufe 1 (Fragen):** Seite `docs/lagen/` mit Griffbrett, „Wo ist überall …?“ und „Welcher Ton ist das?“, Lagen 0, 2, 5, 7, Stammtöne, Runde mit Punkten und Sternen, Block auf der Startseite, Handbuch-Kapitel – Zweig `lagen-fragen`. *(Regie)*
+- [ ] TD-36 - **Lagentrainer Stufe 2 (Stand und Landkarte):** Stand je Stelle gemerkt, Fragen nach Gewicht, Sterne je Lage, Lagen-Übersicht, „Mein Griffbrett“, Zurücksetzen – Zweig `lagen-stand`. *(Regie)*
+- [ ] TD-37 - **Lagentrainer Stufe 3 (Alle Töne, alle Lagen):** Vorzeichen mit Doppelnamen, Lagen 1, 3, 4, 6, 8–12, „gemischt“ – Zweig `lagen-toene`. *(Regie)*
+- [ ] TD-38 - **Lagentrainer Stufe 4 (Blitzrunde und Abzeichen):** Blitzrunde mit Bestwert, Abzeichen – Zweig `lagen-blitz`. *(Regie)*
 
 ## Erledigt
 
+- [x] TD-32 - **Stimmlage messen Stufe 1 (Messen):** Kachel „Welche Stimmlage habe ich?“, Übung „Stimmlage“ im Gesangstrainer, Ergebnis mit sechs Lagen und Vorschlag, Bariton in den Übungslagen – auf main und veröffentlicht; Probe mit echter Stimme offen (TD-40). [2026-12-21]
 - [x] TD-27 - **Geschützte Stücke Stufe 2 (Instrumentalstück):** Melodie ohne Gesang, Teile „Takt a–b“, Lage und Finger 0–4 statt Bundangaben, Halb-Barré, `griff_nennen = false` – fertig im Zweig `geschuetzt` (mit `instrumental` zusammengeführt), noch nicht auf main. [2026-12-21]
 - [x] TD-29 - **Mikrofon-Dauerbetrieb am Pixel 9 (Firefox) ausprobiert:** Aufnehmen am Handy läuft noch immer nicht stabil – geht als eigene Aufgabe an eine Fable-Sitzung. [2026-12-21]
 - [x] TD-28 - **Scans der Arbeitsversion von Canon in D:** vom Besitzer geschickt, liegen im privaten Repo unter `quellen/canon-in-d/`. [2026-12-21]
