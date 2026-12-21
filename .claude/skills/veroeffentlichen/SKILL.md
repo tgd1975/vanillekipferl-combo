@@ -15,6 +15,9 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
    `docs/viewer/svg/`, PDFs; nach einem Umbau am Werkzeug selbst auch das Probestück und `--alle`). Gilt für jedes
    Stück; kommt ein neues dazu, steht es nach dem Push gleich auf der Startseite (kein Entwurf) – darum erst
    veröffentlichen, wenn Notenlektor und Prüfer freigegeben haben (Skill `neues-stueck`).
+1a. **Geschütztes Stück:** bevor etwas committet wird, `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` von den Noten nichts lesbar
+   sein, im Verlauf nie eine offene Datei. Die Quellen liegen im privaten Repo und werden **dort** committet und gepusht (zuerst); ins öffentliche gehen nur die
+   `.enc`-Dateien, Liste und Startseite. Das Passwort steht nie in einem Commit-Text, einer Datei oder einem Bild.
 2. Versionsstempel setzen – **nach** der letzten Änderung unter `docs/`, sonst ist er wieder veraltet:
 
    ```sh

@@ -80,6 +80,11 @@ python3 tools/stempel.py && node --test tests/*.test.mjs
 git worktree remove ../vanillekipferl-combo-<kurzname> && git branch -d <kurzname>
 ```
 
+**Geschütztes Stück** (Quellen im privaten Repo, Konzept `konzept/offen/geschuetzte-stuecke.md`): der Umsetzer meldet zwei Zweige. Zuerst das private Repo
+(`git -C ../vanillekipferl-combo-privat merge <kurzname>`, Worktree und Zweig dort entfernen, pushen nach `origin` des privaten Repos), danach das
+öffentliche wie oben – die verschlüsselte Ausgabe im öffentlichen Zweig gehört zu genau diesem Stand der Quellen. Prüfer und Notenlektor bekommen
+beide Zweige und Worktrees genannt; das Passwort liest die Regie so wenig wie die Agenten (nie `cat geheim.toml`).
+
 Ändert das Stempeln nach dem Merge noch Dateien, kommt das als eigener kleiner Commit dazu. Liegen im
 Haupt-Checkout fremde Änderungen unter `docs/`, meldet der Stempel sie als veraltet – dann den Stempel am
 gemergten Stand in einer sauberen Kopie prüfen (`git archive main`), nicht fremde Dateien mitstempeln.

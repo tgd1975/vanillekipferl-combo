@@ -9,8 +9,11 @@ export const meta = {
 
 // Konzept konzept/offen/neues-stueck.md, Abschnitt 8.4. Zwei Agenten, eine Runde, nichts wird geändert.
 //
-// args: { ordner, zweig?, worktree?, quellen? }
-//   ordner    Stück-Ordner an der Repo-Wurzel, z. B. "stille-nacht-heilige-nacht-2026"
+// args: { ordner, zweig?, worktree?, quellen?, geschuetzt?, privatWorktree? }
+//   ordner    Stück-Ordner an der Repo-Wurzel, z. B. "stille-nacht-heilige-nacht-2026"; bei einem geschützten Stück der Pfad im privaten Repo,
+//             z. B. "../vanillekipferl-combo-privat/canon-in-d-2026" (Konzept konzept/offen/geschuetzte-stuecke.md)
+//   geschuetzt      true bei einem geschützten Stück: die Quellen liegen im privaten Repo, in docs/ nur Verschlüsseltes
+//   privatWorktree  Worktree des privaten Repos, wenn der Zweig dort liegt (statt im Haupt-Checkout)
 //   zweig     Zweig, der geprüft wird (Standard: main)
 //   worktree  Worktree dieses Zweigs, falls es einen gibt
 //   quellen   Pfade der Quellen (Klavierheft, Liedtext, Akkorde), wenn sie vorliegen – ohne sie prüft der Notenlektor
@@ -19,6 +22,12 @@ export const meta = {
 const a = args || {}
 if (!a.ordner || typeof a.ordner !== 'string') throw new Error('args.ordner fehlt (Stück-Ordner, z. B. "stille-nacht-heilige-nacht-2026") – siehe Skill neues-stueck')
 const zweig = a.zweig || 'main'
+const GESCHUETZT = a.geschuetzt === true
+const SCHUTZ = !GESCHUETZT ? '' :
+  `\nGESCHÜTZTES STÜCK: die Quellen liegen im privaten Repo (${a.privatWorktree ? `Worktree ${a.privatWorktree}` : 'Haupt-Checkout ../vanillekipferl-combo-privat'}), ` +
+  `in docs/ nur .enc-Dateien. Gebaut wird mit uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Stück-Ordner> --pruefen --docs <Scratchpad>/neu – ` +
+  `das Werkzeug liest das Passwort selbst; du liest, nennst und kopierst es nie (nie geheim.toml ausgeben). Der Bau ist bestimmt: die .enc-Dateien müssen ` +
+  `Byte für Byte denen in docs/ gleichen. Der Prüfer führt außerdem node --test tests/geschuetzt.test.mjs aus; der Notenlektor liest die Quellen im privaten Repo.`
 
 const BEFUND = {
   type: 'object',
@@ -45,7 +54,7 @@ const kopf = `Stück-Ordner ${a.ordner}/ auf Zweig ${zweig}${a.worktree ? `, Wor
   `keine Änderung: du prüfst das Stück, wie es ist, und änderst nichts (keine Dateien, keine Commits).` +
   (a.quellen ? `\nQuellen: ${a.quellen}` : '\nQuellen liegen nicht vor – Abweichungen von der Quelle kannst du nicht beurteilen; sag es unter „nichtGeprueft“.') +
   `\nUnterlagen: das README des Stück-Ordners (Besetzung und Entscheidungen), besetzung.toml, Skill noten-bauen, ` +
-  `konzept/offen/neues-stueck.md (Abschnitt 8).`
+  `konzept/offen/neues-stueck.md (Abschnitt 8).` + SCHUTZ
 
 phase('Prüfen')
 const rs = await parallel([

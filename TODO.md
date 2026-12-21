@@ -20,8 +20,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 Konzept [konzept/offen/geschuetzte-stuecke.md](konzept/offen/geschuetzte-stuecke.md).
 
-- [ ] TD-26 - **Geschützte Stücke Stufe 1 (Verschlüsselung):** Quellen im privaten Repo, Ausgabe verschlüsselt, Passwortabfrage auf der Seite. *(Regie)*
-- [ ] TD-27 - **Geschützte Stücke Stufe 2 (Instrumentalstück):** Melodie ohne Gesang, Teile „Takt a–b“, Bundangabe relativ zur Lage. *(Regie)*
 - [ ] TD-29 - **Geschützte Stücke Stufe 3 (Canon in D):** Noten im privaten Repo (Gitarre 1 nach den Scans, Gitarre 2), danach Bau, Prüfung, Veröffentlichung mit Passwort. *(Regie)*
 
 Konzept [konzept/offen/stimmlage-messen.md](konzept/offen/stimmlage-messen.md).
@@ -31,8 +29,10 @@ Konzept [konzept/offen/stimmlage-messen.md](konzept/offen/stimmlage-messen.md).
 
 ## Erledigt
 
+- [x] TD-27 - **Geschützte Stücke Stufe 2 (Instrumentalstück):** Melodie ohne Gesang, Teile „Takt a–b“, Lage und Finger 0–4 statt Bundangaben, Halb-Barré, `griff_nennen = false` – fertig im Zweig `geschuetzt` (mit `instrumental` zusammengeführt), noch nicht auf main. [2026-12-21]
 - [x] TD-29 - **Mikrofon-Dauerbetrieb am Pixel 9 (Firefox) ausprobiert:** Aufnehmen am Handy läuft noch immer nicht stabil – geht als eigene Aufgabe an eine Fable-Sitzung. [2026-12-21]
 - [x] TD-28 - **Scans der Arbeitsversion von Canon in D:** vom Besitzer geschickt, liegen im privaten Repo unter `quellen/canon-in-d/`. [2026-12-21]
+- [x] TD-26 - **Geschützte Stücke Stufe 1 (Verschlüsselung):** Quellen im privaten Repo, Ausgabe verschlüsselt (`.enc`, AES-256-GCM), Passwortabfrage auf Übungsseite und Startseite, 🔒 an den Kacheln, Tests und Agenten/Workflows kennen das private Repo – fertig im Zweig `geschuetzt`, noch nicht auf main. [2026-12-21]
 - [x] TD-22 - **Layout am eigenen Handy ausprobieren:** passt laut Besitzer; dabei aufgefallen: bei leisem Singen meldet die Seite das Mikrofon als aus, lauter geht es wieder – behoben: Rauschsperre gilt als „leise“ (gelb), rot erst nach 10 s Stille. [2026-12-21]
 - [x] TD-18 - **Neues Stück Stufe 3 (Liederliste):** `docs/songs/index.json` aus `tools/lied.py`, Startseite und Gesangstrainer aus der Liste, Kurzname je Stimme am Handy – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-14 - **Layout Stufe 3 (Übung quer):** Kopf und Schritt-Zeile in einer Zeile, Streifen-Tippfläche – auf main und veröffentlicht; Konzept nach `erledigt/`. [2026-12-21]

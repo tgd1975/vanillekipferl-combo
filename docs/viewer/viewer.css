@@ -51,6 +51,15 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 .zusammenfassung { background: var(--u-panel); border-bottom: 1px solid var(--u-line); padding: 8px 14px; font-weight: 600; }
 .zusammenfassung.bad { color: var(--bad-t); }
 .ladefehler { color: var(--bad-t); padding: 16px; }
+.ladehinweis { padding: 16px; font-size: 1.05rem; }
+.ladehinweis p, .ladefehler p { margin: 0 0 14px; }
+.lh-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+.lh-knopf { font: inherit; font-size: 1rem; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 8px 18px; border-radius: 10px; border: 1px solid var(--u-line); background: var(--u-panel); color: var(--u-ink);
+  cursor: pointer; text-decoration: none; box-sizing: border-box; }
+.lh-knopf.prim { background: var(--u-acc); border-color: var(--u-acc); color: var(--auf-akzent); }
+.lh-knopf:focus-visible { outline: 3px solid var(--u-acc); outline-offset: 2px; }
+body.gesperrt .randleiste, body.gesperrt .flaeche, body.gesperrt .nur-stimme { display: none !important; }
 .zusammenfassung .sterne { margin-right: 4px; }
 
 /* ---------------------------------------------------------------- Randleiste + Blatt */

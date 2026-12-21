@@ -60,6 +60,29 @@ Die Antworten stehen mit Datum im README des neuen Stück-Ordners unter „Beset
 `tools/vorlage/README.md`) und gehen wörtlich als `entscheidungen` an den Workflow – damit entscheidet kein Agent
 noch einmal, was schon entschieden ist.
 
+## Ein geschütztes Stück (fremdes Arrangement, nur für die Combo)
+
+Dürfen die Noten nicht öffentlich sein (Titelseite: „Verbreitung auf anderen Websites untersagt“), liegt das Stück **nicht** im
+öffentlichen Repo: Quellen im privaten Repo `vanillekipferl-combo-privat` (neben diesem ausgecheckt, `../vanillekipferl-combo-privat/<titel>-<jahr>/`),
+verschlüsselte Ausgabe in `docs/` – Konzept `konzept/offen/geschuetzte-stuecke.md`, Werkzeug `tools/schutz.py`. Beim Entscheiden
+kommt dazu: Arrangeur samt Link (Nennung ist Pflicht und bleibt sichtbar: `arrangeur`, `arrangeur_link` in `lied.toml`). Das Passwort der Combo
+steht nur in `geheim.toml` im privaten Repo; **kein Agent und kein Chat liest es** – das Werkzeug liest es selbst.
+
+Der Workflow bekommt dafür zwei Felder mehr: `"geschuetzt": true` und (nur wenn das private Repo woanders liegt) `"privat": "<Pfad>"`;
+`ordner` bleibt der Name `<titel>-<jahr>`. Der Umsetzer legt dann **zwei** Worktrees auf Zweigen gleichen Namens an – den öffentlichen
+`../vanillekipferl-combo-<kurzname>` und den privaten `../vanillekipferl-combo-privat-<kurzname>` – und legt den Stück-Ordner im privaten an; Quellen-Commits
+gehen ins private Repo, die verschlüsselte Ausgabe in den öffentlichen Zweig. Notenlektor und Prüfer lesen den privaten Worktree. Das Ergebnis des
+Workflows nennt beide Worktrees (`privatWorktree`). Nach der Freigabe übernimmt die Regie **beide** Zweige (je Repo `git merge`, Skill `regie`), pusht das
+private Repo für sich und das öffentliche erst danach (Skill `veroeffentlichen`).
+
+```json
+{
+  "kurzname": "stueck-canon", "titel": "Canon in D", "ordner": "canon-in-d-2026", "kennung": "canon-in-d",
+  "quellen": "…", "entscheidungen": "…",
+  "geschuetzt": true
+}
+```
+
 ## Die Vorlage
 
 `tools/vorlage/` ist ein kleines, baubares Stück (4/4, Viertel-Auftakt, Sopran, Gitarre, Schüttelei) mit allen
@@ -88,7 +111,8 @@ höchstens zehn Agenten startet. Dann das Werkzeug `Workflow` mit `name: "neues-
 ```
 
 Zum Weitermachen nach Schritt 4: dieselben `args` plus `"weiter": {"worktree": "../vanillekipferl-combo-<kurzname>",
-"antworten": "Antworten des Besitzers auf die offenen Fragen, wörtlich"}`. Das Ergebnis des Workflows: Zweig,
+"antworten": "Antworten des Besitzers auf die offenen Fragen, wörtlich"}` (bei einem geschützten Stück zusätzlich
+`"privatWorktree": "../vanillekipferl-combo-privat-<kurzname>"`). Das Ergebnis des Workflows: Zweig,
 Worktree, beide Urteile, offene Fragen. Ist der Zweig freigegeben, weiter nach `regie` Abschnitt 3 und 4 (selbst
 gegenlesen, dann übernehmen) und nach Skill `veroeffentlichen`; Stück auf der Seite ansehen (Skill `seite-ansehen`)
 und dem Besitzer die Adresse zum Anhören nennen:
@@ -96,7 +120,9 @@ und dem Besitzer die Adresse zum Anhören nennen:
 
 Der Workflow `stueck-pruefen` (Notenlektor und Prüfer gleichzeitig über ein vorhandenes Stück, ändert nichts) läuft
 genauso nur auf das Wort des Besitzers, etwa nach größeren Notenänderungen oder vor dem Auftritt:
-`args: {"ordner": "stille-nacht-heilige-nacht-2026"}`.
+`args: {"ordner": "stille-nacht-heilige-nacht-2026"}`. Bei einem geschützten Stück ist `ordner` der Pfad im privaten Repo
+(`"../vanillekipferl-combo-privat/canon-in-d-2026"`) und `"geschuetzt": true` kommt dazu; die Prüfer bauen dann mit dem Passwort, das das
+Werkzeug selbst liest, und vergleichen die verschlüsselten Dateien mit `docs/` (der Bau ist bestimmt: kein Unterschied).
 
 ## Ohne Workflow: mit den Agenten einzeln
 
