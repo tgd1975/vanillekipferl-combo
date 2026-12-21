@@ -46,7 +46,7 @@ unterzeile = "Gesang"
 [gesang.bass]
 name = "Bass (Gesang)"
 art = "gesang"
-lage = ["G", "d"]
+lage = ["Fis", "d'"]   # gemessen 2026-12-21 (Stimmlage messen): Umfang E – e', bequem Fis – d'
 symbol = "🎤"
 kachel = "Bass"
 unterzeile = "Gesang"
