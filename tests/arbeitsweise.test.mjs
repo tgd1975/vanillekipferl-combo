@@ -116,6 +116,10 @@ test("Workflow neues-stueck, geschütztes Stück: Quellen im privaten Worktree, 
     assert.match(x.text, /GESCHÜTZTES STÜCK/);
     assert.match(x.text, /--with cryptography/);
     assert.match(x.text, /Passwort \(geheim\.toml\) liest, nennt und schreibst du nie/);
+    // E-9: lokal nur in einen Scratch-Ordner, veröffentlicht wird über die CI des privaten Repos
+    assert.match(x.text, /--docs <Scratchpad>/, `${x.art}: Bau nur in einen Scratch-Ordner`);
+    assert.match(x.text, /CI des privaten Repos/, `${x.art}: veröffentlicht die CI`);
+    assert.ok(!/schreibt nach docs\/ nur \.enc/.test(x.text), `${x.art}: kein Bau mehr nach docs/`);
   }
   assert.match(auftraege[0].text, /git -C|Worktree ..\/vanillekipferl-combo-privat-stueck-canon/);
   // anderer Ort des privaten Repos
@@ -155,6 +159,12 @@ test("Agenten und Skills kennen Stück-Ordner im privaten Repo und das Passwort-
     assert.match(t, /cryptography/, `Agent ${a}: Bau mit cryptography`);
   }
   assert.match(lies(".claude", "agents", "umsetzer.md"), /zwei Repos auf Zweigen gleichen Namens/);
+  // E-9: Quellen auf main des privaten Repos + grüne Action = veröffentlicht; kein lokales Verschlüsseln ins öffentliche docs/
+  for (const f of [["agents", "umsetzer.md"], ["agents", "pruefer.md"], ["agents", "notenlektor.md"], ["skills", "veroeffentlichen", "SKILL.md"], ["skills", "regie", "SKILL.md"],
+                   ["skills", "noten-bauen", "SKILL.md"], ["skills", "neues-stueck", "SKILL.md"]]) {
+    assert.match(lies(".claude", ...f), /CI des privaten Repos|Action/, `${f.join("/")}: nennt die CI als Veröffentlichung`);
+  }
+  for (const s of ["veroeffentlichen", "regie"]) assert.match(lies(".claude", "skills", s, "SKILL.md"), /gh run watch/, `Skill ${s}: Lauf der Action ansehen`);
   for (const s of ["neues-stueck", "noten-bauen", "veroeffentlichen", "regie", "seite-ansehen"]) {
     assert.match(lies(".claude", "skills", s, "SKILL.md"), /geschütz|geschuetzt/i, `Skill ${s}`);
   }

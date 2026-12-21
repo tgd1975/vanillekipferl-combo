@@ -27,16 +27,18 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
 
 ## Geschützte Stücke
 
-Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privaten Repo, im öffentlichen Zweig nur `.enc`-Dateien; der
-Auftrag nennt den privaten Zweig und Worktree `../vanillekipferl-combo-privat-<kurzname>`), prüfst du zusätzlich:
-- **Nichts Lesbares im öffentlichen Zweig:** `git diff --stat main...<zweig>` zeigt für das Stück nur `.enc`-Dateien, Liste, Startseite;
-  keine `.ly`, kein `lied.toml`, keine `geheim.toml`, kein Klartext-PDF; `node --test tests/geschuetzt.test.mjs` in der Kopie; im Verlauf des
-  Zweigs nie eine offene Datei (`git log --name-only main..<zweig>`). Der Befund „Quelle im öffentlichen Repo“ ist immer [blockiert].
-- **Erzeugtes passt zur Quelle:** in der Kopie `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Pfad im privaten Worktree> --pruefen --docs <Scratchpad>/neu`
-  und `diff -r` der `.enc`-Dateien gegen die im Zweig – der Bau ist bestimmt, es darf **kein** Unterschied sein (das Werkzeug liest das Passwort selbst).
+Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privaten Repo; die `.enc`-Dateien erzeugt nach dem Merge die Action des privaten Repos
+(E-9), im öffentlichen Zweig liegen sie nicht; der Auftrag nennt den privaten Zweig und Worktree `../vanillekipferl-combo-privat-<kurzname>`), prüfst du zusätzlich:
+- **Nichts Lesbares im öffentlichen Zweig:** `git diff --stat main...<zweig>` zeigt für das Stück keine `.ly`, kein `lied.toml`, keine `geheim.toml`, kein
+  Klartext-PDF und – wegen E-9 – auch keine `.enc`-Dateien, keine Änderung an Liste, Startseite oder Stempel dafür; `node --test tests/geschuetzt.test.mjs` in der Kopie;
+  im Verlauf des Zweigs nie eine offene Datei (`git log --name-only main..<zweig>`). Der Befund „Quelle im öffentlichen Repo“ ist immer [blockiert].
+- **Baut sauber (an der offenen Scratch-Fassung):** in der Kopie `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Pfad im privaten Worktree> --pruefen --docs <Scratchpad>/neu`
+  (nur mit `--docs` – ohne bricht das Werkzeug ab, geschützte Stücke veröffentlicht die CI) gelingt ohne Meldung; das Werkzeug liest das Passwort selbst. Ein
+  Vergleich mit `docs/` des öffentlichen Repos ist erst nach dem Lauf der Action sinnvoll (`gh run list -R tgd1975/vanillekipferl-combo-privat`).
 - **Das Passwort** liest, nennt und kopierst du nie, auch nicht in Befehle oder Befunde; Bilder entstehen mit einem Probe-Passwort
   (Kopie von `docs/`, `--geheim <Scratchpad>/geheim-probe.toml`, Skill `seite-ansehen`).
 - Der private Zweig: nur Quellen (`git -C ../vanillekipferl-combo-privat-<kurzname> log --stat main..<kurzname>`), keine erzeugten Dateien außer `pdf/`.
+  `.github/` im privaten Repo gehört der Action (E-9); eine Änderung dort nur, wenn der Auftrag sie nennt.
 
 ## Was du prüfst
 

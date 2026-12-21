@@ -72,7 +72,9 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
 
 Nennt der Auftrag das Stück „geschützt“ (Feld `geschuetzt`/`privat`) oder steht `geschuetzt = true` in seiner `lied.toml`, liegen
 die Quellen nicht im öffentlichen Repo – dessen Seite und Verlauf sind öffentlich (Konzept `konzept/offen/geschuetzte-stuecke.md`).
-Quellen und Ausgabe gehen in **zwei Repos auf Zweigen gleichen Namens**:
+Die Quellen gehen in das private Repo, die verschlüsselte Ausgabe erzeugt allein die GitHub Action des privaten Repos (E-9: Push auf `main`
+des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die `.enc`-Dateien ins öffentliche `main`). Du arbeitest in
+**zwei Repos auf Zweigen gleichen Namens**, schreibst aber nie `.enc`-Dateien, Liste oder Startseite in den öffentlichen Zweig:
 
 1. Zwei Worktrees: der öffentliche wie oben, dazu der private
    `git -C ../vanillekipferl-combo-privat worktree add ../vanillekipferl-combo-privat-<kurzname> -b <kurzname> main`
@@ -81,21 +83,23 @@ Quellen und Ausgabe gehen in **zwei Repos auf Zweigen gleichen Namens**:
 2. Der Stück-Ordner `<titel>-<jahr>/` (aus `tools/vorlage/`, mit `geschuetzt = true` in `lied.toml`, bei fremdem Arrangement
    `arrangeur` und `arrangeur_link`) entsteht im **privaten** Worktree – nie im öffentlichen Repo, auch nicht kurz. Das README des Stücks und
    die Entscheidungen des Besitzers stehen dort.
-3. Gebaut wird aus dem **öffentlichen** Worktree, mit dem Pfad des Stück-Ordners:
-   `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../vanillekipferl-combo-privat-<kurzname>/<Stück-Ordner> 2>&1 | cat`.
-   Das Werkzeug findet `geheim.toml` im privaten Worktree selbst (nach oben gesucht) und schreibt nach `docs/` nur
-   verschlüsselte Dateien (`.enc`); `pdf/` mit dem Klartext-PDF landet im privaten Stück-Ordner.
-4. Zwei Commit-Folgen: im **privaten** Zweig die Quellen (`noten.ly`, `notensatz.ly`, `viewer.ly`, `lied.toml`, `README.md`, `pdf/`),
-   im **öffentlichen** Zweig die erzeugten `.enc`-Dateien, Liste und Startseite, Stempel, die Zeile im README an der Wurzel (Ordner
-   „privates Repo“, kein Link) und `TODO.md`. Quelle und Erzeugtes gehören zusammen: beide Zweige im selben Zug. Nicht pushen,
-   nicht mergen – auch nicht im privaten Repo.
+3. Gebaut wird aus dem **öffentlichen** Worktree, mit dem Pfad des Stück-Ordners, **nur in einen Scratch-Ordner**:
+   `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../vanillekipferl-combo-privat-<kurzname>/<Stück-Ordner> --pruefen --docs <Scratchpad>/seite/docs 2>&1 | cat`
+   (vorher eine Kopie von `docs/` dorthin). Ohne `--docs` bricht das Werkzeug ab („geschützte Stücke veröffentlicht die CI des privaten Repos …“) –
+   den Schalter `--ci-veroeffentlichen` setzt nur die Action, nie du. Das Werkzeug findet `geheim.toml` im privaten Worktree selbst (nach oben gesucht)
+   und schreibt nur verschlüsselte Dateien (`.enc`); `pdf/` mit dem Klartext-PDF landet im privaten Stück-Ordner.
+4. Zwei Commit-Folgen: im **privaten** Zweig die Quellen (`noten.ly`, `notensatz.ly`, `viewer.ly`, `lied.toml`, `README.md`, `pdf/`); im **öffentlichen**
+   Zweig nur, was nicht erzeugt wird: die Zeile im README an der Wurzel (Ordner „privates Repo“, kein Link) und `TODO.md` – keine `.enc`-Dateien,
+   keine Änderung an Liste, Startseite oder Stempel dafür. Nicht pushen, nicht mergen – auch nicht im privaten Repo. Veröffentlicht ist das Stück,
+   wenn die Regie den privaten Zweig nach `main` des privaten Repos gebracht hat und die Action grün durchlief.
 5. **Das Passwort** (`passwort` in `geheim.toml` des privaten Repos) liest du nie: nicht mit `cat`, nicht in Befehle, Tests,
    Commits, Berichte oder Bilder. Das Werkzeug liest es selbst und gibt es nicht aus. Tests und Bilder laufen mit dem
    **Probe-Passwort**: eine Datei `<Scratchpad>/geheim-probe.toml` mit `passwort = "Probe-Passwort-nur-fuer-Tests"`, gebaut in eine Kopie
    von `docs/` im Scratchpad (`… tools/lied.py <Stück-Ordner> --pruefen --docs <Scratchpad>/seite/docs --geheim <Scratchpad>/geheim-probe.toml`),
    `VK_PASSWORT` setzen und dort ansehen (Skript `seite-ansehen`: im Browser das Probe-Passwort eintippen).
 6. Vor dem Commit im öffentlichen Zweig zusätzlich: `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` nichts
-   Lesbares von den Noten liegen, im Verlauf nie eine offene Datei.
+   Lesbares von den Noten liegen, im Verlauf nie eine offene Datei. Mit der Scratch-Kopie (`VK_DOCS=<Scratchpad>/seite/docs VK_PASSWORT=<Probe-Passwort>`)
+   prüfst du außerdem, dass das Stück verschlüsselt wirklich die Noten enthält.
 7. Der Bericht nennt beide Zweige und Worktrees (`../vanillekipferl-combo-<kurzname>` und `../vanillekipferl-combo-privat-<kurzname>`) und beide
    Commit-Bereiche. Die Regie übernimmt jedes Repo für sich.
 

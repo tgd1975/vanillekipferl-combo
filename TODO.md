@@ -22,7 +22,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 Konzept [konzept/offen/geschuetzte-stuecke.md](konzept/offen/geschuetzte-stuecke.md).
 
 - [ ] TD-34 - **Geschützte Stücke Stufe 3 (Canon in D):** Noten im privaten Repo (Gitarre 1 nach den Scans, Gitarre 2), danach Bau, Prüfung, Veröffentlichung mit Passwort. *(Regie)*
-- [ ] TD-39 - **Geschützte Stücke Stufe 4 (CI):** GitHub Action im privaten Repo verschlüsselt und veröffentlicht; Canon in D als erstes Stück darüber. *(Regie)*
+- [ ] TD-39 - **Geschützte Stücke Stufe 4 (CI):** GitHub Action im privaten Repo verschlüsselt und veröffentlicht, lokale Bauten schreiben geschützte Stücke nicht mehr nach `docs/` – fertig im Zweig `ci` (privat und öffentlich); offen: Canon in D als erstes Stück darüber (nach TD-34). *(Regie)*
 
 Konzept [konzept/offen/stimmlage-messen.md](konzept/offen/stimmlage-messen.md).
 

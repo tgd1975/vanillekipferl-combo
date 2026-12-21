@@ -36,8 +36,8 @@ uv run --with lilypond --with pypdf python tools/lied.py tests/probestueck --web
 (cd $S/seite && python3 -m http.server <eigener Port> --bind 127.0.0.1)    # …/docs/viewer/?song=probestueck&part=gesang
 ```
 
-**Geschützte Stücke** (`geschuetzt = true`, Quellen im privaten Repo): in `docs/` liegen nur verschlüsselte Dateien, die Seite fragt beim Öffnen nach dem
-Passwort. Zum Ansehen baut man die Kopie mit einem **Probe-Passwort** statt dem der Combo – eine Datei `<Scratchpad>/geheim-probe.toml` mit
+**Geschützte Stücke** (`geschuetzt = true`, Quellen im privaten Repo): in `docs/` liegen nur verschlüsselte Dateien (die die Action des privaten Repos dort ablegt, E-9), die Seite
+fragt beim Öffnen nach dem Passwort. Zum Ansehen – vor der Veröffentlichung, an der offenen Scratch-Fassung – baut man die Kopie mit einem **Probe-Passwort** statt dem der Combo – eine Datei `<Scratchpad>/geheim-probe.toml` mit
 `passwort = "Probe-Passwort-nur-fuer-Tests"` – und tippt dieses im Browser ein; das echte Passwort kommt nie in Bilder, Skripte oder Protokolle:
 
 ```sh

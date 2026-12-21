@@ -235,6 +235,39 @@ def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
            "ein geschütztes Stück unter der Wurzel des öffentlichen Repos: Abbruch, nichts geschrieben")
     shutil.rmtree(wurzel / "versehentlich")
 
+    # E-9: ins öffentliche docs/ schreibt ein geschütztes Stück nur die CI des privaten Repos (Schalter --ci-veroeffentlichen)
+    lied_w = str(wurzel / "tools" / "lied.py")
+    ohne_ci = {k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"}
+    echte_docs = wurzel / "docs"
+    shutil.copy(WURZEL / "docs" / "index.html", echte_docs / "index.html")      # die Startseite, in die der Bau die Blöcke schreibt
+    r = subprocess.run([sys.executable, lied_w, str(ordner), "--pruefen", "--web", "--geheim", str(tmp / "geheim.toml")],
+                       capture_output=True, text=True, env=ohne_ci)
+    pruefe(r.returncode != 0 and "geschützte Stücke veröffentlicht die CI des privaten Repos" in r.stdout + r.stderr
+           and "--docs <Scratch-Ordner>" in r.stdout + r.stderr and not (echte_docs / "songs").exists(),
+           "geschütztes Stück ohne --docs und ohne Schalter: Abbruch mit klarer Meldung, nichts nach docs/ geschrieben")
+    r = subprocess.run([sys.executable, lied_w, str(ordner), "--pruefen", "--web", "--ci-veroeffentlichen", "--geheim", str(tmp / "geheim.toml")],
+                       capture_output=True, text=True, env=ohne_ci)
+    pruefe(r.returncode != 0 and "GITHUB_ACTIONS" in r.stdout + r.stderr and not (echte_docs / "songs").exists(),
+           "der Schalter gilt nur in der CI (GITHUB_ACTIONS=true), sonst Abbruch")
+    r = subprocess.run([sys.executable, lied_w, "--alle", "--web"], capture_output=True, text=True, env=ohne_ci)
+    liste_ohne = json.loads((echte_docs / "songs" / "index.json").read_text())["stuecke"] if (echte_docs / "songs" / "index.json").is_file() else []
+    pruefe(r.returncode == 0 and "veröffentlicht die CI des privaten Repos" in r.stdout and [e["id"] for e in liste_ohne] == ["probe-offen"]
+           and not list(echte_docs.rglob("*.enc")),
+           "--alle ohne --docs und ohne Schalter: geschützte Stücke bleiben außen vor, das offene wird gebaut, nichts Verschlüsseltes entsteht")
+    shutil.rmtree(echte_docs / "songs"); shutil.rmtree(echte_docs / "viewer", ignore_errors=True)
+    in_ci = {**os.environ, "GITHUB_ACTIONS": "true"}
+    r = subprocess.run([sys.executable, lied_w, str(ordner), "--pruefen", "--web", "--ci-veroeffentlichen", "--geheim", str(tmp / "geheim.toml")],
+                       capture_output=True, text=True, env=in_ci)
+    bytes_ci = {k: v for k, v in lesen_aller(echte_docs).items() if k.endswith(".enc")}
+    pruefe(r.returncode == 0 and bytes_ci and bytes_ci == {k: v for k, v in alle.items() if k.endswith(".enc") and not k.endswith("pdf.enc")},
+           "mit dem Schalter (in der CI) geht das geschützte Stück verschlüsselt ins docs/ der Wurzel – dieselben Bytes wie im Scratch-Ordner")
+    pruefe(PROBE_PASSWORT not in r.stdout + r.stderr, "auch hier steht das Passwort nirgends in der Ausgabe")
+    r = subprocess.run([sys.executable, lied_w, str(wurzel / "stueck-offen"), "--pruefen", "--web", "--ci-veroeffentlichen"],
+                       capture_output=True, text=True, env=in_ci)
+    pruefe(r.returncode != 0 and "nur für geschützte Stücke" in r.stdout + r.stderr, "der Schalter für ein offenes Stück: Abbruch")
+    shutil.rmtree(echte_docs / "songs"); shutil.rmtree(echte_docs / "viewer", ignore_errors=True)
+    (echte_docs / "index.html").unlink(missing_ok=True)
+
     # Das Format ist festgelegt: derselbe Klartext, dasselbe Passwort, dieselben Bytes wie die Probedatei des Browser-Tests
     spec = importlib.util.spec_from_file_location("erzeugen", WURZEL / "tests" / "schutz" / "erzeugen.py")
     mod = importlib.util.module_from_spec(spec)

@@ -25,9 +25,9 @@ const zweig = a.zweig || 'main'
 const GESCHUETZT = a.geschuetzt === true
 const SCHUTZ = !GESCHUETZT ? '' :
   `\nGESCHÜTZTES STÜCK: die Quellen liegen im privaten Repo (${a.privatWorktree ? `Worktree ${a.privatWorktree}` : 'Haupt-Checkout ../vanillekipferl-combo-privat'}), ` +
-  `in docs/ nur .enc-Dateien. Gebaut wird mit uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Stück-Ordner> --pruefen --docs <Scratchpad>/neu – ` +
-  `das Werkzeug liest das Passwort selbst; du liest, nennst und kopierst es nie (nie geheim.toml ausgeben). Der Bau ist bestimmt: die .enc-Dateien müssen ` +
-  `Byte für Byte denen in docs/ gleichen. Der Prüfer führt außerdem node --test tests/geschuetzt.test.mjs aus; der Notenlektor liest die Quellen im privaten Repo.`
+  `in docs/ nur .enc-Dateien, die die CI des privaten Repos dort ablegt. Gebaut wird mit uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Stück-Ordner> --pruefen --docs <Scratchpad>/neu – ` +
+  `nur in einen Scratch-Ordner (ohne --docs bricht das Werkzeug ab); es liest das Passwort selbst; du liest, nennst und kopierst es nie (nie geheim.toml ausgeben). Der Bau ist bestimmt: die .enc-Dateien müssen ` +
+  `Byte für Byte denen in docs/ gleichen (sonst hat die CI den Stand noch nicht veröffentlicht: gh run list -R tgd1975/vanillekipferl-combo-privat). Der Prüfer führt außerdem node --test tests/geschuetzt.test.mjs aus; der Notenlektor liest die Quellen im privaten Repo.`
 
 const BEFUND = {
   type: 'object',
