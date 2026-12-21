@@ -36,6 +36,21 @@ export async function geraete() {
     .map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Mikrofon ${i + 1}` }));
 }
 
+// Wie lange nur digitale Stille nach echtem Signal als „leise“ gilt, bevor die Ampel „stumm“ sagt. Handys und Headsets
+// haben oft eine Rauschsperre, die leise Eingänge auf echte Nullen setzt; das ist kein stummes Mikrofon.
+export const STUMM_ANFANG_MS = 1500;     // seit dem Öffnen nie etwas außer digitaler Stille
+export const STUMM_NACH_SIGNAL_MS = 10000;   // nach echtem Signal so lange nur digitale Stille
+
+// Ampelzustand aus dem Stand eines Mikrofons (reine Funktion, Zeiten in ms):
+// s = { offen, beendet, since, letzteNichtStille (0 = nie), level, lautZuletzt }
+export function ampelZustand(s, now, gate = 0.002) {
+  if (!s.offen) return s.beendet ? "weg" : "aus";
+  const stille = s.letzteNichtStille ? now - s.letzteNichtStille : Infinity;
+  if (!s.letzteNichtStille ? now - s.since > STUMM_ANFANG_MS : stille > STUMM_NACH_SIGNAL_MS) return "stumm";
+  if (s.level > gate) return "hoert";
+  return now - s.lautZuletzt < 1500 ? "hoert" : "leise";
+}
+
 /* Ein geöffnetes Mikrofon. ctx = gemeinsamer AudioContext der Seite (für die Zeitzuordnung zur Begleitung).
  * Abnehmer melden sich mit onBlock(fn) an: fn(samples, t0) mit t0 = Zeit des ersten Werts in ctx-Sekunden.
  */
@@ -85,6 +100,7 @@ export class Mikro {
     this.offen = true;
     this.since = performance.now();
     this.lautZuletzt = 0;
+    this.letzteNichtStille = 0;
     track.addEventListener("ended", () => { this.offen = false; this.beendet = true; });
     if (merken) einstellungen.speichern({ deviceId: this.deviceId, label: this.label });
     return this;
@@ -122,13 +138,11 @@ export class Mikro {
     }
   }
 
-  // Zustand für die Ampel: aus, stumm (digitale Stille), leise, hoert
+  // Zustand für die Ampel: aus, weg, stumm (nie Ton seit dem Öffnen oder sehr lange nur digitale Stille), leise, hoert
   zustand(gate = 0.002) {
-    if (!this.offen) return this.beendet ? "weg" : "aus";
-    const now = performance.now();
-    if (now - this.since > 1500 && (!this.letzteNichtStille || now - this.letzteNichtStille > 1500)) return "stumm";
-    if (this.level > gate) { this.lautZuletzt = now; return "hoert"; }
-    return now - this.lautZuletzt < 1500 ? "hoert" : "leise";
+    const z = ampelZustand(this, performance.now(), gate);
+    if (z === "hoert" && this.level > gate) this.lautZuletzt = performance.now();
+    return z;
   }
 
   close() {
