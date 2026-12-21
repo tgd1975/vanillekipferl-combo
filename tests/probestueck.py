@@ -214,6 +214,7 @@ console.log(JSON.stringify(out));
         shutil.copytree(WURZEL / "tools", wurzel / "tools", ignore=shutil.ignore_patterns("__pycache__"))
         (wurzel / "docs" / "js").mkdir(parents=True)
         shutil.copy(WURZEL / "docs" / "js" / "uebung.js", wurzel / "docs" / "js" / "uebung.js")
+        shutil.copy(WURZEL / "besetzung.toml", wurzel / "besetzung.toml")
         shutil.copytree(STUECK, wurzel / "stueck-alle")
         (wurzel / "stueck-alle" / "noten.ly").write_bytes(ohne_text)
         r = subprocess.run([sys.executable, str(wurzel / "tools" / "lied.py"), "--alle", "--web", "--docs", str(tmp / "docs-bund-alle2")],

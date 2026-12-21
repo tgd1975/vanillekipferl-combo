@@ -446,6 +446,7 @@ Einzelheiten:
   gültige Skripte mit Kopf und passenden Phasen, die Agenten (`agentType`) und Skills, die sie nennen, gibt es, jede Skill- und Agent-Datei
   trägt ihren Namen, die Pfade in Backticks existieren, die Vorlage ist vollständig. Mit nachgebildeten `agent()`/`parallel()` einmal
   durchgespielt (Freigabe in Runde 1: 3 Agenten; nie Freigabe: 9 Agenten, 3 Runden; `weiter`; fehlende `args`).
+- `tests/probestueck.py` kopiert für den `--alle`-Abschnitt (Stufe 4) auch `besetzung.toml` in die Wurzel der Werkzeugkopie.
 - Nicht geprüft: ob die Agenten mit den neuen Anweisungen ein echtes Stück sauber anlegen (kein Probelauf); ob `agentType` für selbst
   definierte Agenten im Workflow-Werkzeug wie erwartet aufgelöst wird.
 
