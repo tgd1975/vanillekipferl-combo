@@ -15,8 +15,9 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 ## In Umsetzung
 
-Reihenfolge: Schritte, die `docs/` ändern, nacheinander (Versionsstempel); TD-19 und TD-21 laufen neben einem anderen
-Schritt, weil sie `docs/` nicht berühren. Die Regie hakt nach dem Übernehmen ab.
+Zwei Stränge gleichzeitig: Kontrast, dann Layout (dieselben CSS-Regeln, also nacheinander) – und daneben neues Stück
+(TD-18 erst nach TD-15). Zweige stempeln in diesem Lauf nicht; die Regie stempelt nach jedem Merge auf `main` und hakt
+nach dem Übernehmen ab.
 
 ### Kontrast ([konzept/offen/kontrast.md](konzept/offen/kontrast.md))
 
