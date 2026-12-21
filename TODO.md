@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-23
+Nächste Kennung: TD-25
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „## Erled
 
 ## Für dich
 
+- [ ] TD-24 - **Fußpedal ausprobieren:** sobald TD-23 veröffentlicht ist, `docs/pedal/vanillekipferl-combo.json` (Download im Handbuch, Kapitel „Fußpedal“) mit der Pedal-App hochladen – Achtung, ersetzt alle Profile am Pedal – und am Rechner, Handy und Tablet auf der Übungsseite und im Gesangstrainer A–D durchdrücken. *(Regie)*
 - [ ] TD-22 - **Layout am eigenen Handy ausprobieren:** nach jeder veröffentlichten Layout-Stufe (TD-12 bis TD-15) auf https://tgd1975.github.io/vanillekipferl-combo/docs/ hochkant und quer – trifft der Daumen alles, ist der Titel einzeilig, passt die Kurve im Gesangstrainer ins Bild? Auffälliges in den Chat. *(Regie)*
 - [ ] TD-8 - **Mikro-Check in Firefox noch einmal durchgehen:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ (Stimme wählen, 🎙️ Mikro-Check), sobald der Zweig `mikrocheck` veröffentlicht ist – Schritt 3 (Gesang): zeigt die Nadel, ob du zu hoch oder zu tief bist; Schritt 4 „mit Kopfhörern“: schlägt der Pegelbalken beim Klatschen aus, blinkt „👏 Klatscher gehört“, werden die Punkte grün? Kommt wieder „Nur … von 8“, bitte die Diagnosezeile und den Text der roten Meldung (mit „Abstand zum nächsten Klick“) in den Chat. *(Mikro-Check)*
 - [ ] TD-6 - **Am Handy und Tablet ausprobieren:** sobald der Zweig `handy-quer` veröffentlicht ist, auf https://tgd1975.github.io/vanillekipferl-combo/docs/ eine Stimme hochkant und quer öffnen, Mikro-Check samt Verzögerungsmessung (Schritt 4) durchlaufen, einen Schritt aufnehmen – erreichbar alle Knöpfe, bleibt der Bildschirm beim Abspielen an, stimmt die Bewertung (mit Bluetooth-Kopfhörern vor allem das Timing), am iPhone/iPad: bleibt die Begleitung bei laufendem Mikrofon laut genug? Bisher nur in Chrome am Rechner nachgebildet. *(Handy-Check)*
@@ -39,6 +40,10 @@ nach dem Übernehmen ab.
 - [ ] TD-19 - **Stufe 4 (Bundangaben):** fehlende Saite/Bund berechnen und in `noten.ly` schreiben. *(Regie)*
 - [ ] TD-20 - **Stufe 5 (Karte und Prüfen):** Schüttelei-Karte erzeugt, Tests über alle Stücke, `probe.mjs`. *(Regie)*
 - [ ] TD-21 - **Stufe 6 (Arbeitsweise):** `besetzung.toml`, Skill `neues-stueck`, Agent `notenlektor`, Workflows. *(Regie)*
+
+### Pedal ([konzept/offen/pedal.md](konzept/offen/pedal.md))
+
+- [ ] TD-23 - **Stufe 1 (Pedal):** Tasten auf Übungsseite und Gesangstrainer, Rückmeldung je Druck, Konfigurationsdatei, Handbuch-Kapitel – nach Layout Stufe 1. *(Regie)*
 
 ## Erledigt
 
