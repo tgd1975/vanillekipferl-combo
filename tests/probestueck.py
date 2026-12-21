@@ -8,11 +8,14 @@ am Werkzeug und in jedem Lauf des Agenten `pruefer`:
   uv run --with lilypond --with pypdf python tests/probestueck.py 2>&1 | cat
 
 Geprüft wird: Taktart, Auftakt, Tempo und Tonart aus den Quellen, Rolle je Stimme, Blätter mit Kennung, Karte, PDF,
-das Löschen nur genau passender Blätter, die Abbrüche des Baus (nach Konzept 4.1) und – mit Node – dass bei „im Tempo“
-das Metronom für Sänger den Takt gibt und Einzählen und Taktgitter zum Auftakt passen.
+das Löschen nur genau passender Blätter, die Abbrüche des Baus (nach Konzept 4.1), die Bundangaben (Konzept 4.4: der Bau
+ergänzt fehlende zeichengenau, lässt vorhandene in Ruhe, bricht bei einer falschen ab; --pruefen und --alle schreiben
+nichts) und – mit Node – dass bei „im Tempo“ das Metronom für Sänger den Takt gibt und Einzählen und Taktgitter zum
+Auftakt passen.
 """
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -44,6 +47,20 @@ def kopie(tmp, name, aenderung):
         assert alt in text, f"{datei}: „{alt}“ nicht gefunden"
         (ziel / datei).write_text(text.replace(alt, neu, 1))
     return ziel
+
+
+def bauen_schreibend(ordner, docs, *schalter):
+    """Wie der Alltag: ohne --pruefen, der Bau darf noten.ly ergänzen."""
+    return subprocess.run([sys.executable, str(LIED), str(ordner), "--docs", str(docs), "--web", *schalter],
+                          capture_output=True, text=True)
+
+
+ANGABE = re.compile(r'\\\d\\fr "\d+"')
+
+
+def ohne_angaben(text):
+    """noten.ly ohne alle Bundangaben (Kommentarzeilen bleiben)."""
+    return "".join(z if z.startswith("%") else ANGABE.sub("", z) for z in text.splitlines(True))
 
 
 def bricht_ab(tmp, name, aenderung, meldung, *schalter):
@@ -131,6 +148,83 @@ console.log(JSON.stringify(out));
                f"Metronom-Gitter beginnt am Ende des Auftakts, Schläge betont (4/4 in zwei unterteilt) – {n['metro'][:3]}")
         pruefe(n["imTempo"] and n["zusammen"] and not n["langsam"] and n["gitarreImTempo"],
                "bei „im Tempo“ und „Zusammensetzen“ gibt das Metronom den Takt (Sänger ohne Begleitung und Bass; Gitarre)")
+
+        print("Bundangaben (Konzept 4.4)")
+        original = (STUECK / "noten.ly").read_bytes()
+        pruefe(len(ANGABE.findall(original.decode())) == 13, "Ausgangslage: das Probestück hat 13 Bundangaben (ohne Kommentare)")
+        pruefe(ohne_angaben(original.decode()) != original.decode() and not ANGABE.search(ohne_angaben(original.decode()).split("gtr =")[1]),
+               "Ausgangslage: die Kopie ohne Angaben hat keine mehr")
+        # a) ohne Angaben: der Bau schreibt eine Datei, die Zeichen für Zeichen dem Original gleicht
+        ordner = kopie(tmp, "bund-ohne", {})
+        (ordner / "noten.ly").write_text(ohne_angaben(original.decode()))
+        r = bauen_schreibend(ordner, tmp / "docs-bund-ohne")
+        pruefe(r.returncode == 0 and (ordner / "noten.ly").read_bytes() == original,
+               "ohne Angaben: der Bau schreibt noten.ly zeichengenau wie das Original")
+        pruefe("Bundangaben: 13 ergänzt" in r.stdout, "ohne Angaben: der Bau meldet die Zahl der ergänzten Angaben (13)")
+        if r.returncode != 0:
+            print("   stdout/stderr:", (r.stdout + r.stderr)[-600:])
+        # b) der Bau mit dem ergänzten Stand ist derselbe wie mit dem Original (Daten und Blätter)
+        alle = kopie(tmp, "bund-alle", {})
+        r2 = bauen_schreibend(alle, tmp / "docs-bund-alle")
+        pruefe(r2.returncode == 0 and (alle / "noten.ly").read_bytes() == original and "nichts zu ergänzen" in r2.stdout,
+               "mit allen Angaben: noten.ly bleibt unverändert, nichts zu ergänzen")
+        pruefe((tmp / "docs-bund-ohne" / "songs" / "probestueck.json").read_bytes() == (tmp / "docs-bund-alle" / "songs" / "probestueck.json").read_bytes(),
+               "mit und ohne Angaben im Quelltext: dasselbe JSON")
+        # c) eine einzelne fehlende Angabe wird ergänzt, die übrigen bleiben, wie sie sind (auch eine ungewöhnlich gesetzte)
+        ordner = kopie(tmp, "bund-eine", {"noten.ly": ('b\'4\\1\\fr "7" |\n  d\'\'2', "b'4 |\n  d''2")})
+        r = bauen_schreibend(ordner, tmp / "docs-bund-eine")
+        pruefe(r.returncode == 0 and (ordner / "noten.ly").read_bytes() == original and "Bundangaben: 1 ergänzt" in r.stdout,
+               "eine fehlende Angabe: nur sie wird ergänzt")
+        ordner = kopie(tmp, "bund-eigene", {"noten.ly": ('g\'4\\1\\fr "3" g\'4\\1\\fr "3" a\'4', 'g\'4\\2\\fr "8" g\'4\\1\\fr "3" a\'4')})
+        (ordner / "noten.ly").write_bytes((ordner / "noten.ly").read_bytes().replace(b'a\'4\\1\\fr "5" b\'4', b"a'4 b'4", 1))
+        r = bauen_schreibend(ordner, tmp / "docs-bund-eigene")
+        text = (ordner / "noten.ly").read_text()
+        pruefe(r.returncode == 0 and 'g\'4\\2\\fr "8" g\'4\\1\\fr "3" a\'4\\1\\fr "5" b\'4' in text,
+               "eine andere Griffweise (Saite 2 Bund 8) bleibt, die fehlende daneben wird ergänzt")
+        # d) ein Haltebogen: nur der erste Ton trägt die Angabe
+        halte = {"noten.ly": ('g\'1\\1\\fr "3" \\bar', 'g\'2\\1\\fr "3"~ g\'2 \\bar')}
+        mit = kopie(tmp, "bund-halte-mit", halte)
+        ohne = kopie(tmp, "bund-halte-ohne", halte)
+        (ohne / "noten.ly").write_text(ohne_angaben((ohne / "noten.ly").read_text()))
+        r = bauen_schreibend(ohne, tmp / "docs-bund-halte")
+        pruefe(r.returncode == 0 and (ohne / "noten.ly").read_bytes() == (mit / "noten.ly").read_bytes(),
+               "Haltebogen: nur der erste Ton bekommt die Angabe, vor dem Bogenzeichen")
+        # e) eine falsche Angabe bricht ab – mit Stimme und Takt –, auch beim schreibenden Bau, und nichts wird geschrieben
+        ordner = kopie(tmp, "bund-falsch", {"noten.ly": ('g\'4\\1\\fr "3" g\'4\\1\\fr "3" a\'4\\1\\fr "5"', 'g\'4\\1\\fr "3" g\'4\\1\\fr "4" a\'4')})
+        vorher = (ordner / "noten.ly").read_bytes()
+        r = bauen_schreibend(ordner, tmp / "docs-bund-falsch")
+        pruefe(r.returncode != 0 and "Gitarre, Takt 1: Saite 1 Bund 4 passt nicht zum Ton" in r.stdout + r.stderr
+               and (ordner / "noten.ly").read_bytes() == vorher,
+               "falsche Angabe: Abbruch mit Stimme und Takt, noten.ly bleibt unverändert (auch die fehlende daneben)")
+        # f) Angabe an einem Haltebogen-Ton oder sonst nicht unmittelbar am Ton: Abbruch statt stilles Überspringen
+        ordner = kopie(tmp, "bund-stelle", {"noten.ly": ('g\'1\\1\\fr "3" \\bar', 'g\'2\\1\\fr "3"~ g\'2\\1\\fr "3" \\bar')})
+        r = bauen_schreibend(ordner, tmp / "docs-bund-stelle")
+        pruefe(r.returncode != 0 and "stehen unmittelbar hinter einem Ton" in r.stdout + r.stderr,
+               "Angabe an der Fortsetzung eines Haltebogens: Abbruch")
+        # g) --pruefen schreibt nichts und meldet fehlende Angaben als Fehler
+        ordner = kopie(tmp, "bund-pruefen", {})
+        ohne_text = ohne_angaben(original.decode()).encode()
+        (ordner / "noten.ly").write_bytes(ohne_text)
+        r = bauen(ordner, tmp / "docs-bund-pruefen", "--web")
+        pruefe(r.returncode != 0 and "Bundangaben fehlen" in r.stdout + r.stderr and "Gitarre: 13 Noten ohne Bundangabe" in r.stdout + r.stderr
+               and (ordner / "noten.ly").read_bytes() == ohne_text,
+               "--pruefen: fehlende Angaben sind ein Fehler, noten.ly bleibt unverändert")
+        # h) --alle schreibt nichts: eine Kopie des Werkzeugs mit eigener Wurzel, in der nur ein Stück ohne Angaben liegt
+        wurzel = tmp / "wurzel-alle"
+        shutil.copytree(WURZEL / "tools", wurzel / "tools", ignore=shutil.ignore_patterns("__pycache__"))
+        (wurzel / "docs" / "js").mkdir(parents=True)
+        shutil.copy(WURZEL / "docs" / "js" / "uebung.js", wurzel / "docs" / "js" / "uebung.js")
+        shutil.copytree(STUECK, wurzel / "stueck-alle")
+        (wurzel / "stueck-alle" / "noten.ly").write_bytes(ohne_text)
+        r = subprocess.run([sys.executable, str(wurzel / "tools" / "lied.py"), "--alle", "--web", "--docs", str(tmp / "docs-bund-alle2")],
+                           capture_output=True, text=True)
+        pruefe(r.returncode != 0 and "Bundangaben fehlen" in r.stdout + r.stderr and (wurzel / "stueck-alle" / "noten.ly").read_bytes() == ohne_text,
+               "--alle: fehlende Angaben sind ein Fehler, noten.ly bleibt unverändert")
+        (wurzel / "stueck-alle" / "noten.ly").write_bytes(original)
+        r = subprocess.run([sys.executable, str(wurzel / "tools" / "lied.py"), "--alle", "--web", "--docs", str(tmp / "docs-bund-alle2")],
+                           capture_output=True, text=True)
+        pruefe(r.returncode == 0 and (wurzel / "stueck-alle" / "noten.ly").read_bytes() == original and "geprüft: probestueck" in r.stdout,
+               "--alle mit allen Angaben: baut, noten.ly bleibt unverändert")
 
         print("Abbrüche (Konzept 4.1)")
         bricht_ab(tmp, "ohne-tempo", {"noten.ly": ('\\tempo "Munter" 4 = 96', '\\tempo "Munter"')}, "kein Tempo gefunden")

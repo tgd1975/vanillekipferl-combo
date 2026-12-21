@@ -1,6 +1,6 @@
 # Konzept: Neues Stück anlegen
 
-Stand: 2026-12-21 · Status: **in Umsetzung (Stufe 1 und 2 von 6 am 2026-12-21)** · betrifft
+Stand: 2026-12-21 · Status: **in Umsetzung (Stufen 1, 2, 4 und 6 von 6 am 2026-12-21)** · betrifft
 `stille-nacht-heilige-nacht-2026/build.py`, `tools/`, `docs/index.html`, `docs/viewer/`, `docs/js/kurs.js`,
 `docs/js/bewertung.js`, `docs/js/synth.js`, `docs/gesang/gesang.js`, `docs/handbuch/`, `tests/`, `.claude/`
 (Skills, Agenten, Workflows)
@@ -384,6 +384,36 @@ vorher.
 - Nicht geprüft: Klang und Takt beim echten Abspielen im Browser (nur Rechnung und Gruppenzuordnung getestet), ein
   Aufnahmelauf mit dem Probestück, Firefox und Handy. Versionsstempel nicht gesetzt (setzt die Regie nach dem Merge).
 
+**Stufe 4 (Bundangaben) umgesetzt am 2026-12-21** (Zweig `stueck-bund`, aufgesetzt auf `stueck-werkzeug`). Abweichungen und
+Einzelheiten:
+
+- Der Bau (`assign_frets` in `tools/lied.py`) liest für jede Note von Gitarre und Ukulelen ihre Stelle aus dem Export
+  (Zeile, Spalte, Datei), prüft die Angabe dahinter und schreibt fehlende (niedrigster Bund, bei Gleichstand die Saite mit
+  der kleineren Nummer – kommt bei den Stimmungen hier nicht vor) einmal je Bau in `noten.ly`, bevor Blätter und PDF
+  entstehen; die melden also schon den ergänzten Stand. Gemeldet wird „Bundangaben: 138 ergänzt in noten.ly (Gitarre 46,
+  …)“, sonst „nichts zu ergänzen“. Schreiben ohne Zeichenumwandlung (Zeilenenden bleiben).
+- `export.ily` gibt die Spalte jetzt als Zeichen ab 0 in der Zeile aus (vorher mit Tabulator-Erweiterung, die für die
+  Stelle in der Quelle falsch läge) und hängt den Dateinamen der Quelle als achte Angabe an; der Bau bricht ab, wenn ein
+  Ton nicht aus `noten.ly` stammt oder nicht unmittelbar in der Variable der Stimme steht (Töne über andere Variablen oder
+  Wiederholungen); zwei Töne an einer Stelle sind ebenfalls ein Abbruch, weil sich eine Angabe dort nicht eindeutig setzen
+  ließe.
+- Eine Angabe zählt nur, wenn sie unmittelbar hinter dem Ton steht (nach der Dauer, vor Bögen). Stehen in der Variable
+  mehr Angaben als so gefundene – etwa an der Fortsetzung eines Haltebogens oder am Akkord –, bricht der Bau ab, statt
+  sie still zu übergehen (mit der alten Zählung wäre das auch ein Fehler gewesen). Bei einem Haltebogen trägt nur der erste Ton
+  die Angabe. Bundangaben an Akkorden sind nicht geprüft.
+- `--pruefen` und `--alle` schreiben nie; fehlende Angaben sammelt der Bau über alle Stimmen und bricht dann mit einer
+  Zeile je Stimme (Zahl, erste Stelle) ab. Eine falsche Angabe bricht schon vorher mit Stimme und Takt ab, ohne dass
+  etwas geschrieben wird. `--docs` allein verhindert das Schreiben nicht (es lenkt nur die Ausgabe um).
+- Es gibt keine Obergrenze für den Bund: Ein Ton hoch über den Saiten bekommt einen hohen Bund, nur ein Ton unter der
+  tiefsten leeren Saite bricht ab (so wie die Tabulatur-Rechnung).
+- Abnahme (wiederholbar in `tests/probestueck.py`, Abschnitt „Bundangaben“): Probestück ohne Angaben → der Bau schreibt
+  `noten.ly` zeichengleich wie das Original und meldet 13; mit allen Angaben unverändert und dasselbe JSON; eine fehlende
+  Angabe, eine abweichend gesetzte, ein Haltebogen, eine falsche (Abbruch, nichts geschrieben), Angabe an der Haltebogen-
+  Fortsetzung (Abbruch); `--pruefen` und `--alle` (mit einer Kopie des Werkzeugs und eigener Wurzel, damit `--alle` nur
+  das Probestück findet) schreiben nichts. Mit Stille Nacht von Hand geprüft: 138 Angaben entfernt (Kommentare bleiben),
+  der Bau schreibt `noten.ly` Zeichen für Zeichen zurück und erzeugt dieselben Daten und Blätter wie vorher; `noten.ly`
+  von Stille Nacht ist im Zweig unverändert.
+
 **Stufe 6 (Arbeitsweise) umgesetzt am 2026-12-21** (Zweig `stueck-arbeit`, aufgesetzt auf `stueck-werkzeug`). Abweichungen und Einzelheiten:
 
 - `besetzung.toml` an der Repo-Wurzel hat `[gesang.<kennung>]` (Name, Art, `lage = [tiefster, höchster Ton]` mit deutschen
@@ -398,7 +428,7 @@ vorher.
   Stellen zum Ersetzen heißen „ÄNDERN“ oder `<…>`. Die Gitarre steht dort wie in Stille Nacht (eine Oktave höher notiert,
   `\transpose c c,`); das Probestück schreibt sie noch in Klanghöhe – beides baut.
 - Skills: `neues-stueck` neu; `noten-bauen` mit Schreibregeln und der Beschreibung, wie der Bau fehlende Bundangaben ergänzt
-  (so, wie Stufe 4 es gebaut hat, Zweig `stueck-bund`; auf diesem Zweig kann das Werkzeug es erst nach dem Merge);
+  (so, wie Stufe 4 es gebaut hat);
   `seite-ansehen`, `veroeffentlichen`, `probe-auswerten` mit dem Stück als Angabe (`probe.mjs` liest bis Stufe 5 fest
   `stille-nacht.json`, das steht im Skill); `regie` verweist auf `neues-stueck`. Der Skill `neues-stueck` und `seite-ansehen`
   nennen Startseite und Blöcke je Stück so, wie sie nach Stufe 3 aussehen.

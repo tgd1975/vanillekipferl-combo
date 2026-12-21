@@ -29,9 +29,7 @@ nach dem Übernehmen ab.
 
 ### Neues Stück ([konzept/offen/neues-stueck.md](konzept/offen/neues-stueck.md))
 
-- [ ] TD-17 - **Stufe 2 (Werkzeug):** `tools/lied.py`, `lied.toml`, Rollen je Stimme, Probestück. *(Regie)*
 - [ ] TD-18 - **Stufe 3 (Liederliste):** `docs/songs/index.json`, Startseite und Gesangstrainer aus der Liste. *(Regie)*
-- [ ] TD-19 - **Stufe 4 (Bundangaben):** fehlende Saite/Bund berechnen und in `noten.ly` schreiben. *(Regie)*
 - [ ] TD-20 - **Stufe 5 (Karte und Prüfen):** Schüttelei-Karte erzeugt, Tests über alle Stücke, `probe.mjs`. *(Regie)*
 - [ ] TD-21 - **Stufe 6 (Arbeitsweise):** `besetzung.toml`, Skill `neues-stueck`, Agent `notenlektor`, Workflows. *(Regie)*
 
@@ -41,6 +39,8 @@ nach dem Übernehmen ab.
 
 ## Erledigt
 
+- [x] TD-19 - **Neues Stück Stufe 4 (Bundangaben):** `tools/lied.py` ergänzt fehlende Saite/Bund in `noten.ly`, prüft vorhandene – auf main. [2026-12-21]
+- [x] TD-17 - **Neues Stück Stufe 2 (Werkzeug):** `tools/lied.py` statt `build.py`, `lied.toml`, Rollen je Stimme, Probestück `tests/probestueck/` – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-11 - **Kontrast Stufe 3 (feste Farben):** „fertig“, Aufnahme-Knopf, Zeichen über der Schüttelei-Karte, Fehlermeldung als Variablen; Konzept nach [konzept/erledigt/kontrast.md](konzept/erledigt/kontrast.md) – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-10 - **Kontrast Stufe 2 (Text):** Text-Töne `--ok-t`/`--near-t`/`--bad-t`, `--stern`, `--muted` hell, Kästen im Gesangstrainer – auf main und veröffentlicht. [2026-12-21]
 - [x] TD-16 - **Neues Stück Stufe 1 (Fehler):** Karte und Einstellungen je Stück, Taktart, Tempo, Auftakt, Modul `docs/js/uebung.js` – auf main und veröffentlicht. [2026-12-21]
