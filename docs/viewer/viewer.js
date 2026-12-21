@@ -6,15 +6,16 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=41298f9e";
-import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=41298f9e";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=41298f9e";
-import { mikroCheck } from "../js/mikrocheck.js?v=41298f9e";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=41298f9e";
-import * as K from "../js/kurs.js?v=41298f9e";
-import * as ST from "./streifen.js?v=41298f9e";
-import * as U from "../js/uebung.js?v=41298f9e";
-import * as L from "../js/liste.js?v=41298f9e";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=57de3855";
+import { bewerte, zielNoten, sterne } from "../js/bewertung.js?v=57de3855";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung } from "../js/mikro.js?v=57de3855";
+import { mikroCheck } from "../js/mikrocheck.js?v=57de3855";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=57de3855";
+import * as K from "../js/kurs.js?v=57de3855";
+import * as ST from "./streifen.js?v=57de3855";
+import * as U from "../js/uebung.js?v=57de3855";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=57de3855";
+import * as L from "../js/liste.js?v=57de3855";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -102,12 +103,16 @@ async function init() {
   $("weiterBtn").addEventListener("click", () => waehleSchritt(nachSchritt()));
   $("nochmalBtn").addEventListener("click", () => { waehleSchritt(V.schritt); starten("rec"); });
   $("zumPfad").addEventListener("click", () => { V.frei = false; store.set("frei", false, pk); waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part))); });
+  // Tasten: r = aufnehmen/stopp, Esc = Popup zu; ohne Stimme (Noten ansehen) die Leertaste = abspielen/Pause. Mit Stimme laufen
+  // die Leertaste und die übrigen Tasten des Fußpedals (Bild auf/ab, Pos1, Ende) über js/pedal.js – nicht in Feldern, nicht bei
+  // offenem Popup oder Mikro-Check
   document.addEventListener("keydown", (e) => {
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    if (e.code === "Space") { e.preventDefault(); V.lauf ? stop() : starten("play"); }
+    if (e.code === "Space" && !V.part) { e.preventDefault(); V.lauf ? stop() : starten("play"); }
     if (e.key === "r" && V.part) { e.preventDefault(); V.lauf ? stop() : starten("rec"); }
     if (e.key === "Escape") popupZu();
   });
+  if (V.part) pedalAnbinden(pedalSeite());
   document.addEventListener("click", (e) => { if (!e.target.closest(".pop, .randleiste button")) popupZu(); });
   let rt = 0;
   window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(neuMessen, 150); });
@@ -368,6 +373,50 @@ function kopf() {
   });
 }
 
+// ------------------------------------------------------------------ Fußpedal
+// Was die Pedaltasten hier tun (Belegung und Regeln: js/pedal.js, Konzept konzept/offen/pedal.md, Abschnitt 3). Jede Funktion
+// antwortet false (geht gerade nicht) oder mit dem Knopf, der aufleuchten soll, und ggf. dem Gesicht des Hinweises.
+// Hauptsache eines Schritts: der Knopf, den der Lernpfad hervorhebt (aufnehmen oder anhören); beim freien Üben anhören.
+const hauptArt = () => (V.schritt && !V.frei && V.schritt.aufnahme ? "rec" : "play");
+const artKnopf = (art) => (art === "rec" ? "recBtn" : "playBtn");
+function pedalSeite() {
+  return {
+    // voriger Schritt (beendet, was läuft); im ersten Schritt und beim freien Üben gibt es keinen
+    zurueck() {
+      const i = V.schritte.indexOf(V.schritt);
+      if (V.frei || i < 1) return false;
+      waehleSchritt(V.schritte[i - 1]);
+      return { knopf: "schrittName" };
+    },
+    // nächster Schritt wie der Knopf „weiter ▶“, aber im letzten Schritt gibt es keinen (der Knopf finge von vorn an)
+    weiter() {
+      const i = V.schritte.indexOf(V.schritt);
+      if (V.frei || i < 0 || i + 1 >= V.schritte.length) return false;
+      waehleSchritt(nachSchritt());
+      return { knopf: "weiterBtn" };
+    },
+    // läuft etwas: Stopp; sonst Start der Hauptsache
+    startstopp() {
+      if (V.lauf) { const art = V.lauf.art; stop(); return { aktion: "stopp", knopf: artKnopf(art) }; }
+      const art = hauptArt(); starten(art);
+      return { aktion: "start", knopf: artKnopf(art) };
+    },
+    // läuft etwas: von vorn im selben Modus (eine angefangene Aufnahme wird verworfen); sonst wie Start
+    neustart() {
+      const lief = !!V.lauf, art = lief ? V.lauf.art : hauptArt();
+      abbrechen();
+      V.pos = V.bereich ? V.bereich.from : 0;
+      starten(art);
+      return { aktion: lief ? "neustart" : "start", knopf: artKnopf(art) };
+    },
+    fertig() {
+      const neu = !K.stand(V.song, V.part).fertig;
+      K.setzeFertig(V.song, V.part, neu); kopf();
+      return { aktion: neu ? "fertig" : "unfertig", knopf: "fertigBtn" };
+    },
+  };
+}
+
 // ------------------------------------------------------------------ Mikrofon
 const latenz = () => { const e = einstellungen.laden(); return e.latency ?? standardVerzoegerung(SY.ctx); };
 
@@ -561,6 +610,12 @@ function stop() {
     if (p > L.from + V.song.beatLength) abschliessen({ ...L, to: Math.min(L.to, U.taktSchluss(V.song, p)) });
   }
   knoepfe();
+}
+
+// Abbrechen ohne zu werten (Neustart per Pedal): anders als stop() wird eine angefangene Aufnahme nicht ausgewertet
+function abbrechen() {
+  const L = V.lauf; if (!L) return;
+  V.lauf = null; stopAudio(L); $("einzaehlen").hidden = true; knoepfe();
 }
 
 function knoepfe() {
