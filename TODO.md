@@ -8,7 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
-- [ ] TD-66 - **Notenlesetrainer am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/lesen/ – hochkant und quer eine Lernrunde in „ohne · Kern“, einmal absichtlich falsch tippen (die Bahn hält, bis die richtige Taste kommt), pausieren; mit Bronze öffnet sich „Kern + darüber“. Passen das Tempo der Bahn (eine Note je 4 s) und der Zeitbonus (voll bis 1,5 s)? Ist der Ton hörbar, sind die Texte verständlich? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Notenlesetrainer)*
+- [ ] TD-66 - **Notenlesetrainer am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/lesen/ – hochkant und quer eine Lernrunde in „ohne · Kern“ und eine in „gemischt · Kern“ (drei Reihen Knöpfe; am Rechner auch # oder - vor dem Buchstaben), einmal absichtlich falsch tippen (die Bahn hält, bis die richtige Taste kommt), pausieren; mit Bronze öffnet sich „Kern + darüber“. Passen das Tempo der Bahn (eine Note je 4 s) und der Zeitbonus (voll bis 1,5 s)? Ist der Ton hörbar, sind die Texte verständlich? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Notenlesetrainer)*
 - [ ] TD-60 - **Lagen-Melodien mit der Gitarre ausprobieren:** sobald online (fünf Stücke „… · Lagenübung“ mit Passwort, je vier Stimmen 0./II./V./VII. Lage) – Morgengruß in allen vier Lagen spielen, danach die Griffhilfe (Seite 2 des PDFs) mit deinen Griffen vergleichen. Stimmt jede Zeile der Griffhilfe, vor allem die neue 0. Lage (a′ mit Streckung im Brücken-Lied)? Ist ♩ = 72 gemütlich, und trifft der Trainer die Töne (er hört nur die Tonhöhe, die Lage gilt auf Ehre)? Was stört, in den Chat. *(Lagen-Melodien)*
 - [ ] TD-58 - **Schnelle Noten mit der echten Gitarre ausprobieren:** sobald Milonga online ist, die Gitarre bei ♩ = 70, 100 und 130 aufnehmen („Aufnehmen“ im Viewer, Mikro-Check vorher) – werden die Sechzehntel über dem Bass als getroffen gezählt, und meldet der Trainer eine absichtlich ausgelassene oder verspätete Note? Bisher nur mit künstlichen Aufnahmen geprüft; was fehlt oder zu viel gemeldet wird, in den Chat (Protokoll kopieren). *(Schnelle Noten)*
 - [ ] TD-56 - **Abzeichen am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/abzeichen/ – eine Stimme „Ganzes Stück – im Tempo“ mit Mikrofon über 80 % (Meldung „Silber: Ganzes Stück“), eine Anfänger-Sequenz und ein Lied im Gesangstrainer (Genauigkeit normal), die Stimmlage einmal ganz messen, ein Instrument im Stimmgerät ganz stimmen; auf der Startseite Medaillen antippen (Sprechblase). Bisher nur mit künstlichen Aufnahmen im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Abzeichen)*
@@ -19,13 +19,13 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Notenlesetrainer
 
-- [ ] TD-62 - **Stufe 2 (Vorzeichen):** Sets Kreuz, B und gemischt, drei Reihen Antworten – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
 - [ ] TD-63 - **Stufe 3 (Challenge):** Challenge mit Tempi, „accel.“, „Fine.“ und Bestwert je Set – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
 - [ ] TD-64 - **Stufe 4 (Medaillen):** Medaille je Set in `abzeichen.js`, Startseiten-Reihe, Übersicht der Sets – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
 - [ ] TD-65 - **Stufe 5 (Stand und Karte):** Stand je Note, „Meine Noten“, Stand zurücksetzen – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
 
 ## Erledigt
 
+- [x] TD-62 - **Stufe 2 (Vorzeichen):** Sets Kreuz, B und gemischt im Notenlesetrainer online – drei Reihen Antworten, Tasten #/+/Umschalt/-, Freischalten je Vorzeichen, Merkhilfe mit Namensregeln und Abstand vor jedem Vorzeichen (Zweig notenlesen-vorzeichen, 6f58ded). [2026-12-22]
 - [x] TD-68 - **Viewer: E-Bass-Tab im dunklen Schema lesbar:** LilyPond legt hinter jede Tab-Zahl ein Weiß-Kästchen (`<g color="rgba(100%, …)">` mit currentColor-Rechteck); das Dunkel-Schema färbte nur den Seiten-`color`, das Kästchen blieb weiß und verdeckte die Zahl – jetzt nimmt es die Seitenfarbe an (eine Regel in `viewer.css`, kein Neubau der Noten, PDF unverändert) (Zweig tab-dunkel). [2026-12-22]
 - [x] TD-67 - **Stille Nacht: reduzierte Partitur:** Sopran, Gitarre, E-Bass, Klavier als Seite 4 im PDF und Blatt im Viewer (Zweig partitur-reduziert). [2026-12-22]
 - [x] TD-61 - **Stufe 1 (Lernrunde):** Notenlesetrainer `docs/lesen/` online – Bahn, Stammtöne in vier Bereichen mit Freischalten, Lernrunde mit Zeitbonus und Rang, Merkhilfe, Handbuch-Kapitel, Notenzeichen aus LilyPond (Zweig notenlesen-lernrunde, 7603fae). [2026-12-22]
