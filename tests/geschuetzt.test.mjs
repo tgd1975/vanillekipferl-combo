@@ -2,7 +2,7 @@
 // lesbar – keine Tonhöhen und Notenereignisse, keine SVG-Pfade, kein PDF-Klartext, keine Quelle. Der Test schaut in docs/
 // (oder VK_DOCS, wie tests/probestueck.py es mit dem gebauten geschützten Probestück tut) und braucht kein Passwort; mit dem
 // Probe-Passwort (VK_PASSWORT) prüft er zusätzlich, dass die verschlüsselten Dateien wirklich Noten enthalten und keine
-// offene Datei etwas daraus (Proben aus den Noten: jede Seite jedes Stücks, dazu die ersten Töne jeder Stimme). Ohne geschütztes
+// offene Datei etwas daraus (Proben aus den Noten: jede Seite jedes Stücks, dazu die ersten Töne jeder Stimme aus den Daten). Ohne geschütztes
 // Stück in der Liste prüft er nur, dass in docs/ keine Quelle liegt. Mit VK_NUR=<kennung> entschlüsselt er nur dieses Stück; alles
 // ohne Passwort prüft er weiter für alle.
 import { test } from "node:test";
@@ -92,10 +92,34 @@ function notenProben(svg) {
 }
 /** Zahlen und Leerraum vereinheitlicht: tools/lied.py schreibt die Daten eingerückt und mit „0.0“. */
 const knapp = (t) => t.replace(/\s+/g, "").replace(/(\d)\.0(?=[,}\]])/g, "$1");
+/** Proben aus den Daten: die ersten vier Töne jeder Stimme in der Form von `knapp`. Ohne die Klammern der Liste, damit die Probe
+ *  auch trifft, wenn weitere Töne folgen; bei weniger als vier Tönen bleiben sie (die ganze Liste, sonst wäre die Probe so kurz,
+ *  dass sie überall trifft). Ohne die Schüttelei: Ihr Muster (gleiche Schläge auf einem Ton) haben Stücke derselben Taktart gemeinsam. */
+function datenProben(parts) {
+  return parts.filter((p) => p.kind !== "shaker").map((p) => {
+    const liste = knapp(JSON.stringify(p.notes.slice(0, 4)));
+    return p.notes.length < 4 ? liste : liste.slice(1, -1);
+  });
+}
 // die offenen Dateien, einmal gelesen
 let offene = null;
 const offeneDateien = () => (offene ||= alle.filter((x) => !x.endsWith(".enc") && /\.(html|json|js|css|svg|txt|md)$/.test(x))
-  .map((p) => { const t = readFileSync(p, "utf8"); return { p, t, k: p.endsWith(".json") ? knapp(t) : null }; }));
+  .map((p) => { const t = readFileSync(p, "utf8"); return { p, t, k: knapp(t) }; }));
+
+test("Daten-Proben: treffen die Liste, wie tools/lied.py sie schreibt, auch bei weniger als vier Tönen, und nicht jede andere", () => {
+  const toene = (n, m = 60) => Array.from({ length: n }, (_, i) => ({ t: i, d: 0.5, m: m + i, s: 1, f: i }));
+  // wie json.dumps(…, indent=1): eingerückt, ganze Zahlen bei Zeiten mit „.0“
+  const geschrieben = (notes) => knapp(JSON.stringify({ notes }, null, 1).replace(/("t": \d+)(?=,)/g, "$1.0"));
+  for (const n of [1, 3, 4, 9]) {
+    const [probe] = datenProben([{ kind: "fretted", notes: toene(n) }]);
+    assert.ok(probe.length >= 30, `${n} Töne: Probe zu kurz`);
+    assert.ok(geschrieben(toene(n)).includes(probe), `${n} Töne: Liste nicht getroffen`);
+    assert.ok(!geschrieben(toene(n, 72)).includes(probe), `${n} Töne: andere Töne getroffen`);
+    // weniger als vier: nur die ganze Liste; eine längere mit demselben Anfang ist etwas anderes
+    assert.equal(geschrieben(toene(n + 2)).includes(probe), n >= 4, `${n} Töne: längere Liste`);
+  }
+  assert.deepEqual(datenProben([{ kind: "shaker", notes: toene(8) }]), []);
+});
 
 for (const e of geschuetzte) {
   const mein = alle.filter(gehoertZu(e));
@@ -137,7 +161,8 @@ for (const e of geschuetzte) {
     const pdf = await lies(join(DOCS, e.pdf.file));
     assert.equal(Buffer.from(pdf.subarray(0, 5)).toString("latin1"), "%PDF-");
     // Proben aus dem Klartext: so müssten sie in einer offenen Datei vorkommen
-    const toene = song.parts.map((p) => JSON.stringify(p.notes.slice(0, 4)));
+    const daten = datenProben(song.parts);
+    assert.ok(daten.length >= 1, "keine Stimme für eine Daten-Probe");
     const blaetter = [];
     for (const p of svgs) {
       const svg = await text(p);
@@ -148,7 +173,7 @@ for (const e of geschuetzte) {
     }
     assert.ok(blaetter.length >= 1, "keine Note in den Blättern für eine Probe gefunden");
     for (const { p, t, k } of offeneDateien()) {
-      const leck = blaetter.some((probe) => t.includes(probe)) || toene.some((probe) => t.includes(probe) || (k !== null && k.includes(knapp(probe))));
+      const leck = blaetter.some((probe) => t.includes(probe)) || daten.some((probe) => k.includes(probe));
       assert.ok(!leck, `${rel(p)} enthält Klartext aus ${e.id}`);
     }
   });

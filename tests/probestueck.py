@@ -314,17 +314,18 @@ def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
         pruefe(r.returncode != 0, f"Leck-Test schlägt an: {name}")
 
     # Die Proben aus den Noten: eine fremde offene Datei (das offene Blatt von Stille Nacht) ist sauber, solange kein Stück der
-    # geschützten Noten darin steht – mit einem Stück aus der Mitte eines Blatts oder den ersten Tönen einer Stimme (in der Form,
-    # in der das Werkzeug die Daten schreibt) wird der Test rot, und zwar über genau diese Meldung
+    # geschützten Noten darin steht – mit einem Stück aus der Mitte eines Blatts oder der ganzen Datendatei, so wie das Werkzeug
+    # sie schreibt (als .json und in einer .js), wird der Test rot, und zwar über genau diese Meldung
     blatt = entschl["viewer/svg/probestueck-1.svg"].decode()
     noten = [m.start() for m in re.finditer(r'<g class="vk" [^>]*data-k="n"[^>]*>', blatt)]
     stueck_noten = blatt[noten[len(noten) // 2]:noten[len(noten) // 2 + 7]]
     fremd = (WURZEL / "docs" / "viewer" / "svg" / "stille-nacht-1.svg").read_text()
-    toene = json.dumps({"notes": sg["parts"][0]["notes"][:4]}, ensure_ascii=False, indent=1)
+    daten = entschl["songs/probestueck.json"].decode()      # Byte für Byte, wie das Werkzeug sie schreibt
     for i, (name, datei, inhalt, rot) in enumerate((("fremdes Blatt ohne Noten des Stücks", "viewer/svg/stille-nacht-1.svg", fremd, False),
                                      ("nur Kopf und Stil des Blatts", "viewer/svg/anderes-1.svg", blatt[:400], False),
                                      ("Stück Noten im fremden Blatt", "viewer/svg/stille-nacht-1.svg", fremd + stueck_noten, True),
-                                     ("erste Töne in fremden Daten", "songs/anderes.json", toene, True))):
+                                     ("ganze Datendatei unter fremdem Namen", "songs/anderes.json", daten, True),
+                                     ("ganze Datendatei in einer .js", "viewer/anderes.js", f"export const daten = {daten};\n", True))):
         leck = tmp / f"docs-probe-{i}"
         shutil.copytree(g, leck)
         (leck / datei).parent.mkdir(parents=True, exist_ok=True)
