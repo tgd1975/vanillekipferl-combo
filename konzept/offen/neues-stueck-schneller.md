@@ -1,6 +1,6 @@
 # Konzept: Ein neues Stück schneller fertig
 
-Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 1 von 3)** · betrifft `tests/`, `tools/`, `.claude/agents/`, `.claude/skills/`,
+Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 2 von 3)** · betrifft `tests/`, `tools/`, `.claude/agents/`, `.claude/skills/`,
 `.claude/workflows/`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
@@ -155,6 +155,25 @@ sich die Regie deshalb eigens an.
 
 Ob es wirkt, zeigt das nächste neue Stück: Kein Agent sucht mehr nach Playwright, und der Trainer-Test des Stücks läuft vor dem
 ersten Bericht des Umsetzers.
+
+### Umgesetzt am 2026-12-22: Stufe 1 (Neues früh erkennen)
+
+`VK_NUR` in `tests/stuecke.mjs`, der Halt im Workflow (Feld `trainerFehlt`), Prüfpunkte und Ansage im Skill, Umsetzer-Anleitung,
+README, Leck-Test mit Proben aus den Noten. Abweichungen und Zusätze gegenüber Abschnitt 3:
+
+- **Seiten ohne Noten:** Canon hat eine reine Textseite, von der es keine Probe aus Noten geben kann. Verlangt ist je Stück mindestens
+  eine Probe und für jede Seite mit Noten ihre eigenen.
+- **Proben aus den Daten:** Die bisherige Probe (erste vier Töne je Stimme als eigene Liste) konnte die Datei, wie `tools/lied.py`
+  sie schreibt, nie treffen: Dort ist eingerückt, Zahlen heißen „0.0“, und nach dem vierten Ton geht die Liste weiter. Jetzt wird
+  jede offene Datei ohne Leerraum und mit vereinheitlichten Zahlen verglichen, die Probe ohne die schließende Klammer (bei weniger
+  als vier Tönen die ganze Liste). Die Schüttelei gibt keine Daten-Probe: Ihr Muster haben Stücke derselben Taktart gemeinsam, mit
+  Stille Nacht gäbe es sonst Fehlalarm.
+- **Gegentest:** Er braucht ein gebautes Stück und steht deshalb in `tests/probestueck.py`, nicht in `node --test`.
+- **Falsches Passwort mit `VK_NUR`** (`VK_DOCS` vergessen): Die Meldung fragt nach `VK_DOCS`.
+- **Umsetzer-Anleitung:** Der Bau eines geschützten Stücks zum Prüfen nennt jetzt `--geheim` mit dem Probe-Passwort, sonst
+  könnte kein Test die Kopie lesen.
+
+Offen bleibt, wie in Abschnitt 7: der erste echte Lauf der Action des privaten Repos nach dieser Stufe.
 
 ## 8 Entscheidungen
 

@@ -15,8 +15,8 @@ Umsetzung (Skill `regie`). Stück: $ARGUMENTS
 | Schritt | Wer | Was |
 |---|---|---|
 | 1 Anfrage | Besitzer | „neues Stück: <Titel>“ samt Quellen: Klavierheft als Foto oder PDF, Aufnahme, Liedtext, Akkorde |
-| 2 Besetzung klären | Haupt-Chat (Skill `entscheidungsrunde`) | Fragen als Formular (unten); die Antworten kommen ins README des Stück-Ordners |
-| 3 Bauen und prüfen | Workflow `neues-stueck` | Umsetzer legt Ordner und Noten an; Notenlektor und Prüfer prüfen gleichzeitig; Befunde zurück, höchstens drei Runden |
+| 2 Besetzung klären | Haupt-Chat (Skill `entscheidungsrunde`) | Fragen als Formular (unten); die Antworten kommen ins README des Stück-Ordners; dazu die Ansage, wie lange es dauert |
+| 3 Bauen und prüfen | Workflow `neues-stueck` | Umsetzer legt Ordner und Noten an; fehlt dem Trainer etwas, hält der Workflow und die Fähigkeit wird zuerst gebaut; sonst prüfen Notenlektor und Prüfer gleichzeitig; Befunde zurück, höchstens drei Runden |
 | 4 Rückfragen | Haupt-Chat | Was ein Agent nicht entscheiden darf, als Formular; danach wieder Schritt 3 mit `weiter` |
 | 5 Ausliefern | Haupt-Chat (Skill `veroeffentlichen`) | Beide Prüfer haben freigegeben: Zweig nach `main`, veröffentlichen, Startseite hell und dunkel ansehen |
 
@@ -69,6 +69,30 @@ Die Antworten stehen mit Datum im README des neuen Stück-Ordners unter „Beset
 `tools/vorlage/README.md`) und gehen wörtlich als `entscheidungen` an den Workflow – damit entscheidet kein Agent
 noch einmal, was schon entschieden ist.
 
+### Prüfpunkte und Ansage: braucht das Stück etwas Neues?
+
+Zum Abschluss von Schritt 2 (Konzept `konzept/offen/neues-stueck-schneller.md`, 3.1) die Quelle und die Antworten mit dem
+vergleichen, was Werkzeug und Trainer können:
+
+| Prüfpunkt | Schon erprobt | Sonst |
+|---|---|---|
+| Taktart | die acht aus Frage 3 (2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8), ohne Wechsel | Neues |
+| Wiederholungszeichen | keine, Takte sind ausgeschrieben | ausschreiben, nichts Neues |
+| Stimmen | alle Arten aus `besetzung.toml` | Neues |
+| kürzester Abstand zweier Anschläge im Originaltempo | Saiten 0,115 s, alle anderen Stimmen 0,2 s | wahrscheinlich Neues |
+
+Eine Sechzehntel dauert 15 ÷ Tempo Sekunden (Tempo in Vierteln), bei ♩ = 100 also 0,15 s.
+
+Dann dem Besitzer in **einem Satz** sagen, womit er rechnen kann: „Nichts Neues, rund 1 Stunde bis online.“ oder „Braucht
+zuerst <was>, eher 2 Stunden und mehr.“
+
+**Braucht das Stück etwas Neues, wird es gleich gebaut, nicht erst gefragt** (E-2), auch wenn sich dadurch die Bewertung
+ändert: Die Regie sagt in einem Satz, was dazukommt und wie viel länger es dauert, und lässt die Fähigkeit als eigenen
+Schritt mit eigenem Prüfer bauen (Skill `regie`) und nach `main` bringen. Dann kommt `main` in den Zweig des Stücks, erst
+danach prüfen Notenlektor und Prüfer. Muss sich an der Bewertung etwas ändern, gilt das nur für die neue Art von Noten:
+Vorhandene Stücke werden bewertet wie vorher, und die Änderung steht in `konzept/erledigt/trainer.md` und in der Meldung an
+den Besitzer.
+
 ## Ein geschütztes Stück (fremdes Arrangement, nur für die Combo)
 
 Dürfen die Noten nicht öffentlich sein (Titelseite: „Verbreitung auf anderen Websites untersagt“), liegt das Stück **nicht** im
@@ -106,8 +130,8 @@ jeder Stimme kommen aus `besetzung.toml` – in `lied.toml` stehen nur Kennung u
 ## Schritt 3: den Workflow starten
 
 Workflows starten mehrere Agenten auf einmal und laufen deshalb **nur auf das Wort des Besitzers** („los“, „Workflow
-neues-stueck starten“) – nie von selbst. Den Besitzer vorab sagen, dass ein Lauf etwa 20 bis 40 Minuten braucht und
-höchstens zehn Agenten startet. Dann das Werkzeug `Workflow` mit `name: "neues-stueck"` und `args`:
+neues-stueck starten“) – nie von selbst. Vorher steht die Ansage aus Schritt 2 (wie lange bis online), und der Besitzer
+weiß, dass ein Lauf höchstens zehn Agenten startet. Dann das Werkzeug `Workflow` mit `name: "neues-stueck"` und `args`:
 
 ```json
 {
@@ -123,7 +147,15 @@ höchstens zehn Agenten startet. Dann das Werkzeug `Workflow` mit `name: "neues-
 Zum Weitermachen nach Schritt 4: dieselben `args` plus `"weiter": {"worktree": "../vanillekipferl-combo-<kurzname>",
 "antworten": "Antworten des Besitzers auf die offenen Fragen, wörtlich"}` (bei einem geschützten Stück zusätzlich
 `"privatWorktree": "../vanillekipferl-combo-privat-<kurzname>"`). Das Ergebnis des Workflows: Zweig,
-Worktree, beide Urteile, offene Fragen. Ist der Zweig freigegeben, weiter nach `regie` Abschnitt 3 und 4 (selbst
+Worktree, beide Urteile, offene Fragen.
+
+**Steht im Ergebnis `trainerFehlt`,** hat der Workflow vor den Prüfern gehalten: Der Umsetzer hat gemeldet, was Werkzeug
+oder Trainer für dieses Stück nicht können (auch erst beim Nachbessern). Dann wie oben (E-2): Besitzer in einem Satz
+informieren, die Fähigkeit als eigenen Schritt (`umsetzer`, eigener `pruefer`) nach `main` bringen, `main` in den Zweig des
+Stücks holen (`git -C ../vanillekipferl-combo-<kurzname> merge main`) und den Workflow mit `weiter` fortsetzen; in
+`antworten` steht, was dazugekommen ist, samt den Antworten auf offene Fragen.
+
+Ist der Zweig freigegeben, weiter nach `regie` Abschnitt 3 und 4 (selbst
 gegenlesen, dann übernehmen) und nach Skill `veroeffentlichen`; Stück auf der Seite ansehen (Skill `seite-ansehen`)
 und dem Besitzer die Adresse zum Anhören nennen:
 `https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=<kennung>&part=<stimme>`.
@@ -139,4 +171,6 @@ Werkzeug selbst liest, in einen Scratch-Ordner (`--docs`); ein Vergleich mit den
 
 Ohne Workflow geht derselbe Weg mit den Agenten einzeln (Skill `regie`): `umsetzer` mit dem Auftrag „Stück
 <titel> anlegen“, danach `notenlektor` und `pruefer` – gleichzeitig in einer Nachricht, wenn der Besitzer es erlaubt.
+Meldet der Umsetzer in seinem Bericht „Fehlt dem Trainer“, gilt dasselbe wie beim Halt des Workflows: erst die Fähigkeit
+nach `main` und `main` in den Zweig holen, dann Notenlektor und Prüfer.
 Auch ein einzelnes Lied lässt sich so machen; für die Reihenfolge der Schritte und die Befunde gilt dasselbe.
