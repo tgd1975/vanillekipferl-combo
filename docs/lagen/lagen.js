@@ -6,9 +6,9 @@
 // (Kacheln mit Sternen), Mein Griffbrett (die Karte). Stufe 7: Zeitbonus-Balken (E-29), Punkte am Ende aufgeschlüsselt, die Antwortknöpfe bei „Benennen“
 // im Notenkreis (E-30, E-31) oder als Tasten, keine Frage doppelt in einer Runde (E-32), das beschriftete Brett in der Merkhilfe (E-33).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=fae3f63c";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=fae3f63c";
-import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=fae3f63c";
+import * as G from "../js/griffbrett.js?v=d537a084";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=d537a084";
+import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=d537a084";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
