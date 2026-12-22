@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-73
+Nächste Kennung: TD-76
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -22,6 +22,12 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Notenlesetrainer
 
 - [ ] TD-69 - **Stufe 6 (Bassschlüssel):** Bassschlüssel mit eigenen Bereichen, Medaillen und Merksätzen – nur Bass, ohne Violinschlüssel mit 8 (Besitzer 2026-12-22) – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
+
+## Neues Stück schneller
+
+- [ ] TD-73 - **Stufe 1 (Neues früh erkennen):** Tests nur für ein Stück (`VK_NUR`), Halt im Workflow, wenn dem Trainer etwas fehlt, Ansage der Dauer in der Fragerunde, falscher Alarm im Leck-Test behoben – konzept/offen/neues-stueck-schneller.md. *(Chat Zeitaufwand)*
+- [ ] TD-74 - **Stufe 2 (Foto-Skript):** `tools/bilder.cjs` macht alle Bilder eines Stücks in einem Aufruf – konzept/offen/neues-stueck-schneller.md. *(Chat Zeitaufwand)*
+- [ ] TD-75 - **Stufe 3 (Gezielter testen):** `mikro-dauer.test.mjs` aufgeteilt, während der Arbeit nur betroffene Tests – konzept/offen/neues-stueck-schneller.md. *(Chat Zeitaufwand)*
 
 ## Erledigt
 
