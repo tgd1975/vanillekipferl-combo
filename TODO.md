@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-67
+Nächste Kennung: TD-69
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -26,6 +26,8 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-68 - **Viewer: E-Bass-Tab im dunklen Schema lesbar:** LilyPond legt hinter jede Tab-Zahl ein Weiß-Kästchen (`<g color="rgba(100%, …)">` mit currentColor-Rechteck); das Dunkel-Schema färbte nur den Seiten-`color`, das Kästchen blieb weiß und verdeckte die Zahl – jetzt nimmt es die Seitenfarbe an (eine Regel in `viewer.css`, kein Neubau der Noten, PDF unverändert) (Zweig tab-dunkel). [2026-12-22]
+- [x] TD-67 - **Stille Nacht: reduzierte Partitur:** Sopran, Gitarre, E-Bass, Klavier als Seite 4 im PDF und Blatt im Viewer (Zweig partitur-reduziert). [2026-12-22]
 - [x] TD-61 - **Stufe 1 (Lernrunde):** Notenlesetrainer `docs/lesen/` online – Bahn, Stammtöne in vier Bereichen mit Freischalten, Lernrunde mit Zeitbonus und Rang, Merkhilfe, Handbuch-Kapitel, Notenzeichen aus LilyPond (Zweig notenlesen-lernrunde, 7603fae). [2026-12-22]
 - [x] TD-59 - **Milonga: Rückfragen zu deinem Blatt:** beantwortet – Heft-Takt 19 Lage I, Heft-Takt 6 Finger 4 („leichter zum greifen“), Coda 2-3-4 im 5. Bund und Motiv 💃 bestätigt (nur README); die Führungsfinger-Striche Heft-Takt 9 → 10 gestrichen (privat bd6af91, Bot-Commit ac3a11f). [2026-12-22]
 - [x] TD-57 - **Milonga (geschütztes Stück, Gitarre solo):** a-Moll, 2/4, ♩ = 100, ausgeschrieben mit D.C. al Segno e poi Coda (32 Takte), Finger, Lagen und Akkorde vom Blatt des Besitzers – Notenlektor und Prüfer frei, über die Action veröffentlicht (Bot-Commit 7ee4bdd); dazu Trainer „schnelle Noten“ (Sechzehntel über klingendem Bass, 6203b49). [2026-12-22]
