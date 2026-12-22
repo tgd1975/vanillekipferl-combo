@@ -163,8 +163,11 @@ README, Leck-Test mit Proben aus den Noten. Abweichungen und Zusätze gegenüber
 
 - **Seiten ohne Noten:** Canon hat eine reine Textseite, von der es keine Probe aus Noten geben kann. Verlangt ist je Stück mindestens
   eine Probe und für jede Seite mit Noten ihre eigenen.
-- **Proben aus den Daten:** Die bisherige Probe (erste vier Töne je Stimme, ohne Leerzeichen) konnte die Datei, wie `tools/lied.py`
-  sie schreibt (eingerückt, „0.0“), nie treffen. Verglichen wird jetzt auch ohne Leerraum und mit vereinheitlichten Zahlen.
+- **Proben aus den Daten:** Die bisherige Probe (erste vier Töne je Stimme als eigene Liste) konnte die Datei, wie `tools/lied.py`
+  sie schreibt, nie treffen: Dort ist eingerückt, Zahlen heißen „0.0“, und nach dem vierten Ton geht die Liste weiter. Jetzt wird
+  jede offene Datei ohne Leerraum und mit vereinheitlichten Zahlen verglichen, die Probe ohne die schließende Klammer (bei weniger
+  als vier Tönen die ganze Liste). Die Schüttelei gibt keine Daten-Probe: Ihr Muster haben Stücke derselben Taktart gemeinsam, mit
+  Stille Nacht gäbe es sonst Fehlalarm.
 - **Gegentest:** Er braucht ein gebautes Stück und steht deshalb in `tests/probestueck.py`, nicht in `node --test`.
 - **Falsches Passwort mit `VK_NUR`** (`VK_DOCS` vergessen): Die Meldung fragt nach `VK_DOCS`.
 - **Umsetzer-Anleitung:** Der Bau eines geschützten Stücks zum Prüfen nennt jetzt `--geheim` mit dem Probe-Passwort, sonst

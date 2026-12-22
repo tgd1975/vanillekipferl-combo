@@ -114,19 +114,30 @@ des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die 
    (vorher eine Kopie von `docs/` dorthin und die Datei mit dem Probe-Passwort aus Punkt 5 anlegen). Gleich danach die Tests
    nur für das Stück (oben, „Ein neues Stück anlegen“, Schritt 4). Ohne `--docs` bricht das Werkzeug ab („geschützte Stücke veröffentlicht die CI des privaten Repos …“) –
    den Schalter `--ci-veroeffentlichen` setzt nur die Action, nie du. Ohne `--geheim` fände das Werkzeug `geheim.toml` des privaten Repos selbst (nach oben
-   gesucht); zum Prüfen nimmst du das Probe-Passwort, sonst kann kein Test die Kopie lesen. Es schreibt nur verschlüsselte Dateien (`.enc`); `pdf/` mit dem Klartext-PDF landet im privaten Stück-Ordner.
+   gesucht); zum Prüfen nimmst du das Probe-Passwort, sonst kann kein Test die Kopie lesen. Es schreibt nur verschlüsselte Dateien (`.enc`), und mit `--docs`
+   kein `pdf/` – das Klartext-PDF holst du vor dem Commit aus der Scratch-Fassung (Punkt 4).
 4. Zwei Commit-Folgen: im **privaten** Zweig die Quellen (`noten.ly`, `notensatz.ly`, `viewer.ly`, `lied.toml`, `README.md`, `pdf/`); im **öffentlichen**
    Zweig nur, was nicht erzeugt wird: die Zeile im README an der Wurzel (Ordner „privates Repo“, kein Link) und `TODO.md` – keine `.enc`-Dateien,
    keine Änderung an Liste, Startseite oder Stempel dafür. Nicht pushen, nicht mergen – auch nicht im privaten Repo. Veröffentlicht ist das Stück,
    wenn die Regie den privaten Zweig nach `main` des privaten Repos gebracht hat und die Action grün durchlief.
+   Das `pdf/` gehört zu den Quellen (jedes Stück hat es eingecheckt) und entsteht, indem du das PDF der Scratch-Fassung mit dem Probe-Passwort
+   entschlüsselst – vom öffentlichen Worktree aus, nach jeder Änderung an den Noten neu:
+
+   ```sh
+   uv run --with cryptography python -c 'import sys,pathlib; sys.path.insert(0,"tools"); import schutz; z=pathlib.Path(sys.argv[2]); z.parent.mkdir(exist_ok=True); z.write_bytes(schutz.entschluesseln(pathlib.Path(sys.argv[1]).read_bytes(),"Probe-Passwort-nur-fuer-Tests"))' <Scratchpad>/seite/docs/noten/<kennung>-notensatz.pdf.enc ../vanillekipferl-combo-privat-<kurzname>/<Stück-Ordner>/pdf/<kennung>-notensatz.pdf 2>&1 | cat
+   ```
 5. **Das Passwort** (`passwort` in `geheim.toml` des privaten Repos) liest du nie: nicht mit `cat`, nicht in Befehle, Tests,
    Commits, Berichte oder Bilder. Das Werkzeug liest es selbst und gibt es nicht aus. Tests und Bilder laufen mit dem
    **Probe-Passwort**: eine Datei `<Scratchpad>/geheim-probe.toml` mit `passwort = "Probe-Passwort-nur-fuer-Tests"`, gebaut in eine Kopie
    von `docs/` im Scratchpad (`… tools/lied.py <Stück-Ordner> --pruefen --docs <Scratchpad>/seite/docs --geheim <Scratchpad>/geheim-probe.toml`),
    `VK_PASSWORT` setzen und dort ansehen (Skript `seite-ansehen`: im Browser das Probe-Passwort eintippen).
 6. Vor dem Commit im öffentlichen Zweig zusätzlich: `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` nichts
-   Lesbares von den Noten liegen, im Verlauf nie eine offene Datei. Mit der Scratch-Kopie (`VK_DOCS=<Scratchpad>/seite/docs VK_PASSWORT=<Probe-Passwort>`)
-   prüfst du außerdem, dass das Stück verschlüsselt wirklich die Noten enthält.
+   Lesbares von den Noten liegen, im Verlauf nie eine offene Datei. Mit der Scratch-Kopie prüfst du außerdem, dass das Stück verschlüsselt wirklich
+   die Noten enthält (`VK_NUR` gehört dazu: die anderen geschützten Stücke in der Kopie haben das echte Passwort):
+
+   ```sh
+   VK_NUR=<kennung> VK_DOCS=<Scratchpad>/seite/docs VK_PASSWORT=Probe-Passwort-nur-fuer-Tests node --test tests/geschuetzt.test.mjs
+   ```
 7. Der Bericht nennt beide Zweige und Worktrees (`../vanillekipferl-combo-<kurzname>` und `../vanillekipferl-combo-privat-<kurzname>`) und beide
    Commit-Bereiche. Die Regie übernimmt jedes Repo für sich.
 
