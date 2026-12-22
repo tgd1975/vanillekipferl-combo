@@ -6,9 +6,9 @@
 // (Kacheln mit Sternen), Mein Griffbrett (die Karte). Stufe 7: Zeitbonus-Balken (E-29), Punkte am Ende aufgeschlüsselt, die Antwortknöpfe bei „Benennen“
 // im Notenkreis (E-30, E-31) oder als Tasten, keine Frage doppelt in einer Runde (E-32), das beschriftete Brett in der Merkhilfe (E-33).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=d537a084";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=d537a084";
-import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=d537a084";
+import * as G from "../js/griffbrett.js?v=ed7f71c0";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=ed7f71c0";
+import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=ed7f71c0";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
@@ -71,12 +71,15 @@ const zeilenHoehe = (ende = false) => {
   return Math.max(20, Math.min(grenze, Math.floor((window.innerHeight - oben - OBEN - UNTEN - 16 - darunter()) / n)));
 };
 const querformat = () => matchMedia("(max-height: 500px) and (min-width: 600px)").matches;   // Handy quer: das Griffbrett steht links neben Frage und Antworten, der Kreis nimmt ihm keine Höhe
+// Der Kreis (E-30) ist 230px hoch; quer steht er zwischen Griffbrett und Frage und passt, wenn das Bild breit (800px) und hoch genug (360px) ist –
+// sonst zeigt die Seite quer die Tasten (nur die Darstellung: die Einstellung bleibt „Kreis“), damit nichts unter dem Bildrand liegt
+const kreisDa = () => cfg.antworten === "kreis" && (!querformat() || matchMedia("(min-width: 800px) and (min-height: 360px)").matches);
 const ohneTippen = () => !!R && (R.phase === "ende" || R.phase === "bereit");
 // Die Zeilenhöhe richtet sich nach dem Platz, wo nichts getippt wird – und bei „Benennen“ mit allen zwölf Tönen, weil die zwei Reihen Knöpfe
 // (Töne mit Vorzeichen oben, Stammtöne unten, wie die Tasten eines Klaviers) mehr Platz brauchen
 // Der Kreis (E-30) braucht noch mehr Platz als zwei Reihen Tasten, und am kleinen iPhone nimmt der Zeitbonus-Balken auch den Tasten die letzten Pixel:
 // bei „Benennen“ passt sich das Griffbrett dem Platz darunter an
-const passend = () => ohneTippen() || (!!R && !!R.st && R.st.frage.art === "benennen" && (R.toene === "alle" || (!querformat() && (cfg.antworten === "kreis" || window.innerHeight <= 700))));
+const passend = () => ohneTippen() || (!!R && !!R.st && R.st.frage.art === "benennen" && (R.toene === "alle" || (!querformat() && (kreisDa() || window.innerHeight <= 700))));
 // Die Lage, die das Griffbrett zeigt: bei „gemischt“ die der laufenden Frage; im Startbild und nach der Runde gibt es dort kein Griffbrett
 const brettLage = () => (R.lage === G.GEMISCHT && R.st && R.phase !== "bereit" ? R.st.frage.lage : R.lage);
 const brettDa = () => !(R.lage === G.GEMISCHT && (R.phase === "bereit" || R.phase === "ende"));
@@ -162,7 +165,7 @@ function bereitStellen() {
   const blitz = G.blitzMoeglich(R.lage), best = blitz ? G.blitzBest(stand, R.lage, R.toene) : null;
   $("blitzBtn").hidden = !blitz; $("blitzInfo").hidden = !blitz;
   if (blitz) $("blitzInfo").textContent = `⚡ ${G.BLITZ.sekunden} s „Welcher Ton?“, Fehler −${G.BLITZ.strafe} s · Bestwert: ${best || "–"}`;
-  $("tempo").hidden = true; $("antwort").classList.remove("kreis"); $("buehne").classList.remove("kreis-an");
+  $("tempo").hidden = true; $("antwort").classList.remove("kreis"); $("buehne").classList.remove("kreis-an", "ende-an");
   for (const id of ["aufgabeBox", "rat", "startBox"]) $(id).hidden = false;
   for (const id of ["tasten", "knoepfe", "ende"]) $(id).hidden = true;
   zeichneBrett(false);
@@ -274,7 +277,8 @@ function anzeigen() {
   kaestchen();
   $("brettKopf").textContent = G.lageUeberschrift(f.lage);
   $("tasten").hidden = !benennen;
-  const imKreis = benennen && cfg.antworten === "kreis";
+  const imKreis = benennen && kreisDa();
+  if ($("tasten").classList.contains("kreis") !== kreisDa()) baueTasten();   // gedreht oder die Einstellung gewechselt: die andere Darstellung
   $("antwort").classList.toggle("kreis", imKreis);   // beim Kreis steht die Rückmeldung in seiner Mitte
   $("buehne").classList.toggle("kreis-an", imKreis);
   $("zeigBtn").hidden = benennen;
@@ -295,9 +299,7 @@ function anzeigen() {
 function tempoStand() {
   const st = R.st, f = st.frage;
   if (R.phase === "frage") return G.tempoAnteil(Math.max(0, sek() - st.marke));
-  if (st.aufgeloest || (f.art === "benennen" && st.fehler)) return 0;
-  const z = st.zeiten[st.zeiten.length - 1];
-  return z === undefined ? 0 : G.tempoAnteil(z);
+  return G.tempoAnteilFrage({ art: f.art, fehler: st.fehler, aufgeloest: st.aufgeloest, zeiten: st.zeiten });   // nach der Antwort: was die Punkte rechnen (Finden: das Mittel über alle Stellen)
 }
 function tempoAnzeige() {
   const t = $("tempo"), da = !!R && !R.blitz && !!R.st && ansicht === "ueben" && (R.phase === "frage" || R.phase === "pause" || R.phase === "weiter");
@@ -324,7 +326,8 @@ function alles(frageDa) {
   if (!frageDa) { $("tasten").hidden = true; }
   $("ende").hidden = frageDa;
   $("startBox").hidden = true;
-  if (!frageDa) $("tempo").hidden = true;
+  if (!frageDa) { $("tempo").hidden = true; $("antwort").classList.remove("kreis"); $("buehne").classList.remove("kreis-an"); }   // am Ende zählt die Aufteilung der Frage (Kreis zwischen Brett und Leiste) nicht mehr
+  $("buehne").classList.toggle("ende-an", !frageDa);
   merkhilfe.zeigen(R.phase, R.lage, doppelt(), R.stimmung);
 }
 
@@ -611,7 +614,7 @@ function einstellungenZeigen() {
 // einer Reihe, mit allen zwölf zwei Reihen wie ein Klavier – oben die Töne mit Vorzeichen („Fis / Ges“, jede der beiden Schreibweisen ist richtig, E-3),
 // unten C D E F G A H, jeder Knopf über der Lücke seiner Nachbarn. Die Plätze im Kreis rechnet G.kreisPlatz, das Bild die Klasse `kreis` in lagen.css.
 function baueTasten() {
-  const alle = cfg.toene === "alle", kreis = cfg.antworten === "kreis", t = $("tasten");
+  const alle = cfg.toene === "alle", kreis = kreisDa(), t = $("tasten");
   t.className = "tasten" + (kreis ? " kreis" : alle ? " alle" : "");
   t.innerHTML = vorrat().map((k) => {
     const n = G.NAMEN[k], schwarz = n.length > 1;

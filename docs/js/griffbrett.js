@@ -207,6 +207,14 @@ export function tempoPunkte(sek) {
 // tempoNull – genau die Kurve von tempoPunkte, für den Balken der Seite (E-29)
 export const tempoAnteil = (sek) => tempoPunkte(sek) / REGELN.tempoMax;
 
+// Der Zeitbonus einer beantworteten Frage als Anteil 0 … 1 – genau der Tempo-Teil von punkteFrage: Benennen die Zeit der Antwort (ohne Fehler),
+// Finden das Mittel über alle Stellen; aufgelöst („Zeig’s mir“) oder Benennen mit Fehler: nichts
+export function tempoAnteilFrage({ art, fehler, aufgeloest, zeiten }) {
+  if (aufgeloest || !zeiten.length) return 0;
+  if (art === "finden") return zeiten.reduce((a, t) => a + tempoAnteil(t), 0) / zeiten.length;
+  return fehler === 0 ? tempoAnteil(zeiten[0]) : 0;
+}
+
 // Punkte einer Frage, ganzzahlig, 0 bis 15. `zeiten`: Benennen die Zeit bis zur Antwort (eine Zahl), Finden die Zeit je Stelle.
 // Benennen mit Fehler: die Antwort endet die Frage, es gibt kein Tempo. Aufgelöst („Zeig’s mir“) gibt nichts.
 export function punkteFrage({ art, fehler, aufgeloest, zeiten }) {

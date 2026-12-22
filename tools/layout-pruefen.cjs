@@ -349,6 +349,12 @@ const SEITEN = [
     vorher: async (p) => { await aufgabe("benennen")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 7000; }); await p.waitForTimeout(400); } },
   { name: "Lagen Finden · Zeitbonus", url: "/docs/lagen/", warte: "#brett svg", lagen: true, tempoUngefaehr: 60,
     vorher: async (p) => { await aufgabe("finden")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 3000; }); await p.waitForTimeout(400); } },
+  { name: "Lagen Finden · Zeitbonus nach der Antwort (Mittel über alle Stellen)", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await aufgabe("finden")(p);
+      // erste Stelle sofort (voll), jede weitere 4 s später (halb): der Balken zeigt danach das Mittel, nicht die Zeit der letzten Stelle
+      await p.evaluate(async () => { const f = VKL.runde.st.frage; let i = 0;
+        for (const s of f.stellen) { if (i++) VKL.runde.uhr.summe += 4000; document.querySelector(`.stelle[data-saite="${s.saite}"][data-bund="${s.bund}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+      await p.waitForTimeout(300); } },
   { name: "Lagen Benennen · richtige Antwort (Zeitbonus steht)", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
     vorher: async (p) => { await aufgabe("benennen")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 1000; document.querySelector(`#tasten [data-ton="${VKL.runde.st.frage.ton}"]`).click(); }); await p.waitForTimeout(200); } },
   { name: "Lagen Rundenende · Aufschlüsselung der Punkte", url: "/docs/lagen/", warte: "#brett svg", lagen: true, endeAufschluesselung: true,
@@ -356,7 +362,7 @@ const SEITEN = [
   { name: "Lagen Rundenende · Aufschlüsselung (beides, mit Fehlern)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, endeAufschluesselung: true,
     vorher: async (p) => { await aufgabe("beides")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 5000; }); await rundeSpielen(p); } },
   { name: "Lagen Benennen · Tasten (7 Töne)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await antworten("tasten")(p); await aufgabe("benennen")(p); } },
-  { name: "Lagen Benennen · Tasten · alle zwölf Töne", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await antworten("tasten")(p); await wahl({ aufgabe: "benennen", toene: "alle" })(p); } },
+  { name: "Lagen Benennen · Tasten · alle zwölf Töne", url: "/docs/lagen/", warte: "#brett svg", lagen: true, weiterQuerTief: true, vorher: async (p) => { await antworten("tasten")(p); await wahl({ aufgabe: "benennen", toene: "alle" })(p); } },
   { name: "Lagen Benennen · Kreis · alle zwölf Töne · richtige Antwort", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
     vorher: async (p) => { await wahl({ aufgabe: "benennen", toene: "alle" })(p); await p.evaluate(() => document.querySelector(`#tasten [data-ton="${VKL.runde.st.frage.ton}"]`).click()); await p.waitForTimeout(200); } },
   { name: "Lagen Benennen · Kreis · Ukulele · alle zwölf Töne", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, vorher: wahl({ aufgabe: "benennen", toene: "alle" }) },
@@ -582,7 +588,9 @@ function messen(MIN) {
               const G = await import("/docs/js/griffbrett.js"), R = VKL.runde, st = R.st;
               if (R.phase === "frage") return Math.round(100 * G.tempoAnteil(Math.max(0, R.uhr.sekunden(performance.now()) - st.marke)));
               if (st.aufgeloest || (st.frage.art === "benennen" && st.fehler)) return 0;
-              return Math.round(100 * G.tempoAnteil(st.zeiten[st.zeiten.length - 1]));
+              if (!st.zeiten.length) return 0;
+              const zs = st.frage.art === "finden" ? st.zeiten : st.zeiten.slice(0, 1);   // Finden: das Mittel über alle Stellen wie die Punkte, Benennen: die eine Zeit
+              return Math.round(100 * zs.reduce((a, t) => a + G.tempoAnteil(t), 0) / zs.length);
             });
             if (Math.abs(m.tempoBreite - soll) > 8) m.sonst.push(`Lagen: der Zeitbonus-Balken steht bei ${m.tempoBreite} %, die Kurve der Tempo-Punkte sagt ${soll} %`);
             if (s.tempoUngefaehr !== undefined && Math.abs(soll - s.tempoUngefaehr) > 25) m.sonst.push(`Lagen: der Zeitbonus müsste rund ${s.tempoUngefaehr} % sein, ist ${soll} %`);
@@ -630,6 +638,10 @@ function messen(MIN) {
           if (m.karteImBild === false) m.sonst.push("Lagen: die Karte „Mein Griffbrett“ ist mit ihrer Legende nicht ganz im Bild (E-6)");
           if (m.abzImBild === false) m.sonst.push("Lagen: die Liste der Abzeichen ist nicht ganz im Bild");
           if (m.karteUeberlauf) m.sonst.push(`Lagen: die Karte ist breiter als ihr Feld (${m.karteUeberlauf})`);
+        }
+        if (s.lagen && f.w > f.h && !(m.wahlZeile && !m.wahlZeile.zu) && !s.merkhilfeOffen) {   // Handy quer: das Griffbrett darf scrollen, die Antworten (Kreis, Tasten) und „Weiter“ nicht unter den Bildrand
+          // Ausnahme `weiterQuerTief`: zwei Reihen Tasten (alle zwölf Töne, Darstellung „Tasten“) schieben „Weiter“ quer unter den Bildrand – schon vor Stufe 7 (main: 407px bei 390px)
+          if (m.tastenImBild === false || (m.weiterImBild === false && !s.weiterQuerTief)) m.sonst.push(`Lagen: quer liegen Antworten oder „Weiter“ unter dem Bildrand (Antworten ${m.tastenImBild === false ? "nein" : "ja"}, „Weiter“ ${m.weiterImBild === false ? "nein" : "ja"}; Bild ${f.h}px)`);
         }
         if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");
         const status = m.klein.length || m.nah.length || m.ragt.length || m.sonst.length || m.hinweise.length ? "MELDUNG" : "ok";

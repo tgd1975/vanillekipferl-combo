@@ -105,7 +105,8 @@ Startwerte; sie werden beim Ausprobieren nachgestellt.
 - **Zeitbonus-Balken** (E-29): Während einer Frage („Benennen“ und „Finden“, nicht in der Blitzrunde) steht unter der Leiste ein kleiner Balken
   „Zeitbonus“: voll bis `REGELN.tempoVoll` (2 s), dann linear kürzer, leer bei `REGELN.tempoNull` (6 s) – genau die Kurve von `tempoPunkte()`. **Kein
   Zeitlimit:** die Frage läuft weiter, nur der Balken ist leer. Bei „Finden“ beginnt er nach jeder gefundenen Stelle neu (Zeit je Stelle). Er steht, wenn
-  die Uhr steht, und nach der Antwort (leer bei falscher „Benennen“-Antwort und nach „Zeig’s mir“: dort gibt es kein Tempo).
+  die Uhr steht, und nach der Antwort (leer bei falscher „Benennen“-Antwort und nach „Zeig’s mir“: dort gibt es kein Tempo; bei „Finden“ mit mehreren Stellen das
+  Mittel der Anteile aller Stellen – wie es `punkteFrage` für die Punkte rechnet, `G.tempoAnteilFrage`).
 - **Aufschlüsselung am Ende** (E-29): Unter den Punkten „Antworten 100 von 100 · Tempo 25 von 50“ (zusammen genau die Punkte; die Rundung steckt im
   Tempo-Anteil), dazu die Regel in einer Zeile („Tempo: voll unter 2 s, ab 6 s keine“) mit Link ins Handbuch (`#runde`). Keine Meldung je Antwort.
 - **Keine Frage doppelt** (E-32): In einer Runde kommt keine **identische** Frage zweimal – Benennen dieselbe Stelle (bei „gemischt“ samt Lage), Finden derselbe Ton
@@ -328,7 +329,11 @@ während der Umsetzung (E-32, E-33). Abweichungen und Ergänzungen:
   Luft) – anders ginge es dort mit Griffbrett und Frage nicht ohne Scrollen. **Abweichung von Leitlinie 3 des Layout-Konzepts (8 px Abstand):** Die Layout-Prüfung behandelt den Kreis
   wie `.seg` als ein Bedienelement und misst stattdessen den Abstand der Kreisränder (mindestens 4 px, bei hohen Bildschirmen 8 px). Die Rückmeldung steht in der Mitte des
   Kreises, die Zeile „Griffbrett“ über dem Brett entfällt am kleinen iPhone solange er da ist. Am kleinen iPhone hat das Griffbrett bei „Benennen“ dadurch Zeilen von rund 23 px
-  statt 44 px (nur zum Ansehen); auch mit den Tasten schrumpft es dort jetzt dem Platz nach, weil der Zeitbonus-Balken 16 px braucht. Querformat: der Kreis steht rechts neben dem Griffbrett, die Seite scrollt dort wie bisher.
+  statt 44 px (nur zum Ansehen); auch mit den Tasten schrumpft es dort jetzt dem Platz nach, weil der Zeitbonus-Balken 16 px braucht. **Querformat** (844 × 390, Nachbesserung nach der Prüfung): Der Kreis stand zuerst unter der Frage und reichte bis 443 px, ein Drittel der Knöpfe lag unter dem Bildrand. Jetzt hat die Bühne
+  quer drei Spalten – Griffbrett, Kreis (230 px, von 129 bis 359 px ganz im Bild), daneben Leiste, Zeitbonus, Frage und „Weiter“ (Leiste: „Frage 1 von 10“ oben, die zwei Knöpfe darunter). Ist
+  das Bild schmaler als 800 oder niedriger als 360 px, zeichnet die Seite quer die Tasten (nur die Darstellung, die Einstellung bleibt „Kreis“; `kreisDa()` in `lagen.js`). Die
+  Layout-Prüfung verlangt jetzt auch quer, dass Antworten und „Weiter“ im Bild liegen; das Griffbrett darf scrollen (wie bisher). Ausnahme: zwei Reihen Tasten (alle zwölf Töne, Einstellung „Tasten“) schieben „Weiter“ quer
+  auf 415 px (schon vor Stufe 7 auf 407 px, 390 px hoch) – nicht Gegenstand dieser Stufe, im Bericht gemeldet.
 - **Keine Frage doppelt** (E-32): `neueFrage` bekommt `schon` (alle Fragen der Runde); die Wahl hat in jeder Kombination mindestens sechs verschiedene Fragen (Test über alle
   Instrumente, Lagen 0–12 und „gemischt“, beide Tonvorräte, alle Aufgaben). Die Blitzrunde folgt derselben Regel.
 - **Beschriftetes Griffbrett** (E-33): in der Merkhilfe unter den Regeln, Zeichenfunktion in `brett.js` geteilt mit dem Spielbrett.

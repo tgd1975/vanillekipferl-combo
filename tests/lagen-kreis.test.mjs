@@ -27,6 +27,23 @@ test("Zeitbonus-Balken: voll bis 2 s, dann linear bis leer bei 6 s – dieselbe 
   assert.equal(G.REGELN.tempoVoll, 2); assert.equal(G.REGELN.tempoNull, 6); assert.equal(G.REGELN.tempoMax, 5);
 });
 
+test("Zeitbonus nach der Antwort: Benennen die Zeit der Antwort, Finden das Mittel über alle Stellen – genau der Tempo-Teil der Punkte", () => {
+  const f = G.neueFrage({ lage: 2, art: "finden", zufall: () => 0, vorrat: [9] });   // A: mehrere Stellen
+  const st = G.starteFrage(f, 0);
+  let t = 0; f.stellen.forEach((s, i) => { t += i ? 4 : 0.5; G.tippe(st, s, t); });   // erste Stelle schnell (voll), die weiteren nach je 4 s (halb)
+  const n = f.stellen.length, soll = (1 + 0.5 * (n - 1)) / n;
+  assert.ok(n >= 2);
+  const z = { art: "finden", fehler: st.fehler, aufgeloest: st.aufgeloest, zeiten: st.zeiten };
+  assert.ok(Math.abs(G.tempoAnteilFrage(z) - soll) < 1e-9, "das Mittel, nicht die letzte Stelle");
+  assert.notEqual(G.tempoAnteilFrage(z), G.tempoAnteil(st.zeiten[n - 1]));
+  assert.equal(Math.round(G.tempoAnteilFrage(z) * G.REGELN.tempoMax), G.punkteAufgeteilt(G.ergebnis(st)).tempo, "stimmt mit den Punkten überein");
+  // Benennen: die eine Zeit; mit Fehler und aufgelöst nichts
+  assert.equal(G.tempoAnteilFrage({ art: "benennen", fehler: 0, aufgeloest: false, zeiten: [4] }), 0.5);
+  assert.equal(G.tempoAnteilFrage({ art: "benennen", fehler: 1, aufgeloest: false, zeiten: [] }), 0);
+  assert.equal(G.tempoAnteilFrage({ art: "finden", fehler: 0, aufgeloest: true, zeiten: [1, 1] }), 0);
+  assert.equal(G.tempoAnteilFrage({ art: "finden", fehler: 0, aufgeloest: false, zeiten: [] }), 0);
+});
+
 // ---------------------------------------------------------------- E-29: Aufschlüsselung der Punkte
 const frageBenennen = () => G.starteFrage(G.neueFrage({ lage: 2, art: "benennen", zufall: () => 0 }), 0);
 const benennenErgebnis = (sek, richtig = true) => { const st = frageBenennen(); G.antworte(st, richtig ? st.frage.ton : (st.frage.ton + 1) % 12, sek); return G.ergebnis(st); };
@@ -291,6 +308,11 @@ test("Seite Stufe 7: Zeitbonus-Balken, Aufschlüsselung am Ende, Kreis und Taste
   assert.match(h, /id="antworten"[^>]*>\s*<button data-v="kreis"[^>]*>Kreis<\/button><button data-v="tasten"[^>]*>Tasten<\/button>/);
   assert.match(js, /cfg\.antworten/); assert.match(js, /kreisPlatz/);
   assert.match(css, /\.tasten\.kreis/);
+  // nach der Antwort zeigt der Balken, was die Punkte rechnen (Finden: das Mittel aller Stellen)
+  assert.match(js, /G\.tempoAnteilFrage\(/);
+  // Handy quer: der Kreis hat eine eigene Spalte ganz im Bild; wo das Bild zu klein ist, zeichnet die Seite die Tasten
+  assert.match(css, /\.buehne\.kreis-an\s*\{\s*grid-template-columns/);
+  assert.match(js, /const kreisDa = /); assert.match(js, /min-width: 800px\) and \(min-height: 360px/);
 });
 
 test("Merkhilfe (E-33): das beschriftete Brett der Lage mit der Zeichenfunktion des Spielbretts, nur im Kasten, nie bei „gemischt“", () => {
