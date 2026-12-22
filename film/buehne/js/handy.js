@@ -47,6 +47,12 @@
     return m;
   }
 
+  // ein Stück Seite (CSS-Pixel) aus einem anderen Bild darüberlegen
+  function flicken(g, bild, m, r) {
+    const F = bild.width / SEITE[0], z = m.rect(r);
+    g.drawImage(bild, r.x * F, r.y * F, r.w * F, r.h * F, z.x, z.y, z.w, z.h);
+  }
+
   // Licht statt Pfeile: alles abgedunkelt bis auf die genannten Flächen, dazu ein warmer Kegel von oben
   let dunkel;
   function lichtkegel(g, m, flaechen, staerke) {
@@ -75,6 +81,8 @@
   // Vergrößerungsglas: rund um den Punkt mitte (Bild) ist die Seite `mal`-fach zu sehen
   function lupe(g, bild, m, css, mitte, radius, mal, griff) {
     const F = bild.width / SEITE[0], rq = radius / (m.f * mal);
+    // am Seitenrand rückt der Ausschnitt nach innen: im Glas ist nie ein leerer Rand
+    css = [B.klemm(css[0], rq, SEITE[0] - rq), B.klemm(css[1], rq, SEITE[1] - rq)];
     // Griff zuerst
     const dx = griff[0] - mitte[0], dy = griff[1] - mitte[1], d = Math.hypot(dx, dy) || 1;
     g.lineCap = "round";
@@ -94,5 +102,5 @@
     g.beginPath(); g.arc(mitte[0], mitte[1], radius - 30, Math.PI * 1.43, Math.PI * 1.47); g.stroke();
   }
 
-  B.handy = { schirm, nah, masse, misch, fahrt, zeichne, lichtkegel, lupe };
+  B.handy = { schirm, nah, masse, misch, fahrt, zeichne, flicken, lichtkegel, lupe };
 })();

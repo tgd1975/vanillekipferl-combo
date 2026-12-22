@@ -129,7 +129,7 @@
       p.fussR = [B.bahn(u, [[0, 248], [0.25, 304, "aus"], [0.55, 292], [0.9, 248]]), 352, 0];
       p.neig += B.bahn(u, [[0, 0], [0.24, 24, "aus"], [0.5, -10], [0.75, 6], [1.0, -2], [1.15, 0]]);
       p.hoch += B.bahn(u, [[0, 0], [0.16, 24, "aus"], [0.38, -36], [0.62, 16, "aus"], [0.85, -4], [1.05, 0]]);
-      p.dx += B.bahn(u, [[0, 0], [0.24, 36, "aus"], [0.6, -12], [1.0, 0]]) * p.s;
+      p.dx += B.bahn(u, [[0, 0], [0.22, -72, "aus"], [0.6, -34], [1.1, 0]]) * p.s;   // nach innen, sonst ragt es aus dem Bild
       p.sy *= 1 + B.bahn(u, [[0, 0], [0.16, 0.08], [0.4, -0.12], [0.62, 0.07], [0.85, 0]]);
       p.haube += B.bahn(u, [[0, 0], [0.2, -34, "aus"], [0.48, 8], [0.7, -5], [0.9, 0]]);
       p.haubeSchief += B.bahn(u, [[0, 0], [0.24, -0.16, "aus"], [0.55, 0.08], [0.9, 0]]);
@@ -204,7 +204,12 @@
     return s;
   }
 
-  function zeichne(g, { t, sz, bild, q }) {
+  // wann die Seite ihre Zählzahl wegnimmt
+  const zahlWeg = (q, Z) => (q.sz.stellen?.einzaehlen || []).find((e) => !e.w && e.ab > Z.zaehl)?.ab ?? Z.s1;
+  // solange die Seite zählt, liefert dieses Bild kurz danach die Noten unter ihrer Ziffer
+  const zweitesBild = (t, q) => (q.stelle("einzaehlen", t) ? zahlWeg(q, zeiten(q)) + 0.1 : null);
+
+  function zeichne(g, { t, sz, bild, zweites, q }) {
     const Z = zeiten(q), { kip, kek } = figuren(t, Z, q), K = kamera(t, Z, q);
     B.stube.zeichne(g, t, { fenster: [-40, 380, 260, 330] });
     B.stube.lacke(g, KEK.x - 6, KEK.y + 1, 150, B.auf(t, Z.hei, 0.25));
@@ -215,20 +220,19 @@
       innen: (g, m) => {
         const r = q.stelle("fertig", t) || (t < Z.tp ? q.lage("fertig", t) : null);   // nach dem Tipp ist der Knopf weg
         if (r && licht > 0) H().lichtkegel(g, m, [m.rect(r)], licht);
+        // die Ziffer der Seite weg: an ihrer Stelle dieselben Noten ohne sie
+        const z = q.stelle("einzaehlen", t);
+        if (z && zweites) H().flicken(g, zweites, m, { x: z.x - 12, y: z.y - 12, w: z.w + 24, h: z.h + 24 });
       },
     });
 
-    // ♪, „1“, „2“ groß – an der Stelle, an der die Seite zählt, aber ganz im Handy
-    const ez = m.rect(q.lage("einzaehlen", t) || { x: 163, y: 313, w: 64, h: 153 });
-    const oben = Math.max(ez.y, m.y), unten = Math.min(ez.y + ez.h, m.y + m.h);
-    // nah dran ist die Ziffer der Seite riesig: die eigene deckt, was von ihr zu sehen ist
-    const halb = [Math.max(150, ez.w / 2 + 34), Math.max(150, (unten - oben) / 2 + 22)];
-    const zx = B.klemm(ez.x + ez.w / 2, 260, B.W - 185), zy = B.klemm((oben + unten) / 2, m.y + 190, m.y + m.h - halb[1] + 34);
-    B.beiwerk.zaehl(g, "♪", zx, zy, t, Z.tp + 0.2, Z.zaehl, halb);
-    B.beiwerk.zaehl(g, "1", zx, zy, t, Z.zaehl, Z.zaehl + Z.schlag, halb);
-    // so lange, wie die Seite selbst zählt: erst ausblenden, wenn ihre Ziffer weg ist
-    const aus = (q.sz.stellen?.einzaehlen || []).find((e) => !e.w && e.ab > Z.zaehl)?.ab ?? Z.s1;
-    B.beiwerk.zaehl(g, "2", zx, zy, t, Z.zaehl + Z.schlag, Math.max(Z.s1 + 0.04, aus + 0.12), halb);
+    // ♪, „1“, „2“ groß – dort, wo die Seite zählt, aber ganz im Handybild
+    const ez = q.lage("einzaehlen", t) || { x: 163, y: 313, w: 64, h: 153 };
+    const [ex, ey] = m.punkt(ez.x + ez.w / 2, ez.y + ez.h / 2), rand = 180;   // Marke samt Überschwingen
+    const zx = B.klemm(ex, m.x + rand, m.x + m.w - rand), zy = B.klemm(ey, m.y + rand, m.y + m.h - rand);
+    B.beiwerk.zaehl(g, "♪", zx, zy, t, Z.tp + 0.2, Z.zaehl);
+    B.beiwerk.zaehl(g, "1", zx, zy, t, Z.zaehl, Z.zaehl + Z.schlag);
+    B.beiwerk.zaehl(g, "2", zx, zy, t, Z.zaehl + Z.schlag, Math.max(Z.s1 + 0.04, zahlWeg(q, Z)));
 
     B.beiwerk.zucker(g, t, stoesse(Z));
     const Pk = B.kipferl.zeichne(g, kip);
@@ -271,5 +275,5 @@
   }
 
   // für den Anschluss der nächsten Szene: Haltung und Zucker am Ende
-  B.szenen[5] = { zeichne, figuren: (t, q) => figuren(t, zeiten(q), q), stoesse: (q) => stoesse(zeiten(q)) };
+  B.szenen[5] = { zeichne, zweitesBild, figuren: (t, q) => figuren(t, zeiten(q), q), stoesse: (q) => stoesse(zeiten(q)) };
 })();

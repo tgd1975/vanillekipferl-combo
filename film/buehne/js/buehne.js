@@ -30,8 +30,11 @@
     const sz = B.D.szeneBei(t), szene = B.szenen[sz.nr];
     if (!szene) throw new Error(`Für Szene ${sz.nr} (${sz.name}) gibt es keine Zeichnung`);
     const bild = await B.D.seitenbild(sz, t);
+    // manche Szenen brauchen ein zweites Seitenbild derselben Szene (etwa eines ohne die Zählzahl)
+    const q = B.D.frage(sz), dazu = szene.zweitesBild?.(t, q);
+    const zweites = dazu == null ? null : await B.D.seitenbild(sz, dazu);
     frisch();
-    szene.zeichne(g, { t, sz, bild, q: B.D.frage(sz) });
+    szene.zeichne(g, { t, sz, bild, zweites, q });
   });
   window.zeichneVorschau = () => reihen(async () => { frisch(); B.szenen.vorschau.zeichne(g); });
 })();

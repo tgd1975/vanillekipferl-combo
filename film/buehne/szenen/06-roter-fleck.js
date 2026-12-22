@@ -114,9 +114,10 @@
     const glas = lupenWeg(t, Z);
     if (glas > 0) {
       const z = lupenOrt(t, Z, q, m);
-      const h = [z.mitte[0] + GRIFF[0] * (z.r + 112), z.mitte[1] + GRIFF[1] * (z.r + 112)];
+      const h = griff(z);
       // mit der Hand auf der Seite des Glases, so kreuzt kein Arm das Gesicht
-      const u = B.klemm(glas * 1.3), zu = (a) => ({ w: [B.misch(a[0], h[0], u), B.misch(a[1], h[1], u)] });
+      // der Arm schnellt hinaus und holt das Glas von außerhalb des Bildes herein
+      const u = B.klemm(glas * 8), zu = (a) => ({ w: [B.misch(a[0], h[0], u), B.misch(a[1], h[1], u)] });
       p.augen = "normal";
       if (glasLinks(Z, q)) {
         const ruht = F(p, [452, 288]);
@@ -124,7 +125,7 @@
         p.armR = { w: [B.misch(hand[0], ruht[0], u), B.misch(hand[1], ruht[1], u)] };
         p.blick = [-0.55, -0.8]; p.neig -= 5 * glas;
       } else {
-        p.armR = zu(hand);
+        p.armR = zu(hand); if (u > 0.5) p.bogenR = 1;   // der Ellbogen nach außen, weg vom Gesicht
         p.armL = [B.misch(p.armL[0], 36, glas), B.misch(p.armL[1], 250, glas)];
         p.blick = [0.75, -0.75]; p.neig += 5 * glas;
       }
@@ -143,21 +144,25 @@
   // Punkt in Figurkoordinaten in der Welt
   const F = (p, q) => B.figur.punkt(B.kipferl.punkte(p).m, q);
 
-  // Liegt der rote Fleck beim Hinschauen links vom Kipferl? (hängt davon ab, wie weit die Seite gescrollt ist)
+  // Kommt das Glas von links? Kommt darauf an, wie weit die Seite geschoben ist: liegt der Griff links vom Kipferl,
+  // hält es die linke Hand, sonst die rechte – so zieht nie ein Arm übers Gesicht.
   function glasLinks(Z, q) {
     const t = Z.k1 + 0.5, f = q.stelle("rotesFeld", t) || q.lage("rotesFeld", t);
-    return !!f && H().masse(kamera(t, Z, q)).punkt(f.x + f.w / 2, f.y)[0] < ort(t, Z) + 60;
+    return !!f && H().masse(kamera(t, Z, q)).punkt(f.x + f.w / 2, f.y)[0] < ort(t, Z) + 170;
   }
+  const griff = (z) => [z.mitte[0] + GRIFF[0] * (z.r + 112), z.mitte[1] + GRIFF[1] * (z.r + 112)];
   const lupenWeg = (t, Z) => B.auf(t, Z.k1 - 0.35, 0.55) * (1 - B.auf(t, Z.k2 - 0.45, 0.4));
   function lupenOrt(t, Z, q, m) {
     const f = q.stelle("rotesFeld", t) || q.lage("rotesFeld", t);
     if (!f) throw new Error("Szene 6: rotesFeld fehlt in film.json");
-    const css = [f.x + f.w / 2, f.y + f.h / 2], u = lupenWeg(t, Z);
+    const css = [f.x + f.w / 2, f.y + f.h / 2], u = lupenWeg(t, Z), r = 200;
     const [zx, zy] = m.punkt(css[0], css[1]);
     // kreist leicht, bis sie über dem Fleck stehen bleibt
     const such = 1 - B.auf(t, Z.k1 + 0.1, 0.8);
-    const x = zx + Math.sin(t * 5.2) * 34 * such + Math.sin(t * 2) * 4, y = zy + Math.cos(t * 4.1) * 22 * such + Math.cos(t * 1.7) * 3;
-    return { css, r: 70 + 130 * u, mitte: [B.misch(420, x, B.klemm(u)), B.misch(960, y, B.klemm(u))] };
+    const x = B.klemm(zx, r + 10, B.W - r - 10) + Math.sin(t * 5.2) * 34 * such + Math.sin(t * 2) * 4, y = zy + Math.cos(t * 4.1) * 22 * such + Math.cos(t * 1.7) * 3;
+    // herein und wieder hinaus: von außerhalb des Bildes – links von der Seite, sonst von oben, so kreuzt der Arm keine Figur
+    const [ax, ay] = glasLinks(Z, q) ? [-r - 40, zy - 150] : [x + 120, -r - 60];
+    return { css, r, mitte: [B.misch(ax, x, u), B.misch(ay, y, u)] };
   }
 
   function kamera(t, Z, q) {
@@ -167,7 +172,7 @@
     return H().fahrt(t, [
       [0, H().schirm(58)],
       [Z.ab + 0.02, H().nah(blase.x + blase.w / 2 - 118, blase.y - 22), 0.7],
-      [Z.k0 - 0.45, H().schirm(58), 0.75],
+      [Math.max(Z.k0 + 0.25, Z.ke + 2), H().schirm(58), 0.75],   // so lange ist die Sprechblase der Seite groß zu lesen
       [Z.k1 - 0.55, H().schirm(feld.y + feld.h / 2 - 252), 0.6],
       [Z.k2 - 0.35, H().schirm(sterne.y - 84, 0, 350), 0.75],
     ]);
@@ -216,13 +221,10 @@
     // Vergrößerungsglas: liegt über der Seite, gehalten vom Kipferl
     const Pk = B.kipferl.zeichne(g, kip);
     B.zimtstange(g, kip, Pk);
-    if (lupenWeg(t, Z) > 0.02) {
-      const z = lupenOrt(t, Z, q, m), u = lupenWeg(t, Z);
-      g.globalAlpha = B.klemm(u * 4);
-      const hand = glasLinks(Z, q) ? Pk.handL : Pk.handR;
-      H().lupe(g, bild, m, z.css, z.mitte, z.r, 2.3, hand);
-      B.figur.hand(g, hand, 17 * kip.s, Math.atan2(-GRIFF[1], -GRIFF[0]), "#e0ad68", "#a9703a");
-      g.globalAlpha = 1;
+    if (lupenWeg(t, Z) > 0.12) {   // erst wenn die Hand beim Griff ist (draußen, neben dem Bild)
+      const z = lupenOrt(t, Z, q, m), h = griff(z);
+      H().lupe(g, bild, m, z.css, z.mitte, z.r, 2.3, h);
+      B.figur.hand(g, h, 17 * kip.s, Math.atan2(-GRIFF[1], -GRIFF[0]), "#e0ad68", "#a9703a");
     }
 
     // Ausatmen

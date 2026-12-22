@@ -14,7 +14,7 @@ beliebiger Reihenfolge kommen. Die Seitenbilder liegen unter `../build/seite/<Sz
 | `js/handy.js` | Handy mit Seitenbild, Einstellungen *Schirm* und *Nah*, Kamerafahrt, Lichtkegel, Vergrößerungsglas |
 | `js/beiwerk.js` | Untertitel und Silben, Sprechblase, Zeichenreihe, Finger, Zählzahlen, Staubzucker, Zimtstange |
 | `js/buehne.js` | Einstieg; Anschluss zwischen zwei Szenen (Haltung und Zucker gehen weiter) |
-| `szenen/<nr>-<name>.js` | je Szene eine Datei: `B.szenen[nr] = { zeichne, figuren, stoesse }` |
+| `szenen/<nr>-<name>.js` | je Szene eine Datei: `B.szenen[nr] = { zeichne, figuren, stoesse, zweitesBild }` (die letzten drei nur, wo nötig) |
 
 Handlungen hängen an den Zeiten der Zeilen und Stellen aus `film.json`, nie an festen Sekunden.
 
