@@ -146,7 +146,7 @@ test("Kammerton: eine auf 443 Hz gestimmte Saite ist bei 443 gestimmt und bei 44
 // ---------------------------------------------------------------- Seite und Startseite
 test("Startseite: Block „Stimmgerät“ mit einer Kachel je Instrument", () => {
   const html = lies("docs/index.html");
-  const b = html.match(/<section class="song stimmgeraet">([\s\S]*?)<\/section>/);
+  const b = html.match(/<section class="song stimmgeraet"[^>]*>([\s\S]*?)<\/section>/);
   assert.ok(b, "Block fehlt");
   const ziele = [...b[1].matchAll(/<a class="tile" href="stimmen\/\?instrument=([\w-]+)">/g)].map((m) => m[1]);
   assert.deepEqual(ziele, STIMM_INSTRUMENTE.map((i) => i.id));

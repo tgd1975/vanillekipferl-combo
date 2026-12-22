@@ -5,10 +5,10 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=0357bff3"></script>
+<script src="js/thema.js?v=723c2c57"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=0357bff3">
-<link rel="stylesheet" href="kopf.css?v=0357bff3">
+<link rel="stylesheet" href="style.css?v=723c2c57">
+<link rel="stylesheet" href="kopf.css?v=723c2c57">
 </head>
 <body>
 <header class="kopf">
@@ -22,18 +22,18 @@
     <p>Familien-Weihnachtsband · Noten und Übungs-Trainer · <a href="handbuch/">📖 Handbuch</a></p>
   </div>
 
-  <!-- Inhaltsangabe: drei Gruppen in ihrer Farbe; die Stücke trägt das Skript unten aus den Stück-Blöcken ein (die schreibt tools/lied.py) -->
-  <nav class="inhalt" aria-label="Inhalt">
-    <div class="inh-gruppe gr-stuecke"><a class="inh-titel" href="#stuecke">🎼 Stücke</a><span class="inh-liste" id="inhaltStuecke"></span></div>
-    <div class="inh-gruppe gr-trainer"><a class="inh-titel" href="#trainer">🎯 Trainer</a><span class="inh-liste"><a href="#gesangstrainer">Gesangstrainer</a><a href="#lagentrainer">Lagentrainer</a></span></div>
-    <div class="inh-gruppe gr-werkzeug"><a class="inh-titel" href="#werkzeuge">🔧 Werkzeuge</a><span class="inh-liste"><a href="#stimmgeraet">Stimmgerät</a></span></div>
-  </nav>
-
   <!-- Weiter üben (E-2): bleibt versteckt, bis `vk.zuletzt` ein Stück und eine Stimme dieser Seite nennt (Skript unten) -->
   <section class="weiter" id="weiter" aria-label="Weiter üben" hidden>
     <p class="weiter-text" id="weiterText"></p>
     <a class="btn primary gross" id="weiterKnopf" href="viewer/">weiter üben</a>
   </section>
+
+  <!-- Inhaltsangabe: drei Gruppen in ihrer Farbe; die Stücke trägt das Skript unten aus den Stück-Blöcken ein (die schreibt tools/lied.py) -->
+  <nav class="inhalt" aria-label="Inhalt">
+    <div class="inh-gruppe gr-stuecke"><span class="inh-titel">🎼 Stücke</span><span class="inh-liste" id="inhaltStuecke"></span></div>
+    <div class="inh-gruppe gr-trainer"><span class="inh-titel">🎯 Trainer</span><span class="inh-liste"><a href="#gesangstrainer">Gesangstrainer</a><a href="#lagentrainer">Lagentrainer</a></span></div>
+    <div class="inh-gruppe gr-werkzeug"><span class="inh-titel">🔧 Werkzeuge</span><span class="inh-liste"><a href="#stimmgeraet">Stimmgerät</a><a href="#stimmlage">Stimmlage messen</a></span></div>
+  </nav>
 
   <div class="gruppe gr-stuecke" id="stuecke">
   <h2 class="gruppe-titel">🎼 Stücke</h2>
@@ -119,9 +119,6 @@
       Sequenzen vom Anfänger bis zum Hobbychor, den Tönen deiner Stimme in einem unserer Lieder der Reihe nach, oder frei
       singen und sehen, welcher Ton es ist und wie sauber.</p>
     <div class="links"><a class="btn primary" href="gesang/">Gesangstrainer öffnen</a></div>
-    <div class="tiles stimmlage-kachel">
-      <a class="tile" href="gesang/?uebung=stimmlage"><span class="ico">📏</span><b>Welche Stimmlage habe ich?</b><small>Umfang messen · etwa 3 Minuten</small></a>
-    </div>
   </section>
 
   <section class="song lagentrainer" id="lagentrainer">
@@ -150,6 +147,14 @@
       <a class="tile" href="stimmen/?instrument=e-bass"><span class="ico">🎸</span><b>E-Bass</b><small>E A D G</small></a>
     </div>
   </section>
+
+  <section class="song kompakt" id="stimmlage">
+    <div>
+      <h2>📏 Welche Stimmlage habe ich?</h2>
+      <p class="meta">Für alle, die singen – tiefster und höchster Ton mit dem Mikrofon, etwa 3 Minuten</p>
+    </div>
+    <a class="btn" href="gesang/?uebung=stimmlage">Stimmlage messen</a>
+  </section>
   </div>
 
   <footer>
@@ -159,15 +164,23 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=0357bff3";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=0357bff3";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=723c2c57";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=723c2c57";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
+  // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
+  const inhalt = document.getElementById("inhaltStuecke");
+  for (const b of document.querySelectorAll("#stuecke > .song[data-song]")) {
+    const e = document.createElement("a");
+    e.href = "#" + b.id;
+    e.textContent = b.dataset.kurztitel || b.querySelector("h2").textContent;
+    inhalt.appendChild(e);
+  }
   for (const a of document.querySelectorAll("a[data-geschuetzt]")) {
     a.addEventListener("click", (e) => { e.preventDefault(); oeffneGeschuetzt(a.href, { name: a.dataset.name }); });
   }
   for (const a of document.querySelectorAll(".tile")) {
     const q = new URL(a.href).searchParams;
-    if (!q.get("song")) continue;   // „Welche Stimmlage habe ich?“ und die Stimmgerät-Kacheln gehören zu keinem Stück
+    if (!q.get("song")) continue;   // die Stimmgerät-Kacheln gehören zu keinem Stück
     const t = standText({ id: q.get("song") }, { id: q.get("part") });
     if (t) { const s = document.createElement("span"); s.className = "stand"; s.textContent = t; a.appendChild(s); }
   }

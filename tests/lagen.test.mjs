@@ -780,7 +780,7 @@ test("Seite: das Handbuch-Kapitel gibt es und jede Handbuch-Seite verweist darau
 
 test("Startseite: der Block „Lagentrainer“ hat eine eigene Klasse und einen Knopf; der Gesangstrainer bleibt der einzige seiner Klasse", () => {
   const h = lies("docs/index.html").replace(/<!--[\s\S]*?-->/g, "");
-  const b = h.match(/<section class="song lagentrainer">([\s\S]*?)<\/section>/);
+  const b = h.match(/<section class="song lagentrainer"[^>]*>([\s\S]*?)<\/section>/);
   assert.ok(b, "Block fehlt");
   assert.match(b[1], /<h2>🎸 Lagentrainer<\/h2>/);
   // E-13: je Instrument ein Knopf, die Seite öffnet mit diesem Instrument (Symbole wie in besetzung.toml)

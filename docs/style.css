@@ -10,6 +10,10 @@
   --bad: #d4453b;
   --ok-t: #1f7a3d; --near-t: #a45d08; --bad-t: #b3332a; --stern: #8f6300; /* Text-Töne, nur für Schrift (nie im Canvas) */
   --line: #e6dccb;
+  --akzent-hover: #9a5416;   /* Kachel bei Hover/Fokus */
+  /* Gruppen der Startseite (Stücke / Trainer / Werkzeuge): Trainer und Werkzeuge setzen in ihrem Bereich --accent um */
+  --gr-trainer: #2f6390; --gr-trainer-hover: #26527a;     /* Nachtblau: Weiß darauf 6,35:1 · 8,17:1 */
+  --gr-werkzeug: #7a4a86; --gr-werkzeug-hover: #663d70;   /* Pflaume: Weiß darauf 6,66:1 · 8,51:1 */
 }
 * { box-sizing: border-box; }
 body {
@@ -52,26 +56,44 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
   border-radius: 12px; background: var(--accent); color: var(--auf-akzent); text-decoration: none; text-align: center;
   box-shadow: 0 2px 0 rgba(0,0,0,.15); transition: transform .08s, background .15s;
 }
-.tile:hover, .tile:focus-visible { background: #9a5416; transform: translateY(-2px); }
+.tile:hover, .tile:focus-visible { background: var(--akzent-hover); transform: translateY(-2px); }
 .tile .ico { font-size: 1.9rem; line-height: 1.1; }
 .tile b { font-size: 1.05rem; }
 .tile small { font-size: .8rem; }
 .song.gesangstrainer, .song.lagentrainer, .song.stimmgeraet { padding: 14px 22px 16px; }
 .song.gesangstrainer h2, .song.lagentrainer h2, .song.stimmgeraet h2 { font-size: 1.3rem; }
 .song.gesangstrainer p:not(.meta), .song.lagentrainer p:not(.meta), .song.stimmgeraet p:not(.meta) { margin: 0 0 12px; }
-/* Kachel „Welche Stimmlage habe ich?“ (Konzept Stimmlage messen, E-1): gehört zu keinem Stück, steht unter dem Gesangstrainer */
-.song.gesangstrainer .stimmlage-kachel { grid-template-columns: minmax(0, 320px); margin-top: 14px; }
+/* Kleine Karte eines Werkzeugs („Welche Stimmlage habe ich?“): Titel und Metazeile links, ein schlichter Knopf rechts */
+.song.kompakt { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 22px; }
+.song.kompakt > div { flex: 1 1 280px; }
+.song.kompakt h2 { font-size: 1.1rem; }
+.song.kompakt .meta { margin: 0; }
+.song.kompakt .btn { border-color: var(--accent); color: var(--accent); }
 .tile .stand { margin-top: 4px; font-size: .75rem; background: rgba(0,0,0,.18); border-radius: 10px; padding: 1px 8px; }
 .tile { position: relative; }
 .tile .schloss { position: absolute; top: 5px; right: 7px; font-size: .85rem; line-height: 1; }   /* geschütztes Stück: nur mit Passwort */
+/* Gruppen der Startseite: jede trägt ihre Farbe als Akzent – Kacheln, Hauptknöpfe, Titel, Rand der Karten */
+.gr-trainer { --accent: var(--gr-trainer); --akzent-hover: var(--gr-trainer-hover); }
+.gr-werkzeug { --accent: var(--gr-werkzeug); --akzent-hover: var(--gr-werkzeug-hover); }
+.gruppe { margin-top: 34px; }
+.gruppe-titel { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--accent); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
+.gruppe-titel::after { content: ""; flex: 1; height: 2px; background: var(--accent); opacity: .35; border-radius: 2px; }
+.gruppe .song { margin-top: 12px; border-left: 5px solid var(--accent); }
+/* Inhaltsangabe: drei Spalten, je Gruppe ein Kästchen mit Titel in ihrer Farbe und den Einträgen darunter */
+.inhalt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+.inh-gruppe { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 12px; padding: 8px 12px 10px; }
+.inh-titel { display: block; color: var(--accent); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; padding: 2px 0 4px; }
+.inh-liste a { display: block; color: var(--ink); font-weight: 600; text-decoration: none; padding: 3px 0; }
+.inh-liste a:hover { text-decoration: underline; }
+.gruppe:target .gruppe-titel, .song:target { scroll-margin-top: 10px; }
 /* dunkel: schwarzer Grund, helle Schrift */
-:root[data-thema="dunkel"] { --bg: #000; --card: #15110d; --ink: #fff; --muted: #c4b6a3; --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e; --stern: #d99a00; --accent: #c8752a; --auf-akzent: #1a120b; --line: #3d3229; }
-:root[data-thema="dunkel"] .btn:not(.primary) { background: var(--card); color: var(--ink); }   /* `.btn.primary` behält die Akzent-Fläche */
-:root[data-thema="dunkel"] .tile:hover, :root[data-thema="dunkel"] .tile:focus-visible { background: #d98a45; }
+:root[data-thema="dunkel"] { --bg: #000; --card: #15110d; --ink: #fff; --muted: #c4b6a3; --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e; --stern: #d99a00; --accent: #c8752a; --auf-akzent: #1a120b; --line: #3d3229;
+  --akzent-hover: #d98a45; --gr-trainer: #7fb0e0; --gr-trainer-hover: #9dc4ea; --gr-werkzeug: #c39ad0; --gr-werkzeug-hover: #d3b2dd; }
+:root[data-thema="dunkel"] .btn:not(.primary) { background: var(--card); color: var(--ink); }   /* der Hauptknopf behält die Akzent-Fläche */
+:root[data-thema="dunkel"] .song.kompakt .btn:not(.primary) { color: var(--accent); }   /* schlichter Knopf in der Farbe der Gruppe */
 :root[data-thema="dunkel"] .tile .stand { background: rgba(255,255,255,.22); }
 /* Handy (E-10): zwei Spalten, niedrigere Kacheln, kleinere Überschriften; „weiter üben“ und die erste Kachelreihe liegen im ersten Bild */
 @media (max-width: 600px) {
-  .song.gesangstrainer .stimmlage-kachel { grid-template-columns: 1fr; }   /* so breit wie der Knopf darüber */
   .wrap { padding: 8px 12px 36px; }
   .hero { padding: 10px 0 0; }
   .hero p { margin-top: 2px; font-size: .92rem; }
@@ -91,11 +113,18 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
   .song .links .btn { flex: 1 1 100%; justify-content: center; }
   .song .tiles + h3.cta { margin-top: 20px; }
   .song .links.blaetter .btn { flex: 1 1 calc(50% - 5px); }
-  .song.gesangstrainer, .song.lagentrainer, .song.stimmgeraet { padding: 12px 14px 14px; }
+  .song.gesangstrainer, .song.lagentrainer, .song.stimmgeraet, .song.kompakt { padding: 12px 14px 14px; }
+  .song.kompakt .btn { flex: 1 1 100%; justify-content: center; }
+  .inhalt { gap: 6px; margin-top: 10px; }
+  .inh-gruppe { padding: 6px 8px 6px; }
+  .inh-titel { font-size: .68rem; letter-spacing: .3px; padding: 0; }
+  .inh-liste a { font-size: .88rem; line-height: 1.25; }
+  .gruppe { margin-top: 26px; }
 }
 /* Touch (Leitlinie 3, Konzept Layout): alles Antippbare mindestens 44px hoch; Fließtext-Links ausgenommen */
 @media (pointer: coarse) {
   .btn { min-height: 44px; display: inline-flex; align-items: center; }
   .hero p a, footer a { padding: 13px 6px; }
+  .inh-liste a { min-height: 44px; display: flex; align-items: center; padding: 0; }
   .pdf-liste summary { min-height: 44px; display: flex; align-items: center; padding: 0; }   /* Tippfläche 44px, ohne die Textzeile höher zu machen */
 }

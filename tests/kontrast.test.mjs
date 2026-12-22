@@ -196,6 +196,19 @@ for (const schema of ["hell", "dunkel"]) {
   st("--muted auf --mc-bar (Pegel)", "--muted", "--mc-bar", 3);
 }
 
+// Gruppen der Startseite (Trainer, Werkzeuge): eigene Akzent-Fläche mit --auf-akzent, auch bei Hover, mit Stand-Pille; als Schrift
+// (Gruppentitel, Titel in der Inhaltsangabe) auf Grund und Karte
+for (const schema of ["hell", "dunkel"])
+  for (const g of ["--gr-trainer", "--gr-werkzeug"]) {
+    for (const f of [g, `${g}-hover`]) {
+      PAARE.push({ name: `Startseite: Schrift auf Gruppenfläche ${f}`, datei: "style.css", schema, schrift: "--auf-akzent", grund: f, min: 4.5 });
+      PAARE.push({ name: `Startseite: Stand-Pille auf ${f}`, datei: "style.css", schema, schrift: "--auf-akzent", grund: f,
+        deckend: schema === "hell" ? "rgba(0,0,0,.18)" : "rgba(255,255,255,.22)", min: 4.5 });
+    }
+    for (const grund of ["--bg", "--card"])
+      PAARE.push({ name: `Startseite: ${g} als Schrift auf ${grund}`, datei: "style.css", schema, schrift: g, grund, min: 4.5 });
+  }
+
 for (const p of PAARE) {
   test(`${p.name} (${p.datei}, ${p.schema})${p.deckend ? ` mit ${p.deckend}` : ""}`, () => {
     const vars = farben(p.datei, p.schema);

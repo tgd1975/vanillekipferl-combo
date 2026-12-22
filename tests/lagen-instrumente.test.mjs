@@ -388,7 +388,7 @@ test("Anker je Lage: dieselbe Regel wie bei der Gitarre, mit den Tönen des Inst
 // ---------------------------------------------------------------- Aufbau der Seite
 test("Startseite (E-13): der Block „Lagentrainer“ hat je Instrument einen Knopf, Symbole wie in besetzung.toml, die Seite öffnet mit diesem Instrument", () => {
   const h = lies("docs/index.html").replace(/<!--[\s\S]*?-->/g, "");
-  const b = /<section class="song lagentrainer">([\s\S]*?)<\/section>/.exec(h)[1];
+  const b = /<section class="song lagentrainer"[^>]*>([\s\S]*?)<\/section>/.exec(h)[1];
   const knoepfe = [...b.matchAll(/<a class="btn primary" href="lagen\/\?instrument=([a-z-]+)">(\S+) ([^<]+)<\/a>/g)].map((m) => ({ instrument: m[1], symbol: m[2], text: m[3] }));
   assert.deepEqual(knoepfe.map((k) => k.instrument), G.INSTRUMENTE, "Gitarre · E-Bass · Ukulele");
   assert.deepEqual(knoepfe.map((k) => k.text), G.INSTRUMENTE.map((i) => G.INSTRUMENT_NAMEN[i]));

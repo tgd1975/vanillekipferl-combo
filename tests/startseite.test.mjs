@@ -49,21 +49,50 @@ test("Startseite: Karte „weiter üben“ ist ohne Skript versteckt und hat Tex
 });
 
 test("Startseite: Gesangstrainer als Karte nach den Stücken, mit Knopf", () => {
-  const g = html.match(/<section class="song gesangstrainer">([\s\S]*?)<\/section>/);
+  const g = html.match(/<section class="song gesangstrainer"[^>]*>([\s\S]*?)<\/section>/);
   assert.ok(g, "Karte fehlt");
   assert.match(g[1], /<a class="btn primary" href="gesang\/">Gesangstrainer öffnen<\/a>/);
-  assert.ok(html.indexOf("gesangstrainer") > html.lastIndexOf("data-song="));
+  assert.ok(html.indexOf("song gesangstrainer") > html.lastIndexOf("data-song="));
 });
 
-test("Startseite: Kachel „Welche Stimmlage habe ich?“ im festen Teil, neben dem Gesangstrainer, öffnet die Übung Stimmlage", () => {
+test("Startseite: „Welche Stimmlage habe ich?“ ist ein Werkzeug – schlichte Karte nach dem Stimmgerät, öffnet die Übung Stimmlage", () => {
   const roh = readFileSync(join(DOCS, "index.html"), "utf8");
-  const g = html.match(/<section class="song gesangstrainer">([\s\S]*?)<\/section>/)[1];
-  const k = g.match(/<a class="tile" href="gesang\/\?uebung=stimmlage"><span class="ico">[^<]+<\/span><b>Welche Stimmlage habe ich\?<\/b><small>[^<]+<\/small><\/a>/);
-  assert.ok(k, "Kachel fehlt");
-  assert.ok(roh.indexOf("uebung=stimmlage") > roh.indexOf("stuecke:ende"), "die Kachel liegt außerhalb der erzeugten Stück-Blöcke (E-1)");
+  const k = html.match(/<section class="song kompakt" id="stimmlage">([\s\S]*?)<\/section>/);
+  assert.ok(k, "Karte fehlt");
+  assert.match(k[1], /<h2>📏 Welche Stimmlage habe ich\?<\/h2>/);
+  assert.match(k[1], /<a class="btn" href="gesang\/\?uebung=stimmlage">[^<]+<\/a>/, "schlichter Knopf, kein Hauptknopf (Wunsch des Besitzers)");
+  assert.ok(!/class="tile"/.test(k[1]), "keine Kachel");
+  assert.ok(html.indexOf('id="stimmlage"') > html.indexOf('id="werkzeuge"') && html.indexOf('id="stimmlage"') > html.indexOf("song stimmgeraet"), "bei den Werkzeugen, nach dem Stimmgerät");
+  assert.ok(roh.indexOf("uebung=stimmlage") > roh.indexOf("stuecke:ende"), "liegt außerhalb der erzeugten Stück-Blöcke (E-1)");
 });
 
 test("Stylesheet: Handy zwei Spalten (E-10)", () => {
   const css = readFileSync(join(WURZEL, "docs", "style.css"), "utf8");
   assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.tiles \{ grid-template-columns: repeat\(2, 1fr\)/);
+});
+
+// Inhaltsangabe und Gruppen (Wunsch des Besitzers, 2026-12-22): oben drei Kästchen, darunter die Gruppen Stücke, Trainer und
+// Werkzeuge in dieser Reihenfolge; jede Gruppe in ihrer Farbe (`--accent` je Gruppe in style.css)
+test("Startseite: Inhaltsangabe oben, Gruppen Stücke → Trainer (Gesang, Lagen) → Werkzeuge (Stimmgerät)", () => {
+  const nav = html.match(/<nav class="inhalt" aria-label="Inhalt">([\s\S]*?)<\/nav>/);
+  assert.ok(nav, "Inhaltsangabe fehlt");
+  // „weiter üben“ (nur nach dem ersten Üben sichtbar) bleibt ganz oben im ersten Bild, die Inhaltsangabe folgt gleich darauf
+  assert.ok(html.indexOf('id="weiter"') < html.indexOf('class="inhalt"') && html.indexOf('class="inhalt"') < html.indexOf('id="stuecke"'), "weiter üben → Inhalt → Stücke");
+  assert.deepEqual([...nav[1].matchAll(/<span class="inh-titel">[^ ]+ ([^<]+)<\/span>/g)].map((m) => m[1]), ["Stücke", "Trainer", "Werkzeuge"]);
+  const ziele = [...nav[1].matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ziele, ["gesangstrainer", "lagentrainer", "stimmgeraet", "stimmlage"]);
+  for (const z of ziele) assert.match(html, new RegExp(`id="${z}"`), `Sprungziel #${z} fehlt`);
+  assert.match(nav[1], /id="inhaltStuecke"/, "Platz für die Stücke (füllt das Skript)");
+  const pos = (s) => { const i = html.indexOf(s); assert.ok(i > 0, s); return i; };
+  const reihe = ['id="stuecke"', "data-song=", 'id="trainer"', "song gesangstrainer", "song lagentrainer", 'id="werkzeuge"', "song stimmgeraet", 'id="stimmlage"', "<footer"].map(pos);
+  assert.deepEqual([...reihe].sort((a, b) => a - b), reihe, "Reihenfolge der Gruppen und Blöcke");
+  assert.ok(html.lastIndexOf("data-song=") < pos('id="trainer"'), "alle Stücke in der Gruppe Stücke");
+  for (const g of ["stuecke", "trainer", "werkzeug"]) assert.match(html, new RegExp(`<div class="gruppe gr-${g}" id="${g === "werkzeug" ? "werkzeuge" : g}">\\s*<h2 class="gruppe-titel">`));
+});
+
+test("Stylesheet: Trainer und Werkzeuge setzen den Akzent ihrer Gruppe", () => {
+  const css = readFileSync(join(WURZEL, "docs", "style.css"), "utf8");
+  assert.match(css, /\.gr-trainer \{ --accent: var\(--gr-trainer\); --akzent-hover: var\(--gr-trainer-hover\); \}/);
+  assert.match(css, /\.gr-werkzeug \{ --accent: var\(--gr-werkzeug\); --akzent-hover: var\(--gr-werkzeug-hover\); \}/);
+  assert.match(css, /\.tile:hover, \.tile:focus-visible \{ background: var\(--akzent-hover\);/);
 });

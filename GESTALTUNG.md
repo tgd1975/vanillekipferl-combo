@@ -1,6 +1,6 @@
 # Gestaltung – Vanillekipferl-Combo
 
-Stand: 2026-12-21 (Kopfleiste, Daumengröße, Gesangstrainer und Startseite: Konzept Layout, Stufe 1, 2 und 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
+Stand: 2026-12-22 (Startseite in drei Gruppen mit Inhaltsangabe; davor Kopfleiste, Daumengröße, Gesangstrainer und Startseite: Konzept Layout, Stufe 1, 2 und 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
 
 Diese Richtlinie beschreibt, wie die Seite heute aussieht, und legt fest, wie neue Teile aussehen sollen. Grundlage
 sind die vorhandenen Stylesheets; wo der Bestand von der Richtlinie abweicht, steht das in Abschnitt 13 – dort
@@ -76,6 +76,19 @@ Bedeutung:
 - **Akzent hell** (`--kopf-akz` auf der Kopfleiste, sonst `--accent2`/`--u-acc2`/`--acc2`) steht nur auf der dunklen Kopfleiste (Zurück-Pfeil, Fokusring) und für Hervorhebungen (Einzählen, Band).
 - Das Notenblatt ist hell rein schwarz auf weiß, dunkel rein weiß auf schwarz – die SVG-Noten zeichnen mit
   `currentColor`. Die Schüttelei-Karte (fertiges HTML) wird dunkel per `filter: invert(1) hue-rotate(180deg)` umgekehrt.
+
+**Gruppen der Startseite** (Wunsch des Besitzers, 2026-12-22): Stücke, Trainer und Werkzeuge sind farblich getrennt. Jede
+Gruppe setzt in ihrem Bereich `--accent` und `--akzent-hover` um (`.gr-trainer`, `.gr-werkzeug` in `style.css`); Kacheln,
+Hauptknöpfe, Gruppentitel und der Rand der Karten nehmen sie so von selbst. Die Stücke behalten das Kipferl-Braun.
+
+| Gruppe | Variable | hell (Hover) | dunkel (Hover) | Schrift darauf |
+|---|---|---|---|---|
+| Stücke | `--accent`, `--akzent-hover` | `#a85b17` (`#9a5416`) | `#c8752a` (`#d98a45`) | `--auf-akzent` |
+| Trainer (Nachtblau) | `--gr-trainer`, `--gr-trainer-hover` | `#2f6390` (`#26527a`), Weiß 6,35:1 | `#7fb0e0` (`#9dc4ea`), `#1a120b` 8,09:1 | `--auf-akzent` |
+| Werkzeuge (Pflaume) | `--gr-werkzeug`, `--gr-werkzeug-hover` | `#7a4a86` (`#663d70`), Weiß 6,66:1 | `#c39ad0` (`#d3b2dd`), `#1a120b` 7,80:1 | `--auf-akzent` |
+
+Blau und Violett sind keine Rückmeldefarben; sie stehen nur für die Gruppe, nie für eine Bewertung. Als Schrift (Gruppentitel)
+haben beide auf `--bg` und `--card` mindestens 5,9:1 (Test `kontrast.test.mjs`).
 
 ### 3.2 Rückmeldung
 
@@ -210,6 +223,13 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   der Seitenliste des PDFs im Aufklapper `details.pdf-liste` („Was steht im PDF?“, Zeile 44px hoch). Je Stück derselbe Aufbau,
   nur Kennung, Texte und Kacheln wechseln (`tests/startseite.test.mjs` nennt ihn; `tools/lied.py` schreibt die Blöcke aus `docs/songs/index.json`, frühere Jahre stehen in `details.pdf-liste.fruehere` unter „Frühere Jahre“). Die Kacheln stehen am Handy in zwei Spalten
   (E-10), Raster `repeat(2, 1fr)`, Lücke 8px, Höhe ca. 90px (mit Stand-Pille ca. 105px); die Knöpfe nehmen dort die volle Breite.
+- **Startseite, Aufbau**: Titel → „Weiter üben“ (nur nach dem ersten Üben) → Inhaltsangabe → Gruppen. Die Inhaltsangabe
+  (`nav.inhalt`) hat drei Kästchen nebeneinander, auch am Handy: Rand oben 4px in der Farbe der Gruppe, Titel als kleine
+  Großbuchstaben (keine Tippfläche), darunter die Einträge als Sprunglinks (auf Touch 44px hoch); die Stücke trägt das Skript
+  aus den Stück-Blöcken ein. Jede Gruppe (`div.gruppe.gr-…` mit `h2.gruppe-titel`, Linie bis zum Rand) hält ihre Karten; jede
+  Karte darin hat links 5px Rand in der Gruppenfarbe. Reihenfolge: Stücke, Trainer (Gesangstrainer, Lagentrainer), Werkzeuge
+  (Stimmgerät, „Welche Stimmlage habe ich?“). Ein kleines Werkzeug ohne Auswahl ist eine **kompakte Karte** (`.song.kompakt`):
+  Titel 1.1rem und Metazeile links, rechts ein schlichter Knopf `.btn` mit Rahmen und Schrift in der Gruppenfarbe (kein Hauptknopf).
 - **Weiter üben** (`.weiter`): Karte über den Stücken mit 2px Rahmen in Akzent, Text „Stimme · Stück · Stand“ (600) und dem
   großen Hauptknopf `.btn.primary.gross` (52px hoch; am Handy volle Breite). Sie ist ohne Skript versteckt (`hidden`) und erscheint
   nur, wenn `vk.zuletzt` ein Stück und eine Stimme nennt, die es auf der Seite gibt.
