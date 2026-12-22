@@ -670,7 +670,8 @@ function messen(MIN) {
         const alle = [...svgs, ...document.querySelectorAll("#karteZurueck, #legende, .karte-zeile")].filter(sichtbar).map((e) => e.getBoundingClientRect());
         const noten = [...document.querySelectorAll("#karte svg.karte-svg .nkopf, #karte svg.karte-svg ellipse")].filter(sichtbar).map((e) => getComputedStyle(e).fill);
         return { unten: Math.round(k.bottom), imBild: alle.every(grenze), gruppen: document.querySelectorAll("#karte .k-gruppe").length, marken: document.querySelectorAll("#karte .k-sitzt, #karte .k-geht, #karte .k-unsicher, #karte .k-neu").length, svgs: svgs.length, legende: !!u("#legende"), zurueck: !!u("#karteZurueck"), zurueckH: u("#karteZurueck") && Math.round(u("#karteZurueck").h),
-          markeMin: (() => { const c = [...document.querySelectorAll("#karte .k-sitzt circle, #karte .k-unsicher circle")].map((e) => e.getBoundingClientRect().width); return c.length ? Math.round(Math.min(...c) * 10) / 10 : null; })(), kleinsteBreite: svgs.length ? Math.round(Math.min(...svgs.map((e) => e.getBoundingClientRect().width))) : null, notenFarben: [...new Set(noten)], bahnDa: !!u("#bahn"), wahlDa: !!u("#wahlZeile") }; })(),
+          markeMin: (() => { const c = [...document.querySelectorAll("#karte .k-sitzt circle, #karte .k-unsicher circle")].map((e) => e.getBoundingClientRect().width); return c.length ? Math.round(Math.min(...c) * 10) / 10 : null; })(), massstab: [...document.querySelectorAll("#karte .k-gruppe")].map((g) => { const e = g.querySelector("svg.karte-svg"); return e ? Math.round(e.getBoundingClientRect().width / +e.dataset.w * 1000) / 1000 : null; }), zeilenJe: [...document.querySelectorAll("#karte .k-gruppe")].map((g) => g.querySelectorAll("svg.karte-svg").length),
+          kleinsteBreite: svgs.length ? Math.round(Math.min(...svgs.map((e) => e.getBoundingClientRect().width))) : null, notenFarben: [...new Set(noten)], bahnDa: !!u("#bahn"), wahlDa: !!u("#wahlZeile") }; })(),
       knopfKarte: !!rect("#karteBtn"), rueckfrage: !!rect("#rueckfrage"),
       leiste: !!leiste, wahlDa: !!rect("#wahlZeile"), merkhilfeDa: !!rect("#merkhilfe"), startDa: !!rect("#startBtn"),
       uebersichtDa: !!rect("#uebersicht"), uebersichtOffen: !!(document.getElementById("uebersicht") && document.getElementById("uebersicht").open), uebersichtFelder: document.querySelectorAll("#uebersicht .ue-feld").length,
@@ -842,9 +843,10 @@ function messen(MIN) {
             if (!K.imBild) m.sonst.push(`Lesen: die Karte ragt aus dem Bild (bis ${K.unten}px von ${f.h}px)`);
             if (L.seiteH > f.h + 0.5) m.sonst.push(`Lesen: die Karte scrollt (${L.seiteH}px bei ${f.h}px)`);
             if (K.markeMin !== null && K.markeMin < 14) m.sonst.push(`Lesen: die Marken auf der Karte sind zu klein (${K.markeMin}px, verlangt mindestens 14px)`);
+            if (f.w < f.h && K.zeilenJe.every((n) => n > 1) && Math.max(...K.massstab) - Math.min(...K.massstab) > 0.02 * Math.max(...K.massstab)) m.sonst.push(`Lesen: die drei Gruppen der Karte stehen in zwei Zeilen, aber nicht im selben Maßstab (${K.massstab.join(" / ")})`);
             if (K.bahnDa || K.wahlDa) m.sonst.push("Lesen: neben der Karte steht noch die Bahn oder die Wahl");
             if (K.notenFarben.some((c) => { const t = c.match(/\d+/g); return !t || !(t[0] === t[1] && t[1] === t[2]); })) m.sonst.push(`Lesen: Noten auf der Karte gefärbt (${K.notenFarben.join(", ")})`);
-            werte.push(`Karte ${K.marken} Marken (${K.markeMin ?? "–"}px), kleinste Zeile ${K.kleinsteBreite}px breit, bis ${K.unten}px`);
+            werte.push(`Karte Zeilen ${K.zeilenJe.join("/")}, Maßstab ${K.massstab.join("/")}, ${K.marken} Marken (${K.markeMin ?? "–"}px), kleinste Zeile ${K.kleinsteBreite}px breit, bis ${K.unten}px`);
           }
           if ((lauf || fine) && L.uebersichtDa) m.sonst.push("Lesen: die Übersicht der Sets ist während der Runde da");
           if ((lauf || fine) && (L.wahlDa || L.merkhilfeDa)) m.sonst.push("Lesen: Einstellungen oder Merkhilfe sind während der Runde da");

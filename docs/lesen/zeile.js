@@ -3,8 +3,8 @@
 // Schlüssel, ganze Note, Kreuz und B sind Pfade der Schrift Emmentaler aus ../js/notenzeichen.js (erzeugt von tools/notenzeichen.py).
 // Alle Farben kommen über CSS (lesen.css): Linien, Schlüssel und Noten zeichnen mit currentColor – rein schwarz auf weiß bzw. weiß auf schwarz,
 // nie gefärbt; Rückmeldung geben nur Band, Ziellinie, Zeichen und Namen.
-import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=e3f0d65a";
-import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=e3f0d65a";
+import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=6eb836c8";
+import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=6eb836c8";
 
 export const LS = 10;                         // SVG-Einheiten je Linienabstand (so bleiben Schrift und Linien in ganzen Zahlen)
 export const HALB = LS / 2;                   // ein halber Linienabstand: ein Platz auf der Zeile
@@ -172,7 +172,10 @@ export const MARKEN_ZEICHEN = { sitzt: "✓", geht: "~", unsicher: "!", neu: "" 
 // Wie viele Zeilen die Noten einer Gruppe auf `px` Breite brauchen: eine, solange jede Note mindestens 20 px breit ist, sonst zwei (c bis h' und c'' bis c''')
 export function karteUmbruch(noten, px) {
   const spalte = karteSpalte(noten), pxJeNote = (px * spalte) / karteBreite(noten.length, spalte);
-  if (pxJeNote >= KARTE_MIN_PX) return [noten];
+  return pxJeNote >= KARTE_MIN_PX ? [noten] : karteTeilen(noten);
+}
+// Immer in zwei Zeilen, wie die Oktave es vorgibt: bis h' und ab c'' (ohne Vorzeichen 14 + 8, mit Kreuz oder B 10 + 5)
+export function karteTeilen(noten) {
   const unten = noten.filter((n) => n.midi < 72), oben = noten.filter((n) => n.midi >= 72);
   return unten.length && oben.length ? [unten, oben] : [noten];
 }
@@ -200,10 +203,12 @@ export function karteZeileSvg(noten, standVon, { breite, spalte, beschreibung = 
 // (die schmalere bekommt rechts leere Linien), damit ihre Noten gleich groß sind. `umbruch: false`: nie umbrechen (quer ist die Karte an der Höhe gebunden, zwei Zeilen wären höher).
 // `name(i)`: Beschreibung der i-ten Gruppe. → je Gruppe [{ svg, w, h }]
 export function karteGruppenSvg(gruppen, standVon, { px, name = () => "Noten", umbruch = true }) {
-  const teile = gruppen.map((noten) => (umbruch ? karteUmbruch(noten, px) : [noten])), spalten = gruppen.map(karteSpalte);
+  // umbruch: true = nur wo eine Note unter 20 px käme, "alle" = jede Gruppe in zwei Zeilen, alle im selben Maßstab, false = nie
+  const teile = gruppen.map((noten) => (umbruch === "alle" ? karteTeilen(noten) : umbruch ? karteUmbruch(noten, px) : [noten])), spalten = gruppen.map(karteSpalte);
   const einzeln = Math.max(0, ...teile.map((t, i) => (t.length === 1 ? karteBreite(t[0].length, spalten[i]) : 0)));   // die breiteste der Gruppen, die in einer Zeile bleiben
+  const allen = umbruch === "alle" ? Math.max(...teile.map((t, i) => karteBreite(Math.max(...t.map((x) => x.length)), spalten[i]))) : 0;   // alle Zeilen gleich breit: gleicher Maßstab
   return teile.map((t, i) => {
-    const breite = t.length === 1 ? einzeln : karteBreite(Math.max(...t.map((x) => x.length)), spalten[i]);
+    const breite = allen || (t.length === 1 ? einzeln : karteBreite(Math.max(...t.map((x) => x.length)), spalten[i]));
     return t.map((zeile, j) => karteZeileSvg(zeile, standVon, { breite, spalte: spalten[i], beschreibung: `${name(i)}${t.length > 1 ? `, Zeile ${j + 1} von ${t.length}` : ""}` }));
   });
 }

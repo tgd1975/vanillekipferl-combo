@@ -289,7 +289,7 @@ test("Karte: jede Marke hat einen Namen für Screenreader und Mausanzeige (Note 
 
 test("Karte: dieselben Abstände wie auf den kleinen Zeilen – kein Kreuz und kein B stößt an den Kopf davor, die Hilfslinien laufen nie zusammen (alle drei Gruppen, ein- und zweizeilig)", () => {
   const halb = KOPF_BREITE / 2;
-  for (const px of [335, 820]) for (const umbruch of [true, false]) {
+  for (const px of [335, 820]) for (const umbruch of [true, false, "alle"]) {
     karteGruppenSvg(gruppen(), reihum, { px, umbruch }).forEach((zeilen, g) => zeilen.forEach((z, j) => {
       const reihe = randlagen(z.svg.replace(/<\/g><\/g><\/g>(?=<g transform|<g class="marken-reihe")/g, "</g></g><text></text></g>"))[0];   // `randlagen` liest bis zum Namen unter der Note; die Karte hat keinen, also ein leeres Textstück als Marke
       assert.ok(reihe.length >= 5);
@@ -304,4 +304,14 @@ test("Karte: dieselben Abstände wie auf den kleinen Zeilen – kein Kreuz und k
   }
   // die Marken überlappen einander nie: ihr Durchmesser ist kleiner als die Spalte
   for (const noten of gruppen()) { const svg = karteGruppenSvg([noten], reihum, { px: 820, umbruch: false })[0][0].svg; const xs = [...svg.matchAll(/transform="translate\((-?[\d.]+) [\d.]+\)" data-id/g)].map((m) => +m[1]); xs.slice(1).forEach((x, i) => assert.ok(x - xs[i] >= karteSpalte(noten) - 0.02)); }
+});
+
+test("Karte: auf Wunsch (hochkant mit Platz) stehen alle drei Gruppen in zwei Zeilen – bis h' und ab c'' – im selben Maßstab", () => {
+  const z = karteGruppenSvg(gruppen(), reihum, { px: 335, umbruch: "alle" });
+  assert.deepEqual(z.map((g) => g.length), [2, 2, 2]);
+  assert.deepEqual(z.map((g) => g.map((r) => (r.svg.match(/class="note"/g) || []).length)), [[14, 8], [10, 5], [10, 5]]);
+  const breiten = z.flat().map((r) => r.w); assert.ok(breiten.every((w) => w === breiten[0]), "alle Zeilen gleich breit: gleicher Maßstab");
+  // ohne den Wunsch bleibt es bei der Regel „unter 20 px“: Kreuz und B in einer Zeile
+  assert.deepEqual(karteGruppenSvg(gruppen(), reihum, { px: 335 }).map((g) => g.length), [2, 1, 1]);
+  assert.deepEqual(karteGruppenSvg(gruppen(), reihum, { px: 335, umbruch: false }).map((g) => g.length), [1, 1, 1]);
 });

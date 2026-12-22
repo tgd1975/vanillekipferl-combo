@@ -4,10 +4,10 @@
 // (Challenge), Pause, Ende; die Karte „Meine Noten“ und „Stand zurücksetzen“ (Stufe 5). Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang), je Set der Stand mit den
 // Rängen und dem Bestwert der Challenge und der Stand je Note; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=e3f0d65a";
-import * as A from "../js/abzeichen.js?v=e3f0d65a";
-import { medailleEl } from "../js/medaille.js?v=e3f0d65a";
-import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=e3f0d65a";
+import * as N from "../js/notenlesen.js?v=6eb836c8";
+import * as A from "../js/abzeichen.js?v=6eb836c8";
+import { medailleEl } from "../js/medaille.js?v=6eb836c8";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=6eb836c8";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -410,24 +410,36 @@ const quer = () => matchMedia("(max-height: 500px) and (min-width: 600px)").matc
 function zeichneKarte() {
   const box = $("karte"), px = (Math.floor(box.getBoundingClientRect().width) || 340) - (quer() ? 52 : 0), standVon = (n) => N.standAn(stand, n);
   $("karteZeile").textContent = N.sitzenText(N.zaehleStand(stand));
-  const karten = N.karteNoten(), alle = karteGruppenSvg(karten.map((g) => g.noten), standVon, { px: px - 8, umbruch: !quer(), name: (i) => `Meine Noten ${KARTE_NAMEN[karten[i].vorzeichen]}` });   // 8 px: Rand und Polster des Blatts
-  const gruppen = karten.map((g, i) => ({ g, zeilen: alle[i] }));
-  box.innerHTML = gruppen.map(({ g, zeilen }) => `<div class="k-gruppe" data-v="${g.vorzeichen}"><span class="k-label"><span class="k-lang">${KARTE_NAMEN[g.vorzeichen]}</span><span class="k-kurz">${KARTE_KURZ[g.vorzeichen]}</span></span><div class="k-blatt">${zeilen.map((z) => z.svg).join("")}</div></div>`).join("");
+  const karten = N.karteNoten(), noten = karten.map((g) => g.noten), name = (i) => `Meine Noten ${KARTE_NAMEN[karten[i].vorzeichen]}`;
+  const zeichne = (umbruch) => {   // eine Fassung der Karte: die SVGs je Gruppe, Größe noch offen
+    const alle = karteGruppenSvg(noten, standVon, { px: px - 8, umbruch, name });   // 8 px: Rand und Polster des Blatts
+    box.innerHTML = karten.map((g, i) => `<div class="k-gruppe" data-v="${g.vorzeichen}"><span class="k-label"><span class="k-lang">${KARTE_NAMEN[g.vorzeichen]}</span><span class="k-kurz">${KARTE_KURZ[g.vorzeichen]}</span></span><div class="k-blatt">${alle[i].map((z) => z.svg).join("")}</div></div>`).join("");
+    const svgs = [...box.querySelectorAll(".k-gruppe")].map((k) => [...k.querySelectorAll("svg")]);
+    for (const reihe of svgs) for (const svg of reihe) { svg.style.width = "0"; svg.style.height = "0"; }
+    return { alle, svgs, zeilen: alle.reduce((a, z) => a + z.length, 0) };
+  };
   zeichneLegende();
   // Größe in px: jede Gruppe auf die ganze Breite (die Zeilen einer Gruppe im selben Maßstab), alle zusammen höchstens so hoch, dass sie ins Bild passen
-  const svgs = [...box.querySelectorAll(".k-gruppe")].map((k) => [...k.querySelectorAll("svg")]);
-  for (const reihe of svgs) for (const svg of reihe) { svg.style.width = "0"; svg.style.height = "0"; }
-  const maße = gruppen.map(({ zeilen }) => zeilen[0].w).map((w) => (px - 8) / w);
+  let f1 = zeichne(!quer());
   const kopf = document.querySelector(".kopf").getBoundingClientRect().height, main = document.querySelector("main");
   // was neben den Zeilen noch Platz hat; quer steht links die Spalte mit „Zurück“ und der Legende (höher als die Zeilen mit Höhe 0), also zählt dort nur, was unter der Karte bleibt
   const unten = [$("karteAnsicht"), main].reduce((u, e) => u + parseFloat(getComputedStyle(e).paddingBottom) + parseFloat(getComputedStyle(e).borderBottomWidth), 0);
   const boxR = box.getBoundingClientRect(), fest = [...box.querySelectorAll(".k-gruppe")].reduce((a, k) => a + k.querySelector(".k-blatt").getBoundingClientRect().height + parseFloat(getComputedStyle(k).marginBottom), 0);   // quer steht die Beschriftung neben dem Blatt: nur das Blatt kostet Höhe
-  const rest = quer() ? window.innerHeight - boxR.top - fest - unten - 2 : window.innerHeight - kopf - main.getBoundingClientRect().height - 2;
-  const hoch = gruppen.reduce((a, { zeilen }, i) => a + zeilen.reduce((b, z) => b + z.h * maße[i], 0), 0);
-  const f = Math.max(0.3, Math.min(1, rest / hoch));
-  svgs.forEach((reihe, i) => reihe.forEach((svg, j) => {
-    const z = gruppen[i].zeilen[j];
-    svg.style.width = `${Math.floor(z.w * maße[i] * f)}px`; svg.style.height = `${Math.floor(z.h * maße[i] * f)}px`;
+  const rest0 = quer() ? window.innerHeight - boxR.top - fest - unten - 2 : window.innerHeight - kopf - main.getBoundingClientRect().height - 2;
+  const plan = (v) => {   // Maßstab je Gruppe (px je Einheit), der Verkleinerungsfaktor für die Höhe und der kleinste Maßstab, der dabei herauskommt
+    const maße = v.alle.map((zeilen) => (px - 8) / zeilen[0].w), rest = rest0 - 2 * (v.zeilen - f1.zeilen);   // je weitere Zeile 2 px Abstand im Blatt
+    const hoch = v.alle.reduce((a, zeilen, i) => a + zeilen.reduce((b, z) => b + z.h * maße[i], 0), 0);
+    const f = Math.max(0.3, Math.min(1, rest / hoch));
+    return { v, maße, f, klein: Math.min(...maße) * f };
+  };
+  let p = plan(f1);
+  if (!quer()) {   // Hochkant: bleibt Höhe übrig, sind Kreuz und B nicht kleiner als „ohne“ – dann alle drei in zwei Zeilen im selben Maßstab, solange die Noten dabei nicht kleiner werden als in der einzeiligen Fassung
+    const zwei = plan(zeichne("alle"));
+    if (zwei.klein > p.klein + 0.001) p = zwei; else { f1 = zeichne(true); p = plan(f1); }
+  }
+  p.v.alle.forEach((zeilen, i) => zeilen.forEach((z, j) => {
+    const svg = p.v.svgs[i][j];
+    svg.style.width = `${Math.floor(z.w * p.maße[i] * p.f)}px`; svg.style.height = `${Math.floor(z.h * p.maße[i] * p.f)}px`;
   }));
 }
 function zeichneLegende() {
