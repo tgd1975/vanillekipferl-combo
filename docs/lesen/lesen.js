@@ -3,8 +3,8 @@
 // zeile.js (SVG als Text); hier nur Tippen und der Ablauf: Start, Strom mit der Uhr des Browsers, Antworten, Fehler-Halt, Pause, Ende.
 // Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang) und je Set der Stand mit den Rängen; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=c03f2721";
-import { bahnSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=c03f2721";
+import * as N from "../js/notenlesen.js?v=1d6a17f1";
+import { bahnSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=1d6a17f1";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -57,7 +57,7 @@ function zeichneMerkhilfe() {
   const inhalt = $("merkhilfeInhalt");
   inhalt.replaceChildren();
   const noten = N.tonvorrat(R.satz).sort((a, b) => a.platz - b.platz || a.vz - b.vz);
-  const rows = Math.ceil(noten.length / 9), proZeile = Math.ceil(noten.length / rows);
+  const rows = Math.ceil(noten.length / 7), proZeile = Math.ceil(noten.length / rows);   // höchstens 7 Noten je Zeile: mit Kreuz und B brauchen sie Platz (zeile.js)
   const z = el("div", "mh-zeilen");
   z.innerHTML = zeilenSvg(noten, { proZeile, namen: true, beschreibung: `Die Noten dieses Sets: ${N.satzName(R.satz)}` });
   inhalt.append(el("p", "mh-kopf", `Die Noten des Sets · ${N.satzName(R.satz)}`), z);

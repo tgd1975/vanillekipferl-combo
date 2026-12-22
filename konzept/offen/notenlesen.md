@@ -393,7 +393,8 @@ Jede Stufe führt das Handbuch-Kapitel und den Abschnitt im README mit.
 - *Gewählt (bis zum Einwand des Besitzers):* Die Knöpfe der Einstellung „Vorzeichen“ heißen „ohne · ♯ Kreuz · ♭ B · gemischt“ (wie Abschnitt 3.4), überall sonst „Kreuz“ und „B“ (E-16).
   Bei „gemischt“ steht nach „#“, „+“ oder „-“ unter der Bahn „Kreuz gewählt – jetzt den Buchstaben tippen.“ (bzw. „B gewählt …“), bis der Buchstabe kommt oder ein Knopf getippt wird – das vorgemerkte Vorzeichen
   gilt nur für die nächste Taste. Im größten Ende (gemischt, lange Namen in „Das saß“) verliert die Notenzeile „Das noch nicht“ am kleinen iPhone quer (667×375) 18 px Höhe (78 statt 96 px), damit alles ohne Scrollen
-  im Bild bleibt. Die Layout-Prüfung zieht die Noten mit festem Zufall, damit jeder Lauf dasselbe misst, und kennt je Set die Zahl der Antwortknöpfe (7 · 5 · 5 · 17 in 1 · 1 · 1 · 3 Reihen).
+  im Bild bleibt. Die kleinen Zeilen (Merkhilfe, „Das noch nicht“) legen den Abstand nach dem, was an den Noten hängt: zwischen dem rechten Rand einer Note (Kopf oder Hilfslinie) und dem linken Rand der
+  nächsten (Vorzeichen, Hilfslinie oder Kopf) bleibt mindestens eine halbe Kopfbreite (`zeilenMitten` in `zeile.js`, Test `tests/zeile.test.mjs`); die Merkhilfe setzt höchstens 7 Noten in eine Zeile. Die Layout-Prüfung zieht die Noten mit festem Zufall, damit jeder Lauf dasselbe misst, und kennt je Set die Zahl der Antwortknöpfe (7 · 5 · 5 · 17 in 1 · 1 · 1 · 3 Reihen).
 
 Spätere Ideen, keine Stufen dieses Konzepts (jede bräuchte eine eigene Entscheidungsrunde):
 
