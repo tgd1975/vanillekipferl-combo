@@ -4,14 +4,15 @@
  * Auf dem Gesangstrainer und der Übungsseite: Mikrofon einschalten, den Track mit stop() beenden („ended“, wie wenn das
  * System das Mikrofon wegnimmt) und prüfen, dass `Mikro` dasselbe Gerät von selbst neu öffnet und wieder Blöcke kommen;
  * dazu ein künstliches „mute“ (länger als eine Sekunde), die Aufnahme, die dabei wie „Stopp“ endet, und der Wake Lock.
- * Kein Teil von `node --test`: das Projekt hat kein package.json, der Browser-Treiber kommt von außerhalb.
+ * Kein Teil von `node --test`: das Projekt hat kein package.json, der Browser-Treiber kommt von außerhalb (tools/browser.cjs
+ * sucht ihn: NODE_PATH, sonst der Zwischenspeicher von npx).
  *
  * Chrome (Playwright):
- *   NODE_PATH=<Ordner mit playwright-core> node tools/mikro-pruefen.cjs [--browser chrome]
- *   Chromium: Umgebungsvariable CHROME (Pfad), sonst /usr/bin/google-chrome. Fälschung per
- *   --use-fake-device-for-media-stream --use-fake-ui-for-media-stream.
+ *   node tools/mikro-pruefen.cjs [--browser chrome]
+ *   Chromium: Umgebungsvariable CHROME (Pfad), sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
+ *   Fälschung per --use-fake-device-for-media-stream --use-fake-ui-for-media-stream.
  * Firefox (puppeteer-core über WebDriver BiDi, kein gepatchtes Firefox nötig):
- *   NODE_PATH=<Ordner mit puppeteer-core> node tools/mikro-pruefen.cjs --browser firefox
+ *   node tools/mikro-pruefen.cjs --browser firefox
  *   Firefox: Umgebungsvariable FIREFOX (Pfad), sonst /snap/bin/firefox; Fälschung per Einstellungen
  *   media.navigator.streams.fake und media.navigator.permission.disabled.
  * Rückgabewert 1, wenn eine Prüfung fehlschlägt. `--nur-stille` führt nur die Prüfung „Stiller Eingang“ aus (rund 15 s).
@@ -21,27 +22,14 @@
  * Stiller Eingang (Schritt „Leise Töne“): während einer laufenden Aufnahme auf der Übungsseite 6 s lang track.enabled = false (der
  * Browser liefert Stille; Firefox gibt dem Worklet dann keine Eingangskanäle). Der Worklet reicht Stille weiter: die Blöcke kommen
  * weiter, die Wache sagt nicht „verloren“, das Mikrofon wird nicht neu geöffnet, die Aufnahme läuft weiter.
- * Treiber liegen außerhalb des Repos: NODE_PATH mit playwright-core und puppeteer-core (Ordner getrennt durch „:“).
+ * Treiber liegen außerhalb des Repos; mehrere Ordner in NODE_PATH werden durch „:“ getrennt.
  */
-const http = require("http"), fs = require("fs"), path = require("path");
+const fs = require("fs"), path = require("path");
+const { server, lade, starteChrome, Fehlt } = require("./browser.cjs");
 const WURZEL = path.resolve(__dirname, "..");
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-  ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".pdf": "application/pdf", ".wav": "audio/wav" };
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const BROWSER = arg("--browser", "chrome");
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function server() {
-  return new Promise((ok) => {
-    const s = http.createServer((req, res) => {
-      let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-      if (p.endsWith("/")) p += "index.html";
-      const f = path.join(WURZEL, p);
-      if (!f.startsWith(WURZEL) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
-    }).listen(0, "127.0.0.1", () => ok(s));
-  });
-}
 
 // Läuft vor der Seite: merkt jeden getUserMedia-Aufruf und seinen Strom, zählt Blöcke des Worklets und Wake-Lock-Anfragen
 function vorSeite() {
@@ -71,14 +59,12 @@ function vorSeite() {
 
 async function start() {
   if (BROWSER === "firefox") {
-    const puppeteer = require("puppeteer-core");
+    const puppeteer = lade("puppeteer-core");
     const b = await puppeteer.launch({ browser: "firefox", executablePath: process.env.FIREFOX || "/snap/bin/firefox", headless: true,
       protocol: "webDriverBiDi", userDataDir: process.env.FIREFOX_PROFIL || undefined, extraPrefsFirefox: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true } });
     return { b, neueSeite: async () => { const p = await b.newPage(); await p.evaluateOnNewDocument(vorSeite); return p; } };
   }
-  const { chromium } = require("playwright-core");
-  const exe = process.env.CHROME || "/usr/bin/google-chrome";
-  const b = await chromium.launch({ executablePath: exe, headless: true,
+  const b = await starteChrome(lade("playwright-core").chromium, { headless: true,
     args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
   return { b, neueSeite: async () => { const c = await b.newContext({ permissions: ["microphone"] }); const p = await c.newPage(); await p.addInitScript(vorSeite); return p; } };
 }
@@ -168,7 +154,8 @@ async function stilleEingang(B, basis) {
 }
 
 (async () => {
-  const srv = await server(), port = srv.address().port, B = await start();
+  const B = await start();
+  const srv = await server(WURZEL), port = srv.address().port;
   const basis = `http://127.0.0.1:${port}/docs`;
   try {
     if (process.argv.includes("--nur-stille")) { await stilleEingang(B, basis); } else {
@@ -200,7 +187,7 @@ async function stilleEingang(B, basis) {
   const schlecht = ergebnisse.filter((e) => !e.ok);
   console.log(schlecht.length ? `${schlecht.length} von ${ergebnisse.length} Prüfungen fehlgeschlagen` : `alle ${ergebnisse.length} Prüfungen ok`);
   process.exit(schlecht.length ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => { console.error(e instanceof Fehlt ? e.message : e); process.exit(e instanceof Fehlt ? 2 : 1); });
 
 // Übungsseite ohne Aufnahme: nur Mikrofon offen -> Bildschirm wach (Abspielen allein hielt ihn schon vorher wach)
 async function gemeinsamNachUebung(B, basis) {

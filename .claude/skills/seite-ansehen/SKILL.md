@@ -44,28 +44,39 @@ fragt beim Öffnen nach dem Passwort. Zum Ansehen – vor der Veröffentlichung,
 uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Stück-Ordner im privaten Repo> --pruefen --docs $S/seite/docs --geheim $S/geheim-probe.toml 2>&1 | cat
 ```
 
-Für Bildschirmfotos mit entsperrter Seite oder dem Dialog reicht Chrome ohne Fenster nicht (das Passwort wird im Browser gemerkt): ein kleines Skript mit
-`playwright-core` (siehe unten, Layout messen) öffnet die Adresse, füllt das Feld `#sa-pw` und drückt „Öffnen“ (`dialog.sa button.prim`).
-
 Stimmen: die Kennungen aus `lied.toml` des Stücks (Stille Nacht: `sopran`, `alt1`, `alt2`, `bass`, `gitarre`,
 `uke-high`, `uke-low`, `e-bass`, `klavier`, `mundharmonika`, `schuettelei`; Vorgaben in `besetzung.toml`). Sie stehen für fünf Arten mit eigener Darstellung – wer das Layout ändert, schaut je eine an: Gesang (`sopran`),
 Saiten mit Bund (`gitarre`), Tasten (`klavier`, nur Timing), Mundharmonika (Lochzeile, Zahlen und Striche statt Noten), Schüttelei.
 
 ## Bildschirmfotos in hell und dunkel
 
-Beide Schemata prüfen, ohne dass danach gefragt wird (`prefers-color-scheme`; im dunklen Schema werden die
-Notenblätter hell auf dunkel umgefärbt):
+`tools/bilder.cjs` macht alle Bilder in einem Aufruf – **kein eigenes Playwright- oder Chrome-Skript schreiben**. Es startet
+seinen Server selbst auf einem freien Port und beendet ihn wieder (der Server von oben ist dafür nicht nötig), findet Playwright
+und Chrome selbst und installiert nichts. An der Repo-Wurzel:
 
 ```sh
-S=<Scratchpad>
-URL="http://127.0.0.1:8765/docs/viewer/?song=<kennung>&part=<stimme>"
-google-chrome --headless=new --disable-gpu --window-size=1280,900 --virtual-time-budget=5000 \
-  --screenshot=$S/hell.png "$URL" 2>$S/chrome.log
-google-chrome --headless=new --disable-gpu --force-dark-mode --window-size=1280,900 --virtual-time-budget=5000 \
-  --screenshot=$S/dunkel.png "$URL" 2>>$S/chrome.log
+node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder                            # aus docs/
+node tools/bilder.cjs <kennung> --docs <Scratchpad>/seite/docs --ziel <Scratchpad>/bilder   # aus einer Kopie (geschützte Stücke, Probestück)
 ```
 
-Dann beide Bilder mit Read ansehen. Für das Handy-Layout `--window-size=390,844`. Worauf schauen:
+Ohne weitere Angaben: **Startseite** (erster Bildschirm `start-…`, der Block des Stücks als Ausschnitt `block-…`) und die
+**Übungsseite** je einer Stimme jeder Art, die das Stück hat (`uebung-<stimme>-…` erster Bildschirm, `uebung-<stimme>-ganz-…` ganze
+Seite) – alles hell und dunkel, groß (1280×900) und am Handy (390×844). Die Namen enden auf `-gross|handy-hell|dunkel.png`.
+
+| Angabe | Wirkung |
+|---|---|
+| `--stimmen alt1,e-bass` | diese Stimmen statt je einer pro Art (`keine`: keine Übungsseite) |
+| `--blatt` · `--blatt partitur` | dazu das Notenblatt ohne Stimme |
+| `--seite gesang/` (mehrfach) | dazu diese Seite, Pfad ab `docs/`, mit `?…&…` in Anführungszeichen; ohne `<kennung>` nur diese Seiten |
+| `--nur dunkel,handy` | nur diese Schemata (`hell`, `dunkel`) und Größen (`gross`, `handy`) |
+| `--ziel <Ordner>` | dorthin die Bilder; ohne: ein neuer Ordner im Temp-Verzeichnis |
+
+Die Ausgabe nennt Konsolenfehler, fehlende Dateien, einen fehlenden Block, dann die Pfade der Bilder. Rückgabewert 0: in Ordnung;
+1: die Seite hat Fehler (beheben, nicht übergehen); 2: Aufruf oder Einrichtung. Fehlt Playwright (der Zwischenspeicher von `npx` ist
+flüchtig), nennt die Meldung den Befehl zum Holen. Den Passwortdialog geschützter Stücke füllt das Werkzeug mit dem Probe-Passwort
+aus, nur damit; aus `docs/` selbst lassen sich deren Übungsseiten darum nicht ansehen (Kopie bauen, oben).
+
+Dann die Bilder mit Read ansehen – das Werkzeug urteilt nicht. Worauf schauen:
 
 - Noten, Liedtext und Akkorde lesbar, im dunklen Schema nichts schwarz auf dunkel
 - der Platz für den Rückmelde-Streifen liegt über **jeder** Notenzeile und verdeckt nichts
@@ -76,13 +87,13 @@ Dann beide Bilder mit Read ansehen. Für das Handy-Layout `--window-size=390,844
 
 ## Was so nicht geht
 
-- **Klicks, Aufnahme, Mikro-Check:** ein Bildschirmfoto zeigt nur den Anfangszustand. Für Abläufe Claude in Chrome
+- **Klicks, Aufnahme, Mikro-Check:** `tools/bilder.cjs` zeigt nur den Anfangszustand. Für Abläufe Claude in Chrome
   verwenden (Skill `anthropic-skills:chrome-browser`) – oder der Besitzer probiert es selbst; dann als Zeile in den
   Block „Für dich“.
 - **Mikrofon:** Chrome ohne Fenster hat keines. Ob die Erkennung stimmt, prüfen die Tests
   (`node --test tests/*.test.mjs`) mit künstlichen Aufnahmen und der Skill `probe-auswerten` mit echten.
 - **Gemerkter Stand:** Lernpfad, Aufnahmen und Mikrofon-Einstellungen liegen im `localStorage` des Browsers
-  (Schlüssel `vk.…`). Chrome ohne Fenster beginnt jedes Mal leer; im Browser des Besitzers nichts davon löschen, ohne
+  (Schlüssel `vk.…`). `tools/bilder.cjs` beginnt jede Seite leer; im Browser des Besitzers nichts davon löschen, ohne
   zu fragen.
 - **Firefox:** das ist der Browser des Besitzers. Verhält sich etwas nur dort anders, lässt es sich mit Chrome nicht
   nachstellen – das sagen, statt es für erledigt zu erklären.
@@ -92,11 +103,11 @@ Dann beide Bilder mit Read ansehen. Für das Handy-Layout `--window-size=390,844
 `tools/layout-pruefen.cjs` (Konzept `konzept/erledigt/layout.md`, Abschnitt 5) öffnet alle Seiten – Startseite, Übung mit
 und ohne Stimme samt Popups, Schrittliste und Mikro-Check, die Übungen des Gesangstrainers, alle Handbuch-Seiten – bei
 390×844, 375×667 (kleines iPhone) und 844×390 mit Touch (`pointer: coarse`). Es startet seinen eigenen Server für `docs/`, braucht also keinen
-laufenden. Playwright kommt von außerhalb (das Projekt hat kein `package.json`): `NODE_PATH` auf den Ordner mit
-`playwright-core` setzen, Chrome über `CHROME=<Pfad>` (sonst `/usr/bin/google-chrome`, `/usr/bin/chromium`):
+laufenden. Playwright und Chrome findet es wie `tools/bilder.cjs` selbst (`tools/browser.cjs`: `NODE_PATH`, sonst der
+Zwischenspeicher von `npx`; Chrome: `CHROME=<Pfad>`, sonst Playwrights eigenes, sonst `/usr/bin/google-chrome`, `/usr/bin/chromium`):
 
 ```sh
-NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer] [--seite <Teil des Namens>]
+node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer] [--seite <Teil des Namens>]
 ```
 
 Je Seite eine Zeile mit Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, „Titel 1 Zeile“, „Start im Bild“, Kacheln im

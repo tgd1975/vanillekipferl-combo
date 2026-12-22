@@ -11,33 +11,19 @@
  *   - die Werte der Stufen: Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, Titel einzeilig, „Start“ im Bild,
  *     Kacheln im Bild, waagrechtes Überlaufen; Startseite hochkant: „weiter üben“ bzw. erste Kachelreihe im ersten Bild und
  *     alle Kacheln eines Stücks nach höchstens einer Bildschirmhöhe (Meldung, sonst).
- * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb.
+ * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb (tools/browser.cjs sucht es).
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
- *   NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
- * Chromium: Umgebungsvariable CHROME (Pfad), sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
+ *   node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
+ * Playwright: NODE_PATH, sonst der Zwischenspeicher von npx. Chromium: Umgebungsvariable CHROME (Pfad), sonst Playwrights
+ * eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
  * Rückgabewert 1, wenn eine Fläche unter 44px oder ein Abstand unter 8px gemeldet wird.
  */
-const http = require("http"), fs = require("fs"), path = require("path");
-const { chromium } = require("playwright-core");
+const path = require("path");
+const { server, lade, starteChrome } = require("./browser.cjs");
 
 const WURZEL = path.resolve(__dirname, "..");
 const MIN_HOEHE = 44, MIN_ABSTAND = 8;
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-  ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".pdf": "application/pdf", ".wav": "audio/wav" };
-
-function server() {
-  return new Promise((ok) => {
-    const s = http.createServer((req, res) => {
-      let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-      if (p.endsWith("/")) p += "index.html";
-      const f = path.join(WURZEL, p);
-      if (!f.startsWith(WURZEL) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
-    }).listen(0, "127.0.0.1", () => ok(s));
-  });
-}
-
 // ------------------------------------------------------------------ Seiten und Zustände
 const SN = "/docs/viewer/?song=stille-nacht";
 const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout(300); };
@@ -687,14 +673,10 @@ function messen(MIN) {
 (async () => {
   const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
   const nurFormat = arg("--nur"), nurSeite = arg("--seite");
-  const srv = await server(), port = srv.address().port;
-  const kandidaten = [process.env.CHROME, undefined, "/usr/bin/google-chrome", "/usr/bin/chromium", "/snap/bin/chromium"].filter((x, i) => i === 1 || x);
-  let browser; const fehler = [];
-  for (const exe of kandidaten) {   // undefined = Playwrights eigenes Chromium
-    try { browser = await chromium.launch({ executablePath: exe, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }); break; }
-    catch (e) { fehler.push(`${exe || "Playwright-Chromium"}: ${e.message.split("\n")[0]}`); }
-  }
-  if (!browser) { console.error("Kein Chromium gefunden:\n" + fehler.join("\n")); srv.close(); process.exit(2); }
+  let browser;
+  try { browser = await starteChrome(lade("playwright-core").chromium, { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }); }
+  catch (e) { console.error(e.message); process.exit(2); }
+  const srv = await server(WURZEL), port = srv.address().port;
   let meldungen = 0;
   for (const f of FORMATE) {
     if (nurFormat && nurFormat !== f.name) continue;
