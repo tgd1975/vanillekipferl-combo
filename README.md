@@ -8,6 +8,7 @@ Notensätze der Familien-Weihnachtsband.
 |---|---|
 | Stille Nacht, heilige Nacht | [`stille-nacht-heilige-nacht-2026/`](stille-nacht-heilige-nacht-2026/) |
 | Canon in D (Pachelbel, Satz Ralf Behrens; nur für die Combo) | [`canon-in-d-2026/`](https://github.com/tgd1975/vanillekipferl-combo-privat/tree/main/canon-in-d-2026) im privaten Repo (nur mit Zugriff) |
+| Milonga (Gitarre solo, ausgeschrieben mit D.C. al Segno e poi Coda; nur für die Combo) | `milonga-2026/` im privaten Repo (kein Link) |
 
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschreibung `lied.toml` und die fertigen PDFs
 unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,

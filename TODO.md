@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-56
+Nächste Kennung: TD-57
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -15,6 +15,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## In Umsetzung
 
+- [ ] TD-56 - **Milonga (geschütztes Stück, Gitarre solo):** Quellen und Noten liegen im privaten Zweig `stueck-milonga`; Prüfung durch Notenlektor und Prüfer, danach privates `main` (Action veröffentlicht), dann dieser Zweig. *(Neues Stück)*
 - [ ] TD-55 - **Abzeichen Stufe 2 (Stücke):** Motiv je Stück, Medaillen je Stimme, „Lied gesungen“, „Zweite Stimme“, Meldung auf der Übungsseite (konzept/offen/abzeichen.md). *(Abzeichen)*
 
 ## Erledigt

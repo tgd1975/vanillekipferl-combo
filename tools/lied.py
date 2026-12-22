@@ -950,9 +950,12 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
                          for b in e["sheets"])
     # ohne Gesangsstimme kann man nichts „durchsingen“
     noten_titel = "Noten – ansehen, anhören, durchsingen" if any(p["kind"] == "voice" for p in e["parts"]) else "Noten – ansehen und anhören"
+    # ohne Komponist und Dichter (Heft ohne Angabe) steht nur Tonart und Taktart, kein führendes „·“
+    herkunft = (esc(e["credits"]) + satz).removeprefix(" · ")
+    meta = " · ".join(t for t in (herkunft, f"{esc(e['key'])}, {e['time'][0]}/{e['time'][1]}") if t)
     block = f"""  <section class="song" id="{esc(k)}" data-song="{esc(k)}" data-kurztitel="{esc(e['kurztitel'])}"{" data-geschuetzt" if e.get("protected") else ""}>
     <h2>{esc(titel_mit_jahr(e, liste, neuestes))}</h2>
-    <p class="meta">{esc(e['credits'])}{satz} · {esc(e['key'])}, {e['time'][0]}/{e['time'][1]}</p>
+    <p class="meta">{meta}</p>
 
     <h3 class="cta">🎵 Üben mit dem Trainer – wähle deine Stimme:</h3>
     <div class="tiles">
