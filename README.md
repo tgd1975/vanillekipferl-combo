@@ -154,7 +154,7 @@ Gesang, Brummen, Rauschsprünge und Stille: `tests/leise.test.mjs`.
 
 Schnelle Noten (Sechzehntel-Arpeggien über klingendem Bass, ♩ = 70 bis 130): Der Pegelsprung allein sieht dort nur gut die Hälfte der
 Anschläge, deshalb nimmt der `Analysator` für Saitenstimmen mit solchen Noten (`flussFuer` in `docs/js/bewertung.js`, im Viewer gesetzt)
-zusätzlich den spektralen Fluss (`fluss`), und „im Takt“ gilt bei dichten Noten höchstens bis 0,4 × Abstand (`TAKT_ANTEIL`); Tests mit einem
+zusätzlich den spektralen Fluss (`fluss`), und „im Takt“ gilt für genau diese Stimmen höchstens bis 0,4 × Abstand (`TAKT_ANTEIL`; alle anderen unverändert); Tests mit einem
 erfundenen Stück in `tests/schnelle-noten.test.mjs`, Konzept [`konzept/erledigt/trainer.md`](konzept/erledigt/trainer.md) (Nachschärfung 2026-12-22).
 
 Die Rechnungen um Takt und Zeit der Übungsseite (Takt 1 = erster voller Takt, „Auftakt“, Einzählen, Metronom-Betonung,

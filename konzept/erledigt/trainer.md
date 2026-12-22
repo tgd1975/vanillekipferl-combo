@@ -352,11 +352,11 @@ Basshalben (♩ = 70 bis 130, Abstand 0,21 bis 0,115 s) wurden mit künstlicher 
 95 %, späte Töne „im Takt“). Zwei Ursachen. **Einsätze:** der Pegelsprung sieht nur 120 von 225 Anschlägen, weil bei klingenden
 Tönen der Gesamtpegel kaum steigt; der Analysator nimmt für solche Stimmen zusätzlich den **spektralen Fluss** (Zuwachs im
 gestauchten 20-ms-Spektrum, `Analysator.fluss`, eingeschaltet von `flussFuer(part)` – Saitenstimme, deren Anschläge höchstens
-ein Sechzehntel auseinander liegen und über einem klingenden Ton einsetzen; alles andere bleibt bei den Pegelsprüngen). **Zeitfenster:**
-„im Takt“ gilt bei dichten Noten nur bis 0,4 × Abstand zur Nachbarnote (`TAKT_ANTEIL`; bei Abständen ab 0,3 s bleibt es bei ±120 ms
-bzw. ±200 ms Gesang unverändert), sonst hätte eine halb verspätete Sechzehntel (Suchfenster nur bis 65 % des Abstands) nie „zu spät“
-heißen können. Dazu zählen für die Tonhöhe einer freien Note bei dichten Anschlägen die letzten 30 ms vor dem nächsten Einsatz nicht
-mehr mit (das Tonhöhen-Fenster reicht schon in dessen Anschlag). Gemessen nur mit künstlichen Aufnahmen; mit echter Gitarre
+ein Sechzehntel auseinander liegen und über einem klingenden Ton einsetzen; alles andere bleibt bei den Pegelsprüngen). **Zeitfenster:** Bei diesen Stimmen (`flussFuer`) gilt „im Takt“ nur bis 0,4 × Abstand zur Nachbarnote (`TAKT_ANTEIL`, ♩ = 100:
+±60 ms statt ±120 ms), sonst hätte eine halb verspätete Sechzehntel (Suchfenster nur bis 65 % des Abstands) nie „zu spät“ heißen
+können; auch das Tonhöhen-Fenster einer freien Note lässt dort die letzten 30 ms vor dem nächsten Einsatz weg (es reicht schon in
+dessen Anschlag). Alle anderen Stimmen (Stille Nacht, Canon, Gesang, Klavier, Schüttelei) bleiben bei jedem Tempo bei ±120 ms bzw.
+±200 ms Gesang. Gemessen nur mit künstlichen Aufnahmen; mit echter Gitarre
 steht es aus.
 
 Reihenfolge-Begründung: Zuerst muss das Mikrofon stimmen, sonst färbt der schönste Streifen falsch. Stufe 1

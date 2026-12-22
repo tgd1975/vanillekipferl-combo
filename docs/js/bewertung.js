@@ -4,8 +4,8 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median } from "./erkennung.js?v=c725ce9f";
-import { taktNr } from "./uebung.js?v=c725ce9f";
+import { median } from "./erkennung.js?v=cf81d67d";
+import { taktNr } from "./uebung.js?v=cf81d67d";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -137,7 +137,9 @@ function hinweis(part, n, r) {
  * (ganze Noten) um – bereinigt um Startzeit und Verzögerung. Ohne zuSong müssen st/sot schon gesetzt sein.
  */
 export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength = 0.75, pickup = 0, zuSong = null, regeln = REGELN } = {}) {
-  const R = regeln[part.kind] || regeln.keys;
+  const R0 = regeln[part.kind] || regeln.keys;
+  // Stimmen mit dichten Sechzehnteln über klingendem Ton (flussFuer) bekommen die engere Zeitregel; alle anderen bleiben bei R0
+  const R = flussFuer(part) ? { ...R0, anteil: TAKT_ANTEIL } : R0;
   if (zuSong) frames = frames.map((f) => ({ ...f, st: zuSong(f.t), sot: f.onset ? zuSong(f.ot) : null }));
   const ziel = zielNoten(part, from, to);
   const inRange = (a, b) => frames.filter((f) => f.st >= a && f.st < b);
@@ -167,14 +169,14 @@ function fenster(n, prev, next, R, spw) {
           n.t + Math.min(e, next ? (next.t - n.t) * 0.65 : Infinity)];
 }
 
-// „Im Takt“ gilt bis R.inTime, bei dicht aufeinanderfolgenden Noten aber höchstens bis zu einem Anteil des Abstands zur
-// nächsten oder vorigen Note: Sechzehntel bei ♩ = 100 liegen 0,15 s auseinander, ±0,12 s wären dort mehr als eine halbe Note
-// daneben, und eine um die Hälfte verspätete Note (das Suchfenster reicht nur bis 65 % des Abstands) könnte nie „zu spät“
-// heißen. Bei Abständen ab 0,3 s (alle langsameren Noten, auch die der Lieder bei ihrem Tempo) bleibt es bei R.inTime.
+// „Im Takt“ gilt bis R.inTime. Bei Stimmen mit dichten Sechzehnteln über klingendem Ton (flussFuer; R.anteil) aber höchstens bis zu
+// einem Anteil des Abstands zur nächsten oder vorigen Note: Sechzehntel bei ♩ = 100 liegen 0,15 s auseinander, ±0,12 s wären dort
+// mehr als eine halbe Note daneben, und eine um die Hälfte verspätete Note (das Suchfenster reicht nur bis 65 % des Abstands) könnte
+// nie „zu spät“ heißen. Alle anderen Stimmen (Stille Nacht, Canon, Gesang, Klavier, Schüttelei) bleiben bei jedem Tempo bei R.inTime.
 export const TAKT_ANTEIL = 0.4;
 function zeitUrteil(dt, R, n, prev, next, spw) {
   const abstand = Math.min(prev ? (n.t - prev.t) * spw : Infinity, next ? (next.t - n.t) * spw : Infinity);
-  if (Math.abs(dt) <= Math.min(R.inTime, TAKT_ANTEIL * abstand)) return "ok";
+  if (Math.abs(dt) <= Math.min(R.inTime, (R.anteil ?? Infinity) * abstand)) return "ok";
   return dt < 0 ? "frueh" : "spaet";
 }
 
@@ -225,11 +227,11 @@ function bewerteGezupft(n, prev, next, R, inRange, onsets, spw) {
   let a, b, dt, voiced;
   if (on) { a = on.st + 0.03 / spw; b = Math.min(on.st + attack, nextOn(on.st), n.t + n.d + attack); dt = (on.st - n.t) * spw; }
   else { a = n.t + 0.03 / spw; b = Math.min(n.t + attack, hi); dt = 0; }
-  // Das Tonhöhen-Fenster eines Messpunkts reicht eine halbe Fensterlänge über seine Zeit hinaus: bei dichten Anschlägen (Sechzehntel
-  // bei ♩ = 130: 0,115 s) steckt in den letzten Punkten vor dem nächsten Einsatz schon dessen Anschlag. Die zählen dann nicht –
-  // bleibt davon nichts übrig, gilt wie bisher alles bis zum nächsten Einsatz.
+  // Das Tonhöhen-Fenster eines Messpunkts reicht eine halbe Fensterlänge über seine Zeit hinaus: bei dichten Anschlägen (nur Stimmen
+  // mit R.anteil: Sechzehntel bei ♩ = 130, 0,115 s) steckt in den letzten Punkten vor dem nächsten Einsatz schon dessen Anschlag.
+  // Die zählen dann nicht – bleibt davon nichts übrig, gilt wie bisher alles bis zum nächsten Einsatz.
   voiced = [];
-  if (on && b === nextOn(on.st)) voiced = inRange(a, b - HALBFENSTER / spw).filter((f) => f.m !== null);
+  if (R.anteil && on && b === nextOn(on.st)) voiced = inRange(a, b - HALBFENSTER / spw).filter((f) => f.m !== null);
   if (!voiced.length) voiced = inRange(a, b).filter((f) => f.m !== null);
   if (!voiced.length) return { urteil: "fehlt", dt: null, cents: null, heard: null };
   if (!on) {

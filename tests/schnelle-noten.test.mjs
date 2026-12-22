@@ -139,14 +139,18 @@ const einsatzUrteile = (notes, versatz, spw) => {
   return bewerte(p, frames, { spw }).noten.slice(1).map((r) => r.urteil);
 };
 
-test("Dichte Noten: im Takt gilt nur bis zu einem Anteil des Abstands, langsame Noten bleiben bei ±0,12 s", () => {
+test("Dichte Sechzehntel über klingendem Ton: im Takt gilt nur bis zu einem Anteil des Abstands, alle anderen Stimmen bleiben bei ±0,12 s", () => {
   const sechzehntel = [1, 2, 3, 4, 5, 6].map((i) => note(i / 16, 1 / 16, 60 + i));
   const spw = 2.4;                                       // ♩ = 100: Abstand 0,15 s, im Takt bis 0,06 s
   assert.equal(TAKT_ANTEIL * 0.15 < 0.12, true);
   assert.deepEqual(einsatzUrteile(sechzehntel, 0.05, spw), Array(6).fill("ok"));
   assert.deepEqual(einsatzUrteile(sechzehntel, 0.075, spw), Array(6).fill("spaet"), "75 ms Verspätung bei 150 ms Abstand: nicht mehr im Takt");
-  // langsame Noten (Achtel bei ♩ = 92 und langsamer): der Abstand ist ≥ 0,3 s, 0,4 · 0,3 = 0,12 – unverändert
-  const achtel = [1, 2, 3].map((i) => note(i / 8, 1 / 8, 60 + i));        // bei ♩ = 100 Abstand 0,3 s, im Takt bis 0,12 s
-  assert.deepEqual(einsatzUrteile(achtel, 0.11, 2.4), Array(3).fill("ok"));
-  assert.deepEqual(einsatzUrteile(achtel, 0.13, 2.4), Array(3).fill("spaet"));
+  // Stimme ohne dichte Sechzehntel (flussFuer falsch, z. B. Achtel): auch bei 0,2 oder 0,15 s Abstand die alte Toleranz ±0,12 s
+  const achtel = [1, 2, 3].map((i) => note(i / 8, 1 / 8, 60 + i));
+  assert.deepEqual(einsatzUrteile(achtel, 0.11, 1.6), Array(3).fill("ok"), "0,2 s Abstand (wie die Achtel von Stille Nacht bei ♩ = 50): 110 ms bleiben im Takt");
+  assert.deepEqual(einsatzUrteile(achtel, 0.11, 1.2), Array(3).fill("ok"), "0,15 s Abstand: dto.");
+  assert.deepEqual(einsatzUrteile(achtel, 0.125, 1.6), Array(3).fill("spaet"));
+  // dieselben 0,2 s Abstand bei Sechzehntel über klingendem Ton (♩ = 75): enger
+  assert.deepEqual(einsatzUrteile(sechzehntel, 0.11, 3.2), Array(6).fill("spaet"));
+  assert.deepEqual(einsatzUrteile(sechzehntel, 0.07, 3.2), Array(6).fill("ok"));
 });
