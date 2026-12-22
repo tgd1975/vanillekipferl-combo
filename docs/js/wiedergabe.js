@@ -26,17 +26,18 @@ export const AUSKLANG = 0.3;
 // Legt alle gesammelten Ereignisse an, die vor `bis` beginnen (Sekunden der Audio-Uhr). Ein Ereignis ist
 // { w, f, k?, d? }: Beginn, Anlegen, Gruppe (nur bei Tönen und Metronom; ohne `k` wird immer angelegt, so die Einzählklicks)
 // und Dauer. Ist die Gruppe in `L.wirk` gerade stumm, wird nichts angelegt. Mitgeführt in L: ei (nächstes Ereignis),
-// angelegt, uebersprungen, offen (Enden der angelegten Töne), spitze (höchste Zahl gleichzeitig klingender Töne).
+// angelegt, uebersprungen, offen (Beginn und Ende der angelegten Töne, bis sie ausgeklungen sind), spitze (höchste Zahl gleichzeitig
+// klingender Töne: angelegt, schon begonnen – `jetzt` ≥ Beginn – und noch nicht ausgeklungen; die bis zu 2 s im Voraus angelegten zählen nicht).
 export function anlegen(L, bis, jetzt) {
   while (L.ei < L.ev.length && L.ev[L.ei].w < bis) {
     const e = L.ev[L.ei++];
     if (e.k && !(L.wirk && L.wirk[e.k] > 0)) { L.uebersprungen = (L.uebersprungen || 0) + 1; continue; }
     e.f();
-    if (e.d !== undefined) { (L.offen ||= []).push(e.w + e.d + AUSKLANG); L.angelegt = (L.angelegt || 0) + 1; }
+    if (e.d !== undefined) { (L.offen ||= []).push({ w: e.w, ende: e.w + e.d + AUSKLANG }); L.angelegt = (L.angelegt || 0) + 1; }
   }
   if (L.offen) {
-    L.offen = L.offen.filter((t) => t > jetzt);
-    L.spitze = Math.max(L.spitze || 0, L.offen.length);
+    L.offen = L.offen.filter((o) => o.ende > jetzt);
+    L.spitze = Math.max(L.spitze || 0, L.offen.filter((o) => o.w <= jetzt).length);
   }
   return L.ei >= L.ev.length;
 }

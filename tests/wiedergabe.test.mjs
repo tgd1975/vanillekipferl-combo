@@ -86,20 +86,20 @@ test("Eine Spur lauter drehen: sie setzt von da an ein (spätestens VORAUS spät
   assert.deepEqual(gemacht, ["a3"]);
 });
 
-test("Zähler: angelegt, übersprungen und die höchste Zahl gleichzeitig klingender Töne", () => {
+test("Zähler: angelegt, übersprungen und die höchste Zahl gleichzeitig klingender Töne (nicht die im Voraus angelegten)", () => {
   const ev = [];
   for (let i = 0; i < 10; i++) ev.push({ w: i * 0.1, k: "leit", d: 0.5, f() {} });   // zehn Töne, die sich überlappen
   for (let i = 0; i < 6; i++) ev.push({ w: i * 0.1, k: "andere", d: 0.5, f() {} });
   ev.sort((a, b) => a.w - b.w);
   const L = lauf(ev, { leit: 1, andere: 0 });
-  anlegen(L, 0.55, 0.55);
-  assert.equal(L.angelegt, 6); assert.equal(L.uebersprungen, 6);
-  anlegen(L, 5, 0.55);
+  anlegen(L, 5, 0.55);   // alle zehn sind angelegt, aber erst sechs haben begonnen
   assert.equal(L.angelegt, 10); assert.equal(L.uebersprungen, 6);
-  assert.equal(L.spitze, 10, "alle zehn klingen noch");
-  anlegen(L, 5, 100);   // viel später: alles verklungen, die Spitze bleibt
+  assert.equal(L.spitze, 6, "nur die schon begonnenen zählen");
+  anlegen(L, 5, 0.95);   // alle zehn haben begonnen, die ersten beiden (Ende 0,8 und 0,9 s) sind verklungen
+  assert.equal(L.spitze, 8);
+  anlegen(L, 5, 100);    // viel später: alles verklungen, die Spitze bleibt
   assert.equal(L.offen.length, 0);
-  assert.equal(L.spitze, 10);
+  assert.equal(L.spitze, 8);
   assert.ok(AUSKLANG > 0);
 });
 
@@ -117,11 +117,11 @@ test("Protokollzeile: Ausgabe, Töne, lange Bilder, Unterläufe – und ohne API
   const L = { spitze: 38, angelegt: 112, uebersprungen: 420, bilder: 810, langeBilder: 3, groessteLuecke: 181.6 };
   const ctx = { baseLatency: 0.01, outputLatency: 0.04, sampleRate: 48000, playbackStats: { underrunEvents: 7, underrunDuration: 0.25 } };
   const z = wiedergabeZeile(L, ctx, { ereignisse: 5, dauer: 0.2 });
-  assert.equal(z, "Wiedergabe: Ausgabe base 10 ms, output 40 ms, Abtastrate 48000 Hz, Töne gleichzeitig höchstens 38 (angelegt 112, stumm nicht angelegt 420), " +
+  assert.equal(z, "Wiedergabe: Ausgabe base 10 ms, output 40 ms, Abtastrate 48000 Hz, Töne gleichzeitig klingend höchstens 38 (angelegt 112, stumm nicht angelegt 420), " +
     "lange Bilder (über 50 ms) 3 von 810, größte Lücke 182 ms, Unterläufe 2 (zusammen 50 ms)");
   assert.ok(!z.includes("\n"));
   const ohne = wiedergabeZeile({}, { sampleRate: 44100 }, null);
-  assert.match(ohne, /base –, output –, Abtastrate 44100 Hz, Töne gleichzeitig höchstens 0 \(angelegt 0, stumm nicht angelegt 0\), lange Bilder \(über 50 ms\) 0 von 0$/);
+  assert.match(ohne, /base –, output –, Abtastrate 44100 Hz, Töne gleichzeitig klingend höchstens 0 \(angelegt 0, stumm nicht angelegt 0\), lange Bilder \(über 50 ms\) 0 von 0$/);
   assert.equal(ausgabeStand({}), null);
   assert.deepEqual(ausgabeStand({ playbackStats: { underrunEvents: 2, underrunDuration: 0.1 } }), { ereignisse: 2, dauer: 0.1 });
 });

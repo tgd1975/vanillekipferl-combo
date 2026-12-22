@@ -65,7 +65,7 @@ statt aller elf Stimmen (am Handy stotterte es). Wird eine Spur während des Lau
 gehen immer durch, `latencyHint` bleibt „interactive“ (die gemessene Verzögerung hängt daran). Der Strich (`drawCursor`) liest nur bei Zeilenwechsel und Sprung (Seitenbreite aus
 `ResizeObserver`/`neuMessen`, nichts mehr je Bild) und schreibt erst bei mehr als 0,5 px Änderung. Das Blatt rollt `VORBLAETTERN` (0,7 s Echtzeit, tempounabhängig) vor dem
 Zeilenende zur nächsten Zeile – diese steht samt Akkorden und Rückmelde-Streifen oben unter dem Kopfbereich (`zeilenOben`), unten hängt `platzUnten` Platz an, damit auch die
-letzte Zeile ganz hinaufrücken kann. Am Ende jedes Laufs schreibt das Protokoll eine Zeile „Wiedergabe: …“ (Ausgabe-Verzögerungen, Abtastrate, höchste Zahl gleichzeitiger Töne,
+letzte Zeile ganz hinaufrücken kann. Am Ende jedes Laufs schreibt das Protokoll eine Zeile „Wiedergabe: …“ (Ausgabe-Verzögerungen, Abtastrate, höchste Zahl gleichzeitig klingender Töne,
 lange Bilder über 50 ms, Unterläufe aus `AudioContext.playbackStats`, wo der Browser sie kennt).
 
 Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite und
