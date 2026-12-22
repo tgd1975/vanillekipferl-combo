@@ -1019,7 +1019,7 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
     </div>
     <h4 class="noten-art">Zum Ausdrucken</h4>
     <div class="links druck">
-      <a class="btn" href="{esc(e['pdf']['file'])}"{pdf_attr}>🖨️ PDF, {e['pdf']['pages']} Seiten</a>
+      <a class="btn" href="{esc(e['pdf']['file'])}"{pdf_attr}>🖨️ PDF, {e['pdf']['pages']} {'Seite' if e['pdf']['pages'] == 1 else 'Seiten'}</a>
       <ul class="pages">
 {seiten}
       </ul>
