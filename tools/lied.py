@@ -5,6 +5,8 @@ Ein Werkzeug für alle Stücke (Konzept konzept/erledigt/neues-stueck.md, Abschn
 
   lied.toml          Stückbeschreibung (was nicht aus den Noten hervorgeht); Name, Kachel, Saiten und Rolle der
                      Stimmen kommen als Vorgabe aus besetzung.toml an der Repo-Wurzel
+                     Dazu `abzeichen`: das Motiv des Stücks für die Abzeichen (ein Emoji, Pflicht; zwei Stücke desselben Jahres
+                     dürfen nicht dasselbe haben, Konzept abzeichen.md 5.3) – es landet in songs/index.json
   noten.ly           die Noten aller Stimmen (LilyPond-Variablen), `global` mit Tonart, Taktart, Auftakt, Tempo
   notensatz.ly       Layout des Drucks (Partitur und Einzelstimmen); der \\header liefert Titel, Komponist, Dichter
   viewer.ly          derselbe Satz als SVG für den Browser samt Übungsblättern
@@ -66,6 +68,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import unicodedata
 from fractions import Fraction
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # tools/karte.py, tools/schutz.py
@@ -121,6 +124,49 @@ def besetzung_vorgaben(s: dict):
             st.setdefault(k, v)
 
 
+def ist_emoji(text: str) -> bool:
+    """Genau ein Emoji (auch mit Variantenwähler, Hautton, ZWJ-Folge oder Flagge) – nichts sonst, keine Leerzeichen."""
+    if not text or len(text) > 12:
+        return False
+    basis, davor_zwj, flagge = 0, False, 0
+    for c in text:
+        if c in "\ufe0f\u20e3":                                    # Variantenwähler und Schlüsselkappe gehören dazu
+            continue
+        if c == "\u200d":                                           # ZWJ verbindet zu einem Zeichen
+            davor_zwj = True
+            continue
+        if "\U0001f3fb" <= c <= "\U0001f3ff":                        # Hautton
+            continue
+        if "\U0001f1e6" <= c <= "\U0001f1ff":                        # Flagge: zwei Regionalzeichen
+            flagge += 1
+            if flagge % 2 == 1:
+                basis += 1
+            continue
+        if c in "0123456789#*" and "\u20e3" in text:                  # Schlüsselkappe (1️⃣)
+            basis += 1
+            continue
+        if unicodedata.category(c) != "So":
+            return False
+        if not davor_zwj:
+            basis += 1
+        davor_zwj = False
+    return basis == 1 and flagge % 2 == 0 and any(not c.isascii() for c in text)
+
+
+def pruefe_motive(eintraege: list):
+    """Zwei Stücke desselben Jahres dürfen nicht dasselbe Motiv haben (Konzept abzeichen.md 5.3). Einträge ohne Motiv
+    (ein geschütztes Stück, dessen Eintrag noch von vor dem Feld stammt, bis die Action des privaten Repos läuft) zählen nicht."""
+    gesehen = {}
+    for e in eintraege:
+        m = e.get("abzeichen")
+        if not m:
+            continue
+        if (e["year"], m) in gesehen:
+            abbruch(f"Zwei Stücke desselben Jahres tragen dasselbe Motiv der Abzeichen: „{m}“ bei {gesehen[(e['year'], m)]} und {e['id']} ({e['year']}) – "
+                    "jedes Stück braucht ein eigenes `abzeichen` in lied.toml")
+        gesehen[(e["year"], m)] = e["id"]
+
+
 def lade_stueck(ordner: pathlib.Path) -> dict:
     """lied.toml lesen und prüfen. Gibt die Beschreibung mit `ordner` zurück."""
     pfad = ordner / "lied.toml"
@@ -147,6 +193,9 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
     for k, art in (("jahr", int), ("reihenfolge", int), ("kurztitel", str), ("notensatz", str), ("viewer", str),
                    ("melodie", str), ("teile", list), ("seiten", list), ("stimme", list), ("blatt", list)):
         pflicht(s, k, art, wo)
+    pflicht(s, "abzeichen", str, wo)
+    if not ist_emoji(s["abzeichen"]):
+        abbruch(f"{wo}: `abzeichen` = „{s['abzeichen']}“ ist kein einzelnes Emoji – das Motiv der Abzeichen dieses Stücks (Konzept abzeichen.md 5.3), etwa \"⭐\"")
     for k in ("notensatz", "viewer"):
         if not (ordner / s[k]).is_file():
             abbruch(f"{wo}: `{k}` = {s[k]} – Datei fehlt im Stück-Ordner")
@@ -875,6 +924,7 @@ def listeneintrag(s: dict, song: dict, aus: Ausgabe) -> dict:
         "kurztitel": s["kurztitel"],
         "year": s["jahr"],
         "order": s["reihenfolge"],
+        "abzeichen": s["abzeichen"],
         "credits": song["credits"],
         "key": song["key"],
         "time": song["time"],
@@ -1146,6 +1196,10 @@ def main():
     kennungen = [s["kennung"] for s in stuecke]
     if len(set(kennungen)) != len(kennungen):
         abbruch("Stück-Kennungen kommen doppelt vor")
+    # Motive der Abzeichen: dieser Lauf gegen sich und gegen die Einträge der Liste, die er stehen lässt
+    liste_pfad = docs / "songs" / "index.json"
+    stehen = [e for e in json.loads(liste_pfad.read_text())["stuecke"] if e["id"] not in kennungen] if liste_pfad.is_file() else []
+    pruefe_motive(stehen + [{"id": s["kennung"], "year": s["jahr"], "abzeichen": s["abzeichen"]} for s in stuecke])
     eintraege = []
     for s in stuecke:
         print(f"== {s['kennung']} ({s['ordner'].name})")

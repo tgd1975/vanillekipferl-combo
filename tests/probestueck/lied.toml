@@ -4,6 +4,7 @@ kennung = "probestueck"
 jahr = 2026
 reihenfolge = 99
 kurztitel = "Probestück"
+abzeichen = "🧪"
 
 notensatz = "notensatz.ly"
 viewer = "viewer.ly"

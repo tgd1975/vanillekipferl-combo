@@ -6,6 +6,7 @@ kennung = "stille-nacht"        # kurz; kommt das Lied in einem anderen Jahr neu
 jahr = 2026
 reihenfolge = 1                 # auf der Startseite (ab Stufe 3 der Liederliste)
 kurztitel = "Stille Nacht"      # Überschrift der Schüttelei-Karte
+abzeichen = "⭐"                # Motiv der Abzeichen (ein Emoji; Konzept abzeichen.md 5.3): zwei Stücke desselben Jahres nicht dasselbe
 
 notensatz = "notensatz.ly"      # Druck: Partitur und Einzelstimmen
 viewer = "viewer.ly"            # Web-Viewer: derselbe Satz als SVG samt Übungsblättern
