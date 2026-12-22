@@ -348,6 +348,13 @@ def mundharmonika(tmp):
            and float(zahlen[0][0]) == 0.0, f"Lochzeile: zwölf Zahlen mit echtem Minuszeichen, die erste zur Zeit 0 (Auftakt) – {[z[1] for z in zahlen]}")
     pruefe('data-k="r"' in svg and svg.count('fill-opacity="0.13"') == 2 and not re.search(r'(fill|stroke)="(?!currentColor|none)', svg),
            "Lochzeile: die Pause eigens markiert, genau zwei Takte grau (2 und 4), keine Farben (schwarz-weiß druckbar)")
+    pruefe(len(re.findall(r'text-anchor="end"[^>]*>,</text>', svg)) == 1 and "Komma über dem Taktstrich" in svg and "Probehinweis im Kopf." in svg,
+           "Lochzeile: ein Atemzeichen (nach Takt 2), Legende dazu und der Satz aus `lochzeile_hinweis` im Kopf")
+    schmal = (docs / "viewer" / blatt[0]["pagesNarrow"][0]).read_text()
+    pruefe(len(blatt[0]["pagesNarrow"]) == 1 and len(set(re.findall(r'data-sys="([\d.]+)"', schmal))) == 5
+           and len(set(re.findall(r'data-sys="([\d.]+)"', svg))) == 4
+           and blatt[0]["lines"] == [[0.0, 1.25], [1.25, 2.25], [2.25, 3.25], [3.25, 3.75]],
+           "schmale Fassung fürs Handy: ein Takt je Zeile (auch der Auftakt), `lines` aus der breiten Fassung, die letzte endet mit dem Stück")
     from pypdf import PdfReader
     pdf = PdfReader(str(docs / "noten" / "probe-mundharmonika-notensatz.pdf"))
     seite2 = pdf.pages[1].extract_text() if len(pdf.pages) > 1 else ""
@@ -383,6 +390,9 @@ def mundharmonika(tmp):
                          "lied.toml": ('variable = "harp"', 'variable = "harp"\nsilben = false')}, "zwei Töne zugleich")
     meldet("mh-leichte-zu-gross", {"lied.toml": ("leichte_takte = [2, 4]", "leichte_takte = [2, 9]")}, "nennt Takt 9")
     meldet("mh-leichte-null", {"lied.toml": ("leichte_takte = [2, 4]", "leichte_takte = [0, 4]")}, "ganzen Taktnummern ab 1")
+    meldet("mh-atem-zu-gross", {"lied.toml": ("atem_nach = [2]", "atem_nach = [2, 9]")}, "`atem_nach` nennt Takt 9")
+    meldet("mh-atem-null", {"lied.toml": ("atem_nach = [2]", "atem_nach = [0]")}, "`atem_nach` besteht aus ganzen Taktnummern ab 1")
+    meldet("mh-hinweis-leer", {"lied.toml": ('lochzeile_hinweis = "Probehinweis im Kopf."', 'lochzeile_hinweis = ""')}, "`lochzeile_hinweis` ist ein Satz")
     meldet("mh-blatt-kennung", {"lied.toml": ('[[blatt]]\nkennung = "partitur"',
                                               '[[blatt]]\nkennung = "mundharmonika"\nname = "Lochzeile"\n\n[[blatt]]\nkennung = "partitur"')},
            "ist die Lochzeile der Mundharmonika")
@@ -391,6 +401,11 @@ def mundharmonika(tmp):
     r = bauen(ordner, tmp / "docs-mh-leichte-ohne", "--web")
     pruefe(r.returncode != 0 and "nur mit einer Mundharmonika-Stimme" in r.stdout + r.stderr,
            "Abbruch: leichte_takte ohne Mundharmonika-Stimme -> „nur mit einer Mundharmonika-Stimme“")
+    for schluessel, wert in (("atem_nach", "[1]"), ("lochzeile_hinweis", '"Ein Satz."')):
+        ordner = kopie(tmp, f"mh-{schluessel}-ohne", {"lied.toml": ('melodie = "gesang"', f'melodie = "gesang"\n{schluessel} = {wert}')})
+        r = bauen(ordner, tmp / f"docs-mh-{schluessel}-ohne", "--web")
+        pruefe(r.returncode != 0 and f"`{schluessel}` gibt es nur mit einer Mundharmonika-Stimme" in r.stdout + r.stderr,
+               f"Abbruch: {schluessel} ohne Mundharmonika-Stimme")
 
 
 def block_von(seite, kennung):

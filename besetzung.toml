@@ -59,7 +59,7 @@ unterzeile = "Gesang"
 [instrument.mundharmonika]
 name = "Mundharmonika"
 art = "mundharmonika"
-symbol = "🎶"
+symbol = "🎵"
 kachel = "Mundharmonika"
 unterzeile = "Lochzeile"
 blasen = ["c'", "e'", "g'", "c''", "e''", "g''", "c'''", "e'''", "g'''", "c''''"]

@@ -218,3 +218,70 @@ test("Durchlauf mit dem Tasten-Fehler von früher: die Regel der Tasten (nur Tim
   assert.equal(r.noten.filter((x) => x.urteil === "ok").length, 0);
   assert.equal(r.summary.pct, 0);
 });
+
+// ------------------------------------------------------------------ Atemzeichen, Hinweis im Kopf, schmale Fassung, Symbol
+const ATEM_NACH = [2, 4, 6, 8];
+const nach = (t) => entity(t);
+const kommas = (s) => [...s.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="end"[^>]*>,<\/text>/g)];
+
+test("Atemzeichen: ein Komma am Taktstrich nach den Takten 2, 4, 6 und 8 (atem_nach in lied.toml), sonst nirgends", () => {
+  const toml = readFileSync(new URL("../stille-nacht-heilige-nacht-2026/lied.toml", import.meta.url), "utf8");
+  assert.deepEqual(JSON.parse(toml.match(/^atem_nach\s*=\s*(\[[^\]]*\])/m)[1]), ATEM_NACH);
+  const k = kommas(svg);
+  assert.equal(k.length, ATEM_NACH.length);
+  // das Komma steht in der Zeile des Takts davor: gleiche Zeile (y) wie dessen Nummer (y der Nummer = Oberkante + 17, des Kommas + 30)
+  const nummern = [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*font-size="15"[^>]*>(\d+)<\/text>/g)];
+  const zeileVon = (nr) => +nummern.find((m) => +m[3] === nr)[2] - 17;
+  assert.deepEqual(k.map((m) => +m[2] - 30), ATEM_NACH.map(zeileVon));
+});
+
+test("Kopf: Legende nennt Komma und Grau, dazu der Satz zu Strophe 2 und 3 (lochzeile_hinweis in lied.toml)", () => {
+  const text = nach(svg);
+  assert.match(text, /Komma über dem Taktstrich = hier atmen\./);
+  assert.match(text, /Grau hinterlegt = leichte Takte/);
+  assert.match(text, /Bei Strophe 2 und 3 dieselben Löcher\./);
+});
+
+const schmal = (blatt.pagesNarrow || []).map((p) => readFileSync(new URL(`viewer/${p}`, DOCS), "utf8")).join("\n");
+
+test("Handy: dieselbe Lochzeile mit einem Takt je Zeile (pagesNarrow), schmaler als die breite", () => {
+  assert.ok(blatt.pagesNarrow?.length >= 1, "pagesNarrow im Blatt");
+  const breite = (s) => +s.match(/<svg[^>]*viewBox="0 0 ([\d.]+) /)[1];
+  assert.ok(breite(schmal) < 0.7 * breite(seiten[0]), "deutlich schmaler");
+  const zahlen = (s) => [...s.matchAll(/data-k="n"[^>]*><text [^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  assert.deepEqual(zahlen(schmal), zahlen(svg), "dieselben Löcher in derselben Reihenfolge");
+  assert.deepEqual([...schmal.matchAll(/<text[^>]*font-size="18"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]),
+    [...svg.matchAll(/<text[^>]*font-size="18"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]), "dieselben Silben");
+  // ein Takt je Zeile: zwölf verschiedene Zeilenanfänge (data-sys), genau die Taktanfänge
+  const sys = [...new Set([...schmal.matchAll(/data-sys="([\d.]+)"/g)].map((m) => +m[1]))].sort((a, b) => a - b);
+  assert.equal(sys.length, 12);
+  assert.ok(sys.every((t, i) => Math.abs(t - i * 0.75) < 1e-6), "ein Takt (0,75) je Zeile");
+  // Atemzeichen, graue Takte und der Hinweis stehen auch hier
+  assert.equal(kommas(schmal).length, ATEM_NACH.length);
+  assert.equal([...schmal.matchAll(/fill-opacity="0\.13"/g)].length, LEICHT.length);
+  assert.match(nach(schmal), /Bei Strophe 2 und 3 dieselben Löcher\./);
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgb\(|fill="(?!currentColor|none)/.test(schmal.replace(/<svg[^>]*>/, "")), "auch schwarzweiß");
+});
+
+test("Handy: die Zeilen des Lernpfads (lines) sind die der breiten Fassung, auf jedem Gerät dieselben", () => {
+  assert.deepEqual(blatt.lines, [[0, 1.5], [1.5, 3], [3, 4.5], [4.5, 6], [6, 7.5], [7.5, 9]]);
+  const sys = [...new Set([...svg.matchAll(/data-sys="([\d.]+)"/g)].map((m) => +m[1]))].sort((a, b) => a - b);
+  assert.deepEqual(sys, blatt.lines.map((z) => z[0]));
+});
+
+test("Handy: pagesNarrow hat nur die Lochzeile; andere Blätter bleiben wie sie sind", () => {
+  for (const b of song.sheets) if (b.id !== "mundharmonika") assert.ok(!("pagesNarrow" in b) && !("lines" in b), b.id);
+});
+
+test("Kachel: Symbol 🎵 (besetzung.toml), und nur diese Stimme trägt es", () => {
+  const liste = JSON.parse(readFileSync(new URL("songs/index.json", DOCS), "utf8")).stuecke.find((e) => e.id === "stille-nacht");
+  const kachel = liste.parts.find((p) => p.id === "mundharmonika").tile;
+  assert.equal(kachel.icon, "🎵");
+  assert.deepEqual(liste.parts.filter((p) => p.tile.icon === "🎵").map((p) => p.id), ["mundharmonika"]);
+});
+
+test("Lernpfad: Schritte „Zeile n“ aus den Zeilen der breiten Fassung – sechs, auch wenn das Handy zwölf Zeilen zeigt", async () => {
+  const { schritte } = await import("../docs/js/kurs.js");
+  const ids = schritte(song, harp, blatt.lines.map(([t0, t1]) => ({ t0, t1 }))).filter((s) => s.id.startsWith("zeile")).map((s) => s.id);
+  assert.deepEqual(ids, ["zeile1", "zeile2", "zeile3", "zeile4", "zeile5", "zeile6"]);
+});

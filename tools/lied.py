@@ -41,7 +41,9 @@ Export keine Noten. `griff_nennen = false` in der Stimme: die Hinweise des Train
 Eine Mundharmonika-Stimme (`art = \"mundharmonika\"`, Belegung `blasen`/`ziehen` aus besetzung.toml) steht in noten.ly mit einer Lochangabe an
 jeder Note (`g''8\\loch \"6\"`, `\\loch \"-6\"` = ziehen); der Bau prüft jede Angabe gegen die Belegung und bricht ab, wo ein Ton ohne
 Bending nicht spielbar ist. Ihr Blatt ist die Lochzeile (tools/lochzeile.py, ohne LilyPond), im Viewer und als Seite des PDFs; die
-Takte, die dort grau hinterlegt sind, nennt `leichte_takte` in lied.toml.
+Takte, die dort grau hinterlegt sind, nennt `leichte_takte` in lied.toml, die Takte, nach denen ein Atemzeichen steht, `atem_nach`, und
+einen Satz für den Kopf des Blatts (z. B. zu weiteren Strophen) `lochzeile_hinweis`. Für das Handy erzeugt der Bau dieselbe Lochzeile mit einem Takt
+je Zeile (`pagesNarrow` im Blatt des JSON).
 
 Voraussetzungen: LilyPond >= 2.24 (im PATH oder `uv run --with lilypond`), für das PDF Chrome/Chromium und pypdf.
 
@@ -308,11 +310,18 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
     for b in blaetter:
         if b in harfen:
             abbruch(f"{wo}: das Blatt `{b}` ist die Lochzeile der Mundharmonika – sie entsteht aus den Noten (tools/lochzeile.py), nicht aus dem Notensatz")
-    leichte = s.get("leichte_takte", [])
-    if not (isinstance(leichte, list) and all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in leichte)):
-        abbruch(f"{wo}: `leichte_takte` besteht aus ganzen Taktnummern ab 1 (die Takte, die das Blatt der Mundharmonika grau hinterlegt)")
-    if leichte and not harfen:
-        abbruch(f"{wo}: `leichte_takte` gibt es nur mit einer Mundharmonika-Stimme (`art = \"mundharmonika\"`)")
+    for schluessel, was in (("leichte_takte", "die Takte, die das Blatt der Mundharmonika grau hinterlegt"),
+                            ("atem_nach", "die Takte, nach denen auf dem Blatt der Mundharmonika ein Atemzeichen steht")):
+        nummern = s.get(schluessel, [])
+        if not (isinstance(nummern, list) and all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in nummern)):
+            abbruch(f"{wo}: `{schluessel}` besteht aus ganzen Taktnummern ab 1 ({was})")
+        if nummern and not harfen:
+            abbruch(f"{wo}: `{schluessel}` gibt es nur mit einer Mundharmonika-Stimme (`art = \"mundharmonika\"`)")
+    if "lochzeile_hinweis" in s:
+        if not (isinstance(s["lochzeile_hinweis"], str) and s["lochzeile_hinweis"].strip()):
+            abbruch(f"{wo}: `lochzeile_hinweis` ist ein Satz (Text) für den Kopf des Blatts der Mundharmonika")
+        if not harfen:
+            abbruch(f"{wo}: `lochzeile_hinweis` gibt es nur mit einer Mundharmonika-Stimme (`art = \"mundharmonika\"`)")
     for a in s["teile"]:
         if not (isinstance(a, list) and len(a) == 2 and all(isinstance(x, int) for x in a) and 1 <= a[0] <= a[1]):
             abbruch(f"{wo}: `teile` besteht aus Paaren [von, bis] ganzer Taktnummern")
@@ -942,7 +951,9 @@ MARKE = re.compile(r'<g transform="[^"]*">\s*<a xlink:href="vkblatt:([^"]*)">.*?
 
 
 def lochzeilen_bauen(s: dict, parts: list, takt: dict, laenge: float, kopf: dict, fuer_druck: bool) -> list:
-    """[(Stimme, [SVG-Seite, …])] – das Blatt jeder Mundharmonika-Stimme (tools/lochzeile.py) aus ihren Notenereignissen."""
+    """[{"stimme", "seiten", "schmal", "zeilen"}] – das Blatt jeder Mundharmonika-Stimme (tools/lochzeile.py) aus ihren Notenereignissen:
+    die breite Fassung (zwei Takte je Zeile; Browser und Druck), die schmale für das Handy (ein Takt je Zeile; nur ohne `fuer_druck`)
+    und die Zeilen der breiten Fassung (Anfang, Ende) für die Schritte „Zeile n“ des Lernpfads."""
     out = []
     for st in s["stimme"]:
         if st["art"] != "mundharmonika":
@@ -950,12 +961,17 @@ def lochzeilen_bauen(s: dict, parts: list, takt: dict, laenge: float, kopf: dict
         part = next(p for p in parts if p["id"] == st["kennung"])
         gebraucht = max((n["t"] for n in part["notes"]), default=0) + 1e-6
         takte = lochzeile.takte_von(takt, laenge)
-        for nr in s.get("leichte_takte", []):
-            if not any(t[0] == nr for t in takte):
-                abbruch(f"lied.toml: `leichte_takte` nennt Takt {nr}, das Stück hat nur {len([t for t in takte if t[0] is not None])} Takte")
+        for schluessel in ("leichte_takte", "atem_nach"):
+            for nr in s.get(schluessel, []):
+                if not any(t[0] == nr for t in takte):
+                    abbruch(f"lied.toml: `{schluessel}` nennt Takt {nr}, das Stück hat nur {len([t for t in takte if t[0] is not None])} Takte")
         if gebraucht - 1e-6 > laenge:
             abbruch(f"{st['name']}: Töne nach dem Ende des Stücks")
-        out.append((st, lochzeile.seiten(kopf["title"], st["name"], part["notes"], takt, laenge, s.get("leichte_takte", []), fuer_druck)))
+        arg = (kopf["title"], st["name"], part["notes"], takt, laenge, s.get("leichte_takte", []))
+        opt = {"atem": s.get("atem_nach", []), "hinweis": s.get("lochzeile_hinweis", "").strip()}
+        out.append({"stimme": st, "seiten": lochzeile.seiten(*arg, fuer_druck, **opt),
+                    "schmal": [] if fuer_druck else lochzeile.seiten(*arg, False, schmal=True, **opt),
+                    "zeilen": [list(z) for z in lochzeile.zeilen_zeiten(part["notes"], takt, laenge)]})
     return out
 
 
@@ -1003,16 +1019,21 @@ def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, aus: Ausgabe, loch_
         geschrieben.add(aus.name(name))
         cur["pages"].append(f"svg/{aus.name(name)}")
     nummer = len(seiten)
-    for st, svgs in loch_seiten:        # die Lochzeile je Mundharmonika-Stimme: ein eigenes Blatt, nur diese Stimme übt darauf
+    for lz in loch_seiten:              # die Lochzeile je Mundharmonika-Stimme: ein eigenes Blatt, nur diese Stimme übt darauf
+        st = lz["stimme"]
         if st["kennung"] in soll:
             abbruch(f"Blatt „{st['kennung']}“ ist die Lochzeile und kommt nicht aus dem Notensatz")
-        blatt = {"id": st["kennung"], "title": st["name"], "pages": [], "parts": [st["kennung"]], "print": True}
-        for svg in svgs:
-            nummer += 1
-            name = f"{kennung}-{nummer}.svg"
-            aus.schreibe(f"viewer/svg/{name}", svg)
-            geschrieben.add(aus.name(name))
-            blatt["pages"].append(f"svg/{aus.name(name)}")
+        # pagesNarrow: dieselbe Lochzeile mit einem Takt je Zeile für schmale Bildschirme; zeilen: die Zeilen der breiten Fassung,
+        # nach denen die Schritte „Zeile n“ des Lernpfads zählen (auf jedem Gerät dieselben)
+        blatt = {"id": st["kennung"], "title": st["name"], "pages": [], "pagesNarrow": [], "lines": lz["zeilen"],
+                 "parts": [st["kennung"]], "print": True}
+        for schluessel, svgs in (("pages", lz["seiten"]), ("pagesNarrow", lz["schmal"])):
+            for svg in svgs:
+                nummer += 1
+                name = f"{kennung}-{nummer}.svg"
+                aus.schreibe(f"viewer/svg/{name}", svg)
+                geschrieben.add(aus.name(name))
+                blatt[schluessel].append(f"svg/{aus.name(name)}")
         sheets.append(blatt)
     for f in out.iterdir():           # was von früheren Bauten übrig ist: nur genau <kennung>-<n>.svg (und .svg.enc)
         if alt.fullmatch(f.name) and f.name not in geschrieben:
@@ -1282,10 +1303,10 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         eintrag = listeneintrag(s, song, aus)
         if not nur_web:
             loch_html = []              # die Lochzeilen fürs PDF: je Mundharmonika-Stimme eine HTML-Datei (Chrome druckt sie)
-            for st, svgs in lochzeilen_bauen(s, parts, takt, laenge, kopf, True):
-                pfad = tmp / "lochzeile" / f"{kennung}-{st['kennung']}.html"
+            for lz in lochzeilen_bauen(s, parts, takt, laenge, kopf, True):
+                pfad = tmp / "lochzeile" / f"{kennung}-{lz['stimme']['kennung']}.html"
                 pfad.parent.mkdir(exist_ok=True)
-                pfad.write_text(lochzeile.druck_html(kopf["title"], svgs), encoding="utf-8")
+                pfad.write_text(lochzeile.druck_html(kopf["title"], lz["seiten"]), encoding="utf-8")
                 loch_html.append(pfad)
             pdf_bauen(lilypond, s, tmp, aus, in_stueck_pdf, karte_klartext, loch_html)
         return eintrag

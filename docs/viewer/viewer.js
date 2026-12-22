@@ -6,26 +6,28 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=e0a70f57";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=e0a70f57";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=e0a70f57";
-import { mikroCheck } from "../js/mikrocheck.js?v=e0a70f57";
-import { wachHalter } from "../js/wach.js?v=e0a70f57";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=e0a70f57";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=e0a70f57";
-import * as A from "../js/abzeichen.js?v=e0a70f57";
-import * as K from "../js/kurs.js?v=e0a70f57";
-import * as ST from "./streifen.js?v=e0a70f57";
-import * as U from "../js/uebung.js?v=e0a70f57";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=e0a70f57";
-import * as L from "../js/liste.js?v=e0a70f57";
-import * as S from "../js/schutz.js?v=e0a70f57";
-import { abfrage } from "../js/schutzabfrage.js?v=e0a70f57";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=30d65f41";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=30d65f41";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=30d65f41";
+import { mikroCheck } from "../js/mikrocheck.js?v=30d65f41";
+import { wachHalter } from "../js/wach.js?v=30d65f41";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=30d65f41";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=30d65f41";
+import * as A from "../js/abzeichen.js?v=30d65f41";
+import * as K from "../js/kurs.js?v=30d65f41";
+import * as ST from "./streifen.js?v=30d65f41";
+import * as U from "../js/uebung.js?v=30d65f41";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=30d65f41";
+import * as L from "../js/liste.js?v=30d65f41";
+import * as S from "../js/schutz.js?v=30d65f41";
+import { abfrage } from "../js/schutzabfrage.js?v=30d65f41";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Knopfleiste unten statt links: Handy hochkant und Handy quer (wenig Höhe) – gleiche Bedingung wie in viewer.css
 const LEISTE_UNTEN = matchMedia("(max-width: 760px), (max-height: 500px)");
+// Schmale Bildschirme (Handy hochkant und quer): ein Blatt mit `pagesNarrow` (die Lochzeile, ein Takt je Zeile) zeigt diese Fassung – ohne seitliches Wischen
+const SCHMAL = matchMedia("(max-width: 699px)");
 // Gemerkte Einstellungen: je Stück und Stimme (Schlüsselnamen und Übernahme der alten in js/uebung.js)
 const store = {
   get(name, d, stimme) { try { const v = localStorage.getItem(U.schluessel(name, V.song.id, stimme)); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -131,6 +133,12 @@ async function init() {
   document.addEventListener("click", (e) => { if (!e.target.closest(".pop, .randleiste button")) popupZu(); });
   let rt = 0;
   window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(neuMessen, 150); });
+  SCHMAL.addEventListener("change", async () => {          // Gerät gedreht oder Fenster verändert: die andere Fassung des Blatts laden
+    if (!V.sheet?.pagesNarrow?.length || V.schmal === SCHMAL.matches) return;
+    if (V.lauf) stop("Stopp (Bildschirm gedreht)");
+    V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);     // ohne gemerkte Größe gilt die Vorgabe der neuen Breite
+    await loadSheet();
+  });
   document.addEventListener("vk-thema", () => zeichneAlle());
   if (V.part) {
     if (einstellungen.laden().geprueft) micEin(true);   // still einschalten, wenn schon eingerichtet
@@ -142,6 +150,7 @@ async function init() {
 // ------------------------------------------------------------------ Blatt
 async function loadSheet() {
   V.sheet = V.song.sheets.find((s) => s.id === $("sheetSelect").value);
+  V.schmal = !!V.sheet.pagesNarrow?.length && SCHMAL.matches;
   const root = $("pages"); root.innerHTML = "";
   const inner = document.createElement("div"); inner.className = "pages-inner"; root.appendChild(inner);
   applyZoom();
@@ -155,7 +164,8 @@ async function loadSheet() {
     if (/\.enc$/.test(V.sheet.html)) fr.srcdoc = await S.ladeText(mitVer(V.sheet.html), { abfrage });   // geschützt: entschlüsselt einsetzen
     else fr.src = mitVer(V.sheet.html);
   } else {
-    const svgs = await Promise.all(V.sheet.pages.map((u) => /\.enc$/.test(u) ? S.ladeText(mitVer(u), { abfrage }) : fetch(mitVer(u)).then((r) => r.text())));
+    const seiten = V.schmal ? V.sheet.pagesNarrow : V.sheet.pages;
+    const svgs = await Promise.all(seiten.map((u) => /\.enc$/.test(u) ? S.ladeText(mitVer(u), { abfrage }) : fetch(mitVer(u)).then((r) => r.text())));
     svgs.forEach((txt, i) => {
       const pg = document.createElement("div"); pg.className = "page"; pg.dataset.page = i;
       pg.innerHTML = txt;
@@ -167,7 +177,8 @@ async function loadSheet() {
   }
   neuMessen();
   if (V.part) {
-    V.schritte = K.schritte(V.song, V.part, V.systems.map((s) => ({ t0: s.t0, t1: s.t1 })));
+    // die Zeilen des Lernpfads (Schritte „Zeile n“) kommen, wo das Blatt sie nennt, aus der breiten Fassung – auf jedem Gerät dieselben
+    V.schritte = K.schritte(V.song, V.part, V.sheet.lines ? V.sheet.lines.map(([t0, t1]) => ({ t0, t1 })) : V.systems.map((s) => ({ t0: s.t0, t1: s.t1 })));
     K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
     abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
     if (!V.schritt || !V.schritte.some((s) => s.id === V.schritt.id)) {
@@ -252,7 +263,9 @@ function tAt(s, x) {
 function setZoom(z) { V.zoom = clamp(Math.round(z * 10) / 10, 0.6, 2.6); store.set("zoom", V.zoom); applyZoom(); neuMessen(); }
 function applyZoom() {
   const inner = document.querySelector(".pages-inner"); if (!inner) return;
-  inner.style.width = `min(${Math.round(V.zoom * 100)}%, ${Math.round(V.zoom * 900)}px)`;
+  // schmale Fassung eines Blatts: Vorgabe am Handy (160 %) heißt „ganze Breite“, ± ändert von dort
+  const z = V.schmal ? V.zoom / 1.6 : V.zoom;
+  inner.style.width = `min(${Math.round(z * 100)}%, ${Math.round(z * 900)}px)`;
 }
 
 // ------------------------------------------------------------------ Strich

@@ -21,6 +21,8 @@ teile = [[1, 3], [3, 5], [5, 7], [7, 9], [9, 11], [11, 12]]
 # Leichte Takte der Mundharmonika: auf ihrer Lochzeile grau hinterlegt – Anfänger spielen nur diese und singen sonst mit
 # (Takt 1, 2, 6 und 8: viermal dieselben vier Töne).
 leichte_takte = [1, 2, 6, 8]
+atem_nach = [2, 4, 6, 8]                       # Mundharmonika: Atemzeichen (Komma) nach diesen Takten; Takt 10 hat selbst die Pause
+lochzeile_hinweis = "Bei Strophe 2 und 3 dieselben Löcher."   # ein Satz im Kopf des Blatts: der Liedtext zeigt nur die erste Strophe
 
 # Seitenliste des PDFs für die Startseite (ab Stufe 3); beim vollen Bau geprüft gegen die Seitenzahl
 seiten = [

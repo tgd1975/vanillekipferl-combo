@@ -41,7 +41,7 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
   `noten.ly` (`g''8\loch "6"` = Loch 6 pusten, `\loch "-6"` = ziehen; der Bau prüft sie gegen die Belegung in `besetzung.toml`). Das Blatt ist
   die **Lochzeile** (große Zahl je Ton, Minus = ziehen, Strich = Tondauer, Silbe darunter, ohne Notenlinien; schwarz-weiß druckbar), erzeugt von
   `tools/lochzeile.py` – im PDF Seite 11, im Viewer das Blatt der Stimme; die Partitur zeigt die Stimme als Notenzeile mit der Lochangabe über jeder Note.
-  Alle Takte stehen drin, die **leichten Takte 1, 2, 6 und 8** (viermal dieselben vier Töne 6 −6 6 5) sind grau hinterlegt (`leichte_takte` in
+  Atemzeichen (Komma am Taktstrich) stehen nach den Takten 2, 4, 6 und 8 (`atem_nach`, `lochzeile_hinweis` = „Bei Strophe 2 und 3 dieselben Löcher.“ im Kopf); am Handy zeigt die Übungsseite einen Takt je Zeile (`pagesNarrow`). Alle Takte stehen drin, die **leichten Takte 1, 2, 6 und 8** (viermal dieselben vier Töne 6 −6 6 5) sind grau hinterlegt (`leichte_takte` in
   `lied.toml`); die Takte 3 und 9 brauchen die Löcher 8 und 9 gezogen und sind die schweren. Der Trainer hört die Töne wie beim Gesang (eine Oktave daneben zählt als falsch).
 - **Teile des Lernpfads** (2026-12-21): je drei Takte mit einem Takt Überlappung – T1–3, T3–5, T5–7, T7–9, T9–11, zuletzt
   T11–12 (`teile` in `lied.toml`). Der Name ist der Text der Zeile, die im Teil beginnt.

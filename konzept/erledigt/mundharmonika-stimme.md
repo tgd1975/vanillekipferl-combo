@@ -78,7 +78,7 @@ und der Lauf in Takt 11.
 
 ## 7 Entscheidungen
 
-Entschieden am 2026-12-22 (im Chat und Formular im Chat). Offen ist nichts mehr.
+Entschieden am 2026-12-22 (im Chat und Formular im Chat). E-6 bis E-9 kamen nach der ersten Umsetzung dazu (Formular im Chat, 2026-12-22). Offen ist nichts mehr.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
@@ -87,6 +87,10 @@ Entschieden am 2026-12-22 (im Chat und Formular im Chat). Offen ist nichts mehr.
 | E-3 (Takte) | Alle Takte oder nur die leichten? | **Alle, die leichten markiert.** |
 | E-4 (Lage) | In welcher Lage spielt sie? | **Eine Oktave über dem Sopran**, Löcher 4 bis 9 – dort liegt die Melodie in C ohne Bending. |
 | E-5 (Name) | Wie heißt die Stimme? | **„Mundharmonika“** – wie überall in der Besetzung steht, was die Stimme ist, nicht wer sie spielt. |
+| E-6 (Atemzeichen) | Sollen Atemzeichen aufs Blatt? | **„Ja, nach 2, 4, 6, 8“** – ein kleines Komma am Taktstrich nach den Takten 2, 4, 6 und 8 von Stille Nacht; die Pause in Takt 10 bleibt dort die Atemstelle. Wo sie stehen, gehört ins Stück (`atem_nach` in `lied.toml`, wie `leichte_takte`); die Legende erklärt es in einem Satz; `--pruefen` lehnt Takte ab, die es nicht gibt. |
+| E-7 (Strophen) | Was steht für Strophe 2 und 3? | **„Hinweis im Kopf“** – ein Satz im Kopf des Blatts: „Bei Strophe 2 und 3 dieselben Löcher.“ Er steht als Angabe im Stück (`lochzeile_hinweis` in `lied.toml`), nicht aus der Strophenzahl abgeleitet (der Liedtext führt nur eine Strophe). |
+| E-8 (Handy) | Soll die Lochzeile am Handy anders umbrechen? | **„Ein Takt je Zeile am Handy“** – auf schmalen Bildschirmen (unter 700 px, hochkant und quer) zeigt die Übungsseite die Lochzeile mit einem Takt je Zeile, ohne seitliches Wischen; Tablet und PDF bleiben bei zwei Takten je Zeile. |
+| E-9 (Symbol) | Welches Symbol trägt die Kachel? | **„🎵 Note“** statt 🎶 (ein Mundharmonika-Emoji gibt es nicht; 🎶 wirkte auf dem orangen Grund blass). |
 
 ## Umgesetzt am 2026-12-22
 
@@ -102,6 +106,7 @@ Stufe 1 (Stimme und Lochzeile) ist umgesetzt. Abweichungen von der Planung (alle
 - **`range` der Stimme** (Suchbereich der Tonerkennung) kommt aus der Belegung: c′ bis c′′′′ (MIDI 60–96); `erkennung.js` ändert nur `rangeFor`.
 - **Bewertung:** die Mundharmonika wird wie der Gesang nach gehaltener Tonhöhe beurteilt, aber ohne Oktavfreiheit und mit `knapp: 75` Cent (ein Halbton daneben ist „falsch“, nicht „knapp“);
   `bewertung.js` bricht bei einer unbekannten Stimmenart ab, statt still die Tasten-Regel zu nehmen.
-- **Klang:** ein neues Klangbild „Zungen“ (`reed`, zwei leicht verstimmte Sägezähne mit Tiefpass) in `synth.js`; die Kachel trägt das Symbol 🎶 (es gibt kein Mundharmonika-Emoji – Aussehen: Entscheidung des Besitzers offen).
+- **Klang:** ein neues Klangbild „Zungen“ (`reed`, zwei leicht verstimmte Sägezähne mit Tiefpass) in `synth.js`; die Kachel trägt das Symbol 🎵 (E-9).
 - **Der Anfangston ist bei der Mundharmonika vorgewählt** (wie beim Gesang, `viewer.js`, Spuren-Dialog „Anfangston vor dem Einzählen“); der Knopf „Stimmgerät/Anfangston“ bleibt Gesang und Saiten vorbehalten.
 - Das Werkzeug prüft zusätzlich: Ton ohne Bending, Lochangabe fehlt oder passt nicht, Akkord, `leichte_takte` außerhalb der Takte oder ohne Mundharmonika-Stimme, `[[blatt]]` mit der Kennung der Mundharmonika; dazu das dritte Probestück `tests/probestueck-mundharmonika/`.
+- **E-6 bis E-9 (Aussehen):** Das Atemzeichen ist ein fettes Komma (Schrift 40) links oben am Taktstrich, innerhalb der Zeile – über der Zeile liegt die Lücke für den Rückmelde-Streifen. Der Satz zu Strophe 2 und 3 und die Legende umbrechen nach Breite; der Kopf wird entsprechend höher. Die schmale Fassung erzeugt der Bau mit (`pagesNarrow` im Blatt des Lied-JSON, ein Takt je Zeile, auch der Auftakt eine Zeile); der Viewer lädt beim Drehen des Geräts die passende Fassung nach (stoppt dabei ein laufendes Abspielen) und nimmt ohne gemerkte Größe die Vorgabe der neuen Breite. Die Schritte „Zeile n“ des Lernpfads zählen immer die Zeilen der breiten Fassung (`lines` im Blatt), damit Fortschritt und Zahl der Schritte auf jedem Gerät dieselben sind.

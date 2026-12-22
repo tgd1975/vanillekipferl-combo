@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 551.33 2660" width="551.33" height="2660">
+<text x="20" y="40" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="30" font-weight="bold" fill="currentColor">Stille Nacht, heilige Nacht</text>
+<text x="20" y="72" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="21" fill="currentColor">Mundharmonika – Lochzeile</text>
+<text x="20" y="104" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="16" fill="currentColor" fill-opacity="0.85">Die Zahl ist das Loch. Mit Minus davor (−6) ziehen, ohne Minus (6)</text>
+<text x="20" y="128" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="16" fill="currentColor" fill-opacity="0.85">pusten. Der Strich zeigt, wie lange der Ton klingt.</text>
+<text x="20" y="152" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="16" fill="currentColor" fill-opacity="0.85">Gestrichelt = Pause. Komma über dem Taktstrich = hier atmen. Grau</text>
+<text x="20" y="176" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="16" fill="currentColor" fill-opacity="0.85">hinterlegt = leichte Takte: die zuerst üben, bei den anderen mitsingen.</text>
+<text x="20" y="200" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="16" fill="currentColor" fill-opacity="0.85">Bei Strophe 2 und 3 dieselben Löcher.</text>
+<rect x="20" y="316" width="511.33" height="124" fill="currentColor" fill-opacity="0.13"/>
+<rect x="20" y="316" width="2" height="8" fill="currentColor"/><g class="vk" data-t="0" data-k="bar" data-sys="0"><rect x="20" y="324" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="333" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">1</text>
+<g class="vk" data-t="0" data-k="n" data-sys="0"><text x="39" y="386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="38" y="396" width="108" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">Stil-</text>
+<g class="vk" data-t="0.1875" data-k="n" data-sys="0"><text x="153" y="386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−6</text></g>
+<rect x="152" y="396" width="32" height="7" rx="3.5" fill="currentColor"/>
+<g class="vk" data-t="0.25" data-k="n" data-sys="0"><text x="216.33" y="386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="215.33" y="396" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="216.33" y="424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">le</text>
+<g class="vk" data-t="0.375" data-k="n" data-sys="0"><text x="292.33" y="386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">5</text></g>
+<rect x="291.33" y="396" width="222" height="7" rx="3.5" fill="currentColor"/>
+<text x="292.33" y="424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">Nacht,</text>
+<rect x="531.33" y="316" width="2" height="8" fill="currentColor"/><g class="vk" data-t="0.75" data-k="bar" data-sys="0"><rect x="531.33" y="324" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="516" width="511.33" height="124" fill="currentColor" fill-opacity="0.13"/>
+<rect x="20" y="516" width="2" height="8" fill="currentColor"/><g class="vk" data-t="0.75" data-k="bar" data-sys="0.75"><rect x="20" y="524" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="533" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">2</text>
+<g class="vk" data-t="0.75" data-k="n" data-sys="0.75"><text x="39" y="586" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="38" y="596" width="108" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="624" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">hei-</text>
+<g class="vk" data-t="0.9375" data-k="n" data-sys="0.75"><text x="153" y="586" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−6</text></g>
+<rect x="152" y="596" width="32" height="7" rx="3.5" fill="currentColor"/>
+<text x="153" y="624" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">li-</text>
+<g class="vk" data-t="1" data-k="n" data-sys="0.75"><text x="216.33" y="586" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="215.33" y="596" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="216.33" y="624" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">ge</text>
+<g class="vk" data-t="1.125" data-k="n" data-sys="0.75"><text x="292.33" y="586" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">5</text></g>
+<rect x="291.33" y="596" width="222" height="7" rx="3.5" fill="currentColor"/>
+<text x="292.33" y="624" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">Nacht!</text>
+<text x="525.33" y="546" text-anchor="end" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="40" font-weight="bold" fill="currentColor">,</text>
+<rect x="531.33" y="516" width="2" height="8" fill="currentColor"/><g class="vk" data-t="1.5" data-k="bar" data-sys="0.75"><rect x="531.33" y="524" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="716" width="2" height="8" fill="currentColor"/><g class="vk" data-t="1.5" data-k="bar" data-sys="1.5"><rect x="20" y="724" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="733" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">3</text>
+<g class="vk" data-t="1.5" data-k="n" data-sys="1.5"><text x="39" y="786" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−8</text></g>
+<rect x="38" y="796" width="146" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="824" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">Al-</text>
+<g class="vk" data-t="1.75" data-k="n" data-sys="1.5"><text x="191" y="786" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−8</text></g>
+<rect x="190" y="796" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="191" y="824" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">les</text>
+<g class="vk" data-t="1.875" data-k="n" data-sys="1.5"><text x="267" y="786" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−7</text></g>
+<rect x="266" y="796" width="222" height="7" rx="3.5" fill="currentColor"/>
+<text x="267" y="824" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">schläft,</text>
+<rect x="506" y="716" width="2" height="8" fill="currentColor"/><g class="vk" data-t="2.25" data-k="bar" data-sys="1.5"><rect x="506" y="724" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="916" width="2" height="8" fill="currentColor"/><g class="vk" data-t="2.25" data-k="bar" data-sys="2.25"><rect x="20" y="924" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="933" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">4</text>
+<g class="vk" data-t="2.25" data-k="n" data-sys="2.25"><text x="39" y="986" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">7</text></g>
+<rect x="38" y="996" width="146" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="1024" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">ein-</text>
+<g class="vk" data-t="2.5" data-k="n" data-sys="2.25"><text x="191" y="986" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">7</text></g>
+<rect x="190" y="996" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="191" y="1024" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">sam</text>
+<g class="vk" data-t="2.625" data-k="n" data-sys="2.25"><text x="267" y="986" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="266" y="996" width="222" height="7" rx="3.5" fill="currentColor"/>
+<text x="267" y="1024" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">wacht</text>
+<text x="500" y="946" text-anchor="end" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="40" font-weight="bold" fill="currentColor">,</text>
+<rect x="506" y="916" width="2" height="8" fill="currentColor"/><g class="vk" data-t="3" data-k="bar" data-sys="2.25"><rect x="506" y="924" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="1116" width="2" height="8" fill="currentColor"/><g class="vk" data-t="3" data-k="bar" data-sys="3"><rect x="20" y="1124" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="1133" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">5</text>
+<g class="vk" data-t="3" data-k="n" data-sys="3"><text x="39" y="1186" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−6</text></g>
+<rect x="38" y="1196" width="146" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="1224" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">nur</text>
+<g class="vk" data-t="3.25" data-k="n" data-sys="3"><text x="191" y="1186" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−6</text></g>
+<rect x="190" y="1196" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="191" y="1224" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">das</text>
+<g class="vk" data-t="3.375" data-k="n" data-sys="3"><text x="267" y="1186" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">7</text></g>
+<rect x="266" y="1196" width="108" height="7" rx="3.5" fill="currentColor"/>
+<text x="267" y="1224" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">trau-</text>
+<g class="vk" data-t="3.5625" data-k="n" data-sys="3"><text x="381" y="1186" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−7</text></g>
+<rect x="380" y="1196" width="32" height="7" rx="3.5" fill="currentColor"/>
+<text x="381" y="1224" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">te</text>
+<g class="vk" data-t="3.625" data-k="n" data-sys="3"><text x="444.33" y="1186" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−6</text></g>
+<rect x="443.33" y="1196" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="444.33" y="1224" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">hoch-</text>
+<rect x="531.33" y="1116" width="2" height="8" fill="currentColor"/><g class="vk" data-t="3.75" data-k="bar" data-sys="3"><rect x="531.33" y="1124" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="1316" width="511.33" height="124" fill="currentColor" fill-opacity="0.13"/>
+<rect x="20" y="1316" width="2" height="8" fill="currentColor"/><g class="vk" data-t="3.75" data-k="bar" data-sys="3.75"><rect x="20" y="1324" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="1333" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">6</text>
+<g class="vk" data-t="3.75" data-k="n" data-sys="3.75"><text x="39" y="1386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="38" y="1396" width="108" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="1424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">hei-</text>
+<g class="vk" data-t="3.9375" data-k="n" data-sys="3.75"><text x="153" y="1386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−6</text></g>
+<rect x="152" y="1396" width="32" height="7" rx="3.5" fill="currentColor"/>
+<text x="153" y="1424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">li-</text>
+<g class="vk" data-t="4" data-k="n" data-sys="3.75"><text x="216.33" y="1386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="215.33" y="1396" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="216.33" y="1424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">ge</text>
+<g class="vk" data-t="4.125" data-k="n" data-sys="3.75"><text x="292.33" y="1386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">5</text></g>
+<rect x="291.33" y="1396" width="222" height="7" rx="3.5" fill="currentColor"/>
+<text x="292.33" y="1424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">Paar.</text>
+<text x="525.33" y="1346" text-anchor="end" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="40" font-weight="bold" fill="currentColor">,</text>
+<rect x="531.33" y="1316" width="2" height="8" fill="currentColor"/><g class="vk" data-t="4.5" data-k="bar" data-sys="3.75"><rect x="531.33" y="1324" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="1516" width="2" height="8" fill="currentColor"/><g class="vk" data-t="4.5" data-k="bar" data-sys="4.5"><rect x="20" y="1524" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="1533" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">7</text>
+<g class="vk" data-t="4.5" data-k="n" data-sys="4.5"><text x="39" y="1586" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−6</text></g>
+<rect x="38" y="1596" width="146" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="1624" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">Hol-</text>
+<g class="vk" data-t="4.75" data-k="n" data-sys="4.5"><text x="191" y="1586" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−6</text></g>
+<rect x="190" y="1596" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="191" y="1624" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">der</text>
+<g class="vk" data-t="4.875" data-k="n" data-sys="4.5"><text x="267" y="1586" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">7</text></g>
+<rect x="266" y="1596" width="108" height="7" rx="3.5" fill="currentColor"/>
+<text x="267" y="1624" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">Kna-</text>
+<g class="vk" data-t="5.0625" data-k="n" data-sys="4.5"><text x="381" y="1586" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−7</text></g>
+<rect x="380" y="1596" width="32" height="7" rx="3.5" fill="currentColor"/>
+<text x="381" y="1624" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">be</text>
+<g class="vk" data-t="5.125" data-k="n" data-sys="4.5"><text x="444.33" y="1586" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−6</text></g>
+<rect x="443.33" y="1596" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="444.33" y="1624" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">im</text>
+<rect x="531.33" y="1516" width="2" height="8" fill="currentColor"/><g class="vk" data-t="5.25" data-k="bar" data-sys="4.5"><rect x="531.33" y="1524" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="1716" width="511.33" height="124" fill="currentColor" fill-opacity="0.13"/>
+<rect x="20" y="1716" width="2" height="8" fill="currentColor"/><g class="vk" data-t="5.25" data-k="bar" data-sys="5.25"><rect x="20" y="1724" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="1733" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">8</text>
+<g class="vk" data-t="5.25" data-k="n" data-sys="5.25"><text x="39" y="1786" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="38" y="1796" width="108" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="1824" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">lo-</text>
+<g class="vk" data-t="5.4375" data-k="n" data-sys="5.25"><text x="153" y="1786" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−6</text></g>
+<rect x="152" y="1796" width="32" height="7" rx="3.5" fill="currentColor"/>
+<text x="153" y="1824" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">cki-</text>
+<g class="vk" data-t="5.5" data-k="n" data-sys="5.25"><text x="216.33" y="1786" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="215.33" y="1796" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="216.33" y="1824" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">gen</text>
+<g class="vk" data-t="5.625" data-k="n" data-sys="5.25"><text x="292.33" y="1786" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">5</text></g>
+<rect x="291.33" y="1796" width="222" height="7" rx="3.5" fill="currentColor"/>
+<text x="292.33" y="1824" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">Haar,</text>
+<text x="525.33" y="1746" text-anchor="end" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="40" font-weight="bold" fill="currentColor">,</text>
+<rect x="531.33" y="1716" width="2" height="8" fill="currentColor"/><g class="vk" data-t="6" data-k="bar" data-sys="5.25"><rect x="531.33" y="1724" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="1916" width="2" height="8" fill="currentColor"/><g class="vk" data-t="6" data-k="bar" data-sys="6"><rect x="20" y="1924" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="1933" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">9</text>
+<g class="vk" data-t="6" data-k="n" data-sys="6"><text x="39" y="1986" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−8</text></g>
+<rect x="38" y="1996" width="146" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="2024" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">schlaf</text>
+<g class="vk" data-t="6.25" data-k="n" data-sys="6"><text x="191" y="1986" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−8</text></g>
+<rect x="190" y="1996" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="191" y="2024" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">in</text>
+<g class="vk" data-t="6.375" data-k="n" data-sys="6"><text x="267" y="1986" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−9</text></g>
+<rect x="266" y="1996" width="108" height="7" rx="3.5" fill="currentColor"/>
+<text x="267" y="2024" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">himm-</text>
+<g class="vk" data-t="6.5625" data-k="n" data-sys="6"><text x="381" y="1986" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−8</text></g>
+<rect x="380" y="1996" width="32" height="7" rx="3.5" fill="currentColor"/>
+<text x="381" y="2024" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">li-</text>
+<g class="vk" data-t="6.625" data-k="n" data-sys="6"><text x="444.33" y="1986" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−7</text></g>
+<rect x="443.33" y="1996" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="444.33" y="2024" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">scher</text>
+<rect x="531.33" y="1916" width="2" height="8" fill="currentColor"/><g class="vk" data-t="6.75" data-k="bar" data-sys="6"><rect x="531.33" y="1924" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="2116" width="2" height="8" fill="currentColor"/><g class="vk" data-t="6.75" data-k="bar" data-sys="6.75"><rect x="20" y="2124" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="2133" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">10</text>
+<g class="vk" data-t="6.75" data-k="n" data-sys="6.75"><text x="39" y="2186" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">7</text></g>
+<rect x="38" y="2196" width="222" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="2224" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">Ruh,</text>
+<g class="vk" data-t="7.125" data-k="n" data-sys="6.75"><text x="267" y="2186" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">8</text></g>
+<rect x="266" y="2196" width="146" height="7" rx="3.5" fill="currentColor"/>
+<g class="vk" data-t="7.375" data-k="r" data-sys="6.75"><line x1="419" y1="2199" x2="489" y2="2199" stroke="currentColor" stroke-opacity="0.5" stroke-width="3" stroke-dasharray="3 7"/></g>
+<rect x="506" y="2116" width="2" height="8" fill="currentColor"/><g class="vk" data-t="7.5" data-k="bar" data-sys="6.75"><rect x="506" y="2124" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="2316" width="2" height="8" fill="currentColor"/><g class="vk" data-t="7.5" data-k="bar" data-sys="7.5"><rect x="20" y="2324" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="2333" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">11</text>
+<g class="vk" data-t="7.5" data-k="n" data-sys="7.5"><text x="39" y="2386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">7</text></g>
+<rect x="38" y="2396" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="2424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">schlaf</text>
+<g class="vk" data-t="7.625" data-k="n" data-sys="7.5"><text x="115" y="2386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="114" y="2396" width="70" height="7" rx="3.5" fill="currentColor"/>
+<g class="vk" data-t="7.75" data-k="n" data-sys="7.5"><text x="191" y="2386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">5</text></g>
+<rect x="190" y="2396" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="191" y="2424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">in</text>
+<g class="vk" data-t="7.875" data-k="n" data-sys="7.5"><text x="267" y="2386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">6</text></g>
+<rect x="266" y="2396" width="108" height="7" rx="3.5" fill="currentColor"/>
+<text x="267" y="2424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">himm-</text>
+<g class="vk" data-t="8.0625" data-k="n" data-sys="7.5"><text x="381" y="2386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−5</text></g>
+<rect x="380" y="2396" width="32" height="7" rx="3.5" fill="currentColor"/>
+<text x="381" y="2424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">li-</text>
+<g class="vk" data-t="8.125" data-k="n" data-sys="7.5"><text x="444.33" y="2386" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">−4</text></g>
+<rect x="443.33" y="2396" width="70" height="7" rx="3.5" fill="currentColor"/>
+<text x="444.33" y="2424" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">scher</text>
+<rect x="531.33" y="2316" width="2" height="8" fill="currentColor"/><g class="vk" data-t="8.25" data-k="bar" data-sys="7.5"><rect x="531.33" y="2324" width="2" height="116" fill="currentColor"/></g>
+<rect x="20" y="2516" width="2" height="8" fill="currentColor"/><g class="vk" data-t="8.25" data-k="bar" data-sys="8.25"><rect x="20" y="2524" width="2" height="116" fill="currentColor"/></g>
+<text x="27" y="2533" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="15" font-weight="bold" fill="currentColor" fill-opacity="0.62">12</text>
+<g class="vk" data-t="8.25" data-k="n" data-sys="8.25"><text x="39" y="2586" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="38" font-weight="bold" fill="currentColor">4</text></g>
+<rect x="38" y="2596" width="450" height="7" rx="3.5" fill="currentColor"/>
+<text x="39" y="2624" font-family="Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif" font-size="18" fill="currentColor">Ruh!</text>
+<rect x="501" y="2516" width="2" height="8" fill="currentColor"/><g class="vk" data-t="9" data-k="bar" data-sys="8.25"><rect x="501" y="2524" width="2" height="116" fill="currentColor"/><rect x="506" y="2524" width="5" height="116" fill="currentColor"/></g>
+<rect x="506" y="2516" width="5" height="8" fill="currentColor"/>
+</svg>

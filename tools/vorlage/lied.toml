@@ -33,7 +33,7 @@ text = "verseOne"               # Liedtext-Variable in noten.ly
 teile = [[1, 2], [2, 4]]
 
 # Mit Mundharmonika: `leichte_takte = [1, 2, 6, 8]` – die Takte, die das Blatt der Mundharmonika (die Lochzeile, sie entsteht beim Bau aus den
-# Noten, kein [[blatt]] dafür) grau hinterlegt; und die Stimme unten. Ein Beispiel baut tests/probestueck-mundharmonika/.
+# Noten, kein [[blatt]] dafür) grau hinterlegt; `atem_nach = [2, 4]` – Atemzeichen nach diesen Takten; `lochzeile_hinweis = "…"` – ein Satz im Kopf; und die Stimme unten. Ein Beispiel baut tests/probestueck-mundharmonika/.
 
 # Seitenliste des PDFs für die Startseite; beim vollen Bau geprüft gegen die Seitenzahl. ÄNDERN mit den Blättern.
 seiten = ["1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte"]

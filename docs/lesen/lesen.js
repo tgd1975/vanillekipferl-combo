@@ -4,8 +4,8 @@
 // (Challenge), Pause, Ende. Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang) und je Set der Stand mit den Rängen und dem Bestwert der Challenge;
 // ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=e0a70f57";
-import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=e0a70f57";
+import * as N from "../js/notenlesen.js?v=30d65f41";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=30d65f41";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };

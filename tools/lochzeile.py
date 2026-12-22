@@ -28,8 +28,10 @@ PAD_L, PAD_R = 16.0, 14.0         # Platz im Takt nach dem Taktstrich und vor de
 HOEHE = 124.0                     # Höhe einer Zeile (Taktstrich von oben bis unten)
 LUECKE_WEB = 76.0                 # Abstand zwischen zwei Zeilen im Browser: dort liegt der Rückmelde-Streifen des Trainers
 LUECKE_DRUCK = 28.0
-KOPF = 168.0                      # Höhe des Titelblocks
-PRO_SEITE = 9                     # Zeilen je Seite
+KOPF_BASIS = 120.0                # Titelblock: Überschriften 120, dazu 24 je Zeile Legende (zwei Zeilen = 168)
+ZEILE_KOPF = 24.0
+SCHMAL_BREITE = 0.0               # schmale Fassung (Handy): jeder Takt eine eigene Zeile
+PRO_SEITE = 9                     # Zeilen je Seite (nur in der breiten Fassung; die schmale steht auf einer Seite)
 TOL = 1e-6
 FONT = "Arial, 'Liberation Sans', 'Helvetica Neue', Helvetica, sans-serif"
 LEICHT_DECKUNG = 0.13             # Deckkraft des grauen Grunds
@@ -125,11 +127,11 @@ def takt_layout(nr, anfang: float, ende: float, noten: list) -> dict:
     return {"nr": nr, "t0": anfang, "t1": ende, "zellen": zs, "breite": x + PAD_R}
 
 
-def zeilen_packen(takte: list) -> list:
-    """Die Takte der Reihe nach in Zeilen packen: so viele, wie in BREITE passen (mindestens einer)."""
+def zeilen_packen(takte: list, breite: float = BREITE) -> list:
+    """Die Takte der Reihe nach in Zeilen packen: so viele, wie in `breite` passen (mindestens einer; mit 0 genau einer je Zeile)."""
     zeilen, cur, w = [], [], 0.0
     for t in takte:
-        if cur and w + t["breite"] > BREITE:
+        if cur and w + t["breite"] > breite:
             zeilen.append(cur)
             cur, w = [], 0.0
         cur.append(t)
@@ -154,7 +156,10 @@ def taktstrich(x: float, y: float, t: float, sys: float, extra: str = "") -> str
             f'<g {attr(t, "bar", sys)}><rect x="{zahl(x)}" y="{zahl(y + STUMMEL)}" width="2" height="{zahl(HOEHE - STUMMEL)}" fill="currentColor"/>{extra}</g>')
 
 
-def zeichne_zeile(zeile: list, y: float, leichte: set, letzte_zeile_ende: bool) -> list:
+ATEM = ","
+
+
+def zeichne_zeile(zeile: list, y: float, leichte: set, letzte_zeile_ende: bool, atem: set = frozenset()) -> list:
     """SVG-Teile einer Zeile (hinten der Grund, dann Striche und Zahlen, Silben, Taktstriche) mit Oberkante y."""
     grund, vorn = [], []
     sys = zeile[0]["t0"]
@@ -189,6 +194,9 @@ def zeichne_zeile(zeile: list, y: float, leichte: set, letzte_zeile_ende: bool) 
                 vorn.append(f'<text x="{zahl(cx + 3)}" y="{zahl(silbe_y)}" font-family="{FONT}" font-size="{SILBE}" '
                             f'fill="currentColor">{html.escape(n["syl"], quote=False)}</text>')
         x0 += takt["breite"]
+        if takt["nr"] in atem:        # Atemzeichen: ein Komma links oben am Taktstrich nach diesem Takt (nicht über der Zeile: dort liegt der Streifen)
+            vorn.append(f'<text x="{zahl(x0 - 6)}" y="{zahl(y + 30)}" text-anchor="end" font-family="{FONT}" font-size="40" '
+                        f'font-weight="bold" fill="currentColor">{ATEM}</text>')
     schluss = zeile[-1]["t1"]
     if letzte_zeile_ende:        # Schlussstrich: dünn und dick
         vorn.append(taktstrich(x0 - 5, y, schluss, sys, extra=f'<rect x="{zahl(x0)}" y="{zahl(y + STUMMEL)}" width="5" height="{zahl(HOEHE - STUMMEL)}" fill="currentColor"/>'))
@@ -198,34 +206,66 @@ def zeichne_zeile(zeile: list, y: float, leichte: set, letzte_zeile_ende: bool) 
     return grund + vorn
 
 
-def kopf(titel: str, name: str, hat_leichte: bool, breite: float) -> list:
+def umbrechen(text: str, groesse: float, breite: float) -> list:
+    """Ein Absatz auf Zeilen verteilt, nach Wörtern; die Breite wird mit `schrift_breite` geschätzt (die ist großzügig, daher Faktor 0,85)."""
+    zeilen, cur = [], ""
+    for wort in text.split(" "):
+        probe = f"{cur} {wort}" if cur else wort
+        if cur and schrift_breite(probe, groesse) * 0.85 > breite:
+            zeilen.append(cur)
+            cur = wort
+        else:
+            cur = probe
+    if cur:
+        zeilen.append(cur)
+    return zeilen
+
+
+def kopf(titel: str, name: str, hat_leichte: bool, breite: float, hat_atem: bool = False, hinweis: str = "") -> tuple:
+    """(SVG-Teile, Höhe des Titelblocks): Überschrift und Legende; die Legende bricht an der Breite um."""
     t = []
     t.append(f'<text x="{zahl(RAND)}" y="40" font-family="{FONT}" font-size="30" font-weight="bold" fill="currentColor">{html.escape(titel, quote=False)}</text>')
     t.append(f'<text x="{zahl(RAND)}" y="72" font-family="{FONT}" font-size="21" fill="currentColor">{html.escape(name, quote=False)} – Lochzeile</text>')
-    zeilen = [f"Die Zahl ist das Loch. Mit Minus davor ({MINUS}6) ziehen, ohne Minus (6) pusten. Der Strich zeigt, wie lange der Ton klingt.",
-              "Gestrichelt = Pause." + (" Grau hinterlegt = leichte Takte: die zuerst üben, bei den anderen mitsingen." if hat_leichte else "")]
+    absaetze = [f"Die Zahl ist das Loch. Mit Minus davor ({MINUS}6) ziehen, ohne Minus (6) pusten. Der Strich zeigt, wie lange der Ton klingt.",
+                "Gestrichelt = Pause." + (" Komma über dem Taktstrich = hier atmen." if hat_atem else "")
+                + (" Grau hinterlegt = leichte Takte: die zuerst üben, bei den anderen mitsingen." if hat_leichte else "")]
+    if hinweis:
+        absaetze.append(hinweis)
+    zeilen = [z for a in absaetze for z in umbrechen(a, 16, breite - 2 * RAND)]
     for i, z in enumerate(zeilen):
-        t.append(f'<text x="{zahl(RAND)}" y="{104 + 24 * i}" font-family="{FONT}" font-size="16" fill="currentColor" fill-opacity="0.85">{html.escape(z, quote=False)}</text>')
-    return t
+        t.append(f'<text x="{zahl(RAND)}" y="{zahl(104 + ZEILE_KOPF * i)}" font-family="{FONT}" font-size="16" fill="currentColor" fill-opacity="0.85">{html.escape(z, quote=False)}</text>')
+    return t, KOPF_BASIS + ZEILE_KOPF * len(zeilen)
 
 
-def seiten(titel: str, name: str, noten: list, takt: dict, laenge: float, leichte=(), fuer_druck: bool = False) -> list:
-    """Die Lochzeile als SVG-Seiten (Texte). `noten`: Töne der Stimme mit t, d (ganze Noten), hole (ganze Zahl, minus = ziehen)
-    und optional syl; `takt`: barLength und pickup; `laenge`: Länge des Stücks; `leichte`: Nummern der leichten Takte."""
+def zeilen_zeiten(noten: list, takt: dict, laenge: float) -> list:
+    """[(Anfang, Ende)] der Zeilen der breiten Fassung – danach richten sich die Schritte „Zeile n“ des Lernpfads, auch wenn
+    das Handy die schmale Fassung mit einem Takt je Zeile zeigt."""
     noten = sorted(noten, key=lambda n: n["t"])
-    leichte = set(leichte)
+    zeilen = zeilen_packen([takt_layout(nr, a, b, noten) for nr, a, b in takte_von(takt, laenge)])
+    return [(z[0]["t0"], min(z[-1]["t1"], laenge)) for z in zeilen]
+
+
+def seiten(titel: str, name: str, noten: list, takt: dict, laenge: float, leichte=(), fuer_druck: bool = False,
+           atem=(), hinweis: str = "", schmal: bool = False) -> list:
+    """Die Lochzeile als SVG-Seiten (Texte). `noten`: Töne der Stimme mit t, d (ganze Noten), hole (ganze Zahl, minus = ziehen)
+    und optional syl; `takt`: barLength und pickup; `laenge`: Länge des Stücks; `leichte`: Nummern der leichten Takte; `atem`:
+    Nummern der Takte, nach denen ein Atemzeichen steht; `hinweis`: ein Satz im Kopf; `schmal`: ein Takt je Zeile (Handy)."""
+    noten = sorted(noten, key=lambda n: n["t"])
+    leichte, atem = set(leichte), set(atem)
     takte = [takt_layout(nr, a, b, noten) for nr, a, b in takte_von(takt, laenge)]
-    zeilen = zeilen_packen(takte)
+    zeilen = zeilen_packen(takte, SCHMAL_BREITE if schmal else BREITE)
     luecke = LUECKE_DRUCK if fuer_druck else LUECKE_WEB
-    breite = BREITE + 2 * RAND
+    zeilen_breite = max(t["breite"] for t in takte) if schmal else BREITE
+    breite = zeilen_breite + 2 * RAND
+    pro_seite = len(zeilen) if schmal else PRO_SEITE
     out = []
-    for s0 in range(0, len(zeilen), PRO_SEITE):
-        teil = zeilen[s0:s0 + PRO_SEITE]
+    for s0 in range(0, len(zeilen), pro_seite):
+        teil = zeilen[s0:s0 + pro_seite]
         hat_kopf = s0 == 0
-        y = (KOPF if hat_kopf else 20.0) + luecke
-        teile = kopf(titel, name, bool(leichte), breite) if hat_kopf else []
+        teile, kopf_hoehe = kopf(titel, name, bool(leichte), breite, bool(atem), hinweis) if hat_kopf else ([], 20.0)
+        y = kopf_hoehe + luecke
         for i, zeile in enumerate(teil):
-            teile += zeichne_zeile(zeile, y, leichte, s0 + i == len(zeilen) - 1)
+            teile += zeichne_zeile(zeile, y, leichte, s0 + i == len(zeilen) - 1, atem)
             y += HOEHE + luecke
         hoehe = y - luecke + 20
         out.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {zahl(breite)} {zahl(hoehe)}" width="{zahl(breite)}" height="{zahl(hoehe)}">\n'

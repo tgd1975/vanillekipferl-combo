@@ -78,7 +78,7 @@ Der Bau liest `noten.ly` mit LilyPond und mit einigen Prüfungen; diese Regeln h
   **Das Blatt der Stimme ist die Lochzeile**: `tools/lochzeile.py` erzeugt sie beim Bau als SVG mit Zeitmarken (Viewer) und als PDF-Seite
   hinter den Notenseiten (vor der Schüttelei-Karte) – ohne `[[blatt]]` in `lied.toml`, in `seiten` mit eigener Seitenzahl. Die Partitur
   trägt die Stimme als Notenzeile (`\clef "treble^8"`, Lochangabe über jeder Note). `leichte_takte = [1, 2, 6, 8]` (lied.toml, oberste Ebene)
-  hinterlegt diese Takte der Lochzeile grau. Eine neue Belegung: `besetzung.toml` (`art = "mundharmonika"`); die Bewertung steht in `REGELN.harmonica` (`bewertung.js`).
+  hinterlegt diese Takte der Lochzeile grau, `atem_nach = [2, 4]` setzt ein Atemzeichen (Komma am Taktstrich) nach diesen Takten, `lochzeile_hinweis = "Bei Strophe 2 und 3 dieselben Löcher."` einen Satz in den Kopf. Für schmale Bildschirme (Handy) erzeugt der Bau dieselbe Lochzeile mit einem Takt je Zeile (`pagesNarrow` im Blatt); die Übungsseite wählt sie nach der Breite. Eine neue Belegung: `besetzung.toml` (`art = "mundharmonika"`); die Bewertung steht in `REGELN.harmonica` (`bewertung.js`).
 - **Stück ohne Gesang** (Konzept `geschuetzte-stuecke.md`, E-7): `melodie` in `lied.toml` darf eine Instrumentalstimme sein
   (Gitarre, Klavier …), `text` entfällt dann, und es gibt keine Gesangsstimme im Stück. Die Teile des Lernpfads heißen
   ohne Liedtext „Takt a–b“ („Takt 5–9“, bei einem einzelnen Takt „Takt 5“). Eine Schüttelei-Karte gibt es dann nicht
@@ -191,7 +191,7 @@ nehmen. Diese Fehler heißen, dass die Quelle nicht stimmig ist – dort beheben
 - **„Mundharmonika, Takt n: … ohne Bending nicht spielbar“ / „die Lochangabe fehlt“ / „Loch … ergibt nicht den Ton“ / „zwei Töne zugleich“** –
   der Ton hat in der Belegung (`besetzung.toml`) kein Loch, oder `\loch "…"` fehlt oder passt nicht zum Ton; die Meldung nennt das richtige
   Loch. Ein Akkord geht nicht (die Lochzeile spielt einen Ton nach dem anderen). `leichte_takte` darf nur ganze Taktnummern ab 1 nennen,
-  höchstens bis zur Taktzahl des Stücks, und nur bei einer Mundharmonika-Stimme.
+  höchstens bis zur Taktzahl des Stücks, und nur bei einer Mundharmonika-Stimme; dasselbe gilt für `atem_nach`, und `lochzeile_hinweis` muss ein nicht leerer Text sein.
 - **„ein Blatt hat keine Kennung“ / „kommt zweimal vor“ / „steht nicht in lied.toml“** – ein `\bookpart` braucht
   `vkblatt = "…"` im `\header`, einmalig und passend zu `[[blatt]]` in `lied.toml`.
 - **„Kennung … ist vergeben“** – `index` und die Namen gemerkter Einstellungen (`tempo`, `spuren2`, `frei` …, gelesen

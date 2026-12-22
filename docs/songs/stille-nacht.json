@@ -4090,6 +4090,35 @@
    "pages": [
     "svg/stille-nacht-19.svg"
    ],
+   "pagesNarrow": [
+    "svg/stille-nacht-20.svg"
+   ],
+   "lines": [
+    [
+     0.0,
+     1.5
+    ],
+    [
+     1.5,
+     3.0
+    ],
+    [
+     3.0,
+     4.5
+    ],
+    [
+     4.5,
+     6.0
+    ],
+    [
+     6.0,
+     7.5
+    ],
+    [
+     7.5,
+     9.0
+    ]
+   ],
    "parts": [
     "mundharmonika"
    ],

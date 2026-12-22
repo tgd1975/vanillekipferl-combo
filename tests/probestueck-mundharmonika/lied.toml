@@ -13,6 +13,8 @@ melodie = "gesang"
 text = "verseOne"
 teile = [[1, 2], [2, 4]]
 leichte_takte = [2, 4]
+atem_nach = [2]
+lochzeile_hinweis = "Probehinweis im Kopf."
 seiten = ["1 Partitur · 2 Mundharmonika (Lochzeile)"]
 
 [[stimme]]
