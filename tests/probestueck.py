@@ -47,6 +47,7 @@ OHNE_GESANG = WURZEL / "tests" / "probestueck-instrumental"   # zwei Gitarren, o
 HARFE = WURZEL / "tests" / "probestueck-mundharmonika"        # Gesang und Mundharmonika: Lochzeile, Haltebogen, Pause, leichte Takte
 LIED = WURZEL / "tools" / "lied.py"
 PROBE_PASSWORT = "Probe-Passwort-nur-fuer-Tests"     # nicht das der Combo (das steht im privaten Repo)
+os.environ.pop("VK_NUR", None)                       # die Testläufe hier prüfen ihr eigenes Probestück, nie nur ein fremdes
 fehler = []
 sys.path.insert(0, str(WURZEL / "tools"))
 
@@ -311,6 +312,29 @@ def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
         r = subprocess.run(["node", "--test", "tests/geschuetzt.test.mjs"], cwd=WURZEL, capture_output=True, text=True,
                            env={**umgebung, "VK_DOCS": str(leck)})
         pruefe(r.returncode != 0, f"Leck-Test schlägt an: {name}")
+
+    # Die Proben aus den Noten: eine fremde offene Datei (das offene Blatt von Stille Nacht) ist sauber, solange kein Stück der
+    # geschützten Noten darin steht – mit einem Stück aus der Mitte eines Blatts oder der ganzen Datendatei, so wie das Werkzeug
+    # sie schreibt (als .json und in einer .js), wird der Test rot, und zwar über genau diese Meldung
+    blatt = entschl["viewer/svg/probestueck-1.svg"].decode()
+    noten = [m.start() for m in re.finditer(r'<g class="vk" [^>]*data-k="n"[^>]*>', blatt)]
+    stueck_noten = blatt[noten[len(noten) // 2]:noten[len(noten) // 2 + 7]]
+    fremd = (WURZEL / "docs" / "viewer" / "svg" / "stille-nacht-1.svg").read_text()
+    daten = entschl["songs/probestueck.json"].decode()      # Byte für Byte, wie das Werkzeug sie schreibt
+    for i, (name, datei, inhalt, rot) in enumerate((("fremdes Blatt ohne Noten des Stücks", "viewer/svg/stille-nacht-1.svg", fremd, False),
+                                     ("nur Kopf und Stil des Blatts", "viewer/svg/anderes-1.svg", blatt[:400], False),
+                                     ("Stück Noten im fremden Blatt", "viewer/svg/stille-nacht-1.svg", fremd + stueck_noten, True),
+                                     ("ganze Datendatei unter fremdem Namen", "songs/anderes.json", daten, True),
+                                     ("ganze Datendatei in einer .js", "viewer/anderes.js", f"export const daten = {daten};\n", True))):
+        leck = tmp / f"docs-probe-{i}"
+        shutil.copytree(g, leck)
+        (leck / datei).parent.mkdir(parents=True, exist_ok=True)
+        (leck / datei).write_text(inhalt)
+        r = subprocess.run(["node", "--test", "tests/geschuetzt.test.mjs"], cwd=WURZEL, capture_output=True, text=True,
+                           env={**umgebung, "VK_DOCS": str(leck)})
+        meldet = "enthält Klartext aus probestueck" in r.stdout + r.stderr
+        pruefe((r.returncode != 0 and meldet) if rot else (r.returncode == 0 and not meldet),
+               f"Leck-Test {'schlägt mit „Klartext aus“ an' if rot else 'bleibt grün'}: {name}")
 
 
 def mundharmonika(tmp):

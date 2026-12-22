@@ -7,11 +7,11 @@ import assert from "node:assert/strict";
 import { Analysator, rangeFor } from "../docs/js/erkennung.js";
 import { bewerte } from "../docs/js/bewertung.js";
 import { gesang, hochpass, ueberRauschen, rauschen } from "./klang.mjs";
-import { stuecke } from "./stuecke.mjs";
+import { lesenText } from "./stuecke.mjs";
 
 const SR = 48000, RAUSCHEN = 0.001;   // −60 dBFS (RMS)
 const dB = (v) => 20 * Math.log10(v);
-const song = stuecke.find((s) => s.id === "stille-nacht");
+const song = JSON.parse(await lesenText("songs/stille-nacht.json"));   // unabhängig von VK_NUR: diese Tests brauchen Stille Nacht
 const spw = 60 / song.tempo / song.beatLength;
 const stimme = (id) => song.parts.find((p) => p.id === id);
 

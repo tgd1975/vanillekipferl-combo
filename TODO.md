@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-76
+Nächste Kennung: TD-77
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -25,12 +25,16 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Neues Stück schneller
 
-- [ ] TD-73 - **Stufe 1 (Neues früh erkennen):** Tests nur für ein Stück (`VK_NUR`), Halt im Workflow, wenn dem Trainer etwas fehlt, Ansage der Dauer in der Fragerunde, falscher Alarm im Leck-Test behoben – konzept/offen/neues-stueck-schneller.md. *(Chat Zeitaufwand)*
 - [ ] TD-74 - **Stufe 2 (Foto-Skript):** `tools/bilder.cjs` macht alle Bilder eines Stücks in einem Aufruf – konzept/offen/neues-stueck-schneller.md. *(Chat Zeitaufwand)*
 - [ ] TD-75 - **Stufe 3 (Gezielter testen):** `mikro-dauer.test.mjs` aufgeteilt, während der Arbeit nur betroffene Tests – konzept/offen/neues-stueck-schneller.md. *(Chat Zeitaufwand)*
 
+## Einführungsfilm
+
+- [ ] TD-76 - **Stufe 1 (Probeszene):** Szene 5 und 6 des Films „Drei Tipps genügen“ (31 s) mit Stimmen, Gesang und echter Seite, dazu eine unverlinkte Probeseite – konzept/offen/einfuehrungsfilm.md. *(Chat Einführungsfilm)*
+
 ## Erledigt
 
+- [x] TD-73 - **Stufe 1 (Neues früh erkennen):** `VK_NUR` prüft nur ein Stück (nie grün ohne dieses), der Workflow hält vor den Prüfern, wenn dem Trainer etwas fehlt, Ansage der Dauer in der Fragerunde, der Fehlalarm im Leck-Test ist weg (Proben aus den Noten) (Zweig neues-frueh, acf52dc, 728c058). [2026-12-22]
 - [x] TD-65 - **Stufe 5 (Stand und Karte):** Stand je Note online – Unsicheres kommt in der Lernrunde öfter, Karte „Meine Noten“ mit Marken unter allen 52 Noten, „Stand zurücksetzen“ in den Einstellungen (Medaillen und Freigeschaltetes bleiben) (Zweig notenlesen-stand, 15856cc). [2026-12-22]
 - [x] TD-64 - **Stufe 4 (Medaillen):** Medaille je Set (16, `lesen.violin.<vorzeichen>.<bereich>`, 👀 mit Vorzeichen und Bereich) online – Übersicht im Startbild, Gruppe in der Abzeichen-Liste (nur offene Sets), Startseiten-Reihe, Meldung am Rundenende, Ränge aus `vk.lesen` nachgetragen (Zweig notenlesen-medaillen, 3c087eb). [2026-12-22]
 - [x] TD-70 - **Stufe 1 (Stimme und Lochzeile):** Stimmenart mit Belegung, Lochzeile als Blatt (`tools/lochzeile.py`), Zeile in der Partitur, Stille Nacht mit leichten Takten, Kachel, Lernpfad, Trainer, Abzeichen, Handbuch – Kachel, Lochzeile (PDF Seite 11), Trainer, Abzeichen, Handbuch – konzept/erledigt/mundharmonika-stimme.md. [2026-12-22]

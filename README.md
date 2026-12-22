@@ -167,6 +167,19 @@ Silbe oder Ersatz). Was nur für Stille Nacht gilt (Namen der Teile, Zweiklänge
 node --test tests/*.test.mjs
 ```
 
+Nur ein Stück prüfen (`VK_NUR=<kennung>`, etwa während man es anlegt): Die Tests über alle Stücke nehmen dann nur dieses,
+die Ausgabe nennt „nur Stück <kennung>“. Ist genau dieses Stück nicht geladen (falsche Kennung, Passwort fehlt, `VK_DOCS`
+vergessen), bricht der Lauf ab – grün, ohne das Stück geprüft zu haben, gibt es nicht. Fremde Stücke werden nicht
+entschlüsselt; dass nirgends eine offene Fassung liegt, prüft `geschuetzt` weiter für alle, und `leise` lädt Stille Nacht
+in jedem Fall. Bei einem geschützten Stück gegen eine Kopie von `docs/`, die mit einem Probe-Passwort gebaut ist
+(`--docs`, `--geheim`), mit `VK_DOCS`, `VK_PASSWORT` und – für die Schüttelei-Karte – `VK_STUECKE` (Stück-Ordner):
+
+```sh
+VK_NUR=<kennung> node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
+```
+
+Vor einem Commit unter `docs/` läuft immer die ganze Suite ohne `VK_NUR`; die Action des privaten Repos setzt es nie.
+
 Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
 Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).
 Die Rauschschätzung steigt nur, wenn es lange nirgends leiser war (ohne Tonhöhe 5 s, mit Tonhöhe 20 s; digitale Stille zählt nie); Tests für leisen
