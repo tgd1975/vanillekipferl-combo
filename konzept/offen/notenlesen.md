@@ -1,6 +1,6 @@
 # Konzept: Notenlesetrainer – die vorderste Note benennen
 
-Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 2 von 5, Zweig notenlesen-vorzeichen)** (alle Fragen als Annahme beantwortet und
+Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 3 von 5, Zweig notenlesen-challenge)** (alle Fragen als Annahme beantwortet und
 am 2026-12-22 bestätigt, Abschnitt 11; Zweitmeinung des Agenten `konzept-pruefer` eingearbeitet) · betrifft `docs/lesen/` (neu), `docs/js/` (neue
 Module), `docs/index.html`, `docs/abzeichen/` und `docs/js/abzeichen.js`, `docs/handbuch/`, `GESTALTUNG.md`, `tests/`,
 `tools/` (Notenzeichen aus LilyPond, Stempel, Layout-Prüfung), `README.md`
@@ -395,6 +395,17 @@ Jede Stufe führt das Handbuch-Kapitel und den Abschnitt im README mit.
   gilt nur für die nächste Taste. Im größten Ende (gemischt, lange Namen in „Das saß“) verliert die Notenzeile „Das noch nicht“ am kleinen iPhone quer (667×375) 18 px Höhe (78 statt 96 px), damit alles ohne Scrollen
   im Bild bleibt. Die kleinen Zeilen (Merkhilfe, „Das noch nicht“) legen den Abstand nach dem, was an den Noten hängt: zwischen dem rechten Rand einer Note (Kopf oder Hilfslinie) und dem linken Rand der
   nächsten (Vorzeichen, Hilfslinie oder Kopf) bleibt mindestens eine halbe Kopfbreite (`zeilenMitten` in `zeile.js`, Test `tests/zeile.test.mjs`); die Merkhilfe setzt höchstens 7 Noten in eine Zeile. Die Layout-Prüfung zieht die Noten mit festem Zufall, damit jeder Lauf dasselbe misst, und kennt je Set die Zahl der Antwortknöpfe (7 · 5 · 5 · 17 in 1 · 1 · 1 · 3 Reihen).
+
+**Stufe 3 – bei der Umsetzung entschieden und abgewichen (2026-12-22):**
+
+- *Abweichungen:* keine vom Konzept. Der Strom blieb die eine reine Schrittfunktion (`schritt`, `art: "challenge"`: ankommen = aus); dazu kamen `neueChallenge`, `challengeRichtig`, `challengeFalsch`, `tempoNach`, `uhrSchritt` und die
+  Bestwert-Funktionen in `notenlesen.js` (Tests `tests/lesen.test.mjs`, „Challenge: …“, mit simulierter Uhr). Der Eintrag `vk.lesen` trägt jetzt `v: 2` (je Satz optional `challenge: {noten, npm, datum}`); Version 1 wird weiter gelesen, ein beschädigter Bestwert still verworfen.
+- *Gewählt (bis zum Einwand des Besitzers):* **Eine Note, an der ein Fehler war, zählt nicht** – auch nicht, wenn sie danach richtig benannt wird (wie in der Lernrunde); sie bringt das Tempo nicht voran. Ein falscher Tipp lässt den Strom weiterlaufen (kein Halt wie in der Lernrunde),
+  das Band blitzt kurz rot mit ✗ und der gedrückte Knopf zeigt ✗, die Zeile unter der Bahn sagt „Falsch – der Strom ist einen halben Takt vorgerückt.“ – ohne Namen. Steht die Note genau einen halben Takt vor der Ziellinie, ist nach dem Satz „angekommen“ und damit aus.
+  Der Strom hat sieben Noten im Vorrat (die Bahn zeigt höchstens fünf). Ein Bestwert braucht mindestens eine richtige Note und wird nur von einem höheren Wert ersetzt (bei gleichem Wert bleibt das ältere Datum); er steht als „Bestwert: 17 Noten – bis ins Moderato · 21.12.2026“ im Startbild
+  und am Ende („neuer Bestwert! Bisher: 17 Noten.“); ab dem Prestissimo steht die Zahl dazu („bis ins Prestissimo (105/min)“). Die Tempoangabe („Adagio · 20/min“, dazu kurz „accel.“, am Ende „Fine.“) steht links in einer eigenen Reihe über der Notenzeile (nur in der Challenge; die Bahn ist dort um diese Reihe höher), damit
+  sie nie unter ✓ und ✗ der Noten gerät. Die Pause ist eine Decke über der ganzen Bahn („Pause – weiter mit ▶“, ein Tipp darauf setzt fort); eine unsichtbare Seite pausiert die Challenge von selbst, die Lernrunde hält nur die Uhr an. Am Ende bleibt die Bahn mit der angekommenen Note (Name, ✗) stehen und darunter das Ergebnis
+  mit „Noch einmal“ und „Zum Start“ (Merkhilfe und Einstellungen sind dort nicht da; „Zum Start“ führt zu ihnen). Die Challenge steht im Startbild unter „Lernrunde starten“; „Nächstes Set ▶“ gibt es dort nicht.
 
 Spätere Ideen, keine Stufen dieses Konzepts (jede bräuchte eine eigene Entscheidungsrunde):
 

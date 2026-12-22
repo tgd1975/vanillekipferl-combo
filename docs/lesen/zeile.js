@@ -3,8 +3,8 @@
 // Schlüssel, ganze Note, Kreuz und B sind Pfade der Schrift Emmentaler aus ../js/notenzeichen.js (erzeugt von tools/notenzeichen.py).
 // Alle Farben kommen über CSS (lesen.css): Linien, Schlüssel und Noten zeichnen mit currentColor – rein schwarz auf weiß bzw. weiß auf schwarz,
 // nie gefärbt; Rückmeldung geben nur Band, Ziellinie, Zeichen und Namen.
-import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=0fbc017a";
-import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=0fbc017a";
+import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=e0a70f57";
+import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=e0a70f57";
 
 export const LS = 10;                         // SVG-Einheiten je Linienabstand (so bleiben Schrift und Linien in ganzen Zahlen)
 export const HALB = LS / 2;                   // ein halber Linienabstand: ein Platz auf der Zeile
@@ -41,7 +41,8 @@ const STAMM_AB_C = [0, 2, 4, 5, 7, 9, 11];
 const platzVon = (midi) => { const oktave = Math.floor(midi / 12) - 1, ton = ((midi % 12) + 12) % 12, i = STAMM_AB_C.indexOf(ton); return (oktave - 3) * 7 + i + UNTERSTER_PLATZ; };
 export const bereichPlaetze = (bereich) => ({ min: platzVon(BEREICH_MIDI[bereich][0]), max: platzVon(BEREICH_MIDI[bereich][1]) });
 export const OBEN_REIHE = 3.2 * LS, UNTEN_REIHE = 4.6 * LS;
-export const bahnGeometrie = (bereich) => geometrie({ ...bereichPlaetze(bereich), oben: OBEN_REIHE, unten: UNTEN_REIHE, breite: ZIEL_X + (STROM.takte + 0.25) * TAKT });
+export const TEMPO_REIHE = 2.1 * LS;           // die Challenge schreibt ihre Tempoangabe in eine eigene Reihe ganz oben (über den Zeichen ✓ ✗ und +Punkte der Noten)
+export const bahnGeometrie = (bereich, tempo = false) => geometrie({ ...bereichPlaetze(bereich), oben: OBEN_REIHE + (tempo ? TEMPO_REIHE : 0), unten: UNTEN_REIHE, breite: ZIEL_X + (STROM.takte + 0.25) * TAKT });
 
 // Ein Zeichen aus der Schrift an Stelle (x, y): der Ursprung des Zeichens liegt dort
 export const zeichen = (name, x, y, klasse = "") =>
@@ -75,37 +76,44 @@ export function liniernSvg(geo) {
 // Schlüssel abgeschnitten), Marken (▲, ✓ ✗ und Namen der vordersten). Die Noten stecken schon im Strom; Bewegung ist nur ein `transform` der Gruppen.
 const CLIP_X = SCHLUESSEL_RECHTS + 0.5 * LS;
 const BAND_HALB = 2.5 * LS;
-export function bahnSvg(bereich, noten = [], { beschreibung = "Notenzeile im Violinschlüssel" } = {}) {
-  const geo = bahnGeometrie(bereich), w = geo.breite, h = geo.hoehe;
+// Ein Platz im Strom: der Taktstrich hinter der Note und die Note selbst, k-te Note der Runde (die Challenge hängt Plätze nach, wenn der Strom weiterrückt)
+export function platzSvg(n, k, bereich, tempo = false) {
+  const geo = bahnGeometrie(bereich, tempo);
+  return `<line class="takt" data-k="${k}" x1="${(k + 0.5) * TAKT}" x2="${(k + 0.5) * TAKT}" y1="${zahl(geo.y(8))}" y2="${zahl(geo.y(0))}"/>` +
+    `<g class="platz" transform="translate(${k * TAKT} 0)" data-k="${k}">${noteSvg(n, geo)}</g>`;
+}
+// `tempo`: die Challenge schreibt die Tempoangabe (Adagio …, dazu kurz „accel.“ beim Wechsel und am Ende „Fine.“) links in eine eigene Reihe über der Notenzeile,
+// wo im Notenblatt die Tempoangabe steht; lesen.js setzt den Text (#tempoName, #accel)
+export function bahnSvg(bereich, noten = [], { beschreibung = "Notenzeile im Violinschlüssel", tempo = false } = {}) {
+  const geo = bahnGeometrie(bereich, tempo), w = geo.breite, h = geo.hoehe, ex = tempo ? TEMPO_REIHE : 0;   // `ex`: die Reihe der Tempoangabe, die Zeichen der Noten sitzen darunter
   const strichOben = geo.y(8) - 0.8 * LS, strichUnten = geo.y(0) + 0.8 * LS;
   let strom = "";
-  noten.forEach((n, k) => {
-    strom += `<line class="takt" x1="${(k + 0.5) * TAKT}" x2="${(k + 0.5) * TAKT}" y1="${zahl(geo.y(8))}" y2="${zahl(geo.y(0))}"/>`;
-    strom += `<g class="platz" transform="translate(${k * TAKT} 0)" data-k="${k}">${noteSvg(n, geo)}</g>`;
-  });
+  noten.forEach((n, k) => { strom += platzSvg(n, k, bereich, tempo); });
   const pfeil = `M ${-0.8 * LS} ${0.55 * LS} L ${0.8 * LS} ${0.55 * LS} L 0 ${-0.75 * LS} Z`;
   const svg = `<svg class="bahn-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${zahl(w)} ${zahl(h)}" data-w="${zahl(w)}" data-h="${zahl(h)}" role="img" aria-label="${esc(beschreibung)}" preserveAspectRatio="xMidYMid meet">` +
     `<defs><clipPath id="stromClip"><rect x="${zahl(CLIP_X)}" y="0" width="${zahl(w - CLIP_X)}" height="${zahl(h)}"/></clipPath></defs>` +
     `<g class="notenzeile">${liniernSvg(geo)}</g>` +
     `<line class="ziel" x1="${ZIEL_X}" x2="${ZIEL_X}" y1="${zahl(strichOben - 1.6 * LS)}" y2="${zahl(strichUnten + 1.2 * LS)}"/>` +
-    `<g id="band" class="band-g" transform="translate(${ZIEL_X} 0)" hidden><rect class="band" x="${-BAND_HALB}" y="${zahl(0.3 * LS)}" width="${2 * BAND_HALB}" height="${zahl(h - 0.6 * LS)}" rx="${LS * 0.6}"/></g>` +
+    `<g id="band" class="band-g" transform="translate(${ZIEL_X} 0)" hidden><rect class="band" x="${-BAND_HALB}" y="${zahl(0.3 * LS + ex)}" width="${2 * BAND_HALB}" height="${zahl(h - 0.6 * LS - ex)}" rx="${LS * 0.6}"/></g>` +
     `<g clip-path="url(#stromClip)"><g id="strom" transform="translate(${ZIEL_X} 0)">${strom}</g></g>` +
     `<g id="marken" class="marken" transform="translate(${ZIEL_X} 0)" hidden>` +
       `<path class="pfeil" d="${pfeil}" transform="translate(0 ${zahl(h - UNTEN_REIHE + 1.3 * LS)})"/>` +
       `<text class="m-name" x="0" y="${zahl(h - 0.9 * LS)}" text-anchor="middle"></text>` +
-      `<text class="m-zeichen" x="${-0.9 * LS}" y="${zahl(2.1 * LS)}" text-anchor="middle"></text>` +
+      `<text class="m-zeichen" x="${-0.9 * LS}" y="${zahl(2.1 * LS + ex)}" text-anchor="middle"></text>` +
     `</g>` +
-    `<g id="rueck" class="rueck" transform="translate(${ZIEL_X} 0)"></g></svg>`;   // Rückmeldung „richtig“ an der Stelle der beantworteten Note (lesen.js füllt sie)
+    `<g id="rueck" class="rueck" transform="translate(${ZIEL_X} 0)"></g>` +
+    (tempo ? `<text id="tempoAngabe" class="tempo-angabe" x="${zahl(SCHLUESSEL_X)}" y="${zahl(1.75 * LS)}" text-anchor="start"><tspan id="tempoName" class="tempo-name"></tspan><tspan id="accel" class="accel" dx="${LS * 0.8}"></tspan></text>` : "") +
+    `</svg>`;   // Rückmeldung „richtig“ an der Stelle der beantworteten Note (lesen.js füllt sie)
   return svg;
 }
 
 // Rückmeldung für eine richtige Antwort an der Stelle der Note: ein grünes Aufblitzen des Bandes, ✓ und die Punkte der Note („+14“); `#rueck` ist an der
 // Ziellinie verankert, der Aufrufer legt die Gruppe auf die Stelle der Note
-export function rueckSvg(bereich, punkte) {
-  const h = bahnGeometrie(bereich).hoehe;
-  return `<rect class="band blitz" x="${-BAND_HALB}" y="${zahl(0.3 * LS)}" width="${2 * BAND_HALB}" height="${zahl(h - 0.6 * LS)}" rx="${LS * 0.6}"/>` +
-    `<text class="m-haken" x="${-0.9 * LS}" y="${zahl(2.1 * LS)}" text-anchor="middle">✓</text>` +
-    `<text class="m-plus" x="${0.5 * LS}" y="${zahl(2.1 * LS)}" text-anchor="start">+${punkte}</text>`;
+export function rueckSvg(bereich, punkte, tempo = false) {   // punkte null (Challenge: keine Punkte): nur Band und ✓
+  const h = bahnGeometrie(bereich, tempo).hoehe, ex = tempo ? TEMPO_REIHE : 0;
+  return `<rect class="band blitz" x="${-BAND_HALB}" y="${zahl(0.3 * LS + ex)}" width="${2 * BAND_HALB}" height="${zahl(h - 0.6 * LS - ex)}" rx="${LS * 0.6}"/>` +
+    `<text class="m-haken" x="${-0.9 * LS}" y="${zahl(2.1 * LS + ex)}" text-anchor="middle">✓</text>` +
+    (punkte === null ? "" : `<text class="m-plus" x="${0.5 * LS}" y="${zahl(2.1 * LS + ex)}" text-anchor="start">+${punkte}</text>`);
 }
 
 // ---------------------------------------------------------------- Kleine Zeilen: Merkhilfe, Ergebnis (Namen unter den Noten)

@@ -1,10 +1,11 @@
-// Notenlesetrainer: die Seite – Startbild, Lernrunde, Ende (Konzept konzept/offen/notenlesen.md, Abschnitte 3, 4 und 7; Stufen 1 und 2).
+// Notenlesetrainer: die Seite – Startbild, Lernrunde, Challenge, Ende (Konzept konzept/offen/notenlesen.md, Abschnitte 3, 4, 5 und 7; Stufen 1 bis 3).
 // Alle Regeln – Töne und Plätze, Ziehen, Punkte, Ränge, Strom, Freischalten, Merkhilfe – stehen in ../js/notenlesen.js (ohne Browser geprüft), das Zeichnen in
-// zeile.js (SVG als Text); hier nur Tippen und der Ablauf: Start, Strom mit der Uhr des Browsers, Antworten, Fehler-Halt, Pause, Ende.
-// Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang) und je Set der Stand mit den Rängen; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
+// zeile.js (SVG als Text); hier nur Tippen und der Ablauf: Start, Strom mit der Uhr des Browsers, Antworten, Fehler-Halt (Lernrunde), Fehler-Satz und „Fine.“
+// (Challenge), Pause, Ende. Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang) und je Set der Stand mit den Rängen und dem Bestwert der Challenge;
+// ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=0fbc017a";
-import { bahnSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=0fbc017a";
+import * as N from "../js/notenlesen.js?v=e0a70f57";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=e0a70f57";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -16,11 +17,14 @@ const cfg = N.leseEinstellung(speicher, stand);
 const merke = (teil) => { Object.assign(cfg, teil); N.schreibeEinstellung(speicher, teil); };
 const reduziert = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Die Runde: phase „bereit“ (Startbild), „lauf“ (Runde läuft), „falsch“ (Halt nach einem Fehler), „ende“
+// Die Runde: phase „bereit“ (Startbild), „lauf“ (Runde läuft), „falsch“ (Halt nach einem Fehler, nur Lernrunde), „fine“ (Ende der Challenge: die Bahn bleibt stehen),
+// „ende“ (Ende der Lernrunde); `modus` „lern“ oder „challenge“
 const R = {
-  phase: "bereit", satz: { vorzeichen: cfg.vorzeichen, bereich: cfg.bereich }, z: null, ergebnisse: [], punkte: 0, serie: 0,
-  vorgemerkt: null, letzte: null, handle: 0, endeTimer: 0, rueckTimer: 0, zufall: Math.random, manuell: false, gedrueckt: null,
+  phase: "bereit", modus: "lern", satz: { vorzeichen: cfg.vorzeichen, bereich: cfg.bereich }, z: null, ergebnisse: [], punkte: 0, serie: 0, gezeichnet: 0,
+  vorgemerkt: null, letzte: null, handle: 0, endeTimer: 0, rueckTimer: 0, blitzTimer: 0, accelTimer: 0, zufall: Math.random, manuell: false, gedrueckt: null,
 };
+const imSpiel = () => R.phase === "lauf" || R.phase === "falsch";
+const challenge = () => R.modus === "challenge";
 let teile = {};   // die Elemente der Bahn (nach jedem Zeichnen neu gesucht)
 
 // ------------------------------------------------------------------ Klang
@@ -68,29 +72,34 @@ function zeichneMerkhilfe() {
 function zeichneStart() {
   $("startName").textContent = N.satzName(R.satz);
   $("startRang").textContent = `${N.rangText(stand, R.satz)} · ${N.fortschritt(stand, R.satz)}`;
+  $("startBest").textContent = `⚡ ${N.bestwertText(stand, R.satz)}`;
   bauBahn([]);
   zeichneMerkhilfe();
 }
 function zeigePhase() {
-  const p = R.phase, lauf = p === "lauf" || p === "falsch", bereit = p === "bereit", ende = p === "ende";
-  $("wahl").hidden = lauf;
-  $("merkhilfe").hidden = lauf;
-  $("leiste").hidden = !lauf;
+  const p = R.phase, lauf = p === "lauf" || p === "falsch", fine = p === "fine", bereit = p === "bereit", ende = p === "ende";
+  $("wahl").hidden = lauf || fine;
+  $("merkhilfe").hidden = lauf || fine;
+  $("leiste").hidden = !(lauf || fine);
+  $("leiste").querySelector(".steuer").hidden = fine;
   $("startInfo").hidden = !bereit;
   $("bahn").hidden = ende;
-  $("tempo").hidden = !lauf;
+  $("tempo").hidden = !(lauf && !challenge());   // der Zeitbonus gehört der Lernrunde; in der Challenge ist das Tempo der Gegner
   $("antwort").hidden = !lauf;
   $("startBox").hidden = !bereit;
+  $("fine").hidden = !fine;
   $("ende").hidden = !ende;
   $("buehne").classList.toggle("ende-an", ende);
   $("buehne").classList.toggle("start-an", bereit);
-  if (lauf) $("merkhilfe").open = false;
+  if (lauf || fine) $("merkhilfe").open = false;
 }
 
 // ------------------------------------------------------------------ Bahn und Antworten
-function bauBahn(noten) {
-  $("bahn").innerHTML = bahnSvg(R.satz.bereich, noten);
+function bauBahn(noten, { tempo = false } = {}) {
+  $("bahn").innerHTML = bahnSvg(R.satz.bereich, noten, { tempo }) + `<button type="button" class="decke" id="decke" hidden>Pause<small>weiter mit ▶</small></button>`;   // die Decke der Pause (Challenge, E-15)
   teile = { strom: $("strom"), band: $("band"), marken: $("marken"), rueck: $("rueck") };
+  $("decke").addEventListener("click", pause);
+  R.gezeichnet = noten.length;
 }
 function baueTasten() {
   const host = $("tasten");
@@ -118,7 +127,7 @@ function zeichneStrom() {
   const q = reduziert() ? (v) => Math.round(v * 4) / 4 : (v) => v;   // „Bewegung reduzieren“: die Noten rücken in kleinen Schritten vor
   const x = ZIEL_X + q(z.vorn - z.beantwortet) * TAKT, vorneX = ZIEL_X + q(z.vorn) * TAKT;
   teile.strom.setAttribute("transform", `translate(${x.toFixed(2)} 0)`);
-  const sichtbar = !N.fertig(z) && z.vorn <= N.STROM.takte;
+  const sichtbar = N.bandSichtbar(z);
   teile.band.toggleAttribute("hidden", !sichtbar); teile.marken.toggleAttribute("hidden", !sichtbar);   // SVG-Elemente haben keine Eigenschaft .hidden
   teile.band.setAttribute("transform", `translate(${vorneX.toFixed(2)} 0)`);
   teile.marken.setAttribute("transform", `translate(${vorneX.toFixed(2)} 0)`);
@@ -126,9 +135,15 @@ function zeichneStrom() {
 }
 function zeichneLeiste() {
   const z = R.z;
+  const serie = $("serie");
+  if (challenge()) {   // Wert = Zahl der richtig benannten Noten; das Tempo steht über der Notenzeile
+    $("stand").textContent = `${N.satzKurz(R.satz)} · Challenge`;
+    $("punkte").textContent = `${z.richtig} ${z.richtig === 1 ? "Note" : "Noten"}`;
+    serie.hidden = true; serie.textContent = "";
+    return;
+  }
   $("stand").textContent = `${N.satzKurz(R.satz)} · Note ${Math.min(z.beantwortet + 1, N.REGELN.noten)} von ${N.REGELN.noten}`;
   $("punkte").textContent = `${R.punkte} ${R.punkte === 1 ? "Punkt" : "Punkte"}`;
-  const serie = $("serie");
   serie.hidden = R.serie < N.REGELN.serieAb;
   serie.textContent = R.serie >= N.REGELN.serieAb ? ` · ${R.serie} in Folge` : "";
 }
@@ -136,33 +151,47 @@ function zeichneLeiste() {
 // ------------------------------------------------------------------ Uhr: requestAnimationFrame mit der Zeit des Browsers
 function tick(ts) {
   R.handle = 0;
-  if (R.phase !== "lauf" && R.phase !== "falsch") return;
-  if (R.letzte !== null) R.z = N.schritt(R.z, Math.min((ts - R.letzte) / 1000, 0.5));
-  R.letzte = ts;
+  if (!imSpiel()) return;
+  const u = N.uhrSchritt(R.z, R.letzte, ts, { sichtbar: !document.hidden });   // eine unsichtbare Seite hält die Uhr (rein und getestet)
+  R.z = u.z; R.letzte = u.letzte;
   zeichneStrom();
+  if (R.z.aus) { fine(); return; }   // Challenge: die vorderste Note ist an der Ziellinie angekommen
   planen();
 }
 function planen() {
   const z = R.z;
-  if (R.handle || R.manuell || !z || document.hidden || z.pause || z.halt || N.fertig(z) || (R.phase !== "lauf" && R.phase !== "falsch")) { if (!R.handle) R.letzte = null; return; }
+  if (R.handle || R.manuell || !z || document.hidden || z.pause || z.halt || z.aus || N.fertig(z) || !imSpiel()) { if (!R.handle) R.letzte = null; return; }
   R.handle = requestAnimationFrame(tick);
 }
 function haltUhr() { if (R.handle) cancelAnimationFrame(R.handle); R.handle = 0; R.letzte = null; }
 
 // ------------------------------------------------------------------ Ablauf
-function starte() {
-  clearTimeout(R.endeTimer); clearTimeout(R.rueckTimer);
-  const noten = N.ziehen({ satz: R.satz, zufall: R.zufall, runde: N.satzStand(stand, R.satz).runden });
-  R.z = N.neuerStrom({ noten });
+function zeitgeberLoeschen() { for (const t of ["endeTimer", "rueckTimer", "blitzTimer", "accelTimer"]) { clearTimeout(R[t]); R[t] = 0; } }
+function starte(modus = "lern") {
+  zeitgeberLoeschen();
+  R.modus = modus === "challenge" ? "challenge" : "lern";
+  let noten;
+  if (challenge()) { R.z = N.neueChallenge({ satz: R.satz, zufall: R.zufall }); noten = R.z.noten; }   // zufällig, endlos: der Strom füllt sich nach
+  else { noten = N.ziehen({ satz: R.satz, zufall: R.zufall, runde: N.satzStand(stand, R.satz).runden }); R.z = N.neuerStrom({ noten }); }
   R.ergebnisse = []; R.punkte = 0; R.serie = 0; R.vorgemerkt = null; R.gedrueckt = null; R.phase = "lauf";
-  bauBahn(noten); baueTasten(); zeigePhase(); zeichneLeiste(); zeichneStrom(); tastenZustand(); meldung("");
-  pauseKnopf(false);
+  bauBahn(noten, { tempo: challenge() }); baueTasten(); zeigePhase(); zeichneLeiste(); zeichneStrom(); tastenZustand(); meldung("");
+  if (challenge()) tempoText(N.tempoNach(0));
+  pauseKnopf(false); $("decke").hidden = true;
   R.letzte = null; planen();
 }
-function zurueckZumStart() {   // ✕: Abbrechen ohne Wertung – kein Rang, nichts geöffnet
-  haltUhr(); clearTimeout(R.endeTimer); clearTimeout(R.rueckTimer);
+function zurueckZumStart() {   // ✕: Abbrechen ohne Wertung – kein Rang, nichts geöffnet, kein Bestwert
+  haltUhr(); zeitgeberLoeschen();
   R.phase = "bereit"; R.z = null;
   zeichneWahl(); zeichneStart(); zeigePhase();
+}
+// Die Tempoangabe über der Notenzeile (Challenge); `accel` zeigt kurz „accel. →“ davor
+function tempoText(t, accel = false) {
+  const name = $("tempoName"), a = $("accel");
+  if (!name) return;
+  name.textContent = N.tempoAngabe(t);
+  clearTimeout(R.accelTimer);
+  a.textContent = accel ? "accel." : "";
+  if (accel) R.accelTimer = setTimeout(() => { a.textContent = ""; }, 1800);
 }
 function meldung(text, art = "") { const r = $("rat"); r.textContent = text; r.className = `rat${art ? " " + art : ""}`; }
 function tastenFarben(richtigName = null, gedrueckt = null) {
@@ -192,6 +221,7 @@ function antworte(name) {
   if (!z || z.pause || N.fertig(z) || z.vorn > N.STROM.takte) return;   // Pause, schon fertig, oder die vorderste ist noch nicht ganz in der Bahn
   const n = N.vorderste(z);
   R.vorgemerkt = null;                                                          // ein vorgemerktes „#“ oder „-“ gilt nur für die nächste Taste
+  if (challenge()) return antworteChallenge(name, z, n);
   if (R.phase === "falsch") { if (name === n.antwort) weiterNach(); return; }   // nach einem Fehler gilt nur der richtige Knopf
   if (name === n.antwort) {
     const punkte = N.punkteNote({ richtig: true, sek: z.lesezeit });
@@ -211,6 +241,36 @@ function antworte(name) {
     zeichneLeiste(); haltUhr();
   }
 }
+// Challenge (Abschnitt 5): richtig – die Note hüpft, die nächste rückt nach, nach je 10 wechselt das Tempo („accel.“); falsch – die Note bleibt (ohne Namen, ohne Hilfe),
+// der Strom macht einen Satz um einen halben Takt nach vorn, und ist weniger als ein halber Takt übrig, ist das Spiel aus
+function antworteChallenge(name, z, n) {
+  if (name === n.antwort) {
+    const e = teile.strom.querySelector(`.platz[data-k="${z.beantwortet}"] .note`);
+    if (e) e.classList.add("weg");
+    klingt(n);
+    teile.rueck.setAttribute("transform", `translate(${(ZIEL_X + z.vorn * TAKT).toFixed(2)} 0)`);
+    teile.rueck.innerHTML = rueckSvg(R.satz.bereich, null, true);
+    clearTimeout(R.rueckTimer); R.rueckTimer = setTimeout(() => { if (teile.rueck) teile.rueck.replaceChildren(); }, 950);
+    clearTimeout(R.blitzTimer); teile.band.classList.remove("bad"); tastenFarben();
+    const r = N.challengeRichtig(z, R.satz, R.zufall);
+    R.z = r.z;
+    for (let k = R.gezeichnet; k < r.z.beantwortet + r.z.noten.length; k++) { teile.strom.insertAdjacentHTML("beforeend", platzSvg(r.z.noten[k - r.z.beantwortet], k, R.satz.bereich, true)); R.gezeichnet = k + 1; }
+    for (const alt of teile.strom.querySelectorAll("[data-k]")) if (Number(alt.dataset.k) < r.z.beantwortet - 1) alt.remove();   // was links vom Schlüssel verschwunden ist
+    if (r.wechsel) tempoText(r.tempo, true);
+    meldung("");
+    zeichneLeiste(); zeichneStrom();
+    R.letzte = null; planen();
+    return;
+  }
+  R.z = N.challengeFalsch(z); R.serie = 0;
+  tastenFarben(null, name);
+  teile.band.classList.add("bad"); teile.marken.querySelector(".m-zeichen").textContent = "✗";
+  clearTimeout(R.blitzTimer);
+  R.blitzTimer = setTimeout(() => { teile.band.classList.remove("bad"); teile.marken.querySelector(".m-zeichen").textContent = ""; tastenFarben(); meldung(""); }, 700);
+  if (R.z.aus) { zeichneStrom(); fine(); return; }
+  meldung("Falsch – der Strom ist einen halben Takt vorgerückt.", "bad");
+  zeichneLeiste(); zeichneStrom();
+}
 // ⏸ und ▶ als kleine Zeichnung (die Zeichen der Schriften sind je Gerät verschieden groß)
 const PAUSE_ZEICHEN = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx=".6" fill="currentColor"/><rect x="9.4" y="2" width="3.6" height="12" rx=".6" fill="currentColor"/></svg>';
 const WEITER_ZEICHEN = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 2 L13.5 8 L4 14 Z" fill="currentColor"/></svg>';
@@ -220,13 +280,35 @@ function pauseKnopf(an) {
   b.setAttribute("aria-label", an ? "Weiter" : "Pause"); b.title = an ? "Weiter: die Bahn läuft wieder" : "Pause: hält die Bahn an"; b.setAttribute("aria-pressed", String(an));
 }
 function pause() {
-  if ((R.phase !== "lauf" && R.phase !== "falsch") || !R.z || N.fertig(R.z)) return;
+  if (!imSpiel() || !R.z || N.fertig(R.z) || R.z.aus) return;
   R.z = N.pausiere(R.z, !R.z.pause);
   const an = R.z.pause;
   pauseKnopf(an);
   tastenZustand();
-  if (an) { haltUhr(); meldung("Pause – tippe ▶, dann läuft die Bahn weiter."); }
-  else { meldung(R.phase === "falsch" ? `Falsch – das ist ${N.vorderste(R.z).name}. Tippe ${N.vorderste(R.z).name}, dann geht es weiter.` : "", R.phase === "falsch" ? "bad" : ""); R.letzte = null; planen(); }
+  $("decke").hidden = !(an && challenge());   // in der Challenge ist die Bahn in der Pause zugedeckt, damit niemand in Ruhe vorausliest (E-15)
+  if (an) { haltUhr(); meldung(challenge() ? "" : "Pause – tippe ▶, dann läuft die Bahn weiter."); }   // in der Challenge sagt es die Decke über der Bahn
+  else { meldung(R.phase === "falsch" && !challenge() ? `Falsch – das ist ${N.vorderste(R.z).name}. Tippe ${N.vorderste(R.z).name}, dann geht es weiter.` : "", R.phase === "falsch" ? "bad" : ""); R.letzte = null; planen(); }
+}
+
+// Das Ende der Challenge: „Fine.“ über der Bahn, die angekommene Note zeigt ihren Namen, darunter das Ergebnis; der Bestwert des Sets wird gemerkt (nur eine fertige,
+// nie eine abgebrochene Challenge, und nur mit mindestens einer richtigen Note)
+function fine() {
+  haltUhr(); zeitgeberLoeschen();
+  const z = R.z, n = N.vorderste(z), t = N.tempoNach(z.richtig);
+  R.phase = "fine";
+  teile.band.classList.remove("ok"); teile.band.classList.add("bad");
+  teile.marken.querySelector(".m-zeichen").textContent = "✗"; teile.marken.querySelector(".m-name").textContent = n.name;
+  teile.rueck.replaceChildren();
+  const name = $("tempoName"); name.textContent = "Fine."; name.classList.add("fine-text"); $("accel").textContent = "";
+  const m = N.merkeChallenge(stand, R.satz, { noten: z.richtig, npm: t.npm });
+  if (m.neu) N.schreibeStand(speicher, stand);
+  $("fZahl").textContent = z.richtig; $("fNoten").textContent = z.richtig === 1 ? "Note" : "Noten";
+  $("fText").textContent = `bis ins ${N.tempoEnde(t.npm)}`;
+  const c = N.satzStand(stand, R.satz).challenge;
+  $("fBest").textContent = m.neu ? `neuer Bestwert!${m.bisher ? ` Bisher: ${m.bisher.noten} ${m.bisher.noten === 1 ? "Note" : "Noten"}.` : ""}`
+    : c ? `Bestwert: ${N.challengeText(c)} · ${N.datumKurz(c.datum)}` : "Noch kein Bestwert – dafür braucht es mindestens eine richtige Note.";
+  $("fBest").classList.toggle("neu", m.neu);
+  zeichneLeiste(); zeigePhase();
 }
 
 // Das Ende: auswerten, merken, anzeigen
@@ -278,8 +360,11 @@ function verdrahte() {
   $("vorzeichen").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) waehleVorzeichen(b.dataset.v); });
   $("klang").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) { merke({ klang: b.dataset.v === "an" }); zeichneWahl(); } });
   $("tasten").addEventListener("click", (e) => { const b = e.target.closest("button[data-name]"); if (b && !b.disabled) antworte(b.dataset.name); });
-  $("startBtn").addEventListener("click", starte);
-  $("nochmalBtn").addEventListener("click", starte);
+  $("startBtn").addEventListener("click", () => starte("lern"));
+  $("nochmalBtn").addEventListener("click", () => starte("lern"));
+  $("challengeBtn").addEventListener("click", () => starte("challenge"));
+  $("fNochmalBtn").addEventListener("click", () => starte("challenge"));
+  $("fStartBtn").addEventListener("click", zurueckZumStart);
   $("naechsteBtn").addEventListener("click", () => {
     const n = N.naechstesSatz(stand, R.satz);
     R.satz = n; merke({ vorzeichen: n.vorzeichen, bereich: n.bereich }); R.phase = "bereit";
@@ -299,10 +384,13 @@ function verdrahte() {
       else if (R.phase === "lauf" && (t.vorgemerkt || davor)) { e.preventDefault(); meldung(t.vorgemerkt ? `${t.vorgemerkt === "kreuz" ? "Kreuz" : "B"} gewählt – jetzt den Buchstaben tippen.` : ""); }   // „#“ oder „-“ zuerst, dann der Buchstabe (bei „gemischt“)
       return;
     }
-    if ((e.key === "Enter" || e.key === " ") && (R.phase === "bereit" || R.phase === "ende") && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)) { e.preventDefault(); starte(); }
+    if ((e.key === "Enter" || e.key === " ") && (R.phase === "bereit" || R.phase === "ende" || R.phase === "fine") && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)) { e.preventDefault(); starte(R.phase === "fine" ? "challenge" : "lern"); }
   });
-  // Ist die Seite nicht sichtbar (anderer Tab, Bildschirm aus), steht der Strom samt Uhr
-  document.addEventListener("visibilitychange", () => { if (document.hidden) haltUhr(); else { R.letzte = null; planen(); } });
+  // Ist die Seite nicht sichtbar (anderer Tab, Bildschirm aus), steht der Strom samt Uhr; in der Challenge pausiert das Spiel dabei von selbst (Bahn zugedeckt, E-15)
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { haltUhr(); if (challenge() && imSpiel() && R.z && !R.z.pause) pause(); }
+    else { R.letzte = null; planen(); }
+  });
 }
 
 // ------------------------------------------------------------------ Start
@@ -313,9 +401,11 @@ globalThis.VKN = {
   get runde() { return R; },
   setze(satz) { R.satz = satz; Object.assign(cfg, satz); zeichneWahl(); zeichneStart(); zeigePhase(); },
   starte,
+  starteChallenge: () => starte("challenge"),
   antworte,
   vorderste: () => (R.z ? N.vorderste(R.z) : null),
   halteUhr() { R.manuell = true; haltUhr(); },
-  spule(sek) { if (R.z) { R.z = N.schritt(R.z, sek); zeichneStrom(); } },
+  spule(sek) { if (R.z) { R.z = N.schritt(R.z, sek); zeichneStrom(); if (R.z.aus && imSpiel()) fine(); } },
   ende,
+  fine,
 };

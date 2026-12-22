@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as N from "../docs/js/notenlesen.js";
 import { NOTENZEICHEN } from "../docs/js/notenzeichen.js";
-import { LS, HALB, TAKT, ZIEL_X, KOPF_BREITE, bahnGeometrie, bereichPlaetze, noteSvg, bahnSvg, zeilenSvg, rueckSvg, liniernSvg, geometrie } from "../docs/lesen/zeile.js";
+import { LS, HALB, TAKT, ZIEL_X, KOPF_BREITE, bahnGeometrie, TEMPO_REIHE, bereichPlaetze, noteSvg, platzSvg, bahnSvg, zeilenSvg, rueckSvg, liniernSvg, geometrie } from "../docs/lesen/zeile.js";
 
 const zahlen = (s, re) => [...s.matchAll(re)].map((m) => +m[1]);
 const kopf = (svg) => { const m = /class="nkopf" transform="translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(svg); return { x: +m[1], y: +m[2] }; };
@@ -177,4 +177,25 @@ test("Stufe 2: Zeilen mit und ohne Vorzeichen haben denselben Maßstab (gleich b
   assert.ok(breiten.length > 1 && new Set(breiten).size === 1, "alle Zeilen gleich breit");
   const stamm = N.bereichNoten("kern", 0).slice(0, 6), mitten = randlagen(zeilenSvg(stamm, { proZeile: 8 }))[0].map((x) => x.cx);
   for (let i = 1; i < mitten.length; i++) nah(mitten[i] - mitten[i - 1], 3.9 * LS, "Stammtöne wie bisher im Abstand 3,9");
+});
+
+test("Stufe 3: die Bahn der Challenge hat eine eigene Reihe für die Tempoangabe (mit „accel.“), die der Lernrunde nicht; ein Platz trägt Strich und Note", () => {
+  const noten = N.bereichNoten("kern").slice(0, 3);
+  const lern = bahnSvg("kern", noten), chal = bahnSvg("kern", noten, { tempo: true });
+  assert.ok(!lern.includes('id="tempoName"')); assert.ok(chal.includes('id="tempoName"') && chal.includes('id="accel"'));
+  const hoehe = (svg) => +/data-h="([\d.]+)"/.exec(svg)[1];
+  nah(hoehe(chal) - hoehe(lern), TEMPO_REIHE, "die Reihe der Tempoangabe kommt oben dazu");
+  // ein nachgehängter Platz sieht aus wie einer der Bahn: ein Strich hinter der Note, die Note an Stelle k
+  noten.forEach((n, k) => { assert.ok(chal.includes(platzSvg(n, k, "kern", true)), `Platz ${k}`); assert.ok(lern.includes(platzSvg(n, k, "kern")), `Platz ${k} (Lernrunde)`); });
+  const p = platzSvg(noten[0], 5, "kern"); assert.match(p, /<line class="takt" data-k="5" x1="330"/); assert.match(p, /<g class="platz" transform="translate\(300 0\)" data-k="5">/);
+  // die Tempoangabe sitzt ganz oben, über den Zeichen ✓ ✗ der Noten, und trägt keine Farbe
+  const y = +/<text id="tempoAngabe"[^>]* y="([\d.]+)"/.exec(chal)[1], zeichen = +/<text class="m-zeichen"[^>]* y="([\d.]+)"/.exec(chal)[1];
+  assert.ok(y < zeichen - LS, `Tempoangabe (y ${y}) über der Reihe der Zeichen (${zeichen})`); assert.ok(zeichen < bahnGeometrie("kern", true).y(8), "die Zeichen über der obersten Linie");
+  assert.ok(!/<text id="tempoAngabe"[^>]*(fill|stroke|style)=/.test(chal));
+  nah(zeichen - +/<text class="m-zeichen"[^>]* y="([\d.]+)"/.exec(lern)[1], TEMPO_REIHE, "die Zeichen rücken um die Reihe nach unten");
+});
+
+test("Stufe 3: richtig in der Challenge – Band und Haken ohne Punkte", () => {
+  const mit = rueckSvg("kern", 14), ohne = rueckSvg("kern", null, true);
+  assert.ok(mit.includes("+14") && !ohne.includes("m-plus") && ohne.includes("m-haken") && ohne.includes("band blitz"));
 });
