@@ -8,7 +8,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
-- [ ] TD-53 - **Kontakt für Datenschutzfragen festlegen:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/handbuch/rechtliches.html steht unter „Löschen und deine Rechte“ nur „beantwortet der Medieninhaber“ – die DSGVO (Art. 13) verlangt einen Weg, dich zu erreichen. Im Chat sagen, was hin soll: eine E-Mail-Adresse (welche) oder ein Link auf die Issues des GitHub-Projekts. *(Impressum und Datenschutz)*
 - [ ] TD-52 - **Lagentrainer: Notenkreis und Zeitbonus am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ „Benennen“ hochkant und quer spielen – trifft der Daumen die Kreisknöpfe (am kleinen iPhone nur 4 px Luft)? Ist der Zeitbonus-Balken unaufdringlich, die Aufschlüsselung am Ende verständlich? Merkhilfe aufklappen: passt das beschriftete Griffbrett? Was stört, in den Chat. *(Lagentrainer)*
 - [ ] TD-48 - **Lagentrainer mit E-Bass und Ukulele am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im Block „🎸 Lagentrainer“ die Knöpfe „E-Bass“ und „Ukulele“ – ein paar Runden, Merkhilfe der 0. Lage lesen, bei der Ukulele hohes g / low G umschalten; ist der Bass am Handylautsprecher hörbar? Was stört, in den Chat. Bisher nur im Chrome ohne Fenster geprüft. *(Lagentrainer)*
 - [ ] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** https://tgd1975.github.io/vanillekipferl-combo/docs/pedal/vanillekipferl-combo.json herunterladen, in der Pedal-App „Import“, dann „Upload Profiles“ (Handbuch-Kapitel „Fußpedal“, Abschnitt „Das Pedal einrichten“) – erst dann sendet das Pedal A Bild auf, B Bild ab, C Pos1, D Ende. Danach ein paar Tritte auf der Übungsseite: startet C mit einem Tritt? *(Pedal)*
@@ -16,6 +15,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-53 - **Kontakt für Datenschutzfragen:** über das GitHub-Konto tgd1975, eingetragen im Impressum und unter „Löschen und deine Rechte“ auf der Handbuch-Seite „Impressum und Datenschutz“. [2026-12-22]
 - [x] TD-51 - **Lagentrainer Stufe 7 (Tempo-Balken und Notenkreis):** Zeitbonus-Balken, Punkte am Rundenende aufgeschlüsselt, Antwortknöpfe als Notenkreis (Tasten wählbar), keine Frage doppelt, beschriftetes Griffbrett in der Merkhilfe (auf main und online, Konzept E-29 bis E-33). [2026-12-22]
 - [x] TD-42 - **Lagentrainer Stufe 5 (E-Bass und Ukulele):** Knöpfe je Instrument auf der Startseite, vier Saiten, Stand je Instrument, eine Ukulele mit hohes g / low G, Merkhilfe mit Merksätzen – auf main und online (Zweig `lagen-instrumente`); Konzept nach `konzept/erledigt/`. [2026-12-21]
 - [x] TD-47 - **Stimmgerät mit echtem Instrument ausprobiert:** laut Besitzer passt es. [2026-12-21]
