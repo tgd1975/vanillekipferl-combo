@@ -59,6 +59,15 @@ zählt Schritte ohne Eingangskanäle nur mit, höchstens eine Zeile je Sekunde).
 Schritt) in den Chat; „Aufnahme speichern (WAV)“ speichert die letzte Aufnahme. `tools/mikro-pruefen.cjs` prüft die Zeilen im Browser, dazu den stillen Eingang
 (`--nur-stille`, `--protokoll <Datei>` schreibt das Protokoll). Handbuch: `docs/handbuch/mikrofon.html#protokoll`.
 
+**Abspielen im Viewer** (`docs/js/wiedergabe.js`, Test `tests/wiedergabe.test.mjs`): Töne und Klicks werden gesammelt und nur zwei Sekunden voraus angelegt; Töne
+einer Gruppe, die gerade stumm ist (Lautstärke 0, auch Aufnehmen ohne Kopfhörer), legt `anlegen` gar nicht an – Alt 1 „frei“ rechnet nur noch Alt 1, Klavier und E-Bass
+statt aller elf Stimmen (am Handy stotterte es). Wird eine Spur während des Laufs lauter gedreht, setzt sie bis zu zwei Sekunden später ein; Einzählklicks und der Anfangston
+gehen immer durch, `latencyHint` bleibt „interactive“ (die gemessene Verzögerung hängt daran). Der Strich (`drawCursor`) liest nur bei Zeilenwechsel und Sprung (Seitenbreite aus
+`ResizeObserver`/`neuMessen`, nichts mehr je Bild) und schreibt erst bei mehr als 0,5 px Änderung. Das Blatt rollt `VORBLAETTERN` (0,7 s Echtzeit, tempounabhängig) vor dem
+Zeilenende zur nächsten Zeile – diese steht samt Akkorden und Rückmelde-Streifen oben unter dem Kopfbereich (`zeilenOben`), unten hängt `platzUnten` Platz an, damit auch die
+letzte Zeile ganz hinaufrücken kann. Am Ende jedes Laufs schreibt das Protokoll eine Zeile „Wiedergabe: …“ (Ausgabe-Verzögerungen, Abtastrate, höchste Zahl gleichzeitig klingender Töne,
+lange Bilder über 50 ms, Unterläufe aus `AudioContext.playbackStats`, wo der Browser sie kennt).
+
 Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite und
 Gesangstrainer: A Bild auf (zurück), B Bild ab (weiter), C Pos1 (Aufnehmen, läuft die Aufnahme: sofort von vorn mit Einzählen; im
 Schritt „Anhören“ und auf dem Notenblatt ohne Stimme Abspielen), D Ende („fertig“). Die Leertaste bleibt an der Tastatur Start/Stopp. Die Zuordnung Taste → Aktion steht ohne Browser in

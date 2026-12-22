@@ -4,10 +4,10 @@
 // (Challenge), Pause, Ende; die Karte „Meine Noten“ und „Stand zurücksetzen“ (Stufe 5). Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang), je Set der Stand mit den
 // Rängen und dem Bestwert der Challenge und der Stand je Note; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=b79ff92a";
-import * as A from "../js/abzeichen.js?v=b79ff92a";
-import { medailleEl } from "../js/medaille.js?v=b79ff92a";
-import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=b79ff92a";
+import * as N from "../js/notenlesen.js?v=dadd1e60";
+import * as A from "../js/abzeichen.js?v=dadd1e60";
+import { medailleEl } from "../js/medaille.js?v=dadd1e60";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=dadd1e60";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
