@@ -143,7 +143,9 @@ export function laengsteSerie(ergebnisse) {
 }
 
 // Die Auswertung einer Runde. `ergebnisse`: je Note { note, richtig, punkte, sek } in der Reihenfolge der Runde.
-// `sass`: Noten ohne Fehler; `nochNicht`: Noten mit Fehler (je Note einmal, in der Reihenfolge des ersten Fehlers).
+// `sass`: Noten ohne Fehler (je Tonhöhe einmal); `sassNamen`: die Namen dazu, je Name einmal und nur, wenn keine Note dieses Namens in einer anderen Oktave
+// danebenging (wie im Lagentrainer: wer verwechselt wurde, „saß“ nicht) – so steht kein Name zweimal und keiner in „saß“ und „noch nicht“ zugleich;
+// `nochNicht`: Noten mit Fehler (je Tonhöhe einmal, in der Reihenfolge des ersten Fehlers).
 export function rundeAuswerten(ergebnisse) {
   const n = ergebnisse.length, richtig = ergebnisse.filter((e) => e.richtig).length;
   const teile = ergebnisse.map(punkteAufgeteilt);
@@ -152,13 +154,14 @@ export function rundeAuswerten(ergebnisse) {
   for (const e of ergebnisse) if (!e.richtig && !falsch.has(e.note.id)) falsch.set(e.note.id, e.note);
   const sass = [];
   for (const e of ergebnisse) if (e.richtig && !falsch.has(e.note.id) && !sass.some((x) => x.id === e.note.id)) sass.push(e.note);
+  const schlecht = new Set([...falsch.values()].map((x) => x.name)), sassNamen = [...new Set(sass.map((x) => x.name))].filter((x) => !schlecht.has(x));
   const hoechstens = n * MAX_PUNKTE_NOTE;
   return {
     n, richtig, prozent: n ? Math.round((100 * richtig) / n) : 0, punkte: ergebnisse.reduce((a, e) => a + e.punkte, 0), hoechstens,
     antwortPunkte: teile.reduce((a, t) => a + t.antwort, 0), antwortHoechstens: n * REGELN.basis,
     tempoPunkte: tempo, tempoHoechstens: n * REGELN.tempoMax,
     rang: rangDerRunde({ richtig, n, tempo: n ? Math.round((100 * tempo) / (n * REGELN.tempoMax)) : 0 }),   // Tempo auf 100 umgerechnet (bei 20 Noten gleich)
-    serie: laengsteSerie(ergebnisse), sass, nochNicht: [...falsch.values()],
+    serie: laengsteSerie(ergebnisse), sass, sassNamen, nochNicht: [...falsch.values()],
   };
 }
 

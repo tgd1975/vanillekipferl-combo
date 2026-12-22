@@ -102,6 +102,28 @@ test("Runde auswerten: Punkte = Antworten + Tempo, höchstens 300, Serie, Das sa
   assert.equal(N.rundeAuswerten(mach(Array(20).fill(false), 1)).punkte, 0);
 });
 
+test("Runde auswerten: „saß“ nennt jeden Namen einmal und keinen, der in einer anderen Oktave danebenging", () => {
+  const nach = (id) => N.bereichNoten("alle").find((n) => n.id === id);
+  const e = (id, richtig) => ({ note: nach(id), richtig, sek: 1, punkte: N.punkteNote({ richtig, sek: 1 }) });
+  // c' und c'' beide richtig, g' richtig und g'' falsch, d' zweimal richtig
+  const a = N.rundeAuswerten([e("c'", true), e("c''", true), e("g'", true), e("g''", false), e("d'", true), e("d'", true)]);
+  assert.deepEqual(a.sass.map((x) => x.id), ["c'", "c''", "g'", "d'"], "je Tonhöhe einmal");
+  assert.deepEqual(a.sassNamen, ["C", "D"], "C nur einmal, G nicht (g'' ging daneben)");
+  assert.deepEqual(a.nochNicht.map((x) => x.id), ["g''"]);
+  for (const x of a.sassNamen) assert.ok(!a.nochNicht.some((y) => y.name === x), "kein Name in „saß“ und „noch nicht“");
+});
+
+test("Eine Runde im Kern zieht nur Töne von c' bis c'', und die Karte „noch nicht“ zeigt genau die Töne mit Fehler", () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const aus = N.ziehen({ satz: satz("kern"), zufall: zufallVon(seed) });
+    for (const x of aus) assert.ok(x.midi >= 60 && x.midi <= 72, `seed ${seed}: ${x.id} (${x.midi}) liegt außerhalb c'–c''`);
+    const erg = aus.map((note, i) => ({ note, richtig: i % 3 !== 1, sek: 1, punkte: 0 })), a = N.rundeAuswerten(erg);
+    const falsch = new Set(erg.filter((x) => !x.richtig).map((x) => x.note.id));
+    assert.deepEqual(new Set(a.nochNicht.map((x) => x.id)), falsch, "nochNicht = die Töne mit Fehler, nichts anderes");
+    for (const x of a.nochNicht) assert.ok(x.midi >= 60 && x.midi <= 72);
+  }
+});
+
 // ---------------------------------------------------------------- Ränge an ihren Grenzen
 test("Ränge: Bronze 60 %, Silber 80 %, Gold 95 % und 75 von 100 Tempo-Punkten", () => {
   const r = (richtig, tempo = 0) => N.rangDerRunde({ richtig, n: 20, tempo });

@@ -14,7 +14,7 @@
  * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb.
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
- *   NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer] [--seite <Teil des Namens>]
+ *   NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
  * Chromium: Umgebungsvariable CHROME (Pfad), sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
  * Rückgabewert 1, wenn eine Fläche unter 44px oder ein Abstand unter 8px gemeldet wird.
  */
@@ -460,6 +460,7 @@ const FORMATE = [
   { name: "hochkant", w: 390, h: 844 },
   { name: "hochkant-klein", w: 375, h: 667 },   // kleines iPhone: der Lagentrainer muss auch hier ohne Scrollen im Bild stehen
   { name: "quer", w: 844, h: 390 },
+  { name: "quer-klein", w: 667, h: 375, nurLesen: true },   // kleines iPhone quer: bisher nur der Notenlesetrainer (alle anderen Seiten werden hier nicht gemessen)
 ];
 
 // ------------------------------------------------------------------ Messung im Browser
@@ -612,6 +613,7 @@ function messen(MIN) {
     ctx.on("page", (p) => p.on("pageerror", (e) => console.log(`  [Seitenfehler] ${e.message}`)));
     for (const s of SEITEN) {
       if (nurSeite && !s.name.toLowerCase().includes(nurSeite.toLowerCase())) continue;
+      if (f.nurLesen && !s.lesen) continue;
       const p = await ctx.newPage();
       // Gesangstrainer merkt seine Wahl im localStorage des Kontexts: jede Seite beginnt mit dem Zustand der ersten Öffnung
       if (s.gesang) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.gesang"); sessionStorage.setItem("vk-pruefen", "1"); } });
@@ -743,7 +745,7 @@ function messen(MIN) {
           if (lauf && L.tasten && (L.tastenMinH < MIN_HOEHE - 0.01 || L.tastenMinB < 40)) m.sonst.push(`Lesen: Antwortknöpfe zu klein (${L.tastenMinB}×${L.tastenMinH}px, verlangt 40×44px)`);
           if (lauf && L.tasten !== (L.reihen === 3 ? 17 : 7)) m.sonst.push(`Lesen: ${L.tasten} Antwortknöpfe in ${L.reihen} Reihe(n)`);
           if (f.w < f.h && !offen) {
-            if (L.seiteH > f.h + 1) m.sonst.push(`Lesen: die Seite scrollt (${L.seiteH}px bei ${f.h}px)`);
+            if (L.seiteH > f.h) m.sonst.push(`Lesen: die Seite scrollt (${L.seiteH}px bei ${f.h}px)`);
             if (L.bahn && !L.bahn.imBild) m.sonst.push("Lesen: die Bahn ist nicht ganz im Bild");
             if (lauf && L.antwort && !L.antwort.imBild) m.sonst.push("Lesen: die Antworten sind nicht ganz im Bild");
             if (L.ende && !L.ende.imBild) m.sonst.push("Lesen: das Ende der Runde ist nicht ganz im Bild");
@@ -752,6 +754,7 @@ function messen(MIN) {
             if (L.bahn && !L.bahn.imBild) m.sonst.push(`Lesen: quer ist die Bahn nicht ganz im Bild (bis ${L.bahn.unten}px von ${f.h}px)`);
             if (lauf && L.antwort && !L.antwort.imBild) m.sonst.push(`Lesen: quer sind die Antworten nicht ganz im Bild (bis ${L.antwort.unten}px von ${f.h}px)`);
             if (L.ende && !L.ende.imBild) m.sonst.push(`Lesen: quer ist das Ende nicht ganz im Bild (bis ${L.ende.unten}px von ${f.h}px)`);
+            if (L.seiteH > f.h && ["bereit", "ende"].includes(L.phase)) m.sonst.push(`Lesen: quer scrollt die Seite (${L.seiteH}px bei ${f.h}px)`);   // die Seitenhöhe, nicht nur #ende: schon 1px zu viel ist ein Scrollbalken
           }
         }
         if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");

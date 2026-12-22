@@ -150,6 +150,7 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 .e-regel a { display: block; min-height: 44px; padding: 13px 0; margin: -13px 0; color: var(--acc); font-weight: 600; text-decoration: none; }   /* Fläche von 44px, ohne Platz zu kosten */
 .e-regel a:hover, .e-regel a:focus-visible { text-decoration: underline; }
 .e-neu { border: 1px solid var(--acc); border-radius: 10px; padding: 4px 10px; font-weight: 700; }
+.e-links, .e-rechts { display: contents; }   /* hochkant eine Spalte; quer stehen sie nebeneinander (unten) */
 .e-zeilen { margin: 4px auto 0; max-width: 560px; }
 .e-zeilen .e-zeile { text-align: left; margin: 2px 0; }
 .e-knoepfe { margin-top: 10px; }
@@ -168,22 +169,22 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 }
 /* Handy quer: links die Bahn (der Rest der Breite, höchstens so hoch, dass sie ins Bild passt), rechts Leiste, Zeitbonus und Antworten */
 @media (max-height: 500px) and (min-width: 600px) {
-  .wrap { padding: 8px 10px 6px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; align-items: start; }   /* Einstellungen und Merkhilfe nebeneinander */
+  .wrap { padding: 8px 10px 4px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; align-items: start; }   /* Einstellungen und Merkhilfe nebeneinander */
   .wrap > .buehne { grid-column: 1 / -1; margin-top: 0; }
   .wahl:not([hidden]) + .merkhilfe:not([hidden]) + .buehne, .merkhilfe:not([hidden]) + .buehne { margin-top: 0; }
   .merkhilfe { margin-top: 0; }
-  .buehne { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 14px; align-content: start; padding: 8px 10px 10px; }
+  .buehne { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(332px, 1fr); column-gap: 14px; align-content: start; padding: 8px 10px 6px; }
   .buehne > .bahn { grid-column: 1; grid-row: 1 / span 6; margin-top: 0; align-self: start; }
   .buehne > :not(.bahn) { grid-column: 2; }
   .bahn-svg { max-height: calc(100vh - 128px); }
   .buehne.start-an .bahn-svg { max-height: calc(100vh - 156px); }   /* im Startbild steht die Zeile von Einstellungen und Merkhilfe darüber */
   .buehne.ende-an { display: block; }
   .ende { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: start; text-align: center; }
-  .ende > * { grid-column: 1; }
-  .ende > .e-zeilen { grid-column: 2; grid-row: 1 / span 7; }
+  .e-links, .e-rechts { display: block; }
   .ende > .e-knoepfe { grid-column: 1 / -1; margin-top: 4px; }
-  .ende .e-zeile { margin: 1px 0; }
-  .e-punkte b { font-size: 1.8rem; }
+  .ende .e-zeile { margin: 1px 0; font-size: .9rem; line-height: 1.25; }
+  .ende .e-zeilen .zeile-svg { width: auto; max-width: 100%; max-height: 96px; margin: 0 auto; }   /* die Notenzeile „noch nicht“ gibt Höhe ab, damit das Ende ohne Scrollen passt */
+  .e-punkte b { font-size: 1.6rem; }
   .ende .e-regel a { min-height: 44px; }
 }
 @media (pointer: coarse) {

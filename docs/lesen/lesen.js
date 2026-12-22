@@ -3,8 +3,8 @@
 // zeile.js (SVG als Text); hier nur Tippen und der Ablauf: Start, Strom mit der Uhr des Browsers, Antworten, Fehler-Halt, Pause, Ende.
 // Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang) und je Set der Stand mit den Rängen; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=fd760095";
-import { bahnSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=fd760095";
+import * as N from "../js/notenlesen.js?v=3b2f8985";
+import { bahnSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=3b2f8985";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -247,8 +247,8 @@ function ende() {
   if (m.geoeffnet) neu.push(`Neu geöffnet: ${N.satzKurz(m.geoeffnet)}`);
   $("eNeu").hidden = neu.length === 0; $("eNeu").textContent = neu.join(" · ");
   const sass = $("eSass"), noch = $("eNoch");
-  sass.hidden = a.sass.length === 0;
-  sass.replaceChildren(el("b", "gut", "✓ Das saß:"), ` ${a.sass.map((x) => x.name).join(" · ")}`);
+  sass.hidden = a.sassNamen.length === 0;
+  sass.replaceChildren(el("b", "gut", "✓ Das saß:"), ` ${a.sassNamen.join(" · ")}`);
   noch.hidden = a.nochNicht.length === 0;
   const zeigen = a.nochNicht.slice(0, 8);
   noch.replaceChildren(el("b", "noch", "✗ Das noch nicht:"), a.nochNicht.length > zeigen.length ? ` (die ersten ${zeigen.length} von ${a.nochNicht.length})` : "");
@@ -308,7 +308,7 @@ zeichneWahl(); zeichneStart(); zeigePhase();
 // zum Nachsehen in der Konsole und für tools/layout-pruefen.cjs (die Uhr lässt sich anhalten und von Hand vorspulen)
 globalThis.VKN = {
   get runde() { return R; },
-  setze(satz) { R.satz = satz; zeichneWahl(); zeichneStart(); zeigePhase(); },
+  setze(satz) { R.satz = satz; Object.assign(cfg, satz); zeichneWahl(); zeichneStart(); zeigePhase(); },
   starte,
   antworte,
   vorderste: () => (R.z ? N.vorderste(R.z) : null),

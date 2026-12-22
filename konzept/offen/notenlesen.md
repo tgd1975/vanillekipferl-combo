@@ -374,6 +374,18 @@ Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 
 Jede Stufe führt das Handbuch-Kapitel und den Abschnitt im README mit.
 
+**Stufe 1 – bei der Umsetzung entschieden und abgewichen (2026-12-22):**
+
+- *Abweichungen:* Die Ziellinie ist ein fester Farbton (hell `#d96a00`, dunkel `#ffaa3c`) statt einer halbtransparenten Farbe, damit der Kontrast
+  von 3:1 im Test messbar ist (3,49:1); die Noten bleiben rein schwarz und weiß. Dazu zwei Variablen `--lesen-ok-ink` und `--lesen-bad-ink` für Grün und
+  Rot als Schrift auf dem getönten Band (sonst nur 3,5 und 3,9:1). Die Seite stellt einen Testhaken `globalThis.VKN` bereit (Layout-Prüfung,
+  Bildschirmfotos). Der Platz jeder Note im SVG ist gegen eine Tabelle geprüft, nicht gegen eine LilyPond-Ausgabe; der Test des Notenzeichen-Moduls läuft nur,
+  wo LilyPond vorhanden ist.
+- *Gewählte Spielwerte (bis zum Einwand des Besitzers):* Die erste Note steht beim Start 4,5 Takte vor der Ziellinie (außerhalb der Bahn); eine Antwort
+  zählt erst, wenn die vorderste Note höchstens 4 Takte von der Ziellinie entfernt ist; die angekommene Note wartet in der Lernrunde an der Ziellinie;
+  Grundtempo 1 Takt je 4 s, viermal so schnell, solange die vorderste mehr als 2 Takte vor der Linie steht; „Das saß“ nennt jeden Namen einmal und
+  keinen, der in einer anderen Oktave danebenging (wie im Lagentrainer), „Das noch nicht“ zeigt bis zu 8 Noten klein auf einer Notenzeile.
+
 Spätere Ideen, keine Stufen dieses Konzepts (jede bräuchte eine eigene Entscheidungsrunde):
 
 - **Mit dem Instrument antworten:** Note sehen, auf dem Instrument spielen, das Mikrofon hört die Tonhöhe

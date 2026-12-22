@@ -109,3 +109,15 @@ test("Rückmeldung: Band, Haken und die Punkte der Note", () => {
   const s = rueckSvg("kern", 14);
   assert.match(s, /✓/); assert.match(s, />\+14</); assert.match(s, /class="band blitz"/);
 });
+
+test("die Karte „Das noch nicht“ zeichnet genau die Töne der Runde, jeden auf seinem Platz", () => {
+  const noten = N.bereichNoten("kern"), erg = [];
+  for (let i = 0; i < 20; i++) { const note = noten[(i * 3) % noten.length]; erg.push({ note, richtig: i % 4 !== 0, sek: 1, punkte: 0 }); }
+  const a = N.rundeAuswerten(erg), svg = zeilenSvg(a.nochNicht.slice(0, 8), { proZeile: 8, namen: true });
+  const ys = zahlen(svg, /class="nkopf" transform="translate\(-?[\d.]+ (-?[\d.]+)\)/g);
+  const soll = a.nochNicht.slice(0, 8);
+  assert.equal(ys.length, soll.length, "ein Notenkopf je Ton mit Fehler");
+  assert.ok(soll.length >= 2);
+  for (let i = 1; i < soll.length; i++) nah(ys[0] - ys[i], (soll[i].platz - soll[0].platz) * HALB, `Platz von ${soll[i].id} gegenüber ${soll[0].id}`);
+  assert.deepEqual([...svg.matchAll(/class="name"[^>]*>([^<]+)</g)].map((m) => m[1]), soll.map((n) => n.name));
+});
