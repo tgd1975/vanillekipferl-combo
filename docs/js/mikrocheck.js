@@ -1,9 +1,9 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=ad1c08a8";
-import { noteName } from "./bewertung.js?v=ad1c08a8";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=ad1c08a8";
-import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=ad1c08a8";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=4a5f59a5";
+import { noteName, lochText } from "./bewertung.js?v=4a5f59a5";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=4a5f59a5";
+import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=4a5f59a5";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -238,6 +238,11 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       return { m: s.m, text: `Zupf die leere ${s.name}-Saite.`, octaveFree: false };
     }
     if (part.kind === "voice") return { m: part.notes[0].m, text: `Sing den ersten Ton deiner Stimme (${noteName(part.notes[0].m)}) – zum Anhören auf ▶ tippen.`, octaveFree: true, anhoeren: true };
+    if (part.kind === "harmonica") {
+      const n = part.notes[0];
+      return { m: n.m, text: `Spiel den ersten Ton deiner Stimme (Loch ${lochText(n.hole)}, ${noteName(n.m)}) – zum Anhören auf ▶ tippen.`, octaveFree: false, anhoeren: true,
+        timbre: "reed", jetzt: "Jetzt du – spiel den Ton nach." };
+    }
     if (part.kind === "shaker") return { onsets: 3, text: "Schüttel dreimal." };
     return { onsets: 3, text: "Schlag dreimal eine Taste an." };
   }
@@ -264,7 +269,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     // Solange der vorgespielte Ton klingt (und kurz danach), zählt nichts: sonst erkennt das Mikrofon den Lautsprecher.
     let taubBis = 0, warTaub = false;
     if (z.anhoeren) b.querySelector("[data-a=hoer]").onclick = () => {
-      synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, z.m, 1.4, "voice", 0.9);
+      synth.ensure(); synth.tone(synth.master, synth.ctx.currentTime + 0.05, z.m, 1.4, z.timbre || "voice", 0.9);
       taubBis = performance.now() + 2000; warTaub = true; gut = 0; letzte.length = 0;
       if (!fertig) { noteEl.textContent = "–"; nadel.setze(null); hint.style.color = ""; hint.textContent = "Hör zu …"; }
     };
@@ -276,7 +281,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     offBlock = mikro.onBlock((d, t) => {
       if (rec) { rec.push(new Float32Array(d)); }
       const taub = performance.now() < taubBis;
-      if (!taub && warTaub) { warTaub = false; gut = 0; if (!fertig) hint.textContent = "Jetzt du – sing den Ton nach."; }
+      if (!taub && warTaub) { warTaub = false; gut = 0; if (!fertig) hint.textContent = z.jetzt || "Jetzt du – sing den Ton nach."; }
       for (const f of a.feed(d, t)) {
         if (fertig || taub) continue;
         if (z.onsets) {

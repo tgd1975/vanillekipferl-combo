@@ -17,13 +17,13 @@
 // bei jedem Öffnen gerechnet – bis auf `sequenzen`: Konzept 4.2/E-10 verlangt „geprüft im Moment der Kritik mit der aktuellen Einstellung“, das
 // geht aus den Bestwerten (die auch „locker“ enthalten) nicht zurück. Alte Bestwerte werden einmal übernommen („zählen, wie sie sind“, 7.3).
 
-import { SEQUENZEN } from "./tonziel.js?v=ad1c08a8";
-import { punkteLesen } from "./kritik.js?v=ad1c08a8";
-import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=ad1c08a8";
-import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=ad1c08a8";
-import { sterne } from "./bewertung.js?v=ad1c08a8";
-import { TEILE_STAND } from "./kurs.js?v=ad1c08a8";
-import * as G from "./griffbrett.js?v=ad1c08a8";
+import { SEQUENZEN } from "./tonziel.js?v=4a5f59a5";
+import { punkteLesen } from "./kritik.js?v=4a5f59a5";
+import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=4a5f59a5";
+import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=4a5f59a5";
+import { sterne } from "./bewertung.js?v=4a5f59a5";
+import { TEILE_STAND } from "./kurs.js?v=4a5f59a5";
+import * as G from "./griffbrett.js?v=4a5f59a5";
 
 export const KEY = "vk.abzeichen";
 export const PUNKTE_KEY = "vk.gesang.punkte";
@@ -411,7 +411,7 @@ function schliesseEin(zeiten) {
   for (const r of [...RAENGE].reverse()) { if (r in zeiten) z = zeiten[r]; else if (z !== undefined) zeiten[r] = z; }
   return zeiten;
 }
-const KIND_NAME = { voice: "Gesang", fretted: "Saiten", keys: "Klavier", shaker: "Schüttelei" };
+const KIND_NAME = { voice: "Gesang", fretted: "Saiten", keys: "Klavier", shaker: "Schüttelei", harmonica: "Mundharmonika" };
 const LIED_GENAU = "Genauigkeit „normal“ oder „streng“";
 const neuestesJahr = (stuecke) => Math.max(0, ...stuecke.map((s) => s.year));
 const gruppeStuecke = (aktuell, jahr) => aktuell ? { id: "stuecke", titel: `Stücke ${jahr}`, link: "./", linkText: "Zu den Stücken" } : { id: "frueher", titel: "Frühere Jahre", link: "./", linkText: "Zu den Stücken" };

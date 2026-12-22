@@ -1,0 +1,38 @@
+# Probestück für tools/lied.py: Mundharmonika (Lochzeile) – 4/4 mit Viertel-Auftakt, Gesang und Mundharmonika, ein Haltebogen über
+# den Taktstrich, eine Pause, leichte Takte. Gebaut von tests/probestueck.py in einen Wegwerf-Ordner; erscheint nie auf der Seite.
+kennung = "probe-mundharmonika"
+jahr = 2026
+reihenfolge = 99
+kurztitel = "Probestück Mundharmonika"
+abzeichen = "🧪"
+
+notensatz = "notensatz.ly"
+viewer = "viewer.ly"
+
+melodie = "gesang"
+text = "verseOne"
+teile = [[1, 2], [2, 4]]
+leichte_takte = [2, 4]
+seiten = ["1 Partitur · 2 Mundharmonika (Lochzeile)"]
+
+[[stimme]]
+kennung = "gesang"
+name = "Gesang"
+art = "gesang"
+variable = "melody"
+symbol = "🎤"
+kachel = "Gesang"
+unterzeile = "Melodie"
+
+[[stimme]]
+kennung = "mundharmonika"
+variable = "harp"
+
+[[blatt]]
+kennung = "partitur"
+name = "Partitur"
+
+[[blatt]]
+kennung = "ueb-gesang"
+name = "Gesang (Übungsblatt)"
+stimmen = ["gesang"]

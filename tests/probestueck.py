@@ -24,6 +24,11 @@ entschlüsselt gleich der offenen Fassung, ein zweiter Bau ändert keine Datei, 
 Passwort nie aus), `--alle` ohne privates Repo lässt geschützte Einträge stehen – und die Node-Tests (auch der Leck-Test
 `tests/geschuetzt.test.mjs`) laufen gegen das Ergebnis.
 
+Dazu ein drittes Probestück mit Mundharmonika (`tests/probestueck-mundharmonika/`: 4/4 mit Viertel-Auftakt, Gesang und Mundharmonika,
+Lochangaben gegen die Belegung aus besetzung.toml, Haltebogen über den Taktstrich, Pause, `leichte_takte`): das Blatt ist die erzeugte
+Lochzeile (SVG mit Zeitmarken, PDF-Seite), und der Bau bricht ab bei einem Ton ohne Bending, einer falschen oder fehlenden Lochangabe,
+einem Akkord und fehlerhaften `leichte_takte`.
+
 Aufruf mit dem Paket `cryptography`:
   uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat
 """
@@ -39,6 +44,7 @@ import tempfile
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
 STUECK = WURZEL / "tests" / "probestueck"
 OHNE_GESANG = WURZEL / "tests" / "probestueck-instrumental"   # zwei Gitarren, ohne Gesang, Lage und Finger (E-7, E-8)
+HARFE = WURZEL / "tests" / "probestueck-mundharmonika"        # Gesang und Mundharmonika: Lochzeile, Haltebogen, Pause, leichte Takte
 LIED = WURZEL / "tools" / "lied.py"
 PROBE_PASSWORT = "Probe-Passwort-nur-fuer-Tests"     # nicht das der Combo (das steht im privaten Repo)
 fehler = []
@@ -305,6 +311,86 @@ def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
         r = subprocess.run(["node", "--test", "tests/geschuetzt.test.mjs"], cwd=WURZEL, capture_output=True, text=True,
                            env={**umgebung, "VK_DOCS": str(leck)})
         pruefe(r.returncode != 0, f"Leck-Test schlägt an: {name}")
+
+
+def mundharmonika(tmp):
+    """Stück mit Mundharmonika (Konzept mundharmonika-stimme.md): die Lochzeile als Blatt, Lochangaben gegen die Belegung."""
+    print("Stück mit Mundharmonika: Lochzeile, Lochangaben, leichte Takte")
+    docs = tmp / "docs-mundharmonika"
+    original = {d: (HARFE / d).read_bytes() for d in ("noten.ly", "lied.toml")}
+    r = subprocess.run([sys.executable, str(LIED), str(HARFE), "--docs", str(docs)], capture_output=True, text=True)
+    pruefe(r.returncode == 0, "Bau mit Mundharmonika (schreibend, mit PDF) gelingt")
+    if r.returncode != 0:
+        print(r.stdout, r.stderr)
+        sys.exit("Bau des Probestücks mit Mundharmonika ist fehlgeschlagen")
+    pruefe(all((HARFE / d).read_bytes() == t for d, t in original.items()) and "Bundangaben" not in r.stdout,
+           "der Bau schreibt nichts in noten.ly und lied.toml (die Lochangaben stehen von Hand in den Noten)")
+    song = json.loads((docs / "songs" / "probe-mundharmonika.json").read_text())
+    parts = {p["id"]: p for p in song["parts"]}
+    pruefe(list(parts) == ["gesang", "mundharmonika"] and parts["mundharmonika"]["kind"] == "harmonica", "Stimmen: Gesang und Mundharmonika")
+    harfe = parts["mundharmonika"]
+    pruefe([n["hole"] for n in harfe["notes"]] == [5, 6, 6, -6, 6, 7, 8, 7, -8, 7, -7, 7],
+           "Löcher je Ton (negativ = ziehen), der Haltebogen über den Taktstrich ist ein Ton")
+    pruefe([round(n["d"], 3) for n in harfe["notes"]] == [0.25, 0.25, 0.25, 0.25, 0.25, 0.5, 0.25, 0.5, 0.25, 0.25, 0.25, 0.5],
+           "Dauern: Auftakt, Haltebogen zusammengezogen (Viertel + Viertel = 0,5), Schlusspause nicht mitgezählt")
+    pruefe([n["m"] for n in harfe["notes"]] == [76, 79, 79, 81, 79, 84, 88, 84, 86, 84, 83, 84]
+           and harfe["range"] == [60, 96] and [h["n"] for h in harfe["holes"]] == list(range(1, 11)),
+           "Töne in Klanghöhe, Suchbereich c' bis c'''' und die Belegung (zehn Löcher) im JSON")
+    pruefe([n["syl"] for n in harfe["notes"]][:3] == ["Wir", "sin-", "gen"] and len(harfe["notes"]) == len(parts["gesang"]["notes"]),
+           "die Silben des Liedtexts stehen auch an den Tönen der Mundharmonika")
+    pruefe(song["pickup"] == 0.25 and song["length"] == 3.75, "Auftakt und Länge aus den Noten")
+    blatt = [b for b in song["sheets"] if b.get("parts") == ["mundharmonika"]]
+    pruefe(len(blatt) == 1 and blatt[0].get("print") is True and [b["id"] for b in song["sheets"]] == ["partitur", "ueb-gesang", "mundharmonika"],
+           "Blätter: Partitur, Übungsblatt Gesang und die erzeugte Lochzeile (ohne [[blatt]] in lied.toml)")
+    svg = (docs / "viewer" / blatt[0]["pages"][0]).read_text()
+    zahlen = re.findall(r'<g class="vk" data-t="([\d.]+)"[^>]*data-k="n"[^>]*><text[^>]*>([^<]*)</text>', svg)
+    pruefe([z[1] for z in zahlen] == ["5", "6", "6", "\u22126", "6", "7", "8", "7", "\u22128", "7", "\u22127", "7"]
+           and float(zahlen[0][0]) == 0.0, f"Lochzeile: zwölf Zahlen mit echtem Minuszeichen, die erste zur Zeit 0 (Auftakt) – {[z[1] for z in zahlen]}")
+    pruefe('data-k="r"' in svg and svg.count('fill-opacity="0.13"') == 2 and not re.search(r'(fill|stroke)="(?!currentColor|none)', svg),
+           "Lochzeile: die Pause eigens markiert, genau zwei Takte grau (2 und 4), keine Farben (schwarz-weiß druckbar)")
+    from pypdf import PdfReader
+    pdf = PdfReader(str(docs / "noten" / "probe-mundharmonika-notensatz.pdf"))
+    seite2 = pdf.pages[1].extract_text() if len(pdf.pages) > 1 else ""
+    pruefe(len(pdf.pages) == 2 and "Lochzeile" in seite2 and "\u22126" in seite2, "PDF: zwei Seiten, die zweite ist die Lochzeile")
+    eintrag = json.loads((docs / "songs" / "index.json").read_text())["stuecke"][0]
+    pruefe([p["id"] for p in eintrag["parts"]] == ["gesang", "mundharmonika"]
+           and eintrag["parts"][1]["tile"]["title"] == "Mundharmonika" and eintrag["parts"][1]["tile"]["sub"] == "Lochzeile"
+           and eintrag["pdf"]["pages"] == 2, "Liederliste: Kachel „Mundharmonika“ (Lochzeile), PDF mit 2 Seiten")
+
+    print("Node: die Tests über alle Stücke gegen das Stück mit Mundharmonika (Aufbau, künstliche Aufnahmen)")
+    r = subprocess.run(["node", "--test", "tests/stuecke.test.mjs", "tests/trainer.test.mjs"], cwd=WURZEL, capture_output=True, text=True,
+                       env={**os.environ, "VK_DOCS": str(docs), "VK_STUECKE": str(HARFE)})
+    pruefe(r.returncode == 0, "node --test (stuecke, trainer) mit dem Stück mit Mundharmonika besteht")
+    if r.returncode != 0:
+        print((r.stdout + r.stderr)[-2500:])
+
+    def meldet(name, aenderung, meldung):
+        ziel = tmp / name
+        shutil.copytree(HARFE, ziel)
+        for datei, (alt, neu) in aenderung.items():
+            text = (ziel / datei).read_text()
+            assert alt in text, f"{datei}: „{alt}“ nicht gefunden"
+            (ziel / datei).write_text(text.replace(alt, neu, 1))
+        r = bauen(ziel, tmp / f"docs-{name}", "--web")
+        pruefe(r.returncode != 0 and meldung in r.stdout + r.stderr, f"Abbruch: {name} -> „{meldung}“")
+        if r.returncode == 0 or meldung not in r.stdout + r.stderr:
+            print("   stdout/stderr:", (r.stdout + r.stderr)[-600:])
+
+    meldet("mh-ohne-bending", {"noten.ly": ('e\'\'4\\loch "5"', 'es\'\'4\\loch "5"')}, "ohne Bending nicht spielbar")
+    meldet("mh-loch-falsch", {"noten.ly": ('e\'\'4\\loch "5"', 'e\'\'4\\loch "6"')}, "ergibt nicht den Ton")
+    meldet("mh-loch-fehlt", {"noten.ly": ('b\'\'4\\loch "-7"', "b''4")}, "die Lochangabe fehlt")
+    meldet("mh-akkord", {"noten.ly": ('a\'\'4\\loch "-6"', '<a\'\' c\'\'\'>4\\loch "-6"'),
+                         "lied.toml": ('variable = "harp"', 'variable = "harp"\nsilben = false')}, "zwei Töne zugleich")
+    meldet("mh-leichte-zu-gross", {"lied.toml": ("leichte_takte = [2, 4]", "leichte_takte = [2, 9]")}, "nennt Takt 9")
+    meldet("mh-leichte-null", {"lied.toml": ("leichte_takte = [2, 4]", "leichte_takte = [0, 4]")}, "ganzen Taktnummern ab 1")
+    meldet("mh-blatt-kennung", {"lied.toml": ('[[blatt]]\nkennung = "partitur"',
+                                              '[[blatt]]\nkennung = "mundharmonika"\nname = "Lochzeile"\n\n[[blatt]]\nkennung = "partitur"')},
+           "ist die Lochzeile der Mundharmonika")
+    # leichte_takte ohne Mundharmonika-Stimme: das Probestück mit Gesang
+    ordner = kopie(tmp, "mh-leichte-ohne", {"lied.toml": ('melodie = "gesang"', 'melodie = "gesang"\nleichte_takte = [1]')})
+    r = bauen(ordner, tmp / "docs-mh-leichte-ohne", "--web")
+    pruefe(r.returncode != 0 and "nur mit einer Mundharmonika-Stimme" in r.stdout + r.stderr,
+           "Abbruch: leichte_takte ohne Mundharmonika-Stimme -> „nur mit einer Mundharmonika-Stimme“")
 
 
 def block_von(seite, kennung):
@@ -763,6 +849,7 @@ console.log(JSON.stringify(out));
         pruefe(r.returncode != 0 and "das PDF hat 3 Seiten" in r.stderr + r.stdout, "Abbruch: Seitenliste passt nicht zur Seitenzahl des PDFs")
 
         ohne_gesang(tmp)
+        mundharmonika(tmp)
 
     if fehler:
         sys.exit(f"{len(fehler)} Prüfung(en) fehlgeschlagen")

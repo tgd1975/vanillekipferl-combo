@@ -48,8 +48,8 @@ Für Bildschirmfotos mit entsperrter Seite oder dem Dialog reicht Chrome ohne Fe
 `playwright-core` (siehe unten, Layout messen) öffnet die Adresse, füllt das Feld `#sa-pw` und drückt „Öffnen“ (`dialog.sa button.prim`).
 
 Stimmen: die Kennungen aus `lied.toml` des Stücks (Stille Nacht: `sopran`, `alt1`, `alt2`, `bass`, `gitarre`,
-`uke-high`, `uke-low`, `e-bass`, `klavier`, `schuettelei`; Vorgaben in `besetzung.toml`). Sie stehen für vier Arten mit eigener Darstellung – wer das Layout ändert, schaut je eine an: Gesang (`sopran`),
-Saiten mit Bund (`gitarre`), Tasten (`klavier`, nur Timing), Schüttelei.
+`uke-high`, `uke-low`, `e-bass`, `klavier`, `mundharmonika`, `schuettelei`; Vorgaben in `besetzung.toml`). Sie stehen für fünf Arten mit eigener Darstellung – wer das Layout ändert, schaut je eine an: Gesang (`sopran`),
+Saiten mit Bund (`gitarre`), Tasten (`klavier`, nur Timing), Mundharmonika (Lochzeile, Zahlen und Striche statt Noten), Schüttelei.
 
 ## Bildschirmfotos in hell und dunkel
 

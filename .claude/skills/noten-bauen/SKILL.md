@@ -68,6 +68,17 @@ Der Bau liest `noten.ly` mit LilyPond und mit einigen Prüfungen; diese Regeln h
   Dauer, vor Bögen (`g'8.\3\fr "0"( a'16\3\fr "2")`). Beim Schreiben der Noten genügt es, sie wegzulassen: das Werkzeug ergänzt
   sie beim Bauen (siehe Ablauf, Schritt 2); eine vorhandene bleibt, wie sie ist. Ein Stück mit Gitarre oder Ukulele
   also erst ohne Schalter bauen und `noten.ly` mit committen.
+- **Mundharmonika** (Konzept `mundharmonika-stimme.md`): die Stimme (`kennung = "mundharmonika"`, `variable`) steht in Klanghöhe eine
+  Oktave über der Melodie, jede Note trägt gleich hinter der Dauer, vor Bögen, ihre Lochangabe `g''8\loch "6"` (pusten) oder
+  `d'''8\loch "-8"` (ziehen; ASCII-Bindestrich in der Quelle, im Satz das echte Minuszeichen U+2212 – die Funktion `loch`
+  aus Stille Nacht oder `tests/probestueck-mundharmonika/noten.ly` in `noten.ly` einfügen); ein Haltebogen-Ton trägt sie nur am ersten Ton.
+  Der Bau prüft jede Angabe gegen die Belegung (`blasen`/`ziehen` in `besetzung.toml`) und bricht ab bei einem Ton ohne Bending, einer
+  fehlenden oder nicht passenden Angabe (die Meldung nennt das richtige `\loch`), bei einem Akkord und bei Noten, die nicht unmittelbar in der
+  Variable stehen (keine Wiederholungen, keine wiederverwendeten Variablen). Der Liedtext liegt wie beim Gesang an den Tönen (abschaltbar: `silben = false`).
+  **Das Blatt der Stimme ist die Lochzeile**: `tools/lochzeile.py` erzeugt sie beim Bau als SVG mit Zeitmarken (Viewer) und als PDF-Seite
+  hinter den Notenseiten (vor der Schüttelei-Karte) – ohne `[[blatt]]` in `lied.toml`, in `seiten` mit eigener Seitenzahl. Die Partitur
+  trägt die Stimme als Notenzeile (`\clef "treble^8"`, Lochangabe über jeder Note). `leichte_takte = [1, 2, 6, 8]` (lied.toml, oberste Ebene)
+  hinterlegt diese Takte der Lochzeile grau. Eine neue Belegung: `besetzung.toml` (`art = "mundharmonika"`); die Bewertung steht in `REGELN.harmonica` (`bewertung.js`).
 - **Stück ohne Gesang** (Konzept `geschuetzte-stuecke.md`, E-7): `melodie` in `lied.toml` darf eine Instrumentalstimme sein
   (Gitarre, Klavier …), `text` entfällt dann, und es gibt keine Gesangsstimme im Stück. Die Teile des Lernpfads heißen
   ohne Liedtext „Takt a–b“ („Takt 5–9“, bei einem einzelnen Takt „Takt 5“). Eine Schüttelei-Karte gibt es dann nicht
@@ -177,6 +188,10 @@ nehmen. Diese Fehler heißen, dass die Quelle nicht stimmig ist – dort beheben
 - **„kein Tempo gefunden“, „das Tempo wechselt“, „Taktartwechsel“, „keine Schlagregel“, „Wiederholungszeichen“** –
   `global` braucht genau ein `\tempo 4 = 96` (mit Metronomangabe) und eine Taktart aus 2/4, 3/4, 4/4, 2/2, 3/8, 6/8,
   9/8, 12/8; Wechsel und Wiederholungen werden nicht unterstützt (Takte ausschreiben).
+- **„Mundharmonika, Takt n: … ohne Bending nicht spielbar“ / „die Lochangabe fehlt“ / „Loch … ergibt nicht den Ton“ / „zwei Töne zugleich“** –
+  der Ton hat in der Belegung (`besetzung.toml`) kein Loch, oder `\loch "…"` fehlt oder passt nicht zum Ton; die Meldung nennt das richtige
+  Loch. Ein Akkord geht nicht (die Lochzeile spielt einen Ton nach dem anderen). `leichte_takte` darf nur ganze Taktnummern ab 1 nennen,
+  höchstens bis zur Taktzahl des Stücks, und nur bei einer Mundharmonika-Stimme.
 - **„ein Blatt hat keine Kennung“ / „kommt zweimal vor“ / „steht nicht in lied.toml“** – ein `\bookpart` braucht
   `vkblatt = "…"` im `\header`, einmalig und passend zu `[[blatt]]` in `lied.toml`.
 - **„Kennung … ist vergeben“** – `index` und die Namen gemerkter Einstellungen (`tempo`, `spuren2`, `frei` …, gelesen
@@ -188,7 +203,7 @@ nehmen. Diese Fehler heißen, dass die Quelle nicht stimmig ist – dort beheben
 
 ## Stolpersteine
 
-- Ein Stück ohne Gesang (`tests/probestueck-instrumental/`) und das Probestück mit Gesang baut `tests/probestueck.py`; die
+- Ein Stück ohne Gesang (`tests/probestueck-instrumental/`), eines mit Mundharmonika (`tests/probestueck-mundharmonika/`) und das Probestück mit Gesang baut `tests/probestueck.py`; die
   Tests über alle Stücke (`tests/stuecke.test.mjs`) verlangen eine Melodiestimme, nicht mehr eine Gesangsstimme.
 - Der E-Bass (`bund_in_noten = false`) hat keine Bundangaben in `noten.ly`; das Werkzeug verteilt die Töne wie die
   LilyPond-Tabulatur. Beim Zweiklang zählt im Trainer jeder der beiden Töne als richtig (`alt`).
