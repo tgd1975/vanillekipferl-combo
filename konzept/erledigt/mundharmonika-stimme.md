@@ -1,6 +1,6 @@
 # Konzept: Mundharmonika als Stimme
 
-Stand: 2026-12-22 · Status: **umgesetzt** (Stufe 1, TD-69, 2026-12-22) · betrifft `besetzung.toml`,
+Stand: 2026-12-22 · Status: **umgesetzt** (Stufe 1, TD-70, 2026-12-22) · betrifft `besetzung.toml`,
 `tools/lied.py`, `tools/lilypond/`, `stille-nacht-heilige-nacht-2026/`, `docs/` (Startseite, Übungsseite, Trainer,
 Abzeichen, Handbuch), `tests/`
 
