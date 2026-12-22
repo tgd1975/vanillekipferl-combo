@@ -809,3 +809,12 @@ test("Seite Stufe 3: Töne und Lagen in den Einstellungen, 12 Knöpfe bei „Ben
   assert.match(js, /lagen\.length === 1 \? `in der \$\{G\.lageName\(lagen\[0\]\)\}` : `in den Lagen /);
   assert.ok(!/confirm\(|alert\(/.test(js));
 });
+
+test("nach einer falschen Antwort bei „Benennen“ geht es von selbst weiter, länger als nach einer richtigen; „Zeig’s mir“ wartet auf „Weiter“", () => {
+  const js = lies("docs/lagen/lagen.js");
+  const pause = +js.match(/const PAUSE = (\d+);/)[1], falsch = +js.match(/const PAUSE_FALSCH = (\d+);/)[1];
+  assert.ok(falsch > pause, "nach einem Fehler länger warten");
+  assert.match(js, /R\.timer = setTimeout\(naechsteFrage, vonSelbst \? PAUSE : PAUSE_FALSCH\)/);
+  assert.match(js, /knopf\.className = "falsch";[\s\S]*?abschliessen\(false, true\);/);
+  assert.match(js, /function zeigsMir\(\)[\s\S]*?abschliessen\(false\);/);
+});

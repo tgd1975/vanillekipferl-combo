@@ -6,12 +6,13 @@
 // (Kacheln mit Sternen), Mein Griffbrett (die Karte). Stufe 7: Zeitbonus-Balken (E-29), Punkte am Ende aufgeschlüsselt, die Antwortknöpfe bei „Benennen“
 // im Notenkreis (E-30, E-31) oder als Tasten, keine Frage doppelt in einer Runde (E-32), das beschriftete Brett in der Merkhilfe (E-33).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=ed7f71c0";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=ed7f71c0";
-import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=ed7f71c0";
+import * as G from "../js/griffbrett.js?v=4ae94d65";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=4ae94d65";
+import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=4ae94d65";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
+const PAUSE_FALSCH = 2500;              // … nach einer falschen Antwort bei „Benennen“: länger, damit der richtige Ton gelesen werden kann („Weiter“ kürzt ab)
 const BLITZ_RICHTIG = 250, BLITZ_FALSCH = 1200;   // Blitzrunde: so lange bleibt die Rückmeldung stehen (nach einem Fehler steht die Uhr)
 const $ = (id) => document.getElementById(id);
 const merkhilfe = merkhilfeKasten($("merkhilfe"));   // aufklappbarer Kasten, nur vor und nach der Runde (merkhilfe-kasten.js)
@@ -346,8 +347,9 @@ function stellungKnoepfe() {
   $("zeigBtn").disabled = R.phase !== "frage";
 }
 
-// Eine Frage ist fertig: Ergebnis merken; richtige Antworten gehen von selbst weiter, bei Fehler und „Zeig’s mir“ wartet es auf „Weiter“
-function abschliessen(vonSelbst) {
+// Eine Frage ist fertig: Ergebnis merken; richtige Antworten gehen von selbst weiter, eine falsche Antwort nach einer längeren Pause (`spaeter`),
+// „Zeig’s mir“ wartet auf „Weiter“
+function abschliessen(vonSelbst, spaeter = false) {
   if (R.blitz) return blitzAbschliessen(vonSelbst);   // richtig = von selbst weiter
   const e = G.ergebnis(R.st);
   R.ergebnisse.push(e); R.nr++; R.punkte += e.punkte;
@@ -356,7 +358,7 @@ function abschliessen(vonSelbst) {
   G.lerne(stand, e); abzeichenPruefen(); merkeStand();   // der Stand jeder Stelle wächst mit jeder Antwort, auch wenn die Runde nicht zu Ende gespielt wird
   status(`Frage ${Math.min(R.nr, G.REGELN.runde)} von ${G.REGELN.runde}`);
   stellungKnoepfe(); tempoAnzeige();
-  if (vonSelbst) R.timer = setTimeout(naechsteFrage, PAUSE);
+  if (vonSelbst || spaeter) R.timer = setTimeout(naechsteFrage, vonSelbst ? PAUSE : PAUSE_FALSCH);
 }
 
 function tippe(stelle) {
@@ -400,7 +402,7 @@ function antworte(k) {
     knopf.className = "falsch";
     markiere(f.stelle, { art: "antwort", text: G.tonName(f.ton) });
     rat(`✗ Das ist ${G.tonText(f.ton)}, nicht ${G.tonText(k)}.${R.blitz ? ` −${G.BLITZ.strafe} s` : ""}`, "bad");
-    abschliessen(false);
+    abschliessen(false, true);
   }
 }
 
