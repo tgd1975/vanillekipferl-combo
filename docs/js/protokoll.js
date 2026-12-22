@@ -291,6 +291,24 @@ export function rohStatistik(roh, sr) {
 }
 
 // Je Urteil, wie viele Noten
+// Eine Zeile am Ende jedes Laufs im Viewer, fürs Stottern: Verzögerungen und Abtastrate des Ausgangs, die höchste Zahl
+// gleichzeitig angelegter Töne, lange Bilder der Anzeige (Lücke über LANGES_BILD_MS zwischen zwei Bildern) und – wo der
+// Browser es kennt (AudioContext.playbackStats, Sekunden) – die Unterläufe der Audio-Ausgabe seit dem Start des Laufs.
+// `L` trägt die Zähler von wiedergabe.js, `ctx` ist der AudioContext (oder etwas mit denselben Feldern), `stand0` der
+// Stand der Unterläufe beim Start (ausgabeStand).
+export function wiedergabeZeile(L, ctx, stand0 = null) {
+  const ms = (x) => (typeof x === "number" && Number.isFinite(x) ? `${Math.round(x * 1000)} ms` : "–");
+  const t = [`Ausgabe base ${ms(ctx && ctx.baseLatency)}, output ${ms(ctx && ctx.outputLatency)}, Abtastrate ${ctx && ctx.sampleRate ? `${ctx.sampleRate} Hz` : "–"}`,
+    `Töne gleichzeitig höchstens ${L.spitze || 0} (angelegt ${L.angelegt || 0}, stumm nicht angelegt ${L.uebersprungen || 0})`,
+    `lange Bilder (über 50 ms) ${L.langeBilder || 0} von ${L.bilder || 0}${L.langeBilder ? `, größte Lücke ${Math.round(L.groessteLuecke)} ms` : ""}`];
+  const s = ctx && ctx.playbackStats;
+  if (stand0 && s && typeof s.underrunEvents === "number") {
+    const n = s.underrunEvents - stand0.ereignisse, d = (+s.underrunDuration || 0) - stand0.dauer;
+    t.push(`Unterläufe ${Math.max(0, n)} (zusammen ${Math.round(Math.max(0, d) * 1000)} ms)`);
+  }
+  return `Wiedergabe: ${t.join(", ")}`;
+}
+
 export function urteilSumme(noten) {
   const s = { ok: 0, frueh: 0, spaet: 0, knapp: 0, falsch: 0, fehlt: 0 };
   for (const r of noten) if (r.urteil in s) s[r.urteil]++;

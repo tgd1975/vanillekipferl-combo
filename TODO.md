@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-72
+Nächste Kennung: TD-73
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-72 - **Abspielen am Handy ausprobieren:** „Stille Nacht“, Alt 1 am vivo V21 abspielen (https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1) – sind Ton und Strich jetzt flüssig, und springt die Zeile rechtzeitig um (schon eine Dreiviertelsekunde vor dem Zeilenende, die neue Zeile oben, die nächste meist schon zu sehen)? Wenn es noch stottert, im Viewer unter ⋯ Mehr „Protokoll kopieren“ und in den Chat: die neue Zeile „Wiedergabe: …“ zeigt Unterläufe der Audio-Ausgabe und lange Bilder. *(Abspielen Handy)*
 - [ ] TD-71 - **Mundharmonika-Takte mit der Combo ausprobieren:** sobald „Stille Nacht“ mit der neuen Kachel „Mundharmonika“ online ist – mit der echten C-Mundharmonika die Lochzeile spielen (zuerst die grauen Takte 1, 2, 6, 8, dann die übrigen), im Mikro-Check „Probe aufnehmen“ für ein paar Töne (Löcher 4 bis 9 gepustet und gezogen) und im Viewer „Aufnehmen“: erkennt der Trainer die Töne richtig (Oktave, gezogene Töne, Loch 8 und 9 in Takt 3 und 9), ist die Lochzeile gut lesbar (Größe der Zahlen, Minus, graue Takte) am Handy und gedruckt, klingt „Abspielen“ (Zungenklang) brauchbar? Was fehlt oder stört, in den Chat; die Probe-Dateien (nur Mundharmonika-Töne) für die Tests gehen ins private Repo. *(Mundharmonika)*
 - [ ] TD-66 - **Notenlesetrainer am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/lesen/ – hochkant und quer eine Lernrunde in „ohne · Kern“ und eine in „gemischt · Kern“ (drei Reihen Knöpfe; am Rechner auch # oder - vor dem Buchstaben), dazu eine ⚡ Challenge bis „Fine.“ (fühlt sich das Tempo ab Adagio richtig an, ist ein Fehler mit einem halben Takt zu streng oder zu mild, deckt die Pause die Bahn zu und pausiert das Spiel beim App-Wechsel?); einmal absichtlich falsch tippen (die Bahn hält, bis die richtige Taste kommt), pausieren; mit Bronze öffnet sich „Kern + darüber“. Passen das Tempo der Bahn (eine Note je 4 s) und der Zeitbonus (voll bis 1,5 s)? Ist der Ton hörbar, sind die Texte verständlich? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Notenlesetrainer)*
 - [ ] TD-60 - **Lagen-Melodien mit der Gitarre ausprobieren:** sobald online (fünf Stücke „… · Lagenübung“ mit Passwort, je vier Stimmen 0./II./V./VII. Lage) – Morgengruß in allen vier Lagen spielen, danach die Griffhilfe (Seite 2 des PDFs) mit deinen Griffen vergleichen. Stimmt jede Zeile der Griffhilfe, vor allem die neue 0. Lage (a′ mit Streckung im Brücken-Lied)? Ist ♩ = 72 gemütlich, und trifft der Trainer die Töne (er hört nur die Tonhöhe, die Lage gilt auf Ehre)? Was stört, in den Chat. *(Lagen-Melodien)*
