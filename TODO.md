@@ -15,11 +15,11 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## In Umsetzung
 
-- [ ] TD-54 - **Abzeichen Stufe 1 (Liste, Gesang, Lagen):** Seite „Abzeichen“, Medaillen mit Sprechblase, Sequenzen, Stimmlage, Lagen und Stimmgerät, Reihe auf der Startseite (konzept/offen/abzeichen.md). *(Abzeichen)*
 - [ ] TD-55 - **Abzeichen Stufe 2 (Stücke):** Motiv je Stück, Medaillen je Stimme, „Lied gesungen“, „Zweite Stimme“, Meldung auf der Übungsseite (konzept/offen/abzeichen.md). *(Abzeichen)*
 
 ## Erledigt
 
+- [x] TD-54 - **Abzeichen Stufe 1 (Liste, Gesang, Lagen):** Seite „Abzeichen“, Medaillen mit Sprechblase für Sequenzen, Stimmlage, Lagen und Stimmgerät, Reihe auf der Startseite – auf main und online (Zweig `abzeichen-liste`). [2026-12-22]
 - [x] TD-53 - **Kontakt für Datenschutzfragen:** über das GitHub-Konto tgd1975, eingetragen im Impressum und unter „Löschen und deine Rechte“ auf der Handbuch-Seite „Impressum und Datenschutz“. [2026-12-22]
 - [x] TD-51 - **Lagentrainer Stufe 7 (Tempo-Balken und Notenkreis):** Zeitbonus-Balken, Punkte am Rundenende aufgeschlüsselt, Antwortknöpfe als Notenkreis (Tasten wählbar), keine Frage doppelt, beschriftetes Griffbrett in der Merkhilfe (auf main und online, Konzept E-29 bis E-33). [2026-12-22]
 - [x] TD-42 - **Lagentrainer Stufe 5 (E-Bass und Ukulele):** Knöpfe je Instrument auf der Startseite, vier Saiten, Stand je Instrument, eine Ukulele mit hohes g / low G, Merkhilfe mit Merksätzen – auf main und online (Zweig `lagen-instrumente`); Konzept nach `konzept/erledigt/`. [2026-12-21]

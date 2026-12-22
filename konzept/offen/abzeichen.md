@@ -1,6 +1,6 @@
 # Konzept: Abzeichen für alles Üben
 
-Stand: 2026-12-22 · Status: **entschieden (Abschnitt 10), noch nicht umgesetzt** · betrifft `docs/index.html` (Startseite), neue Seite `docs/abzeichen/`,
+Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 1 von 2 umgesetzt, TD-54; Stufe 2 TD-55)** · betrifft `docs/index.html` (Startseite), neue Seite `docs/abzeichen/`,
 neues Modul `docs/js/abzeichen.js`, `docs/js/kurs.js`, `docs/viewer/` (Übungsseite), `docs/gesang/`, `docs/lagen/`
 (Ansicht „Abzeichen“), `docs/handbuch/`, `tools/lied.py` und `tools/vorlage/` (Motiv je Stück), Skill `neues-stueck`,
 `tests/`
@@ -313,6 +313,11 @@ Neuer Schlüssel `vk.abzeichen`:
   3 + 2 × Teile + Notenzeilen und nicht eindeutig umkehrbar). Die Übungsseite legt sie darum als `nTeile` neben `n` in
   `vk.kurs.<stück>.<stimme>` ab (`merkeAnzahl`). So braucht die Seite „Abzeichen“ keine Notendaten und kein Passwort;
   Titel, Stimmen und Motive stehen im öffentlichen `index.json`.
+- Abweichung der Umsetzung (Stufe 1): `vk.abzeichen` führt zwei weitere Felder. `sequenzen` ({Sequenz: Zeitpunkt})
+  merkt die Sequenzen, die mit „normal“ oder „streng“ mindestens 80 Punkte hatten – E-10 lässt sich aus den Bestwerten
+  (die auch „locker“ enthalten) nicht zurückrechnen; `null` heißt: die alten Bestwerte sind noch nicht übernommen,
+  sie werden einmal übernommen und zählen, wie sie sind. `stimmen` ({Instrument: erste Wahl}) merkt, welche
+  Instrumente im Stimmgerät gewählt waren (Leitlinie 6, E-15). Beides sind Ereignisse, kein Fortschritt.
 - Kaputter oder gesperrter Speicher wird still ersetzt, wie bei allen anderen Schlüsseln.
 
 ### 7.3 Nachträglich
