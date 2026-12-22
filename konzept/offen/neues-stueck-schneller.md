@@ -1,6 +1,6 @@
 # Konzept: Ein neues Stück schneller fertig
 
-Stand: 2026-12-22 · Status: **in Diskussion** · betrifft `tests/`, `tools/`, `.claude/agents/`, `.claude/skills/`,
+Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 1 von 3)** · betrifft `tests/`, `tools/`, `.claude/agents/`, `.claude/skills/`,
 `.claude/workflows/`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
@@ -83,8 +83,10 @@ Umsetzer im Ergebnis eigens, was dem Trainer fehlt. Dann hält der Workflow vor 
 es mit `weiter`, wie nach Rückfragen. Am Test, an den Grenzwerten und am Tempo des Stücks ändert der Umsetzer nichts; das steht dann auch
 im Auftrag zum Nachbessern, wo es heute fehlt.
 
-Ob die Regie zuerst fragt oder gleich bauen lässt, ist offen (Abschnitt 8, Frage A). Die Reihenfolge steht fest: Die neue Fähigkeit kommt
-als eigener Schritt nach `main`, dann wird `main` in den Zweig des Stücks geholt, dann prüfen Notenlektor und Prüfer.
+Die Regie lässt die fehlende Fähigkeit gleich bauen und sagt dem Besitzer in einem Satz, was dazukommt und wie viel länger es dauert
+(E-2). Sie kommt als eigener Schritt mit eigenem Prüfer nach `main`, dann wird `main` in den Zweig des Stücks geholt, dann prüfen
+Notenlektor und Prüfer. Muss sich dafür an der Bewertung etwas ändern, gilt das nur für die neue Art von Noten: Vorhandene Stücke werden
+bewertet wie vorher, und die Änderung steht in `../erledigt/trainer.md` und in der Meldung an den Besitzer.
 
 ### 3.4 Falscher Alarm im Leck-Test
 
@@ -121,7 +123,7 @@ Ansehen und beurteilen muss die Bilder weiter der Agent. Der Prüfer macht seine
 Zu holen sind hier nur wenige Minuten je Stück. Die 10 bis 15 Minuten aus der ersten Auswertung waren zu hoch gegriffen,
 weil dort andere Arbeit im selben Befehl mitgezählt war.
 
-## 6 Nach dem Nutzungslimit weitermachen (noch keine Stufe)
+## 6 Nach dem Nutzungslimit weitermachen (keine Stufe)
 
 Am 2026-12-21 hat das 5-Stunden-Limit drei Chats um 16:07 gestoppt. Es endete um 16:20, weiter ging es in allen dreien erst
 um 18:02 mit dem „cont“ des Besitzers. Von selbst weitergemacht hat keiner. Was die Dokumentation von Claude Code hergibt:
@@ -135,7 +137,8 @@ um 18:02 mit dem „cont“ des Besitzers. Von selbst weitergemacht hat keiner. 
 | Abgebrochene Agenten fortsetzen | geht, ihr Verlauf bleibt erhalten |
 
 Ausprobieren lässt sich der Wecker nur an einem echten Limit. Gehören würde er in den Skill `afk`, der für alle Projekte
-gilt, nicht in dieses Repo. Die Stufen 1 bis 3 hängen nicht davon ab. Ob der Versuch gewollt ist, ist offen (Abschnitt 8, Frage B).
+gilt, nicht in dieses Repo. Die Stufen 1 bis 3 hängen nicht davon ab. Der Besitzer will den Versuch (E-3); der Wecker steht seit 2026-12-22 im Skill
+`afk`, was er taugt, zeigt das nächste Limit.
 
 ## 7 Stufen der Umsetzung
 
@@ -155,12 +158,10 @@ ersten Bericht des Umsetzers.
 
 ## 8 Entscheidungen
 
-Entschieden am 2026-12-22 (Antwort „ack“ im Chat auf den Vorschlag). Offen sind zwei Fragen:
-
-- **Frage A (Trainer kann etwas nicht):** Zuerst den Besitzer fragen, ob gebaut oder das Stück angepasst wird, oder immer gleich bauen
-  und nur ansagen? Vorschlag: zuerst fragen, denn Grenzwerte der Bewertung ändern sich nur auf sein Wort.
-- **Frage B (Wecker):** Den Wecker beim nächsten echten Nutzungslimit ausprobieren (Abschnitt 6)?
+Entschieden am 2026-12-22 (E-1 mit „ack“ im Chat, E-2 und E-3 im Formular). Offen ist nichts mehr.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
 | E-1 (Umfang) | Welche der fünf Vorschläge aus der Auswertung kommen ins Konzept? | **Neues früh erkennen, Foto-Skript und gezielter testen.** Das Weitermachen nach dem Nutzungslimit erst, wenn geklärt ist, ob es geht. MusicXML statt Foto ist nicht dabei. |
+| E-2 (Trainer kann etwas nicht) | Braucht ein neues Stück etwas, das der Trainer noch nicht kann: zuerst fragen oder gleich bauen? | **Gleich bauen, nur ansagen**, auch wenn sich dadurch die Bewertung ändert – statt zuerst zu fragen und das Stück so lange warten zu lassen. |
+| E-3 (Wecker) | Beim nächsten „bin weg“ einen Wecker ausprobieren, der den Chat etwa alle 30 Minuten weitermachen lässt? | **Ja, ausprobieren**, im Skill `afk`. |
