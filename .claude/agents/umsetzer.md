@@ -62,10 +62,36 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
    der Quelle, nie aus dem Gedächtnis. Was in der Quelle nicht lesbar oder zweifelhaft ist (undeutliche Note,
    fehlender Takt), nicht raten: im Bericht als Frage nennen.
 3. Bauen mit `tools/lied.py <Stück-Ordner>`; die Prüfungen des Baus sind die ersten Gegenleser – Meldungen beheben,
-   nie die Prüfung lockern. Auf der Seite ansehen (Startseite, Übungsseite je einer Stimme jeder Art, hell und dunkel).
-4. Wird die Lage einer Gesangsstimme (`besetzung.toml`) überschritten, ist das eine Frage an den Besitzer: Stimme,
+   nie die Prüfung lockern.
+4. **Gleich nach dem ersten Bau die Tests nur für das Stück**, noch vor Druckbild und Fotos – so zeigt sich sofort, ob
+   Werkzeug und Trainer das Stück können. Die Ausgabe nennt „nur Stück <kennung>“; ist genau dieses Stück nicht geladen
+   (Kennung, Passwort, `VK_DOCS`), bricht der Lauf ab. Offenes Stück:
+
+   ```sh
+   VK_NUR=<kennung> node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
+   ```
+
+   Geschütztes Stück (gegen die Kopie von `docs/`, gebaut mit dem Probe-Passwort, Abschnitt unten; `VK_STUECKE` zeigt
+   auf den Stück-Ordner, dort liest der Test der Schüttelei-Karte `lied.toml`):
+
+   ```sh
+   VK_NUR=<kennung> VK_DOCS=<Scratchpad>/seite/docs VK_PASSWORT=Probe-Passwort-nur-fuer-Tests \
+     VK_STUECKE=../vanillekipferl-combo-privat-<kurzname>/<Stück-Ordner> \
+     node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
+   ```
+
+   Die ganze Suite ohne `VK_NUR` läuft weiter vor jedem Commit unter `docs/`. Danach auf der Seite ansehen
+   (Startseite, Übungsseite je einer Stimme jeder Art, hell und dunkel).
+5. **Was Werkzeug oder Trainer nicht können**, meldest du eigens: eine neue Taktart oder Stimmenart, Anschläge dichter als
+   erprobt, Tests nur für das Stück, die rot bleiben, weil Erkennung oder Bewertung das nicht hergeben (Skill
+   `neues-stueck`, Prüfpunkte). Im Workflow steht es im Feld `trainerFehlt`, im Bericht in der Zeile „Fehlt dem Trainer“,
+   je Sache mit Stimme, Takt und rotem Test. **Nichts lockern und nicht selbst bauen:** keine Änderung an `tools/`,
+   `docs/js`, den Grenzwerten, den Tests oder am Tempo des Stücks – die Fähigkeit kommt als eigener Schritt. Committe dann
+   nur die Quellen; Erzeugtes unter `docs/` bleibt draußen, solange diese Tests rot sind (am Ende `git restore docs`, Neues
+   mit `git clean -fd docs`). Druckbild und Bilder machst du trotzdem fertig.
+6. Wird die Lage einer Gesangsstimme (`besetzung.toml`) überschritten, ist das eine Frage an den Besitzer: Stimme,
    Takt, Ton im Bericht nennen, Töne nicht eigenmächtig umsetzen und `besetzung.toml` nicht ändern.
-5. README des Stück-Ordners nach `tools/vorlage/README.md` und die Zeile in der Tabelle der Stücke im README an der
+7. README des Stück-Ordners nach `tools/vorlage/README.md` und die Zeile in der Tabelle der Stücke im README an der
    Wurzel. Ein neues Stück hat keine Konzeptdatei und keine Zeile in `TODO.md`, außer der Auftrag nennt sie.
 
 ## Ein geschütztes Stück anlegen oder ändern
@@ -84,10 +110,11 @@ des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die 
    `arrangeur_link` nur, wenn der Besitzer eine Nennung will) entsteht im **privaten** Worktree – nie im öffentlichen Repo, auch nicht kurz. Das README des Stücks und
    die Entscheidungen des Besitzers stehen dort.
 3. Gebaut wird aus dem **öffentlichen** Worktree, mit dem Pfad des Stück-Ordners, **nur in einen Scratch-Ordner**:
-   `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../vanillekipferl-combo-privat-<kurzname>/<Stück-Ordner> --pruefen --docs <Scratchpad>/seite/docs 2>&1 | cat`
-   (vorher eine Kopie von `docs/` dorthin). Ohne `--docs` bricht das Werkzeug ab („geschützte Stücke veröffentlicht die CI des privaten Repos …“) –
-   den Schalter `--ci-veroeffentlichen` setzt nur die Action, nie du. Das Werkzeug findet `geheim.toml` im privaten Worktree selbst (nach oben gesucht)
-   und schreibt nur verschlüsselte Dateien (`.enc`); `pdf/` mit dem Klartext-PDF landet im privaten Stück-Ordner.
+   `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../vanillekipferl-combo-privat-<kurzname>/<Stück-Ordner> --pruefen --docs <Scratchpad>/seite/docs --geheim <Scratchpad>/geheim-probe.toml 2>&1 | cat`
+   (vorher eine Kopie von `docs/` dorthin und die Datei mit dem Probe-Passwort aus Punkt 5 anlegen). Gleich danach die Tests
+   nur für das Stück (oben, „Ein neues Stück anlegen“, Schritt 4). Ohne `--docs` bricht das Werkzeug ab („geschützte Stücke veröffentlicht die CI des privaten Repos …“) –
+   den Schalter `--ci-veroeffentlichen` setzt nur die Action, nie du. Ohne `--geheim` fände das Werkzeug `geheim.toml` des privaten Repos selbst (nach oben
+   gesucht); zum Prüfen nimmst du das Probe-Passwort, sonst kann kein Test die Kopie lesen. Es schreibt nur verschlüsselte Dateien (`.enc`); `pdf/` mit dem Klartext-PDF landet im privaten Stück-Ordner.
 4. Zwei Commit-Folgen: im **privaten** Zweig die Quellen (`noten.ly`, `notensatz.ly`, `viewer.ly`, `lied.toml`, `README.md`, `pdf/`); im **öffentlichen**
    Zweig nur, was nicht erzeugt wird: die Zeile im README an der Wurzel (Ordner „privates Repo“, kein Link) und `TODO.md` – keine `.enc`-Dateien,
    keine Änderung an Liste, Startseite oder Stempel dafür. Nicht pushen, nicht mergen – auch nicht im privaten Repo. Veröffentlicht ist das Stück,
@@ -138,6 +165,7 @@ Schritt: <ID> (<Name>) – Zweig <kurzname>, Worktree ../vanillekipferl-combo-<k
 Geändert: <ein bis fünf Zeilen>
 Abweichungen vom Auftrag: <keine | was und warum>
 Geprüft: Tests <n> grün | rot (<welcher>), Stempel aktuell, Build ohne Unterschied; nicht prüfbar: <was>
+Fehlt dem Trainer: <nichts | was, Stimme, Takt, roter Test>   (nur bei einem neuen Stück)
 Bilder: <Pfade> (hell und dunkel)
 Für den Besitzer zum Ausprobieren: <keine | was, mit welcher Stimme>
 Offene Fragen: <keine | nummeriert, jede für sich verständlich>
