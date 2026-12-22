@@ -19,16 +19,13 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** https://tgd1975.github.io/vanillekipferl-combo/docs/pedal/vanillekipferl-combo.json herunterladen, in der Pedal-App „Import“, dann „Upload Profiles“ (Handbuch-Kapitel „Fußpedal“, Abschnitt „Das Pedal einrichten“) – erst dann sendet das Pedal A Bild auf, B Bild ab, C Pos1, D Ende. Danach ein paar Tritte auf der Übungsseite: startet C mit einem Tritt? *(Pedal)*
 - [ ] TD-50 - **Canon in D mit der anderen Gitarre üben:** Gitarre 1 und Gitarre 2 je einmal öffnen – „Anhören“ spielt beide, alle anderen Schritte und das freie Üben nur die andere; wer unter ♫ Spuren schon etwas eingestellt hat, behält das beim freien Üben (die Schritte setzen es neu). Dazu im Mikro-Check Schritt 4 „↻ nochmal“. *(Canon Gegenstimme)*
 
-## Neues Stück schneller
-
-- [ ] TD-75 - **Stufe 3 (Gezielter testen):** `mikro-dauer.test.mjs` aufgeteilt, während der Arbeit nur betroffene Tests – konzept/offen/neues-stueck-schneller.md. *(Chat Zeitaufwand)*
-
 ## Einführungsfilm
 
 - [ ] TD-76 - **Stufe 1 (Probeszene):** Szene 5 und 6 des Films „Drei Tipps genügen“ (31 s) mit Stimmen, Gesang und echter Seite, dazu eine unverlinkte Probeseite – konzept/offen/einfuehrungsfilm.md. *(Chat Einführungsfilm)*
 
 ## Erledigt
 
+- [x] TD-75 - **Stufe 3 (Gezielter testen):** die Mikro-Tests mit Wartezeiten in zwei eigenen Dateien, während der Arbeit nur betroffene Tests; ein Zeitgewinn für die ganze Suite ist nicht belegt, weil der Rechner beim Messen belastet war – konzept/offen/neues-stueck-schneller.md (Zweig gezielt-testen, 44621eb). [2026-12-23]
 - [x] TD-74 - **Stufe 2 (Foto-Skript):** `tools/bilder.cjs` macht alle Bilder eines Stücks in einem Aufruf, Playwright und Chrome finden die Skripte selbst (Zweig foto-skript, 09dc721). [2026-12-23]
 - [x] TD-69 - **Stufe 6 (Bassschlüssel):** Bassschlüssel im Notenlesetrainer online – vier Bereiche von C bis c'', eigener Stand, eigene Medaillen (`lesen.bass.…`) und Karte, Merksätze „Geh Heim Du Fauler Affe“ und „Alle Cowboys Essen Gras“, zwei Knöpfe auf der Startseite; dazu ♭ und ♯ in Merkhilfe und Karte nicht mehr abgeschnitten – konzept/erledigt/notenlesen.md (Zweig notenlesen-bass, 6420d53). [2026-12-23]
 - [x] TD-73 - **Stufe 1 (Neues früh erkennen):** `VK_NUR` prüft nur ein Stück (nie grün ohne dieses), der Workflow hält vor den Prüfern, wenn dem Trainer etwas fehlt, Ansage der Dauer in der Fragerunde, der Fehlalarm im Leck-Test ist weg (Proben aus den Noten) (Zweig neues-frueh, acf52dc, 728c058). [2026-12-22]

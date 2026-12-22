@@ -20,6 +20,9 @@ Umsetzung (Skill `regie`). Stück: $ARGUMENTS
 | 4 Rückfragen | Haupt-Chat | Was ein Agent nicht entscheiden darf, als Formular; danach wieder Schritt 3 mit `weiter` |
 | 5 Ausliefern | Haupt-Chat (Skill `veroeffentlichen`) | Beide Prüfer haben freigegeben: Zweig nach `main`, veröffentlichen, Startseite hell und dunkel ansehen |
 
+Testläufe: Während der Arbeit am Stück laufen nur dessen Tests (`VK_NUR`), die ganze Suite erst vor einem Commit unter
+`docs/` und nach einem Merge von `main` – Befehle im Agenten `umsetzer`.
+
 Ohne Quellen anfangen gilt nicht: fehlt etwas (Liedtext, Akkorde, die Noten selbst), zuerst danach fragen.
 
 ## Schritt 2: die Fragen

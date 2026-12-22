@@ -32,8 +32,8 @@ Bremsen lassen sich beheben:
   alle geschützten Stücke neu zu bauen: 81 s statt 8 s, und mit jedem Stück mehr.
 - **Jeder Agent baut sich sein Foto-Werkzeug.** In den Protokollen stehen 173 selbst geschriebene Playwright-Befehle von
   55 Agenten. Wo Playwright liegt, steht nirgends; die Stück-Agenten haben elfmal die ganze Platte abgesucht (7 min).
-- **Tests laufen öfter als nötig.** Die ganze Suite dauert allein 25 s, und so lang braucht schon eine einzige Datei:
-  `mikro-dauer.test.mjs` wartet in echter Zeit. Die elf Stück-Agenten haben die Suite 31-mal gestartet.
+- **Tests laufen öfter als nötig.** Die ganze Suite dauerte allein 25 s, und so lang brauchte schon eine einzige Datei:
+  `mikro-dauer.test.mjs` wartete (vor Stufe 3) in echter Zeit. Die elf Stück-Agenten haben die Suite 31-mal gestartet.
 
 Dazu kommt ein falscher Alarm: `geschuetzt.test.mjs` meldet auf diesem Rechner „stille-nacht-1.svg enthält Klartext aus
 canon“. Verglichen werden die ersten 400 Zeichen des Notenblatts, und die sind bei beiden Stücken gleich: Kopf, Stil und
@@ -115,8 +115,8 @@ Ansehen und beurteilen muss die Bilder weiter der Agent. Der Prüfer macht seine
 
 - **Während der Arbeit** laufen nur die Testdateien, die zur Änderung gehören; bei einem Stück die über alle Stücke mit
   `VK_NUR`. Die ganze Suite läuft ohne `VK_NUR` vor jedem Commit unter `docs/` und noch einmal nach einem Merge von `main`, wie bisher.
-- **`mikro-dauer.test.mjs` wird auf mehrere Dateien aufgeteilt.** Node lässt Dateien gleichzeitig laufen; danach bestimmen
-  `mundharmonika.test.mjs` und `trainer.test.mjs` mit rund 15 s die Dauer der Suite. Kein Testfall entfällt, keine Wartezeit wird
+- **`mikro-dauer.test.mjs` ist auf mehrere Dateien aufgeteilt.** Node lässt Dateien gleichzeitig laufen; danach sollen
+  `mundharmonika.test.mjs` und `trainer.test.mjs` mit rund 15 s die Dauer der Suite bestimmen (gemessen: unten). Kein Testfall entfällt, keine Wartezeit wird
   gekürzt. Arbeiten mehrere Agenten gleichzeitig, ist der Gewinn kleiner.
 - Für den Prüfer ändert sich nichts: Er baut und testet weiter alles, was der Zweig betrifft.
 
@@ -189,6 +189,38 @@ gegenüber Abschnitt 4:
 - **Chrome:** Die drei Skripte suchen in derselben Reihenfolge; `mikro-pruefen.cjs` nahm vorher nur `/usr/bin/google-chrome`. Ist
   `CHROME` gesetzt, gilt nur dieser Pfad, auch bei `layout-pruefen.cjs`, das sonst still auswich.
 - **Mehrere Playwright** im Zwischenspeicher von `npx`: die höchste Version.
+
+### Umgesetzt am 2026-12-23: Stufe 3 (Gezielter testen)
+
+`mikro-dauer.test.mjs` aufgeteilt; die Regel für die Testläufe in der Umsetzer-Anleitung, in den Skills `noten-bauen`,
+`neues-stueck` und `probe-auswerten` und im README. Gleich viele Tests wie vorher (dieselben Namen wie auf `main`), alle
+grün; keine Wartezeit gekürzt, keine Prüfung gelockert. Abweichungen und Zusätze gegenüber Abschnitt 5:
+
+- **Drei Dateien:** `mikro-dauer.test.mjs` behält die reinen Entscheidungen und den Wake Lock; die Fälle, die in echter Zeit
+  warten, stehen in `mikro-wiederverbinden.test.mjs` und `mikro-abbruch.test.mjs`, die Attrappen in `mikro-attrappe.mjs`.
+- **Wackler in `protokoll.test.mjs`:** Der Test zur Blocklücke wartet 610 statt 600 ms. Ein Timer hatte 1 ms früher ausgelöst,
+  599 ms sind nicht „6xx“. Die Prüfung ist unverändert.
+
+**Dauer je Datei** – das ist belegt (`node --test` mit nur dieser Datei, Last = 1-Minuten-Wert):
+
+| Datei | Tests | Dauer | Last |
+|---|---|---|---|
+| `mikro-dauer.test.mjs` vorher | 18 | 24,9 s | 10,7 |
+| `mikro-dauer.test.mjs` | 8 | 0,1 s | 10,4 |
+| `mikro-wiederverbinden.test.mjs` | 6 | 13,0 s | 10,4 |
+| `mikro-abbruch.test.mjs` | 4 | 12,0 s | 8,7 |
+| zum Vergleich `mundharmonika.test.mjs` | 25 | 21,5 s | 7,4 |
+
+**Dauer der ganzen Suite** – abwechselnd gemessen, nie zwei zugleich:
+
+| Paar | vorher (`main` 59012b0) | nachher | Last vorher / nachher |
+|---|---|---|---|
+| 1 | 41,8 s | 29,5 s | 2,4 / 4,9 |
+| 2 | 39,7 s | 49,4 s | 4,6 / 4,9 |
+| 3 | 43,6 s | 76,2 s | 5,0 / 9,4 |
+
+Der Rechner war nicht unbelastet, andere Arbeit lief mit. **Ein Gewinn für die ganze Suite ist damit nicht belegt**; das
+Kriterium „auf unbelastetem Rechner gemessen“ aus Abschnitt 7 ist nicht erfüllt.
 
 ## 8 Entscheidungen
 
