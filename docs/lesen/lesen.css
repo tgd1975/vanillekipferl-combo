@@ -1,0 +1,191 @@
+/* Notenlesetrainer: dieselben Farben wie der Lagentrainer, dazu die Farben der Notenbahn (Konzept konzept/offen/notenlesen.md, 3.2 und 9).
+   Hell und dunkel. Das Notenblatt ist hell rein schwarz auf weiß, dunkel rein weiß auf schwarz (wie --u-page und --u-note der Übungsseite) –
+   Schlüssel, Noten, Vorzeichen, Linien und Taktstriche sind nie gefärbt, auch nicht die vorderste Note und nicht bei richtig oder falsch.
+   Rückmeldung geben nur Band, Ziellinie, ▲, ✓ ✗ und Namen. Die eigenen Namen --lesen-… heißen anders als --band und --cursor der Übungsseite
+   (--band heißt im Gesangstrainer etwas anderes). Alle Farben stehen nur hier oben als Variablen. */
+:root {
+  --bg: #e9e2d6; --panel: #fffdf8; --ink: #2b2118; --muted: #6c5d4c;
+  --line: #e6dccb; --acc: #a85b17; --auf-akzent: #fff; --acc2: #e8c07a;
+  --ok-t: #1f7a3d; --near-t: #a45d08; --bad-t: #b3332a;   /* Text-Töne: nur für Schrift */
+  --ok-fest: #1f7a3d; --near-fest: #a45d08; --bad-fest: #b3332a; --auf-fest: #fff;   /* Flächen mit weißer Schrift, in beiden Schemata gleich */
+  --lesen-blatt: #fff; --lesen-note: #000;                     /* das Notenblatt: Grund und alles Gezeichnete */
+  --lesen-ziel: #d96a00;                                       /* Ziellinie und ▲ – die Farbe des Wiedergabe-Strichs der Übung, voll gedeckt (3:1 auf dem Blatt) */
+  --lesen-band: rgba(232, 192, 122, .22);                      /* Band der vordersten Note (die Farbe des geübten Abschnitts der Übung) */
+  --lesen-ok: rgba(31, 122, 61, .30); --lesen-bad: rgba(179, 51, 42, .28);   /* Band: richtig und falsch */
+  --lesen-ok-ink: #14602f; --lesen-bad-ink: #9a2a22;           /* ✓, +Punkte und ✗ auf dem Band (4,5:1 auch auf dem getönten Band) */
+}
+:root[data-thema="dunkel"] {
+  --bg: #15110d; --panel: #241d17; --ink: #f1e8da; --muted: #b4a48f;
+  --line: #3d3229; --acc: #e39a52; --auf-akzent: #1a120b; --acc2: #e8c07a;
+  --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e;
+  --lesen-blatt: #000; --lesen-note: #fff;
+  --lesen-ziel: #ffaa3c;
+  --lesen-band: rgba(232, 192, 122, .13);
+  --lesen-ok: rgba(95, 211, 138, .30); --lesen-bad: rgba(255, 122, 110, .30);
+  --lesen-ok-ink: #5fd38a; --lesen-bad-ink: #ff7a6e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+[hidden] { display: none !important; }
+
+.kopf { position: sticky; top: 0; z-index: 5; }   /* Aussehen der Leiste: ../kopf.css */
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 24px; }
+/* Einstellungen: immer eingeklappt, die Zeile zeigt die Wahl (wie im Lagentrainer); während der Runde ganz ausgeblendet */
+.wahl, .merkhilfe { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.wahl > summary, .merkhilfe > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
+  padding: 8px 14px; min-height: 44px; font-size: .92rem; font-weight: 600; }
+.wahl > summary::-webkit-details-marker, .merkhilfe > summary::-webkit-details-marker { display: none; }
+.wahl-zeile { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.aendern { flex: 0 0 auto; color: var(--acc); white-space: nowrap; font-weight: 600; }
+.aendern::after { content: " ▾"; }
+details[open] > summary .aendern::after { content: " ▴"; }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+.wahl-felder { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 14px; }
+.feld { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.feld > span { color: var(--muted); font-size: .88rem; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { font: inherit; font-size: .92rem; padding: 6px 12px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button.an { background: var(--acc); color: var(--auf-akzent); font-weight: 600; }
+.seg button.gesperrt { color: var(--muted); opacity: .55; cursor: default; }   /* blass und nicht wählbar; was öffnet, steht darunter */
+.sperr { flex: 1 1 100%; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .85rem; line-height: 1.35; }
+.sperr li { margin: 1px 0; }
+.sperr b { color: var(--ink); font-weight: 600; }
+
+.mh-inhalt { padding: 6px 14px 12px; font-size: .95rem; line-height: 1.4; }
+.mh-kopf { margin: 8px 0 2px; font-weight: 700; color: var(--ink); }
+.mh-text { margin: 0 0 4px; }
+.mh-zeilen { margin: 6px 0 2px; }
+.merkhilfe { margin-top: 6px; }
+.zeilen { display: flex; flex-direction: column; gap: 2px; }
+.zeile-svg { display: block; width: 100%; height: auto; max-width: 560px; color: var(--lesen-note); background: var(--lesen-blatt); border-radius: 6px; }
+.zeile-svg .linie, .zeile-svg .hl { stroke: currentColor; stroke-width: 1.3; fill: none; }
+.zeile-svg .schluessel, .zeile-svg .nkopf, .zeile-svg .vz { fill: currentColor; stroke: none; }
+.zeile-svg .name { fill: currentColor; font-size: 11px; font-weight: 700; font-family: inherit; }
+
+.buehne { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; }
+.wahl:not([hidden]) + .merkhilfe:not([hidden]) + .buehne, .merkhilfe:not([hidden]) + .buehne { margin-top: 6px; }
+/* Leiste oben im Bild: links Set und Note, Punkte und Serie, rechts ⏸ und ✕ */
+.leiste { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; color: var(--muted); font-size: .88rem; }
+.stand { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.stand2 { white-space: nowrap; }
+.serie { color: var(--near-t); font-weight: 700; }
+.leiste button, .leiste .zu { font: inherit; font-weight: 600; min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.steuer { display: flex; gap: 8px; flex: 0 0 auto; }
+
+/* Startbild: Name des Sets, Rang und was zum nächsten fehlt, ein großer Knopf */
+.start-info { margin: 6px 0 2px; text-align: center; }
+.start-name { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.25; }
+.start-rang { margin: 2px 0 0; font-size: .95rem; color: var(--muted); line-height: 1.35; }
+.start-rang b { color: var(--ink); }
+
+/* Die Bahn: ein SVG (zeile.js), die Farben nur über Variablen; die Noten zeichnen mit currentColor */
+.bahn { margin-top: 6px; background: var(--lesen-blatt); color: var(--lesen-note); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; justify-content: center; }
+.bahn-svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+.bahn-svg text { font-family: inherit; }
+.bahn-svg .linie, .bahn-svg .hl { stroke: currentColor; stroke-width: 1.3; fill: none; }
+.bahn-svg .takt { stroke: currentColor; stroke-width: 1; fill: none; }
+.bahn-svg .schluessel, .bahn-svg .nkopf, .bahn-svg .vz { fill: currentColor; stroke: none; }
+.bahn-svg .ziel { stroke: var(--lesen-ziel); stroke-width: 2.2; }
+.bahn-svg .pfeil { fill: var(--lesen-ziel); }
+.bahn-svg .band, .bahn-svg .band-g .band { fill: var(--lesen-band); }
+.bahn-svg .band-g.ok .band { fill: var(--lesen-ok); }
+.bahn-svg .band-g.bad .band { fill: var(--lesen-bad); }
+.bahn-svg .m-name { fill: currentColor; font-size: 13px; font-weight: 800; }
+.bahn-svg .m-zeichen { font-size: 18px; font-weight: 800; }
+.bahn-svg .m-zeichen { fill: var(--lesen-bad-ink); }
+.bahn-svg .m-haken { fill: var(--lesen-ok-ink); font-size: 18px; font-weight: 800; }
+.bahn-svg .m-plus { fill: var(--lesen-ok-ink); font-size: 13px; font-weight: 800; }
+.bahn-svg .rueck .band.blitz { fill: var(--lesen-ok); }
+.bahn-svg .rueck { pointer-events: none; }
+.bahn-svg .rueck > * { animation: rueck-weg .9s ease-out forwards; }
+.bahn-svg .rueck > .m-plus { animation-name: rueck-hoch; }
+@keyframes rueck-weg { 0% { opacity: 1; } 55% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rueck-hoch { 0% { opacity: 1; transform: translateY(0); } 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-9px); } }
+/* eine beantwortete Note hüpft kurz und verschwindet (die Gruppe .huepf trägt die Bewegung, damit das transform-Attribut der Note nicht überschrieben wird) */
+.bahn-svg .note.weg .huepf { animation: huepf .5s ease-out forwards; }
+@keyframes huepf { 0% { transform: translateY(0); opacity: 1; } 35% { transform: translateY(-8px); opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .bahn-svg .note.weg .huepf { animation: none; opacity: 0; }
+  .bahn-svg .rueck > * { animation: none; }
+}
+
+/* Zeitbonus: eine kleine Zeile mit Beschriftung und einem Balken, der kürzer wird – kein Zeitlimit, nur der Bonus läuft ab (wie im Lagentrainer) */
+.tempo { display: flex; align-items: center; gap: 8px; height: 14px; margin: 6px 0 2px; color: var(--muted); font-size: .75rem; line-height: 1; }
+.tempo span { flex: 0 0 auto; font-weight: 600; }
+.tempo b { flex: 1 1 auto; display: block; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); }
+.tempo i { display: block; height: 100%; width: 100%; background: var(--acc); border-radius: 3px; }
+
+.rat { text-align: center; font-size: 1rem; font-weight: 600; line-height: 1.3; min-height: 2.6em; margin: 4px 0 2px; }
+.rat.bad { color: var(--bad-t); }
+.antwort { display: flow-root; }
+.tasten { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 2px 0 4px; }
+.tasten + .tasten { margin-top: 0; }
+.tasten button { position: relative; min-width: 40px; min-height: 44px; font: inherit; font-size: 1.05rem; font-weight: 700; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; padding: 0; }
+.tasten .leer { display: block; min-height: 44px; }
+.tasten button.falsch { background: var(--bad-fest); border-color: var(--bad-fest); color: var(--auf-fest); }
+.tasten button.richtig { background: var(--ok-fest); border-color: var(--ok-fest); color: var(--auf-fest); }
+.tasten button.falsch::after, .tasten button.richtig::after { position: absolute; top: 1px; right: 4px; font-size: .7rem; line-height: 1.2; }
+.tasten button.falsch::after { content: "✗"; }
+.tasten button.richtig::after { content: "✓"; }
+.tasten button:disabled { cursor: default; }
+.tasten button:disabled:not(.falsch):not(.richtig) { opacity: .45; }
+
+.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0 0; }
+.knoepfe button { flex: 1 1 0; font: inherit; font-weight: 600; padding: 10px 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); }
+.knoepfe.start button { min-height: 56px; font-size: 1.15rem; }
+
+/* Ende der Runde */
+.ende { margin-top: 4px; text-align: center; }
+.e-kopf { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 16px; }
+.e-punkte b { font-size: 2.2rem; line-height: 1.1; font-weight: 800; color: var(--acc); }
+.e-punkte small { color: var(--muted); font-size: .9rem; }
+.e-zeile { margin: 4px 0; font-size: .95rem; line-height: 1.35; }
+.e-zeile b { font-weight: 700; }
+.e-zeile .gut { color: var(--ok-t); }
+.e-zeile .noch { color: var(--bad-t); }
+.e-regel { margin: 0; font-size: .85rem; line-height: 1.3; }
+.e-regel a { display: block; min-height: 44px; padding: 13px 0; margin: -13px 0; color: var(--acc); font-weight: 600; text-decoration: none; }   /* Fläche von 44px, ohne Platz zu kosten */
+.e-regel a:hover, .e-regel a:focus-visible { text-decoration: underline; }
+.e-neu { border: 1px solid var(--acc); border-radius: 10px; padding: 4px 10px; font-weight: 700; }
+.e-zeilen { margin: 4px auto 0; max-width: 560px; }
+.e-zeilen .e-zeile { text-align: left; margin: 2px 0; }
+.e-knoepfe { margin-top: 10px; }
+
+/* Handy hochkant: alles in einem Bild, ohne Scrollen */
+@media (max-width: 760px) {
+  main.wrap { padding: 6px 10px 4px; }
+  .buehne { margin-top: 6px; padding: 4px 8px 8px; }
+  .rat { min-height: 2.4em; margin: 2px 0 0; }
+}
+@media (max-height: 700px) and (max-width: 760px) {
+  .wahl > summary { padding-top: 3px; padding-bottom: 3px; }
+  .e-zeile { margin: 1px 0; }
+  .e-punkte b { font-size: 1.9rem; }
+  .e-knoepfe { margin-top: 6px; }
+}
+/* Handy quer: links die Bahn (der Rest der Breite, höchstens so hoch, dass sie ins Bild passt), rechts Leiste, Zeitbonus und Antworten */
+@media (max-height: 500px) and (min-width: 600px) {
+  .wrap { padding: 8px 10px 6px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; align-items: start; }   /* Einstellungen und Merkhilfe nebeneinander */
+  .wrap > .buehne { grid-column: 1 / -1; margin-top: 0; }
+  .wahl:not([hidden]) + .merkhilfe:not([hidden]) + .buehne, .merkhilfe:not([hidden]) + .buehne { margin-top: 0; }
+  .merkhilfe { margin-top: 0; }
+  .buehne { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 14px; align-content: start; padding: 8px 10px 10px; }
+  .buehne > .bahn { grid-column: 1; grid-row: 1 / span 6; margin-top: 0; align-self: start; }
+  .buehne > :not(.bahn) { grid-column: 2; }
+  .bahn-svg { max-height: calc(100vh - 128px); }
+  .buehne.start-an .bahn-svg { max-height: calc(100vh - 156px); }   /* im Startbild steht die Zeile von Einstellungen und Merkhilfe darüber */
+  .buehne.ende-an { display: block; }
+  .ende { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: start; text-align: center; }
+  .ende > * { grid-column: 1; }
+  .ende > .e-zeilen { grid-column: 2; grid-row: 1 / span 7; }
+  .ende > .e-knoepfe { grid-column: 1 / -1; margin-top: 4px; }
+  .ende .e-zeile { margin: 1px 0; }
+  .e-punkte b { font-size: 1.8rem; }
+  .ende .e-regel a { min-height: 44px; }
+}
+@media (pointer: coarse) {
+  .seg button { min-height: 44px; }
+}

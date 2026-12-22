@@ -1,0 +1,132 @@
+// Notenlesetrainer: die Notenzeile zeichnen (Konzept konzept/offen/notenlesen.md, Abschnitt 9) – als SVG-Text, ohne Browser prüfbar.
+// Dieselbe Funktion zeichnet die Bahn, die kleinen Zeilen der Merkhilfe und des Ergebnisses (später die Karte „Meine Noten“).
+// Schlüssel, ganze Note, Kreuz und B sind Pfade der Schrift Emmentaler aus ../js/notenzeichen.js (erzeugt von tools/notenzeichen.py).
+// Alle Farben kommen über CSS (lesen.css): Linien, Schlüssel und Noten zeichnen mit currentColor – rein schwarz auf weiß bzw. weiß auf schwarz,
+// nie gefärbt; Rückmeldung geben nur Band, Ziellinie, Zeichen und Namen.
+import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=fd760095";
+import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=fd760095";
+
+export const LS = 10;                         // SVG-Einheiten je Linienabstand (so bleiben Schrift und Linien in ganzen Zahlen)
+export const HALB = LS / 2;                   // ein halber Linienabstand: ein Platz auf der Zeile
+export const TAKT = 6 * LS;                   // Abstand zweier Noten auf der Bahn: ein Takt
+export const ZIEL_X = 6.5 * LS;               // die Ziellinie, gleich rechts vom Schlüssel
+export const SCHLUESSEL_X = 0.7 * LS;         // Ursprung des Schlüssels (auf der G-Linie)
+const SKALA = EINHEIT * LS;                   // Glyph-Pfade: scale(SKALA, -SKALA)
+const breiteVon = (name) => (NOTENZEICHEN[name].box[2] - NOTENZEICHEN[name].box[0]) * SKALA;
+export const KOPF_BREITE = breiteVon("ganze");
+export const SCHLUESSEL_RECHTS = SCHLUESSEL_X + NOTENZEICHEN.schluessel.box[2] * SKALA;
+const HL_HALB = KOPF_BREITE / 2 + 0.45 * LS;  // Hilfslinie: Kopf plus ein wenig auf beiden Seiten
+const VZ_LUFT = 0.3 * LS;                     // Abstand zwischen Vorzeichen und Notenkopf
+const STAB = 0.13 * LS;                       // Strichstärke der Linien
+
+const zahl = (x) => String(Math.round(x * 100) / 100);
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// Wie hoch die Zeile gezeichnet wird: von der höchsten bis zur tiefsten Note, mindestens so hoch wie der Schlüssel; dazu oben und unten eine Reihe
+// für Zeichen und Namen. Alles in Plätzen (halben Linienabständen) von der untersten Linie aus. Die Höhe hängt am Bereich und bleibt in der Runde gleich.
+const SCHLUESSEL_OBEN = 2 + NOTENZEICHEN.schluessel.box[3] * EINHEIT * 2 + 0.3;     // Platz der Oberkante des Schlüssels (G-Linie = 2)
+const SCHLUESSEL_UNTEN = 2 + NOTENZEICHEN.schluessel.box[1] * EINHEIT * 2 - 0.3;
+export function geometrie({ min, max, oben = 0, unten = 0, breite }) {
+  const platzOben = Math.max(SCHLUESSEL_OBEN, max + 1.8), platzUnten = Math.min(SCHLUESSEL_UNTEN, min - 1.8);
+  const yNull = oben + platzOben * HALB;
+  return {
+    min, max, platzOben, platzUnten, oben, unten, breite,
+    hoehe: oben + (platzOben - platzUnten) * HALB + unten,
+    y: (platz) => yNull - platz * HALB,
+    yNull,
+  };
+}
+// Platz des tiefsten und höchsten Notenkopfs je Bereich (aus den MIDI-Grenzen der Logik, nicht von Hand)
+const STAMM_AB_C = [0, 2, 4, 5, 7, 9, 11];
+const platzVon = (midi) => { const oktave = Math.floor(midi / 12) - 1, ton = ((midi % 12) + 12) % 12, i = STAMM_AB_C.indexOf(ton); return (oktave - 3) * 7 + i + UNTERSTER_PLATZ; };
+export const bereichPlaetze = (bereich) => ({ min: platzVon(BEREICH_MIDI[bereich][0]), max: platzVon(BEREICH_MIDI[bereich][1]) });
+export const OBEN_REIHE = 3.2 * LS, UNTEN_REIHE = 4.6 * LS;
+export const bahnGeometrie = (bereich) => geometrie({ ...bereichPlaetze(bereich), oben: OBEN_REIHE, unten: UNTEN_REIHE, breite: ZIEL_X + (STROM.takte + 0.25) * TAKT });
+
+// Ein Zeichen aus der Schrift an Stelle (x, y): der Ursprung des Zeichens liegt dort
+export const zeichen = (name, x, y, klasse = "") =>
+  `<path${klasse ? ` class="${klasse}"` : ""} transform="translate(${zahl(x)} ${zahl(y)}) scale(${SKALA} ${-SKALA})" d="${NOTENZEICHEN[name].d}"/>`;
+
+// Eine Note mit ihren Hilfslinien und ihrem Vorzeichen; ihre Mitte liegt bei x = 0 (der Aufrufer schiebt die Gruppe mit transform)
+export function noteSvg(n, geo, { klasse = "" } = {}) {
+  const y = geo.y(n.platz);
+  let s = "";
+  for (let i = 0; i < n.hilfslinien.n; i++) {
+    const p = n.hilfslinien.richtung < 0 ? -2 - 2 * i : 10 + 2 * i;
+    s += `<line class="hl" x1="${zahl(-HL_HALB)}" x2="${zahl(HL_HALB)}" y1="${zahl(geo.y(p))}" y2="${zahl(geo.y(p))}"/>`;
+  }
+  if (n.vz !== 0) {
+    const name = n.vz > 0 ? "kreuz" : "be", box = NOTENZEICHEN[name].box;
+    s += zeichen(name, -KOPF_BREITE / 2 - VZ_LUFT - box[2] * SKALA, y, "vz");   // rechter Rand des Zeichens vor dem Notenkopf
+  }
+  s += zeichen("ganze", -KOPF_BREITE / 2 - NOTENZEICHEN.ganze.box[0] * SKALA, y, "nkopf");
+  return `<g class="note${klasse ? " " + klasse : ""}" data-id="${esc(n.id)}" data-platz="${n.platz}" data-antwort="${esc(n.antwort)}"><g class="huepf">${s}</g></g>`;
+}
+
+// Die fünf Linien und der Schlüssel (der Schlüssel sitzt mit seinem Ursprung auf der G-Linie, Platz 2)
+export function liniernSvg(geo) {
+  let s = "";
+  for (const p of [0, 2, 4, 6, 8]) s += `<line class="linie" x1="0" x2="${zahl(geo.breite)}" y1="${zahl(geo.y(p))}" y2="${zahl(geo.y(p))}"/>`;
+  return s + zeichen("schluessel", SCHLUESSEL_X, geo.y(2), "schluessel");
+}
+
+// ---------------------------------------------------------------- Die Bahn
+// Aufbau der Bahn von hinten nach vorn: Linien und Schlüssel, Ziellinie, Band (zieht mit der vordersten Note), Strom (Taktstriche und Noten, unter dem
+// Schlüssel abgeschnitten), Marken (▲, ✓ ✗ und Namen der vordersten). Die Noten stecken schon im Strom; Bewegung ist nur ein `transform` der Gruppen.
+const CLIP_X = SCHLUESSEL_RECHTS + 0.5 * LS;
+const BAND_HALB = 2.5 * LS;
+export function bahnSvg(bereich, noten = [], { beschreibung = "Notenzeile im Violinschlüssel" } = {}) {
+  const geo = bahnGeometrie(bereich), w = geo.breite, h = geo.hoehe;
+  const strichOben = geo.y(8) - 0.8 * LS, strichUnten = geo.y(0) + 0.8 * LS;
+  let strom = "";
+  noten.forEach((n, k) => {
+    strom += `<line class="takt" x1="${(k + 0.5) * TAKT}" x2="${(k + 0.5) * TAKT}" y1="${zahl(geo.y(8))}" y2="${zahl(geo.y(0))}"/>`;
+    strom += `<g class="platz" transform="translate(${k * TAKT} 0)" data-k="${k}">${noteSvg(n, geo)}</g>`;
+  });
+  const pfeil = `M ${-0.8 * LS} ${0.55 * LS} L ${0.8 * LS} ${0.55 * LS} L 0 ${-0.75 * LS} Z`;
+  const svg = `<svg class="bahn-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${zahl(w)} ${zahl(h)}" data-w="${zahl(w)}" data-h="${zahl(h)}" role="img" aria-label="${esc(beschreibung)}" preserveAspectRatio="xMidYMid meet">` +
+    `<defs><clipPath id="stromClip"><rect x="${zahl(CLIP_X)}" y="0" width="${zahl(w - CLIP_X)}" height="${zahl(h)}"/></clipPath></defs>` +
+    `<g class="notenzeile">${liniernSvg(geo)}</g>` +
+    `<line class="ziel" x1="${ZIEL_X}" x2="${ZIEL_X}" y1="${zahl(strichOben - 1.6 * LS)}" y2="${zahl(strichUnten + 1.2 * LS)}"/>` +
+    `<g id="band" class="band-g" transform="translate(${ZIEL_X} 0)" hidden><rect class="band" x="${-BAND_HALB}" y="${zahl(0.3 * LS)}" width="${2 * BAND_HALB}" height="${zahl(h - 0.6 * LS)}" rx="${LS * 0.6}"/></g>` +
+    `<g clip-path="url(#stromClip)"><g id="strom" transform="translate(${ZIEL_X} 0)">${strom}</g></g>` +
+    `<g id="marken" class="marken" transform="translate(${ZIEL_X} 0)" hidden>` +
+      `<path class="pfeil" d="${pfeil}" transform="translate(0 ${zahl(h - UNTEN_REIHE + 1.3 * LS)})"/>` +
+      `<text class="m-name" x="0" y="${zahl(h - 0.9 * LS)}" text-anchor="middle"></text>` +
+      `<text class="m-zeichen" x="${-0.9 * LS}" y="${zahl(2.1 * LS)}" text-anchor="middle"></text>` +
+    `</g>` +
+    `<g id="rueck" class="rueck" transform="translate(${ZIEL_X} 0)"></g></svg>`;   // Rückmeldung „richtig“ an der Stelle der beantworteten Note (lesen.js füllt sie)
+  return svg;
+}
+
+// Rückmeldung für eine richtige Antwort an der Stelle der Note: ein grünes Aufblitzen des Bandes, ✓ und die Punkte der Note („+14“); `#rueck` ist an der
+// Ziellinie verankert, der Aufrufer legt die Gruppe auf die Stelle der Note
+export function rueckSvg(bereich, punkte) {
+  const h = bahnGeometrie(bereich).hoehe;
+  return `<rect class="band blitz" x="${-BAND_HALB}" y="${zahl(0.3 * LS)}" width="${2 * BAND_HALB}" height="${zahl(h - 0.6 * LS)}" rx="${LS * 0.6}"/>` +
+    `<text class="m-haken" x="${-0.9 * LS}" y="${zahl(2.1 * LS)}" text-anchor="middle">✓</text>` +
+    `<text class="m-plus" x="${0.5 * LS}" y="${zahl(2.1 * LS)}" text-anchor="start">+${punkte}</text>`;
+}
+
+// ---------------------------------------------------------------- Kleine Zeilen: Merkhilfe, Ergebnis (Namen unter den Noten)
+// Die Noten gleichmäßig auf einer Zeile, bei mehr als `proZeile` in mehreren Zeilen untereinander (jede mit Schlüssel); `namen`: der Name unter jeder Note.
+export function zeilenSvg(noten, { proZeile = 8, namen = true, abstand = 3.9 * LS, beschreibung = "Noten im Violinschlüssel" } = {}) {
+  if (!noten.length) return "";
+  const reihen = [];
+  for (let i = 0; i < noten.length; i += proZeile) reihen.push(noten.slice(i, i + proZeile));
+  return reihen.map((reihe, r) => {
+    const ps = reihe.map((n) => n.platz);
+    const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: namen ? 3.4 * LS : 0.4 * LS,
+      breite: SCHLUESSEL_RECHTS + 1.6 * LS + (proZeile) * abstand });
+    const x0 = SCHLUESSEL_RECHTS + 1.6 * LS + abstand / 2;
+    let s = "";
+    reihe.forEach((n, i) => {
+      const cx = x0 + i * abstand;
+      s += `<g transform="translate(${zahl(cx)} 0)">${noteSvg(n, geo)}`;
+      if (namen) s += `<text class="name" x="0" y="${zahl(geo.hoehe - 0.8 * LS)}" text-anchor="middle">${esc(n.name)}</text>`;
+      s += "</g>";
+    });
+    return `<svg class="zeile-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${zahl(geo.breite)} ${zahl(geo.hoehe)}" role="img" aria-label="${esc(beschreibung)}${reihen.length > 1 ? `, Zeile ${r + 1} von ${reihen.length}` : ""}: ${esc(reihe.map((n) => n.name).join(", "))}" preserveAspectRatio="xMinYMid meet">` +
+      `<g class="notenzeile">${liniernSvg(geo)}</g>${s}</svg>`;
+  }).join("");
+}

@@ -1,7 +1,7 @@
 # Konzept: Notenlesetrainer – die vorderste Note benennen
 
-Stand: 2026-12-22 · Status: **in Diskussion** (alle Fragen als Annahme beantwortet, Abschnitt 11; Zweitmeinung des Agenten
-`konzept-pruefer` eingearbeitet – das Wort des Besitzers fehlt noch) · betrifft `docs/lesen/` (neu), `docs/js/` (neue
+Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 1 von 5, Zweig notenlesen-lernrunde)** (alle Fragen als Annahme beantwortet und
+am 2026-12-22 bestätigt, Abschnitt 11; Zweitmeinung des Agenten `konzept-pruefer` eingearbeitet) · betrifft `docs/lesen/` (neu), `docs/js/` (neue
 Module), `docs/index.html`, `docs/abzeichen/` und `docs/js/abzeichen.js`, `docs/handbuch/`, `GESTALTUNG.md`, `tests/`,
 `tools/` (Notenzeichen aus LilyPond, Stempel, Layout-Prüfung), `README.md`
 
@@ -387,9 +387,9 @@ Spätere Ideen, keine Stufen dieses Konzepts (jede bräuchte eine eigene Entsche
 
 ## 11 Entscheidungen
 
-Der Besitzer war bei der Ausarbeitung nicht da („afk“). Alle Fragen sind darum als **Annahme (afk)** beantwortet –
-jede kann er mit „E-n anders: …“ umwerfen; dann ändert sich nur, was an dieser Annahme hängt. Bis dahin bleibt das
-Konzept „in Diskussion“. E-13 bis E-17 kamen aus der Zweitmeinung des Agenten `konzept-pruefer` dazu.
+Bestätigt am 2026-12-22 („umsetzen“ – alle Annahmen gelten). Der Besitzer war bei der Ausarbeitung nicht da („afk“); alle Fragen
+sind darum als **Annahme (afk)** beantwortet – jede kann er weiterhin mit „E-n anders: …“ umwerfen; dann ändert sich nur, was an dieser
+Annahme hängt. E-13 bis E-17 kamen aus der Zweitmeinung des Agenten `konzept-pruefer` dazu.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|

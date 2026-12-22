@@ -1,0 +1,111 @@
+// Notenlesetrainer: das Zeichnen (docs/lesen/zeile.js) ohne Browser – jede Note jedes Bereichs sitzt im SVG auf ihrem Platz,
+// mit ihren Hilfslinien und dem Vorzeichen; die Farben kommen nie aus dem SVG (nur aus lesen.css), damit Noten nie gefärbt sind.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as N from "../docs/js/notenlesen.js";
+import { NOTENZEICHEN } from "../docs/js/notenzeichen.js";
+import { LS, HALB, TAKT, ZIEL_X, bahnGeometrie, bereichPlaetze, noteSvg, bahnSvg, zeilenSvg, rueckSvg, liniernSvg, geometrie } from "../docs/lesen/zeile.js";
+
+const zahlen = (s, re) => [...s.matchAll(re)].map((m) => +m[1]);
+const kopf = (svg) => { const m = /class="nkopf" transform="translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(svg); return { x: +m[1], y: +m[2] }; };
+const vz = (svg) => { const m = /<path class="vz" transform="translate\((-?[\d.]+) (-?[\d.]+)\)[^"]*" d="([^"]*)"/.exec(svg); return m && { x: +m[1], y: +m[2], d: m[3] }; };
+const nah = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.011, `${msg}: ${a} ≠ ${b}`);
+const alleNoten = () => [...N.bereichNoten("alle", 0), ...N.bereichNoten("alle", 1), ...N.bereichNoten("alle", -1)];
+
+test("jede Note jedes Bereichs sitzt auf ihrem Platz in der Zeile", () => {
+  for (const bereich of N.BEREICHE) {
+    const geo = bahnGeometrie(bereich), y0 = geo.y(0);
+    for (const vzNr of [0, 1, -1]) for (const n of N.bereichNoten(bereich, vzNr)) {
+      const svg = noteSvg(n, geo), k = kopf(svg);
+      nah(k.y, y0 - n.platz * HALB, `${bereich} ${n.id} ${n.antwort}`);      // ein Platz = ein halber Linienabstand über der untersten Linie
+      assert.ok(k.y - LS > 0 && k.y + LS < geo.hoehe, `${bereich} ${n.id} liegt in der Zeichenfläche`);
+    }
+  }
+});
+
+test("die Noten der Konzept-Randfälle: c' auf der ersten Hilfslinie, g' auf der zweiten Linie, c''' auf der zweiten Hilfslinie oben, c unter der vierten", () => {
+  const geo = bahnGeometrie("alle"), nach = (id) => N.bereichNoten("alle").find((n) => n.id === id);
+  const linie = (nr) => geo.y(2 * (nr - 1));            // Linie 1 = unterste
+  const hl = (svg) => zahlen(svg, /<line class="hl"[^>]*y1="(-?[\d.]+)"/g);
+  let svg = noteSvg(nach("c'"), geo);
+  nah(kopf(svg).y, geo.y(-2), "c' Kopf"); assert.deepEqual(hl(svg).map((y) => +y.toFixed(2)), [+geo.y(-2).toFixed(2)]);
+  nah(kopf(svg).y - linie(1), HALB * 2, "c' liegt einen Linienabstand unter der untersten Linie");
+  svg = noteSvg(nach("g'"), geo); nah(kopf(svg).y, linie(2), "g' auf der zweiten Linie"); assert.equal(hl(svg).length, 0);
+  svg = noteSvg(nach("c'''"), geo); nah(kopf(svg).y, geo.y(12), "c''' Kopf");
+  assert.deepEqual(hl(svg).map((y) => +y.toFixed(2)), [+geo.y(10).toFixed(2), +geo.y(12).toFixed(2)]);
+  nah(kopf(svg).y, linie(5) - 2 * LS, "c''' zwei Linienabstände über der obersten Linie");
+  svg = noteSvg(nach("c"), geo);
+  assert.deepEqual(hl(svg).map((y) => +y.toFixed(2)), [-2, -4, -6, -8].map((p) => +geo.y(p).toFixed(2)), "vier Hilfslinien");
+  nah(kopf(svg).y, geo.y(-9), "c hängt unter der vierten Hilfslinie"); assert.ok(kopf(svg).y > geo.y(-8));
+});
+
+test("Hilfslinien: so viele wie die Logik sagt, im Abstand eines Linienabstands, nie auf einem Platz dazwischen", () => {
+  for (const n of alleNoten()) {
+    const geo = bahnGeometrie("alle"), ys = zahlen(noteSvg(n, geo), /<line class="hl"[^>]*y1="(-?[\d.]+)"/g);
+    assert.equal(ys.length, n.hilfslinien.n, `${n.id} ${n.antwort}`);
+    ys.forEach((y, i) => nah(y, n.hilfslinien.richtung < 0 ? geo.y(-2 - 2 * i) : geo.y(10 + 2 * i), `${n.id} Hilfslinie ${i + 1}`));
+    if (ys.length) { // die Note liegt auf der letzten oder direkt daneben, nie weiter als eine Linie weg
+      const k = kopf(noteSvg(n, geo)).y, letzte = ys[ys.length - 1];
+      assert.ok(Math.abs(k - letzte) <= HALB + 0.01, `${n.id} ${n.antwort}`);
+    }
+  }
+});
+
+test("Vorzeichen: Kreuz und B stehen links vom Kopf auf seiner Höhe, mit den Zeichen aus LilyPond", () => {
+  const geo = bahnGeometrie("alle");
+  for (const n of alleNoten()) {
+    const svg = noteSvg(n, geo), v = vz(svg), k = kopf(svg);
+    if (n.vz === 0) { assert.equal(v, null, `${n.id} ohne Vorzeichen`); continue; }
+    assert.ok(v, `${n.id} ${n.antwort}`);
+    assert.equal(v.d, NOTENZEICHEN[n.vz > 0 ? "kreuz" : "be"].d, `${n.id} ${n.antwort}`);
+    nah(v.y, k.y, `${n.antwort}: Vorzeichen auf der Höhe der Note`); assert.ok(v.x < k.x, `${n.antwort}: links vom Kopf`);
+  }
+  // Cis und Des sehen verschieden aus (Kreuz auf C, B auf D), liegen aber auf verschiedenen Plätzen
+  const cis = noteSvg(N.note(-2, 1), geo), des = noteSvg(N.note(-1, -1), geo);
+  assert.notEqual(vz(cis).d, vz(des).d); assert.notEqual(kopf(cis).y, kopf(des).y);
+});
+
+test("die Bahn: fünf Linien, Schlüssel auf der G-Linie, Ziellinie, Taktstriche; die Höhe hängt am Bereich, nicht an den Noten", () => {
+  for (const bereich of N.BEREICHE) {
+    const geo = bahnGeometrie(bereich);
+    const noten = N.ziehen({ satz: { vorzeichen: "ohne", bereich }, zufall: () => 0.3 });
+    const svg = bahnSvg(bereich, noten);
+    assert.equal(svg.match(/<line class="linie"/g).length, 5);
+    assert.deepEqual(zahlen(svg, /<line class="linie"[^>]*y1="(-?[\d.]+)"/g).map((y) => +y.toFixed(2)), [0, 2, 4, 6, 8].map((p) => +geo.y(p).toFixed(2)));
+    assert.equal(svg.match(/class="takt"/g).length, 20);
+    assert.equal(svg.match(/class="platz"/g).length, 20);
+    assert.match(svg, new RegExp(`<line class="ziel" x1="${ZIEL_X}" x2="${ZIEL_X}"`));
+    assert.match(svg, new RegExp(`viewBox="0 0 ${+geo.breite.toFixed(2)} ${+geo.hoehe.toFixed(2)}"`));
+    assert.equal(bahnSvg(bereich, []).match(/viewBox="[^"]*"/)[0], svg.match(/viewBox="[^"]*"/)[0], "gleiche Höhe mit und ohne Noten");
+    for (const id of ["band", "strom", "marken", "rueck"]) assert.match(svg, new RegExp(`id="${id}"`));
+    const sch = /<path class="schluessel" transform="translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(svg);
+    nah(+sch[2], geo.y(2), "Schlüssel auf der G-Linie");
+    // die k-te Note steht k Takte hinter der ersten
+    assert.deepEqual(zahlen(svg, /class="platz" transform="translate\((-?[\d.]+) 0\)"/g).slice(0, 3), [0, TAKT, 2 * TAKT]);
+  }
+  // höher Bereich = höhere Zeile
+  assert.ok(bahnGeometrie("alle").hoehe > bahnGeometrie("darueber").hoehe && bahnGeometrie("darueber").hoehe > bahnGeometrie("kern").hoehe - 0.01);
+  assert.deepEqual(bereichPlaetze("kern"), { min: -2, max: 5 }); assert.deepEqual(bereichPlaetze("alle"), { min: -9, max: 12 });
+});
+
+test("die Zeichnung kennt keine Farben: Linien, Schlüssel und Noten tragen nur Klassen (lesen.css färbt rein schwarz oder weiß)", () => {
+  const noten = alleNoten();
+  for (const svg of [bahnSvg("alle", noten), zeilenSvg(noten), noteSvg(noten[0], bahnGeometrie("alle")), liniernSvg(geometrie({ min: -2, max: 5, breite: 100 })), rueckSvg("kern", 14)])
+    assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(|\bfill=|\bstroke=|\bstyle=|\bcolor=/.test(svg), "keine Farben im SVG");
+});
+
+test("kleine Zeilen: Namen unter den Noten, bei vielen Noten mehrere Zeilen mit Schlüssel", () => {
+  const noten = N.bereichNoten("alle");
+  const svg = zeilenSvg(noten, { proZeile: 8 }), zeilen = svg.match(/<svg /g).length;
+  assert.equal(zeilen, 3);   // 22 Noten zu je 8
+  assert.equal((svg.match(/class="schluessel"/g) || []).length, 3);
+  for (const n of noten) assert.ok(svg.includes(`>${n.name}</text>`), n.name);
+  assert.equal(zeilenSvg([]), "");
+  assert.ok(!zeilenSvg(noten.slice(0, 3), { namen: false }).includes("class=\"name\""));
+  assert.match(zeilenSvg(noten.slice(0, 2)), /aria-label="[^"]*C, D"/);
+});
+
+test("Rückmeldung: Band, Haken und die Punkte der Note", () => {
+  const s = rueckSvg("kern", 14);
+  assert.match(s, /✓/); assert.match(s, />\+14</); assert.match(s, /class="band blitz"/);
+});

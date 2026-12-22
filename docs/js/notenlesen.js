@@ -1,0 +1,399 @@
+// Notenlesetrainer: die Logik ohne Browser (Konzept konzept/offen/notenlesen.md, Abschnitte 2, 4 und 9).
+// Ein Ton ist hier eine Note mit ihrem Platz auf der Zeile im Violinschlüssel: `platz` zählt in halben Linienabständen von der untersten
+// Linie (E') aus – Linie 0, 2, 4, 6, 8, Zwischenraum 1, 3, 5, 7, darüber und darunter Hilfslinien. Zufall und Zeit kommen als Parameter herein,
+// damit alles mit festen Werten und simulierter Uhr prüfbar ist. Die Seite (docs/lesen/lesen.js) zeichnet (zeile.js), tippt und führt
+// den Ablauf; Notenzeichen aus LilyPond stehen in notenzeichen.js (erzeugt von tools/notenzeichen.py).
+
+// ---------------------------------------------------------------- Töne und Plätze
+export const BUCHSTABEN = ["C", "D", "E", "F", "G", "A", "H"];   // deutsche Namen: H ist das H, B das erniedrigte H
+const STAMM_MIDI = [0, 2, 4, 5, 7, 9, 11];
+const KREUZ_STAEMME = ["C", "D", "F", "G", "A"];                  // Cis Dis Fis Gis Ais (Eis und His kommen nicht vor, E-1)
+const B_STAEMME = ["D", "E", "G", "A", "H"];                      // Des Es Ges As B (Ces und Fes kommen nicht vor)
+const B_NAMEN = { D: "Des", E: "Es", G: "Ges", A: "As", H: "B" };
+export const UNTERSTER_PLATZ = -9, OBERSTER_PLATZ = 12;           // c … c''' : das tiefste C hängt unter der vierten Hilfslinie, c''' sitzt auf der zweiten darüber
+
+// Bereiche (E-3): aufbauend, jeder nimmt die Kernoktave mit; Töne als MIDI (c' = 60) von … bis …
+export const BEREICHE = ["kern", "darueber", "darunter", "alle"];
+export const BEREICH_MIDI = { kern: [60, 72], darueber: [60, 84], darunter: [48, 72], alle: [48, 84] };
+export const BEREICH_KURZ = { kern: "Kern", darueber: "Kern + darüber", darunter: "Kern + darunter", alle: "alle drei" };
+export const BEREICH_LANG = { kern: "Kernoktave", darueber: "Kern + darüber", darunter: "Kern + darunter", alle: "alle drei Oktaven" };
+export const BEREICH_KNOPF = { kern: "Kern", darueber: "+ darüber", darunter: "+ darunter", alle: "alle drei" };
+export const VORZEICHEN = ["ohne", "kreuz", "b", "gemischt"];
+export const VORZEICHEN_NAMEN = { ohne: "ohne", kreuz: "Kreuz", b: "B", gemischt: "gemischt" };
+// Stufe 1 bietet nur die Stammtöne an; Stufe 2 trägt hier Kreuz, B und gemischt ein (die Logik kennt sie schon)
+export const VORZEICHEN_ANGEBOT = ["ohne"];
+
+export const hilfslinien = (platz) => (platz <= -2 ? { n: Math.floor(-platz / 2), richtung: -1 } : platz >= 10 ? { n: Math.floor((platz - 8) / 2), richtung: 1 } : { n: 0, richtung: 0 });
+
+// Die Note auf `platz` (Platz des Notenkopfs) mit Vorzeichen vz (0 ohne, 1 Kreuz, -1 B). Der Platz hängt nur am Buchstaben, nicht am Vorzeichen.
+const buchstabeAm = (platz) => BUCHSTABEN[(((platz - UNTERSTER_PLATZ) % 7) + 7) % 7];
+export function note(platz, vz = 0) {
+  const nr = platz - UNTERSTER_PLATZ, i = ((nr % 7) + 7) % 7, buchstabe = BUCHSTABEN[i];
+  if ((vz > 0 && !KREUZ_STAEMME.includes(buchstabe)) || (vz < 0 && !B_STAEMME.includes(buchstabe))) throw new Error(`keine Note mit ${vz > 0 ? "Kreuz" : "B"} auf ${buchstabe} (platz ${platz})`);
+  const okt = 3 + Math.floor(nr / 7);                                // wissenschaftlich: c' = C4, das kleine c = C3
+  const name = vz === 0 ? buchstabe : vz > 0 ? buchstabe + "is" : B_NAMEN[buchstabe];
+  const klein = name.toLowerCase();
+  const strich = okt >= 4 ? "'".repeat(okt - 3) : "";
+  return { id: klein + strich, antwort: name, name, buchstabe, okt, platz, vz, midi: 12 * (okt + 1) + STAMM_MIDI[i] + vz, hilfslinien: hilfslinien(platz) };
+}
+
+// Alle Noten eines Bereichs mit Vorzeichen vz, von unten nach oben
+export function bereichNoten(bereich, vz = 0) {
+  const [von, bis] = BEREICH_MIDI[bereich], aus = [];
+  for (let p = UNTERSTER_PLATZ; p <= OBERSTER_PLATZ; p++) {
+    if (vz > 0 && !KREUZ_STAEMME.includes(buchstabeAm(p))) continue;
+    if (vz < 0 && !B_STAEMME.includes(buchstabeAm(p))) continue;
+    const n = note(p, vz);
+    if (n.midi >= von && n.midi <= bis) aus.push(n);          // Cis über dem c'' gehört nicht mehr zur Kernoktave: der Bereich endet beim c''
+  }
+  return aus;
+}
+
+// Ein Set (E-2) = Vorzeichen × Bereich. Sein Tonvorrat in Gruppen: „ohne“ die Stammtöne, „Kreuz“ nur Noten mit Kreuz, „B“ nur Noten mit B,
+// „gemischt“ alle drei Gruppen zu je einem Drittel (Ziehen unten)
+export const satzKey = (s) => `${s.vorzeichen}.${s.bereich}`;
+export function gruppen(satz) {
+  const v = satz.vorzeichen;
+  return v === "ohne" ? [bereichNoten(satz.bereich, 0)] : v === "kreuz" ? [bereichNoten(satz.bereich, 1)] : v === "b" ? [bereichNoten(satz.bereich, -1)]
+    : [bereichNoten(satz.bereich, 0), bereichNoten(satz.bereich, 1), bereichNoten(satz.bereich, -1)];
+}
+export const tonvorrat = (satz) => gruppen(satz).flat();
+export const satzName = (satz) => `${satz.vorzeichen === "ohne" ? "ohne Vorzeichen" : VORZEICHEN_NAMEN[satz.vorzeichen]} · ${BEREICH_LANG[satz.bereich]}`;
+export const satzKurz = (satz) => `${VORZEICHEN_NAMEN[satz.vorzeichen]} · ${BEREICH_KURZ[satz.bereich]}`;
+export const alleSaetze = () => BEREICHE.flatMap((bereich) => VORZEICHEN.map((vorzeichen) => ({ vorzeichen, bereich })));
+
+// ---------------------------------------------------------------- Antworten und Tasten (E-6)
+// Drei Reihen, jede Spalte ein Stammton: oben Kreuz, in der Mitte die Stammtöne, unten B; ein Set zeigt nur seine Reihen
+export const REIHEN = {
+  kreuz: ["Cis", "Dis", null, "Fis", "Gis", "Ais", null],
+  ohne: ["C", "D", "E", "F", "G", "A", "H"],
+  b: [null, "Des", "Es", null, "Ges", "As", "B"],
+};
+export const reihenFuer = (satz) => (satz.vorzeichen === "gemischt" ? ["kreuz", "ohne", "b"] : [satz.vorzeichen]);
+
+// Tasten am Rechner (3.3): Buchstabe = Stammton; in „Kreuz“ und „B“ genügt der Buchstabe (C heißt dort Cis, H heißt B); bei „gemischt“ kommt das
+// Vorzeichen zuerst, wie in den Noten: „#“ oder „+“ (oder Umschalt + Buchstabe) für Kreuz, „-“ für B, die Taste B allein ist das B. Eine Taste für einen
+// Namen, den das Set nicht hat, zählt nicht. → { antwort: Name | null, vorgemerkt: "kreuz" | "b" | null }
+export function tasteAntwort(satz, taste, umschalt = false, vorgemerkt = null) {
+  const t = String(taste), kleinbuchst = t.toLowerCase(), erlaubt = new Set(reihenFuer(satz).flatMap((r) => REIHEN[r]).filter(Boolean));
+  const zu = (name) => ({ antwort: erlaubt.has(name) ? name : null, vorgemerkt: null });
+  const buchstabe = /^[a-h]$/.test(kleinbuchst) ? kleinbuchst.toUpperCase() : null;
+  const kreuzName = (b) => (KREUZ_STAEMME.includes(b) ? b + "is" : null);
+  const beName = (b) => B_NAMEN[b] ?? null;
+  const v = satz.vorzeichen;
+  if (v === "gemischt") {
+    if (t === "#" || t === "+") return { antwort: null, vorgemerkt: "kreuz" };
+    if (t === "-") return { antwort: null, vorgemerkt: "b" };
+    if (!buchstabe) return { antwort: null, vorgemerkt };
+    if (umschalt) return zu(kreuzName(buchstabe));
+    if (vorgemerkt === "kreuz") return zu(kreuzName(buchstabe));
+    if (vorgemerkt === "b") return zu(kleinbuchst === "b" ? "B" : beName(buchstabe));
+    return zu(kleinbuchst === "b" ? "B" : buchstabe);
+  }
+  if (!buchstabe) return { antwort: null, vorgemerkt: null };
+  if (v === "kreuz") return zu(kreuzName(buchstabe));
+  if (v === "b") return zu(kleinbuchst === "b" ? "B" : beName(buchstabe));   // C heißt dort Cis, H und die Taste B heißen B
+  return zu(kleinbuchst === "b" ? null : buchstabe);   // ohne: nur C D E F G A H
+}
+
+// ---------------------------------------------------------------- Regeln (Startwerte, Abschnitt 4)
+export const REGELN = {
+  noten: 20,            // Noten je Lernrunde
+  basis: 10,            // Punkte für richtig
+  tempoMax: 5,          // dazu bis zu so viele fürs Tempo
+  tempoVoll: 1.5,       // Sekunden: bis hierher alle Tempo-Punkte
+  tempoNull: 4,         // Sekunden: ab hier keine; dazwischen linear
+  serieAb: 3,           // so viele richtige in Folge, bis die Serie angezeigt wird
+  bronze: 60, silber: 80, gold: 95,   // Prozent richtig; Gold dazu Tempo
+  goldTempo: 75,        // von 100 Tempo-Punkten einer Runde
+};
+export const MAX_PUNKTE_NOTE = REGELN.basis + REGELN.tempoMax;
+export const RAENGE = ["bronze", "silber", "gold"];
+export const RANG_NAMEN = { bronze: "Bronze", silber: "Silber", gold: "Gold" };
+
+export function tempoPunkte(sek) {
+  if (!(sek > REGELN.tempoVoll)) return REGELN.tempoMax;
+  if (sek >= REGELN.tempoNull) return 0;
+  return REGELN.tempoMax * (REGELN.tempoNull - sek) / (REGELN.tempoNull - REGELN.tempoVoll);
+}
+// Der Zeitbonus-Balken als Anteil 0 … 1: dieselbe Kurve wie die Tempo-Punkte (voll bis 1,5 s, leer bei 4 s; kein Zeitlimit)
+export const tempoAnteil = (sek) => tempoPunkte(sek) / REGELN.tempoMax;
+// Punkte einer Note, ganzzahlig, 0 bis 15: falsch 0 (kein Tempo), richtig 10 plus Tempo nach der Zeit, die sie die vorderste und ganz zu sehen war
+export const punkteNote = ({ richtig, sek }) => (richtig ? Math.round(REGELN.basis + tempoPunkte(sek)) : 0);
+// Antwort und Tempo getrennt (Aufschlüsselung): die Basis ist ganzzahlig, die ganze Rundung steckt im Tempo-Anteil
+export const punkteAufgeteilt = (e) => ({ antwort: e.richtig ? REGELN.basis : 0, tempo: e.punkte - (e.richtig ? REGELN.basis : 0) });
+
+// Rang einer Runde: Bronze 60 %, Silber 80 %, Gold 95 % richtig und dazu mindestens 75 von 100 Tempo-Punkten
+export function rangDerRunde({ richtig, n = REGELN.noten, tempo = 0 }) {
+  const pct = n ? (100 * richtig) / n : 0;
+  if (pct >= REGELN.gold && tempo >= REGELN.goldTempo) return "gold";
+  if (pct >= REGELN.silber) return "silber";
+  if (pct >= REGELN.bronze) return "bronze";
+  return null;
+}
+// Wie viele richtige für einen Rang gebraucht werden (bei 20 Noten 12, 16, 19)
+export const richtigFuer = (rang, n = REGELN.noten) => Math.ceil((REGELN[rang] * n) / 100 - 1e-9);
+
+// Serie: ab drei richtigen in Folge angezeigt; ein Fehler setzt sie zurück
+export const serieNach = (serie, richtig) => (richtig ? serie + 1 : 0);
+export function laengsteSerie(ergebnisse) {
+  let s = 0, max = 0;
+  for (const e of ergebnisse) { s = serieNach(s, e.richtig); max = Math.max(max, s); }
+  return max;
+}
+
+// Die Auswertung einer Runde. `ergebnisse`: je Note { note, richtig, punkte, sek } in der Reihenfolge der Runde.
+// `sass`: Noten ohne Fehler; `nochNicht`: Noten mit Fehler (je Note einmal, in der Reihenfolge des ersten Fehlers).
+export function rundeAuswerten(ergebnisse) {
+  const n = ergebnisse.length, richtig = ergebnisse.filter((e) => e.richtig).length;
+  const teile = ergebnisse.map(punkteAufgeteilt);
+  const tempo = teile.reduce((a, t) => a + t.tempo, 0);
+  const falsch = new Map();
+  for (const e of ergebnisse) if (!e.richtig && !falsch.has(e.note.id)) falsch.set(e.note.id, e.note);
+  const sass = [];
+  for (const e of ergebnisse) if (e.richtig && !falsch.has(e.note.id) && !sass.some((x) => x.id === e.note.id)) sass.push(e.note);
+  const hoechstens = n * MAX_PUNKTE_NOTE;
+  return {
+    n, richtig, prozent: n ? Math.round((100 * richtig) / n) : 0, punkte: ergebnisse.reduce((a, e) => a + e.punkte, 0), hoechstens,
+    antwortPunkte: teile.reduce((a, t) => a + t.antwort, 0), antwortHoechstens: n * REGELN.basis,
+    tempoPunkte: tempo, tempoHoechstens: n * REGELN.tempoMax,
+    rang: rangDerRunde({ richtig, n, tempo: n ? Math.round((100 * tempo) / (n * REGELN.tempoMax)) : 0 }),   // Tempo auf 100 umgerechnet (bei 20 Noten gleich)
+    serie: laengsteSerie(ergebnisse), sass, nochNicht: [...falsch.values()],
+  };
+}
+
+// ---------------------------------------------------------------- Ziehen (Abschnitt 4, „Auswahl“)
+export function mischen(liste, zufall = Math.random) {
+  const a = [...liste];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.min(i, Math.floor(zufall() * (i + 1))); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// Anteile je Gruppe bei `g` Gruppen und `n` Noten: gleichmäßig, die Rundung geht an die Gruppen, die der Reihe nach nach der kleinen kommen –
+// bei „gemischt“ in 20 Noten 7 ohne, 7 mit Kreuz, 6 mit B, in der nächsten Runde 7 · 6 · 7 … (`runde` zählt die Runden dieses Sets)
+export function anteile(n, g, runde = 0) {
+  const basis = Math.floor(n / g), mehr = n - basis * g, a = Array(g).fill(basis), klein = g - 1 - (((runde % g) + g) % g);   // Runde 0 mit 3 Gruppen: 7 · 7 · 6, dann 7 · 6 · 7, dann 6 · 7 · 7
+  for (let j = 0; j < mehr; j++) a[(klein + 1 + j) % g] += 1;
+  return a;
+}
+// Die Noten einer Runde: erst stehen die Anteile fest und ihre Plätze in der Reihenfolge (gemischt), dann zieht jede Gruppe wie aus einem
+// gemischten Kartenstapel – jede Note einmal, bevor eine zum zweiten Mal kommt –, nie zweimal hintereinander dieselbe Note.
+// `gewicht(note)` (Stufe 5): statt des Stapels nach Gewicht ziehen; Anteile und „nicht hintereinander“ bleiben.
+export function ziehen({ satz, n = REGELN.noten, zufall = Math.random, runde = 0, gewicht = null }) {
+  const gr = gruppen(satz), zahl = anteile(n, gr.length, runde);
+  const plaetze = mischen(zahl.flatMap((k, g) => Array(k).fill(g)), zufall);
+  const stapel = gr.map(() => []);
+  const aus = [];
+  const nimm = (g) => {
+    const letzte = aus.length ? aus[aus.length - 1] : null;
+    if (gewicht) {
+      const wahl = gr[g].filter((x) => !letzte || x.id !== letzte.id), w = wahl.map((x) => Math.max(0, gewicht(x))), summe = w.reduce((a, b) => a + b, 0);
+      let r = zufall() * summe;
+      for (let i = 0; i < wahl.length; i++) { r -= w[i]; if (r < 0) return wahl[i]; }
+      return wahl[wahl.length - 1];
+    }
+    if (!stapel[g].length) {
+      stapel[g] = mischen(gr[g], zufall);
+      if (letzte && stapel[g].length > 1 && stapel[g][stapel[g].length - 1].id === letzte.id) {   // wird von hinten gezogen: die letzte zuerst – nie dieselbe wie davor
+        [stapel[g][0], stapel[g][stapel[g].length - 1]] = [stapel[g][stapel[g].length - 1], stapel[g][0]];
+      }
+    }
+    return stapel[g].pop();
+  };
+  for (const g of plaetze) aus.push(nimm(g));
+  return aus;
+}
+
+// ---------------------------------------------------------------- Der Strom (Abschnitt 4): reine Schrittfunktion
+// Die Noten stehen immer einen Takt auseinander; `vorn` ist der Abstand der vordersten Note von der Ziellinie in Takten (die Bahn ist überall vier Takte lang).
+// Steht die vorderste noch in der rechten Hälfte (mehr als zwei Takte vor der Ziellinie), rücken alle viermal so schnell wie im Grundtempo; in der
+// Lernrunde bleibt der Strom beim Ankommen (Mitte der Note auf der Ziellinie) stehen und wartet, in der Challenge ist dann das Spiel aus.
+// Alles in Takten und Sekunden; `tempo` ist das Grundtempo in Takten je Sekunde (Lernrunde: 1 Takt alle 4 s).
+export const STROM = {
+  takte: 4,             // Länge der Bahn
+  start: 4.5,           // so weit vor der Ziellinie steht die erste Note, wenn die Runde beginnt (außerhalb der Bahn)
+  grundSekunden: 4,     // ein Takt je … Sekunden in der Lernrunde
+  schnell: 4,           // so viel schneller rücken die Noten nach
+  schnellAb: 2,         // Takte vor der Ziellinie: weiter vorn rückt der Strom schnell
+  ganzSichtbar: 4.05,   // ab hier (Abstand der Mitte) steht die vorderste ganz in der Bahn – dann läuft die Uhr der Note
+};
+export const lernTempo = () => 1 / STROM.grundSekunden;
+
+export function neuerStrom({ noten, tempo = lernTempo(), art = "lern", start = STROM.start }) {
+  return { art, noten: [...noten], beantwortet: 0, vorn: start, lesezeit: 0, angekommen: false, aus: false, pause: false, halt: false, tempo };
+}
+export const geschwindigkeit = (z) => z.tempo * (z.vorn > STROM.schnellAb ? STROM.schnell : 1);
+// Lage der k-ten Note der Runde (ab 0, auch schon beantwortete) vor der Ziellinie: so bleibt eine Note beim Beantworten der vorderen an ihrem Platz
+export const lageVon = (z, k) => z.vorn - z.beantwortet + k;
+export const vorderste = (z) => (z.noten.length ? z.noten[0] : null);
+export const fertig = (z) => z.noten.length === 0;
+// Zeit vergeht um `dt` Sekunden; steht der Strom (Pause, Halt nach einem Fehler, angekommen, aus), bewegt sich nichts. Die Uhr der Note (`lesezeit`) läuft,
+// solange die vorderste ganz zu sehen ist – auch wenn sie angekommen ist und auf die Antwort wartet –, aber nicht in der Pause und nicht nach einem Fehler.
+export function schritt(z, dt) {
+  if (z.pause || z.halt || z.aus || fertig(z) || !(dt > 0)) return z;
+  let rest = dt, vorn = z.vorn, les = z.lesezeit, an = z.angekommen, aus = z.aus;
+  const EPS = 1e-9;
+  while (rest > EPS) {
+    if (an) { les += rest; rest = 0; break; }       // wartet auf die Antwort: die Uhr der Note läuft weiter
+    const v = z.tempo * (vorn > STROM.schnellAb + EPS ? STROM.schnell : 1);
+    const grenzen = [STROM.ganzSichtbar, STROM.schnellAb, 0].filter((g) => g < vorn - EPS);
+    const ziel = grenzen[0];
+    const gesehen = vorn <= STROM.ganzSichtbar + EPS;
+    const t = (vorn - ziel) / v;
+    if (t <= rest + EPS) {
+      if (gesehen) les += t;
+      vorn = ziel; rest -= t;
+      if (ziel === 0) { if (z.art === "lern") an = true; else aus = true; }
+    } else {
+      vorn -= v * rest;
+      if (gesehen) les += rest;
+      rest = 0;
+    }
+    if (aus) break;
+  }
+  return { ...z, vorn, lesezeit: les, angekommen: an, aus };
+}
+// Die vorderste ist beantwortet: sie verschwindet, die nächste steht einen Takt dahinter und ihre Uhr beginnt von vorn
+export function weiter(z) {
+  if (fertig(z)) return z;
+  return { ...z, noten: z.noten.slice(1), beantwortet: z.beantwortet + 1, vorn: z.vorn + 1, lesezeit: 0, angekommen: false, halt: false };
+}
+export const pausiere = (z, an) => ({ ...z, pause: !!an });
+export const halte = (z, an) => ({ ...z, halt: !!an });
+
+// ---------------------------------------------------------------- Freischalten, Stand, Fortschritt (E-4)
+const KEY = "vk.lesen";
+export const VORGABE = { vorzeichen: "ohne", bereich: "kern", klang: true };
+const DATUM = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
+export const datumZeit = (d = new Date()) => { const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+
+export const leerStand = () => ({ saetze: {} });
+const leerSatz = () => ({ beste: 0, tempo: null, runden: 0, raenge: {} });
+export const satzStand = (stand, satz) => stand.saetze[satzKey(satz)] || leerSatz();
+
+// Der beste Rang, den dieses Set je erreicht hat (einmal erreicht, bleibt er: höher schließt niedriger ein)
+export function rangVon(stand, satz) {
+  const r = satzStand(stand, satz).raenge;
+  return [...RAENGE].reverse().find((x) => r[x]) ?? null;
+}
+// „Es gibt zuerst nur die Kernoktave“: in jedem Vorzeichen ist die Kernoktave offen, Bronze in einem Bereich öffnet den nächsten
+export const bereichDavor = (bereich) => BEREICHE[BEREICHE.indexOf(bereich) - 1] ?? null;
+export function offen(stand, satz) {
+  const davor = bereichDavor(satz.bereich);
+  return davor === null || rangVon(stand, { vorzeichen: satz.vorzeichen, bereich: davor }) !== null;
+}
+export const sperrText = (satz) => {
+  const davor = bereichDavor(satz.bereich);
+  return davor ? `öffnet sich mit Bronze in ${satzKurz({ vorzeichen: satz.vorzeichen, bereich: davor })}` : "";
+};
+// „Nächstes Set ▶“: in der Kernoktave ohne → Kreuz → B → gemischt, dann dasselbe in „+ darüber“, „+ darunter“, „alle drei“; gesperrte werden übersprungen
+export function naechstesSatz(stand, satz, angebot = VORZEICHEN_ANGEBOT) {
+  const reihe = alleSaetze().filter((s) => angebot.includes(s.vorzeichen) && offen(stand, s));
+  const i = reihe.findIndex((s) => satzKey(s) === satzKey(satz));
+  return reihe[(i + 1) % reihe.length] ?? satz;
+}
+
+// Eine fertige Runde ins Gemerkte eintragen. Eine abgebrochene Runde kommt hierher nie. → { rang (dieser Runde), neu (neu erreichte Ränge), geoeffnet (Set, das sich dadurch öffnet) }
+export function merkeRunde(stand, satz, auswertung, wann = datumZeit()) {
+  const key = satzKey(satz), s = stand.saetze[key] ? { ...stand.saetze[key], raenge: { ...stand.saetze[key].raenge } } : leerSatz();
+  const vorher = rangVon(stand, satz);
+  s.runden += 1;
+  s.beste = Math.max(s.beste, auswertung.richtig);
+  if (auswertung.richtig >= richtigFuer("gold", auswertung.n)) s.tempo = Math.max(s.tempo ?? 0, Math.round((100 * auswertung.tempoPunkte) / auswertung.tempoHoechstens));
+  const neu = [];
+  const stufe = auswertung.rang ? RAENGE.indexOf(auswertung.rang) : -1;
+  for (let i = 0; i <= stufe; i++) if (!s.raenge[RAENGE[i]]) { s.raenge[RAENGE[i]] = wann; neu.push(RAENGE[i]); }
+  stand.saetze[key] = s;
+  const dahinter = BEREICHE[BEREICHE.indexOf(satz.bereich) + 1];
+  const geoeffnet = vorher === null && stufe >= 0 && dahinter ? { vorzeichen: satz.vorzeichen, bereich: dahinter } : null;
+  return { rang: auswertung.rang, neu, geoeffnet };
+}
+
+// Der Fortschritt zum nächsten Rang, aus dem Gemerkten: „Silber: bisher 14 von 20, gebraucht 16“; für Gold zählt das Tempo nur aus Runden
+// mit mindestens 19 richtigen: „Gold: Tempo bisher 72, gebraucht 75“ – gab es noch keine solche Runde: „Gold: bisher 17 von 20, gebraucht 19 und Tempo 75“
+export function fortschritt(stand, satz) {
+  const s = satzStand(stand, satz), rang = rangVon(stand, satz), n = REGELN.noten;
+  if (rang === "gold") return "Gold erreicht";
+  const naechster = rang === null ? "bronze" : rang === "bronze" ? "silber" : "gold";
+  const name = RANG_NAMEN[naechster], noetig = richtigFuer(naechster, n);
+  if (naechster !== "gold") return s.runden ? `${name}: bisher ${s.beste} von ${n}, gebraucht ${noetig}` : `${name}: noch keine Runde, gebraucht ${noetig} von ${n}`;
+  if (s.tempo !== null) return `Gold: Tempo bisher ${s.tempo}, gebraucht ${REGELN.goldTempo}`;
+  return `Gold: bisher ${s.beste} von ${n}, gebraucht ${noetig} und Tempo ${REGELN.goldTempo}`;
+}
+export const rangText = (stand, satz) => { const r = rangVon(stand, satz); return r ? `Rang: ${RANG_NAMEN[r]}` : "Noch kein Rang"; };
+
+// ---------------------------------------------------------------- Speicher: ein Schlüssel `vk.lesen` mit Versionsnummer
+// Ist der Speicher gesperrt (privates Fenster, strenger Browser), gilt der Stand im Speicher der Seite bis zum Neuladen
+export function speicherOeffnen(fenster = globalThis.window) {
+  try { const s = fenster.localStorage; s.getItem(KEY); return s; }
+  catch { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); } }; }
+}
+function rohstand(speicher) {
+  try {
+    const o = JSON.parse(speicher.getItem(KEY));
+    return o && typeof o === "object" && !Array.isArray(o) && Number.isInteger(o.v) && o.v >= 1 ? o : { v: 1 };
+  } catch { return { v: 1 }; }
+}
+// Der Stand, geprüft: nur wohlgeformte Einträge bleiben (Schlüssel „vorzeichen.bereich“, Zahlen im Bereich, Ränge mit Datum)
+export function leseStand(speicher) {
+  const aus = leerStand(), o = rohstand(speicher);
+  const alle = new Set(alleSaetze().map(satzKey));
+  for (const [k, s] of Object.entries(o.saetze && typeof o.saetze === "object" && !Array.isArray(o.saetze) ? o.saetze : {})) {
+    if (!alle.has(k) || !s || typeof s !== "object") continue;
+    const r = leerSatz();
+    if (Number.isInteger(s.beste) && s.beste >= 0 && s.beste <= REGELN.noten) r.beste = s.beste;
+    if (Number.isInteger(s.tempo) && s.tempo >= 0 && s.tempo <= 100) r.tempo = s.tempo;
+    if (Number.isInteger(s.runden) && s.runden >= 0 && s.runden < 100000) r.runden = s.runden;
+    for (const rang of RAENGE) if (s.raenge && typeof s.raenge[rang] === "string" && DATUM.test(s.raenge[rang])) r.raenge[rang] = s.raenge[rang];
+    // höher schließt niedriger ein: ein Gold ohne Bronze und Silber bekommt sie mit demselben Datum
+    let hoechst = -1;
+    RAENGE.forEach((x, i) => { if (r.raenge[x]) hoechst = i; });
+    for (let i = 0; i < hoechst; i++) if (!r.raenge[RAENGE[i]]) r.raenge[RAENGE[i]] = r.raenge[RAENGE[hoechst]];
+    aus.saetze[k] = r;
+  }
+  return aus;
+}
+export function schreibeStand(speicher, stand) {
+  try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: 1, saetze: stand.saetze })); return true; } catch { return false; }
+}
+// Die Wahl (Vorzeichen, Bereich, Klang), geprüft; ein gesperrter Bereich fällt auf die Kernoktave zurück, ein nicht angebotenes Vorzeichen auf „ohne“
+export function leseEinstellung(speicher, stand = leerStand(), angebot = VORZEICHEN_ANGEBOT) {
+  const o = rohstand(speicher);
+  const vorzeichen = angebot.includes(o.vorzeichen) ? o.vorzeichen : VORGABE.vorzeichen;
+  const bereich = BEREICHE.includes(o.bereich) && offen(stand, { vorzeichen, bereich: o.bereich }) ? o.bereich : VORGABE.bereich;
+  return { vorzeichen, bereich, klang: typeof o.klang === "boolean" ? o.klang : VORGABE.klang };
+}
+export function schreibeEinstellung(speicher, teil) {
+  try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: 1, ...teil })); return true; } catch { return false; }
+}
+// Die Zeile der eingeklappten Einstellungen: „ohne · Kern + darüber · Klang an“
+export const wahlZeile = ({ vorzeichen, bereich, klang }) => `${satzKurz({ vorzeichen, bereich })} · Klang ${klang ? "an" : "aus"}`;
+
+// ---------------------------------------------------------------- Merkhilfe (Abschnitt 7): alle Namen und Plätze aus der Logik
+// Der Wortlaut ist der des Konzepts (E-12); die Namen stehen nie von Hand im Seitentext, sondern kommen aus `note`, damit Merkhilfe und Bahn nie auseinanderlaufen
+const nameAm = (platz) => note(platz).name;
+const liste = (plaetze) => plaetze.map(nameAm).join(" · ");
+export const LINIEN_PLAETZE = [0, 2, 4, 6, 8], ZWISCHENRAUM_PLAETZE = [1, 3, 5, 7];
+export const MERKSATZ = ["Es", "Geht", "Hurtig", "Durch", "Fleiß"];
+export function merkhilfe(satz) {
+  const bereich = satz.bereich, mitOben = bereich === "darueber" || bereich === "alle", mitUnten = bereich === "darunter" || bereich === "alle";
+  const abschnitte = [{
+    titel: "In jedem Bereich",
+    text: `Der Violinschlüssel heißt auch G-Schlüssel: Er kringelt sich um die Linie des ${nameAm(2)} (zweite Linie von unten). Linien von unten: ${liste(LINIEN_PLAETZE)} – „${MERKSATZ.join(" ")}“. Zwischenräume von unten: ${liste(ZWISCHENRAUM_PLAETZE)} – wie das englische „face“ (Gesicht).`,
+  }, {
+    titel: "Kernoktave",
+    text: `Das ${nameAm(-2)} unter der Notenzeile sitzt auf einer eigenen Hilfslinie, das ${nameAm(5)} eine Oktave höher im dritten Zwischenraum.`,
+  }];
+  if (mitOben) abschnitte.push({
+    titel: "+ darüber",
+    text: `Über der Notenzeile: das ${nameAm(9)} gleich über der obersten Linie, das ${nameAm(10)} auf der ersten Hilfslinie, das ${nameAm(12)} auf der zweiten.`,
+  });
+  if (mitUnten) abschnitte.push({
+    titel: "+ darunter",
+    text: `Unter der Notenzeile: das ${nameAm(-2)} auf der ersten Hilfslinie, das ${nameAm(-4)} auf der zweiten, das ${nameAm(-6)} auf der dritten, das ${nameAm(-8)} auf der vierten – dazwischen hängen ${[-3, -5, -7].map(nameAm).join(", ")} und das tiefe ${nameAm(-9)}.`,
+  });
+  if (satz.vorzeichen !== "ohne") abschnitte.push({
+    titel: "Mit Vorzeichen",
+    text: `Kreuz: Name und „is“ – ${nameAm(-2)} wird ${note(-2, 1).name}, ${nameAm(-6)} wird ${note(-6, 1).name}. B: Name und „es“ – ${nameAm(-8)} wird ${note(-8, -1).name}, ${nameAm(2)} wird ${note(2, -1).name}; Ausnahmen: ${nameAm(0)} wird ${note(0, -1).name}, ${nameAm(3)} wird ${note(3, -1).name}, ${nameAm(4)} wird ${note(4, -1).name}. (Eis, His, Ces und Fes kommen hier nicht vor.)`,
+  });
+  return abschnitte;
+}

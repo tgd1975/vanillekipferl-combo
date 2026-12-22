@@ -87,6 +87,7 @@ const AKZENT = [ // Schrift auf Akzent-Fläche (G-1, G-4): je Bereich Variable d
   ["Übung", "viewer/viewer.css", "--u-acc"],
   ["Gesang", "gesang/gesang.css", "--acc"],
   ["Lagen", "lagen/lagen.css", "--acc"],
+  ["Lesen", "lesen/lesen.css", "--acc"],
   ["Stimmgerät", "stimmen/stimmen.css", "--acc"],
   ["Mikro-Check", "js/mikrocheck.js", "--mc-acc"],
 ];
@@ -121,6 +122,7 @@ const TEXT = [
   { bereich: "Übung", datei: "viewer/viewer.css", gruende: ["--u-panel"], muted: "--u-muted", mutedGruende: ["--u-bg", "--u-panel"], sterne: ["--u-panel"] },
   { bereich: "Gesang", datei: "gesang/gesang.css", gruende: ["--panel"], muted: "--muted", mutedGruende: ["--bg", "--panel"], sterne: [] },
   { bereich: "Lagen", datei: "lagen/lagen.css", gruende: ["--panel"], muted: "--muted", mutedGruende: ["--bg", "--panel"], sterne: ["--panel"] },
+  { bereich: "Lesen", datei: "lesen/lesen.css", gruende: ["--panel"], muted: "--muted", mutedGruende: ["--bg", "--panel"], sterne: [] },
   { bereich: "Stimmgerät", datei: "stimmen/stimmen.css", gruende: ["--panel"], muted: "--muted", mutedGruende: ["--bg", "--panel"], sterne: [] },
   { bereich: "Mikro-Check", datei: "js/mikrocheck.js", gruende: [], muted: "--mc-muted", mutedGruende: ["--mc-bg", "--mc-bar"], sterne: [] },
 ];
@@ -186,6 +188,27 @@ for (const schema of ["hell", "dunkel"]) {
   lagen("Zeitbonus-Balken --acc auf der Bahn --line (Grafik)", "--acc", "--line", 3);
 }
 
+// Notenlesetrainer (Konzept Notenlesen, 3.2 und 9): das Notenblatt ist rein schwarz auf weiß bzw. weiß auf schwarz, die Rückmeldung nur über Band, Ziellinie, ▲,
+// ✓ ✗ und Namen. Alle Paare auf dem Blatt (--lesen-blatt), auch unter dem getönten Band; ✓ ✗ und die Punkte in ihren eigenen, dunkleren bzw. helleren Tönen (…-ink).
+for (const schema of ["hell", "dunkel"]) {
+  const lesen = (name, schrift, grund, min, deckend) => PAARE.push({ name: `Lesen: ${name}`, datei: "lesen/lesen.css", schema, schrift, grund, min, ...(deckend ? { deckend } : {}) });
+  const band = schema === "hell" ? "rgba(232, 192, 122, .22)" : "rgba(232, 192, 122, .13)";
+  const ok = schema === "hell" ? "rgba(31, 122, 61, .30)" : "rgba(95, 211, 138, .30)";
+  const bad = schema === "hell" ? "rgba(179, 51, 42, .28)" : "rgba(255, 122, 110, .30)";
+  lesen("Noten und Linien (--lesen-note) auf dem Blatt", "--lesen-note", "--lesen-blatt", 4.5);
+  lesen("Noten unter dem Band der vordersten", "--lesen-note", "--lesen-blatt", 4.5, band);
+  lesen("Namen unter dem roten Band (Fehler-Halt)", "--lesen-note", "--lesen-blatt", 4.5, bad);
+  lesen("Ziellinie (--lesen-ziel) auf dem Blatt (Grafik)", "--lesen-ziel", "--lesen-blatt", 3);
+  lesen("▲ (--lesen-ziel) unter dem Band (Grafik)", "--lesen-ziel", "--lesen-blatt", 3, band);
+  lesen("✓ und Punkte (--lesen-ok-ink) auf dem grünen Band", "--lesen-ok-ink", "--lesen-blatt", 4.5, ok);
+  lesen("✓ und Punkte (--lesen-ok-ink) auf dem Blatt", "--lesen-ok-ink", "--lesen-blatt", 4.5);
+  lesen("✗ (--lesen-bad-ink) auf dem roten Band", "--lesen-bad-ink", "--lesen-blatt", 4.5, bad);
+  lesen("✗ (--lesen-bad-ink) auf dem Blatt", "--lesen-bad-ink", "--lesen-blatt", 4.5);
+  for (const f of ["--ok-fest", "--bad-fest"]) lesen(`Weiß (--auf-fest) auf der Antwort ${f}`, "--auf-fest", f, 4.5);
+  lesen("Akzent als Schrift auf --panel", "--acc", "--panel", 4.5);
+  lesen("Zeitbonus-Balken --acc auf der Bahn --line (Grafik)", "--acc", "--line", 3);
+}
+
 // Stimmgerät (docs/stimmen/): gestimmte Saite (Grün auf hellgrüner Fläche), Akzent als Rahmen der gemeinten Saite, die Nadel
 // (--mc-ok / --mc-warn / --mc-muted) auf der Bahn und auf dem Grund
 for (const schema of ["hell", "dunkel"]) {
@@ -238,7 +261,7 @@ test("heller Akzent in allen Farbsätzen #a85b17, dunkler wie bisher", () => {
 });
 
 test("keine Regel mit Akzent-Fläche setzt feste weiße Schrift (dafür gibt es --auf-akzent)", () => {
-  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "lagen/lagen.css", "stimmen/stimmen.css", "handbuch/handbuch.css", "js/mikrocheck.js"]) {
+  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "lagen/lagen.css", "lesen/lesen.css", "stimmen/stimmen.css", "handbuch/handbuch.css", "js/mikrocheck.js"]) {
     for (const regel of text(datei).matchAll(/\{([^{}]*)\}/g)) {
       const k = regel[1];
       if (/background:\s*var\(--(accent|u-acc|acc|mc-acc)\)/.test(k))
@@ -269,7 +292,7 @@ test("Kachel-Zusatztext ohne Durchsichtigkeit", () => {
 
 // ---------------------------------------------------------------- Stufe 2: Regeln, die die Paare voraussetzen
 const BEREICHE = [
-  ["Startseite/Handbuch", "style.css"], ["Übung", "viewer/viewer.css"], ["Gesang", "gesang/gesang.css"], ["Lagen", "lagen/lagen.css"],
+  ["Startseite/Handbuch", "style.css"], ["Übung", "viewer/viewer.css"], ["Gesang", "gesang/gesang.css"], ["Lagen", "lagen/lagen.css"], ["Lesen", "lesen/lesen.css"],
 ];
 
 test("Text-Töne und Sterne haben in allen Bereichen dieselben Werte; Handbuch erbt von style.css", () => {
@@ -278,7 +301,7 @@ test("Text-Töne und Sterne haben in allen Bereichen dieselben Werte; Handbuch e
   for (const [bereich, datei] of BEREICHE) {
     const h = farben(datei, "hell"), d = farben(datei, "dunkel");
     for (const name of Object.keys(hell)) {
-      if (name === "--stern" && datei === "gesang/gesang.css") continue; // Gesangstrainer hat keine Sterne
+      if (name === "--stern" && (datei === "gesang/gesang.css" || datei === "lesen/lesen.css")) continue; // Gesang- und Notenlesetrainer haben keine Sterne
       assert.equal(h[name], hell[name], `${bereich} hell ${name}`);
       assert.equal(d[name], dunkel[name], `${bereich} dunkel ${name}`);
     }
@@ -288,7 +311,7 @@ test("Text-Töne und Sterne haben in allen Bereichen dieselben Werte; Handbuch e
 
 test("Nebenschrift hell #6c5d4c in allen Farbsätzen, dunkel wie bisher", () => {
   const f = [["style.css", "--muted", "#c4b6a3"], ["viewer/viewer.css", "--u-muted", "#b4a48f"],
-    ["gesang/gesang.css", "--muted", "#b4a48f"], ["lagen/lagen.css", "--muted", "#b4a48f"], ["js/mikrocheck.js", "--mc-muted", "#b4a48f"]];
+    ["gesang/gesang.css", "--muted", "#b4a48f"], ["lagen/lagen.css", "--muted", "#b4a48f"], ["lesen/lesen.css", "--muted", "#b4a48f"], ["js/mikrocheck.js", "--mc-muted", "#b4a48f"]];
   for (const [datei, name, dunkel] of f) {
     assert.equal(farben(datei, "hell")[name], "#6c5d4c", `${datei} hell`);
     assert.equal(farben(datei, "dunkel")[name], dunkel, `${datei} dunkel`);
@@ -296,7 +319,7 @@ test("Nebenschrift hell #6c5d4c in allen Farbsätzen, dunkel wie bisher", () => 
 });
 
 test("Schrift nimmt die Text-Töne, nie die Flächen-Töne (--ok/--near/--bad, --st-*) und kein festes Sterne-Gelb", () => {
-  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "lagen/lagen.css", "handbuch/handbuch.css"]) {
+  for (const datei of ["style.css", "viewer/viewer.css", "gesang/gesang.css", "lagen/lagen.css", "lesen/lesen.css", "handbuch/handbuch.css"]) {
     for (const regel of text(datei).matchAll(/\{([^{}]*)\}/g)) {
       const k = regel[1];
       assert.ok(!/(^|[;\s])color:\s*var\(--(ok|near|bad|st-ok|st-near|st-bad)\)/.test(k), `${datei}: Schrift in Flächen-Ton: ${k.trim().slice(0, 80)}`);
@@ -363,4 +386,26 @@ test("Pedal-Hinweis nimmt nur Farben aus den Variablen der Kopfleiste, keine eig
   assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(/.test(css), "pedal.css hat feste Farbwerte");
   for (const v of ["--kopf-bg", "--kopf-ink", "--kopf-akz"]) assert.ok(css.includes(`var(${v})`), `${v} fehlt`);
   assert.ok(!/opacity/.test(css), "der Hinweis ist nicht durchsichtig");
+});
+
+test("Notenlesetrainer: feste Töne wie auf der Übungsseite; Noten und Linien nehmen nur currentColor, alle Farben stehen als Variablen oben", () => {
+  const v = farben("viewer/viewer.css", "hell"), h = farben("lesen/lesen.css", "hell"), d = farben("lesen/lesen.css", "dunkel");
+  for (const n of ["--ok-fest", "--near-fest", "--bad-fest", "--auf-fest"]) { assert.equal(h[n], v[n], `${n} hell`); assert.equal(d[n], v[n], `${n} dunkel`); }
+  // das Notenblatt wie --u-page und --u-note der Übungsseite
+  const u = (s) => farben("viewer/viewer.css", s);
+  assert.equal(h["--lesen-blatt"], u("hell")["--u-page"]); assert.equal(h["--lesen-note"], u("hell")["--u-note"]);
+  assert.equal(d["--lesen-blatt"], u("dunkel")["--u-page"]); assert.equal(d["--lesen-note"], u("dunkel")["--u-note"]);
+  assert.equal(h["--lesen-blatt"], "#fff"); assert.equal(h["--lesen-note"], "#000"); assert.equal(d["--lesen-blatt"], "#000"); assert.equal(d["--lesen-note"], "#fff");
+  const css = text("lesen/lesen.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const regeln = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((r) => !/^\s*:root/.test(r[1]));
+  for (const [, auswahl, k] of regeln) assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(/.test(k), `feste Farbe in ${auswahl.trim()}`);
+  // Linien, Schlüssel, Köpfe und Vorzeichen zeichnen mit currentColor (= --lesen-note), nie mit einer anderen Farbe
+  for (const sel of [".bahn-svg .linie", ".bahn-svg .takt", ".bahn-svg .schluessel", ".zeile-svg .linie", ".zeile-svg .schluessel"]) {
+    const r = regeln.find(([, a]) => a.includes(sel));
+    assert.ok(r, sel); assert.match(r[2], /(fill|stroke):\s*currentColor/, sel); assert.ok(!/var\(--(?!lesen-note)/.test(r[2].replace(/var\(--lesen-note\)/g, "")), `${sel}: andere Farbe`);
+  }
+  const bahn = /\.bahn\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+  assert.match(bahn, /background:\s*var\(--lesen-blatt\)/); assert.match(bahn, /color:\s*var\(--lesen-note\)/);
+  assert.ok(!/--(lesen-ziel|lesen-band|lesen-ok|lesen-bad)[^;]*;[^}]*\.nkopf/.test(css), "Köpfe nehmen keine Rückmeldungsfarbe");
+  assert.ok(!/(\.nkopf|\.note|\.vz|\.schluessel|\.linie|\.hl|\.takt)[^{]*\{[^}]*var\(--(ok|bad|near|lesen-(ziel|band|ok|bad))/.test(css), "Noten, Linien und Schlüssel werden nie gefärbt");
 });

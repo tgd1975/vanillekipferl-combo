@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=ad1c08a8"></script>
+<script src="js/thema.js?v=fd760095"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=ad1c08a8">
-<link rel="stylesheet" href="kopf.css?v=ad1c08a8">
-<link rel="stylesheet" href="medaille.css?v=ad1c08a8">
+<link rel="stylesheet" href="style.css?v=fd760095">
+<link rel="stylesheet" href="kopf.css?v=fd760095">
+<link rel="stylesheet" href="medaille.css?v=fd760095">
 </head>
 <body>
 <header class="kopf">
@@ -39,7 +39,7 @@
   <!-- Inhaltsangabe: drei Gruppen in ihrer Farbe; die Stücke trägt das Skript unten aus den Stück-Blöcken ein (die schreibt tools/lied.py) -->
   <nav class="inhalt" aria-label="Inhalt">
     <div class="inh-gruppe gr-stuecke"><span class="inh-titel">🎼 Stücke</span><span class="inh-liste" id="inhaltStuecke"></span></div>
-    <div class="inh-gruppe gr-trainer"><span class="inh-titel">🎯 Trainer</span><span class="inh-liste"><a href="#gesangstrainer">Gesangstrainer</a><a href="#lagentrainer">Lagentrainer</a><a href="abzeichen/" id="inhaltAbzeichen" hidden>🏅 Abzeichen</a></span></div>
+    <div class="inh-gruppe gr-trainer"><span class="inh-titel">🎯 Trainer</span><span class="inh-liste"><a href="#gesangstrainer">Gesangstrainer</a><a href="#lagentrainer">Lagentrainer</a><a href="#notenlesetrainer">Notenlesetrainer</a><a href="abzeichen/" id="inhaltAbzeichen" hidden>🏅 Abzeichen</a></span></div>
     <div class="inh-gruppe gr-werkzeug"><span class="inh-titel">🔧 Werkzeuge</span><span class="inh-liste"><a href="#stimmgeraet">Stimmgerät</a><a href="#stimmlage">Stimmlage messen</a></span></div>
   </nav>
 
@@ -291,6 +291,15 @@
       <a class="btn primary" href="lagen/?instrument=ukulele">🪕 Ukulele</a>
     </div>
   </section>
+
+  <section class="song notenlesetrainer" id="notenlesetrainer">
+    <h2>👀 Notenlesetrainer</h2>
+    <p class="meta">Für alle – Noten im Violinschlüssel auf einen Blick lesen</p>
+    <p>Welcher Ton steht da? Die Noten wandern über die Notenzeile, du nennst jeweils die vorderste – in Runden von
+      zwanzig Noten, zuerst in der Kernoktave, dann mit Hilfslinien darüber und darunter. Ohne Instrument in der Hand,
+      am Handy oder am Rechner.</p>
+    <div class="links"><a class="btn primary" href="lesen/">Notenlesetrainer öffnen</a></div>
+  </section>
   </div>
 
   <div class="gruppe gr-werkzeug" id="werkzeuge">
@@ -324,9 +333,9 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=ad1c08a8";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=ad1c08a8";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=ad1c08a8";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=fd760095";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=fd760095";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=fd760095";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
   const inhalt = document.getElementById("inhaltStuecke");

@@ -73,9 +73,9 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 .tile .ico { font-size: 1.9rem; line-height: 1.1; }
 .tile b { font-size: 1.05rem; }
 .tile small { font-size: .8rem; }
-.song.gesangstrainer, .song.lagentrainer, .song.stimmgeraet { padding: 14px 22px 16px; }
-.song.gesangstrainer h2, .song.lagentrainer h2, .song.stimmgeraet h2 { font-size: 1.3rem; }
-.song.gesangstrainer p:not(.meta), .song.lagentrainer p:not(.meta), .song.stimmgeraet p:not(.meta) { margin: 0 0 12px; }
+.song.gesangstrainer, .song.lagentrainer, .song.notenlesetrainer, .song.stimmgeraet { padding: 14px 22px 16px; }
+.song.gesangstrainer h2, .song.lagentrainer h2, .song.notenlesetrainer h2, .song.stimmgeraet h2 { font-size: 1.3rem; }
+.song.gesangstrainer p:not(.meta), .song.lagentrainer p:not(.meta), .song.notenlesetrainer p:not(.meta), .song.stimmgeraet p:not(.meta) { margin: 0 0 12px; }
 /* Kleine Karte eines Werkzeugs („Welche Stimmlage habe ich?“): Titel und Metazeile links, ein schlichter Knopf rechts */
 .song.kompakt { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 22px; }
 .song.kompakt > div { flex: 1 1 280px; }
@@ -127,7 +127,7 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
   .song .tiles + h3.cta { margin-top: 20px; }
   .song .links.blaetter .btn { flex: 1 1 calc(50% - 5px); }
   .song h4.noten-art { margin: 12px 0 6px; }
-  .song.gesangstrainer, .song.lagentrainer, .song.stimmgeraet, .song.kompakt { padding: 12px 14px 14px; }
+  .song.gesangstrainer, .song.lagentrainer, .song.notenlesetrainer, .song.stimmgeraet, .song.kompakt { padding: 12px 14px 14px; }
   .song.kompakt .btn { flex: 1 1 100%; justify-content: center; }
   .abz-reihe { margin-top: 10px; padding: 4px 10px; gap: 8px; }
   .abz-reihe-liste { gap: 4px 12px; padding: 12px 8px 4px 0; }

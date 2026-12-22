@@ -3,7 +3,7 @@
 // nennt, woran sich ein Block erkennt. Das Messen am Bildschirm macht tools/layout-pruefen.cjs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { DOCS, WURZEL } from "./stuecke.mjs";   // VK_DOCS lenkt um (probestueck.py: Startseite mit einem geschützten Probestück)
 
@@ -77,18 +77,18 @@ test("Stylesheet: Handy zwei Spalten (E-10)", () => {
 
 // Inhaltsangabe und Gruppen (Wunsch des Besitzers, 2026-12-22): oben drei Kästchen, darunter die Gruppen Stücke, Trainer und
 // Werkzeuge in dieser Reihenfolge; jede Gruppe in ihrer Farbe (`--accent` je Gruppe in style.css)
-test("Startseite: Inhaltsangabe oben, Gruppen Stücke → Trainer (Gesang, Lagen) → Werkzeuge (Stimmgerät)", () => {
+test("Startseite: Inhaltsangabe oben, Gruppen Stücke → Trainer (Gesang, Lagen, Notenlesen) → Werkzeuge (Stimmgerät)", () => {
   const nav = html.match(/<nav class="inhalt" aria-label="Inhalt">([\s\S]*?)<\/nav>/);
   assert.ok(nav, "Inhaltsangabe fehlt");
   // „weiter üben“ (nur nach dem ersten Üben sichtbar) bleibt ganz oben im ersten Bild, die Inhaltsangabe folgt gleich darauf
   assert.ok(html.indexOf('id="weiter"') < html.indexOf('class="inhalt"') && html.indexOf('class="inhalt"') < html.indexOf('id="stuecke"'), "weiter üben → Inhalt → Stücke");
   assert.deepEqual([...nav[1].matchAll(/<span class="inh-titel">[^ ]+ ([^<]+)<\/span>/g)].map((m) => m[1]), ["Stücke", "Trainer", "Werkzeuge"]);
   const ziele = [...nav[1].matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ziele, ["gesangstrainer", "lagentrainer", "stimmgeraet", "stimmlage"]);
+  assert.deepEqual(ziele, ["gesangstrainer", "lagentrainer", "notenlesetrainer", "stimmgeraet", "stimmlage"]);
   for (const z of ziele) assert.match(html, new RegExp(`id="${z}"`), `Sprungziel #${z} fehlt`);
   assert.match(nav[1], /id="inhaltStuecke"/, "Platz für die Stücke (füllt das Skript)");
   const pos = (s) => { const i = html.indexOf(s); assert.ok(i > 0, s); return i; };
-  const reihe = ['id="stuecke"', "data-song=", 'id="trainer"', "song gesangstrainer", "song lagentrainer", 'id="werkzeuge"', "song stimmgeraet", 'id="stimmlage"', "<footer"].map(pos);
+  const reihe = ['id="stuecke"', "data-song=", 'id="trainer"', "song gesangstrainer", "song lagentrainer", "song notenlesetrainer", 'id="werkzeuge"', "song stimmgeraet", 'id="stimmlage"', "<footer"].map(pos);
   assert.deepEqual([...reihe].sort((a, b) => a - b), reihe, "Reihenfolge der Gruppen und Blöcke");
   assert.ok(html.lastIndexOf("data-song=") < pos('id="trainer"'), "alle Stücke in der Gruppe Stücke");
   for (const g of ["stuecke", "trainer", "werkzeug"]) assert.match(html, new RegExp(`<div class="gruppe gr-${g}" id="${g === "werkzeug" ? "werkzeuge" : g}">\\s*<h2 class="gruppe-titel">`));
@@ -99,4 +99,14 @@ test("Stylesheet: Trainer und Werkzeuge setzen den Akzent ihrer Gruppe", () => {
   assert.match(css, /\.gr-trainer \{ --accent: var\(--gr-trainer\); --akzent-hover: var\(--gr-trainer-hover\); \}/);
   assert.match(css, /\.gr-werkzeug \{ --accent: var\(--gr-werkzeug\); --akzent-hover: var\(--gr-werkzeug-hover\); \}/);
   assert.match(css, /\.tile:hover, \.tile:focus-visible \{ background: var\(--akzent-hover\);/);
+});
+
+test("Startseite: Block „👀 Notenlesetrainer“ in der Gruppe Trainer nach dem Lagentrainer, Knopf zur Seite lesen/", () => {
+  const b = html.match(/<section class="song notenlesetrainer" id="notenlesetrainer">([\s\S]*?)<\/section>/);
+  assert.ok(b, "Block fehlt");
+  assert.match(b[1], /<h2>👀 Notenlesetrainer<\/h2>/);
+  assert.match(b[1], /<a class="btn primary" href="lesen\/">Notenlesetrainer öffnen<\/a>/);
+  assert.ok(html.indexOf("song notenlesetrainer") > html.indexOf("song lagentrainer") && html.indexOf("song notenlesetrainer") < html.indexOf('id="werkzeuge"'), "zwischen Lagentrainer und Werkzeugen");
+  assert.match(html, /<a href="#lagentrainer">Lagentrainer<\/a><a href="#notenlesetrainer">Notenlesetrainer<\/a>/, "Eintrag in der Inhaltsangabe");
+  assert.ok(existsSync(join(DOCS, "lesen", "index.html")), "die Seite gibt es");
 });
