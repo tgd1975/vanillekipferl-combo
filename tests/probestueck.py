@@ -316,7 +316,7 @@ def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
     # Die Proben aus den Noten: eine fremde offene Datei (das offene Blatt von Stille Nacht) ist sauber, solange kein Stück der
     # geschützten Noten darin steht – mit einem Stück aus der Mitte eines Blatts oder den ersten Tönen einer Stimme (in der Form,
     # in der das Werkzeug die Daten schreibt) wird der Test rot, und zwar über genau diese Meldung
-    blatt = entschl["viewer/svg/probestueck-2.svg"].decode()
+    blatt = entschl["viewer/svg/probestueck-1.svg"].decode()
     noten = [m.start() for m in re.finditer(r'<g class="vk" [^>]*data-k="n"[^>]*>', blatt)]
     stueck_noten = blatt[noten[len(noten) // 2]:noten[len(noten) // 2 + 7]]
     fremd = (WURZEL / "docs" / "viewer" / "svg" / "stille-nacht-1.svg").read_text()
