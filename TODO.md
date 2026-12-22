@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-61
+Nächste Kennung: TD-69
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,8 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-68 - **Mundharmonika-Takte mit der Combo ausprobieren:** sobald „Stille Nacht“ mit der neuen Kachel „Mundharmonika“ online ist – mit der echten C-Mundharmonika die Lochzeile spielen (zuerst die grauen Takte 1, 2, 6, 8, dann die übrigen), im Mikro-Check „Probe aufnehmen“ für ein paar Töne (Löcher 4 bis 9 gepustet und gezogen) und im Viewer „Aufnehmen“: erkennt der Trainer die Töne richtig (Oktave, gezogene Töne, Loch 8 und 9 in Takt 3 und 9), ist die Lochzeile gut lesbar (Größe der Zahlen, Minus, graue Takte) am Handy und gedruckt, klingt „Abspielen“ (Zungenklang) brauchbar? Was fehlt oder stört, in den Chat; die Probe-Dateien (nur Mundharmonika-Töne) für die Tests gehen ins private Repo. *(Mundharmonika)*
+- [ ] TD-66 - **Notenlesetrainer am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/lesen/ – hochkant und quer eine Lernrunde in „ohne · Kern“, einmal absichtlich falsch tippen (die Bahn hält, bis die richtige Taste kommt), pausieren; mit Bronze öffnet sich „Kern + darüber“. Passen das Tempo der Bahn (eine Note je 4 s) und der Zeitbonus (voll bis 1,5 s)? Ist der Ton hörbar, sind die Texte verständlich? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Notenlesetrainer)*
 - [ ] TD-60 - **Lagen-Melodien mit der Gitarre ausprobieren:** sobald online (fünf Stücke „… · Lagenübung“ mit Passwort, je vier Stimmen 0./II./V./VII. Lage) – Morgengruß in allen vier Lagen spielen, danach die Griffhilfe (Seite 2 des PDFs) mit deinen Griffen vergleichen. Stimmt jede Zeile der Griffhilfe, vor allem die neue 0. Lage (a′ mit Streckung im Brücken-Lied)? Ist ♩ = 72 gemütlich, und trifft der Trainer die Töne (er hört nur die Tonhöhe, die Lage gilt auf Ehre)? Was stört, in den Chat. *(Lagen-Melodien)*
 - [ ] TD-58 - **Schnelle Noten mit der echten Gitarre ausprobieren:** sobald Milonga online ist, die Gitarre bei ♩ = 70, 100 und 130 aufnehmen („Aufnehmen“ im Viewer, Mikro-Check vorher) – werden die Sechzehntel über dem Bass als getroffen gezählt, und meldet der Trainer eine absichtlich ausgelassene oder verspätete Note? Bisher nur mit künstlichen Aufnahmen geprüft; was fehlt oder zu viel gemeldet wird, in den Chat (Protokoll kopieren). *(Schnelle Noten)*
 - [ ] TD-56 - **Abzeichen am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/abzeichen/ – eine Stimme „Ganzes Stück – im Tempo“ mit Mikrofon über 80 % (Meldung „Silber: Ganzes Stück“), eine Anfänger-Sequenz und ein Lied im Gesangstrainer (Genauigkeit normal), die Stimmlage einmal ganz messen, ein Instrument im Stimmgerät ganz stimmen; auf der Startseite Medaillen antippen (Sprechblase). Bisher nur mit künstlichen Aufnahmen im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Abzeichen)*
@@ -16,8 +18,20 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** https://tgd1975.github.io/vanillekipferl-combo/docs/pedal/vanillekipferl-combo.json herunterladen, in der Pedal-App „Import“, dann „Upload Profiles“ (Handbuch-Kapitel „Fußpedal“, Abschnitt „Das Pedal einrichten“) – erst dann sendet das Pedal A Bild auf, B Bild ab, C Pos1, D Ende. Danach ein paar Tritte auf der Übungsseite: startet C mit einem Tritt? *(Pedal)*
 - [ ] TD-50 - **Canon in D mit der anderen Gitarre üben:** Gitarre 1 und Gitarre 2 je einmal öffnen – „Anhören“ spielt beide, alle anderen Schritte und das freie Üben nur die andere; wer unter ♫ Spuren schon etwas eingestellt hat, behält das beim freien Üben (die Schritte setzen es neu). Dazu im Mikro-Check Schritt 4 „↻ nochmal“. *(Canon Gegenstimme)*
 
+## Mundharmonika
+
+- [ ] TD-67 - **Stufe 1 (Stimme und Lochzeile):** Stimmenart mit Belegung, Lochzeile als Blatt (`tools/lochzeile.py`), Zeile in der Partitur, Stille Nacht mit leichten Takten, Kachel, Lernpfad, Trainer, Abzeichen, Handbuch – im Zweig `mundharmonika` fertig, wartet auf Prüfung und Übernahme – konzept/offen/mundharmonika-stimme.md. *(Chat Mundharmonika)*
+
+## Notenlesetrainer
+
+- [ ] TD-62 - **Stufe 2 (Vorzeichen):** Sets Kreuz, B und gemischt, drei Reihen Antworten – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
+- [ ] TD-63 - **Stufe 3 (Challenge):** Challenge mit Tempi, „accel.“, „Fine.“ und Bestwert je Set – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
+- [ ] TD-64 - **Stufe 4 (Medaillen):** Medaille je Set in `abzeichen.js`, Startseiten-Reihe, Übersicht der Sets – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
+- [ ] TD-65 - **Stufe 5 (Stand und Karte):** Stand je Note, „Meine Noten“, Stand zurücksetzen – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
+
 ## Erledigt
 
+- [x] TD-61 - **Stufe 1 (Lernrunde):** Notenlesetrainer `docs/lesen/` online – Bahn, Stammtöne in vier Bereichen mit Freischalten, Lernrunde mit Zeitbonus und Rang, Merkhilfe, Handbuch-Kapitel, Notenzeichen aus LilyPond (Zweig notenlesen-lernrunde, 7603fae). [2026-12-22]
 - [x] TD-59 - **Milonga: Rückfragen zu deinem Blatt:** beantwortet – Heft-Takt 19 Lage I, Heft-Takt 6 Finger 4 („leichter zum greifen“), Coda 2-3-4 im 5. Bund und Motiv 💃 bestätigt (nur README); die Führungsfinger-Striche Heft-Takt 9 → 10 gestrichen (privat bd6af91, Bot-Commit ac3a11f). [2026-12-22]
 - [x] TD-57 - **Milonga (geschütztes Stück, Gitarre solo):** a-Moll, 2/4, ♩ = 100, ausgeschrieben mit D.C. al Segno e poi Coda (32 Takte), Finger, Lagen und Akkorde vom Blatt des Besitzers – Notenlektor und Prüfer frei, über die Action veröffentlicht (Bot-Commit 7ee4bdd); dazu Trainer „schnelle Noten“ (Sechzehntel über klingendem Bass, 6203b49). [2026-12-22]
 - [x] TD-55 - **Abzeichen Stufe 2 (Stücke):** Motiv je Stück (⭐ Stille Nacht, 🔁 Canon), Medaillen je Stimme, „Lied gesungen“, „Zweite Stimme“, Meldung auf der Übungsseite – auf main und online (Zweig `abzeichen-stuecke`, privat Canon-Motiv); Konzept nach `konzept/erledigt/`. [2026-12-22]

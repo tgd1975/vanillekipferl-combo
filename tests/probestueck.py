@@ -731,7 +731,8 @@ console.log(JSON.stringify(out));
             """Wegwerf-Ordner mit der echten Startseite und der Liste von Stille Nacht – dort kommt das Probestück dazu."""
             z = tmp / name
             (z / "songs").mkdir(parents=True)
-            for datei in ("index.html", "songs/index.json", "songs/stille-nacht.json"):
+            (z / "lesen").mkdir()                      # tests/startseite.test.mjs prüft, dass die Seite des Notenlesetrainers existiert
+            for datei in ("index.html", "songs/index.json", "songs/stille-nacht.json", "lesen/index.html"):
                 shutil.copy(WURZEL / "docs" / datei, z / datei)
             return z
 

@@ -21,6 +21,9 @@ wird nichts stillschweigend als Regel übernommen.
    Rückmeldung reserviert. Keine Verläufe, keine Bilder als Schmuck, keine Animation ohne Zweck.
 5. **Ohne Fremdes.** Keine Webfonts, keine CSS- oder Icon-Bibliotheken, keine CDNs. Systemschrift, Emoji und
    Unicode-Zeichen genügen; die Seite läuft so offline und schnell.
+   Notenzeichen (Violinschlüssel, ganze Note, Kreuz, B) zeichnet der Notenlesetrainer als SVG-Pfade der Schrift Emmentaler aus
+   LilyPond (`docs/js/notenzeichen.js`, erzeugt von `tools/notenzeichen.py`) – das sind dieselben Zeichen wie auf den Notenblättern,
+   kein Icon-Satz und kein Webfont; Unicode-Notenzeichen (𝄞) fehlen auf manchen Handys und kommen nicht vor.
 
 ## 2 Dateien und Mechanik
 
@@ -32,6 +35,7 @@ wird nichts stillschweigend als Regel übernommen.
 | `docs/viewer/viewer.css` | Übungsseite: Farben `--u-*`, Rückmeldung `--st-*`, Kopf, Schritt-Zeile, Randleiste, Notenblatt, Popups |
 | `docs/gesang/gesang.css` | Gesangstrainer: eigener Farbsatz (gleiche Werte wie die Übungsseite), eingeklappte Einstellungen mit Wahl-Zeile, Segmentwahl, Anzeige, Knöpfe, Tonfolge, Kurve, Kritik |
 | `docs/lagen/lagen.css` | Lagentrainer: Farbsatz wie der Gesangstrainer, dazu die festen Töne `--ok-fest` … `--auf-fest` (wie `viewer.css`) und die Farben des Griffbretts `--saite`, `--bund`, `--nut`, `--einlage`; Einstellungen, Aufgabe, Griffbrett (SVG), Antwortknöpfe, Ergebnis der Runde |
+| `docs/lesen/lesen.css` | Notenlesetrainer: Farbsatz wie der Lagentrainer, dazu die Farben der Notenbahn `--lesen-*` (3.4); Einstellungen, Merkhilfe, Bahn (SVG von `lesen/zeile.js`), Zeitbonus, Antworten, Ende der Runde |
 | `docs/handbuch/handbuch.css` | Handbuch auf Grundlage von `style.css`: Text-Farben für Rückmeldung, Tabellen, Tipp-Kästen, Skizzen |
 | `docs/js/mikrocheck.js` | Mikro-Check als `<dialog>` mit eigenem, eingebettetem CSS (`--mc-*`) |
 | `docs/js/schutzabfrage.js` | Passwortabfrage für geschützte Stücke als `<dialog class="sa">` mit eigenem, eingebettetem CSS (`--sa-*`, dieselben Werte wie `--mc-*`); 🔒 an den Kacheln in `style.css` (`.tile .schloss`) |
@@ -132,6 +136,23 @@ Regeln:
 Erst prüfen, ob eine vorhandene Rolle passt. Wenn nicht: Wert für hell **und** dunkel festlegen, als Variable
 anlegen, Kontrast messen (Abschnitt 11), in diese Tabelle eintragen.
 
+### 3.4 Notenbahn (Notenlesetrainer)
+
+Eigene Variablen in `docs/lesen/lesen.css` – die Namen heißen anders als `--band` und `--cursor` der Übungsseite (`--band` heißt im Gesangstrainer
+etwas anderes). Das Notenblatt hat dieselben Werte wie `--u-page`/`--u-note`; Schlüssel, Noten, Vorzeichen, Linien und Taktstriche zeichnen nur mit
+`currentColor` und sind nie gefärbt (Grundsatz 1; der Test prüft Regeln und Zeichnung). Rückmeldung geben Band, Ziellinie, ▲, ✓ ✗ und Namen.
+
+| Rolle | Variable | hell | dunkel |
+|---|---|---|---|
+| Blatt (Grund der Bahn und der kleinen Zeilen) | `--lesen-blatt` | `#fff` | `#000` |
+| Noten, Linien, Schlüssel, Namen unter den Noten | `--lesen-note` (nur als `currentColor` im SVG) | `#000` | `#fff` |
+| Ziellinie und ▲ (Farbe des Wiedergabe-Strichs, voll gedeckt, damit 3:1 messbar ist) | `--lesen-ziel` | `#d96a00` (3,49:1 auf Weiß) | `#ffaa3c` (11,07:1 auf Schwarz) |
+| Band der vordersten Note (Farbe des geübten Abschnitts) | `--lesen-band` | `rgba(232,192,122,.22)` | `rgba(232,192,122,.13)` |
+| Band bei richtig / falsch | `--lesen-ok`, `--lesen-bad` | `rgba(31,122,61,.30)` · `rgba(179,51,42,.28)` | `rgba(95,211,138,.30)` · `rgba(255,122,110,.30)` |
+| ✓, „+14“ und ✗ auf dem Band | `--lesen-ok-ink`, `--lesen-bad-ink` | `#14602f` · `#9a2a22` (≥ 4,5:1 auch auf dem getönten Band) | `#5fd38a` · `#ff7a6e` |
+
+Gesperrte Bereiche sind blass (`--muted`, halb durchsichtig) mit Text darunter – kein 🔒 (das Schloss steht für geschützte Stücke, Abschnitt 8).
+
 ## 4 Schrift
 
 - Familie: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` – für alles, auch Knöpfe (`font: inherit`).
@@ -229,7 +250,7 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   (`nav.inhalt`) hat drei Kästchen nebeneinander, auch am Handy: Rand oben 4px in der Farbe der Gruppe, Titel als kleine
   Großbuchstaben (keine Tippfläche), darunter die Einträge als Sprunglinks (auf Touch 44px hoch); die Stücke trägt das Skript
   aus den Stück-Blöcken ein. Jede Gruppe (`div.gruppe.gr-…` mit `h2.gruppe-titel`, Linie bis zum Rand) hält ihre Karten; jede
-  Karte darin hat links 5px Rand in der Gruppenfarbe. Reihenfolge: Stücke, Trainer (Gesangstrainer, Lagentrainer), Werkzeuge
+  Karte darin hat links 5px Rand in der Gruppenfarbe. Reihenfolge: Stücke, Trainer (Gesangstrainer, Lagentrainer, Notenlesetrainer), Werkzeuge
   (Stimmgerät, „Welche Stimmlage habe ich?“). Ein kleines Werkzeug ohne Auswahl ist eine **kompakte Karte** (`.song.kompakt`):
   Titel 1.1rem und Metazeile links, rechts ein schlichter Knopf `.btn` mit Rahmen und Schrift in der Gruppenfarbe (kein Hauptknopf).
 - **Weiter üben** (`.weiter`): Karte über den Stücken mit 2px Rahmen in Akzent, Text „Stimme · Stück · Stand“ (600) und dem
@@ -250,6 +271,14 @@ Anzeige, Knöpfe und ganze Kurve stehen ohne Scrollen im Bild; „So funktionier
 mit. „Start“ steht dort über die volle Breite, die beiden anderen Knöpfe nebeneinander darunter.
 
 **Griffbrett** (Lagentrainer, `docs/lagen/`, Baustein `.griffbrett`): SVG, hohes e oben, Sattel links (dick, in `--nut`), Saiten in `--saite` (1 bis 3,2px), Bundstäbchen in `--bund`, blasse Punkteinlagen in `--einlage`; Saiten links als „3 · G“, die Bundnummer vom Sattel unter jedem Bund. Jede Stelle ist eine Tippfläche von 44 bis 56px Höhe (`tabindex`, `role="button"`); die Stellen eines Griffbretts zählen für die Messung als ein Bedienelement wie `.seg`. Markierungen sind Kreise mit dem Tonnamen und weißem Ring: Frage „?“ in Akzent, richtig `--ok-fest` mit ✓, falsch `--bad-fest` mit ✗, Antwort bei „Benennen“ `--near-fest`, „Zeig’s mir“ gestrichelter Ring in `--ok-fest` – nie nur Farbe. Die Farben stehen nur als Variablen in `lagen.css`; das SVG liest sie nicht im Skript, Hell/Dunkel wechselt ohne Neuzeichnen.
+
+**Notenbahn** (Notenlesetrainer, `docs/lesen/`, Baustein `.bahn`): ein SVG, das `lesen/zeile.js` als Text zeichnet – dieselbe Funktion für die Bahn, die kleinen Zeilen der
+Merkhilfe und des Ergebnisses. Blatt `--lesen-blatt` mit 1px Rand `--line`, fünf Linien und Violinschlüssel links, die **Ziellinie** (`--lesen-ziel`) gleich dahinter, die
+Noten als ganze Noten im Abstand eines Takts, die Bahn überall **vier Takte** lang (am Rechner größer gezeichnet, nicht länger); ihre Höhe richtet sich nach dem Bereich
+(Platz für Hilfslinien) und bleibt in der Runde gleich. Die vorderste Note trägt das **Band** und ein ▲ darunter; richtig: Band blitzt grün mit ✓ und „+14“, die Note hüpft
+und verschwindet; falsch: Band rot mit ✗, ihr Name unter der Note, der richtige Antwortknopf grün mit ✓ (nie nur Farbe). Die Antworten sind ein Raster aus 7 Spalten, Knöpfe
+mindestens 40px breit und 44px hoch, 8px Luft; quer liegt die Bahn links, Leiste, Zeitbonus und Antworten rechts. Bewegung nur als `transform`; bei „Bewegung reduzieren“
+rücken die Noten in Viertel-Takt-Schritten und hüpfen nicht.
 
 ### 7.3 Kopfleiste
 
@@ -328,6 +357,7 @@ Feste Zuordnung – nicht umdeuten:
 | ✓ / ✗ | getroffen / falsch |
 | 🎤 🎸 🪕 🎹 🥚 | Gesang, Gitarre/E-Bass, Ukulele, Klavier, Schüttelei |
 | 🎵 📄 📖 | Üben, Noten, Handbuch |
+| 👀 | Notenlesetrainer (Block auf der Startseite) |
 | 🏅 | Abzeichen; Meldung „Neues Abzeichen“ |
 | 🎼 📏 🎚 | Motive der Medaillen „Sequenzen“, „Stimmlage“, „Gestimmt“ (Gitarre, E-Bass 🎸 und Ukulele 🪕 in den Lagen-Medaillen); die Stücke tragen ihr eigenes Motiv (⭐ Stille Nacht, 🔁 Canon in D; `abzeichen` in `lied.toml`), dazu 🎶 für „Lied gesungen“ |
 

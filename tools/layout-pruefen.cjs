@@ -14,7 +14,7 @@
  * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb.
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
- *   NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer] [--seite <Teil des Namens>]
+ *   NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
  * Chromium: Umgebungsvariable CHROME (Pfad), sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
  * Rückgabewert 1, wenn eine Fläche unter 44px oder ein Abstand unter 8px gemeldet wird.
  */
@@ -173,10 +173,45 @@ async function abzeichenStand(p) {
   await p.reload({ waitUntil: "load" });
   await p.waitForTimeout(500);
 }
-const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "lagen", "pedal", "einstellungen"];
+const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "lagen", "lesen", "pedal", "einstellungen"];
 // gemerkte Messung (Stufe 2): „Meine“ in der Wahl, das letzte Ergebnis unter der Kurve
 const messungGemerkt = async (p) => { await p.evaluate(() => localStorage.setItem("vk.gesang.stimmlage", JSON.stringify({ lo: 41, hi: 64, sprech: 47, datum: "2026-12-21" }))); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(400); };
 const meineWaehlen = async (p) => { await messungGemerkt(p); await p.click("#wahlKopf"); await p.click("#lage [data-v=meine]"); await p.waitForTimeout(300); };
+// Notenlesetrainer (docs/lesen/, Konzept notenlesen.md, Abschnitt 3): die Seite beginnt mit dem Startbild; `VKN` (die Seite selbst) setzt ein Set, hält die Uhr an und
+// spult sie von Hand vor, damit jeder Zustand gleich aussieht. Das Set „gemischt · alle drei“ ist das größte (drei Reihen Antworten, höchste Bahn).
+const lesenSatz = (satz) => (p) => p.evaluate((x) => VKN.setze(x), satz);
+const lesenLauf = (satz, vorspulen = 3.5) => async (p) => {
+  if (satz) await lesenSatz(satz)(p);
+  await p.click("#startBtn"); await p.evaluate(() => VKN.halteUhr()); await p.evaluate((v) => VKN.spule(v), vorspulen); await p.waitForTimeout(250);
+};
+const lesenFalsch = (satz) => async (p) => {
+  await lesenLauf(satz, 20)(p);
+  await p.evaluate(() => { const n = VKN.vorderste(), alle = [...document.querySelectorAll("#tasten button")].map((b) => b.dataset.name); VKN.antworte(alle.find((x) => x !== n.antwort)); });
+  await p.waitForTimeout(250);
+};
+const lesenEnde = (satz) => async (p) => {   // 20 Noten, jede dritte falsch (nach dem Fehler der richtige Knopf), schnell beantwortet
+  await lesenLauf(satz, 1)(p);
+  for (let i = 0; i < 40; i++) {
+    if (await p.evaluate(() => VKN.runde.phase) === "ende") break;
+    await p.evaluate((i) => {
+      const r = VKN.runde, n = VKN.vorderste(); if (!n) return;
+      if (r.phase === "falsch") return VKN.antworte(n.antwort);
+      VKN.spule(r.z.vorn > 4 ? r.z.vorn - 3.5 : 0.2);
+      const alle = [...document.querySelectorAll("#tasten button")].map((b) => b.dataset.name);
+      VKN.antworte(r.z.beantwortet % 3 === 1 ? alle.find((x) => x !== n.antwort) : n.antwort);
+    }, i);
+  }
+  await p.waitForSelector("#ende:not([hidden])"); await p.waitForTimeout(300);
+};
+// ein Stand, in dem alle vier Bereiche offen sind (Bronze in Kern, + darüber und + darunter), und das größte Set gewählt
+const lesenOffen = async (p) => {
+  await p.evaluate(() => localStorage.setItem("vk.lesen", JSON.stringify({ v: 1, bereich: "alle", klang: false, saetze: {
+    "ohne.kern": { beste: 18, tempo: 60, runden: 4, raenge: { bronze: "2026-12-20T10:00:00", silber: "2026-12-21T10:00:00" } },
+    "ohne.darueber": { beste: 13, tempo: null, runden: 2, raenge: { bronze: "2026-12-21T11:00:00" } },
+    "ohne.darunter": { beste: 12, tempo: null, runden: 1, raenge: { bronze: "2026-12-22T09:00:00" } } } })));
+  await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(300);
+};
+
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile", lagentrainerBlock: true },   // dazu: der Block „Lagentrainer“ hat drei Knöpfe (Stufe 5)
   { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
@@ -403,12 +438,29 @@ const SEITEN = [
   { name: "Stimmgerät E-Bass", url: "/docs/stimmen/?instrument=e-bass", warte: "#saiten button" },
   { name: "Stimmgerät · Einstellungen offen", url: "/docs/stimmen/", warte: "#saiten button", vorher: klick("#wahlKopf") },
   { name: "Stimmgerät · Saite festgelegt", url: "/docs/stimmen/", warte: "#saiten button", vorher: klick("#saiten button[data-n='5']") },
+  // Notenlesetrainer
+  { name: "Lesen Startbild", url: "/docs/lesen/", warte: "#startBtn", lesen: true },
+  { name: "Lesen Startbild · Einstellungen offen (gesperrte Bereiche)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: klick("#wahlKopf") },
+  { name: "Lesen Startbild · Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: klick("#merkhilfeKopf") },
+  { name: "Lesen Startbild · alle Bereiche offen, „alle drei“ gewählt", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenOffen },
+  { name: "Lesen Startbild · Merkhilfe offen (alle drei)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffen(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Lernrunde · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf(null) },
+  { name: "Lesen Lernrunde · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf({ vorzeichen: "ohne", bereich: "alle" }) },
+  { name: "Lesen Lernrunde · Note angekommen (alle drei)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf({ vorzeichen: "ohne", bereich: "alle" }, 20) },
+  { name: "Lesen Lernrunde · gemischt · alle drei (drei Reihen Antworten)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf({ vorzeichen: "gemischt", bereich: "alle" }) },
+  { name: "Lesen Fehler-Halt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenFalsch({ vorzeichen: "ohne", bereich: "alle" }) },
+  { name: "Lesen Fehler-Halt · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenFalsch({ vorzeichen: "gemischt", bereich: "alle" }) },
+  { name: "Lesen Pause", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenLauf({ vorzeichen: "ohne", bereich: "darunter" })(p); await p.click("#pauseBtn"); await p.waitForTimeout(250); } },
+  { name: "Lesen Ende · Kern (mit Fehlern)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenEnde(null) },
+  { name: "Lesen Ende · alle drei (mit Fehlern, neu geöffnet)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenEnde({ vorzeichen: "ohne", bereich: "alle" }) },
+  { name: "Lesen Ende · Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenEnde({ vorzeichen: "ohne", bereich: "alle" })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [
   { name: "hochkant", w: 390, h: 844 },
   { name: "hochkant-klein", w: 375, h: 667 },   // kleines iPhone: der Lagentrainer muss auch hier ohne Scrollen im Bild stehen
   { name: "quer", w: 844, h: 390 },
+  { name: "quer-klein", w: 667, h: 375, nurLesen: true },   // kleines iPhone quer: bisher nur der Notenlesetrainer (alle anderen Seiten werden hier nicht gemessen)
 ];
 
 // ------------------------------------------------------------------ Messung im Browser
@@ -525,6 +577,19 @@ function messen(MIN) {
   // Ist etwas breiter als der Bildschirm, zoomt mobiles Chrome heraus: innerWidth wird größer als das Gerät
   const breiter = Math.max(W, document.documentElement.scrollWidth);
   if (breiter > MIN.breite + 1) m.ueberlauf = `Seite ${breiter}px breit bei ${MIN.breite}px Gerätebreite`;
+  // Notenlesetrainer: Bahn und Antworten im Bild, Größe der Antwortknöpfe, was zu sehen ist
+  if (document.getElementById("bahn") && document.getElementById("tasten")) {
+    const bahn = rect("#bahn"), antwort = rect("#antwort"), ende = rect("#ende"), leiste = rect("#leiste");
+    const knoepfe = [...document.querySelectorAll("#tasten button")].filter(sichtbar).map((b) => b.getBoundingClientRect());
+    m.lesen = { phase: window.VKN ? VKN.runde.phase : null, pause: !!(window.VKN && VKN.runde.z && VKN.runde.z.pause), seiteH: document.documentElement.scrollHeight, seiteB: document.documentElement.scrollWidth,
+      bahn: bahn && { unten: Math.round(bahn.bottom), h: Math.round(bahn.h), w: Math.round(bahn.w), imBild: bahn.top >= 0 && bahn.bottom <= H + 0.5 },
+      antwort: antwort && { unten: Math.round(antwort.bottom), imBild: antwort.bottom <= H + 0.5 },
+      ende: ende && { unten: Math.round(ende.bottom), imBild: ende.bottom <= H + 0.5 },
+      leiste: !!leiste, wahlDa: !!rect("#wahlZeile"), merkhilfeDa: !!rect("#merkhilfe"), startDa: !!rect("#startBtn"),
+      reihen: document.querySelectorAll("#tasten .tasten").length, tasten: knoepfe.length, tastenMinB: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.width))) : null,
+      tastenMinH: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.height))) : null,
+      schlüsselSichtbar: !!document.querySelector("#bahn .schluessel") };
+  }
   return m;
 }
 
@@ -548,10 +613,12 @@ function messen(MIN) {
     ctx.on("page", (p) => p.on("pageerror", (e) => console.log(`  [Seitenfehler] ${e.message}`)));
     for (const s of SEITEN) {
       if (nurSeite && !s.name.toLowerCase().includes(nurSeite.toLowerCase())) continue;
+      if (f.nurLesen && !s.lesen) continue;
       const p = await ctx.newPage();
       // Gesangstrainer merkt seine Wahl im localStorage des Kontexts: jede Seite beginnt mit dem Zustand der ersten Öffnung
       if (s.gesang) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.gesang"); sessionStorage.setItem("vk-pruefen", "1"); } });
       if (s.lagen) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.lagen"); sessionStorage.setItem("vk-pruefen", "1"); } });
+      if (s.lesen) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.lesen"); sessionStorage.setItem("vk-pruefen", "1"); } });
       try {
         await p.goto(`http://127.0.0.1:${port}${s.url}`, { waitUntil: "load" });
         await p.waitForSelector(s.warte, { timeout: 8000 });
@@ -664,6 +731,31 @@ function messen(MIN) {
         if (s.lagen && f.w > f.h && !(m.wahlZeile && !m.wahlZeile.zu) && !s.merkhilfeOffen) {   // Handy quer: das Griffbrett darf scrollen, die Antworten (Kreis, Tasten) und „Weiter“ nicht unter den Bildrand
           // Ausnahme `weiterQuerTief`: zwei Reihen Tasten (alle zwölf Töne, Darstellung „Tasten“) schieben „Weiter“ quer unter den Bildrand – schon vor Stufe 7 (main: 407px bei 390px)
           if (m.tastenImBild === false || (m.weiterImBild === false && !s.weiterQuerTief)) m.sonst.push(`Lagen: quer liegen Antworten oder „Weiter“ unter dem Bildrand (Antworten ${m.tastenImBild === false ? "nein" : "ja"}, „Weiter“ ${m.weiterImBild === false ? "nein" : "ja"}; Bild ${f.h}px)`);
+        }
+        // Notenlesetrainer (Konzept Notenlesen, Abschnitt 3): hochkant alles ohne Scrollen im Bild (auch beim kleinen iPhone; mit offenen Einstellungen oder Merkhilfe darf die Seite
+        // scrollen); quer in zwei Spalten, Bahn und Antworten (und das Ende) ganz im Bild; Antwortknöpfe 44px hoch, mindestens 40px breit; Einstellungen und Merkhilfe nur außerhalb der Runde
+        if (s.lesen && m.lesen) {
+          const L = m.lesen, lauf = L.phase === "lauf" || L.phase === "falsch", offen = (m.wahlZeile && !m.wahlZeile.zu) || (m.merkhilfe && m.merkhilfe.offen);
+          werte.push(`${L.phase}${L.pause ? " (Pause)" : ""}; Bahn ${L.bahn ? `${L.bahn.w}×${L.bahn.h}px, ${L.bahn.imBild ? "im Bild" : "NICHT im Bild"}` : "–"}${L.antwort ? `, Antworten ${L.antwort.imBild ? "im Bild" : "NICHT im Bild"} (${L.reihen} Reihe${L.reihen === 1 ? "" : "n"})` : ""}${L.ende ? `, Ende bis ${L.ende.unten}px` : ""}; Seite ${L.seiteH}px von ${f.h}px`);
+          if (L.seiteB > f.w + 1) m.sonst.push(`Lesen: die Seite ist breiter als das Bild (${L.seiteB}px bei ${f.w}px)`);
+          if (lauf && (L.wahlDa || L.merkhilfeDa)) m.sonst.push("Lesen: Einstellungen oder Merkhilfe sind während der Runde da");
+          if (!lauf && !L.merkhilfeDa && L.phase !== "falsch") m.sonst.push("Lesen: die Merkhilfe fehlt im Startbild oder am Ende");
+          if (lauf && !L.leiste) m.sonst.push("Lesen: die Leiste fehlt in der Runde");
+          if (lauf && !L.schlüsselSichtbar) m.sonst.push("Lesen: kein Schlüssel auf der Bahn");
+          if (lauf && L.tasten && (L.tastenMinH < MIN_HOEHE - 0.01 || L.tastenMinB < 40)) m.sonst.push(`Lesen: Antwortknöpfe zu klein (${L.tastenMinB}×${L.tastenMinH}px, verlangt 40×44px)`);
+          if (lauf && L.tasten !== (L.reihen === 3 ? 17 : 7)) m.sonst.push(`Lesen: ${L.tasten} Antwortknöpfe in ${L.reihen} Reihe(n)`);
+          if (f.w < f.h && !offen) {
+            if (L.seiteH > f.h) m.sonst.push(`Lesen: die Seite scrollt (${L.seiteH}px bei ${f.h}px)`);
+            if (L.bahn && !L.bahn.imBild) m.sonst.push("Lesen: die Bahn ist nicht ganz im Bild");
+            if (lauf && L.antwort && !L.antwort.imBild) m.sonst.push("Lesen: die Antworten sind nicht ganz im Bild");
+            if (L.ende && !L.ende.imBild) m.sonst.push("Lesen: das Ende der Runde ist nicht ganz im Bild");
+          }
+          if (f.w > f.h && !offen) {   // quer: Bahn und Antworten ganz im Bild, auch mit dem größten Set; das Startbild und das Ende ebenfalls
+            if (L.bahn && !L.bahn.imBild) m.sonst.push(`Lesen: quer ist die Bahn nicht ganz im Bild (bis ${L.bahn.unten}px von ${f.h}px)`);
+            if (lauf && L.antwort && !L.antwort.imBild) m.sonst.push(`Lesen: quer sind die Antworten nicht ganz im Bild (bis ${L.antwort.unten}px von ${f.h}px)`);
+            if (L.ende && !L.ende.imBild) m.sonst.push(`Lesen: quer ist das Ende nicht ganz im Bild (bis ${L.ende.unten}px von ${f.h}px)`);
+            if (L.seiteH > f.h && ["bereit", "ende"].includes(L.phase)) m.sonst.push(`Lesen: quer scrollt die Seite (${L.seiteH}px bei ${f.h}px)`);   // die Seitenhöhe, nicht nur #ende: schon 1px zu viel ist ein Scrollbalken
+          }
         }
         if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");
         const status = m.klein.length || m.nah.length || m.ragt.length || m.sonst.length || m.hinweise.length ? "MELDUNG" : "ok";
