@@ -87,6 +87,12 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .griffbrett .marke.richtig circle.m { fill: var(--ok-fest); }
 .griffbrett .marke.falsch circle.m { fill: var(--bad-fest); }
 .griffbrett .marke.antwort circle.m { fill: var(--near-fest); }
+/* Merkhilfe (E-33): das beschriftete Brett – Pillen mit dem Tonnamen, die Stammtöne kräftig, die Töne mit Vorzeichen blass */
+.griffbrett .marke rect.m { stroke-width: 1.5; }
+.griffbrett .marke.merk rect.m { fill: var(--acc); stroke: var(--acc); }
+.griffbrett .marke.merk .ton { fill: var(--auf-akzent); }
+.griffbrett .marke.merkvz rect.m { fill: var(--panel); stroke: var(--bund); }
+.griffbrett .marke.merkvz .ton { fill: var(--muted); font-weight: 600; }
 .griffbrett .marke.zeig circle.m { fill: var(--panel); stroke: var(--ok-fest); stroke-dasharray: 4 3; }
 .griffbrett .marke.zeig .ton { fill: var(--ok-t); }
 /* Das weiße Zeichen-Abzeichen (✓/✗): im hellen Schema stünde es weiß auf dem weißen Feld wie eine Kerbe – ein Rand in der Farbe der Stelle hebt es ab */
@@ -100,6 +106,7 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .rat.ok { color: var(--ok-t); }
 .rat.bad { color: var(--bad-t); }
 
+.antwort { display: flow-root; }   /* Rückmeldung und Antwortknöpfe als ein Block: ihre Ränder zählen für die Höhe (darunter() in lagen.js) */
 .tasten { display: flex; gap: 8px; margin: 4px 0 8px; }
 .tasten button { flex: 1 1 0; min-width: 0; min-height: 48px; font: inherit; font-size: 1.15rem; font-weight: 700; border-radius: 10px;
   border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; padding: 0; }
@@ -112,6 +119,19 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .tasten.alle button { margin: 0 4px; min-height: 46px; font-size: 1.05rem; line-height: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .tasten.alle button.vz { font-size: .98rem; }
 .tasten button .zwei { font-weight: 600; opacity: .8; }
+/* Notenkreis (E-30): zwölf runde Knöpfe wie eine Uhr, C oben, im Uhrzeigersinn Halbton für Halbton; --x und --y sind der Platz auf dem Einheitskreis
+   (G.kreisPlatz), --R der Halbmesser: bei 44px Knöpfen 8px Luft zwischen den Rändern (R = 101), auf niedrigen Bildschirmen 4px (R = 93). Die Rückmeldung steht in der Mitte. */
+.antwort { --R: 101px; --d: 44px; }
+.tasten.kreis { display: block; position: relative; width: calc(2 * var(--R) + var(--d)); height: calc(2 * var(--R) + var(--d)); max-width: 100%; margin: 0 auto 2px; }
+.tasten.kreis button { position: absolute; flex: none; width: var(--d); height: var(--d); min-height: 0; border-radius: 50%; padding: 0;
+  left: calc(50% + var(--x) * var(--R) - var(--d) / 2); top: calc(50% + var(--y) * var(--R) - var(--d) / 2);
+  font-size: 1.1rem; line-height: 1.05; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tasten.kreis button.vz { font-size: .8rem; line-height: 1.1; font-weight: 700; }
+.antwort.kreis { position: relative; }
+.antwort.kreis .rat { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(2 * var(--R) - var(--d) - 8px); margin: 0; min-height: 0;
+  font-size: .95rem; line-height: 1.25; pointer-events: none; }
+@media (max-height: 700px) { .antwort { --R: 93px; } .antwort + .knoepfe { margin-top: 0; } }
+@media (max-height: 700px) and (max-width: 760px) { .buehne.kreis-an .brett-kopf { display: none; } }   /* kleines iPhone: die Frage nennt die Stelle schon, das Griffbrett bekommt die Zeile */
 .knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0 0; }
 .knoepfe button { flex: 1 1 0; font: inherit; font-weight: 600; padding: 10px 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); }
@@ -187,8 +207,26 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .e-zeile .stern { color: var(--stern); letter-spacing: .05em; }
 .e-zeile .gut { color: var(--ok-t); }
 .e-zeile .noch { color: var(--bad-t); }
+.e-regel { margin: 0; font-size: .85rem; line-height: 1.3; }
+.e-regel a { display: block; box-sizing: border-box; min-height: 44px; padding: 13px 0; margin: -13px 0; color: var(--acc); font-weight: 600; text-decoration: none; }   /* Fläche von 44px, ohne Platz zu kosten */
+.e-regel a:hover, .e-regel a:focus-visible { text-decoration: underline; }
 .e-knoepfe { margin-top: 10px; }
+/* kleines iPhone: das Ende der Runde hat mit der Aufschlüsselung der Punkte zwei Zeilen mehr – etwas enger, damit das Griffbrett darunter Platz behält */
+@media (max-height: 700px) and (max-width: 760px) {
+  .e-zeile { margin: 1px 0; }
+  .e-regel { margin: 0; }
+  .e-punkte b { font-size: 1.9rem; }
+  .e-sterne { font-size: 1.8rem; }
+  .e-knoepfe { margin-top: 6px; }
+}
 body.ende-da .brett-kopf { margin-top: 2px; }
+
+/* Zeitbonus (E-29): eine kleine Zeile mit Beschriftung und einem Balken, der kürzer wird – kein Zeitlimit, nur der Bonus */
+.tempo { display: flex; align-items: center; gap: 8px; height: 14px; margin: 0 0 2px; color: var(--muted); font-size: .75rem; line-height: 1; }
+.tempo span { flex: 0 0 auto; font-weight: 600; }
+.tempo b { flex: 1 1 auto; display: block; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); }
+.tempo i { display: block; height: 100%; width: 100%; background: var(--acc); border-radius: 3px; transition: width .12s linear; }
+@media (prefers-reduced-motion: reduce) { .tempo i { transition: none; } }
 
 /* Blitzrunde: Restzeit groß in der Leiste, darunter ein Balken (die letzten 10 Sekunden rot); im Startbild eine Zeile mit Regel und Bestwert */
 #stand.blitz { font-size: 1.3rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.15; }

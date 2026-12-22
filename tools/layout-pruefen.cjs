@@ -6,7 +6,8 @@
  *   - jede antippbare Fläche unter 44px Höhe (Leitlinie 3; auch die Streifen über den Notenzeilen, `canvas.streifen`; Fließtext-Links im
  *     Handbuch ausgenommen),
  *   - nebeneinanderliegende Flächen mit weniger als 8px Abstand (Segmente einer Wahl, `.seg`, und die Stellen des Griffbretts im
- *     Lagentrainer, `.griffbrett`, zählen als ein Bedienelement),
+ *     Lagentrainer, `.griffbrett`, und der Notenkreis `.tasten.kreis` zählen als ein Bedienelement – beim Kreis wird stattdessen der Abstand der
+ *     Kreisränder gemessen: mindestens 4px, bei Bildschirmen über 700px Höhe 8px),
  *   - die Werte der Stufen: Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, Titel einzeilig, „Start“ im Bild,
  *     Kacheln im Bild, waagrechtes Überlaufen; Startseite hochkant: „weiter üben“ bzw. erste Kachelreihe im ersten Bild und
  *     alle Kacheln eines Stücks nach höchstens einer Bildschirmhöhe (Meldung, sonst).
@@ -84,6 +85,8 @@ async function rundeSpielen(p) {
 }
 // Stufe 3: Lage und Töne über die Einstellungen wählen (eingeklappt am Ende), dann – wenn nicht `startbild` – die Runde starten.
 // Lagen außer 0, 2, 5, 7 liegen unter „weitere Lagen“, „gemischt“ neben dem Knopf dafür.
+// Stufe 7: die Antwortknöpfe wählen („kreis“ ist die Vorgabe, „tasten“ die Klaviertasten)
+const antworten = (v) => async (p) => { await p.click("#wahlKopf"); await p.click(`#antworten [data-v=${v}]`); await p.click("#wahlKopf"); await p.waitForTimeout(300); };
 const wahl = ({ lage, aufgabe, toene, startbild, instrument, uke }) => async (p) => {
   await p.click("#wahlKopf");
   if (instrument) await p.click(`#instrument [data-v=${instrument}]`);
@@ -248,7 +251,7 @@ const SEITEN = [
     vorher: async (p) => { await lagenMitStand(p); await wahl({ lage: "gemischt", aufgabe: "benennen", startbild: true })(p); await rundeSpielen(p); } },
   { name: "Lagen Startbild · Merkhilfe offen (III. Lage)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, merkhilfeOffen: true,
     vorher: async (p) => { await wahl({ lage: 3, startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
-  { name: "Lagen Startbild · Merkhilfe offen (gemischt)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, merkhilfeOffen: true,
+  { name: "Lagen Startbild · Merkhilfe offen (gemischt)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, merkhilfeOffen: true, merkBrett: false,
     vorher: async (p) => { await wahl({ lage: "gemischt", startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
   { name: "Lagen · Übersicht mit allen Lagen und Stand", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p, { toene: "alle" }); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
   { name: "Lagen · Mein Griffbrett · alle zwölf Töne (von 96)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await lagenMitStand(p, { toene: "alle" }); await p.click("#zuKarte"); await p.waitForTimeout(300); } },
@@ -339,6 +342,33 @@ const SEITEN = [
   { name: "Lagen alter Gitarrenstand (ohne Instrument) · Übersicht", url: "/docs/lagen/", warte: "#brett svg", lagen: true, instrumentIst: "gitarre", saiten: 6,
     vorher: async (p) => { await p.evaluate(() => localStorage.setItem("vk.lagen", '{"v":1,"lage":5,"aufgabe":"benennen","toene":"stamm","klang":false,"instrumente":{"gitarre":{"stellen":{"3.10":[[1,1.2],[1,1.5],[1,1.1]]},"beste":{"5.benennen.stamm":{"sterne":2,"punkte":131}},"blitz":{"0.stamm":23},"abzeichen":{"lage0.stamm":"2026-12-19"}}}}'));
       await p.reload({ waitUntil: "load" }); await p.waitForSelector("#brett svg"); await p.click("#zuLagen"); await p.waitForTimeout(300); } },
+  // Stufe 7: Zeitbonus-Balken, Aufschlüsselung am Ende, Notenkreis (Vorgabe) und Tasten, Merkhilfe mit Brett
+  { name: "Lagen Benennen · Zeitbonus mitten in der Frage (4 s)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, tempoUngefaehr: 35,
+    vorher: async (p) => { await aufgabe("benennen")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 4000; }); await p.waitForTimeout(400); } },
+  { name: "Lagen Benennen · Zeitbonus aufgebraucht (7 s)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, tempoUngefaehr: 0,
+    vorher: async (p) => { await aufgabe("benennen")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 7000; }); await p.waitForTimeout(400); } },
+  { name: "Lagen Finden · Zeitbonus", url: "/docs/lagen/", warte: "#brett svg", lagen: true, tempoUngefaehr: 60,
+    vorher: async (p) => { await aufgabe("finden")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 3000; }); await p.waitForTimeout(400); } },
+  { name: "Lagen Benennen · richtige Antwort (Zeitbonus steht)", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await aufgabe("benennen")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 1000; document.querySelector(`#tasten [data-ton="${VKL.runde.st.frage.ton}"]`).click(); }); await p.waitForTimeout(200); } },
+  { name: "Lagen Rundenende · Aufschlüsselung der Punkte", url: "/docs/lagen/", warte: "#brett svg", lagen: true, endeAufschluesselung: true,
+    vorher: async (p) => { await aufgabe("benennen")(p); await rundeSpielen(p); } },
+  { name: "Lagen Rundenende · Aufschlüsselung (beides, mit Fehlern)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, endeAufschluesselung: true,
+    vorher: async (p) => { await aufgabe("beides")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 5000; }); await rundeSpielen(p); } },
+  { name: "Lagen Benennen · Tasten (7 Töne)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await antworten("tasten")(p); await aufgabe("benennen")(p); } },
+  { name: "Lagen Benennen · Tasten · alle zwölf Töne", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await antworten("tasten")(p); await wahl({ aufgabe: "benennen", toene: "alle" })(p); } },
+  { name: "Lagen Benennen · Kreis · alle zwölf Töne · richtige Antwort", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
+    vorher: async (p) => { await wahl({ aufgabe: "benennen", toene: "alle" })(p); await p.evaluate(() => document.querySelector(`#tasten [data-ton="${VKL.runde.st.frage.ton}"]`).click()); await p.waitForTimeout(200); } },
+  { name: "Lagen Benennen · Kreis · Ukulele · alle zwölf Töne", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, vorher: wahl({ aufgabe: "benennen", toene: "alle" }) },
+  { name: "Lagen · Einstellungen offen · Antworten Tasten", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await p.click("#wahlKopf"); await p.click("#antworten [data-v='tasten']"); await p.waitForTimeout(300); } },
+  { name: "Lagen Startbild · Merkhilfe offen (VII. Lage, Brett)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, merkhilfeOffen: true,
+    vorher: async (p) => { await wahl({ lage: 7, startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(400); } },
+  { name: "Lagen Startbild · Merkhilfe offen (0. Lage, alle zwölf Töne, Brett)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, merkhilfeOffen: true,
+    vorher: async (p) => { await wahl({ toene: "alle", startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(400); } },
+  { name: "Lagen E-Bass Startbild · Merkhilfe offen (VII. Lage, Brett)", url: "/docs/lagen/?instrument=e-bass", warte: "#brett svg", lagen: true, instrumentIst: "e-bass", saiten: 4, merkhilfeOffen: true,
+    vorher: async (p) => { await wahl({ lage: 7, startbild: true })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(400); } },
+  { name: "Lagen Rundenende · Merkhilfe offen (Brett)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, merkhilfeOffen: true,
+    vorher: async (p) => { await aufgabe("benennen")(p); await rundeSpielen(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(400); } },
   // Stimmgerät (docs/stimmen/): jedes Instrument, Einstellungen offen, eine Saite festgelegt
   { name: "Stimmgerät Gitarre", url: "/docs/stimmen/?instrument=gitarre", warte: "#saiten button" },
   { name: "Stimmgerät Ukulele hohes g", url: "/docs/stimmen/?instrument=uke-high", warte: "#saiten button" },
@@ -379,12 +409,20 @@ function messen(MIN) {
   for (let i = 0; i < pruefe.length; i++) for (let j = i + 1; j < pruefe.length; j++) {
     const a = pruefe[i], b = pruefe[j];
     if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
-    const sa = a.e.closest(".seg, .griffbrett"), sb = b.e.closest(".seg, .griffbrett"); if (sa && sa === sb) continue;
+    const sa = a.e.closest(".seg, .griffbrett, .tasten.kreis"), sb = b.e.closest(".seg, .griffbrett, .tasten.kreis"); if (sa && sa === sb) continue;
     const la = a.e.closest("label"), lb = b.e.closest("label"); if (la && la === lb) continue;
     const ueber = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (ueber <= 4) continue;
     const luecke = Math.max(b.r.left - a.r.right, a.r.left - b.r.right);
     if (luecke < MIN.abstand - 0.01 && luecke > -1) nah.push(`${name(a.e)} | ${name(b.e)} ${luecke.toFixed(1)}px`);
+  }
+  // Notenkreis (Lagentrainer, E-30): die runden Knöpfe liegen auf einem Kreis, ihre Rechtecke überlappen sich – gemessen wird darum der Abstand der Ränder der
+  // Kreise (Mittelpunkte minus Durchmesser): mindestens 4px (8px, wo der Bildschirm hoch genug ist), jeder Knopf mindestens 44px
+  const ring = [...document.querySelectorAll(".tasten.kreis button")].filter(sichtbar).map((e) => { const r = e.getBoundingClientRect(); return { e, cx: r.left + r.width / 2, cy: r.top + r.height / 2, d: Math.min(r.width, r.height) }; });
+  const luftMin = window.innerHeight > 700 ? 7.5 : 3.9;
+  for (let i = 0; i < ring.length; i++) for (let j = i + 1; j < ring.length; j++) {
+    const luft = Math.hypot(ring[i].cx - ring[j].cx, ring[i].cy - ring[j].cy) - (ring[i].d + ring[j].d) / 2;
+    if (luft < luftMin) nah.push(`${name(ring[i].e)} | ${name(ring[j].e)} (Kreis) ${luft.toFixed(1)}px`);
   }
   const rect = (sel) => { const e = document.querySelector(sel); if (!e || !sichtbar(e)) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height, w: r.width }; };
   const W = window.innerWidth, H = window.innerHeight;
@@ -417,6 +455,11 @@ function messen(MIN) {
   const tasten = rect("#tasten"); if (tasten) m.tastenImBild = tasten.bottom <= H;
   // Stufe 4: Blitzrunde (Uhr, Knopf im Startbild), Liste der Abzeichen ganz im Bild, neues Abzeichen am Rundenende
   m.blitzUhr = !!rect("#blitzUhr"); m.blitzKnopf = !!rect("#blitzBtn");
+  // Stufe 7: der Zeitbonus-Balken (E-29) und das beschriftete Brett in der Merkhilfe (E-33)
+  const tp = document.querySelector("#buehne > #tempo"); m.tempoDa = !!tp && sichtbar(tp);   // (das Handbuch hat selbst einen Abschnitt „#tempo“)
+  if (m.tempoDa) { m.tempoBreite = Math.round(100 * tp.querySelector("i").getBoundingClientRect().width / tp.querySelector("b").getBoundingClientRect().width); m.tempoH = Math.round(tp.getBoundingClientRect().height); }
+  const mb = document.querySelector("#merkhilfe .mh-brett svg");
+  if (mb && sichtbar(mb)) { const feld = mb.parentElement; m.merkBrett = { breiter: mb.getBoundingClientRect().width > feld.clientWidth + 1, kleinste: Math.min(...[...mb.querySelectorAll("text")].map((t) => parseFloat(getComputedStyle(t).fontSize))), h: Math.round(mb.getBoundingClientRect().height), n: mb.querySelectorAll(".marke.merk, .marke.merkvz").length }; }
   const abz = rect("#abzeichenListe"); if (abz) { m.abzImBild = abz.bottom <= H; m.seiteH = document.documentElement.scrollHeight; m.abzH = Math.round(abz.bottom); }
   const eAbz = rect("#eAbz"); m.neuesAbzeichen = eAbz ? document.querySelector("#eAbz").textContent : null;
   const weiterB = rect("#weiterBtn"); if (weiterB) m.weiterImBild = weiterB.bottom <= H;
@@ -529,6 +572,39 @@ function messen(MIN) {
           const b = await p.evaluate(() => { const v = document.querySelector("#brett svg"); return v && v.checkVisibility() ? { h: Math.round(v.getBoundingClientRect().height), n: v.querySelectorAll(".name").length } : null; });
           if (b && b.n && b.h / b.n < 38) m.sonst.push(`Lagen: bei offener Merkhilfe ist das Griffbrett flach gedrückt (${b.h}px bei ${b.n} Saiten)`);
           if (b) werte.push(`Griffbrett ${b.h}px`);
+        }
+        if (s.lagen) {   // Stufe 7: der Zeitbonus-Balken steht nur in einer Frage von „Benennen“ und „Finden“ (nie in der Blitzrunde, im Startbild, am Ende, in den anderen Ansichten)
+          const soll = await p.evaluate(() => !document.getElementById("buehne").hidden && !VKL.runde.blitz && ["frage", "pause", "weiter"].includes(VKL.runde.phase));
+          if (m.tempoDa !== soll) m.sonst.push(`Lagen: Zeitbonus-Balken ${m.tempoDa ? "ist da, wo er nicht da sein darf" : "fehlt in der Frage"}`);
+          if (m.tempoDa) werte.push(`Zeitbonus ${m.tempoBreite} % (${m.tempoH}px hoch)`);
+          if (m.tempoDa) {   // der Balken folgt der Kurve der Tempo-Punkte: in der Frage nach der Zeit seit der Marke, danach nach der Zeit der Antwort (leer ohne Tempo)
+            const soll = await p.evaluate(async () => {
+              const G = await import("/docs/js/griffbrett.js"), R = VKL.runde, st = R.st;
+              if (R.phase === "frage") return Math.round(100 * G.tempoAnteil(Math.max(0, R.uhr.sekunden(performance.now()) - st.marke)));
+              if (st.aufgeloest || (st.frage.art === "benennen" && st.fehler)) return 0;
+              return Math.round(100 * G.tempoAnteil(st.zeiten[st.zeiten.length - 1]));
+            });
+            if (Math.abs(m.tempoBreite - soll) > 8) m.sonst.push(`Lagen: der Zeitbonus-Balken steht bei ${m.tempoBreite} %, die Kurve der Tempo-Punkte sagt ${soll} %`);
+            if (s.tempoUngefaehr !== undefined && Math.abs(soll - s.tempoUngefaehr) > 25) m.sonst.push(`Lagen: der Zeitbonus müsste rund ${s.tempoUngefaehr} % sein, ist ${soll} %`);
+          }
+          if (s.endeAufschluesselung) {
+            const t = await p.evaluate(() => ({ tempo: document.getElementById("eTempo").textContent, regel: document.getElementById("eRegel").getBoundingClientRect().height, punkte: +document.getElementById("ePunkte").textContent }));
+            const mm = /Antworten (\d+) von (\d+) · Tempo (\d+) von (\d+)/.exec(t.tempo);
+            if (!mm || +mm[1] + +mm[3] !== t.punkte) m.sonst.push(`Lagen: Aufschlüsselung „${t.tempo}“ ergibt nicht ${t.punkte}`);
+            if (t.regel > 50) m.sonst.push(`Lagen: die Regelzeile am Ende ist ${Math.round(t.regel)}px hoch (mehr als zwei Zeilen)`);
+            werte.push(`„${t.tempo}“`);
+          }
+        }
+        if (s.lagen && s.merkhilfeOffen) {   // Stufe 7 (E-33): das beschriftete Brett der Lage im offenen Kasten – nicht bei „gemischt“, lesbar (Schrift ≥ 11px) und nicht breiter als sein Feld
+          const b = m.merkBrett;
+          if (s.merkBrett === false) { if (b) m.sonst.push("Lagen: bei „gemischt“ darf die Merkhilfe kein Brett zeigen"); }
+          else if (!b) m.sonst.push("Lagen: das beschriftete Brett fehlt in der offenen Merkhilfe");
+          else {
+            if (b.kleinste < 11) m.sonst.push(`Lagen: Schrift im Merkhilfe-Brett nur ${b.kleinste}px`);
+            if (b.breiter) m.sonst.push("Lagen: das Brett der Merkhilfe ist breiter als sein Feld");
+            if (b.n < 16) m.sonst.push(`Lagen: nur ${b.n} Töne im Brett der Merkhilfe`);
+            werte.push(`Merkhilfe-Brett ${b.h}px hoch, ${b.n} Töne, Schrift ab ${b.kleinste}px`);
+          }
         }
         if (s.lagen) {   // Stufe 4: Blitz-Uhr nur in der Blitzrunde, ⚡-Knopf im Startbild (nicht bei „gemischt“), neues Abzeichen am Rundenende
           if (s.blitzUhr !== undefined && m.blitzUhr !== s.blitzUhr) m.sonst.push(`Lagen: Blitz-Uhr ${m.blitzUhr ? "ist da, wo sie nicht da sein darf" : "fehlt in der Blitzrunde"}`);

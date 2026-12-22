@@ -175,7 +175,7 @@ const ALTER_STAND = '{"v":1,"lage":5,"aufgabe":"benennen","toene":"alle","klang"
 test("ein Gitarrenstand aus Stufe 2–4 (mit Blitz-Bestwerten und Abzeichen) bleibt vollständig erhalten und lesbar", () => {
   const sp = speicher({ "vk.lagen": ALTER_STAND });
   // die Einstellungen: ohne Instrument wird es die Gitarre, ohne „uke“ hohes g; alles andere unverändert
-  assert.deepEqual(G.leseEinstellung(sp, G.ALLE_LAGEN), { instrument: "gitarre", uke: "hoch", lage: 5, aufgabe: "benennen", toene: "alle", klang: false });
+  assert.deepEqual(G.leseEinstellung(sp, G.ALLE_LAGEN), { instrument: "gitarre", uke: "hoch", lage: 5, aufgabe: "benennen", toene: "alle", klang: false, antworten: "kreis" });
   const s = G.leseStand(sp, "gitarre");
   assert.deepEqual(s.stellen, { "3.10": [[1, 1.2], [1, 1.5], [1, 1.1]], "6.5": [[1, 2], [1, 2.5]], "1.3": [[0, null], [1, 4.2]], "5.7": [[0, null]] });
   assert.deepEqual(s.beste, { "5.benennen.alle": { sterne: 2, punkte: 131 }, "0.beides.stamm": { sterne: 3, punkte: 148 } });
@@ -419,7 +419,7 @@ test("Seite: das Instrument ist in den Einstellungen wählbar, „hohes g / low 
 
 test("Seite: Stimmung in jedem Aufruf der Logik – Fragen, Stellen, Abzeichen, Karte, Beschriftung der Saiten, Klang in der Lage des Instruments", () => {
   const js = lies("docs/lagen/lagen.js");
-  assert.match(js, /stimmung: R\.stimmung \}\);\n  R\.st = G\.starteFrage\(frage, sek\(\), R\.stimmung\)/);
+  assert.match(js, /stimmung: R\.stimmung \}\);\n  R\.gefragt\.push\(frage\);[^\n]*\n  R\.st = G\.starteFrage\(frage, sek\(\), R\.stimmung\)/);
   assert.match(js, /G\.midiAn\(stelle, stimmung\(\)\)/, "der Klang kommt aus der Stimmung des Instruments");
   assert.match(js, /cfg\.instrument === "e-bass" \? "bass" : "pluck"/);
   assert.match(js, /G\.saiteName\(saite, stim\)/, "„4 · g“ bzw. „4 · G“");

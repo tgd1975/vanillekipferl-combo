@@ -1,6 +1,6 @@
 # Konzept: Lagentrainer – die Töne am Griffbrett
 
-Stand: 2026-12-21 · Status: **umgesetzt** (Stufe 1–6, TD-35 bis TD-38, TD-42, TD-44, 2026-12-21) · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
+Stand: 2026-12-22 · Status: **umgesetzt** (Stufe 1–7, TD-35 bis TD-38, TD-42, TD-44, TD-51, 2026-12-22) · betrifft `docs/lagen/` (neu), `docs/js/` (neues Modul), `docs/index.html`,
 `docs/handbuch/`, `tests/`, `tools/` (Stempel, Layout-Prüfung), `README.md`
 
 ## 1 Ziel
@@ -69,8 +69,11 @@ Aufgabe. Am Handy hochkant steht alles ohne Scrollen im Bild.
 ### 3.3 Aufgabe „Welcher Ton ist das?“ (Benennen)
 
 1. Eine Stelle ist markiert, darüber als Text: „VII. Lage · 3. Saite · Bund 10“; eine leere Saite heißt „0. Lage · 5. Saite · leer“.
-2. Antwort über Knöpfe: sieben Stammtöne (C D E F G A H), mit Vorzeichen zwölf. Am Rechner auch über die Tasten
-   C D E F G A H.
+2. Antwort über Knöpfe: sieben Stammtöne (C D E F G A H), mit Vorzeichen zwölf. Vorgabe ist der **Notenkreis** (E-30, E-31): die zwölf
+   Töne chromatisch wie eine Uhr, C oben, im Uhrzeigersinn Halbton für Halbton (C, Cis/Des, D, Dis/Es, E, F, Fis/Ges, G, Gis/As, A, B/Ais, H);
+   mit Stammtönen bleiben die Plätze der Töne mit Vorzeichen leer, damit E–F und H–C als Nachbarn zu sehen sind. Doppelnamen in zwei Zeilen,
+   Knöpfe mindestens 44 px, die Rückmeldung steht in der Mitte des Kreises. Die bisherigen Klaviertasten (eine Reihe, mit zwölf Tönen zwei Reihen)
+   bleiben in den Einstellungen wählbar. Am Rechner auch über die Tasten C D E F G A H.
 3. Richtig: Stelle grün, Ton erklingt, weiter. Falsch: die richtige Antwort erscheint an der Stelle, der gewählte
    Knopf wird rot; weiter mit Tippen.
 
@@ -81,6 +84,7 @@ Aufgabe. Am Handy hochkant steht alles ohne Scrollen im Bild.
 | Lage | 0. · 2. · 5. · 7. groß nebeneinander; „weitere Lagen“ klappt 1., 3., 4., 6., 8.–12. auf; „gemischt“ (alle, in denen schon ein Stern erreicht ist) | 0. Lage |
 | Aufgabe | Finden · Benennen · beides gemischt | beides gemischt |
 | Töne | Stammtöne · alle zwölf | Stammtöne |
+| Antworten (E-31) | Kreis · Tasten – die Antwortknöpfe bei „Benennen“, für alle Instrumente gleich | Kreis |
 | Klang | an · aus | an |
 
 Alle Lagen sind von Anfang an wählbar, nichts ist gesperrt (E-5). Die 12. Lage reicht bis Bund 15 (E-11).
@@ -98,6 +102,19 @@ Startwerte; sie werden beim Ausprobieren nachgestellt.
   Fehltipp zählt bei der angetippten Stelle als falsch (dort wurde der Ton verwechselt); die gesuchten Stellen zählen
   als richtig, sobald sie gefunden sind, bei „Zeig’s mir“ als falsch.
 - **Zeit**: Ist die Seite nicht sichtbar (anderer Tab, Bildschirm aus), steht die Uhr.
+- **Zeitbonus-Balken** (E-29): Während einer Frage („Benennen“ und „Finden“, nicht in der Blitzrunde) steht unter der Leiste ein kleiner Balken
+  „Zeitbonus“: voll bis `REGELN.tempoVoll` (2 s), dann linear kürzer, leer bei `REGELN.tempoNull` (6 s) – genau die Kurve von `tempoPunkte()`. **Kein
+  Zeitlimit:** die Frage läuft weiter, nur der Balken ist leer. Bei „Finden“ beginnt er nach jeder gefundenen Stelle neu (Zeit je Stelle). Er steht, wenn
+  die Uhr steht, und nach der Antwort (leer bei falscher „Benennen“-Antwort und nach „Zeig’s mir“: dort gibt es kein Tempo).
+- **Aufschlüsselung am Ende** (E-29): Unter den Punkten „Antworten 100 von 100 · Tempo 25 von 50“ (zusammen genau die Punkte; die Rundung steckt im
+  Tempo-Anteil), dazu die Regel in einer Zeile („Tempo: voll unter 2 s, ab 6 s keine“) mit Link ins Handbuch (`#runde`). Keine Meldung je Antwort.
+- **Keine Frage doppelt** (E-32): In einer Runde kommt keine **identische** Frage zweimal – Benennen dieselbe Stelle (bei „gemischt“ samt Lage), Finden derselbe Ton
+  in derselben Lage (Fis und Ges sind dieselbe Frage); derselbe Ton an einer anderen Stelle oder als andere Aufgabe ist erlaubt, und „nicht direkt
+  hintereinander derselbe Ton“ bleibt. Reicht der Vorrat nicht (Finden mit sieben Stammtönen bei zehn Fragen, lange Blitzrunden), kommt jede Frage erst einmal,
+  dann ein zweites Mal – die am seltensten gefragten zuerst, nie direkt hintereinander, **nie öfter als zweimal** in der Runde mit zehn Fragen; die
+  Gewichte nach Stand gelten innerhalb der noch erlaubten Auswahl. Die Blitzrunde folgt derselben Regel (erst alle einmal, dann alle zweimal, erst danach eine
+  dritte Runde durch den Vorrat) und wird dafür nicht kürzer. Jede Wahl aus Instrument, Lage, Tonvorrat und Aufgabe hat mindestens sechs verschiedene Fragen (Finden mit
+  Stammtönen am E-Bass in einigen Lagen; sonst mehr), zehn Fragen gehen also mit höchstens zwei je Frage.
 - **Serie**: Ab der dritten fehlerfreien Antwort in Folge zeigt die Runde „3 in Folge“, „4 in Folge“ …; ein Fehler
   setzt sie zurück. Sie gibt keine Punkte, nur Ansporn (und die längste Serie steht im Ergebnis).
 - **Sterne je Runde** nach dem Anteil fehlerfrei beantworteter Fragen, mit derselben Regel wie im Lernpfad (`sterne`
@@ -155,6 +172,11 @@ Die übrigen Lagen (mit Stufe 3) bekommen ihren Anker nach einer Regel: Liegt ei
 (Bund 0, 5, 10 oder 12), ist er der Anker, sonst der Bund mit den meisten Stammtönen (I. Lage Bund 3: G · C · F · B · D · G;
 VI. Lage Bund 7). Die XII. Lage sagt dazu: „wie die 0. Lage, eine Oktave höher – Bund 12 = leere Saite“.
 
+**Beschriftetes Griffbrett** (E-33, Stufe 7): Unter Regeln und Anker zeigt der Kasten das Griffbrett genau der Bünde dieser Lage (in der 0. Lage mit den leeren Saiten)
+mit Saitenzahl und Stimmung des gewählten Instruments, an jeder Stelle der Tonname – alle zwölf Töne, die Stammtöne kräftig, die Töne mit Vorzeichen blass und mit
+dem Namen, den die Seite sonst zuerst zeigt (Kreuz und B), dazu eine Zeile mit den zweiten Namen. Gezeichnet mit derselben Funktion wie das Spielbrett (`docs/lagen/brett.js`);
+es steht nur im Kasten, der während einer Frage nicht erreichbar ist (E-17) – so verrät es nie die Lösung. Bei „gemischt“ gibt es kein Brett.
+
 Für E-Bass und Ukulele (mit Stufe 5) gelten eigene Regeln, aus ihrer Stimmung gerechnet: Beim Bass liegen alle Saiten
 fünf Bünde auseinander (Bund 5 = nächste leere Saite, ohne Ausnahme); bei der Ukulele ist zwischen C- und E-Saite
 Bund 4 die Ausnahme. Die Oktav-Regel und „1. und 6. Saite“ entfallen dort, wo sie nicht stimmen.
@@ -178,6 +200,9 @@ Bund 4 die Ausnahme. Die Oktav-Regel und „1. und 6. Saite“ entfallen dort, w
   (Seitenliste, „?“ zum Handbuch-Kapitel), `tests/kontrast.test.mjs` (`lagen.css`, Sterne), `tools/layout-pruefen.cjs`
   (Seite und Kapitel: ohne Scrollen, 44px). Der Block auf der Startseite bekommt eine eigene Klasse, nicht
   `gesangstrainer` (`tests/startseite.test.mjs` erwartet genau einen solchen).
+- **Stufe 7:** Das Zeichnen des Griffbretts liegt in `docs/lagen/brett.js` (Spielbrett und Merkhilfe), die Plätze im Kreis rechnet `kreisPlatz` in `griffbrett.js`,
+  der Balken folgt `tempoAnteil`, die Aufschlüsselung `punkteAufgeteilt` / `rundeAuswerten`, die Auswahl ohne Doppelte `neueFrage({ schon })`. `vk.lagen` bekommt das Feld
+  `antworten` („kreis“ | „tasten“); Stände ohne das Feld lesen sich als Kreis, Unbekanntes wird still ersetzt. Tests `tests/lagen-kreis.test.mjs`.
 - Kein Mikrofon, kein Fußpedal, keine Liederliste – die Seite steht für sich.
 - **Stand je Instrument** schon ab Stufe 2: In `vk.lagen` liegt der Stand unter dem Instrument (`gitarre`), damit
   Stufe 5 nichts umbauen muss.
@@ -213,6 +238,8 @@ Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 | Stufe 6 (Merkhilfen) – kommt gleich nach Stufe 2 (E-18) | Aufklappbare Merkhilfe vor und nach der Runde, Regeln für jede Lage und Text für die Lagen 0, 2, 5, 7 (Abschnitt 5a); Stufe 3 und 5 führen sie für ihre Lagen und Instrumente mit. | Tests: jeder Tonname der Merkhilfe stimmt mit der Stelle am Griffbrett überein, die Oktav-Regel trifft in jeder Lage 0–12 nur Stellen mit demselben Ton; während einer Frage ist die Merkhilfe nicht erreichbar; hell und dunkel, Handy hochkant ohne Scrollen (zugeklappt). |
 | Stufe 5 (E-Bass und Ukulele) | Stimmung als Parameter, Griffbrett mit vier Saiten, Instrument in den Einstellungen, Knöpfe je Instrument auf der Startseite, Stand je Instrument, hohes g / low G (Abschnitt 6a). | Tests: jede Stelle Bund 0–15 für E-Bass und beide Ukulelen gegen `besetzung.toml`; hohes g und low G verlangen dieselben Stellen; ein Gitarrenstand aus Stufe 2–4 bleibt erhalten; Seite mit vier Saiten am Handy hochkant in hell und dunkel ohne Scrollen. |
 
+| Stufe 7 (Tempo-Balken und Notenkreis) – Nachtrag nach der Rückmeldung des Besitzers | Zeitbonus-Balken, Aufschlüsselung der Punkte am Ende (E-29), Antwortknöpfe im Notenkreis als Vorgabe, Tasten wählbar (E-30, E-31), keine Frage doppelt (E-32), beschriftetes Brett in der Merkhilfe (E-33). | Tests: Balken und `tempoPunkte` stimmen überein, Antworten + Tempo = Punkte (auch mit krummen Zeiten), alle Kombinationen aus Instrument, Lage, Tonvorrat und Aufgabe ohne identische Frage; Layout-Prüfung der Seite Lagen in 390×844, 375×667 und 844×390 ohne Befund; Kreis mit 7 und 12 Tönen. |
+
 Jede Stufe führt das Handbuch-Kapitel und den Abschnitt im README mit.
 
 Spätere Ideen, keine Stufen dieses Konzepts (jede bräuchte eine eigene Entscheidungsrunde): **vom Notenbild** – eine
@@ -222,7 +249,7 @@ V. Lage“, das Mikrofon hört die Tonhöhe (`erkennung.js`), kann aber nur die 
 ## 8 Entscheidungen
 
 Entschieden am 2026-12-21 (Formular im Chat, drei Runden, nach der Zweitmeinung des Agenten `konzept-pruefer`; E-13
-bis E-15 in einer vierten Runde während Stufe 1, E-16 bis E-28 in weiteren Runden während Stufe 2, 6, 3, 4 und 5). Offen ist nichts mehr.
+bis E-15 in einer vierten Runde während Stufe 1, E-16 bis E-28 in weiteren Runden während Stufe 2, 6, 3, 4 und 5; E-29 bis E-33 am 2026-12-22 nach der Rückmeldung des Besitzers zu Stufe 7). Offen ist nichts mehr.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
@@ -254,11 +281,16 @@ bis E-15 in einer vierten Runde während Stufe 1, E-16 bis E-28 in weiteren Rund
 | E-26 (Blitz-Stand) | Fließen die Antworten der Blitzrunde in den Stand je Stelle (und damit in Karte und Abzeichen)? | **Ja, sie zählen mit** – eine schnelle richtige Antwort zeigt echtes Können; eine hastige falsche macht die Stelle „unsicher“. Statt nur richtige zu zählen oder die Blitzrunde nur für den Bestwert. |
 | E-27 (Ukulele-Zeile) | Die Einstellungszeile „Ukulele hohes g · …“ bricht am kleinen iPhone um – kürzen? | **„Ukulele (g)“ / „Ukulele (G)“** – klein/groß wie die Beschriftung „4 · g“ / „4 · G“. Statt „Uke hohes g“ oder ausgeschrieben. |
 | E-28 (Merksätze Bass und Ukulele) | Merksätze für die leeren Saiten auch bei E-Bass und Ukulele? | **Ja, die verbreiteten englischen**: Bass „Eddie Ate Dynamite, Good-Bye“ (E A D G), Ukulele „My Dog Has Fleas“ (g C E A, die Stimm-Melodie). Statt keiner oder eigener deutscher. |
+| E-29 (Punkte erklärt) | Besitzer: „ich hab alles richtig, aber nur 125 von 150 punkten – und keine erklärung warum“. Wo wird erklärt, dass Tempo-Punkte fehlen können? | **Am Ende der Runde, dazu ein Balken während der Frage.** Besitzer: „am ende … aber uu ein kleiner balken der kleiner wird während man nach der antwort sucht … so eine art countdown … halt kein timeout für die antwort, aber timeout für den zeitbonus“. Also (a) ein kleiner Balken „Zeitbonus“ in „Benennen“ und „Finden“ (nicht in der Blitzrunde): voll bis 2 s, linear leer bei 6 s, genau die Kurve von `tempoPunkte()`, kein Zeitlimit der Antwort, bei „Finden“ je Stelle neu; (b) am Ende „Antworten 100 von 100 · Tempo 25 von 50“ mit der Regel in einer Zeile und Link ins Handbuch, keine Meldung je Antwort. Statt nur einer Meldung je Antwort oder nur eines Textes im Handbuch. |
+| E-30 (Notenkreis) | Welche Note wäre als Kreis besser (Besitzer: „zur auswahl welche note wäre uu ein kreis besser (einstellbar was)“) – und in welcher Reihenfolge? | **Die Antwortknöpfe bei „Benennen“ im Kreis, chromatisch wie eine Uhr:** C oben, im Uhrzeigersinn Halbton für Halbton; bei Stammtönen bleiben die Plätze der Töne mit Vorzeichen leer (E–F und H–C als Nachbarn, passend zur Merkhilfe „Halbtöne E–F/H–C“); Doppelnamen in zwei Zeilen; Knöpfe mindestens 44 px. Statt Quintenzirkel. |
+| E-31 (Kreis oder Tasten) | Was ist voreingestellt, und was ist einstellbar? | **Kreis ist die Vorgabe**, die Klaviertasten bleiben wählbar: neue Zeile „Antworten“ (Kreis · Tasten) in den Einstellungen, gemerkt in `vk.lagen` (Feld `antworten`; alte Stände ohne Feld lesen sich als Kreis), für alle Instrumente gleich. Statt nur Kreis oder nur Tasten. |
+| E-32 (Keine Frage doppelt) | Besitzer: „während einer runde soll keine frage doppelt kommen“ – was zählt als doppelt, und was, wenn der Vorrat nicht reicht? | **Doppelt ist die identische Frage** (Besitzer: „es geht um die idente frage … nicht darum, ob ein ton mehrfach teil einer frage sein kann“): Benennen dieselbe Stelle (bei „gemischt“ samt Lage), Finden derselbe Ton in derselben Lage. Reicht der Vorrat nicht: „wenn es nicht anders geht … aber dann keine mehr als doppelt“ – erst jede einmal, dann ein zweites Mal, die seltensten zuerst, nie direkt hintereinander. Blitzrunde (von der Regie entschieden): dieselbe Regel, erst alle einmal, dann alle zweimal, erst danach eine dritte Runde, die Runde wird nicht kürzer. Statt nur „nicht direkt hintereinander“. *(Ergänzt Abschnitt 4.)* |
+| E-33 (Beschriftetes Griffbrett) | Besitzer: „bei der merkhilfe auch das komplett beschriftete board für diese lage anzeigen“ – wie? | **Ein kleines Griffbrett der Lage unter Regeln und Anker im Kasten,** alle zwölf Töne beschriftet: Stammtöne kräftig, Töne mit Vorzeichen blass mit dem Namen, den die Seite sonst zuerst zeigt (Kreuz und B); Saiten und Stimmung des Instruments; dieselbe Zeichenfunktion wie das Spielbrett; bei „gemischt“ keines. *(Ergänzt Abschnitt 5a.)* |
 
 Technik, von Claude entschieden (Widerspruch jederzeit): Handbuch-Kapitel schon in Stufe 1; Prüflisten für die neue
 Seite erweitern; ein Schlüssel `vk.lagen` mit Versionsnummer; Zählweise bei „Finden“ und Gewichte (Abschnitt 4);
 eigene Sternfunktion statt Import; Rückfrage beim Zurücksetzen im Seitentext; Notenbild und Mikrofon nur als spätere
-Ideen; Stand ab Stufe 2 je Instrument abgelegt; Bestwerte Sterne und Punkte je für sich (Maximum je Lage, Aufgabe, Tonvorrat), Lagen-Kacheln mit drei Sternzeilen (Finden, Benennen, Beides); die Uhr steht auch in den Ansichten „Lagen“ und „Griffbrett“; ein Fehltipp auf einen Ton außerhalb des Tonvorrats wird gemerkt, bleibt auf der Karte aber blass; Stand zurücksetzen in den Einstellungen; „gemischt“ zählt einen Stern in irgendeiner Aufgabe und mit irgendeinem Tonvorrat und zieht die Lage nach dem mittleren Stellengewicht; Tastatur für Vorzeichen: Umschalt + Buchstabe = Kreuz, B = B; Blitzrunde: zweiter Knopf „⚡ Blitzrunde“ im Startbild, immer „Benennen“, nicht bei „gemischt“, gezählt werden richtige Antworten, keine Sterne, eine bei Zeitablauf offene Frage zählt nicht; sechs Abzeichen („0. Lage sitzt“ und „Vier Lagen“ je Tonvorrat, „Vier Lagen“ zählt die überlappenden Stellen je einmal: 42 bzw. 66), hinter dem Knopf „🏅 Abzeichen“ in der Lagen-Übersicht; in der Blitzrunde geht es nach einer richtigen Antwort nach 0,25 s weiter, nach einer falschen zeigt sie 1,2 s den richtigen Ton bei stehender Uhr, ohne „Weiter“ und „Zeig’s mir“; ein Abzeichen, das der Stand schon hergibt, kommt mit der nächsten Antwort und dem Datum dieses Tages; Fokus-Lagen 0, 2, 5, 7 auch für E-Bass und Ukulele; bei „Benennen“ gibt eine falsche Antwort 6 Punkte ohne Tempo (sonst lohnte schnelles Raten), bei „Finden“ zählt das Tempo auch nach einem Fehltipp; schon Stufe 1 merkt Lage, Aufgabe und Klang unter `vk.lagen`.
+Ideen; Stand ab Stufe 2 je Instrument abgelegt; Bestwerte Sterne und Punkte je für sich (Maximum je Lage, Aufgabe, Tonvorrat), Lagen-Kacheln mit drei Sternzeilen (Finden, Benennen, Beides); die Uhr steht auch in den Ansichten „Lagen“ und „Griffbrett“; ein Fehltipp auf einen Ton außerhalb des Tonvorrats wird gemerkt, bleibt auf der Karte aber blass; Stand zurücksetzen in den Einstellungen; „gemischt“ zählt einen Stern in irgendeiner Aufgabe und mit irgendeinem Tonvorrat und zieht die Lage nach dem mittleren Stellengewicht; Tastatur für Vorzeichen: Umschalt + Buchstabe = Kreuz, B = B; Blitzrunde: zweiter Knopf „⚡ Blitzrunde“ im Startbild, immer „Benennen“, nicht bei „gemischt“, gezählt werden richtige Antworten, keine Sterne, eine bei Zeitablauf offene Frage zählt nicht; sechs Abzeichen („0. Lage sitzt“ und „Vier Lagen“ je Tonvorrat, „Vier Lagen“ zählt die überlappenden Stellen je einmal: 42 bzw. 66), hinter dem Knopf „🏅 Abzeichen“ in der Lagen-Übersicht; in der Blitzrunde geht es nach einer richtigen Antwort nach 0,25 s weiter, nach einer falschen zeigt sie 1,2 s den richtigen Ton bei stehender Uhr, ohne „Weiter“ und „Zeig’s mir“; ein Abzeichen, das der Stand schon hergibt, kommt mit der nächsten Antwort und dem Datum dieses Tages; Fokus-Lagen 0, 2, 5, 7 auch für E-Bass und Ukulele; bei „Benennen“ gibt eine falsche Antwort 6 Punkte ohne Tempo (sonst lohnte schnelles Raten), bei „Finden“ zählt das Tempo auch nach einem Fehltipp; schon Stufe 1 merkt Lage, Aufgabe und Klang unter `vk.lagen`; Stufe 7: das Zeichnen des Griffbretts liegt in `brett.js` (eine Funktion für Spielbrett und Merkhilfe), der Zeitbonus-Balken zeigt nach einer falschen „Benennen“-Antwort und nach „Zeig’s mir“ leer (dort gibt es kein Tempo), die Zeile der Einstellungen nennt die Wahl der Antworten nicht (sie ist keine Wahl der Übung), der Kreis ist am kleinen iPhone (niedriger als 700 px) mit 4 px statt 8 px Luft zwischen den Knöpfen gezeichnet und ist in der Layout-Prüfung wie `.seg` ein Bedienelement (gemessen wird der Abstand der Kreisränder), die Zeile „Griffbrett“ über dem Brett entfällt am kleinen iPhone, solange der Kreis da ist.
 
 ## Umgesetzt am 2026-12-21
 
@@ -282,3 +314,24 @@ E-18). Abweichungen von der Planung:
 
 Nicht geprüft: echtes Handy mit Bass und Ukulele, Firefox, Klang auf Handylautsprechern. Die Gitarre hat der
 Besitzer am Handy ausprobiert (TD-43).
+
+## Umgesetzt am 2026-12-22
+
+Stufe 7 nach der Rückmeldung des Besitzers zu den Punkten („125 von 150 – und keine Erklärung warum“), im Zweig `lagen-kreis`, mit drei Zusätzen des Besitzers
+während der Umsetzung (E-32, E-33). Abweichungen und Ergänzungen:
+
+- **Zeitbonus** (E-29): wie beschlossen; zusätzlich steht der Balken nach einer falschen „Benennen“-Antwort und nach „Zeig’s mir“ leer, weil es dort kein Tempo gibt.
+  Die Beschriftung „Zeitbonus“ steht links vom Balken, das `title` erklärt die Regel.
+- **Aufschlüsselung** (E-29): „Antworten 100 von 100 · Tempo 25 von 50“ (statt nur „Antworten 100“): die Höchstzahl steht immer dabei, so lässt sich auch ein Fehler an der
+  Antwort ablesen. Die Regelzeile ist selbst der Link zum Handbuch (44 px hohe Tippfläche, ohne Platz zu kosten).
+- **Notenkreis** (E-30, E-31): Die Plätze liegen auf einem Kreis mit 101 px Halbmesser (8 px Luft zwischen den 44-px-Knöpfen), am kleinen iPhone mit 93 px (4 px
+  Luft) – anders ginge es dort mit Griffbrett und Frage nicht ohne Scrollen. **Abweichung von Leitlinie 3 des Layout-Konzepts (8 px Abstand):** Die Layout-Prüfung behandelt den Kreis
+  wie `.seg` als ein Bedienelement und misst stattdessen den Abstand der Kreisränder (mindestens 4 px, bei hohen Bildschirmen 8 px). Die Rückmeldung steht in der Mitte des
+  Kreises, die Zeile „Griffbrett“ über dem Brett entfällt am kleinen iPhone solange er da ist. Am kleinen iPhone hat das Griffbrett bei „Benennen“ dadurch Zeilen von rund 23 px
+  statt 44 px (nur zum Ansehen); auch mit den Tasten schrumpft es dort jetzt dem Platz nach, weil der Zeitbonus-Balken 16 px braucht. Querformat: der Kreis steht rechts neben dem Griffbrett, die Seite scrollt dort wie bisher.
+- **Keine Frage doppelt** (E-32): `neueFrage` bekommt `schon` (alle Fragen der Runde); die Wahl hat in jeder Kombination mindestens sechs verschiedene Fragen (Test über alle
+  Instrumente, Lagen 0–12 und „gemischt“, beide Tonvorräte, alle Aufgaben). Die Blitzrunde folgt derselben Regel.
+- **Beschriftetes Griffbrett** (E-33): in der Merkhilfe unter den Regeln, Zeichenfunktion in `brett.js` geteilt mit dem Spielbrett.
+- **Handbuch:** `lagen.html` (Punkte, Zeitbonus, keine Doppelten, Notenkreis, Merkhilfe, Blitzrunde) und `einstellungen.html` (Zeile „Antworten“).
+
+Nicht geprüft: echtes Handy mit dem Kreis (Treffsicherheit der 44-px-Knöpfe mit 4 px Luft), Firefox, Klang.

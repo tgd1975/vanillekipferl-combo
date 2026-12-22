@@ -11,6 +11,8 @@
 .mh-kopf small { font-weight: 400; color: var(--muted); font-size: .85rem; }
 .mh-liste { margin: 2px 0 0; padding-left: 1.1em; }
 .mh-liste li { margin: 3px 0; }
+.mh-brett { margin-top: 4px; }
+.mh-unter { margin: 4px 0 0; font-size: .85rem; line-height: 1.35; color: var(--muted); }
 .mh-toene { color: var(--acc); white-space: nowrap; }
 @media (pointer: coarse) {
   .merkhilfe > summary { min-height: 44px; }

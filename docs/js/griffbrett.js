@@ -56,6 +56,11 @@ export function tonVonTaste(taste, umschalt = false, vorrat = STAMMTOENE) {
   return k !== undefined && vorrat.includes(k) ? k : null;
 }
 
+// Der Notenkreis (E-30): die zwölf Töne chromatisch wie eine Uhr, C oben, im Uhrzeigersinn Halbton für Halbton; ein Platz gehört der Tonklasse
+// (0–11), auch wenn der Ton nicht im Vorrat ist (mit Stammtönen bleiben die Plätze der Töne mit Vorzeichen leer). → { x, y } auf dem Einheitskreis,
+// x nach rechts, y nach unten: C (0) = (0, −1), Fis (6) = (0, 1)
+export const kreisPlatz = (k) => ({ x: Math.round(Math.sin((k * Math.PI) / 6) * 1e6) / 1e6 + 0, y: 0 - Math.round(Math.cos((k * Math.PI) / 6) * 1e6) / 1e6 });
+
 export const klasse = (midi) => ((midi % 12) + 12) % 12;
 export const istStammton = (k) => NAMEN[k].length === 1;
 export const tonName = (k) => NAMEN[k][0];
@@ -122,31 +127,44 @@ export function ziehe(liste, { gewicht = () => 1, zufall = Math.random, nicht = 
 // Die nächste Frage. art: "finden" (Wo ist überall ein A?) oder "benennen" (Welcher Ton ist das?). `gewicht(stelle)` ist
 // ab Stufe 2 der Stand je Stelle; „Finden“ nimmt das höchste Gewicht der Stellen eines Tons. `letzte`: die Frage davor –
 // nie zweimal dieselbe Stelle bzw. derselbe Ton hintereinander.
+// Keine Frage doppelt (E-32): `schon` sind alle Fragen dieser Runde bisher (die letzte darf auch allein als `letzte` kommen). Ausgeschlossen ist,
+// was schon gefragt wurde – Benennen dieselbe Stelle (bei „gemischt“ samt Lage), Finden derselbe Ton in derselben Lage. Reicht der Vorrat nicht
+// mehr, kommt jede Frage ein weiteres Mal, die am seltensten gefragten zuerst (und nie dieselbe direkt nach sich selbst); die Gewichte nach
+// Stand gelten innerhalb der noch erlaubten Auswahl.
 // Mit Vorzeichen (E-3): „Finden“ fragt im Wechsel mit einem der beiden Namen (`frage.name`, 0 oder 1 nach Zufall; „Fis“ und „Ges“
 // verlangen dieselben Stellen). Lage `GEMISCHT`: erst eine der Lagen aus `lagen` ziehen (Gewicht = Mittel der Gewichte ihrer Stellen),
 // dann wie sonst – die Frage trägt die gezogene Lage.
-export function neueFrage({ lage, lagen = [], art, vorrat = STAMMTOENE, gewicht, zufall = Math.random, letzte = null, stimmung = GITARRE }) {
+export const frageKey = (f) => (f.art === "benennen" ? `b|${f.lage}|${stellenKey(f.stelle)}` : `f|${f.lage}|${f.ton}`);
+export function neueFrage({ lage, lagen = [], art, vorrat = STAMMTOENE, gewicht, zufall = Math.random, letzte = null, schon = [], stimmung = GITARRE }) {
+  if (!letzte && schon.length) letzte = schon[schon.length - 1];
+  const gefragt = new Map();
+  for (const f of schon) gefragt.set(frageKey(f), (gefragt.get(frageKey(f)) || 0) + 1);
+  // Alle möglichen Fragen der Lage(n), in der Reihenfolge wie bisher; `gew` = Gewicht der Frage (Finden: das höchste seiner Stellen)
+  const moegliche = (l) => (art === "benennen"
+    ? stellenImVorrat(l, vorrat, stimmung).map((s) => ({ lage: l, art, stelle: s, ton: tonAn(s, stimmung) }))
+    : vorrat.filter((k) => stellenVonTon(l, k, stimmung).length > 0).map((k) => ({ lage: l, art, ton: k, stellen: stellenVonTon(l, k, stimmung) })));
+  const gew = gewicht ? (q) => (art === "benennen" ? gewicht(q.stelle) : Math.max(...q.stellen.map(gewicht))) : undefined;
+  const nicht = (q) => !!letzte && (art === "benennen"
+    ? (letzte.art === "benennen" && gleich(letzte.stelle, q.stelle)) || (letzte.art === "finden" && q.ton === letzte.ton)
+    : letzte.ton === q.ton);
+  const alle = (lagen_) => lagen_.flatMap(moegliche);
+  const einzeln = lage === GEMISCHT ? lagen : [lage];
+  if (lage === GEMISCHT && !lagen.length) throw new RangeError("gemischt ohne Lagen");
+  // Die erlaubte Auswahl: die Fragen mit der kleinsten Zahl bisheriger Stellungen, darunter die, die nicht direkt auf sich selbst folgen
+  const pool = alle(einzeln), zahl = (q) => gefragt.get(frageKey(q)) || 0;
+  let erlaubt = [];
+  for (const n of [...new Set(pool.map(zahl))].sort((x, y) => x - y)) { erlaubt = pool.filter((q) => zahl(q) === n && !nicht(q)); if (erlaubt.length) break; }
+  if (!erlaubt.length) erlaubt = pool;   // nur die eine Frage von eben ist möglich: besser sie noch einmal als keine
+  let q;
   if (lage === GEMISCHT) {
-    if (!lagen.length) throw new RangeError("gemischt ohne Lagen");
+    const lagenOk = einzeln.filter((l) => erlaubt.some((x) => x.lage === l));
     const mittel = (l) => { const st = stellenImVorrat(l, vorrat, stimmung); return st.reduce((a, s) => a + gewicht(s), 0) / (st.length || 1); };
-    const gezogen = ziehe(lagen, { zufall, gewicht: gewicht ? mittel : undefined });
-    return neueFrage({ lage: gezogen, art, vorrat, gewicht, zufall, letzte, stimmung });
-  }
-  if (art === "benennen") {
-    const s = ziehe(stellenImVorrat(lage, vorrat, stimmung), {
-      zufall, gewicht,
-      nicht: (st) => !!letzte && ((letzte.art === "benennen" && gleich(letzte.stelle, st)) || (letzte.art === "finden" && tonAn(st, stimmung) === letzte.ton)),
-    });
-    return { art, lage, stelle: s, ton: tonAn(s, stimmung) };
-  }
-  const toene = vorrat.filter((k) => stellenVonTon(lage, k, stimmung).length > 0);
-  const ton = ziehe(toene, {
-    zufall,
-    gewicht: gewicht ? (k) => Math.max(...stellenVonTon(lage, k, stimmung).map(gewicht)) : undefined,
-    nicht: (k) => !!letzte && letzte.ton === k,
-  });
-  const name = NAMEN[ton].length > 1 && zufall() < 0.5 ? 1 : 0;   // nur Töne mit Vorzeichen brauchen den Zufall
-  return { art: "finden", lage, ton, name, stellen: stellenVonTon(lage, ton, stimmung) };
+    const gezogen = ziehe(lagenOk, { zufall, gewicht: gewicht ? mittel : undefined });
+    q = ziehe(erlaubt.filter((x) => x.lage === gezogen), { zufall, gewicht: gew });
+  } else q = ziehe(erlaubt, { zufall, gewicht: gew });
+  if (art === "benennen") return { art, lage: q.lage, stelle: q.stelle, ton: q.ton };
+  const name = NAMEN[q.ton].length > 1 && zufall() < 0.5 ? 1 : 0;   // nur Töne mit Vorzeichen brauchen den Zufall
+  return { art: "finden", lage: q.lage, ton: q.ton, name, stellen: q.stellen };
 }
 
 // Welche Aufgabe als Nächste kommt: „finden“ und „benennen“ gelten für sich, „beides“ wechselt ab (der Anfang nach Zufall)
@@ -184,6 +202,10 @@ export function tempoPunkte(sek) {
   if (sek >= REGELN.tempoNull) return 0;
   return REGELN.tempoMax * (REGELN.tempoNull - sek) / (REGELN.tempoNull - REGELN.tempoVoll);
 }
+
+// Der Zeitbonus als Anteil 0 … 1 nach `sek` Sekunden seit Frage bzw. seit der letzten gefundenen Stelle: voll bis tempoVoll, dann linear bis leer bei
+// tempoNull – genau die Kurve von tempoPunkte, für den Balken der Seite (E-29)
+export const tempoAnteil = (sek) => tempoPunkte(sek) / REGELN.tempoMax;
 
 // Punkte einer Frage, ganzzahlig, 0 bis 15. `zeiten`: Benennen die Zeit bis zur Antwort (eine Zahl), Finden die Zeit je Stelle.
 // Benennen mit Fehler: die Antwort endet die Frage, es gibt kein Tempo. Aufgelöst („Zeig’s mir“) gibt nichts.
@@ -257,6 +279,12 @@ export function ergebnis(st) {
   };
 }
 export const fehlerfrei = (e) => e.fehler === 0 && !e.aufgeloest;
+// Die Punkte einer Frage in Antwort und Tempo geteilt (E-29): Antwort = 10 minus 4 je Fehler (nie unter 0, aufgelöst 0), Tempo = der Rest.
+// Die Basis ist ganzzahlig, darum steckt die ganze Rundung im Tempo-Anteil, und Antwort + Tempo ist genau `e.punkte`.
+export function punkteAufgeteilt(e) {
+  const antwort = e.aufgeloest ? 0 : Math.max(0, REGELN.basis - REGELN.abzug * e.fehler);
+  return { antwort, tempo: e.punkte - antwort };
+}
 
 // ---------------------------------------------------------------- Serie, Sterne, Runde
 export const serieNach = (serie, ohneFehler) => (ohneFehler ? serie + 1 : 0);
@@ -285,8 +313,11 @@ export function rundeAuswerten(ergebnisse) {
   const sass = [...new Set(ergebnisse.filter((e) => fehlerfrei(e) && !fehlerTon.has(e.ton)).map((e) => e.ton))].sort((a, b) => a - b);
   const nochNicht = [...fehlerTon.entries()].sort((a, b) => a[0] - b[0])
     .map(([ton, st]) => ({ ton, stellen: st.sort((a, b) => a.saite - b.saite || a.bund - b.bund) }));
+  const teile = ergebnisse.map(punkteAufgeteilt);
   return {
     n, punkte: ergebnisse.reduce((a, e) => a + e.punkte, 0), hoechstens: n * MAX_PUNKTE,
+    antwortPunkte: teile.reduce((a, t) => a + t.antwort, 0), antwortHoechstens: n * REGELN.basis,   // E-29: Antworten und Tempo getrennt, zusammen `punkte`
+    tempoPunkte: teile.reduce((a, t) => a + t.tempo, 0), tempoHoechstens: n * REGELN.tempoMax,
     fehlerfrei: ohne, prozent: pct, sterne: sterne(pct), serie: laengsteSerie(ergebnisse), sass, nochNicht,
   };
 }
@@ -417,7 +448,7 @@ export const datumText = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(i
 
 // ---------------------------------------------------------------- Einstellungen und Stand (localStorage `vk.lagen`, { v: 1, … })
 // Der Speicher kommt als Parameter (wie kurs.js): ohne Browser prüfbar; ist er gesperrt, gilt die Wahl bis zum Neuladen.
-// Ein Schlüssel für alles: Einstellungen (instrument, uke, lage, aufgabe, töne, klang) und je Instrument der Stand unter `instrumente` –
+// Ein Schlüssel für alles: Einstellungen (instrument, uke, lage, aufgabe, töne, klang, antworten) und je Instrument der Stand unter `instrumente` –
 //   { v: 1, instrument, uke, lage, aufgabe, toene, klang, instrumente: { gitarre: { stellen: { "3.10": [[1, 1.8], [0, null], …] }, beste: { "5.beides.stamm": { sterne, punkte } },
 //     blitz: { "5.stamm": 23 }, abzeichen: { "lage0.stamm": "2026-12-21" } } } }
 // – E-Bass und Ukulele (Stufe 5) legen ihren Stand daneben („e-bass“, „ukulele“; die Ukulele gemeinsam für hohes g und low G, E-14); `instrument`
@@ -426,7 +457,10 @@ export const datumText = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(i
 export const KEY = "vk.lagen";
 export const INSTRUMENT = "gitarre";
 export const AUFGABEN = ["finden", "benennen", "beides"];
-export const VORGABE = { instrument: "gitarre", uke: "hoch", lage: 0, aufgabe: "beides", toene: "stamm", klang: true };
+// Die Antwortknöpfe bei „Benennen“ (E-30, E-31): im Kreis wie eine Uhr (Vorgabe) oder als Klaviertasten
+export const ANTWORTEN = ["kreis", "tasten"];
+export const ANTWORTEN_NAMEN = { kreis: "Kreis", tasten: "Tasten" };
+export const VORGABE = { instrument: "gitarre", uke: "hoch", lage: 0, aufgabe: "beides", toene: "stamm", klang: true, antworten: "kreis" };
 
 function rohstand(speicher) {
   try {
@@ -444,6 +478,7 @@ export function leseEinstellung(speicher, lagen = [0]) {
     aufgabe: AUFGABEN.includes(o.aufgabe) ? o.aufgabe : VORGABE.aufgabe,
     toene: TOENE.includes(o.toene) ? o.toene : VORGABE.toene,
     klang: typeof o.klang === "boolean" ? o.klang : VORGABE.klang,
+    antworten: ANTWORTEN.includes(o.antworten) ? o.antworten : VORGABE.antworten,   // fehlt in Ständen bis Stufe 6: dann der Kreis
   };
 }
 export function schreibeEinstellung(speicher, teil) {

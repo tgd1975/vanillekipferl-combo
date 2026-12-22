@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-51
+Nächste Kennung: TD-52
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -14,6 +14,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-51 - **Lagentrainer Stufe 7 (Tempo-Balken und Notenkreis):** Zeitbonus-Balken, Punkte am Rundenende aufgeschlüsselt, Antwortknöpfe als Notenkreis (Tasten wählbar), keine Frage doppelt, beschriftetes Griffbrett in der Merkhilfe (Zweig `lagen-kreis`, Konzept E-29 bis E-33). [2026-12-22]
 - [x] TD-42 - **Lagentrainer Stufe 5 (E-Bass und Ukulele):** Knöpfe je Instrument auf der Startseite, vier Saiten, Stand je Instrument, eine Ukulele mit hohes g / low G, Merkhilfe mit Merksätzen – auf main und online (Zweig `lagen-instrumente`); Konzept nach `konzept/erledigt/`. [2026-12-21]
 - [x] TD-47 - **Stimmgerät mit echtem Instrument ausprobiert:** laut Besitzer passt es. [2026-12-21]
 - [x] TD-46 - **Stimmgerät als eigene Seite:** `docs/stimmen/` für Gitarre, Ukulele (hohes g / low G) und E-Bass, Kammerton 440 oder 443 Hz, Block „🎚 Stimmgerät“ auf der Startseite – auf main und online (Zweig `stimmgeraet`). [2026-12-21]

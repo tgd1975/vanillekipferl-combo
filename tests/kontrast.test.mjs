@@ -181,6 +181,9 @@ for (const schema of ["hell", "dunkel"]) {
   lagen("Fläche --acc auf --panel (Grafik)", "--acc", "--panel", 3);
   for (const f of ["--saite", "--bund"]) lagen(`${f} auf --panel (Grafik)`, f, "--panel", 3);
   lagen("Akzent als Schrift auf --panel", "--acc", "--panel", 4.5);
+  // Stufe 7: Tonname auf der kräftigen Pille der Merkhilfe (E-33) und der Zeitbonus-Balken auf seiner Bahn (E-29, Grafik)
+  lagen("Tonname (--auf-akzent) auf der Pille --acc (Merkhilfe)", "--auf-akzent", "--acc", 4.5);
+  lagen("Zeitbonus-Balken --acc auf der Bahn --line (Grafik)", "--acc", "--line", 3);
 }
 
 // Stimmgerät (docs/stimmen/): gestimmte Saite (Grün auf hellgrüner Fläche), Akzent als Rahmen der gemeinten Saite, die Nadel

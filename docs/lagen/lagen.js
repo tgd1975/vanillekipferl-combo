@@ -3,17 +3,18 @@
 // hier nur Zeichnen, Tippen und der Ablauf. Gemerkt wird alles unter `vk.lagen`: Instrument (Gitarre, E-Bass, Ukulele – E-13), bei der Ukulele hohes g
 // oder low G (E-14), Lage, Aufgabe, Klang und je Instrument der Stand der Stellen und die Bestwerte; dazu der Tonvorrat (Stammtöne oder alle zwölf, E-3).
 // Das Instrument kommt auch aus der Adresse (`?instrument=e-bass`, von den Knöpfen der Startseite). Drei Ansichten: Üben (die Runde), Lagen
-// (Kacheln mit Sternen), Mein Griffbrett (die Karte).
+// (Kacheln mit Sternen), Mein Griffbrett (die Karte). Stufe 7: Zeitbonus-Balken (E-29), Punkte am Ende aufgeschlüsselt, die Antwortknöpfe bei „Benennen“
+// im Notenkreis (E-30, E-31) oder als Tasten, keine Frage doppelt in einer Runde (E-32), das beschriftete Brett in der Merkhilfe (E-33).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=69d1c238";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=69d1c238";
+import * as G from "../js/griffbrett.js?v=fae3f63c";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=fae3f63c";
+import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=fae3f63c";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
 const BLITZ_RICHTIG = 250, BLITZ_FALSCH = 1200;   // Blitzrunde: so lange bleibt die Rückmeldung stehen (nach einem Fehler steht die Uhr)
 const $ = (id) => document.getElementById(id);
 const merkhilfe = merkhilfeKasten($("merkhilfe"));   // aufklappbarer Kasten, nur vor und nach der Runde (merkhilfe-kasten.js)
-const html = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // Speicher: ist localStorage gesperrt, gilt die Wahl bis zum Neuladen
 const speicher = (() => {
@@ -46,7 +47,6 @@ const merkeStand = () => G.schreibeStand(speicher, stand, cfg.instrument);
 const abzeichenPruefen = () => { const neu = G.pruefeAbzeichen(stand, G.heuteIso(), stimmung()); if (neu.length && R) R.neu.push(...neu); };
 
 // ------------------------------------------------------------------ Griffbrett zeichnen
-const OBEN = 6, UNTEN = 22, LINKS = 48, RAND = 6;
 // Höhe einer Stelle (Tippfläche): mindestens 44px; auf hohen Bildschirmen bis 56px, damit das Griffbrett den Platz nutzt, ohne dass
 // die Seite scrollt (die übrigen Teile der Seite brauchen rund 700px)
 // Am Rundenende und im Startbild (das Griffbrett zeigt nur, nichts wird getippt) genügen 20–24px; die Zeile wird so hoch, wie der Platz
@@ -70,78 +70,25 @@ const zeilenHoehe = (ende = false) => {
   const oben = $("brett").getBoundingClientRect().top - offen;
   return Math.max(20, Math.min(grenze, Math.floor((window.innerHeight - oben - OBEN - UNTEN - 16 - darunter()) / n)));
 };
+const querformat = () => matchMedia("(max-height: 500px) and (min-width: 600px)").matches;   // Handy quer: das Griffbrett steht links neben Frage und Antworten, der Kreis nimmt ihm keine Höhe
 const ohneTippen = () => !!R && (R.phase === "ende" || R.phase === "bereit");
 // Die Zeilenhöhe richtet sich nach dem Platz, wo nichts getippt wird – und bei „Benennen“ mit allen zwölf Tönen, weil die zwei Reihen Knöpfe
 // (Töne mit Vorzeichen oben, Stammtöne unten, wie die Tasten eines Klaviers) mehr Platz brauchen
-const passend = () => ohneTippen() || (!!R && !!R.st && R.st.frage.art === "benennen" && R.toene === "alle");
+// Der Kreis (E-30) braucht noch mehr Platz als zwei Reihen Tasten, und am kleinen iPhone nimmt der Zeitbonus-Balken auch den Tasten die letzten Pixel:
+// bei „Benennen“ passt sich das Griffbrett dem Platz darunter an
+const passend = () => ohneTippen() || (!!R && !!R.st && R.st.frage.art === "benennen" && (R.toene === "alle" || (!querformat() && (cfg.antworten === "kreis" || window.innerHeight <= 700))));
 // Die Lage, die das Griffbrett zeigt: bei „gemischt“ die der laufenden Frage; im Startbild und nach der Runde gibt es dort kein Griffbrett
 const brettLage = () => (R.lage === G.GEMISCHT && R.st && R.phase !== "bereit" ? R.st.frage.lage : R.lage);
 const brettDa = () => !(R.lage === G.GEMISCHT && (R.phase === "bereit" || R.phase === "ende"));
-const DICKE = [1, 1.3, 1.7, 2.2, 2.7, 3.2];   // Saitenstärke, Saite 1 bis 6 (Gitarre); der E-Bass nimmt die vier dicksten, die Ukulele die vier dünnsten
-const dicke = (saite) => (cfg.instrument === "e-bass" ? DICKE[saite + 1] : DICKE[saite - 1]);
-const key = (s) => `${s.saite}.${s.bund}`;
-
-function geometrie(breite, lage, ende) {
-  const { von, leer } = G.lageBuende(lage);
-  const spalten = leer ? 5 : 4, ZEILE = zeilenHoehe(ende);
-  const zelle = Math.max(44, Math.min(96, (breite - LINKS - RAND) / spalten));
-  const bund = (i) => (leer ? i : von + i);                 // Bund der Spalte i (in der 0. Lage ist Spalte 0 die leere Saite)
-  const mitteX = (i) => LINKS + (i + 0.5) * zelle;
-  const mitteY = (saite) => OBEN + (saite - 0.5) * ZEILE;
-  return { von, leer, spalten, zelle, zeile: ZEILE, bund, mitteX, mitteY, w: Math.round(LINKS + spalten * zelle + RAND), h: OBEN + saitenZahl() * ZEILE + UNTEN };
-}
-
-// Die Markierung wächst mit der Zeilenhöhe (Kreis 0,38 × Zeile, Schrift 0,8 × Radius; das „?“ etwas größer)
-function markeSvg(m, cx, cy, zeile) {
-  if (!m) return "";
-  const r = Math.round(zeile * 0.38), schrift = Math.round(r * 0.82) + (m.art === "gefragt" ? 4 : 0), z = Math.round(r * 0.5);
-  let s = `<circle class="m" cx="${cx}" cy="${cy}" r="${r}"/><text class="ton" style="font-size:${schrift}px" x="${cx}" y="${cy + 1}">${html(m.art === "gefragt" ? "?" : m.text)}</text>`;
-  if (m.art === "richtig" || m.art === "falsch")
-    s += `<circle class="zeichen" cx="${cx + r - 3}" cy="${cy - r + 3}" r="${z}"/><text class="zeichen" style="font-size:${Math.round(z * 1.4)}px" x="${cx + r - 3}" y="${cy - r + 4}">${m.art === "richtig" ? "✓" : "✗"}</text>`;
-  return s;
-}
-
 let marken = new Map();   // "saite.bund" → { art: gefragt | richtig | falsch | antwort | zeig, text }
 
 function zeichneBrett(tippbar) {
   const box = $("brett"), lage = brettLage();
   box.parentElement.hidden = !brettDa();
   if (!brettDa()) { box.innerHTML = ""; return; }
-  const g = geometrie((box.getBoundingClientRect().width || 340) - 1, lage, passend());   // 1px Luft: sonst skaliert max-width die Zeichnung unter 44px
-  const { von, leer, spalten, zelle, zeile: ZEILE } = g, n = saitenZahl(), stim = stimmung();
-  const xEnde = LINKS + spalten * zelle;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${g.w}" height="${g.h}" viewBox="0 0 ${g.w} ${g.h}" role="group" aria-label="Griffbrett ${html(G.instrumentText(cfg.instrument, cfg.uke))}, ${html(G.lageUeberschrift(lage))}">`;
-  // Punkteinlagen (hinter allem), Doppelpunkt bei 12
-  for (let i = 0; i < spalten; i++) {
-    const b = g.bund(i);
-    if (!G.EINLAGEN.includes(b)) continue;
-    const ys = b === 12 ? [OBEN + (n / 2 - 1) * ZEILE, OBEN + (n / 2 + 1) * ZEILE] : [OBEN + (n / 2) * ZEILE];   // zwischen den Saiten: bei sechs die 3., 2. und 4. Linie, bei vier die 2., 1. und 3.
-    for (const y of ys) s += `<circle class="einlage" cx="${g.mitteX(i)}" cy="${y}" r="7"/>`;
-  }
-  // Bundstäbchen und Sattel an den Rändern der Spalten. 0. Lage: der Sattel liegt zwischen den leeren Saiten und Bund 1, links davon
-  // nichts; sonst steht am linken Rand das Stäbchen vor dem ersten Bund – bei der 1. Lage ist das der Sattel.
-  for (let i = leer ? 1 : 0; i <= spalten; i++) {
-    const x = LINKS + i * zelle, sattel = leer ? i === 1 : i === 0 && von === 1;
-    s += `<line class="${sattel ? "sattel" : "bund"}" x1="${x}" y1="${OBEN}" x2="${x}" y2="${OBEN + n * ZEILE}"/>`;
-  }
-  // Saiten mit Beschriftung „3 · G“ (Ukulele: „4 · g“ bzw. „4 · G“)
-  for (let saite = 1; saite <= n; saite++) {
-    const y = g.mitteY(saite);
-    s += `<line class="saite" stroke-width="${dicke(saite)}" x1="${LINKS}" y1="${y}" x2="${xEnde}" y2="${y}"/>`;
-    s += `<text class="name" x="${LINKS - 8}" y="${y + 4.5}" text-anchor="end">${saite} · ${html(G.saiteName(saite, stim))}</text>`;
-  }
-  // Nummern der Bünde vom Sattel gezählt, unter dem Ausschnitt
-  for (let i = 0; i < spalten; i++)
-    s += `<text class="nummer" x="${g.mitteX(i)}" y="${OBEN + n * ZEILE + 16}">${G.bundText(g.bund(i))}</text>`;
-  // Die Stellen: Tippfläche, darauf die Markierung
-  for (let saite = 1; saite <= n; saite++) for (let i = 0; i < spalten; i++) {
-    const st = { saite, bund: g.bund(i) }, cx = g.mitteX(i), cy = g.mitteY(saite), m = marken.get(key(st));
-    const name = `${saite}. Saite, ${st.bund === 0 ? "leer" : "Bund " + st.bund}`;
-    s += `<g class="stelle${tippbar ? " tipp" : ""}" data-saite="${saite}" data-bund="${st.bund}"${tippbar ? ` tabindex="0" role="button" aria-label="${name}"` : ""}>` +
-      `<rect class="flaeche" x="${LINKS + i * zelle}" y="${OBEN + (saite - 1) * ZEILE}" width="${zelle}" height="${ZEILE}"/>` +
-      `<g class="marke${m ? " " + m.art : ""}" data-cx="${cx}" data-cy="${cy}" data-z="${ZEILE}">${markeSvg(m, cx, cy, ZEILE)}</g></g>`;
-  }
-  box.innerHTML = s + "</svg>";
+  // 1px Luft: sonst skaliert max-width die Zeichnung unter 44px
+  box.innerHTML = brettSvg({ lage, stimmung: stimmung(), breite: (box.getBoundingClientRect().width || 340) - 1, zeile: zeilenHoehe(passend()), marken, tippbar,
+    beschreibung: G.instrumentText(cfg.instrument, cfg.uke) });
 }
 
 function markiere(stelle, m) {
@@ -175,7 +122,7 @@ function rundeAnlegen(phase) {
   return { lage: cfg.lage, lagen: cfg.lage === G.GEMISCHT ? G.lagenMitStern(stand) : [cfg.lage], aufgabe: cfg.aufgabe, toene: cfg.toene, stimmung: stimmung(),
     nr: 0, ergebnisse: [], serie: 0, punkte: 0, letzte: null, st: null, phase, timer: null,
     ersteArt: Math.random() < 0.5 ? "finden" : "benennen", uhr: new G.Uhr(),
-    blitz: false, richtig: 0, fehler: 0, neu: [] };   // Blitzrunde: richtige Antworten, Fehler; neu: die in dieser Runde erreichten Abzeichen
+    blitz: false, richtig: 0, fehler: 0, neu: [], gefragt: [] };   // Blitzrunde: richtige Antworten, Fehler; neu: die in dieser Runde erreichten Abzeichen
 }
 // Die Uhr der Runde läuft nur in der Ansicht „Üben“ und bei sichtbarer Seite; in der Blitzrunde auch nicht während der Rückmeldung nach einem Fehler
 function uhrStarten() {
@@ -215,6 +162,7 @@ function bereitStellen() {
   const blitz = G.blitzMoeglich(R.lage), best = blitz ? G.blitzBest(stand, R.lage, R.toene) : null;
   $("blitzBtn").hidden = !blitz; $("blitzInfo").hidden = !blitz;
   if (blitz) $("blitzInfo").textContent = `⚡ ${G.BLITZ.sekunden} s „Welcher Ton?“, Fehler −${G.BLITZ.strafe} s · Bestwert: ${best || "–"}`;
+  $("tempo").hidden = true; $("antwort").classList.remove("kreis"); $("buehne").classList.remove("kreis-an");
   for (const id of ["aufgabeBox", "rat", "startBox"]) $(id).hidden = false;
   for (const id of ["tasten", "knoepfe", "ende"]) $(id).hidden = true;
   zeichneBrett(false);
@@ -297,6 +245,7 @@ function blitzEnde() {
   $("ePunkte").textContent = R.richtig;
   $("eVon").textContent = "richtig";
   $("eSterne").textContent = "⚡"; $("eSterne").setAttribute("aria-label", "Blitzrunde");
+  $("eTempo").hidden = true; $("eRegel").hidden = true;   // die Blitzrunde zählt richtige Antworten, keine Tempo-Punkte
   $("eText").textContent = `In ${G.BLITZ.sekunden} Sekunden · ${R.fehler ? `${R.fehler} Fehler (−${R.fehler * G.BLITZ.strafe} s)` : "kein Fehler"}`;
   $("eBest").innerHTML = b.rekord ? `<b>Neuer Bestwert!</b> ${R.richtig} richtig${b.davor ? ` (vorher ${b.davor})` : ""}` : b.best ? `Bestwert: <b>${b.best}</b> richtig` : "Noch kein Bestwert – ab einer richtigen Antwort zählt er.";
   endeRest(a);
@@ -307,7 +256,8 @@ function naechsteFrage() {
   if (!R.blitz && R.nr >= G.REGELN.runde) return ende();
   if (R.blitz && blitzRest() <= 0) return blitzEnde();
   const art = G.naechsteArt(R.aufgabe, R.nr, Math.random, R.ersteArt);
-  const frage = G.neueFrage({ lage: R.lage, lagen: R.lagen, art, vorrat: G.vorratVon(R.toene), gewicht: G.gewichtAus(stand), letzte: R.letzte, stimmung: R.stimmung });
+  const frage = G.neueFrage({ lage: R.lage, lagen: R.lagen, art, vorrat: G.vorratVon(R.toene), gewicht: G.gewichtAus(stand), letzte: R.letzte, schon: R.gefragt, stimmung: R.stimmung });
+  R.gefragt.push(frage);   // E-32: in dieser Runde (auch in der Blitzrunde) kommt keine Frage doppelt, solange der Vorrat reicht
   R.st = G.starteFrage(frage, sek(), R.stimmung);
   R.phase = "frage";
   marken = new Map();
@@ -324,14 +274,40 @@ function anzeigen() {
   kaestchen();
   $("brettKopf").textContent = G.lageUeberschrift(f.lage);
   $("tasten").hidden = !benennen;
+  const imKreis = benennen && cfg.antworten === "kreis";
+  $("antwort").classList.toggle("kreis", imKreis);   // beim Kreis steht die Rückmeldung in seiner Mitte
+  $("buehne").classList.toggle("kreis-an", imKreis);
   $("zeigBtn").hidden = benennen;
   for (const b of $("tasten").children) { b.className = ""; b.disabled = false; }
   stellungKnoepfe();
   rat(benennen ? "Welcher Ton liegt an dieser Stelle?" : `Tippe alle Stellen mit einem ${G.frageName(f)} an.`);
   alles(true);
   if (R.blitz) { $("knoepfe").hidden = true; blitzStatus(); }   // in der Blitzrunde gibt es kein „Weiter“ und kein „Zeig’s mir“: es geht von selbst weiter
+  tempoAnzeige();
   zeichneBrett(!benennen);   // zuletzt: die Zeilenhöhe hängt vom Platz ab, den Knöpfe und Rückmeldung lassen
 }
+
+// ------------------------------------------------------------------ Zeitbonus-Balken (E-29)
+// Ein kleiner Balken unter der Leiste, nur in „Benennen“ und „Finden“ (die Blitzrunde hat ihre eigene Uhr): voll bis 2 s, dann linear leer bei 6 s –
+// die Kurve von tempoPunkte (G.tempoAnteil). Kein Zeitlimit: leer heißt nur „kein Zeitbonus mehr“, die Frage läuft weiter. Bei „Finden“ beginnt er mit
+// jeder gefundenen Stelle neu (die Zeit je Stelle läuft ab der Marke, wie in G.tippe). Er steht, wenn die Uhr steht (Seite unsichtbar) und nach der
+// Antwort: dann zeigt er, was die Frage an Tempo gebracht hat (Benennen mit Fehler und „Zeig’s mir“: nichts, wie bei den Punkten).
+function tempoStand() {
+  const st = R.st, f = st.frage;
+  if (R.phase === "frage") return G.tempoAnteil(Math.max(0, sek() - st.marke));
+  if (st.aufgeloest || (f.art === "benennen" && st.fehler)) return 0;
+  const z = st.zeiten[st.zeiten.length - 1];
+  return z === undefined ? 0 : G.tempoAnteil(z);
+}
+function tempoAnzeige() {
+  const t = $("tempo"), da = !!R && !R.blitz && !!R.st && ansicht === "ueben" && (R.phase === "frage" || R.phase === "pause" || R.phase === "weiter");
+  t.hidden = !da;
+  if (!da) return;
+  const a = tempoStand(), prozent = Math.round(100 * a);
+  t.querySelector("i").style.width = `${prozent}%`;
+  t.setAttribute("aria-label", `Zeitbonus: ${prozent < 1 ? "aufgebraucht" : `noch ${prozent} Prozent`}`);
+}
+setInterval(() => { if (R && R.phase === "frage" && !R.blitz) tempoAnzeige(); }, 100);
 
 // Die Leiste oben: Frage, Punkte, Serie (und rechts die Knöpfe zu „Lagen“ und „Griffbrett“)
 function status(text) {
@@ -348,6 +324,7 @@ function alles(frageDa) {
   if (!frageDa) { $("tasten").hidden = true; }
   $("ende").hidden = frageDa;
   $("startBox").hidden = true;
+  if (!frageDa) $("tempo").hidden = true;
   merkhilfe.zeigen(R.phase, R.lage, doppelt(), R.stimmung);
 }
 
@@ -375,7 +352,7 @@ function abschliessen(vonSelbst) {
   R.phase = vonSelbst ? "pause" : "weiter";
   G.lerne(stand, e); abzeichenPruefen(); merkeStand();   // der Stand jeder Stelle wächst mit jeder Antwort, auch wenn die Runde nicht zu Ende gespielt wird
   status(`Frage ${Math.min(R.nr, G.REGELN.runde)} von ${G.REGELN.runde}`);
-  stellungKnoepfe();
+  stellungKnoepfe(); tempoAnzeige();
   if (vonSelbst) R.timer = setTimeout(naechsteFrage, PAUSE);
 }
 
@@ -385,6 +362,7 @@ function tippe(stelle) {
   if (r.art === "richtig") {
     markiere(stelle, { art: "richtig", text: G.frageName(R.st.frage) });
     klingt(stelle); kaestchen();
+    if (!r.fertig) tempoAnzeige();   // die nächste Stelle: der Balken beginnt neu
     if (r.fertig) {
       const n = R.st.frage.stellen.length;
       rat(n === 1 ? "✓ Gefunden!" : `✓ Alle ${n} gefunden!`, "ok");
@@ -437,6 +415,10 @@ function ende() {
   $("eSterne").textContent = G.sterneText(a.sterne);
   $("eSterne").setAttribute("aria-label", `${a.sterne} von 3 Sternen`);
   $("eText").textContent = `${a.fehlerfrei} von ${a.n} ohne Fehler (${a.prozent} %)${a.serie >= G.REGELN.serieAb ? ` · längste Serie: ${a.serie} in Folge` : ""}`;
+  // Die Punkte erklärt (E-29): Antworten und Tempo getrennt, dazu die Regel; die Summe ist genau die Punktzahl oben
+  $("eTempo").innerHTML = `Antworten <b>${a.antwortPunkte}</b> von ${a.antwortHoechstens} · Tempo <b>${a.tempoPunkte}</b> von ${a.tempoHoechstens}`;
+  $("eTempo").hidden = false; $("eRegel").hidden = false;
+  $("eRegelText").textContent = `Tempo: voll unter ${G.REGELN.tempoVoll} s, ab ${G.REGELN.tempoNull} s keine · So zählt es ›`;
   // Bestes Ergebnis je Lage, Aufgabe und Tonvorrat – gemerkt, auch wenn diese Runde schlechter war
   const b = G.merkeBeste(stand, R.lage, R.aufgabe, R.toene, a);
   merkeStand();
@@ -577,6 +559,7 @@ function zeigeAnsicht(neu) {
   $("abzeichenAnsicht").hidden = neu !== "abzeichen";
   // Außerhalb der Runde steht die Uhr (wie bei einem versteckten Tab)
   if (R) { if (neu === "ueben") uhrStarten(); else R.uhr.halt(jetzt()); }
+  tempoAnzeige();
   ansichtenZeigen();
   merkhilfe.zeigen(neu === "ueben" ? R.phase : "ansicht", R.lage, doppelt(), R.stimmung);   // der Kasten steht außerhalb der Bühne: in „Lagen“ und „Griffbrett“ nicht da
   if (neu === "ueben" && R) zeichneBrett(R.phase === "frage" && R.st.frage.art === "finden");
@@ -615,7 +598,7 @@ function einstellungenZeigen() {
   $("rueckfrageText").textContent = `Alle Sterne, Bestwerte, Abzeichen und der Stand aller Stellen der ${G.INSTRUMENT_NAMEN[cfg.instrument]} werden gelöscht – die anderen Instrumente, Lage, Aufgabe und Klang bleiben. Das lässt sich nicht rückgängig machen.`;
   $("resetBtn").title = `Sterne, Bestwerte, Abzeichen und Stand aller Stellen der ${G.INSTRUMENT_NAMEN[cfg.instrument]} löschen`;
   an("lage", cfg.lage); an("lage2", cfg.lage); an("lageMehr", cfg.lage);
-  an("aufgabe", cfg.aufgabe); an("toene", cfg.toene); an("klang", cfg.klang ? "an" : "aus");
+  an("aufgabe", cfg.aufgabe); an("toene", cfg.toene); an("antworten", cfg.antworten); an("klang", cfg.klang ? "an" : "aus");
   if (G.WEITERE_LAGEN.includes(cfg.lage)) mehrOffen = true;
   $("lageMehr").hidden = !mehrOffen;
   $("mehrBtn").setAttribute("aria-expanded", String(mehrOffen));
@@ -623,14 +606,18 @@ function einstellungenZeigen() {
   $("mehrBtn").classList.toggle("an", G.WEITERE_LAGEN.includes(cfg.lage));
 }
 
-// Die Knöpfe für „Benennen“: sieben Stammtöne in einer Reihe; mit allen zwölf zwei Reihen wie die Tasten eines Klaviers – oben die Töne mit
-// Vorzeichen („Fis / Ges“, jede der beiden Schreibweisen ist richtig, E-3), unten C D E F G A H, jeder Knopf über der Lücke seiner Nachbarn
+// Die Knöpfe für „Benennen“ (E-30, E-31): Vorgabe der Notenkreis – die zwölf Töne chromatisch wie eine Uhr, C oben, im Uhrzeigersinn Halbton für Halbton;
+// mit Stammtönen bleiben die Plätze der Töne mit Vorzeichen leer (so liegen E–F und H–C als Nachbarn da). Oder wie bisher Tasten: sieben Stammtöne in
+// einer Reihe, mit allen zwölf zwei Reihen wie ein Klavier – oben die Töne mit Vorzeichen („Fis / Ges“, jede der beiden Schreibweisen ist richtig, E-3),
+// unten C D E F G A H, jeder Knopf über der Lücke seiner Nachbarn. Die Plätze im Kreis rechnet G.kreisPlatz, das Bild die Klasse `kreis` in lagen.css.
 function baueTasten() {
-  const alle = cfg.toene === "alle", t = $("tasten");
-  t.className = "tasten" + (alle ? " alle" : "");
+  const alle = cfg.toene === "alle", kreis = cfg.antworten === "kreis", t = $("tasten");
+  t.className = "tasten" + (kreis ? " kreis" : alle ? " alle" : "");
   t.innerHTML = vorrat().map((k) => {
     const n = G.NAMEN[k], schwarz = n.length > 1;
-    const platz = alle ? ` style="grid-row:${schwarz ? 1 : 2};grid-column:${(schwarz ? G.STAMMTOENE.indexOf(k - 1) * 2 + 2 : G.STAMMTOENE.indexOf(k) * 2 + 1)} / span 2"` : "";
+    let platz = "";
+    if (kreis) { const p = G.kreisPlatz(k); platz = ` style="--x:${p.x};--y:${p.y}"`; }
+    else if (alle) platz = ` style="grid-row:${schwarz ? 1 : 2};grid-column:${(schwarz ? G.STAMMTOENE.indexOf(k - 1) * 2 + 2 : G.STAMMTOENE.indexOf(k) * 2 + 1)} / span 2"`;
     return `<button type="button" data-ton="${k}"${schwarz ? ' class="vz"' : ""} aria-label="${html(n.join(" oder "))}" title="${html(G.tonText(k))}"${platz}>` +
       (schwarz ? `<span>${html(n[0])}</span><span class="zwei">${html(n[1])}</span>` : html(n[0])) + "</button>";
   }).join("");
@@ -680,6 +667,12 @@ function aufbauen() {
     if (R.phase === "bereit" || R.blitz) bereitStellen(); else neueRunde();
   });
   $("aufgabe").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && G.AUFGABEN.includes(b.dataset.v)) { merke({ aufgabe: b.dataset.v }); einstellungenZeigen(); if (R.phase === "bereit" || R.blitz) bereitStellen(); else neueRunde(); } });
+  $("antworten").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !G.ANTWORTEN.includes(b.dataset.v) || b.dataset.v === cfg.antworten) return;
+    merke({ antworten: b.dataset.v }); einstellungenZeigen(); baueTasten();
+    if (R.phase === "bereit" || R.blitz) bereitStellen(); else neueRunde();
+  });
   $("klang").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { merke({ klang: b.dataset.v === "an" }); einstellungenZeigen(); } });
   // Stand zurücksetzen: Rückfrage im Text, die Einstellungen zuklappen nehmen sie zurück
   $("resetBtn").addEventListener("click", () => rueckfrage(true));

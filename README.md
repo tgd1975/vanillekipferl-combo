@@ -58,7 +58,7 @@ Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-co
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel
 `docs/handbuch/pedal.html`. Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md).
 
-Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/erledigt/lagentrainer.md`](konzept/erledigt/lagentrainer.md), Stufen 1 „Fragen“, 2 „Stand und Landkarte“, 3 „Alle Töne, alle Lagen“, 4 „Blitzrunde und Abzeichen“, 5 „E-Bass und Ukulele“ und 6 „Merkhilfen“) übt am Bildschirm
+Der **Lagentrainer** (`docs/lagen/`, Konzept [`konzept/erledigt/lagentrainer.md`](konzept/erledigt/lagentrainer.md), Stufen 1 „Fragen“, 2 „Stand und Landkarte“, 3 „Alle Töne, alle Lagen“, 4 „Blitzrunde und Abzeichen“, 5 „E-Bass und Ukulele“, 6 „Merkhilfen“ und 7 „Tempo-Balken und Notenkreis“) übt am Bildschirm
 die Töne am Griffbrett von Gitarre, E-Bass und Ukulele, ohne Mikrofon und ohne Stück: „Wo ist überall ein A?“ (alle Stellen antippen, Kästchen zeigen die Zahl) und
 „Welcher Ton ist das?“ (Stelle in „VII. Lage · 3. Saite · Bund 10“, Knöpfe C D E F G A H), in allen 13 Lagen (0. bis 12., die 12. bis Bund 15) mit den sieben Stammtönen oder allen zwölf Tönen, in Runden
 von 10 Fragen mit Punkten, Serie und Sternen am Ende. Bünde zählen vom Sattel, das Griffbrett steht wie die Tabulatur (hohes e oben,
@@ -93,6 +93,11 @@ nicht sichtbar ist oder eine andere Ansicht offen ist und während der Rückmeld
 (alle 96 Stellen sitzen). Geprüft wird nach jeder Antwort und am Rundenende; ein neues Abzeichen steht am Ende der Runde hervorgehoben, jedes mit Datum (`abzeichen: {"lage0.stamm": "2026-12-21"}`), und bleibt, auch wenn eine Stelle später wieder unsicher wird;
 „Stand zurücksetzen“ löscht es mit dem Stand. Zu sehen unter „Lagen“ → „🏅 Abzeichen“ (Ansicht mit erreichten und offenen Abzeichen samt Fortschritt). Der Stand aus Stufe 2 und 3 bleibt lesbar (beide Felder sind neu und fehlen dort).
 
+**Tempo-Balken und Notenkreis (Stufe 7, E-29 bis E-33):** Während einer Frage („Benennen“, „Finden“; nicht in der Blitzrunde) zeigt ein kleiner Balken „Zeitbonus“ die Kurve von `tempoPunkte()`
+(`tempoAnteil` in `griffbrett.js`: voll bis 2 s, leer ab 6 s; kein Zeitlimit; bei „Finden“ je Stelle neu); am Rundenende steht „Antworten 100 von 100 · Tempo 25 von 50“ (`punkteAufgeteilt`, `rundeAuswerten`: `antwortPunkte` + `tempoPunkte` = `punkte`),
+dazu die Regel und ein Link zum Handbuch (`#runde`). Die Antwortknöpfe bei „Benennen“ stehen als **Notenkreis** (Vorgabe, `kreisPlatz`: C oben, im Uhrzeigersinn Halbton für Halbton, 44-px-Knöpfe, die Rückmeldung in der Mitte) oder als Klaviertasten:
+Einstellung „Antworten“ (`antworten`: `kreis` | `tasten` in `vk.lagen`, alte Stände ohne das Feld sind Kreis). `neueFrage({ schon })` lässt keine identische Frage zweimal kommen (Benennen dieselbe Stelle, Finden derselbe Ton in derselben Lage; reicht der Vorrat nicht, erst
+alle einmal, dann alle zweimal, auch in der Blitzrunde). Das Griffbrett zeichnet `docs/lagen/brett.js` für das Spielbrett und für das beschriftete Brett in der Merkhilfe (alle Töne, Stammtöne kräftig). Test `tests/lagen-kreis.test.mjs`.
 **E-Bass und Ukulele (Stufe 5, E-13 bis E-15, Konzept Abschnitt 6a):** `griffbrett.js` kennt die Stimmung als Parameter (`GITARRE`, `E_BASS`, `UKE_HOCH`, `UKE_TIEF` mit `saiten` als MIDI und `namen`, wie
 `besetzung.toml`; Vorgabe überall die Gitarre, `stimmungVon(instrument, uke)`): Ton, Stellen, Fragen, Zählung („von 96“ Gitarre, „von 64“ E-Bass und Ukulele, Stammtöne 59, 39, 38) und Abzeichen
 richten sich nach der Saitenzahl, Bund 0–15 und Lage 0–12 gelten für alle. Der Block „🎸 Lagentrainer“ auf der Startseite hat je Instrument einen Knopf (`lagen/?instrument=gitarre|e-bass|ukulele`; die Adresse wählt das Instrument und wird
