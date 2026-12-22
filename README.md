@@ -9,6 +9,11 @@ Notensätze der Familien-Weihnachtsband.
 | Stille Nacht, heilige Nacht | [`stille-nacht-heilige-nacht-2026/`](stille-nacht-heilige-nacht-2026/) |
 | Canon in D (Pachelbel, Satz Ralf Behrens; nur für die Combo) | [`canon-in-d-2026/`](https://github.com/tgd1975/vanillekipferl-combo-privat/tree/main/canon-in-d-2026) im privaten Repo (nur mit Zugriff) |
 | Milonga (Gitarre solo, ausgeschrieben mit D.C. al Segno e poi Coda; nur für die Combo) | `milonga-2026/` im privaten Repo (kein Link) |
+| Morgengruß (Gitarre solo, Lagenübung in der 0., II., V. und VII. Lage, Komponist Ali; nur für die Combo) | `morgengruss-2026/` im privaten Repo (kein Link) |
+| Kleiner Walzer (Gitarre solo, Lagenübung in der 0., II., V. und VII. Lage, Komponist Ali; nur für die Combo) | `kleiner-walzer-2026/` im privaten Repo (kein Link) |
+| Die Spieluhr (Gitarre solo, Lagenübung in der 0., II., V. und VII. Lage, Komponist Ali; nur für die Combo) | `spieluhr-2026/` im privaten Repo (kein Link) |
+| Abendlied (Gitarre solo, Lagenübung in der 0., II., V. und VII. Lage, Komponist Ali; nur für die Combo) | `abendlied-2026/` im privaten Repo (kein Link) |
+| Über die Brücke (Gitarre solo, Lagenübung in der 0., II., V. und VII. Lage, Komponist Ali; nur für die Combo) | `ueber-die-bruecke-2026/` im privaten Repo (kein Link) |
 
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschreibung `lied.toml` und die fertigen PDFs
 unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,

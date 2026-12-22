@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-60
+Nächste Kennung: TD-61
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-60 - **Lagen-Melodien mit der Gitarre ausprobieren:** sobald online (fünf Stücke „… · Lagenübung“ mit Passwort, je vier Stimmen 0./II./V./VII. Lage) – Morgengruß in allen vier Lagen spielen, danach die Griffhilfe (Seite 2 des PDFs) mit deinen Griffen vergleichen. Stimmt jede Zeile der Griffhilfe, vor allem die neue 0. Lage (a′ mit Streckung im Brücken-Lied)? Ist ♩ = 72 gemütlich, und trifft der Trainer die Töne (er hört nur die Tonhöhe, die Lage gilt auf Ehre)? Was stört, in den Chat. *(Lagen-Melodien)*
 - [ ] TD-58 - **Schnelle Noten mit der echten Gitarre ausprobieren:** sobald Milonga online ist, die Gitarre bei ♩ = 70, 100 und 130 aufnehmen („Aufnehmen“ im Viewer, Mikro-Check vorher) – werden die Sechzehntel über dem Bass als getroffen gezählt, und meldet der Trainer eine absichtlich ausgelassene oder verspätete Note? Bisher nur mit künstlichen Aufnahmen geprüft; was fehlt oder zu viel gemeldet wird, in den Chat (Protokoll kopieren). *(Schnelle Noten)*
 - [ ] TD-56 - **Abzeichen am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/abzeichen/ – eine Stimme „Ganzes Stück – im Tempo“ mit Mikrofon über 80 % (Meldung „Silber: Ganzes Stück“), eine Anfänger-Sequenz und ein Lied im Gesangstrainer (Genauigkeit normal), die Stimmlage einmal ganz messen, ein Instrument im Stimmgerät ganz stimmen; auf der Startseite Medaillen antippen (Sprechblase). Bisher nur mit künstlichen Aufnahmen im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Abzeichen)*
 - [ ] TD-52 - **Lagentrainer: Notenkreis und Zeitbonus am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ „Benennen“ hochkant und quer spielen – trifft der Daumen die Kreisknöpfe (am kleinen iPhone nur 4 px Luft)? Ist der Zeitbonus-Balken unaufdringlich, die Aufschlüsselung am Ende verständlich? Merkhilfe aufklappen: passt das beschriftete Griffbrett? Was stört, in den Chat. *(Lagentrainer)*
