@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=e3eed300"></script>
+<script src="js/thema.js?v=2a2b635b"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=e3eed300">
-<link rel="stylesheet" href="kopf.css?v=e3eed300">
-<link rel="stylesheet" href="medaille.css?v=e3eed300">
+<link rel="stylesheet" href="style.css?v=2a2b635b">
+<link rel="stylesheet" href="kopf.css?v=2a2b635b">
+<link rel="stylesheet" href="medaille.css?v=2a2b635b">
 </head>
 <body>
 <header class="kopf">
@@ -173,9 +173,9 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=e3eed300";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=e3eed300";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=e3eed300";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=2a2b635b";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=2a2b635b";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=2a2b635b";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
   const inhalt = document.getElementById("inhaltStuecke");
@@ -195,7 +195,7 @@
     if (t) { const s = document.createElement("span"); s.className = "stand"; s.textContent = t; a.appendChild(s); }
   }
   // Abzeichen: die Reihe zwischen „weiter üben“ und der Inhaltsangabe und der Eintrag unter „Trainer“, beide erst ab dem ersten Rang
-  try { reiheZeigen(document.getElementById("abzReihe"), document.getElementById("inhaltAbzeichen"), holeMedaillen()); } catch { /* ohne Abzeichen bleibt die Seite, wie sie war */ }
+  holeMedaillen("").then((d) => reiheZeigen(document.getElementById("abzReihe"), document.getElementById("inhaltAbzeichen"), d)).catch(() => { /* ohne Abzeichen bleibt die Seite, wie sie war */ });
   // Stimme und Kurztitel kommen aus dem Block des Stücks; gibt es Stück oder Stimme dort nicht, bleibt die Karte weg
   const k = weiterKarte(zuletzt(), (song, part) => {
     const block = [...document.querySelectorAll(".song[data-song]")].find((b) => b.dataset.song === song);

@@ -37,6 +37,7 @@ body.mit-stimme .nur-noten { display: none !important; }
 .schrittname { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--u-ink); cursor: pointer; text-align: left; }
 .sterne { color: var(--stern); letter-spacing: 1px; font-size: 1.05rem; }
 .schritthinweis { color: var(--u-muted); font-size: .85rem; }
+.schritthinweis.abz { color: var(--u-ink); font-weight: 600; }   /* Meldung eines neuen Abzeichens (auch am Handy, wo der übliche Hinweis fehlt) */
 .sp { flex: 1; }
 button.klein { font: inherit; font-size: .9rem; font-weight: 600; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--u-line);
   background: transparent; color: var(--u-ink); cursor: pointer; }
@@ -61,6 +62,8 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 .lh-knopf:focus-visible { outline: 3px solid var(--u-acc); outline-offset: 2px; }
 body.gesperrt .randleiste, body.gesperrt .flaeche, body.gesperrt .nur-stimme { display: none !important; }
 .zusammenfassung .sterne { margin-right: 4px; }
+.zusammenfassung .abz-meldung { margin: 6px 0 0; }
+.zusammenfassung .abz-meldung a { color: var(--u-acc); font-weight: 700; white-space: nowrap; display: inline-block; padding: 6px 0; }
 
 /* ---------------------------------------------------------------- Randleiste + Blatt */
 .flaeche { display: flex; align-items: flex-start; }
@@ -128,6 +131,7 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .randleiste button { width: auto; flex: 1; border: 0; background: transparent; padding: 4px 2px; }
   .pages { padding: 8px 6px 90px; }
   .schritthinweis { display: none; }
+  .schritthinweis.abz { display: block; flex: 1 0 100%; }
 }
 /* Handy quer: wenig Höhe – Kopf und Schritt-Zeile schmäler, damit mehr vom Notenblatt bleibt */
 @media (max-height: 500px) {

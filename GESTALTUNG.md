@@ -299,6 +299,7 @@ Abzeichen (Konzept [`konzept/offen/abzeichen.md`](konzept/offen/abzeichen.md), A
 - **Rangfarben** (Grafik, 3:1 auf den Flächen, in `tests/abzeichen.test.mjs`): hell Bronze `#b0703a`, Silber `#6f7b88`, Gold `#94741a`; dunkel `#d08a4e`, `#b6c0cb`, `#e6c24a` (Variablen `--rang-bronze|silber|gold`, offen `--medaille-offen`).
 - **Sprechblase** (`.blase`): gehört zur Medaille (Kind von `.mw`), öffnet mit Maus, Antippen und Tastaturfokus, immer nur eine; Rand in Rangfarbe, Spitze zur Medaille, kippt nach oben und weicht dem Rand aus (`--dx`); der Link darin hat auf Touch 44px.
 - Reihe und Raster: `.abz-reihe` (Startseite), `.abz-raster`/`.abz-feld` (Seite „Abzeichen“, Ansicht im Lagentrainer): unter der Medaille Name und Rang mit Datum bzw. Fortschritt.
+- Stücke (Stufe 2): je Stück ein Block (`.abz-unter-gruppe` mit `h3` und „n von m“) in der Gruppe „Stücke <Jahr>“; „Frühere Jahre“ ist ein `<details class="abz-gruppe abz-frueher">`, eingeklappt, Pfeil ▸/▾ vor der Überschrift. Meldung auf der Übungsseite: die Schrittzeile, nach einer Aufnahme `p.abz-meldung` in der Zusammenfassung mit dem Link „alle Abzeichen ›“.
 
 ## 8 Symbole
 
@@ -326,7 +327,7 @@ Feste Zuordnung – nicht umdeuten:
 | 🎤 🎸 🪕 🎹 🥚 | Gesang, Gitarre/E-Bass, Ukulele, Klavier, Schüttelei |
 | 🎵 📄 📖 | Üben, Noten, Handbuch |
 | 🏅 | Abzeichen; Meldung „Neues Abzeichen“ |
-| 🎼 📏 🎚 | Motive der Medaillen „Sequenzen“, „Stimmlage“, „Gestimmt“ (Gitarre, E-Bass 🎸 und Ukulele 🪕 in den Lagen-Medaillen) |
+| 🎼 📏 🎚 | Motive der Medaillen „Sequenzen“, „Stimmlage“, „Gestimmt“ (Gitarre, E-Bass 🎸 und Ukulele 🪕 in den Lagen-Medaillen); die Stücke tragen ihr eigenes Motiv (⭐ Stille Nacht, 🔁 Canon in D; `abzeichen` in `lied.toml`), dazu 🎶 für „Lied gesungen“ |
 
 ## 9 Hell und dunkel
 
