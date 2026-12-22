@@ -29,7 +29,7 @@ Was die Seiten heute schon messen und merken (alles im `localStorage` des Gerät
 |---|---|---|---|
 | Übungsseite, Lernpfad | `vk.kurs.<stück>.<stimme>` | je Schritt `geuebt`, `mitMikro`, `best` (Anteil getroffener Töne), `sterne` (★ ab 60 %, ★★ ab 80 %, ★★★ ab 95 %), `datum`; `n` (Zahl der Schritte), `fertig` (selbst gesetzt) | ja – Teile, ganzes Stück, Bestwert |
 | Gesangstrainer, Bestwerte | `vk.gesang.punkte` | `{"sequenz:<seq>:<lage>": Punkte, "lied:<stück>:<stimme>:ganz": Punkte}`, 0–100 | ja – Sequenzen je Niveau, Lied ganz |
-| Gesangstrainer, Stimmlage | `vk.gesang.stimmlage` | letzte Messung mit `datum` | nein – ein Messergebnis, kein Können (E-14) |
+| Gesangstrainer, Stimmlage | `vk.gesang.stimmlage` | letzte Messung mit `datum` | ja – eine Medaille, Gold nach der ersten vollständigen Messung (E-14) |
 | Gesangstrainer, Töne treffen, frei singen | – | nichts gemerkt | nein |
 | Lagentrainer | `vk.lagen` → `instrumente.<i>.abzeichen` | die sechs Abzeichen je Instrument mit Datum | ja, schon da |
 | Stimmgerät, Mikro-Check, Pedal | `vk.stimmen`, `vk.mikro` | Einstellungen | nein – Werkzeuge, kein Üben |
@@ -97,6 +97,12 @@ Genauigkeit „normal“ oder „streng“ (E-10). Bei
 den Sequenzen ist jeder Rang eine andere Übung: Silber setzt Bronze nicht voraus, die Medaille zeigt den höchsten
 erreichten Rang.
 
+Dazu eine Medaille **„Stimmlage“** (`gesang.stimmlage`, E-14): nur ein Rang, **Gold**, sobald die Messung „Welche
+Stimmlage habe ich?“ einmal vollständig durchgelaufen ist (Sprechlage, tiefster und höchster Ton, Ergebnis mit
+Vorschlag – das, was `vk.gesang.stimmlage` speichert). Offen sagt sie „Miss einmal deine Stimmlage (etwa 3 Minuten)“
+mit Link auf `gesang/?uebung=stimmlage`. Eine schon gespeicherte Messung gibt sie nachträglich, mit dem Datum dieser
+Messung.
+
 „Lied gesungen“ gilt je Stück und Gesangsstimme und erscheint nur für Lieder, die man im Gesangstrainer schon
 gesungen hat. Es steht in der Liste beim Stück, nicht bei „Gesang“ (6.2).
 
@@ -118,7 +124,8 @@ dann; das sagt das Handbuch.
 ### 4.4 Bewusst ohne Abzeichen
 
 - **Töne treffen, frei singen:** keine Bewertung, nichts gemerkt; ein Abzeichen wäre ein Mengenzähler.
-- **Stimmgerät, Mikro-Check, Pedal, Kammerton, Stimmlage messen:** Werkzeuge und Einrichtung, kein Üben (E-14).
+- **Stimmgerät, Mikro-Check, Pedal, Kammerton:** Werkzeuge und Einrichtung, kein Üben (E-14). Ausnahme ist die
+  Stimmlage (4.2).
 - **„fertig“ in der Kopfleiste der Übungsseite:** setzt man selbst; ein Abzeichen dafür wäre ein Abzeichen fürs
   Anklicken.
 - **Tageszähler, Ranglisten** (wie Lagentrainer E-8).
@@ -127,8 +134,8 @@ dann; das sagt das Handbuch.
 ### 4.5 Anzahl
 
 Für eine Person, die in Stille Nacht Sopran singt, im Canon Gitarre 1 spielt, den Gesangstrainer und den Lagentrainer
-mit der Gitarre benutzt: 2 (Stücke) + 1 (Sequenzen) + 1 (Lied gesungen) + 3 (Lagen) = **7 Medaillen**
-mit zusammen bis zu 18 Rängen. Wer mehr öffnet, sieht mehr – aber nie Medaillen für Stimmen, die man nicht übt.
+mit der Gitarre benutzt: 2 (Stücke) + 1 (Sequenzen) + 1 (Stimmlage) + 1 (Lied gesungen) + 3 (Lagen) =
+**8 Medaillen** mit zusammen bis zu 19 Rängen. Wer mehr öffnet, sieht mehr – aber nie Medaillen für Stimmen, die man nicht übt.
 
 ## 5 Aussehen
 
@@ -150,6 +157,7 @@ Motiv und Zeichen (E-5: Emoji, kein gezeichnetes Bild):
 | Lied gesungen | das Motiv des Stücks | 🎶 |
 | Zweite Stimme | das Motiv des Stücks | „2“ |
 | Sequenzen | 🎼 | – |
+| Stimmlage | 📏 (wie die Karte auf der Startseite) | – |
 | Lagentrainer | 🎸 bzw. 🪕 (Instrument) | „7“ (Stammtöne), „12“ (alle zwölf), ♯ (Mit Vorzeichen) |
 
 Der Rang steht **nicht nur in der Farbe**: Bronze, Silber, Gold heißen für Vorleser so, und im Ring steht oben ein
@@ -218,7 +226,7 @@ Gruppe eine Überschrift mit „n von m“ (Medaillen mit Rang von allen gezeigt
 
 1. **Die Stücke des aktuellen Jahres**: je Stück ein Block (Reihenfolge wie auf der
    Startseite) mit den Medaillen der geübten Stimmen, „Lied gesungen“ und „Zweite Stimme“.
-2. **Gesang**: die Medaille „Sequenzen“.
+2. **Gesang**: die Medaillen „Sequenzen“ und „Stimmlage“.
 3. **Lagentrainer**, je Instrument mit Stand eine Zeile mit seinen drei Medaillen.
 4. **Frühere Jahre**, eingeklappt: die Stücke früherer Jahre (wie `../erledigt/neues-stueck.md` E-1 auf der
    Startseite).
@@ -349,4 +357,4 @@ Entschieden am 2026-12-22 (Formular im Chat, Runden 1 bis 4). Offen ist nichts m
 | E-11 (Lagen als Medaillen) | Die sechs Lagen-Abzeichen als drei aufsteigende Medaillen je Instrument (F-12)? | **Ja**: „Stammtöne“ (Bronze 0. Lage, Silber Vier Lagen), „alle zwölf“ (dasselbe, Gold Ganzes Griffbrett), „Mit Vorzeichen“ (nur Silber) – statt „Mit Vorzeichen“ als Gold. |
 | E-12 (Grenzen Gesang) | Sequenz ab 80 Punkten; „Lied gesungen“ aufsteigend Bronze 60, Silber 80, Gold 95 (F-6)? | **Ja, so** – dieselben Grenzen wie die Sterne der Übungsseite, als Startwerte; statt „Lied gesungen“ mit nur einem Rang. |
 | E-13 (Lagen-Ansicht) | Die Ansicht „🏅 Abzeichen“ im Lagentrainer behalten oder durch einen Link auf die gemeinsame Seite ersetzen (F-8)? | **Behalten**, mit den neuen Medaillen und der Sprechblase; „alle Abzeichen“ nur außerhalb einer Runde – statt sie durch den Link zu ersetzen. |
-| E-14 (keine ersten Schritte) | Abzeichen fürs Einrichten – Mikro-Check, Stimmlage gemessen, erste Aufnahme (F-4)? | **Nein** – nur Meilensteine im Üben; statt einer Medaille „Startklar“. |
+| E-14 (erste Schritte) | Abzeichen fürs Einrichten – Mikro-Check, Stimmlage gemessen, erste Aufnahme (F-4)? | **Nur die Stimmlage:** „Stimmlage gibt’s nach erstem vollen Ausführen ein goldenes Abzeichen“ – eine Medaille, ein Rang Gold; Mikro-Check und erste Aufnahme bleiben ohne. *(Geändert am 2026-12-22 – vorher: Nein, keine Abzeichen fürs Einrichten; Wort des Besitzers nach Beginn der Umsetzung.)* |
