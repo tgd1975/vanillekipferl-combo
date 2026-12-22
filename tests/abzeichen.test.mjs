@@ -455,3 +455,22 @@ test("Farben der Ringe: Werte wie in Konzept 5.1, hell und dunkel über 3:1 gege
   assert.match(css, /\.medaille\.offen \{ border-width: 2px; border-style: dashed; \}/);
   assert.match(css, /\.medaille\.offen \.m-motiv[^{]*\{ filter: grayscale\(1\); opacity: \.5; \}/);
 });
+
+test("Stimmgerät: die Meldung bleibt über weitere Messpunkte stehen, nur ein Instrumentwechsel löscht sie", () => {
+  const sp = speicher();
+  const neu = A.stimmgeraetGestimmt(sp, "gitarre", T0);
+  let text = A.meldungBehalten("", neu);
+  assert.match(text, /Gestimmt – Gold/);
+  for (let i = 0; i < 5; i++) text = A.meldungBehalten(text, A.stimmgeraetGestimmt(sp, "gitarre", SPAETER));   // jeder weitere Messpunkt meldet []
+  assert.match(text, /Gestimmt – Gold/);
+  const src = lies("docs/stimmen/stimmen.js");
+  assert.match(src, /A\.meldungBehalten\(/, "stimmen.js lässt die Meldung nicht über meldungBehalten stehen");
+  assert.match(src, /abzeichenMeldung\(null\)/, "der Instrumentwechsel löscht die Meldung nicht");
+});
+
+test("Stimmgerät: der Name der Ukulele bricht nicht mitten in „hohes g“ um", () => {
+  const sp = speicher(); A.stimmgeraetGewaehlt(sp, "uke-high", T0);
+  const m = A.stimmenMedaillen(A.lies(sp)).find((x) => x.id === "stimmen.uke-high");
+  assert.ok(m, "Medaille fehlt");
+  assert.ok(m.kurz.includes("hohes\u00a0g"), m.kurz);
+});

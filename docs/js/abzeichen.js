@@ -15,11 +15,11 @@
 // bei jedem Öffnen gerechnet – bis auf `sequenzen`: Konzept 4.2/E-10 verlangt „geprüft im Moment der Kritik mit der aktuellen Einstellung“, das
 // geht aus den Bestwerten (die auch „locker“ enthalten) nicht zurück. Alte Bestwerte werden einmal übernommen („zählen, wie sie sind“, 7.3).
 
-import { SEQUENZEN } from "./tonziel.js?v=ff46a4b5";
-import { punkteLesen } from "./kritik.js?v=ff46a4b5";
-import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=ff46a4b5";
-import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=ff46a4b5";
-import * as G from "./griffbrett.js?v=ff46a4b5";
+import { SEQUENZEN } from "./tonziel.js?v=e3eed300";
+import { punkteLesen } from "./kritik.js?v=e3eed300";
+import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=e3eed300";
+import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=e3eed300";
+import * as G from "./griffbrett.js?v=e3eed300";
 
 export const KEY = "vk.abzeichen";
 export const PUNKTE_KEY = "vk.gesang.punkte";
@@ -119,6 +119,13 @@ export function meldungText(id, rang) {
   const d = rangDef(id, rang);
   if (!d) return "";
   return d.name ? `🏅 ${d.titel} ist jetzt ${RANG_NAME[rang]}: ${d.name}` : `🏅 Neues Abzeichen: ${d.titel} – ${RANG_NAME[rang]}`;
+}
+
+/** Der Text einer Meldung, die über mehrere Ereignisse stehen bleibt (Stimmgerät: jeder Messpunkt meldet erneut, nur der erste bringt etwas Neues):
+ *  ohne neue Ränge bleibt der bisherige Text, sonst die Meldung; zum Leeren (Instrumentwechsel) `""` setzen. */
+export function meldungBehalten(bisher, neu) {
+  const t = (neu || []).map((n) => meldungText(n.id, n.rang)).filter(Boolean).join(" · ");
+  return t || bisher || "";
 }
 
 // ---------------------------------------------------------------- Ereignisse: Rang vergeben (schreibt `vk.abzeichen`)
@@ -285,7 +292,7 @@ export function stimmenMedaillen(ctx) {
   return STIMM_INSTRUMENTE.filter((i) => ctx.stand.stimmen[i.id] || ctx.stand.erreicht[STIMM_ID(i.id)]).map((i) => {
     const gold = ctx.stand.erreicht[STIMM_ID(i.id)]?.gold;
     const zeichen = i.symbol + (i.id === "uke-high" ? "g" : i.id === "uke-low" ? "G" : "");
-    return baue({ id: STIMM_ID(i.id), bereich: "stimmen", gruppe: GR.stimmen, untergruppe: null, kurz: `Gestimmt · ${i.name}`, titel: `Gestimmt · ${i.name}`, motiv: "🎚", zeichen, link: `stimmen/?instrument=${i.id}` },
+    return baue({ id: STIMM_ID(i.id), bereich: "stimmen", gruppe: GR.stimmen, untergruppe: null, kurz: `Gestimmt · ${i.name.replace(/ /g, "\u00a0")}`, titel: `Gestimmt · ${i.name}`, motiv: "🎚", zeichen, link: `stimmen/?instrument=${i.id}` },
       { raenge: [{ rang: "gold", name: null }], zeiten: gold ? { gold } : {}, fortschritt: { gold: { text: "Stimme einmal alle Saiten", kurz: "noch nicht gestimmt" } }, linkText: "Zum Stimmgerät" });
   });
 }

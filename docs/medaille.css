@@ -17,7 +17,8 @@
 .mw.r-gold { --rang: var(--rang-gold); }
 .medaille.offen { border-width: 2px; border-style: dashed; }
 .m-motiv { font-size: 1.3rem; line-height: 1; }
-.medaille.offen .m-motiv, .mw.offen .m-zeichen { filter: grayscale(1); opacity: .5; }
+.medaille.offen .m-motiv, .mw.offen .m-zeichen { filter: grayscale(1) brightness(.8); opacity: .75; }
+:root[data-thema="dunkel"] .medaille.offen .m-motiv, :root[data-thema="dunkel"] .mw.offen .m-zeichen { filter: grayscale(1); opacity: .5; }
 .m-zeichen, .m-punkte, .m-neu { pointer-events: none; }
 .m-zeichen { position: absolute; right: -8px; bottom: -8px; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 10px; border: 1px solid var(--line, var(--medaille-offen)); background: var(--m-grund);
   font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; white-space: nowrap; color: var(--ink); }
