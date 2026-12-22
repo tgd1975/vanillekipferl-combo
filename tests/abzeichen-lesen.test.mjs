@@ -327,7 +327,7 @@ test("Freischalten liest vk.abzeichen: ein Rang dort öffnet den nächsten Berei
   assert.ok(N.alleSaetze().filter((x) => N.offen(stand2, x)).some((x) => N.satzKey(x) === "kreuz.darueber"));
   // mitMedaillen verändert den Stand nicht, den es bekommt
   const roh = N.leerStand(); const mit = N.mitMedaillen(roh, { [id("ohne", "kern")]: { bronze: Z0 } });
-  assert.deepEqual(roh, { saetze: {} });
+  assert.deepEqual(roh, { saetze: {}, noten: {} });
   assert.equal(N.rangVon(mit, satz("ohne", "kern")), "bronze");
 });
 
@@ -400,7 +400,7 @@ test("Ablauf: Runde um Runde bis Gold – Meldung nur beim neuen Rang, Bereiche 
   assert.deepEqual(abz(sp).erreicht[id("kreuz", "kern")], { bronze: Z0, silber: Z1, gold: Z1 });
   // vk.lesen trägt dieselben Ränge (Stufe 1 bis 3 bleiben lesbar und geschrieben)
   assert.deepEqual(Object.keys(N.leseStand(sp).saetze["kreuz.kern"].raenge), ["bronze", "silber", "gold"]);
-  assert.equal(JSON.parse(sp.getItem("vk.lesen")).v, 2);
+  assert.equal(JSON.parse(sp.getItem("vk.lesen")).v, 3);   // seit Stufe 5 Version 3 (daneben der Stand je Note); Version 1 und 2 bleiben lesbar
 });
 
 // ---------------------------------------------------------------- Seiten (Quelltexte)

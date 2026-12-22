@@ -1,6 +1,6 @@
 # Konzept: Notenlesetrainer – die vorderste Note benennen
 
-Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 4 von 5, Zweig notenlesen-medaillen)** (alle Fragen als Annahme beantwortet und
+Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 5 von 6, Zweig notenlesen-stand)** (alle Fragen als Annahme beantwortet und
 am 2026-12-22 bestätigt, Abschnitt 11; Zweitmeinung des Agenten `konzept-pruefer` eingearbeitet) · betrifft `docs/lesen/` (neu), `docs/js/` (neue
 Module), `docs/index.html`, `docs/abzeichen/` und `docs/js/abzeichen.js`, `docs/handbuch/`, `GESTALTUNG.md`, `tests/`,
 `tools/` (Notenzeichen aus LilyPond, Stempel, Layout-Prüfung), `README.md`
@@ -417,6 +417,19 @@ Jede Stufe führt das Handbuch-Kapitel und den Abschnitt im README mit.
   ein Tipp auf ein gesperrtes Feld schreibt „Kreuz · Kern + darüber: öffnet sich mit Bronze in Kreuz · Kern.“ unter das Raster. Auf der Seite „Abzeichen“ steht unter jeder Medaille „Silber 21.12.“ bzw. „offen“ (der Fortschritt steht in der Sprechblase), die Gruppe erscheint, sobald eine **Lernrunde** zu Ende gespielt ist (nur Challenge genügt nicht) oder ein Rang da ist.
   Die Ränge stehen mit ihrem Datum **in `vk.abzeichen`** (führt); `vk.lesen` (Version 2, unverändert) schreibt sie weiter mit, damit Stufe 1 bis 3 lesbar bleiben – gelesen wird die Vereinigung beider (`mitMedaillen`), ein Rang geht nie verloren. `stimmeZu` in `abzeichen.js` verlangt jetzt genau drei Teile
   (vorher schnitt es einen vierten still ab); die Medaille verlinkt auf `lesen/` ohne bestimmtes Set (der Trainer nimmt keinen Parameter für das Set).
+
+**Stufe 5 – bei der Umsetzung entschieden und abgewichen (2026-12-22):**
+
+- *Abweichungen:* keine in der Sache (Stand je Note, Gewichte, Karte, Zurücksetzen wie in Abschnitt 8).
+- *Gewählt (bis zum Einwand des Besitzers):* **Die Challenge zählt je Note einmal:** richtig, wenn der erste Tipp stimmt; der erste Fehler zählt einmal falsch, danach nichts mehr; ein Spiel, das ohne einen Tipp
+  endet, schreibt nichts. **Eine abgebrochene Lernrunde (✕) schreibt nichts in den Stand** (wie „kein Rang, nichts geöffnet“). **Das Gewicht ersetzt den Kartenstapel** der Lernrunde (Abschnitt 4: „statt nach Stapel“);
+  ohne Stand ist alles gleich schwer (die Tests von Stufe 1 bis 4 laufen unverändert mit dem Stapel). Die Anteile 7/7/6 bei „gemischt“ und „nie dieselbe zweimal hintereinander“ bleiben.
+  **„Stand zurücksetzen“** (am Ende der aufgeklappten Einstellungen, mit Rückfrage im Seitentext, kein Browser-Dialog) löscht den Stand je Note und die **Bestwerte der Challenge** aller Sets; beste Runde, Tempo, Zahl der Runden, Ränge,
+  Medaillen, Freigeschaltetes, Wahl und Klang bleiben. Der Speicher `vk.lesen` trägt `v: 3` mit `noten` (je Note die letzten drei Antworten `[0|1, Sekunden|null]`); Version 1 und 2 bleiben lesbar.
+  **Die Karte** ist eine eigene Ansicht, erreichbar über den Knopf **„Meine Noten“** im Startbild; er teilt sich die Zeile mit der Challenge (das Startbild wird nicht höher). Marken: ✓ sitzt (grün), ~ geht (orange), ! unsicher (rot),
+  leerer Ring neu; Farben und Weiß aus den festen Tönen (`--ok-fest`, `--near-fest`, `--bad-fest`, `--auf-fest`), Ring `--muted`; die Noten bleiben schwarz bzw. weiß. Hochkant bricht eine Zeile in zwei um, wenn eine Note unter
+  20 px Breite käme; quer nicht (die Höhe ist knapp): die Beschriftung steht links in Kurzform, die Legende rechts, und die Karte passt ohne Scrollen (die Noten sind dort klein; ein Notenname steht im Titel der Marke). Der kleine
+  Hinweistext unter der Legende entfällt bei kleinen Handys hochkant. Die Zeile über der Karte nennt „n von 52 Noten sitzen“.
 
 Spätere Ideen, keine Stufen dieses Konzepts (jede bräuchte eine eigene Entscheidungsrunde):
 

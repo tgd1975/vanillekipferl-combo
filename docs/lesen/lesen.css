@@ -171,6 +171,8 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 .knoepfe button.prim { background: var(--acc); border-color: var(--acc); color: var(--auf-akzent); }
 .knoepfe.start button { min-height: 56px; font-size: 1.15rem; flex-basis: 100%; }
 .knoepfe.start #challengeBtn { min-height: 48px; font-size: 1.05rem; }   /* der zweite Weg: die Challenge unter der Lernrunde */
+.knoepfe.start #challengeBtn, .knoepfe.start #karteBtn { flex-basis: calc(50% - 4px); }   /* Challenge und „Meine Noten“ teilen sich die zweite Zeile: das Startbild wird nicht höher */
+.knoepfe.start #karteBtn { min-height: 48px; font-size: 1.05rem; }
 .start-best { font-weight: 600; }
 /* Ende der Challenge („Fine.“): die Bahn steht, darunter die Zahl der Noten und der Bestwert */
 .fine { text-align: center; }
@@ -199,6 +201,41 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 .e-zeilen { margin: 4px auto 0; max-width: 560px; }
 .e-zeilen .e-zeile { text-align: left; margin: 2px 0; }
 .e-knoepfe { margin-top: 10px; }
+
+/* Stand zurücksetzen (Einstellungen, Stufe 5): erst die Rückfrage im Seitentext, dann „Wirklich löschen“ */
+.knopf { font: inherit; font-size: .92rem; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.meldung { color: var(--ok-t); font-size: .88rem; font-weight: 600; }
+.rueckfrage { flex: 1 1 100%; border: 1px solid var(--bad-fest); border-radius: 10px; padding: 8px 12px 10px; }
+.rueckfrage p { margin: 0 0 6px; font-size: .92rem; line-height: 1.35; }
+.knoepfe button.gefahr { background: var(--bad-fest); border-color: var(--bad-fest); color: var(--auf-fest); }
+
+/* Meine Noten (Stufe 5): je Vorzeichen eine Notenzeile von c bis c''' auf dem Blatt (zeile.js), darunter der Stand als Scheibe mit Zeichen. Die Noten sind nie gefärbt –
+   nur die Scheiben tragen die Farben des Stands (feste Töne wie im Lagentrainer, Weiß darauf), dazu Zeichen und Größe, nie die Farbe allein. */
+.leiste h2 { margin: 0; flex: 1 1 auto; text-align: right; font-size: 1.05rem; color: var(--ink); }
+.ansicht .leiste { margin-bottom: 4px; }
+#karteAnsicht .leiste { flex-wrap: wrap; }
+.karte-zeile { flex: 1 1 100%; order: 3; margin: 0 0 4px; text-align: center; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+.karte { display: flex; flex-direction: column; align-items: center; }
+.k-gruppe { display: flex; flex-direction: column; align-items: center; width: 100%; margin-bottom: 6px; }
+.k-kurz { display: none; }
+.k-label { align-self: flex-start; margin: 0 0 2px 2px; font-size: .85rem; font-weight: 700; line-height: 1.2; color: var(--muted); }
+.k-blatt { display: flex; flex-direction: column; gap: 2px; background: var(--lesen-blatt); color: var(--lesen-note); border: 1px solid var(--line); border-radius: 8px; padding: 2px; max-width: 100%; }
+.karte-svg { display: block; max-width: 100%; user-select: none; -webkit-user-select: none; }
+.karte-svg text { font-family: inherit; }
+.karte-svg .linie, .karte-svg .hl { stroke: currentColor; stroke-width: 1.3; fill: none; }
+.karte-svg .schluessel, .karte-svg .nkopf, .karte-svg .vz { fill: currentColor; stroke: none; }
+.k-sitzt circle, .k-geht circle, .k-unsicher circle { stroke: var(--auf-fest); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.k-sitzt circle { fill: var(--ok-fest); }
+.k-geht circle { fill: var(--near-fest); }
+.k-unsicher circle { fill: var(--bad-fest); }
+.k-neu circle { fill: none; stroke: var(--muted); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.k-sitzt text, .k-geht text, .k-unsicher text { fill: var(--auf-fest); text-anchor: middle; dominant-baseline: central; font-weight: 700; }
+.legende { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; list-style: none; margin: 6px 0 0; padding: 0; font-size: .88rem; color: var(--muted); }
+.legende li { display: flex; align-items: center; gap: 4px; }
+.legende svg { flex: 0 0 auto; }
+.legende text { text-anchor: middle; dominant-baseline: central; font-weight: 700; font-family: inherit; fill: var(--auf-fest); }
+.karte-hinweis { margin: 4px 2px 0; color: var(--muted); font-size: .85rem; line-height: 1.35; text-align: center; }
+@media (max-height: 700px) and (max-width: 760px) { .karte-hinweis { display: none; } }   /* kleines iPhone hochkant: der Platz gehört den Zeilen (der Hinweis steht im Handbuch) */
 
 /* Handy hochkant: Übersicht der Sets und Merkhilfe stehen zugeklappt nebeneinander in einer Zeile (nur der Pfeil als Hinweis), damit das Startbild ohne Scrollen passt; aufgeklappt nimmt jede die ganze Breite */
 @media (max-width: 760px) and (min-height: 501px) {
@@ -246,10 +283,25 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
   .ende .e-zeilen .zeile-svg { width: auto; max-width: 100%; max-height: 96px; margin: 0 auto; }   /* die Notenzeile „noch nicht“ gibt Höhe ab, damit das Ende ohne Scrollen passt */
   .e-punkte b { font-size: 1.6rem; }
   .ende .e-regel a { min-height: 44px; }
-  .knoepfe.start { gap: 6px; }
+  .knoepfe.start { gap: 6px 8px; }
   .knoepfe.start button { min-height: 48px; }   /* im Startbild liegen Lernrunde und Challenge übereinander: quer wird jede Zeile knapp */
-  .knoepfe.start #challengeBtn { min-height: 44px; font-size: 1rem; }
+  .knoepfe.start #challengeBtn, .knoepfe.start #karteBtn { min-height: 44px; font-size: 1rem; }
   .fine .f-zahl b { font-size: 1.8rem; }
+}
+/* Meine Noten quer: alle drei Zeilen müssen ohne Scrollen ins Bild – die Beschriftung steht links neben der Zeile statt darüber (einzeilig), die Legende rechts daneben statt darunter
+   (die Zeilen sind hier an der Höhe gebunden, an der Breite ist Platz), der Hinweis entfällt */
+@media (max-height: 500px) and (min-width: 600px) {
+  .buehne#karteAnsicht { display: block; position: relative; padding: 4px 10px 4px; }
+  #karteAnsicht .leiste { flex-wrap: nowrap; min-height: 44px; margin-bottom: 2px; }
+  #karteAnsicht .leiste h2 { flex: 0 0 auto; text-align: left; margin-left: 6px; }
+  .karte-zeile { flex: 1 1 auto; order: 0; margin: 0; text-align: right; font-size: .95rem; }
+  .buehne#karteAnsicht > .karte { margin-right: 170px; }
+  .buehne#karteAnsicht > .legende { position: absolute; right: 12px; top: 56%; transform: translateY(-50%); flex-direction: column; flex-wrap: nowrap; align-items: flex-start; margin: 0; gap: 6px; }   /* neben den Zeilen, ohne Höhe zu kosten */
+  .k-gruppe { flex-direction: row; align-items: center; justify-content: center; gap: 8px; margin-bottom: 3px; }
+  .k-label { align-self: center; flex: 0 0 64px; margin: 0; text-align: right; }
+  .k-lang { display: none; }
+  .k-kurz { display: inline; }
+  .karte-hinweis { display: none; }
 }
 /* kleines iPhone quer (375 px hoch): im größten Ende (gemischt: lange Namen in „Das saß“, „Neues Abzeichen: …“ und „Neu geöffnet: gemischt · Kern + darüber“) gibt die Notenzeile „noch nicht“ noch etwas Höhe ab */
 @media (max-height: 400px) and (min-width: 600px) {

@@ -348,14 +348,68 @@ export function merkeChallenge(stand, satz, { noten, npm }, wann = datumZeit()) 
   return { neu: true, bisher };
 }
 
+// ---------------------------------------------------------------- Stand je Note (Stufe 5, Abschnitt 8)
+// Je Note – je Schreibweise und Höhe („cis'“), gemeinsam für alle Sets, in denen sie vorkommt – die letzten drei Antworten, [richtig 1/0, Sekunden oder null], die jüngste
+// zuletzt. Daraus der Stand:
+//   sitzt    = die letzten drei richtig, im Schnitt unter 2 s;
+//   geht     = die letzten zwei richtig (auch wenn erst eine Antwort da ist und sie richtig war);
+//   unsicher = alles andere; neu = noch nie gefragt.
+// Die Lernrunde zieht nach Gewicht (neu 3, unsicher 4, geht 2, sitzt 1), die Challenge zählt mit (wie die Blitzrunde im Lagentrainer, dort E-26), bleibt aber reiner Zufall.
+export const STAND_NAMEN = ["neu", "unsicher", "geht", "sitzt"];
+export const GEWICHT = { neu: 3, unsicher: 4, geht: 2, sitzt: 1 };
+export const STAND_TEXT = { neu: "noch nie gefragt", unsicher: "unsicher", geht: "geht", sitzt: "sitzt" };
+export const SITZT_SCHNITT = 2;   // Sekunden: kürzer als in den Lagen (3 s), weil eine Note zu lesen schneller geht, als eine Stelle am Griffbrett auszurechnen
+export const ANTWORTEN_JE_NOTE = 3;
+
+export function standVon(antworten) {
+  if (!Array.isArray(antworten) || !antworten.length) return "neu";
+  const drei = antworten.slice(-ANTWORTEN_JE_NOTE), zwei = antworten.slice(-2);
+  if (drei.length === ANTWORTEN_JE_NOTE && drei.every((a) => a[0] === 1)) {
+    const zeiten = drei.map((a) => a[1]).filter((t) => typeof t === "number");
+    if (zeiten.length === ANTWORTEN_JE_NOTE && zeiten.reduce((a, b) => a + b, 0) / ANTWORTEN_JE_NOTE < SITZT_SCHNITT) return "sitzt";
+  }
+  return zwei.every((a) => a[0] === 1) ? "geht" : "unsicher";
+}
+export const standAn = (stand, note) => standVon(stand.noten?.[note.id]);
+// Das Gewicht einer Note für `ziehen`: neu 3, unsicher 4, geht 2, sitzt 1
+export const gewichtAus = (stand) => (note) => GEWICHT[standAn(stand, note)];
+
+// Die Antworten einer fertigen Runde in den Stand eintragen: je Note die Antwort, richtig oder falsch (`e.richtig`), mit der Zeit der richtigen (`e.sek`); behalten werden die letzten drei.
+// Eine Note, an der ein Fehler war, zählt einmal als falsch (auch wenn sie danach richtig benannt wurde). Ändert den Stand an Ort und Stelle: der Aufrufer schreibt ihn danach.
+export function lerne(stand, antworten) {
+  stand.noten = stand.noten || {};
+  for (const e of antworten || []) {
+    const k = e.note.id, eintrag = [e.richtig ? 1 : 0, e.richtig && typeof e.sek === "number" ? Math.round(e.sek * 10) / 10 : null];
+    stand.noten[k] = [...(stand.noten[k] || []), eintrag].slice(-ANTWORTEN_JE_NOTE);
+  }
+  return stand;
+}
+// Die Challenge schreibt keine Runde auf, sondern je Antwort: eine Note zählt einmal – richtig, wenn der erste Tipp stimmte; war schon ein Fehler da (`notefalsch`), steht sie bereits als
+// falsch und es kommt nichts mehr dazu. Endet das Spiel, weil eine Note ankommt, ohne dass sie angetippt wurde, schreibt das nichts (kein Tipp, keine Antwort).
+export function antwortEintrag(z, richtig) {
+  if (z.notefalsch) return null;
+  return { note: vorderste(z), richtig: !!richtig, sek: z.lesezeit };
+}
+
+// Alle Noten für „Meine Noten“: je Vorzeichen von c bis c''' (22 ohne, je 15 mit Kreuz und mit B), von unten nach oben – 52 Noten
+export const KARTE_ZEILEN = [{ vorzeichen: "ohne", vz: 0 }, { vorzeichen: "kreuz", vz: 1 }, { vorzeichen: "b", vz: -1 }];
+export const karteNoten = () => KARTE_ZEILEN.map((z) => ({ ...z, noten: bereichNoten("alle", z.vz) }));
+// Wie viele Noten sitzen, gehen, unsicher oder neu sind: { gesamt, sitzen, je: { neu, unsicher, geht, sitzt } } – über alle 52 oder über `noten`
+export function zaehleStand(stand, noten = karteNoten().flatMap((z) => z.noten)) {
+  const je = { neu: 0, unsicher: 0, geht: 0, sitzt: 0 };
+  for (const n of noten) je[standAn(stand, n)]++;
+  return { gesamt: noten.length, sitzen: je.sitzt, je };
+}
+export const sitzenText = ({ sitzen, gesamt }) => `${sitzen} von ${gesamt} Noten sitzen`;
+
 // ---------------------------------------------------------------- Freischalten, Stand, Fortschritt (E-4)
 const KEY = "vk.lesen";
-const VERSION = 2;   // 1: Wahl und Sätze mit Rängen (Stufe 1, 2); 2: je Satz dazu der Bestwert der Challenge (Stufe 3). Alles Ältere bleibt lesbar: jede Version ab 1 wird gelesen, fehlende Felder gelten als leer
+const VERSION = 3;   // 1: Wahl und Sätze mit Rängen (Stufe 1, 2); 2: je Satz dazu der Bestwert der Challenge (Stufe 3); 3: daneben der Stand je Note, `noten` (Stufe 5). Alles Ältere bleibt lesbar: jede Version ab 1 wird gelesen, fehlende Felder gelten als leer
 export const VORGABE = { vorzeichen: "ohne", bereich: "kern", klang: true };
 const DATUM = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 export const datumZeit = (d = new Date()) => { const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
 
-export const leerStand = () => ({ saetze: {} });
+export const leerStand = () => ({ saetze: {}, noten: {} });
 const leerSatz = () => ({ beste: 0, tempo: null, runden: 0, raenge: {} });
 export const satzStand = (stand, satz) => stand.saetze[satzKey(satz)] || leerSatz();
 
@@ -470,6 +524,14 @@ export function leseStand(speicher, erreicht = null) {
     if (c && typeof c === "object" && Number.isInteger(c.noten) && c.noten > 0 && c.noten < 100000 && Number.isInteger(c.npm) && c.npm >= TEMPI[0].npm && c.npm < 10000 && typeof c.datum === "string" && DATUM.test(c.datum)) r.challenge = { noten: c.noten, npm: c.npm, datum: c.datum };
     aus.saetze[k] = schliesseEin(r);
   }
+  // Der Stand je Note (Stufe 5, seit Version 3): Schlüssel = Note („cis'“), je Note höchstens die letzten drei Antworten [0 | 1, Sekunden | null]; was nicht passt, fällt still weg
+  const alleNoten = new Set(karteNoten().flatMap((z) => z.noten.map((n) => n.id)));
+  for (const [k, l] of Object.entries(o.noten && typeof o.noten === "object" && !Array.isArray(o.noten) ? o.noten : {})) {
+    if (!alleNoten.has(k) || !Array.isArray(l)) continue;
+    const gut = l.filter((a) => Array.isArray(a) && (a[0] === 0 || a[0] === 1) && (a[1] === null || (typeof a[1] === "number" && a[1] >= 0 && a[1] < 3600)))
+      .slice(-ANTWORTEN_JE_NOTE).map((a) => [a[0], a[1]]);
+    if (gut.length) aus.noten[k] = gut;
+  }
   return erreicht ? mitMedaillen(aus, erreicht) : aus;
 }
 // Höher schließt niedriger ein: ein Gold ohne Bronze und Silber bekommt sie mit demselben Datum
@@ -480,7 +542,21 @@ function schliesseEin(r) {
   return r;
 }
 export function schreibeStand(speicher, stand) {
-  try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: VERSION, saetze: stand.saetze })); return true; } catch { return false; }
+  try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: VERSION, saetze: stand.saetze, noten: stand.noten || {} })); return true; } catch { return false; }
+}
+// „Stand zurücksetzen“ (Stufe 5, 3.4): löscht den Stand je Note und die Bestwerte der Challenge. Ränge, Medaillen und alles Freigeschaltete bleiben (ebenso beste Runde, bestes Tempo
+// und Zahl der Runden – sie gehören zum Rang und zum Fortschritt –, die Wahl und der Klang). Ändert den Stand an Ort und Stelle und sagt, was gelöscht wurde.
+export function setzeZurueck(stand) {
+  const noten = Object.keys(stand.noten || {}).length;
+  let bestwerte = 0;
+  stand.noten = {};
+  for (const [k, s] of Object.entries(stand.saetze)) {
+    if (!s.challenge) continue;
+    bestwerte++;
+    const { challenge, ...rest } = s;
+    stand.saetze[k] = rest;
+  }
+  return { noten, bestwerte };
 }
 // Die Wahl (Vorzeichen, Bereich, Klang), geprüft; ein gesperrter Bereich fällt auf die Kernoktave zurück, ein nicht angebotenes Vorzeichen auf „ohne“
 export function leseEinstellung(speicher, stand = leerStand(), angebot = VORZEICHEN_ANGEBOT) {

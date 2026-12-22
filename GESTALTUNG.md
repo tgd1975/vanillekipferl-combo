@@ -35,7 +35,7 @@ wird nichts stillschweigend als Regel übernommen.
 | `docs/viewer/viewer.css` | Übungsseite: Farben `--u-*`, Rückmeldung `--st-*`, Kopf, Schritt-Zeile, Randleiste, Notenblatt, Popups |
 | `docs/gesang/gesang.css` | Gesangstrainer: eigener Farbsatz (gleiche Werte wie die Übungsseite), eingeklappte Einstellungen mit Wahl-Zeile, Segmentwahl, Anzeige, Knöpfe, Tonfolge, Kurve, Kritik |
 | `docs/lagen/lagen.css` | Lagentrainer: Farbsatz wie der Gesangstrainer, dazu die festen Töne `--ok-fest` … `--auf-fest` (wie `viewer.css`) und die Farben des Griffbretts `--saite`, `--bund`, `--nut`, `--einlage`; Einstellungen, Aufgabe, Griffbrett (SVG), Antwortknöpfe, Ergebnis der Runde |
-| `docs/lesen/lesen.css` | Notenlesetrainer: Farbsatz wie der Lagentrainer, dazu die Farben der Notenbahn `--lesen-*` (3.4); Einstellungen, Merkhilfe, Bahn (SVG von `lesen/zeile.js`), Zeitbonus, Antworten, Ende der Runde |
+| `docs/lesen/lesen.css` | Notenlesetrainer: Farbsatz wie der Lagentrainer, dazu die Farben der Notenbahn `--lesen-*` (3.4); Einstellungen, Merkhilfe, Bahn (SVG von `lesen/zeile.js`), Zeitbonus, Antworten, Ende der Runde, Karte „Meine Noten“ mit Marken und Legende |
 | `docs/handbuch/handbuch.css` | Handbuch auf Grundlage von `style.css`: Text-Farben für Rückmeldung, Tabellen, Tipp-Kästen, Skizzen |
 | `docs/js/mikrocheck.js` | Mikro-Check als `<dialog>` mit eigenem, eingebettetem CSS (`--mc-*`) |
 | `docs/js/schutzabfrage.js` | Passwortabfrage für geschützte Stücke als `<dialog class="sa">` mit eigenem, eingebettetem CSS (`--sa-*`, dieselben Werte wie `--mc-*`); 🔒 an den Kacheln in `style.css` (`.tile .schloss`) |
@@ -150,6 +150,8 @@ etwas anderes). Das Notenblatt hat dieselben Werte wie `--u-page`/`--u-note`; Sc
 | Band der vordersten Note (Farbe des geübten Abschnitts) | `--lesen-band` | `rgba(232,192,122,.22)` | `rgba(232,192,122,.13)` |
 | Band bei richtig / falsch | `--lesen-ok`, `--lesen-bad` | `rgba(31,122,61,.30)` · `rgba(179,51,42,.28)` | `rgba(95,211,138,.30)` · `rgba(255,122,110,.30)` |
 | ✓, „+14“ und ✗ auf dem Band | `--lesen-ok-ink`, `--lesen-bad-ink` | `#14602f` · `#9a2a22` (≥ 4,5:1 auch auf dem getönten Band) | `#5fd38a` · `#ff7a6e` |
+
+Die Marken der Karte „Meine Noten“ (Stufe 5) nehmen die festen Töne von Abschnitt 3 (`--ok-fest`, `--near-fest`, `--bad-fest`, Weiß `--auf-fest`) und `--muted` für den leeren Ring – nie auf den Noten selbst.
 
 Gesperrte Bereiche sind blass (`--muted`, halb durchsichtig) mit Text darunter – kein 🔒 (das Schloss steht für geschützte Stücke, Abschnitt 8).
 
@@ -282,6 +284,8 @@ ein Set zeigt nur seine Reihen. Die Zeichen ♯ und ♭ stehen nur auf den Knöp
 rücken die Noten in Viertel-Takt-Schritten und hüpfen nicht. **Challenge:** Die Bahn ist um eine Reihe höher, in der links die **Tempoangabe** steht („Adagio · 20/min“, fett und kursiv in `currentColor`, wie im Notenblatt; beim
 Wechsel kurz „accel.“ dahinter, am Ende größer „Fine.“) – ✓ und ✗ der Noten sitzen darunter und stoßen nie daran; in der **Pause** deckt ein Knopf in der Farbe des Blatts die ganze Bahn zu („Pause – weiter mit ▶“); am Ende steht darunter
 die Zahl der Noten statt der Antworten. Keine neue Farbe.
+
+**Karte „Meine Noten“** (Notenlesetrainer, Baustein `.karte`, eigene Ansicht mit Knopf im Startbild neben der Challenge): alle 52 Noten in drei Zeilen (ohne Vorzeichen 22, mit Kreuz 15, mit B 15, je von c bis c'''), je Zeile ein Blatt `--lesen-blatt` mit Rand `--line` und ihrem Namen darüber; die Noten sind dieselben Zeichen wie auf der Bahn, **nur `currentColor`, nie gefärbt**, der Stand steht ausschließlich in den **Marken darunter**: eine Scheibe mit Zeichen, nie nur Farbe – ✓ sitzt (`--ok-fest`), ~ geht (`--near-fest`, etwas kleiner), ! unsicher (`--bad-fest`), jeweils Weiß (`--auf-fest`) darauf, in beiden Schemata gleich; „noch nie gefragt“ ein leerer Ring (`--muted`). Darunter die Legende (ein Zeichen, ein Wort). Hochkant bricht eine Zeile in zwei um (c bis h', c'' bis c'''), wenn eine Note schmaler als 20px würde; quer nicht (die Höhe ist knapp): die Beschriftung steht dann als Kurzform links, die Legende absolut rechts. Die Größe setzt die Seite so, dass alles ohne Scrollen ins Bild passt. Keine neue Farbe.
 
 ### 7.3 Kopfleiste
 

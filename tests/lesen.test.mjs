@@ -440,7 +440,7 @@ test("Wahl und Stand aus beschädigten oder fremden Einträgen: still verworfen,
   const mit = (wert) => ({ getItem: () => wert, setItem() {} });
   for (const roh of [null, "", "kein json", "[]", "5", '{"v":"x"}', '{"v":1,"saetze":[]}', '{"v":1,"saetze":{"gibt.es.nicht":{"beste":5},"ohne.kern":"x"}}']) {
     const s = mit(roh), stand = N.leseStand(s);
-    assert.deepEqual(stand, { saetze: {} }, String(roh));
+    assert.deepEqual(stand, { saetze: {}, noten: {} }, String(roh));
     assert.deepEqual(N.leseEinstellung(s, stand), N.VORGABE, String(roh));
   }
   const falsch = mit(JSON.stringify({ v: 1, bereich: "alle", vorzeichen: "kreuz", klang: "ja", saetze: { "ohne.kern": { beste: 99, tempo: -4, runden: 1.5, raenge: { bronze: "gestern" } } } }));
@@ -717,7 +717,7 @@ test("Challenge: der Bestwert überlebt Speichern und Laden, eine Lernrunde läs
   N.merkeChallenge(stand, s, { noten: 22, npm: 40 }, "2026-12-22T10:00:00");
   N.merkeRunde(stand, s, runde(16), "2026-12-22T11:00:00");
   assert.equal(N.schreibeStand(sp, stand), true);
-  const roh = JSON.parse(m.get("vk.lesen")); assert.equal(roh.v, 2);
+  const roh = JSON.parse(m.get("vk.lesen")); assert.equal(roh.v, 3);
   const neuGeladen = N.leseStand(sp), st = N.satzStand(neuGeladen, s);
   assert.deepEqual(st.challenge, { noten: 22, npm: 40, datum: "2026-12-22T10:00:00" }); assert.equal(st.beste, 16); assert.equal(N.rangVon(neuGeladen, s), "silber");
   assert.equal(N.merkeChallenge(neuGeladen, s, { noten: 5, npm: 20 }).neu, false);
@@ -735,10 +735,10 @@ test("Challenge: der Stand aus Stufe 1 und 2 (Version 1, ohne Challenge) wird we
   assert.equal(N.bestwertText(stand, satz("kern")), "Challenge: noch kein Bestwert");
   N.merkeChallenge(stand, satz("kern"), { noten: 12, npm: 30 }, "2026-12-23T08:00:00"); N.schreibeStand(sp, stand);
   const neu2 = JSON.parse(m.get("vk.lesen"));
-  assert.equal(neu2.v, 2); assert.equal(neu2.vorzeichen, "kreuz", "die Wahl bleibt beim Schreiben des Stands"); assert.equal(neu2.saetze["ohne.kern"].raenge.silber, "2026-12-21T10:00:00");
+  assert.equal(neu2.v, 3); assert.equal(neu2.vorzeichen, "kreuz", "die Wahl bleibt beim Schreiben des Stands"); assert.equal(neu2.saetze["ohne.kern"].raenge.silber, "2026-12-21T10:00:00");
   assert.deepEqual(neu2.saetze["ohne.kern"].challenge, { noten: 12, npm: 30, datum: "2026-12-23T08:00:00" }); assert.equal(neu2.saetze["kreuz.kern"].challenge, undefined);
   // eine spätere, unbekannte Version wird nicht beschädigt gelesen
-  m.set("vk.lesen", JSON.stringify({ ...neu2, v: 3, zukunft: { a: 1 } }));
+  m.set("vk.lesen", JSON.stringify({ ...neu2, v: 4, zukunft: { a: 1 } }));
   assert.equal(N.satzStand(N.leseStand(sp), satz("kern")).challenge.noten, 12);
 });
 

@@ -3,8 +3,8 @@
 // Schlüssel, ganze Note, Kreuz und B sind Pfade der Schrift Emmentaler aus ../js/notenzeichen.js (erzeugt von tools/notenzeichen.py).
 // Alle Farben kommen über CSS (lesen.css): Linien, Schlüssel und Noten zeichnen mit currentColor – rein schwarz auf weiß bzw. weiß auf schwarz,
 // nie gefärbt; Rückmeldung geben nur Band, Ziellinie, Zeichen und Namen.
-import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=06cc73d3";
-import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=06cc73d3";
+import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=b79ff92a";
+import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=b79ff92a";
 
 export const LS = 10;                         // SVG-Einheiten je Linienabstand (so bleiben Schrift und Linien in ganzen Zahlen)
 export const HALB = LS / 2;                   // ein halber Linienabstand: ein Platz auf der Zeile
@@ -152,4 +152,54 @@ export function zeilenSvg(noten, { proZeile = 8, namen = true, abstand = 3.9 * L
     return `<svg class="zeile-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${zahl(geo.breite)} ${zahl(geo.hoehe)}" role="img" aria-label="${esc(beschreibung)}${reihen.length > 1 ? `, Zeile ${r + 1} von ${reihen.length}` : ""}: ${esc(reihe.map((n) => n.name).join(", "))}" preserveAspectRatio="xMinYMid meet">` +
       `<g class="notenzeile">${liniernSvg(geo)}</g>${s}</svg>`;
   }).join("");
+}
+
+// ---------------------------------------------------------------- Karte „Meine Noten“ (Stufe 5, Abschnitt 8)
+// Je Vorzeichen eine Notenzeile von c bis c''' mit allen Noten, jede in ihrer eigenen Spalte; unter den Noten steht der Stand als kleine Scheibe mit Zeichen
+// (✓ sitzt, ~ geht, ! unsicher, leerer Ring neu). Die Noten selbst sind dieselben rein schwarzen bzw. weißen wie auf der Bahn (`noteSvg`): der Stand steht nur in den
+// Zeichen darunter, nie als Farbe der Note. Hat eine Note weniger als 20 px Breite, bricht die Zeile in zwei um (c bis h', c'' bis c''').
+export const KARTE_MIN_PX = 20;
+const KARTE_VORN = SCHLUESSEL_RECHTS + 1.4 * LS;                                    // links vom ersten Notenkopf: der Schlüssel
+export const karteSpalte = (noten) => (noten.some((n) => n.vz !== 0) ? 4.2 : 3.4) * LS;   // mit Vorzeichen braucht jede Spalte Platz für Kreuz oder B vor dem Kopf
+const karteBreite = (anzahl, spalte) => KARTE_VORN + anzahl * spalte + 0.4 * LS;
+const markeD = (spalte) => Math.min(0.72 * spalte, 3 * LS);                         // Durchmesser der Scheibe
+export const MARKEN_ZEICHEN = { sitzt: "✓", geht: "~", unsicher: "!", neu: "" };
+
+// Wie viele Zeilen die Noten einer Gruppe auf `px` Breite brauchen: eine, solange jede Note mindestens 20 px breit ist, sonst zwei (c bis h' und c'' bis c''')
+export function karteUmbruch(noten, px) {
+  const spalte = karteSpalte(noten), pxJeNote = (px * spalte) / karteBreite(noten.length, spalte);
+  if (pxJeNote >= KARTE_MIN_PX) return [noten];
+  const unten = noten.filter((n) => n.midi < 72), oben = noten.filter((n) => n.midi >= 72);
+  return unten.length && oben.length ? [unten, oben] : [noten];
+}
+
+// Eine Zeile der Karte: Linien, Schlüssel, die Noten und darunter die Marken. `standVon(note)` liefert „sitzt“, „geht“, „unsicher“ oder „neu“; `breite`: die Breite der Zeile in
+// SVG-Einheiten (bei zwei Zeilen einer Gruppe dieselbe, damit der Maßstab gleich bleibt). → { svg, w, h } (Maße in Einheiten; die Seite setzt die Größe in px)
+export function karteZeileSvg(noten, standVon, { breite, spalte, beschreibung = "Noten" }) {
+  const ps = noten.map((n) => n.platz), d = markeD(spalte), reihe = d + 1.0 * LS;
+  const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: reihe, breite });
+  const cy = geo.hoehe - 0.5 * LS - d / 2;
+  let s = "", marken = "";
+  noten.forEach((n, i) => {
+    const cx = KARTE_VORN + (i + 0.5) * spalte, k = standVon(n);
+    s += `<g transform="translate(${zahl(cx)} 0)">${noteSvg(n, geo)}</g>`;
+    const r = k === "geht" ? d / 2 * 0.85 : k === "neu" ? d / 2 * 0.8 : d / 2;
+    marken += `<g class="k-${k}" transform="translate(${zahl(cx)} ${zahl(cy)})" data-id="${esc(n.id)}"><title>${esc(n.id)}: ${esc(({ neu: "noch nie gefragt", unsicher: "unsicher", geht: "geht", sitzt: "sitzt" })[k])}</title>` +
+      `<circle r="${zahl(r)}"/>` + (MARKEN_ZEICHEN[k] ? `<text style="font-size:${zahl(d * (k === "geht" ? 0.95 : 0.62))}px" y="${zahl(k === "geht" ? d * 0.04 : d * 0.03)}">${MARKEN_ZEICHEN[k]}</text>` : "") + `</g>`;
+  });
+  const svg = `<svg class="karte-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${zahl(geo.breite)} ${zahl(geo.hoehe)}" data-w="${zahl(geo.breite)}" data-h="${zahl(geo.hoehe)}" role="img" ` +
+    `aria-label="${esc(beschreibung)}: ${esc(noten.map((n) => `${n.id} ${({ neu: "neu", unsicher: "unsicher", geht: "geht", sitzt: "sitzt" })[standVon(n)]}`).join(", "))}" preserveAspectRatio="xMidYMid meet">` +
+    `<g class="notenzeile">${liniernSvg(geo)}</g>${s}<g class="marken-reihe">${marken}</g></svg>`;
+  return { svg, w: geo.breite, h: geo.hoehe };
+}
+// Die Gruppen der Karte (je Vorzeichen alle Noten) auf `px` Breite: eine oder zwei Zeilen je Gruppe im selben Maßstab; Gruppen, die in einer Zeile bleiben, sind gleich breit
+// (die schmalere bekommt rechts leere Linien), damit ihre Noten gleich groß sind. `umbruch: false`: nie umbrechen (quer ist die Karte an der Höhe gebunden, zwei Zeilen wären höher).
+// `name(i)`: Beschreibung der i-ten Gruppe. → je Gruppe [{ svg, w, h }]
+export function karteGruppenSvg(gruppen, standVon, { px, name = () => "Noten", umbruch = true }) {
+  const teile = gruppen.map((noten) => (umbruch ? karteUmbruch(noten, px) : [noten])), spalten = gruppen.map(karteSpalte);
+  const einzeln = Math.max(0, ...teile.map((t, i) => (t.length === 1 ? karteBreite(t[0].length, spalten[i]) : 0)));   // die breiteste der Gruppen, die in einer Zeile bleiben
+  return teile.map((t, i) => {
+    const breite = t.length === 1 ? einzeln : karteBreite(Math.max(...t.map((x) => x.length)), spalten[i]);
+    return t.map((zeile, j) => karteZeileSvg(zeile, standVon, { breite, spalte: spalten[i], beschreibung: `${name(i)}${t.length > 1 ? `, Zeile ${j + 1} von ${t.length}` : ""}` }));
+  });
 }

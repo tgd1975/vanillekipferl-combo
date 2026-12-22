@@ -199,3 +199,87 @@ test("Stufe 3: richtig in der Challenge – Band und Haken ohne Punkte", () => {
   const mit = rueckSvg("kern", 14), ohne = rueckSvg("kern", null, true);
   assert.ok(mit.includes("+14") && !ohne.includes("m-plus") && ohne.includes("m-haken") && ohne.includes("band blitz"));
 });
+
+// ---------------------------------------------------------------- Karte „Meine Noten“ (Stufe 5)
+import { karteGruppenSvg, karteUmbruch, karteZeileSvg, karteSpalte, KARTE_MIN_PX, MARKEN_ZEICHEN } from "../docs/lesen/zeile.js";
+const STAENDE = ["sitzt", "geht", "unsicher", "neu"];
+const reihum = (n) => STAENDE[(n.platz + 100 + (n.vz + 1) * 3) % 4];   // von der Note abhängig, aber nicht von ihrem Platz allein
+const gruppen = () => N.karteNoten().map((g) => g.noten);
+
+test("Karte: jede der 52 Noten steht auf ihrem Platz, mit ihrem Vorzeichen, und hat genau eine Marke darunter", () => {
+  const alle = karteGruppenSvg(gruppen(), reihum, { px: 820, umbruch: false });
+  assert.equal(alle.length, 3);
+  let zahl = 0;
+  alle.forEach((zeilen, g) => {
+    assert.equal(zeilen.length, 1);
+    const svg = zeilen[0].svg, noten = gruppen()[g];
+    assert.equal([...svg.matchAll(/class="note"/g)].length, noten.length, `Gruppe ${g}: eine Note je Spalte`);
+    assert.equal([...svg.matchAll(/<g class="k-(sitzt|geht|unsicher|neu)"/g)].length, noten.length, `Gruppe ${g}: eine Marke je Note`);
+    const hoehe = zeilen[0].h;
+    for (const n of noten) {
+      zahl++;
+      const mark = new RegExp(`<g class="k-(\\w+)" transform="translate\\((-?[\\d.]+) (-?[\\d.]+)\\)" data-id="${n.id.replace(/'/g, "'")}">`).exec(svg);
+      assert.ok(mark, `Marke für ${n.id}`);
+      assert.equal(mark[1], reihum(n), `${n.id}: der Stand der Marke`);
+      assert.ok(+mark[3] > hoehe - 3.5 * LS && +mark[3] < hoehe, `${n.id}: die Marke steht unter der Zeile`);
+    }
+  });
+  assert.equal(zahl, 52);
+  // Spalten: Note und Marke einer Note stehen genau untereinander, die Spalten sind gleich breit und liegen in der Reihenfolge der Noten
+  const svg = alle[1][0].svg, noten = gruppen()[1], spalte = karteSpalte(noten);
+  const gruppenX = [...svg.matchAll(/<g transform="translate\((-?[\d.]+) 0\)"><g class="note"/g)].map((m) => +m[1]);
+  const markenX = noten.map((n) => +new RegExp(`transform="translate\\((-?[\\d.]+) -?[\\d.]+\\)" data-id="${n.id}"`).exec(svg)[1]);
+  assert.deepEqual(gruppenX, markenX, "Note und Marke in einer Spalte");
+  gruppenX.slice(1).forEach((x, i) => nah(x - gruppenX[i], spalte, `Spalte ${i + 1}`));
+});
+
+test("Karte: die Noten sind dieselben wie auf der Bahn und nie gefärbt – der Stand steht nur in den Marken, nicht in den Noten", () => {
+  karteGruppenSvg(gruppen(), reihum, { px: 820, umbruch: false }).forEach((zeilen, g) => {
+    const svg = zeilen[0].svg, noten = gruppen()[g], ps = noten.map((n) => n.platz);
+    assert.doesNotMatch(svg, /(fill|stroke|color)=|style="[^"]*(fill|stroke|color)/, "keine Farben im SVG außer den Schriftgrößen der Marken");
+    // alles in den Noten (Gruppe .note) ist ein Pfad der Schrift oder eine Hilfslinie – ohne Klasse des Stands
+    for (const note of svg.match(/<g class="note"[\s\S]*?<\/g><\/g>/g)) assert.doesNotMatch(note, /k-(sitzt|geht|unsicher|neu)|style=/);
+    // das Notenbild gleicht dem der Bahn: dieselbe Funktion, dieselben Pfade für Kopf, Kreuz und B
+    const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: 0, breite: 1 });
+    for (const n of noten) assert.ok(svg.includes(noteSvg(n, geo)), `${n.id}: dieselbe Note wie auf der Bahn`);
+  });
+  assert.deepEqual(MARKEN_ZEICHEN, { sitzt: "✓", geht: "~", unsicher: "!", neu: "" });
+  const eine = karteZeileSvg(N.bereichNoten("kern"), reihum, { breite: 400, spalte: 34, beschreibung: "x" }).svg;
+  assert.equal((eine.match(/>✓</g) || []).length + (eine.match(/>~</g) || []).length + (eine.match(/>!</g) || []).length + (eine.match(/<g class="k-neu"/g) || []).length, 8, "jede Note ein Zeichen oder ein leerer Ring");
+  assert.ok(!/k-neu"[^>]*>(?:(?!<\/g>).)*<text/.test(eine), "neu ist ein leerer Ring ohne Zeichen");
+});
+
+test("Karte: hat eine Note weniger als 20 px Breite, bricht die Zeile um (c bis h', c'' bis c'''); sonst bleibt sie eine Zeile", () => {
+  const [ohne, kreuz, be] = gruppen();
+  assert.equal(KARTE_MIN_PX, 20);
+  // am Handy hochkant: die 22 Stammtöne brechen um, mit Kreuz und B (15) bleibt es bei einer Zeile
+  for (const px of [335, 344, 352]) {
+    const u = karteUmbruch(ohne, px);
+    assert.equal(u.length, 2, `ohne bei ${px}px`); assert.deepEqual(u.map((z) => z.length), [14, 8]);
+    assert.equal(u[0][0].id, "c"); assert.equal(u[0][13].id, "h'"); assert.equal(u[1][0].id, "c''"); assert.equal(u[1][7].id, "c'''");
+    assert.equal(karteUmbruch(kreuz, px).length, 1, `Kreuz bei ${px}px`); assert.equal(karteUmbruch(be, px).length, 1, `B bei ${px}px`);
+  }
+  assert.equal(karteUmbruch(ohne, 820).length, 1, "am Rechner steht alles in einer Zeile");
+  // die Grenze: genau 20 px je Note bricht nicht um
+  const breite = (noten) => { const z = karteGruppenSvg([noten], reihum, { px: 1000, umbruch: false })[0][0]; return z.w; };
+  const grenze = (noten) => (KARTE_MIN_PX * breite(noten)) / karteSpalte(noten);
+  assert.equal(karteUmbruch(ohne, grenze(ohne) + 0.5).length, 1); assert.equal(karteUmbruch(ohne, grenze(ohne) - 0.5).length, 2);
+  assert.equal(karteUmbruch(kreuz, grenze(kreuz) + 0.5).length, 1); assert.equal(karteUmbruch(kreuz, grenze(kreuz) - 0.5).length, 2);
+  const kreuzUm = karteUmbruch(kreuz, 200); assert.deepEqual(kreuzUm.map((z) => z.length), [10, 5], "auch mit Vorzeichen bricht es bei c'' um");
+  // die beiden Zeilen einer Gruppe haben denselben Maßstab (gleiche Breite), und alle 22 Noten sind da
+  const zeilen = karteGruppenSvg(gruppen(), reihum, { px: 335 });
+  assert.equal(zeilen[0].length, 2); assert.equal(zeilen[1].length, 1); assert.equal(zeilen[2].length, 1);
+  assert.equal(zeilen[0][0].w, zeilen[0][1].w);
+  assert.equal(zeilen[0].reduce((a, z) => a + (z.svg.match(/class="note"/g) || []).length, 0), 22);
+  assert.match(zeilen[0][0].svg, /Zeile 1 von 2/); assert.match(zeilen[0][1].svg, /Zeile 2 von 2/);
+  // Gruppen, die in einer Zeile bleiben, sind gleich breit: dieselbe Notengröße (Kreuz und B)
+  assert.equal(zeilen[1][0].w, zeilen[2][0].w);
+  const quer = karteGruppenSvg(gruppen(), reihum, { px: 400, umbruch: false });   // quer nie umbrechen (an der Höhe gebunden)
+  assert.deepEqual(quer.map((z) => z.length), [1, 1, 1]); assert.equal(quer[0][0].w, quer[1][0].w); assert.equal(quer[1][0].w, quer[2][0].w);
+});
+
+test("Karte: jede Marke hat einen Namen für Screenreader und Mausanzeige (Note und Stand), die Zeile eine Beschreibung", () => {
+  const z = karteGruppenSvg(gruppen(), reihum, { px: 820, umbruch: false, name: (i) => `Zeile ${i}` })[0][0].svg;
+  assert.match(z, /<title>c: (sitzt|geht|unsicher|noch nie gefragt)<\/title>/); assert.match(z, /role="img" aria-label="Zeile 0: c /);
+  assert.equal([...z.matchAll(/<title>/g)].length, 22);
+});

@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=06cc73d3"></script>
+<script src="../js/thema.js?v=b79ff92a"></script>
 <title>Notenlesetrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=06cc73d3">
-<link rel="stylesheet" href="lesen.css?v=06cc73d3">
-<link rel="stylesheet" href="../medaille.css?v=06cc73d3">
+<link rel="stylesheet" href="../kopf.css?v=b79ff92a">
+<link rel="stylesheet" href="lesen.css?v=b79ff92a">
+<link rel="stylesheet" href="../medaille.css?v=b79ff92a">
 </head>
 <body>
 <header class="kopf">
@@ -28,6 +28,15 @@
         <ul class="sperr" id="sperr" aria-label="Noch gesperrte Bereiche" hidden></ul></div>
       <div class="feld"><span>Klang</span><div class="seg" id="klang" role="group" aria-label="Klang">
         <button data-v="an">an</button><button data-v="aus">aus</button></div></div>
+      <!-- Stand zurücksetzen (Stufe 5): erst die Rückfrage im Seitentext, dann „Wirklich löschen“ (kein Browser-Dialog); Ränge, Medaillen und Freigeschaltetes bleiben -->
+      <div class="feld" id="resetFeld"><span>Stand</span><button class="knopf" id="resetBtn" type="button" title="Den Stand aller Noten (Meine Noten) und die Bestwerte der Challenge löschen – Ränge und Medaillen bleiben">Stand zurücksetzen</button><span class="meldung" id="resetMeldung" role="status" aria-live="polite"></span></div>
+      <div class="rueckfrage" id="rueckfrage" role="alert" hidden>
+        <p id="rueckfrageText">Der Stand aller Noten („Meine Noten“) und die Bestwerte der Challenge werden gelöscht. Ränge, Medaillen und freigeschaltete Bereiche, deine Wahl und der Klang bleiben. Das lässt sich nicht rückgängig machen.</p>
+        <div class="knoepfe">
+          <button id="loeschBtn" type="button" class="gefahr">Wirklich löschen</button>
+          <button id="resetAbbrBtn" type="button">Abbrechen</button>
+        </div>
+      </div>
     </div>
   </details>
 
@@ -75,6 +84,7 @@
     <div class="knoepfe start" id="startBox">
       <button id="startBtn" type="button" class="prim">Lernrunde starten</button>
       <button id="challengeBtn" type="button" title="Challenge: die Noten kommen zufällig und immer schneller – kommt eine Note am Schlüssel an, ist das Spiel aus">⚡ Challenge</button>
+      <button id="karteBtn" type="button" title="Meine Noten: welche Noten schon sitzen">Meine Noten</button>
     </div>
 
     <!-- Ende der Challenge („Fine.“): die Bahn bleibt stehen, darunter das Ergebnis -->
@@ -116,9 +126,21 @@
       </div>
     </section>
   </section>
+
+  <!-- Meine Noten (Stufe 5, Abschnitt 8): alle 52 Noten mit ihrem Stand, nur zum Ansehen; die Noten bleiben schwarz bzw. weiß, der Stand steht in den Zeichen darunter -->
+  <section class="buehne ansicht" id="karteAnsicht" aria-label="Meine Noten" hidden>
+    <div class="leiste">
+      <button id="karteZurueck" class="zurueck" type="button">← Zurück</button>
+      <h2>Meine Noten</h2>
+      <p class="karte-zeile" id="karteZeile" role="status"></p>
+    </div>
+    <div class="karte" id="karte"></div>
+    <ul class="legende" id="legende"></ul>
+    <p class="karte-hinweis">Der Stand kommt aus deinen letzten drei Antworten je Note (Lernrunde und Challenge). Was unsicher ist, kommt in der Lernrunde öfter.</p>
+  </section>
 </main>
 
-<script src="../js/synth.js?v=06cc73d3"></script>
-<script type="module" src="lesen.js?v=06cc73d3"></script>
+<script src="../js/synth.js?v=b79ff92a"></script>
+<script type="module" src="lesen.js?v=b79ff92a"></script>
 </body>
 </html>

@@ -205,6 +205,11 @@ for (const schema of ["hell", "dunkel"]) {
   lesen("✗ (--lesen-bad-ink) auf dem roten Band", "--lesen-bad-ink", "--lesen-blatt", 4.5, bad);
   lesen("✗ (--lesen-bad-ink) auf dem Blatt", "--lesen-bad-ink", "--lesen-blatt", 4.5);
   for (const f of ["--ok-fest", "--bad-fest"]) lesen(`Weiß (--auf-fest) auf der Antwort ${f}`, "--auf-fest", f, 4.5);
+  // Meine Noten (Stufe 5): der Stand steht in Scheiben mit Zeichen (Weiß darauf) unter den Noten auf dem Blatt – wie die Karte des Lagentrainers; die Noten bleiben schwarz bzw. weiß
+  lesen("Weiß (--auf-fest) auf der Scheibe --near-fest (geht, ~)", "--auf-fest", "--near-fest", 4.5);
+  for (const f of ["--ok-fest", "--near-fest", "--bad-fest"]) lesen(schema === "hell" ? `Scheibe ${f} auf dem Blatt (Grafik)` : `Ring um die Scheibe ${f} (--auf-fest) auf dem Blatt (Grafik)`, schema === "hell" ? f : "--auf-fest", "--lesen-blatt", 3);
+  lesen("Ring „noch nie gefragt“ (--muted) auf dem Blatt (Grafik)", "--muted", "--lesen-blatt", 3);
+  lesen("Ring „noch nie gefragt“ (--muted) auf --panel (Legende, Grafik)", "--muted", "--panel", 3);
   lesen("Akzent als Schrift auf --panel", "--acc", "--panel", 4.5);
   lesen("Zeitbonus-Balken --acc auf der Bahn --line (Grafik)", "--acc", "--line", 3);
 }

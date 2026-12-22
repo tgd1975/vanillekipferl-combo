@@ -236,6 +236,17 @@ const LESEN_STAND = { v: 2, bereich: "kern", vorzeichen: "ohne", klang: false, s
   "b.kern": { beste: 13, tempo: null, runden: 1, raenge: { bronze: "2026-12-21T12:00:00" } },
   "ohne.darueber": { beste: 9, tempo: null, runden: 2, raenge: {} } } };
 const lesenGemerkt = async (p) => { await p.evaluate((j) => localStorage.setItem("vk.lesen", JSON.stringify(j)), LESEN_STAND); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(300); };
+// Stufe 5 (Stand und Karte): derselbe Stand, dazu Antworten je Note (sitzt, geht, unsicher; der Rest bleibt „neu“); die Seite wird neu geladen
+const LESEN_NOTEN = (() => {
+  const r = ["c'", "d'", "e'", "f'", "g'", "a'", "h'", "c''", "d''", "e''", "f''", "g''", "a''", "h''", "c'''", "cis'", "fis'", "gis'", "ais'", "cis''", "fis''", "b'", "es'", "as'", "b''", "es''"];
+  const o = {};
+  r.forEach((id, i) => { o[id] = i % 4 === 0 ? [[1, 1.4], [1, 1.2], [1, 1.6]] : i % 4 === 1 ? [[0, null], [1, 2.8], [1, 3.1]] : i % 4 === 2 ? [[1, 2.5], [0, null], [0, null]] : [[1, 1.1]]; });
+  return o;
+})();
+const lesenMitNoten = async (p) => { await p.evaluate(([j, n]) => localStorage.setItem("vk.lesen", JSON.stringify({ ...j, v: 3, noten: n })), [LESEN_STAND, LESEN_NOTEN]); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(300); };
+const lesenKarte = async (p) => { await lesenMitNoten(p); await p.click("#karteBtn"); await p.waitForSelector("#karteAnsicht:not([hidden])"); await p.waitForTimeout(400); };
+const lesenKarteLeer = async (p) => { await p.click("#karteBtn"); await p.waitForSelector("#karteAnsicht:not([hidden])"); await p.waitForTimeout(400); };
+const lesenRueckfrage = async (p) => { await lesenMitNoten(p); await p.click("#wahlKopf"); await p.click("#resetBtn"); await p.waitForTimeout(300); };
 // Liste und Startseite: der Stand im Speicher der jeweiligen Seite (`alle`: auch drei Sets mit Bronze, damit viele Felder offen sind)
 async function lesenStandAbz(p, alle = false) {
   await p.evaluate(([j, alle]) => {
@@ -513,6 +524,11 @@ const SEITEN = [
   { name: "Abzeichen mit Notenlesetrainer (Raster)", url: "/docs/abzeichen/", warte: "#abzSumme", vorher: async (p) => { await lesenStandAbz(p); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-lesen"); await p.waitForTimeout(300); } },
   { name: "Abzeichen mit Notenlesetrainer · alle Sets offen (Sprechblase)", url: "/docs/abzeichen/", warte: "#abzSumme", vorher: async (p) => { await lesenStandAbz(p, true); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-lesen"); await p.click(".abz-lesen .medaille"); await p.waitForTimeout(300); } },
   { name: "Startseite mit Medaillen des Notenlesetrainers", url: "/docs/", warte: ".tile", vorher: async (p) => { await lesenStandAbz(p); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-reihe-liste .medaille"); await p.waitForTimeout(300); } },
+  // Stufe 5 (Stand und Karte): das Startbild mit dem Knopf „Meine Noten“, die Karte (gemischter Stand und leer), die Rückfrage zum Zurücksetzen
+  { name: "Lesen Startbild · Knopf „Meine Noten“ (gemischter Stand)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenMitNoten },
+  { name: "Lesen Karte „Meine Noten“ (gemischter Stand)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenKarte },
+  { name: "Lesen Karte „Meine Noten“ (noch nichts gefragt)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenKarteLeer },
+  { name: "Lesen Einstellungen · „Stand zurücksetzen“ gefragt", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenRueckfrage },
   { name: "Lesen Ende · Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenEnde({ vorzeichen: "ohne", bereich: "alle" })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
@@ -648,6 +664,14 @@ function messen(MIN) {
       modus: window.VKN ? VKN.runde.modus : null, fine: rect("#fine") && { unten: Math.round(rect("#fine").bottom), imBild: rect("#fine").bottom <= H + 0.5 },
       zeitbonusDa: !!rect("#tempo"), decke: (() => { const d = rect("#decke"), b = rect("#bahn"); return d && b && { deckt: Math.abs(d.h - b.h) < 3 && Math.abs(d.w - b.w) < 3 }; })(),
       tempoAngabe: (() => { const t = document.getElementById("tempoAngabe"), svg = document.querySelector("#bahn svg.bahn-svg"); if (!t || !svg || !sichtbar(t)) return null; const bb = t.getBBox(), vb = svg.viewBox.baseVal; return { imBild: bb.x >= 0 && bb.x + bb.width <= vb.width && bb.y >= -0.5, text: t.textContent.trim() }; })(),
+      karteDa: !!rect("#karteAnsicht"),
+      karte: (() => { const k = rect("#karteAnsicht"); if (!k) return null; const u = (sel) => rect(sel);
+        const svgs = [...document.querySelectorAll("#karte svg.karte-svg")].filter(sichtbar), grenze = (r) => r.right <= innerWidth + 0.5 && r.left >= -0.5 && r.bottom <= innerHeight + 0.5;
+        const alle = [...svgs, ...document.querySelectorAll("#karteZurueck, #legende, .karte-zeile")].filter(sichtbar).map((e) => e.getBoundingClientRect());
+        const noten = [...document.querySelectorAll("#karte svg.karte-svg .nkopf, #karte svg.karte-svg ellipse")].filter(sichtbar).map((e) => getComputedStyle(e).fill);
+        return { unten: Math.round(k.bottom), imBild: alle.every(grenze), gruppen: document.querySelectorAll("#karte .k-gruppe").length, marken: document.querySelectorAll("#karte .k-sitzt, #karte .k-geht, #karte .k-unsicher, #karte .k-neu").length, svgs: svgs.length, legende: !!u("#legende"), zurueck: !!u("#karteZurueck"), zurueckH: u("#karteZurueck") && Math.round(u("#karteZurueck").h),
+          kleinsteBreite: svgs.length ? Math.round(Math.min(...svgs.map((e) => e.getBoundingClientRect().width))) : null, notenFarben: [...new Set(noten)], bahnDa: !!u("#bahn"), wahlDa: !!u("#wahlZeile") }; })(),
+      knopfKarte: !!rect("#karteBtn"), rueckfrage: !!rect("#rueckfrage"),
       leiste: !!leiste, wahlDa: !!rect("#wahlZeile"), merkhilfeDa: !!rect("#merkhilfe"), startDa: !!rect("#startBtn"),
       uebersichtDa: !!rect("#uebersicht"), uebersichtOffen: !!(document.getElementById("uebersicht") && document.getElementById("uebersicht").open), uebersichtFelder: document.querySelectorAll("#uebersicht .ue-feld").length,
       uebersichtMedaillen: document.querySelectorAll("#uebersicht .ue-feld .medaille").length, medailleStart: !!rect("#startMedaille .medaille"), medailleEnde: !!rect("#eMedaille .medaille"), medailleLuft: (() => { const m = document.getElementById("eMedaille"); const z = m && m.closest(".e-rangzeile"); const v = z && z.previousElementSibling; if (!m || !v || !sichtbar(m)) return null; let oben = Infinity; for (const e of m.querySelectorAll("*")) { const r = e.getBoundingClientRect(); if (r.width && r.height) oben = Math.min(oben, r.top); } let unten = -Infinity; const w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (r.width) unten = Math.max(unten, r.bottom); } if (unten === -Infinity) return null; return Math.round((oben - unten) * 10) / 10; })(),
@@ -804,13 +828,26 @@ function messen(MIN) {
           werte.push(`${L.phase}${L.pause ? " (Pause)" : ""}${L.uebersichtDa ? `; Übersicht ${L.uebersichtOffen ? "offen" : "zu"}` : ""}; Bahn ${L.bahn ? `${L.bahn.w}×${L.bahn.h}px, ${L.bahn.imBild ? "im Bild" : "NICHT im Bild"}` : "–"}${L.antwort ? `, Antworten ${L.antwort.imBild ? "im Bild" : "NICHT im Bild"} (${L.reihen} Reihe${L.reihen === 1 ? "" : "n"})` : ""}${L.ende ? `, Ende bis ${L.ende.unten}px` : ""}${L.fine ? `, Fine bis ${L.fine.unten}px` : ""}${L.tempoAngabe ? `, „${L.tempoAngabe.text}“` : ""}; Seite ${L.seiteH}px von ${f.h}px`);
           if (L.seiteB > f.w + 1) m.sonst.push(`Lesen: die Seite ist breiter als das Bild (${L.seiteB}px bei ${f.w}px)`);
           // Stufe 4 (Medaillen): im Startbild die Übersicht der Sets (16 Felder, eingeklappt, hochkant ohne Scrollen) und die Medaille des Sets, am Ende die Medaille des Sets
-          if (L.phase === "bereit" && (!L.uebersichtDa || L.uebersichtFelder !== 16)) m.sonst.push(`Lesen: im Startbild fehlt die Übersicht der Sets (${L.uebersichtFelder} von 16 Feldern)`);
-          if (L.phase === "bereit" && !L.medailleStart) m.sonst.push("Lesen: im Startbild fehlt die Medaille des Sets");
+          if (L.phase === "bereit" && !L.karteDa && (!L.uebersichtDa || L.uebersichtFelder !== 16)) m.sonst.push(`Lesen: im Startbild fehlt die Übersicht der Sets (${L.uebersichtFelder} von 16 Feldern)`);
+          if (L.phase === "bereit" && !L.karteDa && !L.medailleStart) m.sonst.push("Lesen: im Startbild fehlt die Medaille des Sets");
           if (L.phase === "ende" && !L.medailleEnde) m.sonst.push("Lesen: am Ende fehlt die Medaille des Sets");
           if (L.phase === "ende" && L.medailleLuft !== null && L.medailleLuft < 2) m.sonst.push(`Lesen: die Medaille (mit „neu“) überlappt die Zeile darüber oder berührt sie (Abstand ${L.medailleLuft}px)`);
+          // Stufe 5 (Stand und Karte): im Startbild der Knopf „Meine Noten“; die Karte zeigt alle 52 Noten mit je einer Marke, ganz im Bild und ohne Scrollen (hochkant wie quer), Legende und „Zurück“ (44px), die Noten bleiben schwarz oder weiß (Vorder- wie Hintergrund des Blatts), sonst nichts von der Runde
+          if (L.phase === "bereit" && !L.karteDa && !L.knopfKarte) m.sonst.push("Lesen: im Startbild fehlt der Knopf „Meine Noten“");
+          if (L.karteDa && L.karte) {
+            const K = L.karte;
+            if (K.marken !== 52) m.sonst.push(`Lesen: auf der Karte ${K.marken} von 52 Marken`);
+            if (!K.legende || !K.zurueck) m.sonst.push("Lesen: auf der Karte fehlt die Legende oder „Zurück“");
+            if (K.zurueckH < MIN_HOEHE - 0.01) m.sonst.push(`Lesen: „Zurück“ auf der Karte zu niedrig (${K.zurueckH}px)`);
+            if (!K.imBild) m.sonst.push(`Lesen: die Karte ragt aus dem Bild (bis ${K.unten}px von ${f.h}px)`);
+            if (L.seiteH > f.h + 0.5) m.sonst.push(`Lesen: die Karte scrollt (${L.seiteH}px bei ${f.h}px)`);
+            if (K.bahnDa || K.wahlDa) m.sonst.push("Lesen: neben der Karte steht noch die Bahn oder die Wahl");
+            if (K.notenFarben.some((c) => { const t = c.match(/\d+/g); return !t || !(t[0] === t[1] && t[1] === t[2]); })) m.sonst.push(`Lesen: Noten auf der Karte gefärbt (${K.notenFarben.join(", ")})`);
+            werte.push(`Karte ${K.marken} Marken, kleinste Zeile ${K.kleinsteBreite}px breit, bis ${K.unten}px`);
+          }
           if ((lauf || fine) && L.uebersichtDa) m.sonst.push("Lesen: die Übersicht der Sets ist während der Runde da");
           if ((lauf || fine) && (L.wahlDa || L.merkhilfeDa)) m.sonst.push("Lesen: Einstellungen oder Merkhilfe sind während der Runde da");
-          if (!lauf && !fine && !L.merkhilfeDa && L.phase !== "falsch") m.sonst.push("Lesen: die Merkhilfe fehlt im Startbild oder am Ende");
+          if (!lauf && !fine && !L.karteDa && !L.merkhilfeDa && L.phase !== "falsch") m.sonst.push("Lesen: die Merkhilfe fehlt im Startbild oder am Ende");
           if ((lauf || fine) && !L.leiste) m.sonst.push("Lesen: die Leiste fehlt in der Runde");
           if ((lauf || fine) && !L.schlüsselSichtbar) m.sonst.push("Lesen: kein Schlüssel auf der Bahn");
           if (L.modus === "challenge" && (lauf || fine)) {   // Stufe 3: Tempoangabe über der Notenzeile ganz im Bild, kein Zeitbonus, in der Pause deckt die Decke die ganze Bahn zu, am Ende steht „Fine.“
