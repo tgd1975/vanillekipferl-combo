@@ -32,7 +32,8 @@ Was die Seiten heute schon messen und merken (alles im `localStorage` des Gerät
 | Gesangstrainer, Stimmlage | `vk.gesang.stimmlage` | letzte Messung mit `datum` | ja – eine Medaille, Gold nach der ersten vollständigen Messung (E-14) |
 | Gesangstrainer, Töne treffen, frei singen | – | nichts gemerkt | nein |
 | Lagentrainer | `vk.lagen` → `instrumente.<i>.abzeichen` | die sechs Abzeichen je Instrument mit Datum | ja, schon da |
-| Stimmgerät, Mikro-Check, Pedal | `vk.stimmen`, `vk.mikro` | Einstellungen | nein – Werkzeuge, kein Üben |
+| Stimmgerät | `vk.stimmen` | nur die Wahl; „✓ alle n Saiten“ zeigt die Seite, gemerkt wird es nicht | ja – je Instrument Gold fürs Stimmen aller Saiten (E-15) |
+| Mikro-Check, Pedal | `vk.mikro` | Einstellungen | nein – Einrichtung, kein Üben |
 
 Zwei Eigenheiten des heutigen Stands:
 
@@ -121,11 +122,21 @@ Der Rang trägt das Datum des Lagen-Abzeichens, das ihn gibt. In der Liste ersch
 Stand gibt. „Stand zurücksetzen“ im Lagentrainer löscht dessen Abzeichen wie bisher – die Zahl in der Liste fällt
 dann; das sagt das Handbuch.
 
+### 4.3a Stimmgerät
+
+Je Instrument des Stimmgeräts eine Medaille **„Gestimmt“** (`stimmen.<instrument>`, E-15), nur ein Rang, **Gold**:
+sobald alle Saiten einmal grün waren – der Augenblick, in dem das Stimmgerät „✓ alle n Saiten“ zeigt (`gestimmtText`,
+±6 Cent gehalten, `STIMM_TOL`, `STIMM_HALTEN` in `stimmgeraet.js`). Das gilt auf der Seite `stimmen/` und im Dialog
+„🎚 Stimmen“ der Übungsseite. Instrumente wie die Kacheln des Stimmgeräts: Gitarre, Ukulele hohes g, Ukulele low G,
+E-Bass – jedes erscheint erst, wenn es einmal im Stimmgerät gewählt war (Leitlinie 6). Offen sagt die Sprechblase
+„Stimme einmal alle Saiten“ mit Link auf `stimmen/?instrument=…`. Nachträglich gibt es nichts (gemerkt wurde bisher
+nichts).
+
 ### 4.4 Bewusst ohne Abzeichen
 
 - **Töne treffen, frei singen:** keine Bewertung, nichts gemerkt; ein Abzeichen wäre ein Mengenzähler.
-- **Stimmgerät, Mikro-Check, Pedal, Kammerton:** Werkzeuge und Einrichtung, kein Üben (E-14). Ausnahme ist die
-  Stimmlage (4.2).
+- **Mikro-Check, Pedal, Kammerton:** Einrichtung, kein Üben (E-14). Ausnahmen sind die Stimmlage (4.2) und das
+  Stimmgerät (4.3a).
 - **„fertig“ in der Kopfleiste der Übungsseite:** setzt man selbst; ein Abzeichen dafür wäre ein Abzeichen fürs
   Anklicken.
 - **Tageszähler, Ranglisten** (wie Lagentrainer E-8).
@@ -158,6 +169,7 @@ Motiv und Zeichen (E-5: Emoji, kein gezeichnetes Bild):
 | Zweite Stimme | das Motiv des Stücks | „2“ |
 | Sequenzen | 🎼 | – |
 | Stimmlage | 📏 (wie die Karte auf der Startseite) | – |
+| Gestimmt | 🎚 | das Instrument (🎸, 🪕; bei der Ukulele „g“ bzw. „G“ daneben) |
 | Lagentrainer | 🎸 bzw. 🪕 (Instrument) | „7“ (Stammtöne), „12“ (alle zwölf), ♯ (Mit Vorzeichen) |
 
 Der Rang steht **nicht nur in der Farbe**: Bronze, Silber, Gold heißen für Vorleser so, und im Ring steht oben ein
@@ -228,6 +240,7 @@ Gruppe eine Überschrift mit „n von m“ (Medaillen mit Rang von allen gezeigt
    Startseite) mit den Medaillen der geübten Stimmen, „Lied gesungen“ und „Zweite Stimme“.
 2. **Gesang**: die Medaillen „Sequenzen“ und „Stimmlage“.
 3. **Lagentrainer**, je Instrument mit Stand eine Zeile mit seinen drei Medaillen.
+3a. **Stimmgerät**: die Medaillen „Gestimmt“ der Instrumente, die man im Stimmgerät gewählt hat.
 4. **Frühere Jahre**, eingeklappt: die Stücke früherer Jahre (wie `../erledigt/neues-stueck.md` E-1 auf der
    Startseite).
 
@@ -253,6 +266,7 @@ Am Handy hochkant darf die Seite scrollen (sie ist eine Liste, keine Übungsflä
 |---|---|---|
 | Übungsseite | nach jeder bewerteten Aufnahme und nach einem Durchgang ohne Mikrofon (der zählt nur für Bronze, E-2) | in der Schrittzeile (`schrittHinweis`) und, nach einer Aufnahme, in der Zusammenfassung: „🏅 Sopran · Stille Nacht ist jetzt Silber: Ganzes Stück“ |
 | Gesangstrainer | nach jeder Sequenz und jedem Lied mit Punkten | in der Manöverkritik unter den Punkten, ebenso |
+| Stimmgerät | wenn „✓ alle n Saiten“ erscheint | darunter „🏅 Neues Abzeichen: Gestimmt – Gold“ |
 | Lagentrainer | wie heute (nach jeder Antwort, am Rundenende) | wie heute am Rundenende („🏅 Neues Abzeichen: …“) |
 
 Ein Link zur Liste steht nur, wo nichts läuft: auf der Übungsseite nach dem Ende der Aufnahme, im Lagentrainer in der
@@ -340,7 +354,8 @@ Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 
 ## 10 Entscheidungen
 
-Entschieden am 2026-12-22 (Formular im Chat, Runden 1 bis 4). Offen ist nichts mehr.
+Entschieden am 2026-12-22 (Formular im Chat, Runden 1 bis 4; E-14 und E-15 auf das Wort des Besitzers während der
+Umsetzung). Offen ist nichts mehr.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
@@ -358,3 +373,4 @@ Entschieden am 2026-12-22 (Formular im Chat, Runden 1 bis 4). Offen ist nichts m
 | E-12 (Grenzen Gesang) | Sequenz ab 80 Punkten; „Lied gesungen“ aufsteigend Bronze 60, Silber 80, Gold 95 (F-6)? | **Ja, so** – dieselben Grenzen wie die Sterne der Übungsseite, als Startwerte; statt „Lied gesungen“ mit nur einem Rang. |
 | E-13 (Lagen-Ansicht) | Die Ansicht „🏅 Abzeichen“ im Lagentrainer behalten oder durch einen Link auf die gemeinsame Seite ersetzen (F-8)? | **Behalten**, mit den neuen Medaillen und der Sprechblase; „alle Abzeichen“ nur außerhalb einer Runde – statt sie durch den Link zu ersetzen. |
 | E-14 (erste Schritte) | Abzeichen fürs Einrichten – Mikro-Check, Stimmlage gemessen, erste Aufnahme (F-4)? | **Nur die Stimmlage:** „Stimmlage gibt’s nach erstem vollen Ausführen ein goldenes Abzeichen“ – eine Medaille, ein Rang Gold; Mikro-Check und erste Aufnahme bleiben ohne. *(Geändert am 2026-12-22 – vorher: Nein, keine Abzeichen fürs Einrichten; Wort des Besitzers nach Beginn der Umsetzung.)* |
+| E-15 (Stimmgerät) | – (Wunsch des Besitzers während der Umsetzung) | **„Auch fürs erfolgreiche Stimmen eines Instruments gibt’s je ein goldenes“** – je Instrument des Stimmgeräts eine Medaille „Gestimmt“, ein Rang Gold, sobald alle Saiten einmal grün waren (4.3a). |
