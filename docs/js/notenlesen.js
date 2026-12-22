@@ -264,8 +264,89 @@ export function weiter(z) {
 export const pausiere = (z, an) => ({ ...z, pause: !!an });
 export const halte = (z, an) => ({ ...z, halt: !!an });
 
+// ---------------------------------------------------------------- Challenge (Abschnitt 5)
+// Die Noten kommen zufällig, der Strom wird nach je 10 richtig benannten Noten schneller – in benannten Tempi (E-9). Kommt die vorderste an der Ziellinie
+// an, ist das Spiel aus („Fine.“). Ein Fehler (E-7) lässt die Note stehen und rückt den Strom einen halben Takt vor; ist weniger als ein halber Takt übrig,
+// ist das Spiel aus. Alles bleibt reine Schrittfunktion: dieselbe `schritt`-Funktion wie in der Lernrunde, nur mit `art: "challenge"`.
+export const CHALLENGE = {
+  jeTempo: 10,          // richtig benannte Noten je Tempo
+  satz: 0.5,            // ein Fehler rückt den Strom um so viele Takte vor
+  vorrat: 7,            // so viele Noten stehen im Strom bereit (die Bahn zeigt höchstens fünf)
+  nachProMinute: 15,    // ab dem Prestissimo kommen alle 10 Noten so viele Noten je Minute dazu
+};
+export const TEMPI = [
+  { name: "Adagio", npm: 20 }, { name: "Andante", npm: 30 }, { name: "Moderato", npm: 40 }, { name: "Allegro", npm: 50 },
+  { name: "Vivace", npm: 60 }, { name: "Presto", npm: 75 }, { name: "Prestissimo", npm: 90 },
+];
+// Das Tempo nach `richtig` richtig benannten Noten: Name, Noten je Minute, Sekunden je Takt und das Grundtempo des Stroms in Takten je Sekunde;
+// `stufe` zählt die Wechsel (0 = Adagio), auch über das Prestissimo hinaus (dort 15 mehr je 10 Noten)
+export function tempoNach(richtig) {
+  const stufe = Math.max(0, Math.floor(richtig / CHALLENGE.jeTempo));
+  const letzte = TEMPI.length - 1;
+  const npm = stufe <= letzte ? TEMPI[stufe].npm : TEMPI[letzte].npm + (stufe - letzte) * CHALLENGE.nachProMinute;
+  return { stufe, name: TEMPI[Math.min(stufe, letzte)].name, npm, takt: 60 / npm, tempo: npm / 60 };
+}
+// Der Name zu einer Zahl Noten je Minute (für den gemerkten Bestwert): das schnellste Tempo, das nicht über ihr liegt
+export const tempoName = (npm) => [...TEMPI].reverse().find((t) => npm >= t.npm)?.name ?? TEMPI[0].name;
+export const tempoAngabe = (t) => `${t.name} · ${t.npm}/min`;
+
+// Eine Note der Challenge: gleich verteilt über den Tonvorrat, nie dieselbe wie davor; bei „gemischt“ zuerst die Gruppe (ohne, Kreuz, B je ein Drittel), dann die Note in der Gruppe
+export function zufallsNote({ satz, zufall = Math.random, letzte = null }) {
+  const gr = gruppen(satz), g = gr[Math.min(gr.length - 1, Math.floor(zufall() * gr.length))];
+  const wahl = letzte ? g.filter((x) => x.id !== letzte.id) : g;
+  return wahl[Math.min(wahl.length - 1, Math.floor(zufall() * wahl.length))];
+}
+// Der Strom hat immer `vorrat` Noten bereit; die fehlenden werden gezogen (die Zeile des Zufalls steht außen: fester Zufall im Test)
+export function auffuellen(z, satz, zufall = Math.random) {
+  if (z.noten.length >= CHALLENGE.vorrat) return z;
+  const noten = [...z.noten];
+  while (noten.length < CHALLENGE.vorrat) noten.push(zufallsNote({ satz, zufall, letzte: noten.length ? noten[noten.length - 1] : null }));
+  return { ...z, noten };
+}
+export function neueChallenge({ satz, zufall = Math.random }) {
+  const z = neuerStrom({ noten: [], art: "challenge", tempo: tempoNach(0).tempo });
+  return auffuellen({ ...z, richtig: 0, fehler: 0, notefalsch: false, stufe: 0 }, satz, zufall);
+}
+// Die vorderste ist richtig benannt: sie verschwindet, die nächste rückt einen Takt dahinter nach. Zählt nur, wenn an dieser Note noch kein Fehler war (wie in der
+// Lernrunde: wer erst falsch tippt, hat die Note nicht benannt); nach je 10 gezählten wechselt das Tempo („accel.“, `wechsel` = true).
+export function challengeRichtig(z, satz, zufall = Math.random) {
+  const richtig = z.richtig + (z.notefalsch ? 0 : 1), t = tempoNach(richtig), w = weiter(z);
+  const aus = auffuellen({ ...w, richtig, notefalsch: false, stufe: t.stufe, tempo: t.tempo }, satz, zufall);
+  return { z: aus, wechsel: t.stufe !== z.stufe, tempo: t };
+}
+// Ein Fehler: die Note bleibt, der Strom macht einen Satz um einen halben Takt nach vorn. Steht sie weniger als einen halben Takt vor der Ziellinie (oder genau einen:
+// dann ist sie nach dem Satz angekommen), ist das Spiel aus.
+export function challengeFalsch(z) {
+  const vorn = z.vorn - CHALLENGE.satz, EPS = 1e-9;
+  const aus = vorn <= EPS;
+  return { ...z, vorn: aus ? 0 : vorn, aus: z.aus || aus, fehler: z.fehler + 1, notefalsch: true };
+}
+// Die Uhr der Seite, rein: `letzte` ist die Zeit des vorigen Bildes (ms) oder null. Eine unsichtbare Seite hält die Uhr an (kein Zeitsprung beim Zurückkommen),
+// ein sehr langes Bild (Rechner schlief) zählt höchstens `maxDt` Sekunden. → { z, letzte }
+export function uhrSchritt(z, letzte, jetzt, { sichtbar = true, maxDt = 0.5 } = {}) {
+  if (!sichtbar) return { z, letzte: null };
+  if (letzte === null) return { z, letzte: jetzt };
+  return { z: schritt(z, Math.max(0, Math.min((jetzt - letzte) / 1000, maxDt))), letzte: jetzt };
+}
+// Das Ergebnis: „37 Noten – bis ins Allegro“ (ab dem Prestissimo mit der Zahl dazu: „bis ins Prestissimo (105/min)“)
+export const tempoEnde = (npm) => tempoName(npm) + (npm > TEMPI[TEMPI.length - 1].npm ? ` (${npm}/min)` : "");
+export const challengeText = ({ noten, npm }) => `${noten} ${noten === 1 ? "Note" : "Noten"} – bis ins ${tempoEnde(npm)}`;
+export const datumKurz = (wann) => (DATUM.test(String(wann)) ? `${wann.slice(8, 10)}.${wann.slice(5, 7)}.${wann.slice(0, 4)}` : "");
+export function bestwertText(stand, satz) {
+  const c = satzStand(stand, satz).challenge;
+  return c ? `Bestwert: ${challengeText(c)} · ${datumKurz(c.datum)}` : "Challenge: noch kein Bestwert";
+}
+// Eine fertige Challenge ins Gemerkte eintragen (nur mit mindestens einer richtigen Note; eine abgebrochene kommt nie hierher). → { neu: Bestwert verbessert, bisher }
+export function merkeChallenge(stand, satz, { noten, npm }, wann = datumZeit()) {
+  const key = satzKey(satz), alt = stand.saetze[key], bisher = alt?.challenge ?? null;
+  if (!(noten > 0) || (bisher && noten <= bisher.noten)) return { neu: false, bisher };
+  stand.saetze[key] = { ...(alt || leerSatz()), challenge: { noten, npm, datum: wann } };
+  return { neu: true, bisher };
+}
+
 // ---------------------------------------------------------------- Freischalten, Stand, Fortschritt (E-4)
 const KEY = "vk.lesen";
+const VERSION = 2;   // 1: Wahl und Sätze mit Rängen (Stufe 1, 2); 2: je Satz dazu der Bestwert der Challenge (Stufe 3). Alles Ältere bleibt lesbar: jede Version ab 1 wird gelesen, fehlende Felder gelten als leer
 export const VORGABE = { vorzeichen: "ohne", bereich: "kern", klang: true };
 const DATUM = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 export const datumZeit = (d = new Date()) => { const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
@@ -348,6 +429,8 @@ export function leseStand(speicher) {
     if (Number.isInteger(s.tempo) && s.tempo >= 0 && s.tempo <= 100) r.tempo = s.tempo;
     if (Number.isInteger(s.runden) && s.runden >= 0 && s.runden < 100000) r.runden = s.runden;
     for (const rang of RAENGE) if (s.raenge && typeof s.raenge[rang] === "string" && DATUM.test(s.raenge[rang])) r.raenge[rang] = s.raenge[rang];
+    const c = s.challenge;   // Bestwert der Challenge (Stufe 3, seit Version 2 des Eintrags): Noten, Noten je Minute am Ende, Datum – alles oder nichts
+    if (c && typeof c === "object" && Number.isInteger(c.noten) && c.noten > 0 && c.noten < 100000 && Number.isInteger(c.npm) && c.npm >= TEMPI[0].npm && c.npm < 10000 && typeof c.datum === "string" && DATUM.test(c.datum)) r.challenge = { noten: c.noten, npm: c.npm, datum: c.datum };
     // höher schließt niedriger ein: ein Gold ohne Bronze und Silber bekommt sie mit demselben Datum
     let hoechst = -1;
     RAENGE.forEach((x, i) => { if (r.raenge[x]) hoechst = i; });
@@ -357,7 +440,7 @@ export function leseStand(speicher) {
   return aus;
 }
 export function schreibeStand(speicher, stand) {
-  try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: 1, saetze: stand.saetze })); return true; } catch { return false; }
+  try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: VERSION, saetze: stand.saetze })); return true; } catch { return false; }
 }
 // Die Wahl (Vorzeichen, Bereich, Klang), geprüft; ein gesperrter Bereich fällt auf die Kernoktave zurück, ein nicht angebotenes Vorzeichen auf „ohne“
 export function leseEinstellung(speicher, stand = leerStand(), angebot = VORZEICHEN_ANGEBOT) {
@@ -367,7 +450,7 @@ export function leseEinstellung(speicher, stand = leerStand(), angebot = VORZEIC
   return { vorzeichen, bereich, klang: typeof o.klang === "boolean" ? o.klang : VORGABE.klang };
 }
 export function schreibeEinstellung(speicher, teil) {
-  try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: 1, ...teil })); return true; } catch { return false; }
+  try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: VERSION, ...teil })); return true; } catch { return false; }
 }
 // Die Zeile der eingeklappten Einstellungen: „ohne · Kern + darüber · Klang an“
 export const wahlZeile = ({ vorzeichen, bereich, klang }) => `${satzKurz({ vorzeichen, bereich })} · Klang ${klang ? "an" : "aus"}`;

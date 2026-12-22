@@ -540,3 +540,213 @@ test("Reihenfolge der Bereiche und Namen der Sets", () => {
   assert.equal(N.satzKurz(satz("alle")), "ohne · alle drei"); assert.equal(N.satzName(satz("darueber")), "ohne Vorzeichen · Kern + darüber");
   assert.equal(N.alleSaetze().length, 16); assert.equal(N.satzKey(satz("kern", "kreuz")), "kreuz.kern");
 });
+
+// ---------------------------------------------------------------- Stufe 3: Challenge (Konzept Abschnitt 5) mit simulierter Uhr
+const richtigeAntworten = (z, k, s = satz("kern"), zufall = zufallVon(11)) => { let aus = { z, wechsel: false }; for (let i = 0; i < k; i++) aus = N.challengeRichtig(aus.z, s, zufall); return aus; };
+
+test("Challenge: die benannten Tempi – Adagio 20/min bis Prestissimo 90, danach alle 10 Noten 15 mehr", () => {
+  const erwartet = [["Adagio", 20, 3], ["Andante", 30, 2], ["Moderato", 40, 1.5], ["Allegro", 50, 1.2], ["Vivace", 60, 1], ["Presto", 75, 0.8], ["Prestissimo", 90, 2 / 3]];
+  erwartet.forEach(([name, npm, takt], i) => {
+    for (const richtig of [i * 10, i * 10 + 9]) {
+      const t = N.tempoNach(richtig);
+      assert.deepEqual([t.name, t.npm, t.stufe], [name, npm, i], `${richtig} richtig`);
+      ungefaehr(t.takt, takt, `${name}: Sekunden je Takt`); ungefaehr(t.tempo, npm / 60, `${name}: Takte je Sekunde`);
+    }
+  });
+  for (const [richtig, npm] of [[60, 90], [69, 90], [70, 105], [80, 120], [100, 150]]) assert.deepEqual([N.tempoNach(richtig).name, N.tempoNach(richtig).npm], ["Prestissimo", npm], `${richtig} richtig`);
+  assert.equal(N.tempoName(20), "Adagio"); assert.equal(N.tempoName(74), "Vivace"); assert.equal(N.tempoName(75), "Presto"); assert.equal(N.tempoName(105), "Prestissimo");
+  assert.equal(N.tempoAngabe(N.tempoNach(30)), "Allegro · 50/min");
+});
+
+test("Challenge: das Tempo wechselt nach je 10 richtig benannten Noten – nicht früher, nicht später (mit „accel.“)", () => {
+  let z = N.neueChallenge({ satz: satz("kern"), zufall: zufallVon(2) });
+  ungefaehr(z.tempo, 20 / 60, "Start im Adagio"); assert.equal(z.art, "challenge"); assert.equal(z.stufe, 0);
+  const wechsel = [];
+  for (let i = 1; i <= 75; i++) {
+    const r = N.challengeRichtig(z, satz("kern"), zufallVon(i)); z = r.z;
+    if (r.wechsel) wechsel.push(i);
+    ungefaehr(z.tempo, N.tempoNach(i).tempo, `nach ${i} richtigen`); assert.equal(z.richtig, i);
+  }
+  assert.deepEqual(wechsel, [10, 20, 30, 40, 50, 60, 70], "genau nach 10, 20, … richtigen");
+  ungefaehr(N.challengeRichtig(richtigeAntworten(N.neueChallenge({ satz: satz("kern"), zufall: zufallVon(2) }), 9).z, satz("kern")).z.tempo, 0.5, "die zehnte setzt das Andante");
+  assert.equal(richtigeAntworten(N.neueChallenge({ satz: satz("kern"), zufall: zufallVon(2) }), 9).z.tempo, 20 / 60, "nach neun noch Adagio");
+});
+
+test("Challenge: aus genau beim Ankommen – Mitte der vordersten Note auf der Ziellinie", () => {
+  const z0 = { ...N.neueChallenge({ satz: satz("kern"), zufall: zufallVon(3) }), vorn: 1 };      // eine Takt vor der Ziellinie, Adagio: 3 s
+  const fast = N.schritt(z0, 2.99); assert.equal(fast.aus, false); ungefaehr(fast.vorn, 1 - 2.99 / 3, "noch nicht angekommen");
+  const da = N.schritt(fast, 0.02); assert.equal(da.aus, true); assert.equal(da.vorn, 0); assert.equal(da.angekommen, false, "kein Warten wie in der Lernrunde");
+  assert.equal(N.schritt(z0, 100).aus, true); assert.equal(N.schritt(N.schritt(z0, 100), 5).vorn, 0, "danach steht alles");
+  // kleine Schritte: aus im ersten Schritt, der die Ziellinie erreicht (3 s = 300 Schritte zu 10 ms)
+  let k = z0, schritte = 0; while (!k.aus && schritte < 1000) { k = N.schritt(k, 0.01); schritte++; }
+  assert.ok(schritte >= 300 && schritte <= 301, `nach ${schritte} Schritten`);
+  // aus dem schnellen Teil: von 4,5 Takten bis zur Linie – 2,5 Takte schnell (viermal Adagio), 2 Takte im Grundtempo
+  const start = N.neueChallenge({ satz: satz("kern"), zufall: zufallVon(3) });
+  const zeit = 2.5 / (4 * 20 / 60) + 2 * 3;
+  assert.equal(N.schritt(start, zeit - 0.01).aus, false); assert.equal(N.schritt(start, zeit + 0.01).aus, true);
+  // in der Lernrunde wartet die Note dagegen
+  assert.equal(N.schritt(neu(), 100).aus, false);
+});
+
+test("Challenge: Vorsprung – wer mithält, hat für jede Note einen Takt und zwei Takte Vorsprung; ein Hänger kostet Vorsprung", () => {
+  const s = satz("kern");
+  const spiel = (dauer, noten) => {   // der Spieler benennt jede Note `dauer` Sekunden, nachdem sie ganz in der Bahn ist
+    let z = N.neueChallenge({ satz: s, zufall: zufallVon(4) }), n = 0;
+    while (n < noten && !z.aus) {
+      while (z.vorn > N.STROM.takte && !z.aus) z = N.schritt(z, 0.01);              // die vorderste rückt herein
+      for (let t = 0; t < dauer - 1e-9 && !z.aus; t += 0.01) z = N.schritt(z, 0.01);
+      if (z.aus) break;
+      z = N.challengeRichtig(z, s, zufallVon(n + 50)).z; n++;
+    }
+    return { n, aus: z.aus };
+  };
+  // Im Adagio dauert ein Takt 3 s: wer eine Note in 2 s oder genau in 3 s benennt, hält ewig mit
+  assert.deepEqual(spiel(2, 12), { n: 12, aus: false });
+  assert.deepEqual(spiel(3, 12), { n: 12, aus: false }, "genau ein Takt je Note: der Vorsprung bleibt");
+  // wer 4 s je Note braucht (einen Takt und ein Drittel), verliert je Note ein Drittel Takt: die zwei Takte sind nach etwa sechs Noten aufgebraucht, dann ist aus
+  const lahm = spiel(4, 30); assert.equal(lahm.aus, true); assert.ok(lahm.n >= 4 && lahm.n <= 9, `aus nach ${lahm.n} Noten`);
+});
+
+test("Challenge: im Gleichschritt – ein Takt je Note – bleibt der Vorsprung bei zwei Takten stehen", () => {
+  let z = N.neueChallenge({ satz: satz("kern"), zufall: zufallVon(5) });
+  z = N.schritt(z, 2.5 / (4 * 20 / 60));                                             // die erste Note rückt schnell herein (4,5 → 2 Takte) und steht dann im Grundtempo
+  ungefaehr(z.vorn, 2, "zwei Takte Vorsprung nach dem schnellen Nachrücken");
+  for (let i = 0; i < 8; i++) {                                                       // immer genau einen Takt (3 s) nach dem Erscheinen benannt
+    z = N.schritt(z, 3); ungefaehr(z.vorn, 1, `Note ${i}: ein Takt weniger`);
+    z = N.challengeRichtig(z, satz("kern"), zufallVon(i)).z; ungefaehr(z.vorn, 2, `Note ${i}: die nächste steht wieder zwei Takte davor`);
+    assert.equal(z.aus, false);
+  }
+});
+
+test("Challenge: ein Fehler rückt den Strom einen halben Takt vor, die Note bleibt und zählt nicht; weniger als ein halber Takt übrig – aus", () => {
+  const z0 = { ...N.neueChallenge({ satz: satz("kern"), zufall: zufallVon(6) }), vorn: 1.2 }, erste = N.vorderste(z0);
+  let z = N.challengeFalsch(z0);
+  ungefaehr(z.vorn, 0.7, "ein halber Takt nach vorn"); assert.equal(z.aus, false); assert.equal(N.vorderste(z).id, erste.id, "die Note bleibt"); assert.equal(z.beantwortet, 0);
+  assert.equal(z.halt, false, "der Strom läuft weiter (kein Halt wie in der Lernrunde)"); assert.equal(z.fehler, 1);
+  z = N.schritt(z, 1); assert.ok(z.vorn < 0.7, "der Strom bewegt sich danach weiter");
+  z = N.challengeFalsch({ ...z, vorn: 0.7 });
+  ungefaehr(z.vorn, 0.2, "noch ein halber Takt"); assert.equal(z.aus, false, "0,2 Takte sind noch nicht angekommen");
+  const aus = N.challengeFalsch(z); assert.equal(aus.aus, true, "weniger als ein halber Takt übrig: aus"); assert.equal(aus.vorn, 0);
+  assert.equal(N.challengeFalsch({ ...z0, vorn: 0.5 }).aus, true, "genau ein halber Takt: nach dem Satz an der Ziellinie");
+  assert.equal(N.challengeFalsch({ ...z0, vorn: 0.51 }).aus, false); ungefaehr(N.challengeFalsch({ ...z0, vorn: 0.51 }).vorn, 0.01, "ein Hauch bleibt");
+  assert.equal(N.challengeFalsch({ ...z0, vorn: 0.49 }).aus, true);
+  assert.equal(N.challengeFalsch({ ...z0, vorn: 4 }).aus, false); ungefaehr(N.challengeFalsch({ ...z0, vorn: 4 }).vorn, 3.5, "auch weit vorn ein Satz von einem halben Takt");
+  // die Note nach einem Fehler benannt: zählt nicht, das Tempo wechselt nicht früher
+  let k = richtigeAntworten(N.neueChallenge({ satz: satz("kern"), zufall: zufallVon(6) }), 9).z;
+  k = N.challengeFalsch({ ...k, vorn: 3 });
+  const r = N.challengeRichtig(k, satz("kern"), zufallVon(7));
+  assert.equal(r.z.richtig, 9, "nach einem Fehler an dieser Note zählt sie nicht"); assert.equal(r.wechsel, false); assert.equal(r.z.notefalsch, false, "die nächste Note beginnt neu");
+  const nochmal = N.challengeRichtig(r.z, satz("kern"), zufallVon(8)); assert.equal(nochmal.z.richtig, 10); assert.equal(nochmal.wechsel, true);
+});
+
+test("Challenge: Pause und unsichtbare Seite halten die Uhr", () => {
+  const z = N.schritt(N.neueChallenge({ satz: satz("kern"), zufall: zufallVon(7) }), 1);   // noch im schnellen Teil
+  const p = N.pausiere(z, true);
+  assert.equal(N.schritt(p, 600).vorn, z.vorn, "in der Pause steht der Strom"); assert.equal(N.schritt(p, 600).aus, false);
+  ungefaehr(z.vorn - N.schritt(N.pausiere(p, false), 1).vorn, z.vorn - N.schritt(z, 1).vorn, "nach der Pause geht es weiter, wo es stand")
+  // die Uhr der Seite: Bilder alle 16 ms; die Seite ist 5 Minuten unsichtbar – danach geht es genau dort weiter
+  let letzte = null, a = z, t = 1000;
+  for (let i = 0; i < 10; i++) { const u = N.uhrSchritt(a, letzte, t, { sichtbar: true }); a = u.z; letzte = u.letzte; t += 16; }
+  const davor = a.vorn;
+  for (let i = 0; i < 100; i++) { const u = N.uhrSchritt(a, letzte, t, { sichtbar: false }); a = u.z; letzte = u.letzte; t += 3000; }   // 300 s unsichtbar
+  assert.equal(a.vorn, davor, "unsichtbar: keine Zeit vergeht"); assert.equal(letzte, null);
+  const zurueck = N.uhrSchritt(a, letzte, t, { sichtbar: true });
+  assert.equal(zurueck.z.vorn, davor, "das erste Bild danach zählt keine Zeit"); assert.equal(zurueck.letzte, t);
+  const weiter = N.uhrSchritt(zurueck.z, zurueck.letzte, t + 100, { sichtbar: true });
+  ungefaehr(davor - weiter.z.vorn, 0.1 * 4 * (20 / 60), "danach läuft die Uhr wie vorher (hier noch im schnellen Teil)");
+  // ein Bild nach langem Schlaf des Rechners zählt höchstens eine halbe Sekunde
+  const lang = N.uhrSchritt(a, 1000, 1000 + 60000, { sichtbar: true }); ungefaehr(a.vorn - lang.z.vorn, 0.5 * 4 * (20 / 60), "höchstens 0,5 s");
+});
+
+test("Challenge: zufällige Noten – gleich verteilt über den Tonvorrat, nie dieselbe zweimal hintereinander, nur aus dem Set", () => {
+  for (const s of N.alleSaetze()) {
+    const vorrat = new Set(N.tonvorrat(s).map((n) => n.id)), zufall = zufallVon(9 + vorrat.size);
+    let z = N.neueChallenge({ satz: s, zufall }), zaehler = new Map(), davor = null;
+    assert.equal(z.noten.length, N.CHALLENGE.vorrat, "der Strom hat Noten bereit");
+    for (let i = 0; i < 3000; i++) {
+      const n = N.vorderste(z);
+      assert.ok(vorrat.has(n.id), `${N.satzKey(s)}: ${n.id} gehört zum Set`);
+      if (davor) assert.notEqual(n.id, davor, `${N.satzKey(s)}: nie dieselbe zweimal hintereinander`);
+      davor = n.id; zaehler.set(n.id, (zaehler.get(n.id) ?? 0) + 1);
+      z = N.challengeRichtig(z, s, zufall).z;
+      assert.equal(z.noten.length, N.CHALLENGE.vorrat);
+    }
+    if (s.vorzeichen !== "gemischt") {
+      const soll = 3000 / vorrat.size;
+      for (const [id, k] of zaehler) assert.ok(k > soll * 0.7 && k < soll * 1.3, `${N.satzKey(s)}: ${id} ${k}× statt rund ${Math.round(soll)}×`);
+      assert.equal(zaehler.size, vorrat.size, "jede Note kommt vor");
+    } else {   // gemischt: erst die Gruppe, je ein Drittel – dann die Note in der Gruppe
+      const je = [0, 0, 0];
+      for (const [id, k] of zaehler) { const n = N.tonvorrat(s).find((x) => x.id === id); je[n.vz === 0 ? 0 : n.vz > 0 ? 1 : 2] += k; }
+      for (const k of je) assert.ok(k > 3000 / 3 * 0.9 && k < 3000 / 3 * 1.1, `${N.satzKey(s)}: Gruppen ${je}`);
+    }
+  }
+});
+
+test("Challenge: in allen Sets möglich, in denen die Lernrunde offen ist – und nicht in gesperrten wählbar", () => {
+  const stand = N.leerStand();
+  const offenAnfang = N.alleSaetze().filter((s) => N.offen(stand, s));
+  assert.equal(offenAnfang.length, 4, "zuerst die vier Kernoktaven");
+  for (const s of offenAnfang) assert.doesNotThrow(() => N.neueChallenge({ satz: s, zufall: zufallVon(1) }));
+  N.merkeRunde(stand, satz("kern", "kreuz"), runde(12));
+  assert.equal(N.alleSaetze().filter((s) => N.offen(stand, s)).length, 5, "Bronze in „Kreuz · Kern“ öffnet „Kreuz · + darüber“ – und mit ihm seine Challenge");
+});
+
+test("Challenge: Bestwert je Set – nur wer ihn übertrifft, ersetzt ihn; Noten, Tempo und Datum", () => {
+  const stand = N.leerStand(), k = satz("kern", "kreuz"), g = satz("kern", "b");
+  assert.deepEqual(N.merkeChallenge(stand, k, { noten: 0, npm: 20 }, "2026-12-22T10:00:00"), { neu: false, bisher: null }, "ohne richtige Note kein Bestwert");
+  assert.equal(N.satzStand(stand, k).challenge, undefined);
+  assert.deepEqual(N.merkeChallenge(stand, k, { noten: 37, npm: 50 }, "2026-12-22T10:00:00"), { neu: true, bisher: null });
+  assert.deepEqual(N.satzStand(stand, k).challenge, { noten: 37, npm: 50, datum: "2026-12-22T10:00:00" });
+  assert.equal(N.merkeChallenge(stand, k, { noten: 30, npm: 40 }, "2026-12-23T10:00:00").neu, false, "schlechter: bleibt");
+  assert.equal(N.merkeChallenge(stand, k, { noten: 37, npm: 50 }, "2026-12-23T10:00:00").neu, false, "gleich: bleibt, mit dem alten Datum");
+  assert.equal(N.satzStand(stand, k).challenge.datum, "2026-12-22T10:00:00");
+  const r = N.merkeChallenge(stand, k, { noten: 61, npm: 90 }, "2026-12-24T09:00:00");
+  assert.equal(r.neu, true); assert.equal(r.bisher.noten, 37); assert.deepEqual(N.satzStand(stand, k).challenge, { noten: 61, npm: 90, datum: "2026-12-24T09:00:00" });
+  assert.equal(N.satzStand(stand, g).challenge, undefined, "je Set für sich");
+  // Texte
+  assert.equal(N.challengeText({ noten: 37, npm: 50 }), "37 Noten – bis ins Allegro"); assert.equal(N.challengeText({ noten: 1, npm: 20 }), "1 Note – bis ins Adagio");
+  assert.equal(N.challengeText({ noten: 88, npm: 105 }), "88 Noten – bis ins Prestissimo (105/min)");
+  assert.equal(N.bestwertText(stand, k), "Bestwert: 61 Noten – bis ins Prestissimo · 24.12.2026"); assert.equal(N.bestwertText(stand, g), "Challenge: noch kein Bestwert");
+  assert.equal(N.datumKurz("2026-12-22T10:00:00"), "22.12.2026"); assert.equal(N.datumKurz("gestern"), "");
+});
+
+test("Challenge: der Bestwert überlebt Speichern und Laden, eine Lernrunde lässt ihn stehen, Ränge bleiben", () => {
+  const m = new Map(), sp = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+  const stand = N.leseStand(sp), s = satz("kern");
+  N.merkeChallenge(stand, s, { noten: 22, npm: 40 }, "2026-12-22T10:00:00");
+  N.merkeRunde(stand, s, runde(16), "2026-12-22T11:00:00");
+  assert.equal(N.schreibeStand(sp, stand), true);
+  const roh = JSON.parse(m.get("vk.lesen")); assert.equal(roh.v, 2);
+  const neuGeladen = N.leseStand(sp), st = N.satzStand(neuGeladen, s);
+  assert.deepEqual(st.challenge, { noten: 22, npm: 40, datum: "2026-12-22T10:00:00" }); assert.equal(st.beste, 16); assert.equal(N.rangVon(neuGeladen, s), "silber");
+  assert.equal(N.merkeChallenge(neuGeladen, s, { noten: 5, npm: 20 }).neu, false);
+});
+
+test("Challenge: der Stand aus Stufe 1 und 2 (Version 1, ohne Challenge) wird weiter gelesen und beim Schreiben nicht beschädigt", () => {
+  const alt = { v: 1, vorzeichen: "kreuz", bereich: "darueber", klang: false, saetze: {
+    "ohne.kern": { beste: 18, tempo: 80, runden: 4, raenge: { bronze: "2026-12-20T10:00:00", silber: "2026-12-21T10:00:00" } },
+    "kreuz.kern": { beste: 13, tempo: null, runden: 2, raenge: { bronze: "2026-12-22T09:00:00" } } } };
+  const m = new Map([["vk.lesen", JSON.stringify(alt)]]), sp = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+  const stand = N.leseStand(sp);
+  assert.deepEqual(N.satzStand(stand, satz("kern")), { beste: 18, tempo: 80, runden: 4, raenge: alt.saetze["ohne.kern"].raenge }, "genau wie vorher, ohne neues Feld");
+  assert.equal(N.rangVon(stand, satz("kern", "kreuz")), "bronze"); assert.equal(N.offen(stand, satz("darueber", "kreuz")), true);
+  assert.deepEqual(N.leseEinstellung(sp, stand), { vorzeichen: "kreuz", bereich: "darueber", klang: false });
+  assert.equal(N.bestwertText(stand, satz("kern")), "Challenge: noch kein Bestwert");
+  N.merkeChallenge(stand, satz("kern"), { noten: 12, npm: 30 }, "2026-12-23T08:00:00"); N.schreibeStand(sp, stand);
+  const neu2 = JSON.parse(m.get("vk.lesen"));
+  assert.equal(neu2.v, 2); assert.equal(neu2.vorzeichen, "kreuz", "die Wahl bleibt beim Schreiben des Stands"); assert.equal(neu2.saetze["ohne.kern"].raenge.silber, "2026-12-21T10:00:00");
+  assert.deepEqual(neu2.saetze["ohne.kern"].challenge, { noten: 12, npm: 30, datum: "2026-12-23T08:00:00" }); assert.equal(neu2.saetze["kreuz.kern"].challenge, undefined);
+  // eine spätere, unbekannte Version wird nicht beschädigt gelesen
+  m.set("vk.lesen", JSON.stringify({ ...neu2, v: 3, zukunft: { a: 1 } }));
+  assert.equal(N.satzStand(N.leseStand(sp), satz("kern")).challenge.noten, 12);
+});
+
+test("Challenge: beschädigter Bestwert wird still verworfen, der Rest des Satzes bleibt", () => {
+  for (const c of [null, "x", 5, [], {}, { noten: 0, npm: 20, datum: "2026-12-22T10:00:00" }, { noten: 1.5, npm: 20, datum: "2026-12-22T10:00:00" }, { noten: 5, npm: 7, datum: "2026-12-22T10:00:00" },
+    { noten: 5, npm: 20, datum: "gestern" }, { noten: 5, npm: 20 }, { noten: -3, npm: 20, datum: "2026-12-22T10:00:00" }, { noten: 1e9, npm: 20, datum: "2026-12-22T10:00:00" }]) {
+    const sp = { getItem: () => JSON.stringify({ v: 2, saetze: { "ohne.kern": { beste: 14, tempo: null, runden: 2, raenge: { bronze: "2026-12-01T10:00:00" }, challenge: c } } }), setItem() {} };
+    const st = N.satzStand(N.leseStand(sp), satz("kern"));
+    assert.equal(st.challenge, undefined, JSON.stringify(c)); assert.equal(st.beste, 14, "der Rest bleibt");
+  }
+});

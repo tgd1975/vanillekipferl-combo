@@ -205,6 +205,21 @@ const lesenEnde = (satz, fehler = 3) => async (p) => {   // 20 Noten, jede dritt
   }
   await p.waitForSelector("#ende:not([hidden])"); await p.waitForTimeout(300);
 };
+// Challenge (Stufe 3, Abschnitt 5): fester Zufall, Uhr angehalten, Noten von Hand benannt; der Fehler-Satz, „accel.“, die Pause und das Ende („Fine.“) lassen sich so gleich ansehen
+const challengeLauf = (satz, vorspulen = 2.5) => async (p) => {
+  if (satz) await lesenSatz(satz)(p);
+  await p.evaluate(() => { let z = 7; VKN.runde.zufall = () => { z = (z * 16807) % 2147483647; return (z - 1) / 2147483646; }; });
+  await p.click("#challengeBtn"); await p.evaluate(() => VKN.halteUhr()); await p.evaluate((v) => VKN.spule(v), vorspulen); await p.waitForTimeout(250);
+};
+const challengeRichtig = (k) => (p) => p.evaluate((k) => { for (let i = 0; i < k; i++) { while (VKN.runde.z.vorn > 4) VKN.spule(0.05); VKN.antworte(VKN.vorderste().antwort); } }, k);
+const challengeAccel = (satz) => async (p) => { await challengeLauf(satz)(p); await challengeRichtig(10)(p); await p.waitForTimeout(200); };   // „accel.“ steht 1,8 s
+const challengePause = (satz) => async (p) => { await challengeLauf(satz)(p); await challengeRichtig(4)(p); await p.click("#pauseBtn"); await p.waitForTimeout(250); };
+const challengeFehler = (satz) => async (p) => {
+  await challengeLauf(satz)(p); await challengeRichtig(3)(p);
+  await p.evaluate(() => { while (VKN.runde.z.vorn > 4) VKN.spule(0.05); VKN.spule(1.5); const n = VKN.vorderste(), alle = [...document.querySelectorAll("#tasten button")].map((b) => b.dataset.name); VKN.antworte(alle.find((x) => x !== n.antwort)); });
+  await p.waitForTimeout(150);
+};
+const challengeFine = (satz, richtige = 21) => async (p) => { await challengeLauf(satz)(p); await challengeRichtig(richtige)(p); await p.evaluate(() => VKN.spule(60)); await p.waitForSelector("#fine:not([hidden])"); await p.waitForTimeout(300); };
 // ein Stand, in dem alle vier Bereiche offen sind (Bronze in Kern, + darüber und + darunter), und das größte Set gewählt
 const lesenOffen = async (p) => {
   await p.evaluate(() => localStorage.setItem("vk.lesen", JSON.stringify({ v: 1, bereich: "alle", klang: false, saetze: {
@@ -466,6 +481,13 @@ const SEITEN = [
   { name: "Lesen Pause", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenLauf({ vorzeichen: "ohne", bereich: "darunter" })(p); await p.click("#pauseBtn"); await p.waitForTimeout(250); } },
   { name: "Lesen Ende · Kern (mit Fehlern)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenEnde(null) },
   { name: "Lesen Ende · alle drei (mit Fehlern, neu geöffnet)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenEnde({ vorzeichen: "ohne", bereich: "alle" }) },
+  { name: "Lesen Challenge · Lauf · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: challengeLauf(null) },
+  { name: "Lesen Challenge · Lauf · gemischt · alle drei (drei Reihen Antworten, höchste Bahn)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffen(p); await challengeLauf({ vorzeichen: "gemischt", bereich: "alle" })(p); } },
+  { name: "Lesen Challenge · „accel.“ (Tempowechsel) · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffen(p); await challengeAccel({ vorzeichen: "gemischt", bereich: "alle" })(p); } },
+  { name: "Lesen Challenge · Fehler (Strom einen halben Takt vor) · gemischt · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: challengeFehler({ vorzeichen: "gemischt", bereich: "kern" }) },
+  { name: "Lesen Challenge · Pause (Bahn zugedeckt) · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffen(p); await challengePause({ vorzeichen: "gemischt", bereich: "alle" })(p); } },
+  { name: "Lesen Challenge · Ende „Fine.“ · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: challengeFine(null) },
+  { name: "Lesen Challenge · Ende „Fine.“ · gemischt · alle drei (Prestissimo, neuer Bestwert)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffen(p); await challengeFine({ vorzeichen: "gemischt", bereich: "alle" }, 65)(p); } },
   { name: "Lesen Ende · Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenEnde({ vorzeichen: "ohne", bereich: "alle" })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
@@ -598,6 +620,9 @@ function messen(MIN) {
       bahn: bahn && { unten: Math.round(bahn.bottom), h: Math.round(bahn.h), w: Math.round(bahn.w), imBild: bahn.top >= 0 && bahn.bottom <= H + 0.5 },
       antwort: antwort && { unten: Math.round(antwort.bottom), imBild: antwort.bottom <= H + 0.5 },
       ende: ende && { unten: Math.round(ende.bottom), imBild: ende.bottom <= H + 0.5 },
+      modus: window.VKN ? VKN.runde.modus : null, fine: rect("#fine") && { unten: Math.round(rect("#fine").bottom), imBild: rect("#fine").bottom <= H + 0.5 },
+      zeitbonusDa: !!rect("#tempo"), decke: (() => { const d = rect("#decke"), b = rect("#bahn"); return d && b && { deckt: Math.abs(d.h - b.h) < 3 && Math.abs(d.w - b.w) < 3 }; })(),
+      tempoAngabe: (() => { const t = document.getElementById("tempoAngabe"), svg = document.querySelector("#bahn svg.bahn-svg"); if (!t || !svg || !sichtbar(t)) return null; const bb = t.getBBox(), vb = svg.viewBox.baseVal; return { imBild: bb.x >= 0 && bb.x + bb.width <= vb.width && bb.y >= -0.5, text: t.textContent.trim() }; })(),
       leiste: !!leiste, wahlDa: !!rect("#wahlZeile"), merkhilfeDa: !!rect("#merkhilfe"), startDa: !!rect("#startBtn"),
       vorzeichen: window.VKN ? VKN.runde.satz.vorzeichen : null, reihen: document.querySelectorAll("#tasten .tasten").length, tasten: knoepfe.length, tastenMinB: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.width))) : null,
       tastenMinH: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.height))) : null,
@@ -748,13 +773,21 @@ function messen(MIN) {
         // Notenlesetrainer (Konzept Notenlesen, Abschnitt 3): hochkant alles ohne Scrollen im Bild (auch beim kleinen iPhone; mit offenen Einstellungen oder Merkhilfe darf die Seite
         // scrollen); quer in zwei Spalten, Bahn und Antworten (und das Ende) ganz im Bild; Antwortknöpfe 44px hoch, mindestens 40px breit; Einstellungen und Merkhilfe nur außerhalb der Runde
         if (s.lesen && m.lesen) {
-          const L = m.lesen, lauf = L.phase === "lauf" || L.phase === "falsch", offen = (m.wahlZeile && !m.wahlZeile.zu) || (m.merkhilfe && m.merkhilfe.offen);
-          werte.push(`${L.phase}${L.pause ? " (Pause)" : ""}; Bahn ${L.bahn ? `${L.bahn.w}×${L.bahn.h}px, ${L.bahn.imBild ? "im Bild" : "NICHT im Bild"}` : "–"}${L.antwort ? `, Antworten ${L.antwort.imBild ? "im Bild" : "NICHT im Bild"} (${L.reihen} Reihe${L.reihen === 1 ? "" : "n"})` : ""}${L.ende ? `, Ende bis ${L.ende.unten}px` : ""}; Seite ${L.seiteH}px von ${f.h}px`);
+          const L = m.lesen, lauf = L.phase === "lauf" || L.phase === "falsch", fine = L.phase === "fine", offen = (m.wahlZeile && !m.wahlZeile.zu) || (m.merkhilfe && m.merkhilfe.offen);
+          werte.push(`${L.phase}${L.pause ? " (Pause)" : ""}; Bahn ${L.bahn ? `${L.bahn.w}×${L.bahn.h}px, ${L.bahn.imBild ? "im Bild" : "NICHT im Bild"}` : "–"}${L.antwort ? `, Antworten ${L.antwort.imBild ? "im Bild" : "NICHT im Bild"} (${L.reihen} Reihe${L.reihen === 1 ? "" : "n"})` : ""}${L.ende ? `, Ende bis ${L.ende.unten}px` : ""}${L.fine ? `, Fine bis ${L.fine.unten}px` : ""}${L.tempoAngabe ? `, „${L.tempoAngabe.text}“` : ""}; Seite ${L.seiteH}px von ${f.h}px`);
           if (L.seiteB > f.w + 1) m.sonst.push(`Lesen: die Seite ist breiter als das Bild (${L.seiteB}px bei ${f.w}px)`);
-          if (lauf && (L.wahlDa || L.merkhilfeDa)) m.sonst.push("Lesen: Einstellungen oder Merkhilfe sind während der Runde da");
-          if (!lauf && !L.merkhilfeDa && L.phase !== "falsch") m.sonst.push("Lesen: die Merkhilfe fehlt im Startbild oder am Ende");
-          if (lauf && !L.leiste) m.sonst.push("Lesen: die Leiste fehlt in der Runde");
-          if (lauf && !L.schlüsselSichtbar) m.sonst.push("Lesen: kein Schlüssel auf der Bahn");
+          if ((lauf || fine) && (L.wahlDa || L.merkhilfeDa)) m.sonst.push("Lesen: Einstellungen oder Merkhilfe sind während der Runde da");
+          if (!lauf && !fine && !L.merkhilfeDa && L.phase !== "falsch") m.sonst.push("Lesen: die Merkhilfe fehlt im Startbild oder am Ende");
+          if ((lauf || fine) && !L.leiste) m.sonst.push("Lesen: die Leiste fehlt in der Runde");
+          if ((lauf || fine) && !L.schlüsselSichtbar) m.sonst.push("Lesen: kein Schlüssel auf der Bahn");
+          if (L.modus === "challenge" && (lauf || fine)) {   // Stufe 3: Tempoangabe über der Notenzeile ganz im Bild, kein Zeitbonus, in der Pause deckt die Decke die ganze Bahn zu, am Ende steht „Fine.“
+            if (!L.tempoAngabe || !L.tempoAngabe.imBild) m.sonst.push("Lesen: die Tempoangabe der Challenge fehlt oder ragt aus der Bahn");
+            if (L.zeitbonusDa) m.sonst.push("Lesen: in der Challenge steht der Zeitbonus-Balken");
+            if (L.pause && !(L.decke && L.decke.deckt)) m.sonst.push("Lesen: in der Pause der Challenge deckt nichts die Bahn zu");
+            if (!L.pause && L.decke) m.sonst.push("Lesen: die Decke der Pause steht ohne Pause da");
+            if (fine && (!L.tempoAngabe || L.tempoAngabe.text !== "Fine.")) m.sonst.push("Lesen: am Ende der Challenge fehlt „Fine.“ über der Bahn");
+            if (fine && !L.fine) m.sonst.push("Lesen: das Ergebnis der Challenge fehlt");
+          }
           if (lauf && L.tasten && (L.tastenMinH < MIN_HOEHE - 0.01 || L.tastenMinB < 40)) m.sonst.push(`Lesen: Antwortknöpfe zu klein (${L.tastenMinB}×${L.tastenMinH}px, verlangt 40×44px)`);
           const knoepfeSoll = { ohne: [7, 1], kreuz: [5, 1], b: [5, 1], gemischt: [17, 3] }[L.vorzeichen] || [7, 1];   // Stufe 2: Kreuz oben, Stammtöne Mitte, B unten – ein Set zeigt nur seine Reihen
           if (lauf && L.tasten && (L.tasten !== knoepfeSoll[0] || L.reihen !== knoepfeSoll[1])) m.sonst.push(`Lesen: ${L.tasten} Antwortknöpfe in ${L.reihen} Reihe(n), verlangt ${knoepfeSoll[0]} in ${knoepfeSoll[1]}`);
@@ -763,12 +796,14 @@ function messen(MIN) {
             if (L.bahn && !L.bahn.imBild) m.sonst.push("Lesen: die Bahn ist nicht ganz im Bild");
             if (lauf && L.antwort && !L.antwort.imBild) m.sonst.push("Lesen: die Antworten sind nicht ganz im Bild");
             if (L.ende && !L.ende.imBild) m.sonst.push("Lesen: das Ende der Runde ist nicht ganz im Bild");
+            if (L.fine && !L.fine.imBild) m.sonst.push("Lesen: das Ende der Challenge ist nicht ganz im Bild");
           }
           if (f.w > f.h && !offen) {   // quer: Bahn und Antworten ganz im Bild, auch mit dem größten Set; das Startbild und das Ende ebenfalls
             if (L.bahn && !L.bahn.imBild) m.sonst.push(`Lesen: quer ist die Bahn nicht ganz im Bild (bis ${L.bahn.unten}px von ${f.h}px)`);
             if (lauf && L.antwort && !L.antwort.imBild) m.sonst.push(`Lesen: quer sind die Antworten nicht ganz im Bild (bis ${L.antwort.unten}px von ${f.h}px)`);
             if (L.ende && !L.ende.imBild) m.sonst.push(`Lesen: quer ist das Ende nicht ganz im Bild (bis ${L.ende.unten}px von ${f.h}px)`);
-            if (L.seiteH > f.h && ["bereit", "ende"].includes(L.phase)) m.sonst.push(`Lesen: quer scrollt die Seite (${L.seiteH}px bei ${f.h}px)`);   // die Seitenhöhe, nicht nur #ende: schon 1px zu viel ist ein Scrollbalken
+            if (L.fine && !L.fine.imBild) m.sonst.push(`Lesen: quer ist das Ende der Challenge nicht ganz im Bild (bis ${L.fine.unten}px von ${f.h}px)`);
+            if (L.seiteH > f.h && ["bereit", "ende", "fine"].includes(L.phase)) m.sonst.push(`Lesen: quer scrollt die Seite (${L.seiteH}px bei ${f.h}px)`);   // die Seitenhöhe, nicht nur #ende: schon 1px zu viel ist ein Scrollbalken
           }
         }
         if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");

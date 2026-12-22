@@ -5,10 +5,10 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=1d6a17f1"></script>
+<script src="../js/thema.js?v=dafb8b9b"></script>
 <title>Notenlesetrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=1d6a17f1">
-<link rel="stylesheet" href="lesen.css?v=1d6a17f1">
+<link rel="stylesheet" href="../kopf.css?v=dafb8b9b">
+<link rel="stylesheet" href="lesen.css?v=dafb8b9b">
 </head>
 <body>
 <header class="kopf">
@@ -48,6 +48,7 @@
     <div class="start-info" id="startInfo">
       <p class="start-name" id="startName"></p>
       <p class="start-rang" id="startRang"></p>
+      <p class="start-rang start-best" id="startBest"></p>
     </div>
 
     <div class="bahn" id="bahn"></div>
@@ -61,7 +62,19 @@
 
     <div class="knoepfe start" id="startBox">
       <button id="startBtn" type="button" class="prim">Lernrunde starten</button>
+      <button id="challengeBtn" type="button" title="Challenge: die Noten kommen zufällig und immer schneller – kommt eine Note am Schlüssel an, ist das Spiel aus">⚡ Challenge</button>
     </div>
+
+    <!-- Ende der Challenge („Fine.“): die Bahn bleibt stehen, darunter das Ergebnis -->
+    <section class="fine" id="fine" aria-label="Ergebnis der Challenge" hidden>
+      <p class="f-zahl"><b id="fZahl">0</b> <span id="fNoten">Noten</span></p>
+      <p class="e-zeile" id="fText"></p>
+      <p class="e-zeile f-best" id="fBest" role="status"></p>
+      <div class="knoepfe e-knoepfe">
+        <button id="fNochmalBtn" class="prim" type="button">Noch einmal</button>
+        <button id="fStartBtn" type="button">Zum Start</button>
+      </div>
+    </section>
 
     <section class="ende" id="ende" aria-label="Ergebnis der Runde" hidden>
       <div class="e-links">
@@ -88,7 +101,7 @@
   </section>
 </main>
 
-<script src="../js/synth.js?v=1d6a17f1"></script>
-<script type="module" src="lesen.js?v=1d6a17f1"></script>
+<script src="../js/synth.js?v=dafb8b9b"></script>
+<script type="module" src="lesen.js?v=dafb8b9b"></script>
 </body>
 </html>

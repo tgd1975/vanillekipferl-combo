@@ -279,7 +279,9 @@ Noten als ganze Noten im Abstand eines Takts, die Bahn überall **vier Takte** l
 und verschwindet; falsch: Band rot mit ✗, ihr Name unter der Note, der richtige Antwortknopf grün mit ✓ (nie nur Farbe). Die Antworten sind ein Raster aus 7 Spalten, Knöpfe
 mindestens 40px breit und 44px hoch, 8px Luft, in **drei Reihen** (Kreuz oben, Stammtöne Mitte, B unten; jede Spalte ein Stammton, leere Plätze bleiben leer – so liegt jeder Knopf in jedem Set an derselben Stelle);
 ein Set zeigt nur seine Reihen. Die Zeichen ♯ und ♭ stehen nur auf den Knöpfen der Einstellung „Vorzeichen“ (Text, keine Notenzeichen); quer liegt die Bahn links, Leiste, Zeitbonus und Antworten rechts. Bewegung nur als `transform`; bei „Bewegung reduzieren“
-rücken die Noten in Viertel-Takt-Schritten und hüpfen nicht.
+rücken die Noten in Viertel-Takt-Schritten und hüpfen nicht. **Challenge:** Die Bahn ist um eine Reihe höher, in der links die **Tempoangabe** steht („Adagio · 20/min“, fett und kursiv in `currentColor`, wie im Notenblatt; beim
+Wechsel kurz „accel.“ dahinter, am Ende größer „Fine.“) – ✓ und ✗ der Noten sitzen darunter und stoßen nie daran; in der **Pause** deckt ein Knopf in der Farbe des Blatts die ganze Bahn zu („Pause – weiter mit ▶“); am Ende steht darunter
+die Zahl der Noten statt der Antworten. Keine neue Farbe.
 
 ### 7.3 Kopfleiste
 
