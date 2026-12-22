@@ -259,6 +259,356 @@
     }
    ],
    "protected": true
+  },
+  {
+   "id": "morgengruss",
+   "title": "Morgengruß · Lagenübung",
+   "kurztitel": "Morgengruß",
+   "year": 2026,
+   "order": 4,
+   "abzeichen": "🌅",
+   "credits": "Ali",
+   "key": "C-Dur",
+   "time": [
+    2,
+    4
+   ],
+   "parts": [
+    {
+     "id": "lage0",
+     "name": "Gitarre, 0. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "0. Lage",
+      "sub": "Bünde 0–4"
+     }
+    },
+    {
+     "id": "lage2",
+     "name": "Gitarre, II. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "II. Lage",
+      "sub": "Bünde 2–5"
+     }
+    },
+    {
+     "id": "lage5",
+     "name": "Gitarre, V. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "V. Lage",
+      "sub": "Bünde 5–8"
+     }
+    },
+    {
+     "id": "lage7",
+     "name": "Gitarre, VII. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "VII. Lage",
+      "sub": "Bünde 7–10"
+     }
+    }
+   ],
+   "pdf": {
+    "file": "noten/morgengruss-notensatz.pdf.enc",
+    "pages": 2
+   },
+   "pages": [
+    "1 Melodie · 2 Griffhilfe"
+   ],
+   "sheets": [
+    {
+     "id": "lage0",
+     "title": "0. Lage"
+    }
+   ],
+   "protected": true
+  },
+  {
+   "id": "kleiner-walzer",
+   "title": "Kleiner Walzer · Lagenübung",
+   "kurztitel": "Kleiner Walzer",
+   "year": 2026,
+   "order": 5,
+   "abzeichen": "🎠",
+   "credits": "Ali",
+   "key": "C-Dur",
+   "time": [
+    3,
+    4
+   ],
+   "parts": [
+    {
+     "id": "lage0",
+     "name": "Gitarre, 0. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "0. Lage",
+      "sub": "Bünde 0–4"
+     }
+    },
+    {
+     "id": "lage2",
+     "name": "Gitarre, II. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "II. Lage",
+      "sub": "Bünde 2–5"
+     }
+    },
+    {
+     "id": "lage5",
+     "name": "Gitarre, V. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "V. Lage",
+      "sub": "Bünde 5–8"
+     }
+    },
+    {
+     "id": "lage7",
+     "name": "Gitarre, VII. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "VII. Lage",
+      "sub": "Bünde 7–10"
+     }
+    }
+   ],
+   "pdf": {
+    "file": "noten/kleiner-walzer-notensatz.pdf.enc",
+    "pages": 2
+   },
+   "pages": [
+    "1 Melodie · 2 Griffhilfe"
+   ],
+   "sheets": [
+    {
+     "id": "lage0",
+     "title": "0. Lage"
+    }
+   ],
+   "protected": true
+  },
+  {
+   "id": "spieluhr",
+   "title": "Die Spieluhr · Lagenübung",
+   "kurztitel": "Die Spieluhr",
+   "year": 2026,
+   "order": 6,
+   "abzeichen": "🎶",
+   "credits": "Ali",
+   "key": "C-Dur",
+   "time": [
+    2,
+    4
+   ],
+   "parts": [
+    {
+     "id": "lage0",
+     "name": "Gitarre, 0. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "0. Lage",
+      "sub": "Bünde 0–4"
+     }
+    },
+    {
+     "id": "lage2",
+     "name": "Gitarre, II. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "II. Lage",
+      "sub": "Bünde 2–5"
+     }
+    },
+    {
+     "id": "lage5",
+     "name": "Gitarre, V. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "V. Lage",
+      "sub": "Bünde 5–8"
+     }
+    },
+    {
+     "id": "lage7",
+     "name": "Gitarre, VII. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "VII. Lage",
+      "sub": "Bünde 7–10"
+     }
+    }
+   ],
+   "pdf": {
+    "file": "noten/spieluhr-notensatz.pdf.enc",
+    "pages": 2
+   },
+   "pages": [
+    "1 Melodie · 2 Griffhilfe"
+   ],
+   "sheets": [
+    {
+     "id": "lage0",
+     "title": "0. Lage"
+    }
+   ],
+   "protected": true
+  },
+  {
+   "id": "abendlied",
+   "title": "Abendlied · Lagenübung",
+   "kurztitel": "Abendlied",
+   "year": 2026,
+   "order": 7,
+   "abzeichen": "🌙",
+   "credits": "Ali",
+   "key": "C-Dur",
+   "time": [
+    3,
+    4
+   ],
+   "parts": [
+    {
+     "id": "lage0",
+     "name": "Gitarre, 0. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "0. Lage",
+      "sub": "Bünde 0–4"
+     }
+    },
+    {
+     "id": "lage2",
+     "name": "Gitarre, II. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "II. Lage",
+      "sub": "Bünde 2–5"
+     }
+    },
+    {
+     "id": "lage5",
+     "name": "Gitarre, V. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "V. Lage",
+      "sub": "Bünde 5–8"
+     }
+    },
+    {
+     "id": "lage7",
+     "name": "Gitarre, VII. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "VII. Lage",
+      "sub": "Bünde 7–10"
+     }
+    }
+   ],
+   "pdf": {
+    "file": "noten/abendlied-notensatz.pdf.enc",
+    "pages": 2
+   },
+   "pages": [
+    "1 Melodie · 2 Griffhilfe"
+   ],
+   "sheets": [
+    {
+     "id": "lage0",
+     "title": "0. Lage"
+    }
+   ],
+   "protected": true
+  },
+  {
+   "id": "ueber-die-bruecke",
+   "title": "Über die Brücke · Lagenübung",
+   "kurztitel": "Über die Brücke",
+   "year": 2026,
+   "order": 8,
+   "abzeichen": "🌉",
+   "credits": "Ali",
+   "key": "C-Dur",
+   "time": [
+    2,
+    4
+   ],
+   "parts": [
+    {
+     "id": "lage0",
+     "name": "Gitarre, 0. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "0. Lage",
+      "sub": "Bünde 0–4"
+     }
+    },
+    {
+     "id": "lage2",
+     "name": "Gitarre, II. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "II. Lage",
+      "sub": "Bünde 2–5"
+     }
+    },
+    {
+     "id": "lage5",
+     "name": "Gitarre, V. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "V. Lage",
+      "sub": "Bünde 5–8"
+     }
+    },
+    {
+     "id": "lage7",
+     "name": "Gitarre, VII. Lage",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "VII. Lage",
+      "sub": "Bünde 7–10"
+     }
+    }
+   ],
+   "pdf": {
+    "file": "noten/ueber-die-bruecke-notensatz.pdf.enc",
+    "pages": 2
+   },
+   "pages": [
+    "1 Melodie · 2 Griffhilfe"
+   ],
+   "sheets": [
+    {
+     "id": "lage0",
+     "title": "0. Lage"
+    }
+   ],
+   "protected": true
   }
  ]
 }
