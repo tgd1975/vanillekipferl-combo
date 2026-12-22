@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=cf81d67d"></script>
+<script src="js/thema.js?v=d56b65da"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=cf81d67d">
-<link rel="stylesheet" href="kopf.css?v=cf81d67d">
-<link rel="stylesheet" href="medaille.css?v=cf81d67d">
+<link rel="stylesheet" href="style.css?v=d56b65da">
+<link rel="stylesheet" href="kopf.css?v=d56b65da">
+<link rel="stylesheet" href="medaille.css?v=d56b65da">
 </head>
 <body>
 <header class="kopf">
@@ -112,6 +112,29 @@
       </ul>
     </div>
   </section>
+
+  <section class="song" id="milonga" data-song="milonga" data-kurztitel="Milonga" data-geschuetzt>
+    <h2>Milonga</h2>
+    <p class="meta">a-Moll, 2/4</p>
+
+    <h3 class="cta">🎵 Üben mit dem Trainer – wähle deine Stimme:</h3>
+    <div class="tiles">
+      <a class="tile" href="viewer/?song=milonga&amp;part=gitarre"><span class="ico">🎸</span><b>Gitarre</b><small>Solo</small><span class="schloss" role="img" aria-label="geschützt – nur mit Passwort" title="Nur für die Combo – mit Passwort">🔒</span></a>
+    </div>
+
+    <h3 class="cta">📄 Noten – ansehen und anhören:</h3>
+    <h4 class="noten-art">Im Browser</h4>
+    <div class="links blaetter">
+      <a class="btn" href="viewer/?song=milonga&amp;sheet=gitarre">Gitarre</a>
+    </div>
+    <h4 class="noten-art">Zum Ausdrucken</h4>
+    <div class="links druck">
+      <a class="btn" href="noten/milonga-notensatz.pdf.enc" data-geschuetzt data-name="milonga-notensatz.pdf">🖨️ PDF, 1 Seite</a>
+      <ul class="pages">
+        <li><span>1 Gitarre</span></li>
+      </ul>
+    </div>
+  </section>
   <!-- stuecke:ende -->
 
   </div>
@@ -171,9 +194,9 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=cf81d67d";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=cf81d67d";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=cf81d67d";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=d56b65da";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=d56b65da";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=d56b65da";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
   const inhalt = document.getElementById("inhaltStuecke");

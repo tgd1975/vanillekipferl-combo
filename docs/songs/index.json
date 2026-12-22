@@ -219,6 +219,46 @@
     "url": "https://www.free-scores.com/Download-PDF-Sheet-Music-ralfbehrens.htm"
    },
    "protected": true
+  },
+  {
+   "id": "milonga",
+   "title": "Milonga",
+   "kurztitel": "Milonga",
+   "year": 2026,
+   "order": 3,
+   "abzeichen": "💃",
+   "credits": "",
+   "key": "a-Moll",
+   "time": [
+    2,
+    4
+   ],
+   "parts": [
+    {
+     "id": "gitarre",
+     "name": "Gitarre",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "Gitarre",
+      "sub": "Solo"
+     }
+    }
+   ],
+   "pdf": {
+    "file": "noten/milonga-notensatz.pdf.enc",
+    "pages": 1
+   },
+   "pages": [
+    "1 Gitarre"
+   ],
+   "sheets": [
+    {
+     "id": "gitarre",
+     "title": "Gitarre"
+    }
+   ],
+   "protected": true
   }
  ]
 }
