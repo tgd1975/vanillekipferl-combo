@@ -39,8 +39,8 @@ for (const [, id, kennung, , geschuetzt, inhalt] of bloecke) {
     assert.ok([...blaetter[1].matchAll(/<a /g)].length >= 1, "Zeile mit den Blättern ist leer");
     for (const a of blaetter[1].matchAll(/<a [^>]*>/g)) assert.match(a[0], new RegExp(`^<a class="btn" href="viewer/\\?song=${kennung}&amp;sheet=[^"&]+">$`));
     assert.ok(!/part=[^"]*&amp;sheet=|sheet=ueb-/.test(inhalt), "keine Übungsblätter, keine Stimme unter den Noten");
-    if (geschuetzt) assert.match(noten, new RegExp(`<div class="links druck">\\s*<a class="btn" href="noten/${kennung}-notensatz\\.pdf\\.enc" data-geschuetzt data-name="${kennung}-notensatz\\.pdf">🖨️ PDF, \\d+ Seiten</a>`));
-    else assert.match(noten, /<div class="links druck">\s*<a class="btn" href="noten\/[^"]+\.pdf">🖨️ PDF, \d+ Seiten<\/a>/);
+    if (geschuetzt) assert.match(noten, new RegExp(`<div class="links druck">\\s*<a class="btn" href="noten/${kennung}-notensatz\\.pdf\\.enc" data-geschuetzt data-name="${kennung}-notensatz\\.pdf">🖨️ PDF, \\d+ Seiten?</a>`));
+    else assert.match(noten, /<div class="links druck">\s*<a class="btn" href="noten\/[^"]+\.pdf">🖨️ PDF, \d+ Seiten?<\/a>/);
     assert.ok(!/Was steht im PDF|<details/.test(noten), "die Seitenliste steht offen beim PDF, kein Aufklapper");
     assert.ok(!/class="hint"/.test(inhalt), "der Absatz „Du übst am Notenblatt …“ entfällt (E-9)");
   });

@@ -15,6 +15,10 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** https://tgd1975.github.io/vanillekipferl-combo/docs/pedal/vanillekipferl-combo.json herunterladen, in der Pedal-App „Import“, dann „Upload Profiles“ (Handbuch-Kapitel „Fußpedal“, Abschnitt „Das Pedal einrichten“) – erst dann sendet das Pedal A Bild auf, B Bild ab, C Pos1, D Ende. Danach ein paar Tritte auf der Übungsseite: startet C mit einem Tritt? *(Pedal)*
 - [ ] TD-50 - **Canon in D mit der anderen Gitarre üben:** Gitarre 1 und Gitarre 2 je einmal öffnen – „Anhören“ spielt beide, alle anderen Schritte und das freie Üben nur die andere; wer unter ♫ Spuren schon etwas eingestellt hat, behält das beim freien Üben (die Schritte setzen es neu). Dazu im Mikro-Check Schritt 4 „↻ nochmal“. *(Canon Gegenstimme)*
 
+## In Umsetzung
+
+- [ ] TD-57 - **Milonga (geschütztes Stück, Gitarre solo):** Quellen und Noten liegen im privaten Zweig `stueck-milonga`; Prüfung durch Notenlektor und Prüfer, danach privates `main` (Action veröffentlicht), dann dieser Zweig. *(Neues Stück)*
+
 ## Erledigt
 
 - [x] TD-55 - **Abzeichen Stufe 2 (Stücke):** Motiv je Stück (⭐ Stille Nacht, 🔁 Canon), Medaillen je Stimme, „Lied gesungen“, „Zweite Stimme“, Meldung auf der Übungsseite – auf main und online (Zweig `abzeichen-stuecke`, privat Canon-Motiv); Konzept nach `konzept/erledigt/`. [2026-12-22]
