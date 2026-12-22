@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-76
+Nächste Kennung: TD-77
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -27,6 +27,10 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 - [ ] TD-74 - **Stufe 2 (Foto-Skript):** `tools/bilder.cjs` macht alle Bilder eines Stücks in einem Aufruf – konzept/offen/neues-stueck-schneller.md. *(Chat Zeitaufwand)*
 - [ ] TD-75 - **Stufe 3 (Gezielter testen):** `mikro-dauer.test.mjs` aufgeteilt, während der Arbeit nur betroffene Tests – konzept/offen/neues-stueck-schneller.md. *(Chat Zeitaufwand)*
+
+## Einführungsfilm
+
+- [ ] TD-76 - **Stufe 1 (Probeszene):** Szene 5 und 6 des Films „Drei Tipps genügen“ (31 s) mit Stimmen, Gesang und echter Seite, dazu eine unverlinkte Probeseite – konzept/offen/einfuehrungsfilm.md. *(Chat Einführungsfilm)*
 
 ## Erledigt
 
