@@ -5,6 +5,8 @@
 // Stufe 1: Gesang (Sequenzen, Stimmlage), Lagentrainer (je Instrument drei Medaillen), Stimmgerät (je Instrument Gold).
 // Stufe 2: die Stücke – je Stück und Stimme eine Medaille (Bronze „Alle Teile“, Silber „Ganzes Stück“, Gold „Auftrittsreif“), „Lied gesungen“ je Gesangsstimme
 // und „Zweite Stimme“ je Stück. Titel, Stimmen und Motive kommen aus der Liederliste (`songs/index.json`, öffentlich), der Stand der Übungsseite aus `vk.kurs.*`.
+// Notenlesetrainer (Konzept notenlesen.md, Stufe 4): je Set eine Medaille `lesen.<schlüssel>.<vorzeichen>.<bereich>` – die erste Kennung mit vier Teilen; Rang und Datum
+// stehen hier in `erreicht`, der Fortschritt kommt aus `vk.lesen` (beste Runde, bestes Tempo), die Ränge aus Stufe 1 bis 3 werden mit ihrem Datum nachgetragen.
 //
 // Speicher `vk.abzeichen`:
 //   { v: 1,
@@ -17,13 +19,14 @@
 // bei jedem Öffnen gerechnet – bis auf `sequenzen`: Konzept 4.2/E-10 verlangt „geprüft im Moment der Kritik mit der aktuellen Einstellung“, das
 // geht aus den Bestwerten (die auch „locker“ enthalten) nicht zurück. Alte Bestwerte werden einmal übernommen („zählen, wie sie sind“, 7.3).
 
-import { SEQUENZEN } from "./tonziel.js?v=a932bdbd";
-import { punkteLesen } from "./kritik.js?v=a932bdbd";
-import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=a932bdbd";
-import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=a932bdbd";
-import { sterne } from "./bewertung.js?v=a932bdbd";
-import { TEILE_STAND } from "./kurs.js?v=a932bdbd";
-import * as G from "./griffbrett.js?v=a932bdbd";
+import { SEQUENZEN } from "./tonziel.js?v=21315c56";
+import { punkteLesen } from "./kritik.js?v=21315c56";
+import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=21315c56";
+import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=21315c56";
+import { sterne } from "./bewertung.js?v=21315c56";
+import { TEILE_STAND } from "./kurs.js?v=21315c56";
+import * as G from "./griffbrett.js?v=21315c56";
+import * as N from "./notenlesen.js?v=21315c56";
 
 export const KEY = "vk.abzeichen";
 export const PUNKTE_KEY = "vk.gesang.punkte";
@@ -115,7 +118,7 @@ export function lies(speicher, stand = leseStand(speicher), liste = []) {
   }
   const stuecke = stueckeVon(liste), kurs = {};
   for (const s of stuecke) for (const p of s.parts) { const k = kursLesen(speicher, s.id, p.id); if (k) kurs[`${s.id}.${p.id}`] = k; }
-  return { stand, punkte: punkteLesen(text(speicher, PUNKTE_KEY)), stimmlage: messungLesen(text(speicher, STIMMLAGE_KEY)), lagen, stuecke, kurs };
+  return { stand, punkte: punkteLesen(text(speicher, PUNKTE_KEY)), stimmlage: messungLesen(text(speicher, STIMMLAGE_KEY)), lagen, stuecke, kurs, lesen: N.leseStand(speicher) };
 }
 
 // ---------------------------------------------------------------- Gesang: Sequenzen (4.2)
@@ -165,7 +168,9 @@ export function stimmeName(s, p) {
 }
 /** Welche Stimme und welches Stück zu einer Kennung `<art>.<stück>.<stimme>` gehören (aus der Liederliste), sonst null. */
 function stimmeZu(id, art, stuecke) {
-  const [a, sid, pid] = id.split(".");
+  const teile = id.split(".");
+  if (teile.length !== 3) return null;   // Kennungen dieser Art haben drei Teile; die des Notenlesetrainers vier (`rangDef`)
+  const [a, sid, pid] = teile;
   if (a !== art || !pid) return null;
   const s = stuecke.find((x) => x.id === sid);
   if (!s) return null;
@@ -178,6 +183,8 @@ export function rangDef(id, rang, stuecke = []) {
   if (id === "gesang.sequenzen") return { titel: "Sequenzen", name: NIVEAUS[RAENGE.indexOf(rang)] ?? null, einzeln: false };
   if (id === "gesang.stimmlage") return { titel: "Stimmlage", name: null, einzeln: true };
   if (id.startsWith("stimmen.") && stimmInstrument(id.slice(8))) return { titel: "Gestimmt", name: null, einzeln: true };
+  const lesen = N.medailleSatz(id);   // vier Teile: lesen.violin.kreuz.kern
+  if (lesen) return { titel: `Notenlesen · ${N.satzName(lesen)}`, name: null, einzeln: true };
   const sp = stimmeZu(id, "stueck", stuecke);
   if (sp) return sp.p ? { titel: `${stimmeName(sp.s, sp.p)} · ${stueckName(sp.s, stuecke)}`, name: STUECK_RANG_NAME[rang] ?? null, einzeln: false }
     : { titel: `Zweite Stimme · ${stueckName(sp.s, stuecke)}`, name: null, einzeln: true };
@@ -212,7 +219,7 @@ function vergib(st, id, rang, z) {
   st.erreicht[id][rang] = z;
   return true;
 }
-// Aus dem Stand die Ränge eintragen, die noch fehlen: Sequenzen, Stimmlage, Stücke und Lieder. → die neuen [{ id, rang }]
+// Aus dem Stand die Ränge eintragen, die noch fehlen: Sequenzen, Stimmlage, Stücke, Lieder und die Ränge des Notenlesetrainers. → die neuen [{ id, rang }]
 function eintragen(st, ctx, z) {
   const neu = [], f = sequenzFortschritt(st.sequenzen);
   for (const r of RAENGE) if (f[r][1] > 0 && f[r][0] === f[r][1] && vergib(st, "gesang.sequenzen", r, z)) neu.push({ id: "gesang.sequenzen", rang: r });
@@ -220,6 +227,7 @@ function eintragen(st, ctx, z) {
   // Stücke und Lieder: was der Stand hergibt, aber noch kein Datum hat (zeit ""), bekommt jetzt seines; höher schließt niedriger ein (E-3), darum steht Bronze vor Silber vor Gold
   for (const m of [...stueckMedaillen(ctx, true), ...stueckMedaillen(ctx, false)])
     for (const e of m.erreicht) if (!e.zeit && vergib(st, m.id, e.rang, z)) neu.push({ id: m.id, rang: e.rang });
+  neu.push(...lesenNachtragen(st, ctx.lesen));
   return neu;
 }
 /**
@@ -267,6 +275,42 @@ export function stimmlageGemessen(speicher, jetzt = new Date()) {
   if (vergib(st, "gesang.stimmlage", "gold", zeitIso(jetzt))) { neu.push({ id: "gesang.stimmlage", rang: "gold" }); schreibeStand(speicher, st); }
   return neu;
 }
+/**
+ * Ränge, die `vk.lesen` hat (Stufe 1 bis 3 des Notenlesetrainers, dort mit Datum und Uhrzeit), aber `vk.abzeichen` noch nicht, mit ihrem Datum eintragen (Nachträgliches, 7.3).
+ * Was schon drinsteht, bleibt wie es ist; nie wird ein Rang entfernt oder ein Datum überschrieben. → die neuen [{ id, rang }]
+ */
+function lesenNachtragen(st, lesen) {
+  const neu = [];
+  if (lesen) for (const satz of N.alleSaetze()) {
+    const id = N.medailleId(satz), raenge = lesen.saetze[N.satzKey(satz)]?.raenge || {};
+    for (const r of RAENGE) if (ZEIT.test(raenge[r]) && vergib(st, id, r, raenge[r])) neu.push({ id, rang: r });
+  }
+  return neu;
+}
+/**
+ * Der Notenlesetrainer beim Öffnen: die Ränge aus `vk.lesen` nachtragen (mit ihrem Datum) und den Stand liefern, in dem die Ränge beider Seiten stehen – daraus öffnen sich die Bereiche
+ * (3.5: ab Stufe 4 führt `vk.abzeichen`). Ein Rang geht nie verloren, auch wenn `vk.lesen` fehlt. Schreibt nur, wenn etwas nachzutragen war.
+ */
+export function lesenOeffnen(speicher) {
+  const st = leseStand(speicher), eigener = N.leseStand(speicher);
+  if (lesenNachtragen(st, eigener).length) schreibeStand(speicher, st);
+  return N.mitMedaillen(eigener, st.erreicht);
+}
+/**
+ * Am Ende einer Lernrunde im Notenlesetrainer: der Rang der Runde (`rang` – bronze, silber, gold oder null) geht mit allen niedrigeren in die Medaille des Sets ein (höher schließt niedriger ein,
+ * E-3); schlechter als bisher ändert nichts. `ereignis`: { vorzeichen, bereich, rang }. Die abgebrochene Runde und die Challenge kommen nie hierher. → die neuen [{ id, rang }]
+ */
+export function lesenGespielt(speicher, { vorzeichen, bereich, rang } = {}, jetzt = new Date()) {
+  const satz = { vorzeichen, bereich }, id = N.medailleId(satz), stufe = RAENGE.indexOf(rang);
+  if (!N.medailleSatz(id) || stufe < 0) return [];
+  const st = leseStand(speicher), z = zeitIso(jetzt), neu = [];
+  for (let i = 0; i <= stufe; i++) if (vergib(st, id, RAENGE[i], z)) neu.push({ id, rang: RAENGE[i] });
+  if (neu.length) schreibeStand(speicher, st);
+  return neu;
+}
+/** Was die Medaillen des Notenlesetrainers brauchen, aus dem Gerät: `vk.abzeichen` und der Stand des Trainers (`lesen`: ein Stand aus `leseStand` des Trainers, oder – ohne – aus dem Speicher). */
+export const lesenKontext = (speicher, lesen = N.leseStand(speicher)) => ({ stand: leseStand(speicher), lesen });
+
 /** Das Instrument (id aus `STIMM_INSTRUMENTE`) war im Stimmgerät gewählt: ab jetzt erscheint seine Medaille (Leitlinie 6). → true, wenn neu */
 export function stimmgeraetGewaehlt(speicher, id, jetzt = new Date()) {
   if (!stimmInstrument(id)) return false;
@@ -331,6 +375,7 @@ function baue(def, daten) {
   };
 }
 const GR = {
+  lesen: { id: "lesen", titel: "Notenlesetrainer", link: "lesen/", linkText: "Zum Notenlesetrainer" },
   gesang: { id: "gesang", titel: "Gesang", link: "gesang/", linkText: "Zum Gesangstrainer" },
   lagen: { id: "lagen", titel: "Lagentrainer", link: "lagen/", linkText: "Zum Lagentrainer" },
   stimmen: { id: "stimmen", titel: "Stimmgerät", link: "stimmen/", linkText: "Zum Stimmgerät" },
@@ -388,6 +433,39 @@ export function stimmenMedaillen(ctx) {
     return baue({ id: STIMM_ID(i.id), bereich: "stimmen", gruppe: GR.stimmen, untergruppe: null, kurz: `Gestimmt · ${i.name.replace(/ /g, "\u00a0")}`, titel: `Gestimmt · ${i.name}`, motiv: "🎚", zeichen, link: `stimmen/?instrument=${i.id}` },
       { raenge: [{ rang: "gold", name: null }], zeiten: gold ? { gold } : {}, fortschritt: { gold: { text: "Stimme einmal alle Saiten", kurz: "noch nicht gestimmt" } }, linkText: "Zum Stimmgerät" });
   });
+}
+
+// ---------------------------------------------------------------- Notenlesetrainer (Konzept notenlesen.md 6): eine Medaille je Set
+/**
+ * Alle 16 Sets des Violinschlüssels mit ihrer Medaille: [{ satz, offen, challenge, m }]. Rang und Datum aus `vk.abzeichen` (führt) und – was dort noch fehlt – aus `vk.lesen`;
+ * der Fortschritt je Rang aus dem Stand des Trainers (beste Runde, bestes Tempo), Bronze 60 %, Silber 80 %, Gold 95 % und Tempo 75 (E-8). `offen`: die Lernrunde des Sets ist offen
+ * (Bronze im Bereich davor öffnet den nächsten, 3.5). Das Zeichen unten rechts: Vorzeichen und Bereich (E-17). `unter` heißt „offen“, solange es keinen Rang gibt (das Raster ist schmal).
+ */
+export function lesenAlle(ctx) {
+  const stand = N.mitMedaillen(ctx.lesen || N.leerStand(), ctx.stand.erreicht);
+  return N.alleSaetze().sort((a, b) => N.VORZEICHEN.indexOf(a.vorzeichen) - N.VORZEICHEN.indexOf(b.vorzeichen) || N.BEREICHE.indexOf(a.bereich) - N.BEREICHE.indexOf(b.bereich)).map((satz) => {
+    const s = N.satzStand(stand, satz), id = N.medailleId(satz), zeiten = { ...s.raenge }, fort = {};
+    for (const r of RAENGE) { const t = N.fortschrittFuer(stand, satz, r); fort[r] = { text: t, kurz: t }; }
+    const m = baue({ id, bereich: "lesen", gruppe: GR.lesen, untergruppe: "Violinschlüssel", satz, schluessel: "violin", kurz: N.satzKurz(satz), titel: `Notenlesen · ${N.satzName(satz)}`, motiv: "👀",
+      zeichen: N.medailleZeichen(satz), link: "lesen/" }, { raenge: RAENGE.map((rang) => ({ rang, name: null })), zeiten, fortschritt: fort, linkText: "Zum Notenlesetrainer" });
+    return { satz, offen: N.offen(stand, satz), challenge: s.challenge || null, m: m.rang ? m : { ...m, unter: "offen" } };
+  });
+}
+/**
+ * Die Medaillen für die Liste und die Startseite: nur Sets, die offen sind (Leitlinie 6, E-4: gezeigt wird, was man jetzt üben kann – am Anfang die vier Kernoktaven, mit jedem Bronze eine mehr),
+ * und erst, wenn eine Lernrunde zu Ende gespielt ist oder schon ein Rang da ist. Ein Rang bleibt sichtbar, auch wenn der Stand des Trainers fehlt.
+ */
+export function lesenMedaillen(ctx) {
+  const lesen = ctx.lesen || N.leerStand(), erreicht = ctx.stand.erreicht;
+  const hat = Object.values(lesen.saetze).some((s) => s.runden > 0 || Object.keys(s.raenge).length > 0) || Object.keys(erreicht).some((k) => N.medailleSatz(k));
+  if (!hat) return [];
+  return lesenAlle(ctx).filter((x) => x.offen || x.m.rang).map((x) => x.m);
+}
+/** Die Übersicht der Sets im Startbild des Trainers (6.2): Zeilen ohne, Kreuz, B, gemischt, Spalten Kern, + darüber, + darunter, alle drei; je Feld die Medaille, der Bestwert der Challenge und
+ *  bei gesperrten Feldern, was sie öffnet. → [{ vorzeichen, felder: [{ satz, offen, challenge, m, sperr }] }] */
+export function lesenUebersicht(ctx) {
+  const alle = lesenAlle(ctx);
+  return N.VORZEICHEN.map((vorzeichen) => ({ vorzeichen, felder: alle.filter((x) => x.satz.vorzeichen === vorzeichen).map((x) => ({ ...x, sperr: x.offen ? "" : N.sperrText(x.satz) })) }));
 }
 
 // ---------------------------------------------------------------- Stücke (4.1), „Lied gesungen“ (4.2), „Zweite Stimme“ (E-9)
@@ -472,7 +550,7 @@ export function stueckMedaillen(ctx, aktuell = true) {
 /** Der Katalog: je Bereich eine Funktion. Die Reihenfolge ist die der Liste: die Stücke des aktuellen Jahres zuerst, die früheren Jahre zuletzt. */
 export const stueckeAktuell = (ctx) => stueckMedaillen(ctx, true);
 export const stueckeFrueher = (ctx) => stueckMedaillen(ctx, false);
-export const KATALOG = [stueckeAktuell, gesangMedaillen, lagenMedaillen, stimmenMedaillen, stueckeFrueher];
+export const KATALOG = [stueckeAktuell, gesangMedaillen, lagenMedaillen, lesenMedaillen, stimmenMedaillen, stueckeFrueher];
 /** Alle Medaillen, die für diesen Stand erscheinen (offene eingeschlossen) – `ctx` aus `lies()`. */
 export const medaillen = (ctx) => KATALOG.flatMap((f) => f(ctx));
 

@@ -5,10 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=a932bdbd"></script>
+<script src="../js/thema.js?v=21315c56"></script>
 <title>Notenlesetrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=a932bdbd">
-<link rel="stylesheet" href="lesen.css?v=a932bdbd">
+<link rel="stylesheet" href="../kopf.css?v=21315c56">
+<link rel="stylesheet" href="lesen.css?v=21315c56">
+<link rel="stylesheet" href="../medaille.css?v=21315c56">
 </head>
 <body>
 <header class="kopf">
@@ -30,6 +31,12 @@
     </div>
   </details>
 
+  <!-- Übersicht der Sets (Stufe 4, 6.2): alle 16 Sets mit Medaille und Bestwert der Challenge; nur im Startbild; ein Tipp auf ein offenes Feld wählt das Set -->
+  <details class="uebersicht" id="uebersicht" hidden>
+    <summary id="uebersichtKopf"><span class="mh-titel">🏅 Übersicht<span class="ue-offen"> der Sets</span></span><span class="aendern" aria-hidden="true">zeigen</span></summary>
+    <div class="ue-inhalt" id="uebersichtInhalt"></div>
+  </details>
+
   <!-- Merkhilfe: nur vor und nach der Runde da, nie während einer Runde -->
   <details class="merkhilfe" id="merkhilfe" hidden>
     <summary id="merkhilfeKopf"><span class="mh-titel">💡 Merkhilfe</span><span class="aendern" aria-hidden="true">zeigen</span></summary>
@@ -46,8 +53,13 @@
     </div>
 
     <div class="start-info" id="startInfo">
-      <p class="start-name" id="startName"></p>
-      <p class="start-rang" id="startRang"></p>
+      <div class="start-kopf">
+        <span id="startMedaille" class="medaille-platz"></span>
+        <div class="start-text">
+          <p class="start-name" id="startName"></p>
+          <p class="start-rang" id="startRang"></p>
+        </div>
+      </div>
       <p class="start-rang start-best" id="startBest"></p>
     </div>
 
@@ -82,8 +94,13 @@
       <p class="e-zeile" id="eText"></p>
       <p class="e-zeile" id="eAuf"></p>
       <p class="e-zeile e-regel" id="eRegel"><a href="../handbuch/lesen.html#runde" target="_blank" rel="noopener" id="eRegelText"></a></p>
-      <p class="e-zeile" id="eRang"></p>
-      <p class="e-zeile" id="eFort"></p>
+      <div class="e-rangzeile">
+        <span id="eMedaille" class="medaille-platz"></span>
+        <div class="e-rangtext">
+          <p class="e-zeile" id="eRang"></p>
+          <p class="e-zeile" id="eFort"></p>
+        </div>
+      </div>
       </div>
       <div class="e-rechts">
       <p class="e-zeile e-neu" id="eNeu" role="status" hidden></p>
@@ -101,7 +118,7 @@
   </section>
 </main>
 
-<script src="../js/synth.js?v=a932bdbd"></script>
-<script type="module" src="lesen.js?v=a932bdbd"></script>
+<script src="../js/synth.js?v=21315c56"></script>
+<script type="module" src="lesen.js?v=21315c56"></script>
 </body>
 </html>

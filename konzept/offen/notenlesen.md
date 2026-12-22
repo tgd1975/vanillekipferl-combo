@@ -1,6 +1,6 @@
 # Konzept: Notenlesetrainer – die vorderste Note benennen
 
-Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 3 von 5, Zweig notenlesen-challenge)** (alle Fragen als Annahme beantwortet und
+Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 4 von 5, Zweig notenlesen-medaillen)** (alle Fragen als Annahme beantwortet und
 am 2026-12-22 bestätigt, Abschnitt 11; Zweitmeinung des Agenten `konzept-pruefer` eingearbeitet) · betrifft `docs/lesen/` (neu), `docs/js/` (neue
 Module), `docs/index.html`, `docs/abzeichen/` und `docs/js/abzeichen.js`, `docs/handbuch/`, `GESTALTUNG.md`, `tests/`,
 `tools/` (Notenzeichen aus LilyPond, Stempel, Layout-Prüfung), `README.md`
@@ -406,6 +406,17 @@ Jede Stufe führt das Handbuch-Kapitel und den Abschnitt im README mit.
   und am Ende („neuer Bestwert! Bisher: 17 Noten.“); ab dem Prestissimo steht die Zahl dazu („bis ins Prestissimo (105/min)“). Die Tempoangabe („Adagio · 20/min“, dazu kurz „accel.“, am Ende „Fine.“) steht links in einer eigenen Reihe über der Notenzeile (nur in der Challenge; die Bahn ist dort um diese Reihe höher), damit
   sie nie unter ✓ und ✗ der Noten gerät. Die Pause ist eine Decke über der ganzen Bahn („Pause – weiter mit ▶“, ein Tipp darauf setzt fort); eine unsichtbare Seite pausiert die Challenge von selbst, die Lernrunde hält nur die Uhr an. Am Ende bleibt die Bahn mit der angekommenen Note (Name, ✗) stehen und darunter das Ergebnis
   mit „Noch einmal“ und „Zum Start“ (Merkhilfe und Einstellungen sind dort nicht da; „Zum Start“ führt zu ihnen). Die Challenge steht im Startbild unter „Lernrunde starten“; „Nächstes Set ▶“ gibt es dort nicht.
+
+**Stufe 4 – bei der Umsetzung entschieden und abgewichen (2026-12-22):**
+
+- *Abweichungen:* keine in der Sache (je Set eine Medaille, Kennung mit vier Teilen, Liste nur mit offenen Sets, Reihe der Startseite, Meldung am Rundenende, Übersicht im Startbild, Nachtrag aus `vk.lesen`, Freischalten aus `vk.abzeichen`).
+  Die Übersicht der Sets ist im Startbild **zugeklappt** (`🏅 Übersicht der Sets`, wie Einstellungen und Merkhilfe) statt immer offen: aufgeklappt ist sie rund 330 px hoch und brächte das Startbild am kleinen iPhone (375×667) um das Scrollen, das Abschnitt 3 ausschließt –
+  hochkant steht sie zugeklappt neben der Merkhilfe in einer Zeile, quer in drei Spalten (Einstellungen, Übersicht, Merkhilfe); aufgeklappt darf die Seite scrollen wie bei den Einstellungen.
+- *Gewählt (bis zum Einwand des Besitzers):* **Die Medaille ersetzt im Startbild und am Ende nur den Text „Rang: …“**, der Fortschritt bleibt als Zeile daneben (im Startbild „Silber: bisher 14 von 20, gebraucht 16“, am Ende „Rang dieser Runde: Silber“ und die Fortschrittszeile) und steht zusätzlich in der Sprechblase der Medaille;
+  am Ende trägt sie „neu“, wenn die Runde sie aufsteigen ließ, und die Meldung „🏅 Neues Abzeichen: Notenlesen · Kreuz · Kernoktave – Silber“ ersetzt „Neu erreicht: Bronze und Silber“ (je Medaille nur der höchste neue Rang). Die Übersicht zeigt je Feld die Medaille nur als Bild und darunter „⚡ 37“ (Bestwert der Challenge in Noten);
+  ein Tipp auf ein gesperrtes Feld schreibt „Kreuz · Kern + darüber: öffnet sich mit Bronze in Kreuz · Kern.“ unter das Raster. Auf der Seite „Abzeichen“ steht unter jeder Medaille „Silber 21.12.“ bzw. „offen“ (der Fortschritt steht in der Sprechblase), die Gruppe erscheint, sobald eine **Lernrunde** zu Ende gespielt ist (nur Challenge genügt nicht) oder ein Rang da ist.
+  Die Ränge stehen mit ihrem Datum **in `vk.abzeichen`** (führt); `vk.lesen` (Version 2, unverändert) schreibt sie weiter mit, damit Stufe 1 bis 3 lesbar bleiben – gelesen wird die Vereinigung beider (`mitMedaillen`), ein Rang geht nie verloren. `stimmeZu` in `abzeichen.js` verlangt jetzt genau drei Teile
+  (vorher schnitt es einen vierten still ab); die Medaille verlinkt auf `lesen/` ohne bestimmtes Set (der Trainer nimmt keinen Parameter für das Set).
 
 Spätere Ideen, keine Stufen dieses Konzepts (jede bräuchte eine eigene Entscheidungsrunde):
 

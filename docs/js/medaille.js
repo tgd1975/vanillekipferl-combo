@@ -1,8 +1,8 @@
 // Medaille und Sprechblase im Browser (Konzept Abzeichen 5.1 und 5.2); die Rechnung steht in abzeichen.js, das Aussehen in ../medaille.css.
 // Eine Medaille ist ein Knopf mit `aria-describedby` auf ihre Sprechblase. Die Blase öffnet bei Maus (Darüberfahren), Antippen und Tastaturfokus;
 // ein zweites Tippen oder ein Tippen daneben schließt sie; es ist immer nur eine offen. Kein `title`-Tooltip.
-import { abgleichen, medaillen, medailleText, istNeu, reihe, RANG_NAME, mitRang } from "./abzeichen.js?v=a932bdbd";
-import { ladeListe } from "./liste.js?v=a932bdbd";
+import { abgleichen, medaillen, medailleText, istNeu, reihe, RANG_NAME, mitRang } from "./abzeichen.js?v=21315c56";
+import { ladeListe } from "./liste.js?v=21315c56";
 const VER = new URL(import.meta.url).search;   // der Stempel dieser Fassung, für die Liederliste
 
 const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -45,14 +45,17 @@ function zeige(w, anheften) {
 let gezaehlt = 0;
 /**
  * Die Medaille als Element: `<span class="mw">` mit Knopf und Blase. `neu`: Rang seit dem letzten Blick. `basis`: Weg zu docs/ („“, „../“) für den Link in der Blase.
+ * `bild`: nur das Bild, ohne Knopf und Blase (für ein Feld, das selbst ein Knopf ist – die Übersicht der Sets im Notenlesetrainer); der Text steht dann am Feld.
  */
-export function medailleEl(m, { neu: istNeuer = false, basis = "", ohneLink = false } = {}) {
+export function medailleEl(m, { neu: istNeuer = false, basis = "", ohneLink = false, bild = false } = {}) {
   const id = `blase-${++gezaehlt}`;
   const w = neu("span", `mw ${m.rang ? "r-" + m.rang : "offen"}`);
-  const b = neu("button", `medaille ${m.rang ? "" : "offen"}${istNeuer ? " neu" : ""}`.trim());
-  b.type = "button";
-  b.setAttribute("aria-label", `${medailleText(m)}${istNeuer ? ", neu" : ""}`);
-  b.setAttribute("aria-describedby", id);
+  const b = neu(bild ? "span" : "button", `medaille ${m.rang ? "" : "offen"}${istNeuer ? " neu" : ""}`.trim());
+  if (!bild) {
+    b.type = "button";
+    b.setAttribute("aria-label", `${medailleText(m)}${istNeuer ? ", neu" : ""}`);
+    b.setAttribute("aria-describedby", id);
+  }
   const motiv = neu("span", "m-motiv", m.motiv); motiv.setAttribute("aria-hidden", "true");
   b.append(motiv);
   w.append(b);
@@ -63,6 +66,7 @@ export function medailleEl(m, { neu: istNeuer = false, basis = "", ohneLink = fa
     w.append(p);
   }
   if (istNeuer) { const n = neu("span", "m-neu", "neu"); n.setAttribute("aria-hidden", "true"); w.append(n); }
+  if (bild) { w.setAttribute("aria-hidden", "true"); return w; }
   const blase = neu("div", "blase"); blase.id = id; blase.hidden = true;
   blase.append(neu("b", null, m.blase.titel));
   for (const z of m.blase.zeilen) blase.append(neu("p", null, z));

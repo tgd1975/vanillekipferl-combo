@@ -334,6 +334,7 @@ Abzeichen (Konzept [`konzept/erledigt/abzeichen.md`](konzept/erledigt/abzeichen.
 - **Sprechblase** (`.blase`): gehört zur Medaille (Kind von `.mw`), öffnet mit Maus, Antippen und Tastaturfokus, immer nur eine; Rand in Rangfarbe, Spitze zur Medaille, kippt nach oben und weicht dem Rand aus (`--dx`); der Link darin hat auf Touch 44px.
 - Reihe und Raster: `.abz-reihe` (Startseite), `.abz-raster`/`.abz-feld` (Seite „Abzeichen“, Ansicht im Lagentrainer): unter der Medaille Name und Rang mit Datum bzw. Fortschritt.
 - Stücke (Stufe 2): je Stück ein Block (`.abz-unter-gruppe` mit `h3` und „n von m“) in der Gruppe „Stücke <Jahr>“; „Frühere Jahre“ ist ein `<details class="abz-gruppe abz-frueher">`, eingeklappt, Pfeil ▸/▾ vor der Überschrift. Meldung auf der Übungsseite: die Schrittzeile, nach einer Aufnahme `p.abz-meldung` in der Zusammenfassung mit dem Link „alle Abzeichen ›“.
+- Notenlesetrainer (Stufe 4): je Set eine Medaille 👀, das Zeichen unten rechts aus Vorzeichen und Bereich (♯ ♭ ♯♭ oder nichts, dazu nichts ↑ ↓ ↕). Auf der Seite „Abzeichen“ ein Raster mit Beschriftung (`table.abz-lesen`, Zeilen Vorzeichen, Spalten Bereich; gesperrte Sets sind leere Felder, E-4). Im Trainer: die **Übersicht der Sets** (`details.uebersicht`, `table.ue-tab`) im Startbild – je Feld ein Knopf (`.ue-feld`, mindestens 44px hoch, 8px Luft) mit der Medaille nur als Bild (`medailleEl(m, { bild: true })`: ein Knopf darf keinen Knopf enthalten) und dem Bestwert der Challenge darunter; das gewählte Feld ist in Akzent umrandet, gesperrte sind blass mit gestrichelter leerer Scheibe (nie 🔒). Die Medaille des Sets steht im Startbild und am Ende der Runde links neben dem Text (`.medaille-platz`, Platz für das Zeichen, das aus ihr ragt), mit Sprechblase. Hochkant stehen Übersicht und Merkhilfe zugeklappt nebeneinander in einer Zeile (nur der Pfeil), quer Einstellungen, Übersicht und Merkhilfe in drei Spalten; aufgeklappt nimmt die Übersicht die ganze Breite (die Seite darf dann scrollen).
 
 ## 8 Symbole
 
@@ -360,8 +361,8 @@ Feste Zuordnung – nicht umdeuten:
 | ✓ / ✗ | getroffen / falsch |
 | 🎤 🎸 🪕 🎹 🥚 | Gesang, Gitarre/E-Bass, Ukulele, Klavier, Schüttelei |
 | 🎵 📄 📖 | Üben, Noten, Handbuch |
-| 👀 | Notenlesetrainer (Block auf der Startseite) |
-| 🏅 | Abzeichen; Meldung „Neues Abzeichen“ |
+| 👀 | Notenlesetrainer (Block auf der Startseite; Motiv seiner Medaillen) |
+| 🏅 | Abzeichen; Meldung „Neues Abzeichen“; „Übersicht der Sets“ im Notenlesetrainer |
 | 🎼 📏 🎚 | Motive der Medaillen „Sequenzen“, „Stimmlage“, „Gestimmt“ (Gitarre, E-Bass 🎸 und Ukulele 🪕 in den Lagen-Medaillen); die Stücke tragen ihr eigenes Motiv (⭐ Stille Nacht, 🔁 Canon in D; `abzeichen` in `lied.toml`), dazu 🎶 für „Lied gesungen“ |
 
 ## 9 Hell und dunkel

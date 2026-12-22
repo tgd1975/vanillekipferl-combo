@@ -397,18 +397,50 @@ export function merkeRunde(stand, satz, auswertung, wann = datumZeit()) {
   return { rang: auswertung.rang, neu, geoeffnet };
 }
 
-// Der Fortschritt zum nächsten Rang, aus dem Gemerkten: „Silber: bisher 14 von 20, gebraucht 16“; für Gold zählt das Tempo nur aus Runden
-// mit mindestens 19 richtigen: „Gold: Tempo bisher 72, gebraucht 75“ – gab es noch keine solche Runde: „Gold: bisher 17 von 20, gebraucht 19 und Tempo 75“
-export function fortschritt(stand, satz) {
-  const s = satzStand(stand, satz), rang = rangVon(stand, satz), n = REGELN.noten;
-  if (rang === "gold") return "Gold erreicht";
-  const naechster = rang === null ? "bronze" : rang === "bronze" ? "silber" : "gold";
-  const name = RANG_NAMEN[naechster], noetig = richtigFuer(naechster, n);
-  if (naechster !== "gold") return s.runden ? `${name}: bisher ${s.beste} von ${n}, gebraucht ${noetig}` : `${name}: noch keine Runde, gebraucht ${noetig} von ${n}`;
+// Der Fortschritt zu einem Rang, aus dem Gemerkten: „Silber: bisher 14 von 20, gebraucht 16“; für Gold zählt das Tempo nur aus Runden
+// mit mindestens 19 richtigen: „Gold: Tempo bisher 72, gebraucht 75“ – gab es noch keine solche Runde: „Gold: bisher 17 von 20, gebraucht 19 und Tempo 75“.
+// Jeder Rang hat seinen Text (die Medaille zeigt ihn in der Sprechblase, Stufe 4); `fortschritt` nimmt den nächsten.
+export function fortschrittFuer(stand, satz, rang) {
+  const s = satzStand(stand, satz), n = REGELN.noten, name = RANG_NAMEN[rang], noetig = richtigFuer(rang, n);
+  if (rang !== "gold") return s.runden ? `${name}: bisher ${s.beste} von ${n}, gebraucht ${noetig}` : `${name}: noch keine Runde, gebraucht ${noetig} von ${n}`;
   if (s.tempo !== null) return `Gold: Tempo bisher ${s.tempo}, gebraucht ${REGELN.goldTempo}`;
   return `Gold: bisher ${s.beste} von ${n}, gebraucht ${noetig} und Tempo ${REGELN.goldTempo}`;
 }
+export function fortschritt(stand, satz) {
+  const rang = rangVon(stand, satz);
+  if (rang === "gold") return "Gold erreicht";
+  return fortschrittFuer(stand, satz, rang === null ? "bronze" : rang === "bronze" ? "silber" : "gold");
+}
 export const rangText = (stand, satz) => { const r = rangVon(stand, satz); return r ? `Rang: ${RANG_NAMEN[r]}` : "Noch kein Rang"; };
+
+// ---------------------------------------------------------------- Medaillen (Stufe 4, Abschnitt 6): je Set eine, Kennung mit vier Teilen
+// `lesen.<schlüssel>.<vorzeichen>.<bereich>` (etwa `lesen.violin.kreuz.kern`); die Ränge stehen mit Datum und Uhrzeit in `vk.abzeichen`, gerechnet und gemeldet
+// wird dort (abzeichen.js). Der Schlüssel ist bisher nur der Violinschlüssel (Stufe 6 brächte weitere).
+export const SCHLUESSEL = ["violin"];
+export const medailleId = (satz, schluessel = "violin") => `lesen.${schluessel}.${satz.vorzeichen}.${satz.bereich}`;
+// Das Set zu einer Kennung – oder null, wenn die Kennung keine Medaille des Notenlesetrainers ist (genau vier Teile, bekannter Schlüssel, Vorzeichen und Bereich)
+export function medailleSatz(id) {
+  const t = String(id).split(".");
+  if (t.length !== 4 || t[0] !== "lesen" || !SCHLUESSEL.includes(t[1]) || !VORZEICHEN.includes(t[2]) || !BEREICHE.includes(t[3])) return null;
+  return { vorzeichen: t[2], bereich: t[3] };
+}
+// Das Zeichen unten rechts an der Medaille (E-17): Vorzeichen (♯, ♭, ♯♭, bei „ohne“ nichts) und Bereich (nichts für die Kernoktave, ↑, ↓, ↕) – „♯↑“ ist Kreuz · Kern + darüber
+export const VORZEICHEN_ZEICHEN = { ohne: "", kreuz: "♯", b: "♭", gemischt: "♯♭" };
+export const BEREICH_ZEICHEN = { kern: "", darueber: "↑", darunter: "↓", alle: "↕" };
+export const medailleZeichen = (satz) => VORZEICHEN_ZEICHEN[satz.vorzeichen] + BEREICH_ZEICHEN[satz.bereich];
+// Der Stand mit den Rängen beider Seiten: `erreicht` (aus `vk.abzeichen`) führt, was nur in `vk.lesen` steht, bleibt (es wird beim Öffnen nachgetragen); ein Rang geht so nie verloren,
+// auch wenn der Stand des Trainers fehlt oder zurückgesetzt wird. Rein: gibt einen neuen Stand zurück.
+export function mitMedaillen(stand, erreicht) {
+  const saetze = { ...stand.saetze };
+  for (const satz of alleSaetze()) {
+    const e = erreicht && erreicht[medailleId(satz)];
+    if (!e || typeof e !== "object") continue;
+    const key = satzKey(satz), alt = saetze[key] || leerSatz(), raenge = { ...alt.raenge };
+    for (const rang of RAENGE) if (typeof e[rang] === "string" && DATUM.test(e[rang])) raenge[rang] = e[rang];
+    saetze[key] = schliesseEin({ ...alt, raenge });
+  }
+  return { ...stand, saetze };
+}
 
 // ---------------------------------------------------------------- Speicher: ein Schlüssel `vk.lesen` mit Versionsnummer
 // Ist der Speicher gesperrt (privates Fenster, strenger Browser), gilt der Stand im Speicher der Seite bis zum Neuladen
@@ -423,7 +455,8 @@ function rohstand(speicher) {
   } catch { return { v: 1 }; }
 }
 // Der Stand, geprüft: nur wohlgeformte Einträge bleiben (Schlüssel „vorzeichen.bereich“, Zahlen im Bereich, Ränge mit Datum)
-export function leseStand(speicher) {
+// `erreicht`: die Ränge aus `vk.abzeichen` (`erreicht` dort, Kennung → Rang → Zeitpunkt); sie gehen mit in den Stand (`mitMedaillen`) – ab Stufe 4 führen sie
+export function leseStand(speicher, erreicht = null) {
   const aus = leerStand(), o = rohstand(speicher);
   const alle = new Set(alleSaetze().map(satzKey));
   for (const [k, s] of Object.entries(o.saetze && typeof o.saetze === "object" && !Array.isArray(o.saetze) ? o.saetze : {})) {
@@ -435,13 +468,16 @@ export function leseStand(speicher) {
     for (const rang of RAENGE) if (s.raenge && typeof s.raenge[rang] === "string" && DATUM.test(s.raenge[rang])) r.raenge[rang] = s.raenge[rang];
     const c = s.challenge;   // Bestwert der Challenge (Stufe 3, seit Version 2 des Eintrags): Noten, Noten je Minute am Ende, Datum – alles oder nichts
     if (c && typeof c === "object" && Number.isInteger(c.noten) && c.noten > 0 && c.noten < 100000 && Number.isInteger(c.npm) && c.npm >= TEMPI[0].npm && c.npm < 10000 && typeof c.datum === "string" && DATUM.test(c.datum)) r.challenge = { noten: c.noten, npm: c.npm, datum: c.datum };
-    // höher schließt niedriger ein: ein Gold ohne Bronze und Silber bekommt sie mit demselben Datum
-    let hoechst = -1;
-    RAENGE.forEach((x, i) => { if (r.raenge[x]) hoechst = i; });
-    for (let i = 0; i < hoechst; i++) if (!r.raenge[RAENGE[i]]) r.raenge[RAENGE[i]] = r.raenge[RAENGE[hoechst]];
-    aus.saetze[k] = r;
+    aus.saetze[k] = schliesseEin(r);
   }
-  return aus;
+  return erreicht ? mitMedaillen(aus, erreicht) : aus;
+}
+// Höher schließt niedriger ein: ein Gold ohne Bronze und Silber bekommt sie mit demselben Datum
+function schliesseEin(r) {
+  let hoechst = -1;
+  RAENGE.forEach((x, i) => { if (r.raenge[x]) hoechst = i; });
+  for (let i = 0; i < hoechst; i++) if (!r.raenge[RAENGE[i]]) r.raenge[RAENGE[i]] = r.raenge[RAENGE[hoechst]];
+  return r;
 }
 export function schreibeStand(speicher, stand) {
   try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: VERSION, saetze: stand.saetze })); return true; } catch { return false; }
