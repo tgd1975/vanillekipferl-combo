@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-77
+Nächste Kennung: TD-78
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -18,6 +18,10 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-48 - **Lagentrainer mit E-Bass und Ukulele am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im Block „🎸 Lagentrainer“ die Knöpfe „E-Bass“ und „Ukulele“ – ein paar Runden, Merkhilfe der 0. Lage lesen, bei der Ukulele hohes g / low G umschalten; ist der Bass am Handylautsprecher hörbar? Was stört, in den Chat. Bisher nur im Chrome ohne Fenster geprüft. *(Lagentrainer)*
 - [ ] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** https://tgd1975.github.io/vanillekipferl-combo/docs/pedal/vanillekipferl-combo.json herunterladen, in der Pedal-App „Import“, dann „Upload Profiles“ (Handbuch-Kapitel „Fußpedal“, Abschnitt „Das Pedal einrichten“) – erst dann sendet das Pedal A Bild auf, B Bild ab, C Pos1, D Ende. Danach ein paar Tritte auf der Übungsseite: startet C mit einem Tritt? *(Pedal)*
 - [ ] TD-50 - **Canon in D mit der anderen Gitarre üben:** Gitarre 1 und Gitarre 2 je einmal öffnen – „Anhören“ spielt beide, alle anderen Schritte und das freie Üben nur die andere; wer unter ♫ Spuren schon etwas eingestellt hat, behält das beim freien Üben (die Schritte setzen es neu). Dazu im Mikro-Check Schritt 4 „↻ nochmal“. *(Canon Gegenstimme)*
+
+## Neues Stück schneller
+
+- [ ] TD-77 - **Ersten echten Lauf der Action ansehen:** Sobald sich im privaten Repo wieder ein geschütztes Stück ändert, prüfen, ob die Action mit den Tests aus Stufe 1 (Neues früh erkennen) grün durchläuft; der letzte Lauf war davor – konzept/erledigt/neues-stueck-schneller.md, Abschnitt 7. *(Chat Zeitaufwand)*
 
 ## Einführungsfilm
 

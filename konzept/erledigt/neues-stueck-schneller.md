@@ -200,6 +200,8 @@ grün; keine Wartezeit gekürzt, keine Prüfung gelockert. Abweichungen und Zus�
   warten, stehen in `mikro-wiederverbinden.test.mjs` und `mikro-abbruch.test.mjs`, die Attrappen in `mikro-attrappe.mjs`.
 - **Wackler in `protokoll.test.mjs`:** Der Test zur Blocklücke wartet 610 statt 600 ms. Ein Timer hatte 1 ms früher ausgelöst,
   599 ms sind nicht „6xx“. Die Prüfung ist unverändert.
+- **Ganze Suite auch ohne `docs/`:** Zweige, die nur `tools/`, `tests/` oder `besetzung.toml` ändern, lassen sie trotzdem
+  laufen, spätestens vor dem Bericht und bevor der Zweig übernommen wird.
 
 **Dauer je Datei** – das ist belegt (`node --test` mit nur dieser Datei, Last = 1-Minuten-Wert):
 

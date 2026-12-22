@@ -180,8 +180,8 @@ in jedem Fall. Bei einem geschützten Stück gegen eine Kopie von `docs/`, die m
 VK_NUR=<kennung> node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
 ```
 
-Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei einem Stück mit `VK_NUR`); vor einem Commit unter `docs/` und nach
-einem Merge von `main` läuft immer die ganze Suite ohne `VK_NUR`. Die Action des privaten Repos setzt es nie.
+Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei einem Stück mit `VK_NUR`); die ganze Suite ohne `VK_NUR` läuft vor einem
+Commit unter `docs/`, nach einem Merge von `main` und spätestens, bevor ein Zweig übernommen wird. Die Action des privaten Repos setzt `VK_NUR` nie.
 
 Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
 Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).
