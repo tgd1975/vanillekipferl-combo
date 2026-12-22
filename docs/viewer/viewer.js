@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=fa36b4c8";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=fa36b4c8";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=fa36b4c8";
-import { mikroCheck } from "../js/mikrocheck.js?v=fa36b4c8";
-import { wachHalter } from "../js/wach.js?v=fa36b4c8";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=fa36b4c8";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=fa36b4c8";
-import * as A from "../js/abzeichen.js?v=fa36b4c8";
-import * as K from "../js/kurs.js?v=fa36b4c8";
-import * as WD from "../js/wiedergabe.js?v=fa36b4c8";
-import * as ST from "./streifen.js?v=fa36b4c8";
-import * as U from "../js/uebung.js?v=fa36b4c8";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=fa36b4c8";
-import * as L from "../js/liste.js?v=fa36b4c8";
-import * as S from "../js/schutz.js?v=fa36b4c8";
-import { abfrage } from "../js/schutzabfrage.js?v=fa36b4c8";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=17f7e070";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=17f7e070";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=17f7e070";
+import { mikroCheck } from "../js/mikrocheck.js?v=17f7e070";
+import { wachHalter } from "../js/wach.js?v=17f7e070";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=17f7e070";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=17f7e070";
+import * as A from "../js/abzeichen.js?v=17f7e070";
+import * as K from "../js/kurs.js?v=17f7e070";
+import * as WD from "../js/wiedergabe.js?v=17f7e070";
+import * as ST from "./streifen.js?v=17f7e070";
+import * as U from "../js/uebung.js?v=17f7e070";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=17f7e070";
+import * as L from "../js/liste.js?v=17f7e070";
+import * as S from "../js/schutz.js?v=17f7e070";
+import { abfrage } from "../js/schutzabfrage.js?v=17f7e070";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -282,12 +282,20 @@ function zeilenOberkanten() {
     });
   }
 }
-// Oberkante der Zeile fürs Blättern: mit Rückmelde-Streifen darüber, sonst die Oberkante samt Akkorden und Text
-const zeilenOben = (s) => Math.min(s.lane ? s.lane.top : Infinity, s.oben === undefined ? s.top : s.oben);
+// Oberkante der Zeile fürs Blättern: der Rückmelde-Streifen darüber zählt nur mit, wenn er gerade etwas zeigt (Aufnahme läuft, Blase
+// oder Urteile einer Aufnahme stehen da); sonst die Oberkante samt Akkorden und Text
+function streifenZeigt(s) {
+  if (!s.lane || !V.part) return false;
+  const aufnehmen = !!V.lauf && V.lauf.art === "rec", blase = !!(s.blase && !s.blase.hidden);
+  const ziel = aufnehmen || blase ? [] : zielNoten(V.part).map((n) => ({ n, i: V.part.notes.indexOf(n) }));
+  return WD.streifenZeigt(s, { aufnehmen, blase, ziel, urteile: V.aufn.urteile, bereiche: V.aufn.bereiche });
+}
+const zeilenOben = (s) => Math.min(streifenZeigt(s) ? s.lane.top : Infinity, s.oben === undefined ? s.top : s.oben);
 // Abstand zur Oberkante des Fensters, bis zu dem die Zeile beim Blättern unter den Kopfbereich rückt
 const ZEILE_RAND = 12;
 
-// Damit auch die letzten Zeilen ganz nach oben rücken können, bekommt das Blatt unten so viel Platz, wie dafür fehlt
+// Damit auch die letzten Zeilen ganz nach oben rücken können, bekommt das Blatt unten so viel Platz, wie dafür fehlt (gerechnet ohne
+// Streifen, dem ungünstigsten Fall: ohne ihn steht die Zeile am tiefsten im Blatt)
 function platzUnten() {
   const sp = document.querySelector(".pages-ende"); if (!sp) return;
   const GROSS = 10000;
@@ -296,7 +304,7 @@ function platzUnten() {
   if (!s) { sp.style.height = "0px"; return; }
   const inhalt = document.documentElement.scrollHeight - GROSS;
   const r = s.el.getBoundingClientRect();
-  const ziel = window.scrollY + r.top + (zeilenOben(s) - 0.008) * seitenBreite(s.el) - document.querySelector(".kopfbereich").getBoundingClientRect().bottom - ZEILE_RAND;
+  const ziel = window.scrollY + r.top + ((s.oben === undefined ? s.top : s.oben) - 0.008) * seitenBreite(s.el) - document.querySelector(".kopfbereich").getBoundingClientRect().bottom - ZEILE_RAND;
   sp.style.height = `${Math.max(0, Math.ceil(ziel + window.innerHeight - inhalt))}px`;
 }
 

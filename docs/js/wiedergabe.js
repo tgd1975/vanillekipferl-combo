@@ -73,3 +73,14 @@ export function naechsteZeile(systeme, s, pos, spw, to, vorSek = VORBLAETTERN) {
   if (!next || next.t0 >= to - 1e-6) return null;
   return pos >= s.t1 - vorSek / spw - 1e-9 && pos < s.t1 ? next : null;
 }
+
+// Zeigt der Rückmelde-Streifen über einer Notenzeile gerade etwas? Nur dann zählt er beim Blättern zur Oberkante der Zeile;
+// sonst (reines Abspielen, leerer Streifen) steht die Zeile ganz oben. Er zeigt etwas, solange eine Aufnahme läuft, solange eine
+// Blase dort steht oder wenn für Noten dieser Zeile Urteile oder gewertete Bereiche einer Aufnahme da sind (wie streifen.js: zeichnen).
+// s: { t0, t1, lane }, ctx: { aufnehmen, blase, ziel: [{ n, i }], urteile: Map, bereiche: [[von, bis]] }
+export function streifenZeigt(s, { aufnehmen = false, blase = false, ziel = [], urteile = new Map(), bereiche = [] } = {}) {
+  if (!s || !s.lane) return false;
+  if (aufnehmen || blase) return true;
+  const hat = (t) => bereiche.some(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+  return ziel.some(({ n, i }) => n.t >= s.t0 - 1e-6 && n.t < s.t1 - 1e-6 && (urteile.has(i) || hat(n.t)));
+}

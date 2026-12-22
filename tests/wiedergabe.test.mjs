@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { wirksameSpuren, anlegen, bildGezaehlt, ausgabeStand, naechsteZeile, GRUPPEN, AUSKLANG, LANGES_BILD_MS, VORBLAETTERN } from "../docs/js/wiedergabe.js";
+import { wirksameSpuren, streifenZeigt, anlegen, bildGezaehlt, ausgabeStand, naechsteZeile, GRUPPEN, AUSKLANG, LANGES_BILD_MS, VORBLAETTERN } from "../docs/js/wiedergabe.js";
 import { wiedergabeZeile } from "../docs/js/protokoll.js";
 import { spurenFuer } from "../docs/js/kurs.js";
 
@@ -146,6 +146,19 @@ test("Vorblättern: nicht bei der letzten Zeile, nicht wenn der Lauf vor der nä
   assert.equal(naechsteZeile(zeilen, zeilen[0], 1.2, 1, 3), null, "schon in der nächsten Zeile (Strich zeigt noch die alte)");
 });
 
+test("Rückmelde-Streifen zählt beim Blättern nur, wenn er etwas zeigt (Aufnahme läuft, Blase, Urteile oder Bereiche der Zeile)", () => {
+  const s = { t0: 3, t1: 6, lane: { top: 0.5 } }, n = (t) => ({ n: { t, d: 0.5 }, i: Math.round(t * 2) });
+  const ziel = [n(0.5), n(3.5), n(4)];
+  assert.equal(streifenZeigt(s, { ziel }), false, "reines Abspielen, leerer Streifen");
+  assert.equal(streifenZeigt(s, { aufnehmen: true, ziel }), true, "Aufnahme läuft");
+  assert.equal(streifenZeigt(s, { blase: true, ziel }), true, "Blase steht da");
+  assert.equal(streifenZeigt(s, { ziel, urteile: new Map([[1, {}]]) }), false, "Urteil einer anderen Zeile");
+  assert.equal(streifenZeigt(s, { ziel, urteile: new Map([[7, {}]]) }), true, "Urteil dieser Zeile");
+  assert.equal(streifenZeigt(s, { ziel, bereiche: [[3.4, 4.2]] }), true, "gewerteter Bereich dieser Zeile");
+  assert.equal(streifenZeigt(s, { ziel, bereiche: [[0, 1]] }), false, "Bereich einer anderen Zeile");
+  assert.equal(streifenZeigt({ t0: 3, t1: 6 }, { aufnehmen: true }), false, "ohne Streifen (Gesamtpartitur) nie");
+});
+
 test("viewer.js: Gruppe am Ereignis, Lautstärken vor dem ersten Anlegen, Einzählklicks ohne Gruppe, Zeile am Ende, Vorblättern je Zeile einmal", () => {
   const v = fs.readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
   assert.match(v, /ev\.push\(\{ w, k, d: /, "Töne tragen ihre Gruppe");
@@ -157,6 +170,7 @@ test("viewer.js: Gruppe am Ereignis, Lautstärken vor dem ersten Anlegen, Einzä
   assert.match(v, /WD\.bildGezaehlt\(L, performance\.now\(\), document\.hidden\)/);
   assert.match(v, /WD\.naechsteZeile\(V\.systems, s, V\.pos, L\.spw, L\.to\)/);
   assert.match(v, /!\(neu && L && L\.vorKey === sk\)/, "beim Zeilenwechsel kein zweiter Sprung");
+  assert.match(v, /Math\.min\(streifenZeigt\(s\) \? s\.lane\.top : Infinity/, "Streifen zählt nur, wenn er etwas zeigt");
   const synth = fs.readFileSync(new URL("../docs/js/synth.js", import.meta.url), "utf8");
   assert.match(synth, /latencyHint: "interactive"/, "latencyHint bleibt: die gemessene Verzögerung hängt daran");
   const dc = v.slice(v.indexOf("function drawCursor"), v.indexOf("function onPageClick"));
