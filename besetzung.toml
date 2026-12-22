@@ -51,6 +51,20 @@ symbol = "🎤"
 kachel = "Bass"
 unterzeile = "Gesang"
 
+# Mundharmonika: diatonisch in C, zehn Kanäle, Richter-Stimmung. Die Belegung steht hier einmal als Daten: je Kanal der Ton beim
+# Pusten (`blasen`) und beim Ziehen (`ziehen`), klingend, LilyPond-Schreibweise mit h. Töne mit Bending gibt es nicht – ein
+# Ton, den die Tabelle nicht hat, ist ein Fehler beim Prüfen des Stücks (tools/lied.py). Eine andere Tonart wäre ein
+# eigener Eintrag mit eigener Tabelle. Die Noten tragen an jedem Ton die Lochangabe `\loch "6"` (pusten) bzw. `\loch "-6"`
+# (ziehen); der Bau rechnet sie gegen diese Tabelle nach. Schreibweise des Blatts: tools/lochzeile.py (Lochzeile).
+[instrument.mundharmonika]
+name = "Mundharmonika"
+art = "mundharmonika"
+symbol = "🎵"
+kachel = "Mundharmonika"
+unterzeile = "Lochzeile"
+blasen = ["c'", "e'", "g'", "c''", "e''", "g''", "c'''", "e'''", "g'''", "c''''"]
+ziehen = ["d'", "g'", "h'", "d''", "f''", "a''", "h''", "d'''", "f'''", "a'''"]
+
 [instrument.gitarre]
 name = "Gitarre"
 art = "saiten"

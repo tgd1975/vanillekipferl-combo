@@ -19,7 +19,10 @@ Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschrei
 unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,
 Instrumente mit Stimmung und Kachel): sie ist die Vorgabe für jede `lied.toml`, die nur nennt, wer mitspielt und was
 abweicht. Ein Stück darf ohne Gesang sein (`melodie` ist dann eine Instrumentalstimme, die Teile heißen „Takt a–b“), und eine Saitenstimme
-darf statt Bundangaben Lage und Fingersatz tragen (Schreibweise im Skill `noten-bauen`). Ein neues Stück beginnt aus der Vorlage [`tools/vorlage/`](tools/vorlage/) (Skill `neues-stueck`). Gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
+darf statt Bundangaben Lage und Fingersatz tragen (Schreibweise im Skill `noten-bauen`). Die **Mundharmonika** (C-Dur-Harmonika, Belegung in `besetzung.toml`) ist eine
+gleichberechtigte Stimme: ihre Noten tragen je ein `\loch "6"` / `\loch "-6"` (Minus = ziehen), der Bau prüft es gegen die Belegung, und ihr Blatt ist die **Lochzeile** –
+große Zahlen mit Strichen für die Tondauer und der Silbe darunter, ohne Notenlinien, leichte Takte (`leichte_takte` in `lied.toml`) grau –, die `tools/lochzeile.py` beim Bau als
+SVG für den Viewer und als PDF-Seite erzeugt; der Trainer hört ihren Ton wie den einer Gesangsstimme (ohne Oktavfreiheit). Ein neues Stück beginnt aus der Vorlage [`tools/vorlage/`](tools/vorlage/) (Skill `neues-stueck`). Gebaut wird mit **einem** Werkzeug für alle Stücke, `tools/lied.py <Stück-Ordner>` (PDF, Notenblätter,
 Trainer-Daten und die Schüttelei-Karte, die `tools/karte.py` aus der Schüttelei-Stimme und dem Liedtext erzeugt; `--web`, `--docs <Ziel>`, `--pruefen`, `--alle`, Näheres im Kopf der Datei und im Skill
 `noten-bauen`). Das gemeinsame LilyPond (Zeitmarken für den Viewer, Export der Notenereignisse) liegt unter
 `tools/lilypond/`. `docs/` ist die GitHub-Pages-Seite (Startseite, Trainer, Noten-Viewer, PDFs,
@@ -175,9 +178,10 @@ mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlag
 
 Das Werkzeug selbst prüft ein kleines Probestück (`tests/probestueck/`: 4/4 mit Viertel-Auftakt, Gesang, Gitarre,
 Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite) samt seiner erzeugten Karte – auch als **geschützte** Fassung mit einem
-Probe-Passwort (verschlüsselt, bestimmt, nichts Lesbares in `docs/`, `--alle` ohne privates Repo) – und ein zweites **ohne Gesang**
+Probe-Passwort (verschlüsselt, bestimmt, nichts Lesbares in `docs/`, `--alle` ohne privates Repo) – ein zweites **ohne Gesang**
 (`tests/probestueck-instrumental/`: zwei Gitarren, Melodie-Gitarre mit Lage, Finger 0–4 und Halb-Barré ohne `\N\fr`-Angaben,
-Teile „Takt a–b“); dazu lässt es die Node-Tests über alle Stücke gegen die gebauten Probestücke laufen. Weil es LilyPond braucht, läuft das nicht in
+Teile „Takt a–b“) und ein drittes **mit Mundharmonika** (`tests/probestueck-mundharmonika/`: Gesang und Mundharmonika, Lochangaben,
+Haltebogen über den Taktstrich, Pause, leichte Takte; die erzeugte Lochzeile, die Abbrüche bei falscher Lochangabe); dazu lässt es die Node-Tests über alle Stücke gegen die gebauten Probestücke laufen. Weil es LilyPond braucht, läuft das nicht in
 `node --test`, sondern nach jedem Umbau an `tools/lied.py`, `tools/karte.py` und `tools/lilypond/`:
 
 ```sh
@@ -201,7 +205,7 @@ Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden.
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
 - [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md), [`notenlesen.md`](konzept/offen/notenlesen.md) (Stufe 4 von 5 umgesetzt) und [`abzeichen.md`](konzept/erledigt/abzeichen.md);
-- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md), [`lagentrainer.md`](konzept/erledigt/lagentrainer.md);
+- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`mundharmonika-stimme.md`](konzept/erledigt/mundharmonika-stimme.md), [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md), [`lagentrainer.md`](konzept/erledigt/lagentrainer.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 
 Arbeitsweise für Claude (`.claude/`): Skill `konzept` (anlegen, führen, Ablage wechseln), Skill `entscheidungsrunde`

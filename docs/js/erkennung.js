@@ -93,9 +93,11 @@ export function rangeFor(part) {
   if (!part || part.kind === "shaker" || part.kind === "keys") return null;
   const ms = part.notes.map((n) => n.m);
   const lo = Math.min(...ms), hi = Math.max(...ms);
-  // Saiteninstrumente klingen nie tiefer als ihre tiefste leere Saite
-  const floor = part.strings ? Math.min(...part.strings.map((s) => s.m)) : lo - 12;
-  return { fmin: Math.max(30, midiToHz(Math.max(lo - 12, floor)) * 0.95), fmax: midiToHz(hi + 12) * 1.05 };
+  // Saiteninstrumente klingen nie tiefer als ihre tiefste leere Saite, die Mundharmonika (`range` im JSON: tiefster und höchster Ton
+  // des Instruments) weder tiefer noch höher als ihr Umfang
+  const floor = part.strings ? Math.min(...part.strings.map((s) => s.m)) : part.range ? part.range[0] : lo - 12;
+  const top = part.range ? Math.min(hi + 12, part.range[1]) : hi + 12;
+  return { fmin: Math.max(30, midiToHz(Math.max(lo - 12, floor)) * 0.95), fmax: midiToHz(top) * 1.05 };
 }
 
 // Schnelle Fourier-Transformation (Radix 2, in place) für den spektralen Fluss des Analysators

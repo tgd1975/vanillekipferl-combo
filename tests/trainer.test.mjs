@@ -25,7 +25,7 @@ for (const song of stuecke) {
   const N = (text) => `${song.id}: ${text}`;
 
   // --------------------------------------------------------------- Tonhöhe je Ton
-  for (const p of song.parts.filter((x) => x.kind === "voice" || x.kind === "fretted")) {
+  for (const p of song.parts.filter((x) => x.kind === "voice" || x.kind === "fretted" || x.kind === "harmonica")) {
     test(N(`Tonhöhe: jeder Ton von ${p.name} wird erkannt`), () => {
       const töne = [...new Set(p.notes.map((n) => n.m))].sort((a, b) => a - b);
       for (const m of töne) {
@@ -86,6 +86,7 @@ for (const song of stuecke) {
         assert.ok(Math.abs(at(iFalsch).cents - 200) < 30, `${p.id}: Abstand ${at(iFalsch).cents} Cent`);
         if (p.kind === "voice") assert.equal(at(iFalsch).hinweis, "einen Ganzton zu hoch");
         if (p.kind === "fretted") assert.match(at(iFalsch).hinweis, /gehört – gemeint ist/);
+        if (p.kind === "harmonica") assert.match(at(iFalsch).hinweis, /^Loch \S+ gehört – gemeint ist Loch \S+$/);
       }
     });
   }

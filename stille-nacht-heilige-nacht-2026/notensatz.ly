@@ -48,6 +48,8 @@
     \new Staff \with { instrumentName = "Bass" shortInstrumentName = "B." }
       { \global \new Voice = "maenner" \mvoice }
     \new Lyrics \lyricsto "maenner" \verseOne
+    \new Staff \with { instrumentName = \markup \center-column { "Mundharmonika" \small "(Loch)" } shortInstrumentName = "Mh." }
+      { \global \clef "treble^8" \harp }
     \new Staff \with { instrumentName = "Gitarre" shortInstrumentName = "Git." }
       { \global \clef "treble_8" \gtr }
     \new Staff \with { instrumentName = \markup \center-column { "Ukulele" "(hohes g)" } shortInstrumentName = "Uk." }

@@ -14,6 +14,11 @@
 %  (fis'4-1 e'4-0), Lage als römische Zahl, wo sie wechselt (fis'4-1 \lage "II"), Halb-Barré als Klammer über die
 %  gehaltenen Noten (\halbBarre "VII" vor der ersten Note, \startTextSpan und \stopTextSpan an der ersten und letzten);
 %  die Hilfsfunktionen `lage` und `halbBarre` aus tests/probestueck-instrumental/noten.ly hier einfügen.
+%  Mundharmonika (Lochzeile statt Noten, Stimme `mundharmonika` in lied.toml): hinter jeder Dauer, vor Bögen, die Lochangabe
+%  g''8\loch "6" (pusten) oder d'''8\loch "-8" (ziehen; ein Haltebogen-Ton trägt sie nur am ersten Ton) – die Funktion `loch`
+%  aus Stille Nacht (noten.ly) hier einfügen. Die Stimme steht eine Oktave über der Melodie (C-Dur-Harmonika, Löcher 4–9);
+%  der Bau prüft jede Angabe gegen die Belegung in besetzung.toml und bricht bei einem Ton ohne Loch ab. Die leichten Takte
+%  (grau hinterlegt im Blatt) nennt `leichte_takte` in lied.toml. Beispiel: tests/probestueck-mundharmonika/.
 %  Stück ohne Gesang: kein Liedtext und keine Schüttelei, `melodie` in lied.toml ist die Instrumentalstimme.
 %  Diese Vorlage ist ein kleines, baubares Lied (4/4, Viertel-Auftakt): Töne, Text und Titel ersetzen, Stimmen
 %  ergänzen oder streichen (dann auch in lied.toml und notensatz.ly).

@@ -55,6 +55,16 @@
      }
     },
     {
+     "id": "mundharmonika",
+     "name": "Mundharmonika",
+     "kind": "harmonica",
+     "tile": {
+      "icon": "🎵",
+      "title": "Mundharmonika",
+      "sub": "Lochzeile"
+     }
+    },
+    {
      "id": "gitarre",
      "name": "Gitarre",
      "kind": "fretted",
@@ -117,11 +127,11 @@
    ],
    "pdf": {
     "file": "noten/stille-nacht-notensatz.pdf",
-    "pages": 11
+    "pages": 12
    },
    "pages": [
     "Seiten 1–3 Partitur · 4 Partitur reduziert (Sopran, Gitarre, E-Bass, Klavier) · 5 Gesang (Sopran, Alt 1, Alt 2, Bass)",
-    "6 Gitarre · 7 Ukulele (hohes g) · 8 Ukulele (low G) · 9 E-Bass · 10 Klavier · 11 Schüttelei-Bildkarte"
+    "6 Gitarre · 7 Ukulele (hohes g) · 8 Ukulele (low G) · 9 E-Bass · 10 Klavier · 11 Mundharmonika (Lochzeile) · 12 Schüttelei-Bildkarte"
    ],
    "sheets": [
     {
@@ -155,6 +165,10 @@
     {
      "id": "klavier",
      "title": "Klavier"
+    },
+    {
+     "id": "mundharmonika",
+     "title": "Mundharmonika"
     },
     {
      "id": "schuettelei",

@@ -4,8 +4,8 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median } from "./erkennung.js?v=21315c56";
-import { taktNr } from "./uebung.js?v=21315c56";
+import { median } from "./erkennung.js?v=6ca03b19";
+import { taktNr } from "./uebung.js?v=6ca03b19";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -16,9 +16,14 @@ export function noteName(m) {
   return oct === 3 ? low : low + "'".repeat(oct - 3);
 }
 
-// Fenster je Art der Stimme (Sekunden bzw. Cent) – Startwerte aus dem Konzept, Abschnitt 6.3
+// Fenster je Art der Stimme (Sekunden bzw. Cent) – Startwerte aus dem Konzept, Abschnitt 6.3. Die Mundharmonika (Konzept
+// mundharmonika-stimme.md, Abschnitt 5) wird wie ein Gesang nach der gehaltenen Tonhöhe bewertet, aber Oktaven zählen: das Loch
+// ist der Ton, ein anderer Ton – auch der eine Oktave daneben – ist falsch. Die Zungen sind fest gestimmt, es gibt kein „ein
+// bisschen daneben“ wie beim Gesang: „knapp“ (orange) endet schon bei 75 Cent (`knapp`, sonst das Doppelte von `tol`), ein
+// Halbton daneben (100 Cent) ist ein falsches Loch.
 export const REGELN = {
   voice:   { inTime: 0.2,  early: 0.4, tol: 50, octaveFree: true },
+  harmonica: { inTime: 0.2, early: 0.4, tol: 50, knapp: 75, octaveFree: false },
   fretted: { inTime: 0.12, early: 0.3, tol: 40, octaveFree: false, attack: 0.3 },
   shaker:  { inTime: 0.12, early: 0.3 },
   keys:    { inTime: 0.12, early: 0.3 },
@@ -36,6 +41,16 @@ export function abstandText(semis) {
   if (a === 2) return `einen Ganzton ${dir}`;
   if (a === 12) return `eine Oktave ${dir}`;
   return `${a < 12 ? ZAHL[a] : a} Halbtöne ${dir}`;
+}
+
+// Lochangabe der Mundharmonika: positive Zahl = pusten, negative = ziehen; im Text das echte Minuszeichen (U+2212)
+export const MINUS = "\u2212";
+export const lochText = (loch) => (loch < 0 ? MINUS : "") + Math.abs(loch);
+// Welches Loch (oder welche Löcher – g' gibt es zweimal) spielt den Ton `m` (MIDI, gerundet)? Leer, wenn keins.
+export function lochZuTon(part, m) {
+  const k = Math.round(m), out = [];
+  for (const h of part.holes || []) { if (h.blow === k) out.push(h.n); if (h.draw === k) out.push(-h.n); }
+  return out;
 }
 
 function griff(part, n) {
@@ -107,12 +122,13 @@ function hinweis(part, n, r) {
   if (r.urteil === "fehlt") {
     if (k === "fretted") return `Ton fehlt – ${griff(part, n)}`;
     if (k === "voice") return "hier warst du nicht zu hören";
+    if (k === "harmonica") return `Ton fehlt – Loch ${lochText(n.hole)}`;
     if (k === "shaker") return "Schüttler fehlt";
     return "Anschlag fehlt";
   }
   if (r.urteil === "frueh" || r.urteil === "spaet") {
     const w = r.urteil === "frueh" ? "zu früh" : "zu spät";
-    if (k === "voice") return `Einsatz ${w}`;
+    if (k === "voice" || k === "harmonica") return `Einsatz ${w}`;
     if (k === "fretted" && r.urteil === "frueh") return "zu früh – warte auf den Schlag";
     return w;
   }
@@ -129,6 +145,10 @@ function hinweis(part, n, r) {
     }
     return `${noteName(Math.round(r.heard))} gehört – gemeint ist ${griff(part, n)}`;
   }
+  if (k === "harmonica" && r.heard != null) {
+    const gehoert = lochZuTon(part, r.heard);
+    if (gehoert.length) return `Loch ${gehoert.map(lochText).join(" oder ")} gehört – gemeint ist Loch ${lochText(n.hole)}`;
+  }
   return abstandText(r.cents / 100);
 }
 
@@ -137,7 +157,10 @@ function hinweis(part, n, r) {
  * (ganze Noten) um – bereinigt um Startzeit und Verzögerung. Ohne zuSong müssen st/sot schon gesetzt sein.
  */
 export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength = 0.75, pickup = 0, zuSong = null, regeln = REGELN } = {}) {
-  const R0 = regeln[part.kind] || regeln.keys;
+  // Keine stille Ersatzregel für eine Art, die hier fehlt: sonst gälte etwa bei einer neuen Stimmenart jeder falsche Ton als richtig
+  // (die Regel der Tasten prüft nur das Timing). Eine neue Art braucht ihre Zeile in REGELN und ihren Zweig unten.
+  const R0 = regeln[part.kind];
+  if (!R0) throw new Error(`bewerte: keine Bewertungsregel für die Art „${part.kind}“ (REGELN in bewertung.js)`);
   // Stimmen mit dichten Sechzehnteln über klingendem Ton (flussFuer) bekommen die engere Zeitregel; alle anderen bleiben bei R0
   const R = flussFuer(part) ? { ...R0, anteil: TAKT_ANTEIL } : R0;
   if (zuSong) frames = frames.map((f) => ({ ...f, st: zuSong(f.t), sot: f.onset ? zuSong(f.ot) : null }));
@@ -147,7 +170,7 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
   const noten = ziel.map((n, i) => {
     const prev = ziel[i - 1], next = ziel[i + 1];
     let r;
-    if (part.kind === "voice") r = bewerteGesang(n, prev, R, inRange, spw);
+    if (part.kind === "voice" || part.kind === "harmonica") r = bewerteGesang(n, prev, R, inRange, spw);
     // Saitenstimme mit klingendem Nachbarton in der Stimme (Arpeggio über Basshalben): die Tonhöhe eines Anschlags über
     // einem noch klingenden Ton ist aus dem Mikrofon nicht herauszuhören (ein Ton je Messpunkt) – dort zählt nur der Einsatz
     else if (part.kind === "fretted") r = klingtNoch(part, n) ? bewerteEinsatz(n, prev, next, R, onsets, spw, true) : bewerteGezupft(n, prev, next, R, inRange, onsets, spw);
@@ -183,7 +206,7 @@ function zeitUrteil(dt, R, n, prev, next, spw) {
 function tonUrteil(cents, R) {
   const a = Math.abs(cents);
   if (a <= R.tol) return "ok";
-  if (a <= 2 * R.tol) return "knapp";
+  if (a <= (R.knapp ?? 2 * R.tol)) return "knapp";
   return "falsch";
 }
 

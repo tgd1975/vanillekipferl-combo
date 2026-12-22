@@ -8,6 +8,9 @@
 %  Gitarre in Klanghöhe (eine Oktave tiefer als notiert, Schlüssel treble_8).
 %  E-Bass (bassMusic) in Klanghöhe; die Notenzeile wird eine Oktave höher dargestellt.
 %  pianoLH und bassMusic = linke Hand aus dem Klavierheft.
+%  Mundharmonika (harp, C-Dur, 10 Kanäle, Richter): die Melodie des Soprans eine Oktave höher (klingend c''–f'''),
+%  Löcher 4 bis 9; \loch "6" = Loch 6 pusten, \loch "-6" = Loch 6 ziehen. Der Bau prüft jede Lochangabe gegen die
+%  Belegung in besetzung.toml. Die leichten Takte (grau hinterlegt auf dem Blatt der Mundharmonika) stehen in lied.toml.
 % ============================================================================
 
 \version "2.24.0"
@@ -15,6 +18,11 @@
 
 % Bundangabe über der Note: e'8\4\fr "2"  =  Saite 4 (Kreis), Bund 2 (fett darüber)
 fr = #(define-event-function (n) (string?) #{ ^\markup \bold #n #})
+
+% Lochangabe der Mundharmonika über der Note: g''8\loch "6" = Loch 6 pusten, d'''8\loch "-8" = Loch 8 ziehen.
+% In der Quelle steht der Bindestrich, im Satz das echte Minuszeichen (U+2212).
+loch = #(define-event-function (n) (string?)
+  #{ ^\markup \bold #(string-map (lambda (c) (if (char=? c #\-) #\x2212 c)) n) #})
 
 global = { \key c \major \time 6/8 \tempo "Ruhig" 4. = 50 }
 
@@ -90,6 +98,19 @@ mvoice = { \clef bass c8.~ c16 c8 c4. | c8. c16 c8 c4. |
   c4 c8 c8. c16 c8 | c8. c16 c8 c4. |
   g,4 g,8 g,8. g,16 g,8 | g,4.( c4) r8 |
   c8~ c c g,8. g,16 g,8 | c2. \bar "|."  }
+
+harp = { g''8.\loch "6"( a''16\loch "-6") g''8\loch "6" e''4.\loch "5" |
+  g''8.\loch "6" a''16\loch "-6" g''8\loch "6" e''4.\loch "5" |
+  d'''4\loch "-8" d'''8\loch "-8" b''4.\loch "-7" |
+  c'''4\loch "7" c'''8\loch "7" g''4.\loch "6" |
+  a''4\loch "-6" a''8\loch "-6" c'''8.\loch "7" b''16\loch "-7" a''8\loch "-6" |
+  g''8.\loch "6" a''16\loch "-6" g''8\loch "6" e''4.\loch "5" |
+  a''4\loch "-6" a''8\loch "-6" c'''8.\loch "7" b''16\loch "-7" a''8\loch "-6" |
+  g''8.\loch "6" a''16\loch "-6" g''8\loch "6" e''4.\loch "5" |
+  d'''4\loch "-8" d'''8\loch "-8" f'''8.\loch "-9" d'''16\loch "-8" b''8\loch "-7" |
+  c'''4.\loch "7"( e'''4\loch "8") r8 |
+  c'''8\loch "7"( g''8\loch "6") e''8\loch "5" g''8.\loch "6" f''16\loch "-5" d''8\loch "-4" |
+  c''2.\loch "4" \bar "|." }
 
 chordNames = \chordmode { c2. c2. g2.:7 c2. f2. c2. f2. c2. g2.:7 c2. c4. g4.:7 c2. }
 

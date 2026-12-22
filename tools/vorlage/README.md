@@ -15,7 +15,7 @@ Arrangement für die Vanillekipferl-Combo, <Anlass und Jahr> – **<Tonart>, <Ta
 
 ## Seiten im Notensatz
 
-<Seitenliste wie in `lied.toml`, `seiten`>
+<Seitenliste wie in `lied.toml`, `seiten`; eine Mundharmonika steht mit ihrer Lochzeile als eigene Seite darin, vor der Schüttelei-Karte>
 
 ## Besetzung und Entscheidungen
 
@@ -28,6 +28,7 @@ mit Datum, damit sie nicht noch einmal aufgerollt wird:
 - **Tempo:** <`\tempo` in `global`>
 - **Motiv der Abzeichen:** <Emoji, `abzeichen` in `lied.toml` (Konzept abzeichen.md 5.3) – Vorschlag aus Titel und Stimmung, vom Besitzer bestätigt; in einem Jahr nie zwei gleiche>
 - **Teile des Lernpfads:** <`teile` in `lied.toml`>
+- **Mundharmonika:** <Lochangaben `\loch` in `noten.ly`, Lage (eine Oktave über dem Sopran, Löcher 4–9), `leichte_takte` in `lied.toml`>
 - **Schüttelei:** <Muster>
 - **Lage überschritten:** <Ton, Stimme, Entscheidung des Besitzers>
 

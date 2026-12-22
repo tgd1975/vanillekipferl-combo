@@ -32,11 +32,14 @@ text = "verseOne"               # Liedtext-Variable in noten.ly
 # ÄNDERN: passend zur Taktzahl des Stücks.
 teile = [[1, 2], [2, 4]]
 
+# Mit Mundharmonika: `leichte_takte = [1, 2, 6, 8]` – die Takte, die das Blatt der Mundharmonika (die Lochzeile, sie entsteht beim Bau aus den
+# Noten, kein [[blatt]] dafür) grau hinterlegt; `atem_nach = [2, 4]` – Atemzeichen nach diesen Takten; `lochzeile_hinweis = "…"` – ein Satz im Kopf; und die Stimme unten. Ein Beispiel baut tests/probestueck-mundharmonika/.
+
 # Seitenliste des PDFs für die Startseite; beim vollen Bau geprüft gegen die Seitenzahl. ÄNDERN mit den Blättern.
 seiten = ["1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte"]
 
 # Stimmen: Kennung wie in besetzung.toml (sopran, alt1, alt2, bass, gitarre, uke-high, uke-low, e-bass, klavier,
-# schuettelei) und die Variable in noten.ly. Weg damit, wer nicht mitspielt; abweichende Angaben (andere Saiten,
+# mundharmonika, schuettelei) und die Variable in noten.ly. Weg damit, wer nicht mitspielt; abweichende Angaben (andere Saiten,
 # `rolle`, `allein`, `name`, `kurzname` …) stehen hier in der Stimme und gelten vor der Vorgabe. Eine eigene Stimme ohne Eintrag
 # in besetzung.toml nennt alles selbst (name, art, symbol, kachel, unterzeile, ggf. saiten, saitennamen, bund_in_noten).
 

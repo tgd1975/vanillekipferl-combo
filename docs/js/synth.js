@@ -1,7 +1,7 @@
 // Gemeinsame Klangerzeugung für Trainer und Viewer (WebAudio, ohne Samples)
 const SY = {
   ctx: null, master: null, noise: null,
-  TIMBRE: { voice: "voice", fretted: "pluck", keys: "piano", shaker: "shaker" },
+  TIMBRE: { voice: "voice", fretted: "pluck", keys: "piano", shaker: "shaker", harmonica: "reed" },
   // Kammerton a' (440 oder 443 Hz), gemerkt in localStorage „vk.kammerton“ – gesetzt über setzeKammerton (erkennung.js)
   a4: (() => { try { return +localStorage.getItem("vk.kammerton") === 443 ? 443 : 440; } catch { return 440; } })(),
   hz: (m) => SY.a4 * Math.pow(2, (m - 69) / 12),
@@ -51,6 +51,12 @@ const SY = {
       g.gain.setValueAtTime(0, when);
       g.gain.linearRampToValueAtTime(peak, when + 0.06);
       g.gain.setValueAtTime(peak, Math.max(when + 0.06, end - 0.06));
+      g.gain.linearRampToValueAtTime(0, end);
+    } else if (timbre === "reed") {        // Zungenklang der Mundharmonika: Sägezahn mit leicht verstimmter zweiter Zunge, gehaltener Ton
+      add("sawtooth", 1, 0.5); add("sawtooth", 1.004, 0.35); add("triangle", 2, 0.15); out.frequency.value = 2200;
+      g.gain.setValueAtTime(0, when);
+      g.gain.linearRampToValueAtTime(peak * 0.8, when + 0.05);
+      g.gain.setValueAtTime(peak * 0.8, Math.max(when + 0.05, end - 0.05));
       g.gain.linearRampToValueAtTime(0, end);
     } else if (timbre === "pluck" || timbre === "piano") {
       add("triangle", 1, 1); add("sine", 2, timbre === "piano" ? 0.35 : 0.2);

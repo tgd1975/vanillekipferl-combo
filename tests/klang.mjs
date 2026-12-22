@@ -33,6 +33,7 @@ function addEvent(out, sr, e, rnd) {
   const f = midiToHz(e.m + (e.verstimmt || 0) / 100);
   let harm, ausklingen, attack, halten;
   if (e.klang === "stimme") { harm = [1, 0.35, 0.2, 0.08]; ausklingen = null; attack = 0.06; halten = true; }
+  else if (e.klang === "zunge") { harm = [1, 0.8, 0.55, 0.4, 0.3, 0.22, 0.16, 0.12]; ausklingen = null; attack = 0.04; halten = true; }   // Mundharmonika: Zunge, gehaltener Ton, kein Vibrato
   else if (e.klang === "saite") { harm = [1, 0.5, 0.33, 0.25, 0.2, 0.16]; ausklingen = 0.45; attack = 0.003; halten = false; }
   else if (e.klang === "bass") { harm = [0.08, 0.6, 0.45, 0.3, 0.2]; ausklingen = 0.8; attack = 0.005; halten = false; } // Grundton fast weg (kleines Mikrofon)
   else { harm = [1, 0.4, 0.2]; ausklingen = 0.6; attack = 0.005; halten = false; }       // Klavier
@@ -52,7 +53,7 @@ function addEvent(out, sr, e, rnd) {
   }
 }
 
-export const klangFuer = (part) => part.kind === "voice" ? "stimme" : part.role === "bass" ? "bass"
+export const klangFuer = (part) => part.kind === "voice" ? "stimme" : part.kind === "harmonica" ? "zunge" : part.role === "bass" ? "bass"
   : part.kind === "fretted" ? "saite" : part.kind === "shaker" ? "schuettel" : "klavier";
 
 /* Gesang einer Stimme mit Formant (um 600 Hz) und Vibrato, Takt für Takt wie im Lied – für die Tests mit leisem Gesang.

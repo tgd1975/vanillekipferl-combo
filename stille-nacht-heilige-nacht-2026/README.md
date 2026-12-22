@@ -10,14 +10,14 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
 | `noten.ly` | **die Noten** aller Stimmen (LilyPond-Variablen) – hier wird geändert; `global` trägt Tonart, Taktart, Auftakt und Tempo |
 | `notensatz.ly` | Layout der PDF-Ausgabe: Partitur und Einzelstimmen (bindet `noten.ly` ein); der `\header` liefert Titel, Komponist und Dichter, jedes `\bookpart` die Kennung seines Blatts (`vkblatt`) |
 | `viewer.ly` | Notensatz als SVG mit Zeitmarken je Note für den Web-Viewer (bindet `notensatz.ly` und `tools/lilypond/zeitmarken.ily` ein), dazu die Übungsblätter |
-| `lied.toml` | Stückbeschreibung: Kennung, Stimmen (nur Kennung und Variable – Name, Rolle, Saiten und Kachel kommen als Vorgabe aus `besetzung.toml` an der Repo-Wurzel), Teile des Lernpfads, Blätter, Seitenliste, Texte der Schüttelei-Karte (`karte_inhalt`) |
+| `lied.toml` | Stückbeschreibung: Kennung, leichte Takte der Mundharmonika (`leichte_takte`), Stimmen (nur Kennung und Variable – Name, Rolle, Saiten und Kachel kommen als Vorgabe aus `besetzung.toml` an der Repo-Wurzel), Teile des Lernpfads, Blätter, Seitenliste, Texte der Schüttelei-Karte (`karte_inhalt`) |
 | `pdf/stille-nacht-notensatz.pdf` | fertiger Notensatz zum Ausdrucken (erzeugt von `tools/lied.py`) |
 
 ## Seiten im Notensatz
 
 1–3 Partitur · 4 Partitur reduziert (Sopran, Gitarre, E-Bass, Klavier) · 5 Gesang (Sopran, Alt 1, Alt 2, Bass) ·
 6 Gitarre mit Bass-Gesang · 7 Tenor-Ukulele (hohes g) · 8 Tenor-Ukulele (low G) · 9 E-Bass (Noten + Tab) ·
-10 Klavier mit Alt 2 · 11 Schüttelei
+10 Klavier mit Alt 2 · 11 Mundharmonika (Lochzeile) · 12 Schüttelei
 
 ## Besetzung und Entscheidungen
 
@@ -36,6 +36,13 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
   Gitarre komplett in der ersten Lage. Ukulele: Takt 9–10 hoch auf der A-Saite (bis Bund 8); low G spielt das g' auf der E-Saite.
 - **E-Bass und Klavier linke Hand:** Basszeile 1:1 aus dem Klavierheft (C-Dur), Takt 11 mit den Zweiklängen.
   Im Trainer zählt beim Zweiklang jeder der beiden Töne als richtig.
+- **Mundharmonika** (2026-12-22, Konzept `konzept/erledigt/mundharmonika-stimme.md`): gleichberechtigte Stimme, C-Dur-Harmonika, die Melodie des
+  Sopran **eine Oktave höher** (Löcher 4–9, c''–f'''; der Sopran selbst bleibt unverändert). Jede der 46 Noten trägt ihre Lochangabe in
+  `noten.ly` (`g''8\loch "6"` = Loch 6 pusten, `\loch "-6"` = ziehen; der Bau prüft sie gegen die Belegung in `besetzung.toml`). Das Blatt ist
+  die **Lochzeile** (große Zahl je Ton, Minus = ziehen, Strich = Tondauer, Silbe darunter, ohne Notenlinien; schwarz-weiß druckbar), erzeugt von
+  `tools/lochzeile.py` – im PDF Seite 11, im Viewer das Blatt der Stimme; die Partitur zeigt die Stimme als Notenzeile mit der Lochangabe über jeder Note.
+  Atemzeichen (Komma am Taktstrich) stehen nach den Takten 2, 4, 6 und 8 (`atem_nach`, `lochzeile_hinweis` = „Bei Strophe 2 und 3 dieselben Löcher.“ im Kopf); am Handy zeigt die Übungsseite einen Takt je Zeile (`pagesNarrow`). Alle Takte stehen drin, die **leichten Takte 1, 2, 6 und 8** (viermal dieselben vier Töne 6 −6 6 5) sind grau hinterlegt (`leichte_takte` in
+  `lied.toml`); die Takte 3 und 9 brauchen die Löcher 8 und 9 gezogen und sind die schweren. Der Trainer hört die Töne wie beim Gesang (eine Oktave daneben zählt als falsch).
 - **Teile des Lernpfads** (2026-12-21): je drei Takte mit einem Takt Überlappung – T1–3, T3–5, T5–7, T7–9, T9–11, zuletzt
   T11–12 (`teile` in `lied.toml`). Der Name ist der Text der Zeile, die im Teil beginnt.
 - **Schüttelei:** zwei Schüttler pro Takt (punktierte Viertel), Schluss auf „Ruh!“.
@@ -62,7 +69,9 @@ Die Daten erzeugt `tools/lied.py` aus den Quellen dieses Ordners (Konzept [`../k
   (`shaker` in `noten.ly`) und dem Liedtext der Melodie: eine nummerierte Zeile je Eintrag in `karte_inhalt.zeilen`
   (`lied.toml`), eine Zelle je Silbe, ein Ei über jeder Silbe, auf die ein Schüttler fällt, ein „…“ mit Ei, wo er in eine
   gehaltene Silbe fällt; „Ruuuh“ statt „Ruh,“ in Zeile 5 steht unter `karte_inhalt.ersatz`. Dieselbe Datei druckt Chrome
-  als Seite 10 des PDFs. Zeilen, Ersatz und die freien Texte ändert man in `lied.toml`, nie die HTML-Datei.
+  als Seite 12 des PDFs. Zeilen, Ersatz und die freien Texte ändert man in `lied.toml`, nie die HTML-Datei.
+- `docs/viewer/svg/stille-nacht-17.svg` (die Nummer folgt auf die Blätter aus `viewer.ly`) – das Blatt der Mundharmonika, die Lochzeile, von `tools/lochzeile.py`
+  aus den Tönen mit Lochangabe erzeugt (nicht aus LilyPond); es trägt dieselben Zeitmarken (`data-t`, `data-sys`) wie die Notenblätter. Dieselbe Zeichnung druckt Chrome als Seite 11 des PDFs.
 - `docs/viewer/svg/` – die Notenblätter aus `viewer.ly`: derselbe Satz wie im Druck, aber mit Platz über jeder
   Notenzeile für den Streifen und mit einem eigenen Übungsblatt je Gesangsstimme sowie für Gitarre und Klavier. Jeder Notenkopf, jede Pause und jeder
   Taktstrich trägt `data-t` (Zeitpunkt) und `data-sys` (Notenzeile); daraus berechnet die Seite Strich und Streifen.

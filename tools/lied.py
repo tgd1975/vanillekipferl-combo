@@ -23,7 +23,7 @@ jeder Datei mit Noten ein `.enc` dahinter und ihr Inhalt ist verschlüsselt, sie
                                              Einzelbau ersetzt nur den Eintrag seines Stücks, --alle schreibt sie neu
   <Ziel>/index.html                          die Blöcke der Stücke zwischen den Markierungen „stuecke:anfang/ende“
   <Ziel>/viewer/svg/<kennung>-<n>.svg        Notenblätter für den Viewer (Zuordnung Seite -> Blatt im JSON)
-  <Ziel>/viewer/<kennung>-schuettelei.html   die Schüttelei-Karte (erzeugt; auch Quelle der Seite 10 des PDFs)
+  <Ziel>/viewer/<kennung>-schuettelei.html   die Schüttelei-Karte (erzeugt; auch Quelle der letzte Seite des PDFs)
   <Ziel>/noten/<kennung>-notensatz.pdf       fertiger Notensatz (nur beim vollen Bau)
   <Stück-Ordner>/pdf/<kennung>-notensatz.pdf dasselbe PDF (nur beim vollen Bau ohne --docs)
 
@@ -37,6 +37,13 @@ entfällt, die Teile des Lernpfads heißen dann „Takt a–b“. Eine Saitensti
 `bund_in_noten = false` schreibt das Werkzeug nichts in noten.ly und rechnet Saite und Bund für den Trainer wie beim E-Bass
 selbst; Fingersatz (-0 … -4), Lage (\\markup) und Halb-Barré (TextSpanner) stehen LilyPond-eigen in noten.ly und sind für den
 Export keine Noten. `griff_nennen = false` in der Stimme: die Hinweise des Trainers nennen keine Saite und keinen Bund (JSON `noGrip`).
+
+Eine Mundharmonika-Stimme (`art = \"mundharmonika\"`, Belegung `blasen`/`ziehen` aus besetzung.toml) steht in noten.ly mit einer Lochangabe an
+jeder Note (`g''8\\loch \"6\"`, `\\loch \"-6\"` = ziehen); der Bau prüft jede Angabe gegen die Belegung und bricht ab, wo ein Ton ohne
+Bending nicht spielbar ist. Ihr Blatt ist die Lochzeile (tools/lochzeile.py, ohne LilyPond), im Viewer und als Seite des PDFs; die
+Takte, die dort grau hinterlegt sind, nennt `leichte_takte` in lied.toml, die Takte, nach denen ein Atemzeichen steht, `atem_nach`, und
+einen Satz für den Kopf des Blatts (z. B. zu weiteren Strophen) `lochzeile_hinweis`. Für das Handy erzeugt der Bau dieselbe Lochzeile mit einem Takt
+je Zeile (`pagesNarrow` im Blatt des JSON).
 
 Voraussetzungen: LilyPond >= 2.24 (im PATH oder `uv run --with lilypond`), für das PDF Chrome/Chromium und pypdf.
 
@@ -73,6 +80,7 @@ from fractions import Fraction
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # tools/karte.py, tools/schutz.py
 import karte as kartenbau
+import lochzeile
 import schutz
 
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
@@ -82,7 +90,7 @@ PRIVAT = WURZEL.parent / "vanillekipferl-combo-privat"   # das private Repo mit 
 HINWEIS_CI = ("geschützte Stücke veröffentlicht die CI des privaten Repos – Quellen nach main des privaten Repos pushen; "
               "zum Ansehen mit --docs <Scratch-Ordner> bauen")
 
-ARTEN = {"gesang": "voice", "saiten": "fretted", "tasten": "keys", "schuettler": "shaker"}
+ARTEN = {"gesang": "voice", "saiten": "fretted", "tasten": "keys", "schuettler": "shaker", "mundharmonika": "harmonica"}
 ROLLEN = ("begleitung", "bass", "uebrige")
 NAME_TAKTE = 2   # Name eines Teils = Text der ersten NAME_TAKTE Takte, die im Teil beginnen
 
@@ -122,6 +130,45 @@ def besetzung_vorgaben(s: dict):
             continue
         for k, v in alle[name].items():
             st.setdefault(k, v)
+
+
+BASIS_TON = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "h": 11}
+
+
+def ton_midi(name: str, wo: str) -> int:
+    """Ein Ton in LilyPond-Schreibweise mit deutschem h (besetzung.toml: \"c'\", \"h'\", \"fis\") -> MIDI-Nummer (c' = 60)."""
+    m = re.fullmatch(r"([cdefgah])(is|es)?([',]*)", name) if isinstance(name, str) else None
+    if not m or ("," in m.group(3) and "'" in m.group(3)):
+        abbruch(f"{wo}: „{name}“ ist kein Ton (Schreibweise wie in LilyPond mit h: c', h', fis'', a,)")
+    oktave = m.group(3).count("'") - m.group(3).count(",")
+    return 48 + BASIS_TON[m.group(1)] + {"is": 1, "es": -1, None: 0}[m.group(2)] + 12 * oktave
+
+
+def ton_name(midi: int) -> str:
+    """MIDI-Nummer -> Ton wie in noten.ly (nederlands: b = h), nur für Meldungen."""
+    namen = ["c", "cis", "d", "dis", "e", "f", "fis", "g", "gis", "a", "ais", "b"]
+    oktave = midi // 12 - 4
+    return namen[midi % 12] + ("'" * oktave if oktave > 0 else "," * -oktave)
+
+
+def loch_text(loch: int) -> str:
+    return lochzeile.loch_text(loch)
+
+
+def belegung_lesen(st: dict, wo: str) -> list:
+    """Die Belegung einer Mundharmonika aus `blasen` und `ziehen` (je Kanal ein Ton): [{n, blow, draw}] mit MIDI-Nummern."""
+    ergebnis = {}
+    for k in ("blasen", "ziehen"):
+        liste = st.get(k)
+        if not (isinstance(liste, list) and liste and all(isinstance(x, str) for x in liste)):
+            abbruch(f"{wo}: `{k}` fehlt oder ist keine Liste von Tönen (ein Ton je Kanal, aus besetzung.toml)")
+        ergebnis[k] = [ton_midi(x, f"{wo}, {k}") for x in liste]
+    if len(ergebnis["blasen"]) != len(ergebnis["ziehen"]):
+        abbruch(f"{wo}: `blasen` und `ziehen` haben nicht gleich viele Töne (je Kanal einer)")
+    for k in ("blasen", "ziehen"):
+        if ergebnis[k] != sorted(ergebnis[k]):
+            abbruch(f"{wo}: `{k}` steigt nicht von Kanal zu Kanal")
+    return [{"n": i + 1, "blow": b, "draw": z} for i, (b, z) in enumerate(zip(ergebnis["blasen"], ergebnis["ziehen"]))]
 
 
 def ist_emoji(text: str) -> bool:
@@ -231,6 +278,10 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
                 abbruch(f"{w}: `saiten` und `saitennamen` haben nicht gleich viele Einträge")
         elif "griff_nennen" in st:
             print(f"Hinweis: {w}: `griff_nennen` wirkt nur bei Saitenstimmen (`art = \"saiten\"`) und wird hier ignoriert")
+        if st["art"] == "mundharmonika":
+            st["belegung"] = belegung_lesen(st, w)         # blasen und ziehen: ein Ton je Kanal (besetzung.toml)
+            if "silben" in st:
+                pflicht(st, "silben", bool, w)
         ids.append(sid)
     if len(set(ids)) != len(ids):
         abbruch(f"{wo}: Stimmen-Kennungen kommen doppelt vor")
@@ -255,6 +306,22 @@ def lade_stueck(ordner: pathlib.Path) -> dict:
         abbruch(f"{wo}: Blatt-Kennungen kommen doppelt vor")
     if any(b == "schuettelei" for b in blaetter):
         abbruch(f"{wo}: das Blatt `schuettelei` ist die Karte und kommt nicht aus dem Notensatz")
+    harfen = [st["kennung"] for st in s["stimme"] if st["art"] == "mundharmonika"]
+    for b in blaetter:
+        if b in harfen:
+            abbruch(f"{wo}: das Blatt `{b}` ist die Lochzeile der Mundharmonika – sie entsteht aus den Noten (tools/lochzeile.py), nicht aus dem Notensatz")
+    for schluessel, was in (("leichte_takte", "die Takte, die das Blatt der Mundharmonika grau hinterlegt"),
+                            ("atem_nach", "die Takte, nach denen auf dem Blatt der Mundharmonika ein Atemzeichen steht")):
+        nummern = s.get(schluessel, [])
+        if not (isinstance(nummern, list) and all(isinstance(x, int) and not isinstance(x, bool) and x >= 1 for x in nummern)):
+            abbruch(f"{wo}: `{schluessel}` besteht aus ganzen Taktnummern ab 1 ({was})")
+        if nummern and not harfen:
+            abbruch(f"{wo}: `{schluessel}` gibt es nur mit einer Mundharmonika-Stimme (`art = \"mundharmonika\"`)")
+    if "lochzeile_hinweis" in s:
+        if not (isinstance(s["lochzeile_hinweis"], str) and s["lochzeile_hinweis"].strip()):
+            abbruch(f"{wo}: `lochzeile_hinweis` ist ein Satz (Text) für den Kopf des Blatts der Mundharmonika")
+        if not harfen:
+            abbruch(f"{wo}: `lochzeile_hinweis` gibt es nur mit einer Mundharmonika-Stimme (`art = \"mundharmonika\"`)")
     for a in s["teile"]:
         if not (isinstance(a, list) and len(a) == 2 and all(isinstance(x, int) for x in a) and 1 <= a[0] <= a[1]):
             abbruch(f"{wo}: `teile` besteht aus Paaren [von, bis] ganzer Taktnummern")
@@ -687,6 +754,65 @@ def assign_frets(st: dict, notes, quelle: str, takt: dict):
     return ergaenzungen
 
 
+LOCH = re.compile(r'\\loch "(-?\d+)"')
+
+
+def assign_holes(st: dict, notes, quelle: str, takt: dict):
+    """Die Lochangabe jeder Note der Mundharmonika (`\\loch \"-6\"`, gleich hinter der Dauer, vor Bögen) gegen die Belegung prüfen
+    und als `hole` an die Note schreiben (positiv = pusten, negativ = ziehen). Bricht ab mit Stimme und Takt, wenn ein Ton ohne
+    Bending nicht spielbar ist, die Angabe fehlt oder nicht zum Ton passt – die Meldung nennt, wo der Ton liegt."""
+    name = st["name"]
+    wo_ton = {}                                                   # MIDI -> [Loch, …] (pusten positiv, ziehen negativ)
+    for k in st["belegung"]:
+        wo_ton.setdefault(k["blow"], []).append(k["n"])
+        wo_ton.setdefault(k["draw"], []).append(-k["n"])
+    unten = min(min(k["blow"], k["draw"]) for k in st["belegung"])
+    oben = max(max(k["blow"], k["draw"]) for k in st["belegung"])
+    ohne = ohne_kommentare(quelle, behalte_stellen=True)
+    von, bis = ly_variable_bereich(ohne, st["variable"])
+    zeilenanfang = [0] + [m.end() for m in re.finditer("\n", quelle)]
+    vorhanden, gesehen, zeiten = 0, set(), set()
+    for n in notes:                                              # Akkorde zuerst: sonst meldet schon der erste Akkordton eine fehlende Lochangabe
+        if round(n["t"], 5) in zeiten:
+            abbruch(f"{name}, {takt_text(n['t'], takt)}: zwei Töne zugleich – die Mundharmonika spielt in der Lochzeile einen Ton nach dem anderen (kein Akkord)")
+        zeiten.add(round(n["t"], 5))
+    for n in notes:
+        zeile, spalte, datei = n["pos"]
+        wo = f"{name}, {takt_text(n['t'], takt)}"
+        if datei != "noten.ly":
+            abbruch(f"{wo}: der Ton steht in {datei}, nicht in noten.ly – Lochangaben brauchen die Noten dort")
+        stelle = zeilenanfang[zeile - 1] + spalte
+        if not von <= stelle < bis:
+            abbruch(f"{wo}: der Ton steht nicht unmittelbar in `{st['variable']}` (Zeile {zeile}) – die Noten einer Stimme müssen in ihrer "
+                    "Variable selbst stehen, nicht über andere Variablen oder Wiederholungen")
+        if stelle in gesehen:
+            abbruch(f"{wo}: zwei Töne an derselben Stelle der Quelle (Zeile {zeile}) – Wiederholungen und wiederverwendete Variablen "
+                    "gibt es bei der Mundharmonika nicht (jede Note braucht ihre Lochangabe)")
+        gesehen.add(stelle)
+        moeglich = wo_ton.get(n["m"])
+        if not moeglich:
+            abbruch(f"{wo}: der Ton {ton_name(n['m'])} ist auf der Mundharmonika ohne Bending nicht spielbar "
+                    f"(sie reicht von {ton_name(unten)} bis {ton_name(oben)}, und nicht jeder Ton dazwischen hat ein Loch)")
+        ton = TON.match(ohne, stelle)
+        if not ton:
+            abbruch(f"{wo}: an der Stelle des Tons (Zeile {zeile}, Spalte {spalte}) steht kein Tonname")
+        ende = DAUER.match(ohne, ton.end()).end()
+        angabe = LOCH.match(ohne, ende)
+        vorschlag = " oder ".join(f'\\loch "{x}"' for x in moeglich)
+        if not angabe:
+            abbruch(f"{wo}: die Lochangabe fehlt am Ton {ton_name(n['m'])} – gleich hinter die Dauer, vor Bögen: {vorschlag}")
+        vorhanden += 1
+        loch = int(angabe.group(1))
+        if loch not in moeglich:
+            abbruch(f"{wo}: Loch {loch_text(loch)} ergibt nicht den Ton {ton_name(n['m'])} – der Ton liegt auf Loch "
+                    + " oder ".join(loch_text(x) for x in moeglich) + f" (\\loch \"{moeglich[0]}\")")
+        n["hole"] = loch
+    insgesamt = len(LOCH.findall(ohne[von:bis]))
+    if insgesamt != vorhanden:
+        abbruch(f"{name}: {insgesamt} Lochangaben in `{st['variable']}`, aber nur {vorhanden} stehen unmittelbar hinter einem Ton "
+                "(nach der Dauer, vor Bögen: g''8.\\loch \"6\"( …) – eine Angabe an einem Haltebogen-Ton oder an anderer Stelle gehört nicht dazu)")
+
+
 def bundangaben_schreiben(pfad: pathlib.Path, quelle: str, ergaenzungen: list, schreiben: bool):
     """Die fehlenden Bundangaben in noten.ly eintragen – oder, ohne `schreiben` (--pruefen, --alle), als Fehler melden."""
     if not ergaenzungen:
@@ -753,11 +879,13 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
             alle_tempi += tempi
         if not notes:
             abbruch(f"{st['name']}: keine Noten in `{st['variable']}`")
-        if kind == "voice":
+        if kind == "voice" or (kind == "harmonica" and syllables and st.get("silben", True)):
             assign_lyrics(notes, syllables)
         if kind == "fretted":
             ergaenzungen += assign_frets(st, notes, quelle, takt)
-        if kind != "keys":
+        if kind == "harmonica":
+            assign_holes(st, notes, quelle, takt)
+        elif kind != "keys":
             mark_chord_tones(notes)
         for n in notes:
             for k in ("slurStart", "slurEnd", "tie", "pos"):
@@ -773,6 +901,10 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
         if kind == "fretted":
             part["strings"] = [{"n": i + 1, "name": nm, "m": m}
                                for i, (nm, m) in enumerate(zip(st["saitennamen"], st["saiten"]))]
+        if kind == "harmonica":
+            part["holes"] = st["belegung"]      # Belegung: je Kanal der Ton beim Pusten (blow) und Ziehen (draw), MIDI
+            toene = [m for k in st["belegung"] for m in (k["blow"], k["draw"])]
+            part["range"] = [min(toene), max(toene)]    # Suchbereich der Tonerkennung: das Instrument, nicht nur das Stück
         parts.append(part)
     takt["tempo"] = tempo_aus_export(alle_tempi, takt["beatLength"])
     if any(st["art"] == "saiten" and st["bund_in_noten"] for st in s["stimme"]):
@@ -818,8 +950,34 @@ class Ausgabe:
 MARKE = re.compile(r'<g transform="[^"]*">\s*<a xlink:href="vkblatt:([^"]*)">.*?</a>\s*</g>\n', re.S)
 
 
-def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, aus: Ausgabe):
-    """viewer.ly -> SVG-Seiten nach <docs>/viewer/svg/, liefert die Blatt-Liste für das JSON."""
+def lochzeilen_bauen(s: dict, parts: list, takt: dict, laenge: float, kopf: dict, fuer_druck: bool) -> list:
+    """[{"stimme", "seiten", "schmal", "zeilen"}] – das Blatt jeder Mundharmonika-Stimme (tools/lochzeile.py) aus ihren Notenereignissen:
+    die breite Fassung (zwei Takte je Zeile; Browser und Druck), die schmale für das Handy (ein Takt je Zeile; nur ohne `fuer_druck`)
+    und die Zeilen der breiten Fassung (Anfang, Ende) für die Schritte „Zeile n“ des Lernpfads."""
+    out = []
+    for st in s["stimme"]:
+        if st["art"] != "mundharmonika":
+            continue
+        part = next(p for p in parts if p["id"] == st["kennung"])
+        gebraucht = max((n["t"] for n in part["notes"]), default=0) + 1e-6
+        takte = lochzeile.takte_von(takt, laenge)
+        for schluessel in ("leichte_takte", "atem_nach"):
+            for nr in s.get(schluessel, []):
+                if not any(t[0] == nr for t in takte):
+                    abbruch(f"lied.toml: `{schluessel}` nennt Takt {nr}, das Stück hat nur {len([t for t in takte if t[0] is not None])} Takte")
+        if gebraucht - 1e-6 > laenge:
+            abbruch(f"{st['name']}: Töne nach dem Ende des Stücks")
+        arg = (kopf["title"], st["name"], part["notes"], takt, laenge, s.get("leichte_takte", []))
+        opt = {"atem": s.get("atem_nach", []), "hinweis": s.get("lochzeile_hinweis", "").strip()}
+        out.append({"stimme": st, "seiten": lochzeile.seiten(*arg, fuer_druck, **opt),
+                    "schmal": [] if fuer_druck else lochzeile.seiten(*arg, False, schmal=True, **opt),
+                    "zeilen": [list(z) for z in lochzeile.zeilen_zeiten(part["notes"], takt, laenge)]})
+    return out
+
+
+def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, aus: Ausgabe, loch_seiten: list = ()):
+    """viewer.ly -> SVG-Seiten nach <docs>/viewer/svg/, liefert die Blatt-Liste für das JSON. `loch_seiten`: die Lochzeilen der
+    Mundharmonika-Stimmen (`lochzeilen_bauen`), als weitere Blätter hinter den Seiten aus LilyPond."""
     kennung = s["kennung"]
     work = tmp / "viewer"
     work.mkdir()
@@ -860,6 +1018,23 @@ def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, aus: Ausgabe):
         aus.schreibe(f"viewer/svg/{name}", svg)
         geschrieben.add(aus.name(name))
         cur["pages"].append(f"svg/{aus.name(name)}")
+    nummer = len(seiten)
+    for lz in loch_seiten:              # die Lochzeile je Mundharmonika-Stimme: ein eigenes Blatt, nur diese Stimme übt darauf
+        st = lz["stimme"]
+        if st["kennung"] in soll:
+            abbruch(f"Blatt „{st['kennung']}“ ist die Lochzeile und kommt nicht aus dem Notensatz")
+        # pagesNarrow: dieselbe Lochzeile mit einem Takt je Zeile für schmale Bildschirme; zeilen: die Zeilen der breiten Fassung,
+        # nach denen die Schritte „Zeile n“ des Lernpfads zählen (auf jedem Gerät dieselben)
+        blatt = {"id": st["kennung"], "title": st["name"], "pages": [], "pagesNarrow": [], "lines": lz["zeilen"],
+                 "parts": [st["kennung"]], "print": True}
+        for schluessel, svgs in (("pages", lz["seiten"]), ("pagesNarrow", lz["schmal"])):
+            for svg in svgs:
+                nummer += 1
+                name = f"{kennung}-{nummer}.svg"
+                aus.schreibe(f"viewer/svg/{name}", svg)
+                geschrieben.add(aus.name(name))
+                blatt[schluessel].append(f"svg/{aus.name(name)}")
+        sheets.append(blatt)
     for f in out.iterdir():           # was von früheren Bauten übrig ist: nur genau <kennung>-<n>.svg (und .svg.enc)
         if alt.fullmatch(f.name) and f.name not in geschrieben:
             f.unlink()
@@ -1085,7 +1260,8 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         tmp = pathlib.Path(tmp)
         parts, takt = export_trainer(lilypond, s, tmp, schreiben)
         melodie = next(p for p in parts if p["id"] == s["melodie"])
-        sheets = export_viewer(lilypond, s, tmp, aus)
+        laenge = max(n["t"] + n["d"] for n in melodie["notes"])
+        sheets = export_viewer(lilypond, s, tmp, aus, lochzeilen_bauen(s, parts, takt, laenge, kopf, False))
         karte = f"{kennung}-schuettelei.html"        # je Stück, damit ein zweites Stück die Karte nicht ersetzt
         schuettler = next((p for p in parts if p["kind"] == "shaker"), None)
         karte_klartext = None
@@ -1115,7 +1291,7 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
             "subdivision": takt["subdivision"],
             "pickup": pickup,
             "tempo": takt["tempo"],
-            "length": max(n["t"] + n["d"] for n in melodie["notes"]),
+            "length": laenge,
             "phrases": teile_mit_namen(melodie["notes"], s["teile"], bar, pickup),
             "parts": parts,
             "sheets": sheets,
@@ -1126,19 +1302,27 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         print(f"erzeugt: {len(sheets)} Blätter in {docs / 'viewer' / 'svg'}" + (" (verschlüsselt)" if aus.geschuetzt else ""))
         eintrag = listeneintrag(s, song, aus)
         if not nur_web:
-            pdf_bauen(lilypond, s, tmp, aus, in_stueck_pdf, karte_klartext)
+            loch_html = []              # die Lochzeilen fürs PDF: je Mundharmonika-Stimme eine HTML-Datei (Chrome druckt sie)
+            for lz in lochzeilen_bauen(s, parts, takt, laenge, kopf, True):
+                pfad = tmp / "lochzeile" / f"{kennung}-{lz['stimme']['kennung']}.html"
+                pfad.parent.mkdir(exist_ok=True)
+                pfad.write_text(lochzeile.druck_html(kopf["title"], lz["seiten"]), encoding="utf-8")
+                loch_html.append(pfad)
+            pdf_bauen(lilypond, s, tmp, aus, in_stueck_pdf, karte_klartext, loch_html)
         return eintrag
 
 
-def pdf_bauen(lilypond: str, s: dict, tmp: pathlib.Path, aus: Ausgabe, in_stueck_pdf: bool, karte):
+def pdf_bauen(lilypond: str, s: dict, tmp: pathlib.Path, aus: Ausgabe, in_stueck_pdf: bool, karte, lochzeilen=()):
     from pypdf import PdfReader, PdfWriter
     ordner, kennung = s["ordner"], s["kennung"]
-    chrome = find_chrome() if karte else None
+    chrome = find_chrome() if karte or lochzeilen else None
     druck = tmp / "druck"
     druck.mkdir()
     lilypond_lauf(lilypond, ["-o", str(druck / "notensatz"), str(ordner / s["notensatz"])], ordner, druck, "Notensatz")
     teile = [druck / "notensatz.pdf"]
-    if chrome:
+    for h in lochzeilen:                 # Reihenfolge im PDF: Notensatz, Lochzeilen, Schüttelei-Karte
+        teile.append(render_html(chrome, h, tmp / f"{h.stem}.pdf"))
+    if karte:
         teile.append(render_html(chrome, karte, tmp / "schuettelei.pdf"))
     writer = PdfWriter()
     for p in teile:

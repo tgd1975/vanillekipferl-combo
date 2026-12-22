@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { stuecke, DOCS, karteInhalt, karteLesen, taktNr, lesenText } from "./stuecke.mjs";
 
-const ARTEN = ["voice", "fretted", "keys", "shaker"];
+const ARTEN = ["voice", "fretted", "keys", "shaker", "harmonica"];
 const ROLLEN = ["begleitung", "bass", "uebrige"];
 
 test("es gibt mindestens ein Stück, und jedes steht in seinem Dateinamen", () => {
@@ -33,6 +33,14 @@ for (const song of stuecke) {
       assert.ok(p.name && p.notes.length > 0, `${p.id}: Name oder Noten fehlen`);
       for (let i = 1; i < p.notes.length; i++) assert.ok(p.notes[i].t >= p.notes[i - 1].t, `${p.id}: Noten nicht der Zeit nach`);
       for (const n of p.notes) assert.ok(n.d > 0 && n.t >= 0 && Number.isInteger(n.m), `${p.id}: Note bei t=${n.t}`);
+      if (p.kind === "harmonica") {       // Belegung und Lochangaben (Konzept mundharmonika-stimme.md): jede Angabe ergibt den notierten Ton
+        assert.ok(p.holes && p.holes.length >= 1 && Array.isArray(p.range), `${p.id}: Belegung (holes) oder Umfang (range) fehlt`);
+        for (const n of p.notes) {
+          const k = p.holes.find((h) => h.n === Math.abs(n.hole));
+          assert.ok(Number.isInteger(n.hole) && n.hole !== 0 && k, `${p.id}: Loch ${n.hole} gibt es nicht (t=${n.t})`);
+          assert.equal(n.hole > 0 ? k.blow : k.draw, n.m, `${p.id}: Loch ${n.hole} ergibt nicht MIDI ${n.m} (t=${n.t})`);
+        }
+      }
       if (p.kind === "fretted") {
         for (const n of p.notes) {
           const sa = p.strings.find((s) => s.n === n.s);
