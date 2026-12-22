@@ -1,0 +1,98 @@
+// Das Handy mit der echten Seite darin. Eine „Kamera“ sagt, wo das Gerät im Bild steht und welchen Ausschnitt der
+// 390×780-Seite es zeigt: { x, y, w, h (außen), rand, r, qx, qy, qw (Ausschnitt in CSS-Pixeln) }.
+"use strict";
+(() => {
+  const SEITE = [390, 780];
+  // Einstellungen: Schirm = Gerät in den oberen zwei Dritteln, Nah = Ausschnitt über die ganze Breite
+  const schirm = (qy, qx = 0, qw = 390) => ({ x: 120, y: 126, w: 840, h: 740, rand: 18, r: 54, qx, qy, qw });
+  const nah = (qx, qy, qw = 236) => ({ x: -16, y: 126, w: 1112, h: 668, rand: 16, r: 30, qx, qy, qw });
+
+  function masse(k) {
+    const x = k.x + k.rand, y = k.y + k.rand, w = k.w - 2 * k.rand, h = k.h - 2 * k.rand;
+    const qw = k.qw, f = w / qw, qh = h / f;
+    const qx = B.klemm(k.qx, 0, SEITE[0] - qw), qy = B.klemm(k.qy, 0, SEITE[1] - qh);
+    return { x, y, w, h, f, qx, qy, qw, qh,
+      punkt: (cx, cy) => [x + (cx - qx) * f, y + (cy - qy) * f],
+      rect: (r) => ({ x: x + (r.x - qx) * f, y: y + (r.y - qy) * f, w: r.w * f, h: r.h * f }) };
+  }
+  // zwischen zwei Kameras; die Bildschirmfläche wandert gleichmäßig
+  function misch(a, b, u) {
+    const o = {}; for (const k of Object.keys(a)) o[k] = B.misch(a[k], b[k], u);
+    return o;
+  }
+  // Kamerafahrt: [[t, kamera], …]; jede Fahrt dauert `d` Sekunden und beginnt zur angegebenen Zeit
+  function fahrt(t, stationen) {
+    let k = stationen[0][1];
+    for (let i = 1; i < stationen.length; i++) {
+      const [t0, ziel, d = 0.7] = stationen[i];
+      if (t <= t0) break;
+      k = misch(k, ziel, B.weich((t - t0) / d));
+    }
+    return k;
+  }
+
+  function zeichne(g, bild, k, o = {}) {
+    const m = masse(k), F = bild.width / SEITE[0];
+    // Schatten aus wenigen durchscheinenden Flächen (ein Weichzeichner kostet je Bild zu viel)
+    g.fillStyle = "rgba(40,20,5,.026)";
+    for (let i = 12; i >= 1; i--) { B.rund(g, k.x - i * 2.2, k.y + 14 - i * 1.6, k.w + i * 4.4, k.h + i * 3.2, k.r + i * 2.2); g.fill(); }
+    B.rund(g, k.x, k.y, k.w, k.h, k.r); g.fillStyle = "#1d1510"; g.fill();
+    g.save();
+    B.rund(g, m.x, m.y, m.w, m.h, Math.max(0, k.r - k.rand)); g.clip();
+    g.fillStyle = "#e9e2d6"; g.fillRect(m.x, m.y, m.w, m.h);
+    g.imageSmoothingQuality = "low";
+    g.drawImage(bild, m.qx * F, m.qy * F, m.qw * F, m.qh * F, m.x, m.y, m.w, m.h);
+    if (o.innen) o.innen(g, m);
+    g.restore();
+    return m;
+  }
+
+  // Licht statt Pfeile: alles abgedunkelt bis auf die genannten Flächen, dazu ein warmer Kegel von oben
+  let dunkel;
+  function lichtkegel(g, m, flaechen, staerke) {
+    if (staerke <= 0.01 || !flaechen.length) return;
+    dunkel ||= new OffscreenCanvas(B.W, B.H);
+    const d = dunkel.getContext("2d", { willReadFrequently: true });
+    d.globalCompositeOperation = "source-over"; d.clearRect(m.x - 2, m.y - 2, m.w + 4, m.h + 4);
+    d.fillStyle = `rgba(30,18,8,${0.6 * staerke})`; d.fillRect(m.x, m.y, m.w, m.h);
+    // weiche Lichtflecken in der Form dessen, worum es geht: ein paar Schichten statt eines teuren Weichzeichners
+    d.globalCompositeOperation = "destination-out"; d.fillStyle = "rgba(0,0,0,.19)";
+    for (const r of flaechen) for (let i = 0; i < 14; i++) {
+      const px = 46 - i * 2.9, py = 40 - i * 2.6;
+      d.beginPath(); d.roundRect(r.x - px, r.y - py, r.w + 2 * px, r.h + 2 * py, Math.max(12, Math.min(80, r.h / 2 + py))); d.fill();
+    }
+    g.save(); g.beginPath(); g.rect(m.x, m.y, m.w, m.h); g.clip();
+    g.drawImage(dunkel, m.x, m.y, m.w, m.h, m.x, m.y, m.w, m.h);
+    // der Kegel selbst, nur zum ersten Ziel: ein Hauch warmes Licht, das weiße Seiten nicht überstrahlt
+    for (const r of flaechen.slice(0, 1)) {
+      const cx = r.x + r.w / 2, unten = r.y + r.h + 18;
+      g.fillStyle = B.verlauf(g, 0, m.y, 0, unten, [0, `rgba(255,208,120,${0.22 * staerke})`], [1, `rgba(255,208,120,${0.07 * staerke})`]);
+      g.beginPath(); g.moveTo(cx - 24, m.y); g.lineTo(cx + 24, m.y); g.lineTo(cx + r.w / 2 + 34, unten); g.lineTo(cx - r.w / 2 - 34, unten); g.fill();
+    }
+    g.restore();
+  }
+
+  // Vergrößerungsglas: rund um den Punkt mitte (Bild) ist die Seite `mal`-fach zu sehen
+  function lupe(g, bild, m, css, mitte, radius, mal, griff) {
+    const F = bild.width / SEITE[0], rq = radius / (m.f * mal);
+    // Griff zuerst
+    const dx = griff[0] - mitte[0], dy = griff[1] - mitte[1], d = Math.hypot(dx, dy) || 1;
+    g.lineCap = "round";
+    g.strokeStyle = "#5e3a1c"; g.lineWidth = 34; g.beginPath(); g.moveTo(mitte[0] + (dx / d) * radius, mitte[1] + (dy / d) * radius); g.lineTo(griff[0], griff[1]); g.stroke();
+    g.strokeStyle = "#8a5a2b"; g.lineWidth = 22; g.beginPath(); g.moveTo(mitte[0] + (dx / d) * (radius + 30), mitte[1] + (dy / d) * (radius + 30)); g.lineTo(griff[0], griff[1]); g.stroke();
+    g.save();
+    g.shadowColor = "rgba(30,15,5,.45)"; g.shadowBlur = 30; g.shadowOffsetY = 14;
+    B.kreis(g, mitte[0], mitte[1], radius, "#e9e2d6");
+    g.restore();
+    g.save(); g.beginPath(); g.arc(mitte[0], mitte[1], radius, 0, 2 * Math.PI); g.clip();
+    g.imageSmoothingQuality = "high";
+    g.drawImage(bild, (css[0] - rq) * F, (css[1] - rq) * F, 2 * rq * F, 2 * rq * F, mitte[0] - radius, mitte[1] - radius, 2 * radius, 2 * radius);
+    g.restore();
+    B.kreis(g, mitte[0], mitte[1], radius, null, "#5e3a1c", 22);
+    B.kreis(g, mitte[0], mitte[1], radius, null, "#c79455", 10);
+    g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 11; g.beginPath(); g.arc(mitte[0], mitte[1], radius - 30, Math.PI * 1.08, Math.PI * 1.36); g.stroke();
+    g.beginPath(); g.arc(mitte[0], mitte[1], radius - 30, Math.PI * 1.43, Math.PI * 1.47); g.stroke();
+  }
+
+  B.handy = { schirm, nah, masse, misch, fahrt, zeichne, lichtkegel, lupe };
+})();
