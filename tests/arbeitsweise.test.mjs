@@ -90,14 +90,16 @@ test("Skill neues-stueck nennt die Vorlage, und die Vorlage hat alle Dateien ein
 
 // ---------------------------------------------------------------- Geschützte Stücke (Konzept geschuetzte-stuecke.md, Stufe 1)
 
-/** Läuft das Skript eines Workflows mit künstlichen Agenten; gibt Ergebnis und alle Aufträge (Text, Agent-Art) zurück. */
-async function workflowLaufen(datei, args) {
+/** Läuft das Skript eines Workflows mit künstlichen Agenten; gibt Ergebnis und alle Aufträge (Text, Agent-Art, Schema) zurück.
+ *  `antwort(art, nr)` kann das Ergebnis des nr-ten Auftrags dieser Art (ab 1) überschreiben. */
+async function workflowLaufen(datei, args, antwort = () => ({})) {
   const quelle = lies(".claude", "workflows", datei).replace(/^export const meta/m, "const meta");
   const auftraege = [];
   const agent = async (text, opt) => {
-    auftraege.push({ text, art: opt.agentType });
-    if (opt.agentType === "umsetzer") return { zweig: args.kurzname, worktree: `../vanillekipferl-combo-${args.kurzname}`, bericht: "ok", fragen: [] };
-    return { urteil: "Freigabe", befunde: [], fragen: [] };
+    auftraege.push({ text, art: opt.agentType, schema: opt.schema });
+    const ueber = antwort(opt.agentType, auftraege.filter((x) => x.art === opt.agentType).length);
+    if (opt.agentType === "umsetzer") return { zweig: args.kurzname, worktree: `../vanillekipferl-combo-${args.kurzname}`, bericht: "ok", fragen: [], trainerFehlt: [], ...ueber };
+    return { urteil: "Freigabe", befunde: [], fragen: [], ...ueber };
   };
   const lauf = new AsyncFunction("agent", "parallel", "pipeline", "log", "phase", "args", "budget", "workflow", quelle);
   const ergebnis = await lauf(agent, (fs) => Promise.all(fs.map((f) => f())), null, () => {}, () => {}, args, null, null);
@@ -136,6 +138,41 @@ test("Workflow neues-stueck, öffentliches Stück: nichts vom privaten Repo, Ord
     assert.ok(x.text.includes("canon-in-d-2026/"));
   }
   await assert.rejects(workflowLaufen("neues-stueck.js", { ...ARGS, privat: "../x" }), /geschuetzt: true/);
+});
+
+test("Workflow neues-stueck: fehlt dem Trainer etwas, hält er vor den Prüfern – auch nach `weiter` und nach dem Nachbessern", async () => {
+  const fehlt = ["Gitarre, Takt 9: Anschläge dichter als erprobt, trainer.test.mjs rot"];
+  const halt = (r, arten, runden) => {
+    assert.deepEqual(r.auftraege.map((x) => x.art), arten);
+    assert.deepEqual(r.ergebnis.trainerFehlt, fehlt);
+    assert.equal(r.ergebnis.freigabe, false);
+    assert.equal(r.ergebnis.runden, runden);
+    assert.match(r.ergebnis.hinweis, /eigenen Schritt mit eigenem Prüfer nach main/);
+    assert.match(r.ergebnis.hinweis, /main in den Zweig stueck-canon holen/);
+    assert.match(r.ergebnis.hinweis, /args\.weiter/);
+  };
+  const meldet = (art) => (art === "umsetzer" ? { trainerFehlt: fehlt, fragen: ["Tempo?"] } : {});
+  const neu = await workflowLaufen("neues-stueck.js", ARGS, meldet);
+  halt(neu, ["umsetzer"], 0);
+  assert.deepEqual(neu.ergebnis.offeneFragen, ["Tempo?"]);
+  const weiter = { ...ARGS, weiter: { worktree: "../vanillekipferl-combo-stueck-canon", antworten: "Die Fähigkeit ist auf main" } };
+  halt(await workflowLaufen("neues-stueck.js", weiter, meldet), ["umsetzer"], 0);
+  // Der Prüfer findet es: Der Umsetzer meldet es erst beim Nachbessern, danach keine weitere Prüfung
+  const spaet = await workflowLaufen("neues-stueck.js", ARGS, (art, nr) => {
+    if (art === "pruefer") return { urteil: "keine Freigabe", befunde: [{ gewicht: "blockiert", stelle: "Takt 9", text: "Trainer hört es nicht" }] };
+    return art === "umsetzer" && nr === 2 ? { trainerFehlt: fehlt, fragen: ["Neu?"] } : {};
+  });
+  halt(spaet, ["umsetzer", "notenlektor", "pruefer", "umsetzer"], 1);
+  assert.deepEqual(spaet.ergebnis.offeneFragen, ["Neu?"]);
+  // Die Grenzen stehen in allen drei Aufträgen an den Umsetzer, und das Feld ist Pflicht
+  for (const x of [neu.auftraege[0], (await workflowLaufen("neues-stueck.js", weiter)).auftraege[0], spaet.auftraege[3]]) {
+    for (const wort of ["tools/", "tests/", "docs/js", "Grenzwerten", "Tempo", "trainerFehlt"]) assert.ok(x.text.includes(wort), `Auftrag an den Umsetzer nennt „${wort}“`);
+    assert.ok(x.schema.required.includes("trainerFehlt"));
+  }
+  // nichts fehlt: der Lauf geht zu den Prüfern wie bisher
+  const ohne = await workflowLaufen("neues-stueck.js", ARGS);
+  assert.deepEqual(ohne.ergebnis.trainerFehlt, []);
+  assert.equal(ohne.ergebnis.freigabe, true);
 });
 
 test("Workflow stueck-pruefen, geschütztes Stück: beide Prüfer bekommen den Hinweis auf das private Repo und das Passwort-Verbot", async () => {
