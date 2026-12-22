@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script src="../js/thema.js?v=c4d3e935"></script>
+<title>Notenlesetrainer · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../kopf.css?v=c4d3e935">
+<link rel="stylesheet" href="lesen.css?v=c4d3e935">
+</head>
+<body>
+<header class="kopf">
+  <a href="../" class="zur" title="zur Startseite" aria-label="zur Startseite">←</a>
+  <h1 class="kopf-titel" title="Notenlesetrainer · Noten auf einen Blick">Notenlesetrainer<small>Noten auf einen Blick</small></h1>
+  <a href="../handbuch/lesen.html" class="hilfe" target="_blank" rel="noopener" title="Hilfe: Handbuch (öffnet in neuem Tab)" aria-label="Hilfe – Handbuch, öffnet in neuem Tab">?</a>
+  <button class="thema-kopf" data-thema-knopf type="button"></button>
+</header>
+
+<main class="wrap">
+  <details class="wahl" id="wahl">
+    <summary id="wahlKopf"><span class="wahl-zeile" id="wahlZeile">ohne · Kern · Klang an</span><span class="aendern" aria-hidden="true">ändern</span></summary>
+    <div class="wahl-felder">
+      <div class="feld" id="vzFeld" hidden><span>Vorzeichen</span><div class="seg" id="vorzeichen" role="group" aria-label="Vorzeichen"></div></div>
+      <div class="feld"><span>Bereich</span><div class="seg" id="bereich" role="group" aria-label="Bereich"></div>
+        <ul class="sperr" id="sperr" aria-label="Noch gesperrte Bereiche" hidden></ul></div>
+      <div class="feld"><span>Klang</span><div class="seg" id="klang" role="group" aria-label="Klang">
+        <button data-v="an">an</button><button data-v="aus">aus</button></div></div>
+    </div>
+  </details>
+
+  <!-- Merkhilfe: nur vor und nach der Runde da, nie während einer Runde -->
+  <details class="merkhilfe" id="merkhilfe" hidden>
+    <summary id="merkhilfeKopf"><span class="mh-titel">💡 Merkhilfe</span><span class="aendern" aria-hidden="true">zeigen</span></summary>
+    <div class="mh-inhalt" id="merkhilfeInhalt"></div>
+  </details>
+
+  <section class="buehne" id="buehne">
+    <div class="leiste" id="leiste" hidden>
+      <span class="stand"><span id="stand">ohne · Kern · Note 1 von 20</span><span class="stand2"><span id="punkte">0 Punkte</span><span id="serie" class="serie" hidden></span></span></span>
+      <span class="steuer">
+        <button id="pauseBtn" type="button" title="Pause: hält die Bahn an" aria-label="Pause" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx=".6" fill="currentColor"/><rect x="9.4" y="2" width="3.6" height="12" rx=".6" fill="currentColor"/></svg></button>
+        <button id="abbrBtn" type="button" title="Runde abbrechen: ohne Wertung zurück zum Start" aria-label="Runde abbrechen">✕</button>
+      </span>
+    </div>
+
+    <div class="start-info" id="startInfo">
+      <p class="start-name" id="startName"></p>
+      <p class="start-rang" id="startRang"></p>
+    </div>
+
+    <div class="bahn" id="bahn"></div>
+    <!-- Zeitbonus: voll bis 1,5 s, dann kürzer, leer bei 4 s – die Kurve der Tempo-Punkte; die Note wartet danach unbegrenzt -->
+    <div class="tempo" id="tempo" role="img" aria-label="Zeitbonus" title="Zeitbonus: volle Tempo-Punkte bis 1,5 Sekunden, dann wird der Balken kürzer, ab 4 Sekunden gibt es keine – die Note wartet trotzdem" hidden><span>Zeitbonus</span><b><i></i></b></div>
+
+    <div class="antwort" id="antwort" hidden>
+      <p class="rat" id="rat" role="status" aria-live="polite"></p>
+      <div id="tasten" role="group" aria-label="Notenname wählen"></div>
+    </div>
+
+    <div class="knoepfe start" id="startBox">
+      <button id="startBtn" type="button" class="prim">Lernrunde starten</button>
+    </div>
+
+    <section class="ende" id="ende" aria-label="Ergebnis der Runde" hidden>
+      <div class="e-links">
+      <div class="e-kopf"><span class="e-punkte"><b id="ePunkte">0</b> <small id="eVon">von 300</small></span></div>
+      <p class="e-zeile" id="eText"></p>
+      <p class="e-zeile" id="eAuf"></p>
+      <p class="e-zeile e-regel" id="eRegel"><a href="../handbuch/lesen.html#runde" target="_blank" rel="noopener" id="eRegelText"></a></p>
+      <p class="e-zeile" id="eRang"></p>
+      <p class="e-zeile" id="eFort"></p>
+      </div>
+      <div class="e-rechts">
+      <p class="e-zeile e-neu" id="eNeu" role="status" hidden></p>
+      <div class="e-zeilen" id="eZeilen">
+        <p class="e-zeile" id="eSass" hidden></p>
+        <p class="e-zeile" id="eNoch" hidden></p>
+        <div class="zeilen" id="eNochZeile"></div>
+      </div>
+      </div>
+      <div class="knoepfe e-knoepfe">
+        <button id="nochmalBtn" class="prim" type="button">Noch einmal</button>
+        <button id="naechsteBtn" type="button">Nächstes Set ▶</button>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script src="../js/synth.js?v=c4d3e935"></script>
+<script type="module" src="lesen.js?v=c4d3e935"></script>
+</body>
+</html>
