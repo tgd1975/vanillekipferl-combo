@@ -1,4 +1,4 @@
-// Abzeichen für alles Üben (Konzept konzept/offen/abzeichen.md): der Katalog, der Rang jeder Medaille und der Fortschritt zum nächsten Rang,
+// Abzeichen für alles Üben (Konzept konzept/erledigt/abzeichen.md): der Katalog, der Rang jeder Medaille und der Fortschritt zum nächsten Rang,
 // dazu Lesen und Schreiben von `vk.abzeichen`. Reine Funktionen ohne Browser (Test tests/abzeichen.test.mjs); der Speicher kommt als Parameter
 // (wie kurs.js und griffbrett.js), kaputter oder gesperrter Speicher wird still ersetzt. Das Zeichnen der Medaille steht in medaille.js.
 //
@@ -17,13 +17,13 @@
 // bei jedem Öffnen gerechnet – bis auf `sequenzen`: Konzept 4.2/E-10 verlangt „geprüft im Moment der Kritik mit der aktuellen Einstellung“, das
 // geht aus den Bestwerten (die auch „locker“ enthalten) nicht zurück. Alte Bestwerte werden einmal übernommen („zählen, wie sie sind“, 7.3).
 
-import { SEQUENZEN } from "./tonziel.js?v=7223fbe5";
-import { punkteLesen } from "./kritik.js?v=7223fbe5";
-import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=7223fbe5";
-import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=7223fbe5";
-import { sterne } from "./bewertung.js?v=7223fbe5";
-import { TEILE_STAND } from "./kurs.js?v=7223fbe5";
-import * as G from "./griffbrett.js?v=7223fbe5";
+import { SEQUENZEN } from "./tonziel.js?v=cd991973";
+import { punkteLesen } from "./kritik.js?v=cd991973";
+import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=cd991973";
+import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=cd991973";
+import { sterne } from "./bewertung.js?v=cd991973";
+import { TEILE_STAND } from "./kurs.js?v=cd991973";
+import * as G from "./griffbrett.js?v=cd991973";
 
 export const KEY = "vk.abzeichen";
 export const PUNKTE_KEY = "vk.gesang.punkte";

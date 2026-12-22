@@ -59,7 +59,7 @@ Zweite Runde (nach den Antworten der ersten):
 Dritte Runde (kurz, mit dem Titel aus Frage 7 im Kopf):
 
 9. **Motiv der Abzeichen.** Ein Emoji, das die Abzeichen dieses Stücks tragen (`abzeichen` in `lied.toml`, Konzept
-   `konzept/offen/abzeichen.md` 5.3, E-5): in der Mitte jeder Medaille des Stücks. Vorschlag selbst vorbereiten aus Titel und
+   `konzept/erledigt/abzeichen.md` 5.3, E-5): in der Mitte jeder Medaille des Stücks. Vorschlag selbst vorbereiten aus Titel und
    Stimmung des Stücks (Stille Nacht ⭐, Canon in D 🔁 – der Kanon kehrt immer wieder; ein Lied vom Schnee ❄️, von
    Glocken 🔔, ein Tanz 💃), mit zwei bis drei Alternativen als Optionen. Zwei Stücke **desselben Jahres** dürfen nicht dasselbe
    Motiv haben: vorher in `docs/songs/index.json` (Feld `abzeichen`) nachsehen, welche vergeben sind; `lied.py --pruefen` bricht bei

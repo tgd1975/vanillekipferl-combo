@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-56
+Nächste Kennung: TD-57
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,17 +8,15 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-56 - **Abzeichen am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/abzeichen/ – eine Stimme „Ganzes Stück – im Tempo“ mit Mikrofon über 80 % (Meldung „Silber: Ganzes Stück“), eine Anfänger-Sequenz und ein Lied im Gesangstrainer (Genauigkeit normal), die Stimmlage einmal ganz messen, ein Instrument im Stimmgerät ganz stimmen; auf der Startseite Medaillen antippen (Sprechblase). Bisher nur mit künstlichen Aufnahmen im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Abzeichen)*
 - [ ] TD-52 - **Lagentrainer: Notenkreis und Zeitbonus am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ „Benennen“ hochkant und quer spielen – trifft der Daumen die Kreisknöpfe (am kleinen iPhone nur 4 px Luft)? Ist der Zeitbonus-Balken unaufdringlich, die Aufschlüsselung am Ende verständlich? Merkhilfe aufklappen: passt das beschriftete Griffbrett? Was stört, in den Chat. *(Lagentrainer)*
 - [ ] TD-48 - **Lagentrainer mit E-Bass und Ukulele am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im Block „🎸 Lagentrainer“ die Knöpfe „E-Bass“ und „Ukulele“ – ein paar Runden, Merkhilfe der 0. Lage lesen, bei der Ukulele hohes g / low G umschalten; ist der Bass am Handylautsprecher hörbar? Was stört, in den Chat. Bisher nur im Chrome ohne Fenster geprüft. *(Lagentrainer)*
 - [ ] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** https://tgd1975.github.io/vanillekipferl-combo/docs/pedal/vanillekipferl-combo.json herunterladen, in der Pedal-App „Import“, dann „Upload Profiles“ (Handbuch-Kapitel „Fußpedal“, Abschnitt „Das Pedal einrichten“) – erst dann sendet das Pedal A Bild auf, B Bild ab, C Pos1, D Ende. Danach ein paar Tritte auf der Übungsseite: startet C mit einem Tritt? *(Pedal)*
 - [ ] TD-50 - **Canon in D mit der anderen Gitarre üben:** Gitarre 1 und Gitarre 2 je einmal öffnen – „Anhören“ spielt beide, alle anderen Schritte und das freie Üben nur die andere; wer unter ♫ Spuren schon etwas eingestellt hat, behält das beim freien Üben (die Schritte setzen es neu). Dazu im Mikro-Check Schritt 4 „↻ nochmal“. *(Canon Gegenstimme)*
 
-## In Umsetzung
-
-- [ ] TD-55 - **Abzeichen Stufe 2 (Stücke):** Motiv je Stück, Medaillen je Stimme, „Lied gesungen“, „Zweite Stimme“, Meldung auf der Übungsseite (konzept/offen/abzeichen.md). *(Abzeichen)*
-
 ## Erledigt
 
+- [x] TD-55 - **Abzeichen Stufe 2 (Stücke):** Motiv je Stück (⭐ Stille Nacht, 🔁 Canon), Medaillen je Stimme, „Lied gesungen“, „Zweite Stimme“, Meldung auf der Übungsseite – auf main und online (Zweig `abzeichen-stuecke`, privat Canon-Motiv); Konzept nach `konzept/erledigt/`. [2026-12-22]
 - [x] TD-54 - **Abzeichen Stufe 1 (Liste, Gesang, Lagen):** Seite „Abzeichen“, Medaillen mit Sprechblase für Sequenzen, Stimmlage, Lagen und Stimmgerät, Reihe auf der Startseite – auf main und online (Zweig `abzeichen-liste`). [2026-12-22]
 - [x] TD-53 - **Kontakt für Datenschutzfragen:** über das GitHub-Konto tgd1975, eingetragen im Impressum und unter „Löschen und deine Rechte“ auf der Handbuch-Seite „Impressum und Datenschutz“. [2026-12-22]
 - [x] TD-51 - **Lagentrainer Stufe 7 (Tempo-Balken und Notenkreis):** Zeitbonus-Balken, Punkte am Rundenende aufgeschlüsselt, Antwortknöpfe als Notenkreis (Tasten wählbar), keine Frage doppelt, beschriftetes Griffbrett in der Merkhilfe (auf main und online, Konzept E-29 bis E-33). [2026-12-22]

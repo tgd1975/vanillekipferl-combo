@@ -1,6 +1,6 @@
 # Konzept: Abzeichen für alles Üben
 
-Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 1 von 2 umgesetzt, TD-54; Stufe 2 TD-55)** · betrifft `docs/index.html` (Startseite), neue Seite `docs/abzeichen/`,
+Stand: 2026-12-22 · Status: **umgesetzt** (Stufe 1–2, TD-54, TD-55, 2026-12-22) · betrifft `docs/index.html` (Startseite), neue Seite `docs/abzeichen/`,
 neues Modul `docs/js/abzeichen.js`, `docs/js/kurs.js`, `docs/viewer/` (Übungsseite), `docs/gesang/`, `docs/lagen/`
 (Ansicht „Abzeichen“), `docs/handbuch/`, `tools/lied.py` und `tools/vorlage/` (Motiv je Stück), Skill `neues-stueck`,
 `tests/`
@@ -356,6 +356,29 @@ Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 |---|---|---|
 | Stufe 1 (Liste, Gesang, Lagen) | `abzeichen.js` mit Katalog und Speicher; Medaille und Sprechblase; Seite `docs/abzeichen/` mit den Gruppen Gesang und Lagentrainer; Prüfen und Melden im Gesangstrainer nach jeder Sequenz (damit das Datum das des Erreichens ist); Medaille auch in der Lagentrainer-Ansicht; Medaillen-Reihe auf der Startseite mit Eintrag in der Inhaltsangabe; Handbuch-Kapitel | Tests grün; Seite und Startseite in hell und dunkel, am kleinen iPhone und am Rechner angesehen, Sprechblase mit Maus, Finger und Tastatur; ein vorhandener Lagen- und Gesangsstand zeigt seine Ränge; eine Sequenz über 80 Punkte auf dem Handy gibt die Meldung |
 | Stufe 2 (Stücke) | Motiv je Stück (`lied.toml`, `lied.py`, Vorlage, Skill `neues-stueck`); `nTeile` im Lernpfad; Medaillen je Stimme, „Lied gesungen“, „Zweite Stimme“; Meldung auf der Übungsseite | Tests für die Stück-Ränge und das Motiv; eine Aufnahme „Ganzes Stück im Tempo“ auf dem Handy gibt die Meldung und erscheint in Liste und Startseite |
+
+## Umgesetzt am 2026-12-22
+
+Stufe 1 (Liste, Gesang, Lagen; dazu E-14 Stimmlage und E-15 Stimmgerät) und Stufe 2 (Stücke) sind auf `main` und
+online. Abweichungen von der Planung:
+
+- `vk.abzeichen` führt neben `erreicht` und `gesehen` drei Felder mit Ereignissen (kein Fortschritt): `sequenzen` und
+  `lieder` (was mit Genauigkeit „normal“ oder „streng“ die Grenze erreichte – E-10 lässt sich aus den Bestwerten nicht
+  zurückrechnen; `null` = alte Bestwerte noch nicht übernommen, sie werden einmal übernommen und zählen, wie sie sind)
+  und `stimmen` (welche Instrumente im Stimmgerät gewählt waren, Leitlinie 6).
+- „neu“ zählt bei den Lagen-Rängen nach Tag, weil `vk.lagen` nur das Datum kennt.
+- Die Sprechblase ist je Medaille ein eigenes Element; der Link darin steht nur bei offenen Medaillen und fehlt in
+  der Lagentrainer-Ansicht. Dort tragen die Medaillen am kleinen iPhone nur den Namen, „alle Abzeichen ›“ sitzt in der
+  Kopfzeile.
+- Die Meldung im Stimmgerät bleibt stehen, bis das Instrument gewechselt wird (`meldungBehalten`); ebenso auf der
+  Übungsseite bis zum nächsten Schritt oder Lauf. Am Handy steht sie dort in einer eigenen Zeile.
+- Das Stück heißt in Titeln mit seinem Kurztitel; die Jahreszahl kommt nur dazu, wenn derselbe Kurztitel in zwei
+  Jahren vorkommt. Die Gruppe heißt „Stücke <Jahr>“.
+- Ein geschütztes Stück, dessen Eintrag in `docs/songs/index.json` noch kein Motiv hat, zeigt 🎵; die Pflicht gilt für
+  `lied.toml`.
+- „Zweite Stimme“ erscheint, sobald Stimmen zweier Arten geöffnet sind; „Lied gesungen“, sobald es einen Bestwert für
+  das Lied gibt.
+- Der Skill `neues-stueck` fragt das Motiv in der dritten Runde des Besetzungsformulars.
 
 ## 10 Entscheidungen
 

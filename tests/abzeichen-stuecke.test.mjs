@@ -1,4 +1,4 @@
-// Abzeichen Stufe 2 (Konzept konzept/offen/abzeichen.md 4.1, 4.2, 5.3, 6.2, 6.3, 7.2, 7.3, E-2, E-3, E-9, E-10, E-12): die Stücke – Medaille je Stück und Stimme
+// Abzeichen Stufe 2 (Konzept konzept/erledigt/abzeichen.md 4.1, 4.2, 5.3, 6.2, 6.3, 7.2, 7.3, E-2, E-3, E-9, E-10, E-12): die Stücke – Medaille je Stück und Stimme
 // (Alle Teile, Ganzes Stück, Auftrittsreif), „Lied gesungen“, „Zweite Stimme“, das Motiv je Stück, `nTeile` im Lernpfad und der Aufbau der Seiten aus den Quelltexten.
 // Alles Rechnen steht in docs/js/abzeichen.js ohne Browser; der Stand der Übungsseite kommt über kurs.js (mit einem Speicher als `localStorage`).
 import test from "node:test";

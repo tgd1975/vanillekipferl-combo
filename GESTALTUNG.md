@@ -295,7 +295,7 @@ Jeder Pedaldruck (Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md), Be
 
 ### 7.7 Medaille und Sprechblase
 
-Abzeichen (Konzept [`konzept/offen/abzeichen.md`](konzept/offen/abzeichen.md), Abschnitt 5; Stylesheet `docs/medaille.css`, gezeichnet von `docs/js/medaille.js`):
+Abzeichen (Konzept [`konzept/erledigt/abzeichen.md`](konzept/erledigt/abzeichen.md), Abschnitt 5; Stylesheet `docs/medaille.css`, gezeichnet von `docs/js/medaille.js`):
 
 - **Medaille** (`.medaille`): rund, 44px, Motiv als Emoji in der Mitte, Ring 4px in der Farbe des Rangs und 1 bis 3 Punkte oben im Ring (Bronze 1, Silber 2, Gold 3; der Rang steht nie nur in der Farbe), ein Zeichen unten rechts, offen grau und gestrichelt (2px), „neu“ als Pille und Akzent-Umriss. Zeichen, Punkte und „neu“ sind Geschwister des Knopfs im `span.mw`, nicht seine Kinder.
 - **Rangfarben** (Grafik, 3:1 auf den Flächen, in `tests/abzeichen.test.mjs`): hell Bronze `#b0703a`, Silber `#6f7b88`, Gold `#94741a`; dunkel `#d08a4e`, `#b6c0cb`, `#e6c24a` (Variablen `--rang-bronze|silber|gold`, offen `--medaille-offen`).

@@ -1,4 +1,4 @@
-// Abzeichen (Konzept konzept/offen/abzeichen.md, Stufe 1: Liste, Gesang, Lagen, Stimmgerät): der Katalog, Ränge, Fortschritt, der Speicher `vk.abzeichen`,
+// Abzeichen (Konzept konzept/erledigt/abzeichen.md, Stufe 1: Liste, Gesang, Lagen, Stimmgerät): der Katalog, Ränge, Fortschritt, der Speicher `vk.abzeichen`,
 // das Nachträgliche – alles in docs/js/abzeichen.js ohne Browser –, dazu der Aufbau der Seiten aus den Quelltexten.
 import test from "node:test";
 import assert from "node:assert/strict";
