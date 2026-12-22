@@ -35,9 +35,10 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
 3. Vor jedem Commit, der `docs/` berührt: `python3 tools/stempel.py`, dann `node --test tests/*.test.mjs`.
    Neues Verhalten in `docs/js/erkennung.js` oder `docs/js/bewertung.js` bekommt einen Test mit künstlichen
    Aufnahmen (`tests/klang.mjs`); beide Module bleiben reine Funktionen ohne Browser.
-4. Sichtbares ansehen: Bildschirmfotos hell **und** dunkel nach Skill `seite-ansehen`, aus deinem Worktree und auf
-   einem eigenen Port (nicht 8765, den nimmt der Haupt-Chat), Bilder ins Scratchpad. Den Server danach beenden –
-   nur deinen eigenen Prozess.
+4. Sichtbares ansehen: `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder` aus deinem Worktree (Skill
+   `seite-ansehen`; aus einer Kopie mit `--docs`, andere Seiten mit `--seite`) – alle Bilder hell **und** dunkel, groß und
+   am Handy, den Server startet und beendet es selbst. Kein eigenes Playwright- oder Chrome-Skript. Die Bilder mit Read
+   ansehen.
 5. Committen auf Deutsch im Stil des Verlaufs (Bereich voran, dann was sich für die Spielenden ändert), mit der
    Zuschreibungszeile, die dir die Umgebung vorgibt. `README.md`, das Konzept („Umgesetzt am …“, Abweichungen) und
    deine Zeile in `TODO.md` gehen im selben Zweig mit.
@@ -80,8 +81,9 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
      node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
    ```
 
-   Die ganze Suite ohne `VK_NUR` läuft weiter vor jedem Commit unter `docs/`. Danach auf der Seite ansehen
-   (Startseite, Übungsseite je einer Stimme jeder Art, hell und dunkel).
+   Die ganze Suite ohne `VK_NUR` läuft weiter vor jedem Commit unter `docs/`. Danach auf der Seite ansehen mit
+   `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder` (Startseite mit dem Block, je eine Stimme jeder Art, hell
+   und dunkel; geschützt mit `--docs <Scratchpad>/seite/docs`).
 5. **Was Werkzeug oder Trainer nicht können**, meldest du eigens: eine neue Taktart oder Stimmenart, Anschläge dichter als
    erprobt, Tests nur für das Stück, die rot bleiben, weil Erkennung oder Bewertung das nicht hergeben (Skill
    `neues-stueck`, Prüfpunkte). Im Workflow steht es im Feld `trainerFehlt`, im Bericht in der Zeile „Fehlt dem Trainer“,
@@ -130,7 +132,8 @@ des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die 
    Commits, Berichte oder Bilder. Das Werkzeug liest es selbst und gibt es nicht aus. Tests und Bilder laufen mit dem
    **Probe-Passwort**: eine Datei `<Scratchpad>/geheim-probe.toml` mit `passwort = "Probe-Passwort-nur-fuer-Tests"`, gebaut in eine Kopie
    von `docs/` im Scratchpad (`… tools/lied.py <Stück-Ordner> --pruefen --docs <Scratchpad>/seite/docs --geheim <Scratchpad>/geheim-probe.toml`),
-   `VK_PASSWORT` setzen und dort ansehen (Skript `seite-ansehen`: im Browser das Probe-Passwort eintippen).
+   `VK_PASSWORT` setzen und die Bilder mit `node tools/bilder.cjs <kennung> --docs <Scratchpad>/seite/docs --ziel <Scratchpad>/bilder`
+   machen (den Passwortdialog füllt es selbst).
 6. Vor dem Commit im öffentlichen Zweig zusätzlich: `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` nichts
    Lesbares von den Noten liegen, im Verlauf nie eine offene Datei. Mit der Scratch-Kopie prüfst du außerdem, dass das Stück verschlüsselt wirklich
    die Noten enthält (`VK_NUR` gehört dazu: die anderen geschützten Stücke in der Kopie haben das echte Passwort):
