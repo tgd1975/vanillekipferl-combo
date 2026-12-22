@@ -1,7 +1,9 @@
 // Medaille und Sprechblase im Browser (Konzept Abzeichen 5.1 und 5.2); die Rechnung steht in abzeichen.js, das Aussehen in ../medaille.css.
 // Eine Medaille ist ein Knopf mit `aria-describedby` auf ihre Sprechblase. Die Blase öffnet bei Maus (Darüberfahren), Antippen und Tastaturfokus;
 // ein zweites Tippen oder ein Tippen daneben schließt sie; es ist immer nur eine offen. Kein `title`-Tooltip.
-import { abgleichen, medaillen, medailleText, istNeu, reihe, RANG_NAME, mitRang } from "./abzeichen.js?v=39b46b77";
+import { abgleichen, medaillen, medailleText, istNeu, reihe, RANG_NAME, mitRang } from "./abzeichen.js?v=ce45cf3e";
+import { ladeListe } from "./liste.js?v=ce45cf3e";
+const VER = new URL(import.meta.url).search;   // der Stempel dieser Fassung, für die Liederliste
 
 const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
 
@@ -9,9 +11,13 @@ const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (
 export function speicher() {
   try { localStorage.getItem("vk.abzeichen"); return localStorage; } catch { return { getItem: () => null, setItem: () => { throw new Error("gesperrt"); } }; }
 }
+/** Liederliste holen (Titel, Stimmen und Motive der Stücke); `basis`: Weg zu docs/ („“, „../“). Ohne Liste gibt es keine Medaillen für Stücke, der Rest bleibt. */
+async function stueckListe(basis) {
+  try { return await ladeListe(basis, VER); } catch { return { stuecke: [] }; }
+}
 /** Stand abgleichen (Nachträgliches, 7.3) und alle Medaillen holen. → { liste, stand, neu: [{ id, rang }] } */
-export function holeMedaillen() {
-  const sp = speicher(), { neu: n, ctx } = abgleichen(sp);
+export async function holeMedaillen(basis = "") {
+  const sp = speicher(), { neu: n, ctx } = abgleichen(sp, new Date(), await stueckListe(basis));
   return { liste: medaillen(ctx), stand: ctx.stand, neu: n };
 }
 

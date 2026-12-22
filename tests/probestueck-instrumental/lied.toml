@@ -5,6 +5,7 @@ kennung = "probestueck-ohne-gesang"
 jahr = 2026
 reihenfolge = 98
 kurztitel = "Probestück ohne Gesang"
+abzeichen = "🧩"
 
 notensatz = "notensatz.ly"
 viewer = "viewer.ly"

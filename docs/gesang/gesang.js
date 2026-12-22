@@ -4,22 +4,22 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=39b46b77";
-import { mikroCheck } from "../js/mikrocheck.js?v=39b46b77";
-import { wachHalter } from "../js/wach.js?v=39b46b77";
-import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=39b46b77";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=39b46b77";
-import { noteName } from "../js/bewertung.js?v=39b46b77";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=39b46b77";
-import * as A from "../js/abzeichen.js?v=39b46b77";
-import { mitKopfhoerern } from "../js/kurs.js?v=39b46b77";
-import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, gesungenerTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=39b46b77";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=39b46b77";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=39b46b77";
-import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=39b46b77";
-import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=39b46b77";
-import { abfrage, meldung } from "../js/schutzabfrage.js?v=39b46b77";
-import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=39b46b77";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=ce45cf3e";
+import { mikroCheck } from "../js/mikrocheck.js?v=ce45cf3e";
+import { wachHalter } from "../js/wach.js?v=ce45cf3e";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=ce45cf3e";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=ce45cf3e";
+import { noteName } from "../js/bewertung.js?v=ce45cf3e";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=ce45cf3e";
+import * as A from "../js/abzeichen.js?v=ce45cf3e";
+import { mitKopfhoerern } from "../js/kurs.js?v=ce45cf3e";
+import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, gesungenerTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=ce45cf3e";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=ce45cf3e";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=ce45cf3e";
+import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=ce45cf3e";
+import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=ce45cf3e";
+import { abfrage, meldung } from "../js/schutzabfrage.js?v=ce45cf3e";
+import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=ce45cf3e";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -47,7 +47,7 @@ if (URLQ.get("uebung") === "stimmlage") cfg.uebung = "stimmlage";   // Kachel �
 if (URLQ.get("uebung") === "sequenz") cfg.uebung = "sequenz";       // Link „Zu den Sequenzen“ auf der Seite „Abzeichen“
 // Abzeichen: was der vorhandene Stand schon hergibt, bekommt beim Öffnen sein Datum (Konzept Abzeichen 7.3)
 try { A.abgleichen(localStorage); } catch { /* ohne Speicher keine Abzeichen */ }
-const abzeichenText = (neu) => neu.map((n) => A.meldungText(n.id, n.rang)).filter(Boolean);
+const abzeichenText = (neu) => A.meldungen(neu, A.stueckeVon(G.liste));   // je Medaille nur der höchste neue Rang (Silber bringt Bronze mit, E-3)
 if (URLQ.get("part")) {
   cfg.uebung = "lied"; cfg.lied = `${URLQ.get("song") || ""}:${URLQ.get("part")}`;   // ohne Stück: das erste der Liste (nach dem Laden)
   cfg.teil = URLQ.get("von") && URLQ.get("bis") ? `takt:${+URLQ.get("von")}-${+URLQ.get("bis")}` : "ganz";
@@ -169,6 +169,7 @@ async function liedBereit(kennung) {
 async function liederLaden() {
   try { G.liste = await ladeListe("../", VER_Q ? `?x=1${VER_Q}` : ""); } catch { G.liste = { stuecke: [] }; }
   G.lieder = gesangsStuecke(G.liste);
+  try { A.abgleichen(localStorage, new Date(), G.liste); } catch { /* ohne Speicher keine Abzeichen */ }   // jetzt mit den Stücken: „Lied gesungen“ aus dem vorhandenen Stand (7.3)
   await Promise.all(G.lieder.map(async (s) => {
     // ein geschütztes Stück nur still mit dem schon gemerkten Passwort; ohne es kommt die Abfrage erst beim Auswählen
     try { G.songs[s.id] = await songLaden(s, {}); } catch { /* offen: dann ohne dieses Lied; geschützt: beim Auswählen */ }
@@ -429,7 +430,11 @@ function kritikBerechnen() {
   if (!erg) return;
   // Abzeichen prüfen – vor dem Bestwert (der enthält auch „locker“), mit der Genauigkeit von jetzt (E-10)
   let abz = [];
-  try { abz = abzeichenText(lied ? A.liedGesungen(localStorage) : A.sequenzGesungen(localStorage, { seq: cfg.seq, punkte: erg.punkte, genau: cfg.genau })); } catch { /* ohne Speicher keine Abzeichen */ }
+  try {
+    const [stueck, stimme] = cfg.lied.split(":");
+    abz = abzeichenText(lied ? A.liedGesungen(localStorage, { stueck, stimme, punkte: erg.punkte, genau: cfg.genau, teil: cfg.teil }, G.liste)
+      : A.sequenzGesungen(localStorage, { seq: cfg.seq, punkte: erg.punkte, genau: cfg.genau }, new Date(), G.liste));
+  } catch { /* ohne Speicher keine Abzeichen */ }
   // Bestwert je Übung (Sequenz: Stufe und Stimmlage; Lied: Stimme und Teil)
   let best = { bisher: null, neu: false, bestwert: erg.punkte };
   try {

@@ -56,6 +56,15 @@ Zweite Runde (nach den Antworten der ersten):
 8. **Texte der Karte.** Hinweis für den Ei-Chef und Absatz „Für Erwachsene“ (freier Text je Stück; der Satz mit der
    Zahl der Eier wird gerechnet), Wortlaut dem Besitzer vorlegen.
 
+Dritte Runde (kurz, mit dem Titel aus Frage 7 im Kopf):
+
+9. **Motiv der Abzeichen.** Ein Emoji, das die Abzeichen dieses Stücks tragen (`abzeichen` in `lied.toml`, Konzept
+   `konzept/erledigt/abzeichen.md` 5.3, E-5): in der Mitte jeder Medaille des Stücks. Vorschlag selbst vorbereiten aus Titel und
+   Stimmung des Stücks (Stille Nacht ⭐, Canon in D 🔁 – der Kanon kehrt immer wieder; ein Lied vom Schnee ❄️, von
+   Glocken 🔔, ein Tanz 💃), mit zwei bis drei Alternativen als Optionen. Zwei Stücke **desselben Jahres** dürfen nicht dasselbe
+   Motiv haben: vorher in `docs/songs/index.json` (Feld `abzeichen`) nachsehen, welche vergeben sind; `lied.py --pruefen` bricht bei
+   einem doppelten oder fehlenden Motiv ab. Ein Emoji, kein Text; die Antwort steht im README des Stück-Ordners.
+
 Die Antworten stehen mit Datum im README des neuen Stück-Ordners unter „Besetzung und Entscheidungen“ (Vorlage
 `tools/vorlage/README.md`) und gehen wörtlich als `entscheidungen` an den Workflow – damit entscheidet kein Agent
 noch einmal, was schon entschieden ist.
@@ -89,7 +98,7 @@ verschlüsselt ins öffentliche `main` (`gh run watch -R tgd1975/vanillekipferl-
 `tools/vorlage/` ist ein kleines, baubares Stück (4/4, Viertel-Auftakt, Sopran, Gitarre, Schüttelei) mit allen
 Dateien eines Stück-Ordners: `noten.ly` (mit den Schreibregeln im Kopf, Skill `noten-bauen`), `notensatz.ly`,
 `viewer.ly`, `lied.toml`, `README.md` (die Schüttelei-Karte erzeugt das Werkzeug aus den Noten). Der Umsetzer kopiert sie nach `<titel>-<jahr>/` und ersetzt
-Titel, Töne, Text, Stimmen, Teile, Blätter und Karte; was „ÄNDERN“ heißt, muss neu sein. Name, Kachel, Saiten und Rolle
+Titel, Motiv der Abzeichen, Töne, Text, Stimmen, Teile, Blätter und Karte; was „ÄNDERN“ heißt, muss neu sein. Name, Kachel, Saiten und Rolle
 jeder Stimme kommen aus `besetzung.toml` – in `lied.toml` stehen nur Kennung und Variable. Die Vorlage selbst baut:
 `uv run --with lilypond --with pypdf python tools/lied.py tools/vorlage --pruefen --docs <Scratchpad>/x 2>&1 | cat`.
 Ändert sich die Struktur eines Stück-Ordners (neue Datei, neues Pflichtfeld), die Vorlage im selben Zweig nachziehen.

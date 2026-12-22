@@ -8,6 +8,7 @@ kennung = "vorlage"             # ÄNDERN: kurz, klein, a–z/0–9/Bindestriche
 jahr = 2026                     # ÄNDERN
 reihenfolge = 10                # ÄNDERN: auf der Startseite (kleiner steht weiter oben)
 kurztitel = "Titel"             # ÄNDERN: Überschrift der Schüttelei-Karte
+abzeichen = "🎵"                # ÄNDERN: Motiv der Abzeichen, ein Emoji aus Titel oder Stimmung (⭐ Stille Nacht, 🔁 Canon); zwei Stücke desselben Jahres nicht dasselbe
 
 # Nur für ein fremdes Arrangement, dessen Noten nicht öffentlich sein dürfen (Skill neues-stueck, „Ein geschütztes Stück“): der Stück-Ordner liegt dann im
 # privaten Repo und kommt verschlüsselt nach docs/. Die Nennung des Arrangeurs bleibt auf der Startseite sichtbar.

@@ -1,8 +1,8 @@
 // Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=39b46b77";
-import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=39b46b77";
+import { sterne } from "./bewertung.js?v=ce45cf3e";
+import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=ce45cf3e";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
 // Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
@@ -87,6 +87,7 @@ export function stand(song, part) {
   if (!st.schritte || typeof st.schritte !== "object") st.schritte = {};
   if (st.teile !== TEILE_STAND) {
     for (const id of Object.keys(st.schritte)) if (/^teil\d+-/.test(id)) delete st.schritte[id];
+    delete st.nTeile;   // die Zahl der Teile gehörte zum alten Zuschnitt; die Übungsseite trägt die neue beim Öffnen ein
     st.teile = TEILE_STAND;
   }
   delete st.schritte.auftritt;   // ersetzt durch „Ganzes Stück“ (2026-12-21): zählt nicht mehr im Stand der Kachel
@@ -125,8 +126,15 @@ export function setzeFertig(song, part, an) {
   const st = stand(song, part); st.fertig = an; speichern(song, part, st);
 }
 
-export function merkeAnzahl(song, part, n) {
-  const st = stand(song, part); if (st.n !== n) { st.n = n; speichern(song, part, st); }
+// `nTeile`: die Zahl der Teile im Tempo (Schritte `teil<k>-tempo`) – nur die Übungsseite kennt sie (sie hängt an den Notendaten); die Seite „Abzeichen“
+// braucht sie für „Alle Teile“ (Konzept abzeichen.md 7.2). `n` ist 3 + 2 × Teile + Notenzeilen und nicht eindeutig umkehrbar.
+export const anzahlTeile = (liste) => liste.filter((s) => /^teil\d+-tempo$/.test(s.id)).length;
+export function merkeAnzahl(song, part, n, nTeile) {
+  const st = stand(song, part);
+  if (st.n === n && (nTeile === undefined || st.nTeile === nTeile)) return;
+  st.n = n;
+  if (nTeile !== undefined) st.nTeile = nTeile;
+  speichern(song, part, st);
 }
 
 // Für die Startseite: „7 von 15 Schritten“ bzw. „✓ fertig“

@@ -1,4 +1,4 @@
-// Abzeichen (Konzept konzept/offen/abzeichen.md, Stufe 1: Liste, Gesang, Lagen, Stimmgerät): der Katalog, Ränge, Fortschritt, der Speicher `vk.abzeichen`,
+// Abzeichen (Konzept konzept/erledigt/abzeichen.md, Stufe 1: Liste, Gesang, Lagen, Stimmgerät): der Katalog, Ränge, Fortschritt, der Speicher `vk.abzeichen`,
 // das Nachträgliche – alles in docs/js/abzeichen.js ohne Browser –, dazu der Aufbau der Seiten aus den Quelltexten.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -158,9 +158,9 @@ test("Sequenzen, 7.3: alte Bestwerte zählen, wie sie sind (einmal übernommen, 
   assert.deepEqual(A.abgleichen(sp, SPAETER).neu, []);
 });
 
-test("Gesangstrainer-Aufruf: ein Lied gibt in Stufe 1 keinen Rang, gleicht aber den Bestand ab", () => {
+test("Gesangstrainer-Aufruf: ein Lied ohne Stück in der Liste gleicht den Bestand ab (die Sequenzen aus den Bestwerten)", () => {
   const sp = speicher({ "vk.gesang.punkte": punkteFuer(seqIds("Anfänger"), 90) });
-  assert.deepEqual(A.liedGesungen(sp, T0).map((n) => n.rang), ["bronze"]);
+  assert.deepEqual(A.liedGesungen(sp, { stueck: "x", stimme: "y", punkte: 70, genau: "normal" }, [], T0).map((n) => n.rang), ["bronze"]);
 });
 
 // ---------------------------------------------------------------- Gesang: Stimmlage
@@ -417,8 +417,9 @@ test("Lagentrainer: die Ansicht „Abzeichen“ hat die Medaillen und „alle Ab
 
 test("Gesangstrainer, Stimmgerät und Übungsseite melden das Abzeichen dort, wo es erreicht wird", () => {
   const g = lies("docs/gesang/gesang.js");
-  assert.match(g, /A\.sequenzGesungen\(localStorage, \{ seq: cfg\.seq, punkte: erg\.punkte, genau: cfg\.genau \}\)/);
+  assert.match(g, /A\.sequenzGesungen\(localStorage, \{ seq: cfg\.seq, punkte: erg\.punkte, genau: cfg\.genau \}/);
   assert.ok(g.indexOf("A.sequenzGesungen") < g.indexOf("bestwertNehmen(punkteLesen"), "geprüft vor dem Schreiben des Bestwerts");
+  assert.ok(g.indexOf("A.liedGesungen") < g.indexOf("bestwertNehmen(punkteLesen"), "ein Lied ebenso");
   assert.match(g, /A\.stimmlageGemessen\(localStorage\)/);
   assert.match(g, /class="k-abz"|"k-abz"/);
   assert.match(lies("docs/stimmen/stimmen.js"), /A\.stimmgeraetGestimmt\(localStorage, G\.instrument\)/);

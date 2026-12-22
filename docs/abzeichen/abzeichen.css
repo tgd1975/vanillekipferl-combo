@@ -4,6 +4,15 @@
 .abz-gruppe h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font-size: 1.2rem; }
 .abz-zahl { margin-left: auto; color: var(--muted); font-size: .9rem; font-weight: 400; }
 .abz-gruppe h3 { margin: 0 0 12px; font-size: 1rem; }
+.abz-gruppe h3 { display: flex; align-items: baseline; gap: 10px; }
+.abz-gruppe h3 .abz-zahl { font-size: .85rem; }
+.abz-frueher > summary { list-style: none; cursor: pointer; }
+.abz-frueher > summary::-webkit-details-marker { display: none; }
+.abz-frueher > summary h2 { margin-bottom: 12px; }
+.abz-frueher > summary h2::before { content: "▸"; color: var(--muted); }
+.abz-frueher[open] > summary h2::before { content: "▾"; }
+.abz-frueher:not([open]) > summary h2 { margin-bottom: 6px; }
+.abz-frueher > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 .abz-unter-gruppe + .abz-unter-gruppe { border-top: 1px solid var(--line); padding-top: 12px; }
 .abz-weg { margin: 8px 0 0; font-size: .92rem; }
 .abz-weg a { display: inline-block; padding: 8px 0; color: var(--accent); font-weight: 600; }

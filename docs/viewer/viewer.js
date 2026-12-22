@@ -6,21 +6,21 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=39b46b77";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel } from "../js/bewertung.js?v=39b46b77";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=39b46b77";
-import { mikroCheck } from "../js/mikrocheck.js?v=39b46b77";
-import { wachHalter } from "../js/wach.js?v=39b46b77";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=39b46b77";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=39b46b77";
-import * as A from "../js/abzeichen.js?v=39b46b77";
-import * as K from "../js/kurs.js?v=39b46b77";
-import * as ST from "./streifen.js?v=39b46b77";
-import * as U from "../js/uebung.js?v=39b46b77";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=39b46b77";
-import * as L from "../js/liste.js?v=39b46b77";
-import * as S from "../js/schutz.js?v=39b46b77";
-import { abfrage } from "../js/schutzabfrage.js?v=39b46b77";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=ce45cf3e";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel } from "../js/bewertung.js?v=ce45cf3e";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=ce45cf3e";
+import { mikroCheck } from "../js/mikrocheck.js?v=ce45cf3e";
+import { wachHalter } from "../js/wach.js?v=ce45cf3e";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=ce45cf3e";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=ce45cf3e";
+import * as A from "../js/abzeichen.js?v=ce45cf3e";
+import * as K from "../js/kurs.js?v=ce45cf3e";
+import * as ST from "./streifen.js?v=ce45cf3e";
+import * as U from "../js/uebung.js?v=ce45cf3e";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=ce45cf3e";
+import * as L from "../js/liste.js?v=ce45cf3e";
+import * as S from "../js/schutz.js?v=ce45cf3e";
+import { abfrage } from "../js/schutzabfrage.js?v=ce45cf3e";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -46,6 +46,8 @@ const V = {
   aufn: { urteile: new Map(), env: [], linie: [], bereiche: [] },
   roh: null,               // letzte Aufnahme (Abtastwerte) zum Anhören
   wahl: null,              // Schleife: 0 = Anfangstakt antippen, Zahl = Anfang gewählt
+  stuecke: [],             // die Liederliste, bereinigt (A.stueckeVon): Titel, Stimmen und Motive für die Abzeichen
+  abzMeldung: "",          // „🏅 Sopran · Stille Nacht ist jetzt Silber: Ganzes Stück“ in der Schrittzeile, bis ein anderer Schritt oder ein neuer Lauf kommt
 };
 globalThis.VKV = V;        // zum Nachsehen in der Browser-Konsole
 
@@ -61,6 +63,7 @@ async function init() {
   // ohne Angabe eines Stücks das erste der Liederliste (Konzept 5.5)
   // Ein geschütztes Stück (`protected` in der Liste) liegt verschlüsselt (.enc): die Seite fragt nach dem Passwort (js/schutz.js)
   const liste = await L.ladeListe("../", VER).catch(() => null);
+  V.stuecke = A.stueckeVon(liste);
   const id = q.get("song") || L.erstesStueck(liste);
   const eintrag = liste && (liste.stuecke || []).find((e) => e.id === id);
   V.song = await S.ladeJson(mitVer(S.songUrl("../", eintrag, id)), { abfrage });
@@ -165,7 +168,8 @@ async function loadSheet() {
   neuMessen();
   if (V.part) {
     V.schritte = K.schritte(V.song, V.part, V.systems.map((s) => ({ t0: s.t0, t1: s.t1 })));
-    K.merkeAnzahl(V.song, V.part, V.schritte.length);
+    K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
+    abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
     if (!V.schritt || !V.schritte.some((s) => s.id === V.schritt.id)) {
       if (V.frei) { V.bereich = store.get("bereich", null, V.part.id); zeichneBereich(); }
       else waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part)), true);
@@ -335,6 +339,7 @@ function waehleSchritt(s, still) {
   if (!s || !V.part) return;
   stop("Stopp (anderer Schritt gewählt)");
   V.schritt = s; V.frei = false; store.set("frei", false, V.part.id);
+  V.abzMeldung = "";
   V.tempo = Math.round(V.song.tempo * s.tempo);
   V.spuren = K.spurenFuer(V.part, s.spuren, V.song);
   V.bereich = { from: s.from, to: s.to };
@@ -372,7 +377,8 @@ function kopf() {
     const ok = K.geschafft(V.schritt, st);
     $("weiterBtn").classList.toggle("prim", ok); $("nochmalBtn").classList.toggle("prim", !ok && !!r.geuebt);
     $("nochmalBtn").hidden = !V.schritt.aufnahme || !r.geuebt;
-    $("schrittHinweis").textContent = V.schritt.aufnahme ? `${V.schritt.titel} · ⏺ Aufnehmen drücken` : "▶ Abspielen drücken und zuhören";
+    $("schrittHinweis").classList.toggle("abz", !!V.abzMeldung);
+    $("schrittHinweis").textContent = V.abzMeldung || (V.schritt.aufnahme ? `${V.schritt.titel} · ⏺ Aufnehmen drücken` : "▶ Abspielen drücken und zuhören");
   }
   const ul = $("schrittListe"); ul.innerHTML = "";
   let abs = null;
@@ -567,6 +573,7 @@ async function starten(art) {
   if (SY.ctx.state === "suspended") await SY.ctx.resume();
   if (nr !== startNr) return;
   stop("Stopp (neuer Start)");
+  if (V.abzMeldung) { V.abzMeldung = ""; kopf(); }   // ein neuer Lauf: die Meldung vom letzten ist erledigt
   const b = V.bereich || { from: 0, to: V.song.length };
   let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;
   if (art === "rec") from = V.frei ? U.taktBeginn(V.song, from) : b.from;
@@ -656,7 +663,7 @@ function frame() {
     endeLog(L, "regulär zu Ende");
     if (L.art === "rec") { L.ende = "regulär zu Ende"; abschliessen(L); }
     else if (V.schritt && !V.frei && L.from <= V.schritt.from + 1e-6 && L.to >= V.schritt.to - 1e-6 &&
-      (!V.schritt.aufnahme || !(V.mik && V.mik.offen))) { K.eintragen(V.song, V.part, V.schritt, null, V.schritte.length); kopf(); }
+      (!V.schritt.aufnahme || !(V.mik && V.mik.offen))) { K.eintragen(V.song, V.part, V.schritt, null, V.schritte.length); abzeichenPruefen(true); kopf(); }
     if (V.wiederholen && V.bereich) {
       stopAudio(L);
       planen(L.art, V.bereich.from, V.bereich.to);
@@ -865,8 +872,10 @@ function zusammenfassung(r, L) {
   const sm = r.summary;
   if (!sm.total) { z.hidden = true; return; }
   const istSchritt = V.schritt && !V.frei && Math.abs(L.from - V.schritt.from) < 1e-6 && L.to >= V.schritt.to - 1e-6;
+  let abz = [];
   if (istSchritt) {
     K.eintragen(V.song, V.part, V.schritt, sm.pct, V.schritte.length);
+    abz = abzeichenPruefen(true);
     const b = document.createElement("b"); b.className = "sterne"; b.textContent = K.sternText(sterne(sm.pct)); z.append(b, " ");
   }
   z.append(`${sm.text} (${sm.pct} %)`);
@@ -878,7 +887,25 @@ function zusammenfassung(r, L) {
     b.onclick = () => { setzeBereich({ from: U.taktGrenze(V.song, sm.schwersterTakt), to: U.taktGrenze(V.song, sm.schwersterTakt + 1) }); V.tempo = Math.round(V.song.tempo * 0.7); V.wiederholen = true; kopf(); z.hidden = true; };
     z.appendChild(b);
   }
+  if (abz.length) {   // neue Abzeichen: der Link zur Liste steht erst jetzt, nach dem Ende der Aufnahme (Konzept abzeichen.md 6.3)
+    const p = document.createElement("p"); p.className = "abz-meldung";
+    p.append(abz.join(" · "), " ");
+    const a = document.createElement("a"); a.href = "../abzeichen/"; a.textContent = "alle Abzeichen ›"; p.append(a);
+    z.append(p);
+  }
   kopf();   // „nochmal“ / „weiter“ stehen in der Schrittzeile
+}
+
+// Abzeichen prüfen (Konzept abzeichen.md 6.3): nach jeder bewerteten Aufnahme und nach einem Durchgang ohne Mikrofon. `melden`: die Meldung in die Schrittzeile
+// (V.abzMeldung bleibt stehen, bis ein anderer Schritt gewählt oder ein neuer Lauf gestartet wird – ein Ereignis ohne Neues leert sie nicht, A.meldungBehalten).
+// Ohne `melden` nur abgleichen (beim Öffnen: Nachträgliches, 7.3). → die Meldungen dieses Ereignisses
+function abzeichenPruefen(melden) {
+  try {
+    const neu = A.abgleichen(localStorage, new Date(), V.stuecke).neu.filter((n) => n.id.startsWith("stueck."));
+    if (!melden) return [];
+    V.abzMeldung = A.meldungBehalten(V.abzMeldung, neu, V.stuecke);
+    return A.meldungen(neu, V.stuecke);
+  } catch { return []; }   // ohne Speicher keine Abzeichen
 }
 
 // Urteile (ohne Ton) je Stimme merken – beim nächsten Öffnen steht der Streifen wieder da

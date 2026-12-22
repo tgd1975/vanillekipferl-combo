@@ -204,7 +204,9 @@ def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
     (wurzel / "docs" / "js").mkdir(parents=True)
     shutil.copy(WURZEL / "docs" / "js" / "uebung.js", wurzel / "docs" / "js" / "uebung.js")
     shutil.copy(WURZEL / "besetzung.toml", wurzel / "besetzung.toml")
-    shutil.copytree(kopie(tmp, "offen-alle", {"lied.toml": ('kennung = "probestueck"', 'kennung = "probe-offen"')}), wurzel / "stueck-offen")
+    o_alle = kopie(tmp, "offen-alle", {"lied.toml": ('kennung = "probestueck"', 'kennung = "probe-offen"')})
+    (o_alle / "lied.toml").write_text((o_alle / "lied.toml").read_text().replace('abzeichen = "🧪"', 'abzeichen = "🍀"'))   # ein anderes Motiv als das geschützte Probestück
+    shutil.copytree(o_alle, wurzel / "stueck-offen")
     ziel = tmp / "docs-alle"
     shutil.copytree(g, ziel)
     vorher = {k: v for k, v in lesen_aller(ziel).items() if k != "songs/index.json"}
@@ -636,8 +638,8 @@ console.log(JSON.stringify(out));
         pruefe(eintrag["pdf"] == {"file": "noten/probestueck-notensatz.pdf", "pages": 3} and eintrag["year"] == 2026 and eintrag["order"] == 99
                and eintrag["key"] == "G-Dur" and eintrag["time"] == [4, 4] and eintrag["kurztitel"] == "Probestück"
                and [p["id"] for p in eintrag["parts"]] == ["gesang", "gitarre", "schuettelei"]
-               and eintrag["parts"][0]["tile"] == {"icon": "🎤", "title": "Gesang", "sub": "Melodie"},
-               "Eintrag: Titel, Jahr, Tonart, Taktart, Stimmen mit Kachel, PDF mit Seitenzahl")
+               and eintrag["parts"][0]["tile"] == {"icon": "🎤", "title": "Gesang", "sub": "Melodie"} and eintrag["abzeichen"] == "🧪",
+               "Eintrag: Titel, Jahr, Tonart, Taktart, Stimmen mit Kachel, PDF mit Seitenzahl, Motiv der Abzeichen")
 
         def mit_seite(name):
             """Wegwerf-Ordner mit der echten Startseite und der Liste von Stille Nacht – dort kommt das Probestück dazu."""
@@ -680,7 +682,7 @@ console.log(JSON.stringify(out));
                "Liederliste: neuestes Jahr zuerst, auch wenn die Reihenfolge-Zahl größer ist")
 
         ordner2 = kopie(tmp, "zweites-jahr", {"lied.toml": ('kennung = "probestueck"', 'kennung = "probestueck-2025"')})
-        (ordner2 / "lied.toml").write_text((ordner2 / "lied.toml").read_text().replace("jahr = 2026", "jahr = 2025"))
+        (ordner2 / "lied.toml").write_text((ordner2 / "lied.toml").read_text().replace("jahr = 2026", "jahr = 2025").replace('abzeichen = "🧪"', 'abzeichen = "🍪"'))
         r = bauen_schreibend(ordner2, z)
         seite = (z / "index.html").read_text()
         pruefe(r.returncode == 0 and bloecke(z) == ["stille-nacht", "probestueck", "probestueck-2025"], "zwei Stücke desselben Titels in einem Jahr: beide Blöcke")
@@ -688,6 +690,31 @@ console.log(JSON.stringify(out));
         seite = (z / "index.html").read_text()
         pruefe(r.returncode == 0 and "<h2>Probestück (2026)</h2>" in seite and "<h2>Probestück (2025)</h2>" in seite,
                "derselbe Titel in zwei Jahren: das Jahr steht in beiden Überschriften")
+
+        # Motiv der Abzeichen (Konzept abzeichen.md 5.3): Pflicht, ein einzelnes Emoji, in einem Jahr nicht doppelt
+        for name, aend in (("ohne-motiv", ('abzeichen = "🧪"\n', "")), ("kein-emoji", ('abzeichen = "🧪"', 'abzeichen = "Stern"'))):
+            o = kopie(tmp, name, {"lied.toml": aend})
+            r = bauen(o, tmp / f"docs-{name}", "--web")
+            pruefe(r.returncode != 0 and ("`abzeichen` fehlt" if name == "ohne-motiv" else "`abzeichen` =") in r.stdout + r.stderr, f"Abbruch: Motiv der Abzeichen – {name}")
+        import lied as lied_py
+        pruefe(all(lied_py.ist_emoji(e) for e in ("⭐", "🔁", "❄️", "👨\u200d👩\u200d👧", "🇦🇹", "🎅🏽", "1️⃣", "🎵")), "Motiv der Abzeichen: Emoji aller Arten (auch mit Variantenwähler, ZWJ, Flagge, Hautton)")
+        pruefe(not any(lied_py.ist_emoji(e) for e in ("", " ", "Stern", "a", "1", "⭐ ", "🧪🎵", "⭐⭐", "🇦", "⭐A", "🧪\n")), "Motiv der Abzeichen: kein Emoji, Text, leer, zwei Emoji, Leerzeichen")
+        z = mit_seite("docs-motiv-doppelt")
+        o = kopie(tmp, "motiv-doppelt", {"lied.toml": ('abzeichen = "🧪"', 'abzeichen = "⭐"')})   # wie Stille Nacht, gleiches Jahr
+        vorher = lesen_aller(z)
+        r = bauen_schreibend(o, z)
+        pruefe(r.returncode != 0 and "dasselbe Motiv" in r.stdout + r.stderr and lesen_aller(z) == vorher,
+               "Abbruch: zwei Stücke desselben Jahres mit demselben Motiv (gegen die Liste), die Liste bleibt unverändert")
+        o = kopie(tmp, "motiv-anderes-jahr", {"lied.toml": ('abzeichen = "🧪"', 'abzeichen = "⭐"')})
+        (o / "lied.toml").write_text((o / "lied.toml").read_text().replace("jahr = 2026", "jahr = 2025"))
+        pruefe(bauen_schreibend(o, z).returncode == 0, "dasselbe Motiv in einem anderen Jahr ist erlaubt")
+        # ein Eintrag ohne Motiv in der Liste (ein geschütztes Stück, bis die Action läuft) bricht nichts
+        z = mit_seite("docs-eintrag-ohne-motiv")
+        liste = json.loads((z / "songs" / "index.json").read_text())
+        for e in liste["stuecke"]:
+            e.pop("abzeichen", None)
+        (z / "songs" / "index.json").write_text(json.dumps(liste, ensure_ascii=False))
+        pruefe(bauen_schreibend(STUECK, z).returncode == 0, "ein Eintrag der Liste ohne Motiv: der Bau läuft")
 
         z = mit_seite("docs-ohne-marke")
         text = (z / "index.html").read_text().replace("<!-- stuecke:ende -->", "")

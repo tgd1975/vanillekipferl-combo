@@ -35,6 +35,7 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
 - **Teile des Lernpfads** (2026-12-21): je drei Takte mit einem Takt Überlappung – T1–3, T3–5, T5–7, T7–9, T9–11, zuletzt
   T11–12 (`teile` in `lied.toml`). Der Name ist der Text der Zeile, die im Teil beginnt.
 - **Schüttelei:** zwei Schüttler pro Takt (punktierte Viertel), Schluss auf „Ruh!“.
+- **Motiv der Abzeichen: ⭐** (`abzeichen` in `lied.toml`, Konzept abzeichen.md 5.3, 2026-12-22) – Vorschlag der Umsetzung (der Stern von Betlehem); der Besitzer kann es ändern.
 
 ## Üben im Browser (Trainer und Noten-Viewer)
 
