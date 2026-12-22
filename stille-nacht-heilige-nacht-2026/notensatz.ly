@@ -6,7 +6,7 @@
 %  Jedes \bookpart trägt im \header die Kennung seines Blatts (vkblatt = "…"); sie steht in lied.toml. Im Druck
 %  bleibt das Feld unsichtbar, für den Web-Viewer macht tools/lilypond/zeitmarken.ily eine Marke daraus.
 %
-%  \bookpart je Ausgabe: Partitur, Gesang, Gitarre, Ukulele (hohes g / low G),
+%  \bookpart je Ausgabe: Partitur, Partitur (reduziert: Sopran, Gitarre, E-Bass, Klavier), Gesang, Gitarre, Ukulele (hohes g / low G),
 %  E-Bass, Klavier
 % ============================================================================
 
@@ -68,6 +68,55 @@
       { \global \override NoteHead.style = #'cross \shaker }
   >>
   \layout { #(layout-set-staff-size 15) indent = 20\mm short-indent = 9\mm }
+}
+
+\markup \fill-line { \null
+  \column { \line { \bold "2." "Stille Nacht, heilige Nacht!" }
+            \line { \hspace #2 "Hirten erst kundgemacht," }
+            \line { \hspace #2 "durch der Engel Halleluja" }
+            \line { \hspace #2 "tönt es laut von fern und nah:" }
+            \line { \hspace #2 "Christ, der Retter, ist da!" }
+            \line { \hspace #2 "Christ, der Retter, ist da!" } }
+  \null
+  \column { \line { \bold "3." "Stille Nacht, heilige Nacht!" }
+            \line { \hspace #2 "Gottes Sohn, o wie lacht" }
+            \line { \hspace #2 "Lieb' aus deinem göttlichen Mund," }
+            \line { \hspace #2 "da uns schlägt die rettende Stund'," }
+            \line { \hspace #2 "Christ, in deiner Geburt!" }
+            \line { \hspace #2 "Christ, in deiner Geburt!" } }
+  \null }
+}
+
+\bookpart {
+  \header { subtitle = "Partitur (reduziert) – Sopran, Gitarre, E-Bass, Klavier" vkblatt = "partitur-reduziert" }
+
+\score {
+  <<
+    \new ChordNames \chordNames
+    \new Devnull { s2.*4 \break s2.*4 \break s2.*4 }
+    \new Staff \with { instrumentName = \markup \center-column { "Sopran" "(Melodie)" } shortInstrumentName = "S." }
+      { \global \new Voice = "mel" \melody }
+    \new Lyrics \lyricsto "mel" \verseOne
+    \new Staff \with { instrumentName = "Gitarre" shortInstrumentName = "Git." }
+      { \global \clef "treble_8" \gtr }
+    \new TabStaff \with { instrumentName = \markup \center-column { "E-Bass" \small \line { "G D A E" } } shortInstrumentName = "E-B."
+        \override TabNoteHead.font-size = #1
+        stringTunings = #bass-tuning }
+      { \tabFullNotation \global \bassMusic }
+    \new PianoStaff \with { instrumentName = "Klavier" shortInstrumentName = "Klav." } <<
+      \new Staff { \global \pianoRH }
+      \new Staff { \global \pianoLH }
+    >>
+  >>
+  \layout {
+    #(layout-set-staff-size 14) indent = 20\mm short-indent = 9\mm
+    % Notengröße 14 und enge Abstände: alle drei Zeilen samt Strophe 2 und 3 auf einer A4-Seite (bei 14,5 läuft die Strophe auf die nächste)
+    \context { \Score
+      \override StaffGrouper.staff-staff-spacing = #'((basic-distance . 7) (minimum-distance . 5) (padding . 1) (stretchability . 5))
+      \override StaffGrouper.staffgroup-staff-spacing = #'((basic-distance . 7) (minimum-distance . 5) (padding . 1) (stretchability . 5))
+    }
+    \context { \Lyrics \override VerticalAxisGroup.nonstaff-relatedstaff-spacing = #'((basic-distance . 3) (padding . 0.5)) }
+  }
 }
 
 \markup \fill-line { \null

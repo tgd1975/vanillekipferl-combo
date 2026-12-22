@@ -3,8 +3,8 @@
 // zeile.js (SVG als Text); hier nur Tippen und der Ablauf: Start, Strom mit der Uhr des Browsers, Antworten, Fehler-Halt, Pause, Ende.
 // Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang) und je Set der Stand mit den Rängen; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=436f4d0d";
-import { bahnSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=436f4d0d";
+import * as N from "../js/notenlesen.js?v=15ee58d4";
+import { bahnSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=15ee58d4";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };

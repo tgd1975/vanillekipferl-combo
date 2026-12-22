@@ -23,7 +23,7 @@ jeder Datei mit Noten ein `.enc` dahinter und ihr Inhalt ist verschlüsselt, sie
                                              Einzelbau ersetzt nur den Eintrag seines Stücks, --alle schreibt sie neu
   <Ziel>/index.html                          die Blöcke der Stücke zwischen den Markierungen „stuecke:anfang/ende“
   <Ziel>/viewer/svg/<kennung>-<n>.svg        Notenblätter für den Viewer (Zuordnung Seite -> Blatt im JSON)
-  <Ziel>/viewer/<kennung>-schuettelei.html   die Schüttelei-Karte (erzeugt; auch Quelle der Seite 10 des PDFs)
+  <Ziel>/viewer/<kennung>-schuettelei.html   die Schüttelei-Karte (erzeugt; auch Quelle der letzte Seite des PDFs)
   <Ziel>/noten/<kennung>-notensatz.pdf       fertiger Notensatz (nur beim vollen Bau)
   <Stück-Ordner>/pdf/<kennung>-notensatz.pdf dasselbe PDF (nur beim vollen Bau ohne --docs)
 

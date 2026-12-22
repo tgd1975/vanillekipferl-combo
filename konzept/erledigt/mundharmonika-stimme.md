@@ -1,6 +1,6 @@
 # Konzept: Mundharmonika als Stimme
 
-Stand: 2026-12-22 · Status: **umgesetzt im Zweig `mundharmonika` (Stufe 1 von 1), wartet auf Prüfung und Übernahme nach `main`** · betrifft `besetzung.toml`,
+Stand: 2026-12-22 · Status: **umgesetzt** (Stufe 1, TD-69, 2026-12-22) · betrifft `besetzung.toml`,
 `tools/lied.py`, `tools/lilypond/`, `stille-nacht-heilige-nacht-2026/`, `docs/` (Startseite, Übungsseite, Trainer,
 Abzeichen, Handbuch), `tests/`
 
@@ -90,7 +90,7 @@ Entschieden am 2026-12-22 (im Chat und Formular im Chat). Offen ist nichts mehr.
 
 ## Umgesetzt am 2026-12-22
 
-Stufe 1 (Stimme und Lochzeile) liegt im Zweig `mundharmonika`, bis die Regie ihn nach `main` übernimmt. Abweichungen von der Planung (alle technisch):
+Stufe 1 (Stimme und Lochzeile) ist umgesetzt. Abweichungen von der Planung (alle technisch):
 
 - **Die Lochzeile entsteht nicht in LilyPond**, sondern in Python (`tools/lochzeile.py`): ein LilyPond-Versuch (Notenhälse und Hilfslinien, ein Abstand nach
   Notenwert, überlappende Sechzehntel, graue Takte nur mit Mühe) war unordentlich. Das SVG trägt dieselben Zeitmarken (`data-t`, `data-k`, `data-sys`) wie ein
@@ -103,4 +103,5 @@ Stufe 1 (Stimme und Lochzeile) liegt im Zweig `mundharmonika`, bis die Regie ihn
 - **Bewertung:** die Mundharmonika wird wie der Gesang nach gehaltener Tonhöhe beurteilt, aber ohne Oktavfreiheit und mit `knapp: 75` Cent (ein Halbton daneben ist „falsch“, nicht „knapp“);
   `bewertung.js` bricht bei einer unbekannten Stimmenart ab, statt still die Tasten-Regel zu nehmen.
 - **Klang:** ein neues Klangbild „Zungen“ (`reed`, zwei leicht verstimmte Sägezähne mit Tiefpass) in `synth.js`; die Kachel trägt das Symbol 🎶 (es gibt kein Mundharmonika-Emoji – Aussehen: Entscheidung des Besitzers offen).
+- **Der Anfangston ist bei der Mundharmonika vorgewählt** (wie beim Gesang, `viewer.js`, Spuren-Dialog „Anfangston vor dem Einzählen“); der Knopf „Stimmgerät/Anfangston“ bleibt Gesang und Saiten vorbehalten.
 - Das Werkzeug prüft zusätzlich: Ton ohne Bending, Lochangabe fehlt oder passt nicht, Akkord, `leichte_takte` außerhalb der Takte oder ohne Mundharmonika-Stimme, `[[blatt]]` mit der Kennung der Mundharmonika; dazu das dritte Probestück `tests/probestueck-mundharmonika/`.

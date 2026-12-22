@@ -1,4 +1,4 @@
-"""Die Lochzeile der Mundharmonika: das Blatt der Stimme als erzeugte Zeichnung (Konzept konzept/offen/mundharmonika-stimme.md,
+"""Die Lochzeile der Mundharmonika: das Blatt der Stimme als erzeugte Zeichnung (Konzept konzept/erledigt/mundharmonika-stimme.md,
 Abschnitt 3), ohne LilyPond. Reine Funktionen – `tools/lied.py` ruft `seiten` mit den Notenereignissen der Stimme auf und
 bekommt SVG-Seiten zurück; `druck_html` verpackt sie für Chrome (PDF-Seite), die Seite im Browser lädt dieselben SVGs.
 

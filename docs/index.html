@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=436f4d0d"></script>
+<script src="js/thema.js?v=15ee58d4"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=436f4d0d">
-<link rel="stylesheet" href="kopf.css?v=436f4d0d">
-<link rel="stylesheet" href="medaille.css?v=436f4d0d">
+<link rel="stylesheet" href="style.css?v=15ee58d4">
+<link rel="stylesheet" href="kopf.css?v=15ee58d4">
+<link rel="stylesheet" href="medaille.css?v=15ee58d4">
 </head>
 <body>
 <header class="kopf">
@@ -70,6 +70,7 @@
     <h4 class="noten-art">Im Browser</h4>
     <div class="links blaetter">
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=partitur">Partitur</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=partitur-reduziert">Partitur (reduziert)</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=gesang">Gesang</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=gitarre">Gitarre</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=uke-high">Ukulele (hohes g)</a>
@@ -81,10 +82,10 @@
     </div>
     <h4 class="noten-art">Zum Ausdrucken</h4>
     <div class="links druck">
-      <a class="btn" href="noten/stille-nacht-notensatz.pdf">🖨️ PDF, 11 Seiten</a>
+      <a class="btn" href="noten/stille-nacht-notensatz.pdf">🖨️ PDF, 12 Seiten</a>
       <ul class="pages">
-        <li><span>Seiten 1–3 Partitur</span>&nbsp;· <span>4 Gesang (Sopran, Alt 1, Alt 2, Bass)</span></li>
-        <li><span>5 Gitarre</span>&nbsp;· <span>6 Ukulele (hohes g)</span>&nbsp;· <span>7 Ukulele (low G)</span>&nbsp;· <span>8 E-Bass</span>&nbsp;· <span>9 Klavier</span>&nbsp;· <span>10 Mundharmonika (Lochzeile)</span>&nbsp;· <span>11 Schüttelei-Bildkarte</span></li>
+        <li><span>Seiten 1–3 Partitur</span>&nbsp;· <span>4 Partitur reduziert (Sopran, Gitarre, E-Bass, Klavier)</span>&nbsp;· <span>5 Gesang (Sopran, Alt 1, Alt 2, Bass)</span></li>
+        <li><span>6 Gitarre</span>&nbsp;· <span>7 Ukulele (hohes g)</span>&nbsp;· <span>8 Ukulele (low G)</span>&nbsp;· <span>9 E-Bass</span>&nbsp;· <span>10 Klavier</span>&nbsp;· <span>11 Mundharmonika (Lochzeile)</span>&nbsp;· <span>12 Schüttelei-Bildkarte</span></li>
       </ul>
     </div>
   </section>
@@ -335,9 +336,9 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=436f4d0d";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=436f4d0d";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=436f4d0d";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=15ee58d4";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=15ee58d4";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=15ee58d4";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
   const inhalt = document.getElementById("inhaltStuecke");

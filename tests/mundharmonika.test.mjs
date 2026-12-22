@@ -1,4 +1,4 @@
-// Die Mundharmonika (Konzept konzept/offen/mundharmonika-stimme.md): Belegung und Lochangaben von Stille Nacht gegen die Tabellen
+// Die Mundharmonika (Konzept konzept/erledigt/mundharmonika-stimme.md): Belegung und Lochangaben von Stille Nacht gegen die Tabellen
 // des Konzepts, das Minuszeichen, die Lochzeile (Zeitmarken, Zahlen, Silben, graue Takte), Bewertung mit künstlichen Tönen
 // (richtige Töne ok, ein falscher nie) und der Suchbereich der Erkennung. Die Tabellen unten sind von Hand aus dem Konzept
 // abgeschrieben, nicht aus dem Werkzeug gerechnet – der Test rechnet sie nach.
@@ -138,8 +138,8 @@ test("Lochzeile: schwarzweiß – Tinte ist currentColor, keine Farbwerte", () =
 
 test("Lochzeile: das PDF hat die Seite dazu (Seitenzahl der Liste)", async () => {
   const liste = JSON.parse(readFileSync(new URL("songs/index.json", DOCS), "utf8")).stuecke.find((e) => e.id === "stille-nacht");
-  assert.equal(liste.pdf.pages, 11);
-  assert.ok(liste.pages.join(" ").includes("10 Mundharmonika"));
+  assert.equal(liste.pdf.pages, 12);
+  assert.ok(liste.pages.join(" ").includes("11 Mundharmonika"));
   assert.ok(existsSync(new URL("noten/stille-nacht-notensatz.pdf", DOCS)));
 });
 
