@@ -6,21 +6,21 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=ce45cf3e";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel } from "../js/bewertung.js?v=ce45cf3e";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=ce45cf3e";
-import { mikroCheck } from "../js/mikrocheck.js?v=ce45cf3e";
-import { wachHalter } from "../js/wach.js?v=ce45cf3e";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=ce45cf3e";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=ce45cf3e";
-import * as A from "../js/abzeichen.js?v=ce45cf3e";
-import * as K from "../js/kurs.js?v=ce45cf3e";
-import * as ST from "./streifen.js?v=ce45cf3e";
-import * as U from "../js/uebung.js?v=ce45cf3e";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=ce45cf3e";
-import * as L from "../js/liste.js?v=ce45cf3e";
-import * as S from "../js/schutz.js?v=ce45cf3e";
-import { abfrage } from "../js/schutzabfrage.js?v=ce45cf3e";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=c725ce9f";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=c725ce9f";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=c725ce9f";
+import { mikroCheck } from "../js/mikrocheck.js?v=c725ce9f";
+import { wachHalter } from "../js/wach.js?v=c725ce9f";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=c725ce9f";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=c725ce9f";
+import * as A from "../js/abzeichen.js?v=c725ce9f";
+import * as K from "../js/kurs.js?v=c725ce9f";
+import * as ST from "./streifen.js?v=c725ce9f";
+import * as U from "../js/uebung.js?v=c725ce9f";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=c725ce9f";
+import * as L from "../js/liste.js?v=c725ce9f";
+import * as S from "../js/schutz.js?v=c725ce9f";
+import { abfrage } from "../js/schutzabfrage.js?v=c725ce9f";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -499,6 +499,7 @@ function verbinden() {
   V.ana = new Analysator({ sr: V.mik.sr, range: rangeFor(V.part) });
   V.ana.setNoise(e.noise || 0.002);
   V.ana.deckel = rauschdeckel(V.part, e.noise || 0.002);   // nur Stimmen mit klingendem Ton unter dem nächsten (Konzept E-10)
+  V.ana.fluss = flussFuer(V.part);                        // nur Stimmen mit dichten Anschlägen über klingendem Ton (Sechzehntel)
   if (V.offBlock) V.offBlock();
   V.offBlock = V.mik.onBlock((d, t) => {
     const L = V.lauf;

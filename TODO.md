@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-57
+Nächste Kennung: TD-58
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-57 - **Schnelle Noten mit der echten Gitarre ausprobieren:** sobald Milonga online ist, die Gitarre bei ♩ = 70, 100 und 130 aufnehmen („Aufnehmen“ im Viewer, Mikro-Check vorher) – werden die Sechzehntel über dem Bass als getroffen gezählt, und meldet der Trainer eine absichtlich ausgelassene oder verspätete Note? Bisher nur mit künstlichen Aufnahmen geprüft; was fehlt oder zu viel gemeldet wird, in den Chat (Protokoll kopieren). *(Schnelle Noten)*
 - [ ] TD-56 - **Abzeichen am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/abzeichen/ – eine Stimme „Ganzes Stück – im Tempo“ mit Mikrofon über 80 % (Meldung „Silber: Ganzes Stück“), eine Anfänger-Sequenz und ein Lied im Gesangstrainer (Genauigkeit normal), die Stimmlage einmal ganz messen, ein Instrument im Stimmgerät ganz stimmen; auf der Startseite Medaillen antippen (Sprechblase). Bisher nur mit künstlichen Aufnahmen im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Abzeichen)*
 - [ ] TD-52 - **Lagentrainer: Notenkreis und Zeitbonus am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ „Benennen“ hochkant und quer spielen – trifft der Daumen die Kreisknöpfe (am kleinen iPhone nur 4 px Luft)? Ist der Zeitbonus-Balken unaufdringlich, die Aufschlüsselung am Ende verständlich? Merkhilfe aufklappen: passt das beschriftete Griffbrett? Was stört, in den Chat. *(Lagentrainer)*
 - [ ] TD-48 - **Lagentrainer mit E-Bass und Ukulele am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im Block „🎸 Lagentrainer“ die Knöpfe „E-Bass“ und „Ukulele“ – ein paar Runden, Merkhilfe der 0. Lage lesen, bei der Ukulele hohes g / low G umschalten; ist der Bass am Handylautsprecher hörbar? Was stört, in den Chat. Bisher nur im Chrome ohne Fenster geprüft. *(Lagentrainer)*

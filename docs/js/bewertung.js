@@ -4,8 +4,8 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median } from "./erkennung.js?v=ce45cf3e";
-import { taktNr } from "./uebung.js?v=ce45cf3e";
+import { median } from "./erkennung.js?v=c725ce9f";
+import { taktNr } from "./uebung.js?v=c725ce9f";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -89,6 +89,18 @@ export function rauschdeckel(part, rauschen) {
   return Infinity;
 }
 
+// Soll der Analysator Einsätze auch aus dem spektralen Fluss nehmen (Analysator.fluss)? Für Saitenstimmen mit dichten Anschlägen
+// über einem noch klingenden Ton – Sechzehntel (oder schneller) über einer Basshalben: dort springt der Pegel beim Anschlag
+// kaum, und die Bewertung zählt über klingenden Tönen nur den Einsatz (klingtNoch). Alles andere (Gesang, einzelne Töne, Achtel
+// über Bass wie im Canon) bleibt bei den Pegelsprüngen. Wie rauschdeckel rein aus den Noten der Stimme: wer hier „ja“ sagt,
+// hat auch zu bewerten, was die Erkennung liefern muss.
+const DICHT = 1 / 16 + 1e-4;   // ganze Noten: Abstand zweier Anschläge höchstens ein Sechzehntel
+export function flussFuer(part) {
+  if (!part || part.kind !== "fretted") return false;
+  const ns = part.notes.filter((n) => !n.x).sort((a, b) => a.t - b.t);
+  return ns.some((n, i) => i > 0 && n.t - ns[i - 1].t > ZU_ENDE && n.t - ns[i - 1].t <= DICHT && klingtNoch(part, n));
+}
+
 function hinweis(part, n, r) {
   const k = part.kind;
   if (r.urteil === "ok") return "passt ✓";
@@ -155,8 +167,14 @@ function fenster(n, prev, next, R, spw) {
           n.t + Math.min(e, next ? (next.t - n.t) * 0.65 : Infinity)];
 }
 
-function zeitUrteil(dt, R) {
-  if (Math.abs(dt) <= R.inTime) return "ok";
+// „Im Takt“ gilt bis R.inTime, bei dicht aufeinanderfolgenden Noten aber höchstens bis zu einem Anteil des Abstands zur
+// nächsten oder vorigen Note: Sechzehntel bei ♩ = 100 liegen 0,15 s auseinander, ±0,12 s wären dort mehr als eine halbe Note
+// daneben, und eine um die Hälfte verspätete Note (das Suchfenster reicht nur bis 65 % des Abstands) könnte nie „zu spät“
+// heißen. Bei Abständen ab 0,3 s (alle langsameren Noten, auch die der Lieder bei ihrem Tempo) bleibt es bei R.inTime.
+export const TAKT_ANTEIL = 0.4;
+function zeitUrteil(dt, R, n, prev, next, spw) {
+  const abstand = Math.min(prev ? (n.t - prev.t) * spw : Infinity, next ? (next.t - n.t) * spw : Infinity);
+  if (Math.abs(dt) <= Math.min(R.inTime, TAKT_ANTEIL * abstand)) return "ok";
   return dt < 0 ? "frueh" : "spaet";
 }
 
@@ -192,10 +210,11 @@ function bewerteGesang(n, prev, R, inRange, spw) {
   if (dt === null && zone.some(match)) dt = 0;
   const tu = tonUrteil(cents, R);
   let urteil = tu;
-  if (tu === "ok" && dt !== null) urteil = zeitUrteil(dt, R);
+  if (tu === "ok" && dt !== null) urteil = zeitUrteil(dt, R, n, null, null, spw);
   return { urteil, dt, cents, heard };
 }
 
+const HALBFENSTER = 0.03;   // Sekunden: halbe Länge des Tonhöhen-Fensters; bis dahin vor dem nächsten Einsatz reicht das Fenster in dessen Anschlag
 function bewerteGezupft(n, prev, next, R, inRange, onsets, spw) {
   const [lo, hi] = fenster(n, prev, next, R, spw);
   const cand = onsets.filter((f) => f.st >= lo && f.st < hi);
@@ -203,10 +222,15 @@ function bewerteGezupft(n, prev, next, R, inRange, onsets, spw) {
   for (const f of cand) if (!on || Math.abs(f.st - n.t) < Math.abs(on.st - n.t)) on = f;
   const attack = R.attack / spw;
   const nextOn = (t) => { const o = onsets.find((f) => f.st > t + 0.05 / spw); return o ? o.st : Infinity; };
-  let a, b, dt;
+  let a, b, dt, voiced;
   if (on) { a = on.st + 0.03 / spw; b = Math.min(on.st + attack, nextOn(on.st), n.t + n.d + attack); dt = (on.st - n.t) * spw; }
   else { a = n.t + 0.03 / spw; b = Math.min(n.t + attack, hi); dt = 0; }
-  let voiced = inRange(a, b).filter((f) => f.m !== null);
+  // Das Tonhöhen-Fenster eines Messpunkts reicht eine halbe Fensterlänge über seine Zeit hinaus: bei dichten Anschlägen (Sechzehntel
+  // bei ♩ = 130: 0,115 s) steckt in den letzten Punkten vor dem nächsten Einsatz schon dessen Anschlag. Die zählen dann nicht –
+  // bleibt davon nichts übrig, gilt wie bisher alles bis zum nächsten Einsatz.
+  voiced = [];
+  if (on && b === nextOn(on.st)) voiced = inRange(a, b - HALBFENSTER / spw).filter((f) => f.m !== null);
+  if (!voiced.length) voiced = inRange(a, b).filter((f) => f.m !== null);
   if (!voiced.length) return { urteil: "fehlt", dt: null, cents: null, heard: null };
   if (!on) {
     // kein Anschlag erkannt: der erste Messpunkt mit dem richtigen Ton gilt als Einsatz
@@ -219,7 +243,7 @@ function bewerteGezupft(n, prev, next, R, inRange, onsets, spw) {
   // ohne erkannten Anschlag nur werten, wenn der richtige Ton klingt (sonst klingt nur der vorige nach)
   if (!on && Math.abs(cents) > 2 * R.tol) return { urteil: "fehlt", dt: null, cents: null, heard: null };
   const tu = tonUrteil(cents, R);
-  return { urteil: tu === "ok" ? zeitUrteil(dt, R) : tu, dt, cents, heard };
+  return { urteil: tu === "ok" ? zeitUrteil(dt, R, n, prev, next, spw) : tu, dt, cents, heard };
 }
 
 // ohneTon: Einsätze, die nur am Wechsel der Tonhöhe erkannt wurden, zählen nicht (über einem klingenden Ton wechselt die
@@ -230,7 +254,7 @@ function bewerteEinsatz(n, prev, next, R, onsets, spw, ohneTon = false) {
   for (const f of onsets) if (!(ohneTon && f.ton) && f.st >= lo && f.st < hi && (!on || Math.abs(f.st - n.t) < Math.abs(on.st - n.t))) on = f;
   if (!on) return { urteil: "fehlt", dt: null, cents: null, heard: null };
   const dt = (on.st - n.t) * spw;
-  return { urteil: zeitUrteil(dt, R), dt, cents: null, heard: null };
+  return { urteil: zeitUrteil(dt, R, n, prev, next, spw), dt, cents: null, heard: null };
 }
 
 // schwersterTakt: Taktnummer, 0 = Auftakt (Takt 1 ist der erste volle Takt)

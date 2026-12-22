@@ -98,6 +98,47 @@ export function rangeFor(part) {
   return { fmin: Math.max(30, midiToHz(Math.max(lo - 12, floor)) * 0.95), fmax: midiToHz(hi + 12) * 1.05 };
 }
 
+// Schnelle Fourier-Transformation (Radix 2, in place) für den spektralen Fluss des Analysators
+export function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {               // Bitumkehr
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { const a = re[i]; re[i] = re[j]; re[j] = a; const b = im[i]; im[i] = im[j]; im[j] = b; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < h; k++) {
+        const a = i + k, b = a + h;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+}
+
+/* Einsätze aus dem spektralen Fluss (Analysator.fluss). Warum: Der Pegelsprung (short > slow·1,8 oder > before·1,45) sieht einen
+ * Anschlag nur, wenn der Gesamtpegel merklich steigt. Bei dichten Anschlägen über einem noch klingenden Ton (Sechzehntel-
+ * Arpeggio über einer Basshalben, ♩ = 70 bis 130: Abstand 0,21 bis 0,115 s) klingen immer zwei, drei Töne nach, der neue
+ * bringt nur einen kleinen Zuwachs – der Pegel springt kaum (im Test bei ♩ = 100 nur 120 von 225 Anschlägen). Die Tonhöhe
+ * hilft nicht: sie liefert einen Ton je Messpunkt, und derselbe Ton kann zweimal hintereinander kommen. Der Fluss sieht
+ * dagegen, dass in irgendeinem Teilton Energie dazukommt, wo vorher keine war (Spektrum aus 20 ms, Betrag logarithmisch
+ * gestaucht, nur die Zunahme gegenüber dem vorigen Messpunkt zählt; Anstiege neben einem lauteren Nachbarbin zählen nicht,
+ * das fängt Schwebungen und kleine Verstimmungen ab). Er braucht kein Wissen über die Noten, nur das gemessene Grundrauschen.
+ * Der Zeitpunkt kommt aus dem Fenster des Maximums (wie bei den Tonwechseln zurückdatiert, der Messpunkt trägt `ot`).
+ * Spektrum aus 20 ms heißt: Fenster der Länge N (Zweierpotenz nahe 20 ms), alle 10 ms eines (zwei je Messpunkt, siehe flussEinsatz). */
+const FLUSS_BODEN = 3;        // Betrag unter dem Dreifachen des Rausch-Bins zählt nicht (weißes Rauschen überschreitet das nie)
+const FLUSS_FAKTOR = 2;       // Schwelle: Zweifaches des mittleren Flusses der letzten 0,5 s …
+const FLUSS_PLUS = 1;         // … plus das
+const FLUSS_MIN = 2.5;        // … mindestens
+const FLUSS_VERSATZ = 0.015;  // Sekunden später datiert: der Pegelsprung meldet erst, wenn der Pegel im 20-ms-Fenster merklich gestiegen ist, der
+                              // Fluss schon beim ersten Zuwachs. Der Mikro-Check misst die Verzögerung am Pegelsprung – beide Wege haben dieselbe Uhr
+const FLUSS_ABSTAND = 0.05;   // Sekunden zum vorigen Einsatz (Sechzehntel bei ♩ = 130: 0,115 s)
+
 /* Laufende Auswertung eines Mikrofon-Signals.
  * feed(samples, t0) mit t0 = Zeit (Sekunden) des ersten Abtastwerts.
  * Alle `hop` Sekunden entsteht ein Messpunkt {t, rms, m (MIDI, Kommazahl) | null, clarity, onset, ton}
@@ -105,6 +146,8 @@ export function rangeFor(part) {
  * t ist die Mitte des jüngsten Teils des Fensters (Einsätze werden so nicht zu spät datiert).
  * gate: Schwelle für Einsätze, tonGate: Schwelle für die Tonhöhensuche (beide aus dem gemessenen Grundrauschen, siehe setNoise),
  * hoerGate: die Schwelle für „ich höre dich“ (Ampel, Pegelbalken).
+ * fluss (Vorgabe: aus): Einsätze auch aus dem spektralen Fluss, siehe oben; der Aufrufer schaltet ihn für Stimmen mit dichten
+ * Anschlägen über klingendem Ton ein (flussFuer in bewertung.js).
  */
 export class Analysator {
   constructor({ sr, range = null, hop = 0.02, onFrame = null } = {}) {
@@ -115,10 +158,12 @@ export class Analysator {
     this.noise = 0.002;          // Grundrauschen (RMS), wird laufend nachgeführt
     this.deckel = Infinity;      // höchstens so hoch darf das Grundrauschen steigen (Gesangstrainer: lange gehaltene Töne)
     this.lastOnset = -1;
+    this.lastAnschlag = -1;      // der letzte Einsatz aus Pegel oder Fluss (ein Tonwechsel sperrt den Fluss nicht: er meldet oft nur, dass der Bass durch die Melodie ersetzt wird)
     this.slow = 0; this.hist = [0, 0, 0];
     this.quiet = []; this.lang = []; this.nFrames = 0;   // Pegel der letzten 5 s ohne Tonhöhe und der letzten 20 s (Grundrauschen)
     this.prevM = null; this.stableM = null;
     this.frames = [];
+    this.fluss = false;          // Einsätze auch aus dem spektralen Fluss (dichte Anschläge über klingendem Ton, flussFuer in bewertung.js)
   }
 
   setRange(range) {
@@ -133,6 +178,19 @@ export class Analysator {
     this.hopN = Math.round(this.hop * this.sr);
     this.sinceHop = 0;
     this.lin = new Float32Array(this.win);
+    // Spektraler Fluss (siehe oben): Fenster von rund 20 ms (Zweierpotenz), Hann
+    let N = 256; while (N < 0.02 * this.sr) N *= 2;
+    this.fN = N;
+    this.fWin = new Float32Array(N); let sw = 0;
+    for (let i = 0; i < N; i++) { this.fWin[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / N); sw += this.fWin[i] ** 2; }
+    this.fRef = Math.sqrt(sw);                                  // Betrag eines Rausch-Bins je RMS 1
+    this.fRe = new Float64Array(N); this.fIm = new Float64Array(N);
+    // Bereich 80 Hz bis 5 kHz: dort liegen die Teiltöne von Gitarre, Ukulele und E-Bass (die Grundtöne der tiefen Saiten
+    // dürfen fehlen, siehe M-7), darunter Brummen und Trittschall, darüber Rauschen
+    this.fLo = Math.max(2, Math.ceil(80 * N / this.sr)); this.fHi = Math.min(N / 2 - 2, Math.ceil(5000 * N / this.sr));
+    this.fL = new Float32Array(N / 2); this.fPrev = new Float32Array(N / 2);
+    this.fHist = []; this.fLetzte = [{ flux: 0, t: 0 }, { flux: 0, t: 0 }, { flux: 0, t: 0 }];
+    this.fRing = new Float32Array(N + this.hopN); this.fPos = 0; this.fFilled = 0;   // letzte Abtastwerte für zwei Fenster je Messpunkt
   }
 
   setNoise(n) { this.noise = Math.max(1e-5, n); }
@@ -144,11 +202,40 @@ export class Analysator {
   // Schwelle für „ich höre dich“ (Ampel, Pegelbalken): mit Tonhöhensuche deren Schwelle, sonst die der Einsätze
   get hoerGate() { return this.range ? this.tonGate : this.gate; }
 
+  /* Spektraler Fluss: zwei Fenster je Messpunkt (eines endet jetzt, eines eine halbe Schrittweite früher), damit ein Anschlag nie
+   * genau zwischen zwei Fenstern liegt und an deren Rändern kaum zählt (Hann-Fenster). Jedes Fenster liefert die Summe der
+   * Zunahmen im gestauchten Spektrum gegenüber dem vorigen. Ein Einsatz ist ein lokales Maximum dieser Reihe über der Schwelle
+   * aus den letzten 0,5 s (also erst einen Schritt später sicher). Liefert {ot} (Mitte des Fensters mit dem Maximum) oder null. */
+  flussEinsatz(short, tEnd) {
+    const N = this.fN, ring = this.fRing, R = ring.length, half = this.hopN >> 1;
+    let best = null;
+    for (const [nachBack, tFenster] of [[half, tEnd - this.hop / 2], [0, tEnd]]) {
+      const re = this.fRe, im = this.fIm, w = this.fWin, start = this.fPos - N - nachBack + 2 * R;
+      for (let i = 0; i < N; i++) { re[i] = ring[(start + i) % R] * w[i]; im[i] = 0; }
+      fft(re, im);
+      const ref = Math.max(this.noise, 0.0005) * this.fRef, L = this.fL, P = this.fPrev;
+      for (let k = this.fLo - 1; k <= this.fHi + 1; k++) L[k] = Math.log(1 + Math.max(0, Math.hypot(re[k], im[k]) / ref - FLUSS_BODEN));
+      let flux = 0;
+      for (let k = this.fLo; k <= this.fHi; k++) {
+        const z = L[k] - Math.max(P[k - 1], P[k], P[k + 1]);
+        if (z > 0) flux += z;
+      }
+      P.set(L);
+      const h = this.fHist; h.push(flux); if (h.length > 52) h.shift();
+      const f = this.fLetzte; f.push({ flux, t: tFenster - N / this.sr / 2 }); f.shift();
+      if (h.length < 12 || !(f[1].flux > f[0].flux && f[1].flux >= f[2].flux) || short <= this.gate * 2) continue;
+      const vor = h.slice(0, -2).sort((a, b) => a - b);      // die 0,5 s vor dem Maximum
+      if (f[1].flux > Math.max(vor[vor.length >> 1] * FLUSS_FAKTOR + FLUSS_PLUS, FLUSS_MIN) && (!best || f[1].flux > best.flux)) best = { ot: f[1].t + FLUSS_VERSATZ, flux: f[1].flux };
+    }
+    return best;
+  }
+
   feed(samples, t0) {
     const out = [];
     for (let i = 0; i < samples.length; i++) {
       this.buf[this.pos] = samples[i];
       this.pos = (this.pos + 1) % this.win;
+      if (this.fluss) { this.fRing[this.fPos] = samples[i]; this.fPos = (this.fPos + 1) % this.fRing.length; if (this.fFilled < this.fRing.length) this.fFilled++; }
       if (this.filled < this.win) this.filled++;
       if (++this.sinceHop >= this.hopN) {
         this.sinceHop = 0;
@@ -178,6 +265,7 @@ export class Analysator {
       tShort - this.lastOnset > 0.09;
     this.slow = this.slow * 0.85 + short * 0.15;
     this.hist.push(short); this.hist.shift();
+    const fl = this.fluss && this.fFilled >= this.fRing.length ? this.flussEinsatz(short, tEnd) : null;
     let m = null, clarity = 0;
     const voicedWin = this.filled >= w ? rms(lin, w - Math.min(w, Math.round(0.05 * this.sr)), w) : 0;
     if (this.range && voicedWin > this.tonGate) {
@@ -198,13 +286,14 @@ export class Analysator {
     // Einsatz auch bei Tonwechsel ohne Pegelsprung (gebundene Töne, Gesang). Der neue Ton setzt sich im
     // Tonhöhen-Fenster durch, wenn er etwa die Hälfte davon füllt – so weit zurück wird er datiert.
     let onset = onsetCand, ot = onsetCand ? tShort : null, ton = false;
+    if (!onset && fl && fl.ot - this.lastAnschlag > FLUSS_ABSTAND && fl.ot - this.lastOnset > FLUSS_ABSTAND / 2) { onset = true; ot = fl.ot; }
     const tPitch = tEnd - w / this.sr / 2;
     if (!onset && m !== null && this.stableM !== null && Math.abs(m - this.stableM) > 0.6 &&
         this.prevM !== null && Math.abs(m - this.prevM) < 0.3 && tPitch - this.lastOnset > 0.12) { onset = true; ot = tPitch; ton = true; }
     if (m !== null && this.prevM !== null && Math.abs(m - this.prevM) < 0.3) this.stableM = m;
     if (m === null && short < this.tonGate) this.stableM = null;
     this.prevM = m;
-    if (onset) this.lastOnset = ot;
+    if (onset) { this.lastOnset = ot; if (!ton) this.lastAnschlag = ot; }
     // t: Mitte des Tonhöhen-Fensters (dort gilt die gemessene Tonhöhe), ot: Zeitpunkt des Einsatzes
     return { t: m !== null ? tPitch : tShort, tl: tShort, rms: short, m, clarity, onset, ot, ton };
   }

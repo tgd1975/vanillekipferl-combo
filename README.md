@@ -152,6 +152,11 @@ Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGat
 Die Rauschschätzung steigt nur, wenn es lange nirgends leiser war (ohne Tonhöhe 5 s, mit Tonhöhe 20 s; digitale Stille zählt nie); Tests für leisen
 Gesang, Brummen, Rauschsprünge und Stille: `tests/leise.test.mjs`.
 
+Schnelle Noten (Sechzehntel-Arpeggien über klingendem Bass, ♩ = 70 bis 130): Der Pegelsprung allein sieht dort nur gut die Hälfte der
+Anschläge, deshalb nimmt der `Analysator` für Saitenstimmen mit solchen Noten (`flussFuer` in `docs/js/bewertung.js`, im Viewer gesetzt)
+zusätzlich den spektralen Fluss (`fluss`), und „im Takt“ gilt bei dichten Noten höchstens bis 0,4 × Abstand (`TAKT_ANTEIL`); Tests mit einem
+erfundenen Stück in `tests/schnelle-noten.test.mjs`, Konzept [`konzept/erledigt/trainer.md`](konzept/erledigt/trainer.md) (Nachschärfung 2026-12-22).
+
 Die Rechnungen um Takt und Zeit der Übungsseite (Takt 1 = erster voller Takt, „Auftakt“, Einzählen, Metronom-Betonung,
 Einrasten, Tempo-Bereich) und die Schlüssel der gemerkten Einstellungen je Stück und Stimme samt einmaliger Übernahme
 der alten stehen in `docs/js/uebung.js` (ohne Browser, Tests in `tests/uebung.test.mjs`).
