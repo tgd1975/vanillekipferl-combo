@@ -659,8 +659,8 @@ console.log(JSON.stringify(out));
         pruefe([e["id"] for e in liste] == ["stille-nacht", "probestueck"], "Liederliste: Stille Nacht (Reihenfolge 1), dann Probestück (99)")
         seite = (z / "index.html").read_text()
         pruefe(bloecke(z) == ["stille-nacht", "probestueck"], "Startseite: zwei Blöcke in der Reihenfolge der Liste")
-        pruefe('data-kurztitel="Probestück"' in seite and "<h2>Probestück</h2>" in seite and "zum Ausdrucken (PDF, 3 Seiten)" in seite
-               and "<li>1 Partitur · 2 Gitarre · 3 Schüttelei-Bildkarte</li>" in seite and "<b>Gesang</b><small>Melodie</small>" in seite,
+        pruefe('data-kurztitel="Probestück"' in seite and "<h2>Probestück</h2>" in seite and "🖨️ PDF, 3 Seiten</a>" in seite
+               and "<li><span>1 Partitur</span>&nbsp;· <span>2 Gitarre</span>&nbsp;· <span>3 Schüttelei-Bildkarte</span></li>" in seite and "<b>Gesang</b><small>Melodie</small>" in seite,
                "Block des Probestücks: Kurztitel, Titel ohne Jahr (gleiches Jahr), PDF mit Seitenzahl, Seitenliste, Kachel")
         pruefe("Frühere Jahre" not in seite, "gleiches Jahr: kein Aufklapper „Frühere Jahre“")
         pruefe("Noten – ansehen, anhören, durchsingen:" in block_von(seite, "probestueck"),

@@ -74,7 +74,7 @@ noch einmal, was schon entschieden ist.
 Dürfen die Noten nicht öffentlich sein (Titelseite: „Verbreitung auf anderen Websites untersagt“), liegt das Stück **nicht** im
 öffentlichen Repo: Quellen im privaten Repo `vanillekipferl-combo-privat` (neben diesem ausgecheckt, `../vanillekipferl-combo-privat/<titel>-<jahr>/`),
 verschlüsselte Ausgabe in `docs/`, die allein die Action des privaten Repos erzeugt (E-9) – Konzept `konzept/erledigt/geschuetzte-stuecke.md`, Werkzeug `tools/schutz.py`. Beim Entscheiden
-kommt dazu: Arrangeur samt Link (Nennung ist Pflicht und bleibt sichtbar: `arrangeur`, `arrangeur_link` in `lied.toml`). Das Passwort der Combo
+kommt dazu, ob Arrangeur oder Heft genannt werden – keine Pflicht, nur auf Wunsch (Besitzer, 2026-12-22); wenn genannt, bleibt es sichtbar: `arrangeur`, `arrangeur_link` in `lied.toml`. Das Passwort der Combo
 steht nur in `geheim.toml` im privaten Repo; **kein Agent und kein Chat liest es** – das Werkzeug liest es selbst.
 
 Der Workflow bekommt dafür zwei Felder mehr: `"geschuetzt": true` und (nur wenn das private Repo woanders liegt) `"privat": "<Pfad>"`;

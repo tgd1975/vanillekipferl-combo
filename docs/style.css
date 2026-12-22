@@ -37,7 +37,14 @@ a { color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--auf-akzent); }
 .song .links { margin-top: 16px; }
 .pages { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: .92rem; }
-/* „Was steht im PDF?“: aufklappbar, damit die Seitenliste nicht jedes Mal Platz nimmt */
+/* Noten im Stück-Block: zwei Bereiche „Im Browser“ (alle Blätter gleich gewichtet) und „Zum Ausdrucken“ (PDF, Seitenliste daneben) */
+.song h4.noten-art { margin: 14px 0 6px; font-size: .92rem; font-weight: 700; color: var(--muted); }
+.song h3.cta + h4.noten-art { margin-top: 0; }
+.song .links.blaetter, .song .links.druck { margin-top: 0; }
+.song .links.druck { align-items: center; }
+.song .druck .pages { flex: 1 1 280px; margin: 0; padding: 0; list-style: none; line-height: 1.45; }
+.song .druck .pages span { display: inline-block; overflow-wrap: anywhere; }   /* „5 Gitarre“ beisammen; ein überlanger Eintrag bricht in sich um */
+/* „Frühere Jahre“: aufklappbar */
 .pdf-liste { margin-top: 6px; }
 .pdf-liste summary { cursor: pointer; padding: 8px 0; color: var(--accent); font-size: .92rem; font-weight: 600; }
 /* Weiter üben (E-2): Karte über den Stücken; Skript in index.html zeigt sie nur mit gültigem `vk.zuletzt` */
@@ -56,7 +63,6 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 .song h3 { margin: 22px 0 10px; font-size: 1.1rem; }
 .song h3.cta { color: var(--accent); font-size: 1.25rem; margin-top: 4px; }
 .song .tiles + h3.cta { margin-top: 26px; }   /* „Noten“ unter den Kacheln: eigener Abschnitt */
-.song .links.blaetter { margin-top: 10px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .tile {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 10px 14px;
@@ -117,9 +123,10 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
   .weiter { padding: 12px 14px; }
   .weiter-text { flex-basis: 100%; }
   .weiter .btn.gross { flex: 1 1 100%; }
-  .song .links .btn { flex: 1 1 100%; justify-content: center; }
+  .song .links .btn { flex: 1 1 100%; justify-content: center; text-align: center; text-wrap: balance; }   /* zweizeilig: „Ukulele / (hohes g)“, mittig */
   .song .tiles + h3.cta { margin-top: 20px; }
   .song .links.blaetter .btn { flex: 1 1 calc(50% - 5px); }
+  .song h4.noten-art { margin: 12px 0 6px; }
   .song.gesangstrainer, .song.lagentrainer, .song.stimmgeraet, .song.kompakt { padding: 12px 14px 14px; }
   .song.kompakt .btn { flex: 1 1 100%; justify-content: center; }
   .abz-reihe { margin-top: 10px; padding: 4px 10px; gap: 8px; }

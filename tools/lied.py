@@ -991,13 +991,13 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
         satz = " · Satz: " + (f'<a href="{esc(arr["url"])}" target="_blank" rel="noopener">{name}</a>' if arr.get("url") else name)
     # ein geschütztes PDF liegt verschlüsselt: die Startseite entschlüsselt es beim Anklicken (docs/js/schutzabfrage.js)
     pdf_attr = f' data-geschuetzt data-name="{esc(k)}-notensatz.pdf"' if e.get("protected") else ""
-    seiten = "\n".join(f"        <li>{esc(z)}</li>" for z in e["pages"])
-    # Noten (unter den Kacheln): die Gesamtsicht, das PDF und jedes Blatt wie im PDF im Web-Viewer ohne Stimme – zum
-    # Ansehen, Anhören und Durchsingen, ohne Lernpfad
-    blatt = lambda b: f'viewer/?song={esc(k)}&amp;sheet={esc(b["id"])}'   # noqa: E731
-    erstes, rest = e["sheets"][0], e["sheets"][1:]
-    gesamt = "Gesamtsicht (Partitur)" if erstes["id"] == "partitur" else esc(erstes["title"])
-    blaetter = "\n".join(f'      <a class="btn" href="{blatt(b)}">{esc(b["title"])}</a>' for b in rest)
+    # Seitenliste neben dem PDF: jeder Eintrag („5 Gitarre“) bleibt beisammen, umgebrochen wird nur nach einem „·“
+    seiten = "\n".join("        <li>" + "&nbsp;· ".join(f"<span>{esc(t)}</span>" for t in z.split(" · ")) + "</li>" for z in e["pages"])
+    # Noten (unter den Kacheln) in zwei Bereichen: „Im Browser“ jedes Blatt wie im PDF im Web-Viewer ohne Stimme – zum
+    # Ansehen, Anhören und Durchsingen, ohne Lernpfad –, alle Knöpfe gleich gewichtet; „Zum Ausdrucken“ das PDF mit
+    # seiner Seitenliste gleich daneben
+    blaetter = "\n".join(f'      <a class="btn" href="viewer/?song={esc(k)}&amp;sheet={esc(b["id"])}">{esc(b["title"])}</a>'
+                         for b in e["sheets"])
     # ohne Gesangsstimme kann man nichts „durchsingen“
     noten_titel = "Noten – ansehen, anhören, durchsingen" if any(p["kind"] == "voice" for p in e["parts"]) else "Noten – ansehen und anhören"
     block = f"""  <section class="song" id="{esc(k)}" data-song="{esc(k)}" data-kurztitel="{esc(e['kurztitel'])}"{" data-geschuetzt" if e.get("protected") else ""}>
@@ -1010,19 +1010,17 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
     </div>
 
     <h3 class="cta">📄 {noten_titel}:</h3>
-    <div class="links">
-      <a class="btn primary" href="{blatt(erstes)}">{gesamt}</a>
-      <a class="btn" href="{esc(e['pdf']['file'])}"{pdf_attr}>zum Ausdrucken (PDF, {e['pdf']['pages']} Seiten)</a>
-    </div>
+    <h4 class="noten-art">Im Browser</h4>
     <div class="links blaetter">
 {blaetter}
     </div>
-    <details class="pdf-liste">
-      <summary>Was steht im PDF?</summary>
+    <h4 class="noten-art">Zum Ausdrucken</h4>
+    <div class="links druck">
+      <a class="btn" href="{esc(e['pdf']['file'])}"{pdf_attr}>🖨️ PDF, {e['pdf']['pages']} Seiten</a>
       <ul class="pages">
 {seiten}
       </ul>
-    </details>
+    </div>
   </section>"""
     return "\n".join(einzug + z if z else z for z in block.split("\n"))
 
@@ -1034,7 +1032,7 @@ def startseite_bloecke(liste: list) -> str:
     alt = [stueck_block(e, liste, neuestes, "  ") for e in liste if e["year"] != neuestes]
     teile = ["\n\n".join(neu)]
     if alt:
-        # dieselbe Aufklapper-Gestalt wie „Was steht im PDF?“ (class pdf-liste), damit das Stylesheet nichts Neues braucht
+        # Aufklapper der Klasse pdf-liste (die Gestalt steht im Stylesheet; der Name stammt vom früheren „Was steht im PDF?“)
         teile.append('  <details class="pdf-liste fruehere">\n    <summary>Frühere Jahre</summary>\n'
                      + "\n\n".join(alt) + "\n  </details>")
     return "\n\n".join(teile)

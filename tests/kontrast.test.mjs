@@ -98,7 +98,7 @@ export const PAARE = [
   { name: "Startseite: Akzent als Link auf Seitengrund", datei: "style.css", schema: "hell", schrift: "--accent", grund: "--bg", min: 4.5 },
   { name: "Startseite: Akzent als Link auf Seitengrund", datei: "style.css", schema: "dunkel", schrift: "--accent", grund: "--bg", min: 4.5 },
   { name: "Startseite: Akzent als Link auf Karte", datei: "style.css", schema: "hell", schrift: "--accent", grund: "--card", min: 4.5 },
-  { name: "Startseite: Akzent als Link auf Karte („Was steht im PDF?“)", datei: "style.css", schema: "dunkel", schrift: "--accent", grund: "--card", min: 4.5 },
+  { name: "Startseite: Akzent als Schrift auf Karte (Überschriften im Stück-Block)", datei: "style.css", schema: "dunkel", schrift: "--accent", grund: "--card", min: 4.5 },
   { name: "Kachel Hover", datei: "style.css", schema: "hell", schrift: "--auf-akzent", grund: "#9a5416", min: 4.5 },
   { name: "Kachel Hover", datei: "style.css", schema: "dunkel", schrift: "--auf-akzent", grund: "#d98a45", min: 4.5 },
   { name: "Kachel Stand-Pille", datei: "style.css", schema: "hell", schrift: "--auf-akzent", grund: "--accent", deckend: "rgba(0,0,0,.18)", min: 4.5 },
@@ -247,7 +247,7 @@ test("keine Regel mit Akzent-Fläche setzt feste weiße Schrift (dafür gibt es 
   }
 });
 
-// Hauptknopf der Startseite (`.btn.primary`, „Noten ansehen und anhören“, „weiter üben“): `:root[data-thema="dunkel"] .btn`
+// Hauptknopf der Startseite (`.btn.primary`, etwa „weiter üben“): `:root[data-thema="dunkel"] .btn`
 // (Spezifität 0,3,0) schlug früher `.btn.primary` (0,2,0) und nahm ihm die Akzent-Fläche – dann stand `--ink` auf `--card`.
 // Die Paare oben (`--auf-akzent` auf `--accent`) gelten nur, wenn die Regel auch greift.
 test("Hauptknopf: keine dunkle .btn-Regel überschreibt Fläche oder Schrift von .btn.primary", () => {

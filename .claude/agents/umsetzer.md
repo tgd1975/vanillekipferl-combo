@@ -80,8 +80,8 @@ des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die 
    `git -C ../vanillekipferl-combo-privat worktree add ../vanillekipferl-combo-privat-<kurzname> -b <kurzname> main`
    (das private Repo liegt neben dem öffentlichen; nennt der Auftrag `privat`, gilt dieser Pfad). Dessen Haupt-Checkout und
    fremde Zweige fasst du so wenig an wie die des öffentlichen Repos.
-2. Der Stück-Ordner `<titel>-<jahr>/` (aus `tools/vorlage/`, mit `geschuetzt = true` in `lied.toml`, bei fremdem Arrangement
-   `arrangeur` und `arrangeur_link`) entsteht im **privaten** Worktree – nie im öffentlichen Repo, auch nicht kurz. Das README des Stücks und
+2. Der Stück-Ordner `<titel>-<jahr>/` (aus `tools/vorlage/`, mit `geschuetzt = true` in `lied.toml`, `arrangeur` und
+   `arrangeur_link` nur, wenn der Besitzer eine Nennung will) entsteht im **privaten** Worktree – nie im öffentlichen Repo, auch nicht kurz. Das README des Stücks und
    die Entscheidungen des Besitzers stehen dort.
 3. Gebaut wird aus dem **öffentlichen** Worktree, mit dem Pfad des Stück-Ordners, **nur in einen Scratch-Ordner**:
    `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../vanillekipferl-combo-privat-<kurzname>/<Stück-Ordner> --pruefen --docs <Scratchpad>/seite/docs 2>&1 | cat`

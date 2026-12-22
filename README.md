@@ -115,7 +115,7 @@ Ein fremdes Arrangement, dessen Noten nicht öffentlich sein dürfen, liegt **ni
 [tgd1975/vanillekipferl-combo-privat](https://github.com/tgd1975/vanillekipferl-combo-privat) (Zugriff haben nur Berechtigte, für andere ist der Link ein 404).
 Es muss neben diesem Repo ausgecheckt sein: `git clone git@github.com:tgd1975/vanillekipferl-combo-privat.git ../vanillekipferl-combo-privat`
 (dort auch `geheim.toml` mit dem Passwort der Combo – es steht nirgends in
-diesem Repo). Gebaut wird mit demselben Werkzeug: `lied.toml` trägt `geschuetzt = true` (und `arrangeur`, `arrangeur_link`),
+diesem Repo). Gebaut wird mit demselben Werkzeug: `lied.toml` trägt `geschuetzt = true` (auf Wunsch `arrangeur`, `arrangeur_link`),
 `tools/lied.py <Pfad im privaten Repo>` schreibt nur **verschlüsselte** Dateien (`.enc`: Trainer-Daten, Notenblätter,
 Schüttelei-Karte, PDF; AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort, Format und Bau in `tools/schutz.py`, Entschlüsseln im Browser in
 `docs/js/schutz.js`, Passwortabfrage in `docs/js/schutzabfrage.js`). Titel, Arrangeur mit Link, Kacheln (🔒) und Seitenliste bleiben auf der

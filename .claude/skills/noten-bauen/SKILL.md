@@ -21,7 +21,7 @@ Dort wird **nur in den Quellen** geändert; alles unter `pdf/`, `docs/songs/` (a
 | Name, Kachel, Saiten, Rolle der Stimmen und Lagen der Gesangsstimmen für alle Stücke | `besetzung.toml` an der Repo-Wurzel (Vorgabe für jede `lied.toml`) |
 | Schüttelei-Karte: Zeilen, Ersatzsilben, Hinweis, „Für Erwachsene“ | `[karte_inhalt]` in `lied.toml`; die Karte selbst erzeugt das Werkzeug (`tools/karte.py`) aus der Schüttelei-Stimme und dem Liedtext – nie von Hand |
 | Zeitmarken für den Viewer, Export der Notenereignisse (für alle Stücke) | `tools/lilypond/` |
-| Ein Stück nur für die Combo (fremdes Arrangement): `geschuetzt = true`, Nennung des Arrangeurs `arrangeur`, `arrangeur_link` | `lied.toml` (siehe „Geschützte Stücke“ unten) |
+| Ein Stück nur für die Combo (fremdes Arrangement): `geschuetzt = true`, auf Wunsch Nennung des Arrangeurs `arrangeur`, `arrangeur_link` | `lied.toml` (siehe „Geschützte Stücke“ unten) |
 
 `trainer.ly` gibt es nicht mehr im Stück-Ordner: das Werkzeug erzeugt sie beim Bauen aus der Stimmenliste in
 `lied.toml`. Jedes `\bookpart` trägt im `\header` die Kennung seines Blatts (`vkblatt = "ueb-sopran"`), die in
