@@ -1,6 +1,7 @@
 // Notenlesetrainer: die Logik ohne Browser (Konzept konzept/offen/notenlesen.md, Abschnitte 2, 4 und 9).
-// Ein Ton ist hier eine Note mit ihrem Platz auf der Zeile im Violinschlüssel: `platz` zählt in halben Linienabständen von der untersten
-// Linie (E') aus – Linie 0, 2, 4, 6, 8, Zwischenraum 1, 3, 5, 7, darüber und darunter Hilfslinien. Zufall und Zeit kommen als Parameter herein,
+// Ein Ton ist hier eine Note mit ihrem Platz auf der Zeile: `platz` zählt in halben Linienabständen von der untersten Linie aus (im Violinschlüssel
+// das e', im Bassschlüssel das große G) – Linie 0, 2, 4, 6, 8, Zwischenraum 1, 3, 5, 7, darüber und darunter Hilfslinien. Ein Set oder eine Note ohne
+// `schluessel` gehört zum Violinschlüssel, mit `schluessel: "bass"` zum Bassschlüssel (Stufe 6). Zufall und Zeit kommen als Parameter herein,
 // damit alles mit festen Werten und simulierter Uhr prüfbar ist. Die Seite (docs/lesen/lesen.js) zeichnet (zeile.js), tippt und führt
 // den Ablauf; Notenzeichen aus LilyPond stehen in notenzeichen.js (erzeugt von tools/notenzeichen.py).
 
@@ -10,11 +11,28 @@ const STAMM_MIDI = [0, 2, 4, 5, 7, 9, 11];
 const KREUZ_STAEMME = ["C", "D", "F", "G", "A"];                  // Cis Dis Fis Gis Ais (Eis und His kommen nicht vor, E-1)
 const B_STAEMME = ["D", "E", "G", "A", "H"];                      // Des Es Ges As B (Ces und Fes kommen nicht vor)
 const B_NAMEN = { D: "Des", E: "Es", G: "Ges", A: "As", H: "B" };
-export const UNTERSTER_PLATZ = -9, OBERSTER_PLATZ = 12;           // c … c''' : das tiefste C hängt unter der vierten Hilfslinie, c''' sitzt auf der zweiten darüber
+
+// ---------------------------------------------------------------- Schlüssel (Stufe 6)
+export const SCHLUESSEL = ["violin", "bass"];
+export const SCHLUESSEL_NAMEN = { violin: "Violinschlüssel", bass: "Bassschlüssel" };
+export const SCHLUESSEL_KNOPF = { violin: "Violine", bass: "Bass" };
+export const schluesselVon = (x) => (x?.schluessel === "bass" ? "bass" : "violin");
+// Ein Set oder eine Note im Schlüssel `s`: beim Violinschlüssel ohne das Feld, damit alles Gemerkte und Verglichene bleibt, wie es war
+export const mitSchluessel = ({ schluessel, ...rest }, s) => (s === "bass" ? { ...rest, schluessel: "bass" } : rest);
+// Die Zählung der Stammtöne (7 je Oktave ab C0) auf Platz 0: die unterste Linie ist e' (Violinschlüssel) bzw. das große G (Bassschlüssel)
+const NULL_NR = { violin: 4 * 7 + 2, bass: 2 * 7 + 4 };
+export const PLATZ_GRENZEN = { violin: [-9, 12], bass: [-4, 17] };   // c … c''' bzw. das große C … c'': die tiefste und die höchste Note der „alle drei“
+export const UNTERSTER_PLATZ = PLATZ_GRENZEN.violin[0], OBERSTER_PLATZ = PLATZ_GRENZEN.violin[1];
 
 // Bereiche (E-3): aufbauend, jeder nimmt die Kernoktave mit; Töne als MIDI (c' = 60) von … bis …
 export const BEREICHE = ["kern", "darueber", "darunter", "alle"];
-export const BEREICH_MIDI = { kern: [60, 72], darueber: [60, 84], darunter: [48, 72], alle: [48, 84] };
+export const BEREICH_MIDI = { kern: [60, 72], darueber: [60, 84], darunter: [48, 72], alle: [48, 84] };   // Violinschlüssel; im Bassschlüssel alles eine Oktave tiefer
+export const bereichMidi = (bereich, schluessel = "violin") => BEREICH_MIDI[bereich].map((m) => (schluessel === "bass" ? m - 12 : m));
+// Der Platz eines Stammtons (MIDI) auf der Zeile des Schlüssels
+export function platzVonMidi(midi, schluessel = "violin") {
+  const i = STAMM_MIDI.indexOf(((midi % 12) + 12) % 12);
+  return (Math.floor(midi / 12) - 1) * 7 + i - NULL_NR[schluessel];
+}
 export const BEREICH_KURZ = { kern: "Kern", darueber: "Kern + darüber", darunter: "Kern + darunter", alle: "alle drei" };
 export const BEREICH_LANG = { kern: "Kernoktave", darueber: "Kern + darüber", darunter: "Kern + darunter", alle: "alle drei Oktaven" };
 export const BEREICH_KNOPF = { kern: "Kern", darueber: "+ darüber", darunter: "+ darunter", alle: "alle drei" };
@@ -27,41 +45,42 @@ export const VORZEICHEN_ANGEBOT = ["ohne", "kreuz", "b", "gemischt"];
 export const hilfslinien = (platz) => (platz <= -2 ? { n: Math.floor(-platz / 2), richtung: -1 } : platz >= 10 ? { n: Math.floor((platz - 8) / 2), richtung: 1 } : { n: 0, richtung: 0 });
 
 // Die Note auf `platz` (Platz des Notenkopfs) mit Vorzeichen vz (0 ohne, 1 Kreuz, -1 B). Der Platz hängt nur am Buchstaben, nicht am Vorzeichen.
-const buchstabeAm = (platz) => BUCHSTABEN[(((platz - UNTERSTER_PLATZ) % 7) + 7) % 7];
-export function note(platz, vz = 0) {
-  const nr = platz - UNTERSTER_PLATZ, i = ((nr % 7) + 7) % 7, buchstabe = BUCHSTABEN[i];
+const buchstabeAm = (platz, schluessel = "violin") => BUCHSTABEN[(((platz + NULL_NR[schluessel]) % 7) + 7) % 7];
+export function note(platz, vz = 0, schluessel = "violin") {
+  const nr = platz + NULL_NR[schluessel], i = ((nr % 7) + 7) % 7, buchstabe = BUCHSTABEN[i];
   if ((vz > 0 && !KREUZ_STAEMME.includes(buchstabe)) || (vz < 0 && !B_STAEMME.includes(buchstabe))) throw new Error(`keine Note mit ${vz > 0 ? "Kreuz" : "B"} auf ${buchstabe} (platz ${platz})`);
-  const okt = 3 + Math.floor(nr / 7);                                // wissenschaftlich: c' = C4, das kleine c = C3
+  const okt = Math.floor(nr / 7);                                    // wissenschaftlich: c' = C4, das kleine c = C3, das große C = C2
   const name = vz === 0 ? buchstabe : vz > 0 ? buchstabe + "is" : B_NAMEN[buchstabe];
   const klein = name.toLowerCase();
   const strich = okt >= 4 ? "'".repeat(okt - 3) : "";
-  return { id: klein + strich, antwort: name, name, buchstabe, okt, platz, vz, midi: 12 * (okt + 1) + STAMM_MIDI[i] + vz, hilfslinien: hilfslinien(platz) };
+  const id = okt < 3 ? name : klein + strich;                        // nach Helmholtz: große Oktave groß geschrieben („Cis“), sonst klein mit Strichen
+  return mitSchluessel({ id, antwort: name, name, buchstabe, okt, platz, vz, midi: 12 * (okt + 1) + STAMM_MIDI[i] + vz, hilfslinien: hilfslinien(platz) }, schluessel);
 }
 
 // Alle Noten eines Bereichs mit Vorzeichen vz, von unten nach oben
-export function bereichNoten(bereich, vz = 0) {
-  const [von, bis] = BEREICH_MIDI[bereich], aus = [];
-  for (let p = UNTERSTER_PLATZ; p <= OBERSTER_PLATZ; p++) {
-    if (vz > 0 && !KREUZ_STAEMME.includes(buchstabeAm(p))) continue;
-    if (vz < 0 && !B_STAEMME.includes(buchstabeAm(p))) continue;
-    const n = note(p, vz);
-    if (n.midi >= von && n.midi <= bis) aus.push(n);          // Cis über dem c'' gehört nicht mehr zur Kernoktave: der Bereich endet beim c''
+export function bereichNoten(bereich, vz = 0, schluessel = "violin") {
+  const [von, bis] = bereichMidi(bereich, schluessel), aus = [];
+  for (let p = PLATZ_GRENZEN[schluessel][0]; p <= PLATZ_GRENZEN[schluessel][1]; p++) {
+    if (vz > 0 && !KREUZ_STAEMME.includes(buchstabeAm(p, schluessel))) continue;
+    if (vz < 0 && !B_STAEMME.includes(buchstabeAm(p, schluessel))) continue;
+    const n = note(p, vz, schluessel);
+    if (n.midi >= von && n.midi <= bis) aus.push(n);          // Cis über dem c'' gehört nicht mehr zur Kernoktave: der Bereich endet beim c'' (im Bassschlüssel beim c')
   }
   return aus;
 }
 
 // Ein Set (E-2) = Vorzeichen × Bereich. Sein Tonvorrat in Gruppen: „ohne“ die Stammtöne, „Kreuz“ nur Noten mit Kreuz, „B“ nur Noten mit B,
-// „gemischt“ alle drei Gruppen zu je einem Drittel (Ziehen unten)
-export const satzKey = (s) => `${s.vorzeichen}.${s.bereich}`;
+// „gemischt“ alle drei Gruppen zu je einem Drittel (Ziehen unten). Im Bassschlüssel trägt der Schlüssel des Sets „bass.“ davor, so hat jeder Schlüssel seinen Stand.
+export const satzKey = (s) => `${s.schluessel === "bass" ? "bass." : ""}${s.vorzeichen}.${s.bereich}`;
 export function gruppen(satz) {
-  const v = satz.vorzeichen;
-  return v === "ohne" ? [bereichNoten(satz.bereich, 0)] : v === "kreuz" ? [bereichNoten(satz.bereich, 1)] : v === "b" ? [bereichNoten(satz.bereich, -1)]
-    : [bereichNoten(satz.bereich, 0), bereichNoten(satz.bereich, 1), bereichNoten(satz.bereich, -1)];
+  const v = satz.vorzeichen, von = (vz) => bereichNoten(satz.bereich, vz, schluesselVon(satz));
+  return v === "ohne" ? [von(0)] : v === "kreuz" ? [von(1)] : v === "b" ? [von(-1)] : [von(0), von(1), von(-1)];
 }
 export const tonvorrat = (satz) => gruppen(satz).flat();
 export const satzName = (satz) => `${satz.vorzeichen === "ohne" ? "ohne Vorzeichen" : VORZEICHEN_NAMEN[satz.vorzeichen]} · ${BEREICH_LANG[satz.bereich]}`;
 export const satzKurz = (satz) => `${VORZEICHEN_NAMEN[satz.vorzeichen]} · ${BEREICH_KURZ[satz.bereich]}`;
-export const alleSaetze = () => BEREICHE.flatMap((bereich) => VORZEICHEN.map((vorzeichen) => ({ vorzeichen, bereich })));
+export const alleSaetze = (schluessel = "violin") => BEREICHE.flatMap((bereich) => VORZEICHEN.map((vorzeichen) => mitSchluessel({ vorzeichen, bereich }, schluessel)));
+export const alleSaetzeBeider = () => SCHLUESSEL.flatMap((s) => alleSaetze(s));
 
 // ---------------------------------------------------------------- Antworten und Tasten (E-6)
 // Drei Reihen, jede Spalte ein Stammton: oben Kreuz, in der Mitte die Stammtöne, unten B; ein Set zeigt nur seine Reihen
@@ -349,7 +368,7 @@ export function merkeChallenge(stand, satz, { noten, npm }, wann = datumZeit()) 
 }
 
 // ---------------------------------------------------------------- Stand je Note (Stufe 5, Abschnitt 8)
-// Je Note – je Schreibweise und Höhe („cis'“), gemeinsam für alle Sets, in denen sie vorkommt – die letzten drei Antworten, [richtig 1/0, Sekunden oder null], die jüngste
+// Je Note – je Schreibweise und Höhe („cis'“), gemeinsam für alle Sets ihres Schlüssels, in denen sie vorkommt – die letzten drei Antworten, [richtig 1/0, Sekunden oder null], die jüngste
 // zuletzt. Daraus der Stand:
 //   sitzt    = die letzten drei richtig, im Schnitt unter 2 s;
 //   geht     = die letzten zwei richtig (auch wenn erst eine Antwort da ist und sie richtig war);
@@ -370,7 +389,9 @@ export function standVon(antworten) {
   }
   return zwei.every((a) => a[0] === 1) ? "geht" : "unsicher";
 }
-export const standAn = (stand, note) => standVon(stand.noten?.[note.id]);
+// Unter diesem Namen steht eine Note im Stand: dasselbe c' ist im Bassschlüssel eine andere Leseaufgabe als im Violinschlüssel („bass:c'“)
+export const notenKey = (note) => (note.schluessel === "bass" ? `bass:${note.id}` : note.id);
+export const standAn = (stand, note) => standVon(stand.noten?.[notenKey(note)]);
 // Das Gewicht einer Note für `ziehen`: neu 3, unsicher 4, geht 2, sitzt 1
 export const gewichtAus = (stand) => (note) => GEWICHT[standAn(stand, note)];
 
@@ -379,7 +400,7 @@ export const gewichtAus = (stand) => (note) => GEWICHT[standAn(stand, note)];
 export function lerne(stand, antworten) {
   stand.noten = stand.noten || {};
   for (const e of antworten || []) {
-    const k = e.note.id, eintrag = [e.richtig ? 1 : 0, e.richtig && typeof e.sek === "number" ? Math.round(e.sek * 10) / 10 : null];
+    const k = notenKey(e.note), eintrag = [e.richtig ? 1 : 0, e.richtig && typeof e.sek === "number" ? Math.round(e.sek * 10) / 10 : null];
     stand.noten[k] = [...(stand.noten[k] || []), eintrag].slice(-ANTWORTEN_JE_NOTE);
   }
   return stand;
@@ -391,10 +412,10 @@ export function antwortEintrag(z, richtig) {
   return { note: vorderste(z), richtig: !!richtig, sek: z.lesezeit };
 }
 
-// Alle Noten für „Meine Noten“: je Vorzeichen von c bis c''' (22 ohne, je 15 mit Kreuz und mit B), von unten nach oben – 52 Noten
+// Alle Noten für „Meine Noten“: je Vorzeichen alle drei Oktaven (Violinschlüssel c bis c''', Bassschlüssel C bis c''; 22 ohne, je 15 mit Kreuz und mit B), von unten nach oben – 52 Noten je Schlüssel
 export const KARTE_ZEILEN = [{ vorzeichen: "ohne", vz: 0 }, { vorzeichen: "kreuz", vz: 1 }, { vorzeichen: "b", vz: -1 }];
-export const karteNoten = () => KARTE_ZEILEN.map((z) => ({ ...z, noten: bereichNoten("alle", z.vz) }));
-// Wie viele Noten sitzen, gehen, unsicher oder neu sind: { gesamt, sitzen, je: { neu, unsicher, geht, sitzt } } – über alle 52 oder über `noten`
+export const karteNoten = (schluessel = "violin") => KARTE_ZEILEN.map((z) => ({ ...z, noten: bereichNoten("alle", z.vz, schluessel) }));
+// Wie viele Noten sitzen, gehen, unsicher oder neu sind: { gesamt, sitzen, je: { neu, unsicher, geht, sitzt } } – über alle 52 des Violinschlüssels oder über `noten`
 export function zaehleStand(stand, noten = karteNoten().flatMap((z) => z.noten)) {
   const je = { neu: 0, unsicher: 0, geht: 0, sitzt: 0 };
   for (const n of noten) je[standAn(stand, n)]++;
@@ -404,7 +425,11 @@ export const sitzenText = ({ sitzen, gesamt }) => `${sitzen} von ${gesamt} Noten
 
 // ---------------------------------------------------------------- Freischalten, Stand, Fortschritt (E-4)
 const KEY = "vk.lesen";
-const VERSION = 3;   // 1: Wahl und Sätze mit Rängen (Stufe 1, 2); 2: je Satz dazu der Bestwert der Challenge (Stufe 3); 3: daneben der Stand je Note, `noten` (Stufe 5). Alles Ältere bleibt lesbar: jede Version ab 1 wird gelesen, fehlende Felder gelten als leer
+const VERSION = 4;   // 1: Wahl und Sätze mit Rängen (Stufe 1, 2); 2: je Satz dazu der Bestwert der Challenge (Stufe 3); 3: daneben der Stand je Note, `noten` (Stufe 5); 4: daneben der Bassschlüssel (Stufe 6). Alles Ältere bleibt lesbar: jede Version ab 1 wird gelesen, fehlende Felder gelten als leer
+// Der Stand des Violinschlüssels steht wie bisher in `saetze` und `noten`, der des Bassschlüssels in `bass: { saetze, noten }` – eine ältere Fassung der Seite (ein noch offener Tab) kennt `bass` nicht,
+// lässt es beim Schreiben aber stehen. Im Speicher der Seite (`stand`) liegt beides zusammen, die Schlüssel des Bassschlüssels mit „bass.“ (Sätze) bzw. „bass:“ (Noten) davor.
+const BASS_SATZ = "bass.", BASS_NOTE = "bass:";
+const objekt = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
 export const VORGABE = { vorzeichen: "ohne", bereich: "kern", klang: true };
 const DATUM = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 export const datumZeit = (d = new Date()) => { const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
@@ -422,15 +447,15 @@ export function rangVon(stand, satz) {
 export const bereichDavor = (bereich) => BEREICHE[BEREICHE.indexOf(bereich) - 1] ?? null;
 export function offen(stand, satz) {
   const davor = bereichDavor(satz.bereich);
-  return davor === null || rangVon(stand, { vorzeichen: satz.vorzeichen, bereich: davor }) !== null;
+  return davor === null || rangVon(stand, { ...satz, bereich: davor }) !== null;   // je Schlüssel und Vorzeichen für sich
 }
 export const sperrText = (satz) => {
   const davor = bereichDavor(satz.bereich);
-  return davor ? `öffnet sich mit Bronze in ${satzKurz({ vorzeichen: satz.vorzeichen, bereich: davor })}` : "";
+  return davor ? `öffnet sich mit Bronze in ${satzKurz({ ...satz, bereich: davor })}` : "";
 };
 // „Nächstes Set ▶“: in der Kernoktave ohne → Kreuz → B → gemischt, dann dasselbe in „+ darüber“, „+ darunter“, „alle drei“; gesperrte werden übersprungen
 export function naechstesSatz(stand, satz, angebot = VORZEICHEN_ANGEBOT) {
-  const reihe = alleSaetze().filter((s) => angebot.includes(s.vorzeichen) && offen(stand, s));
+  const reihe = alleSaetze(schluesselVon(satz)).filter((s) => angebot.includes(s.vorzeichen) && offen(stand, s));
   const i = reihe.findIndex((s) => satzKey(s) === satzKey(satz));
   return reihe[(i + 1) % reihe.length] ?? satz;
 }
@@ -447,7 +472,7 @@ export function merkeRunde(stand, satz, auswertung, wann = datumZeit()) {
   for (let i = 0; i <= stufe; i++) if (!s.raenge[RAENGE[i]]) { s.raenge[RAENGE[i]] = wann; neu.push(RAENGE[i]); }
   stand.saetze[key] = s;
   const dahinter = BEREICHE[BEREICHE.indexOf(satz.bereich) + 1];
-  const geoeffnet = vorher === null && stufe >= 0 && dahinter ? { vorzeichen: satz.vorzeichen, bereich: dahinter } : null;
+  const geoeffnet = vorher === null && stufe >= 0 && dahinter ? mitSchluessel({ vorzeichen: satz.vorzeichen, bereich: dahinter }, schluesselVon(satz)) : null;
   return { rang: auswertung.rang, neu, geoeffnet };
 }
 
@@ -468,15 +493,14 @@ export function fortschritt(stand, satz) {
 export const rangText = (stand, satz) => { const r = rangVon(stand, satz); return r ? `Rang: ${RANG_NAMEN[r]}` : "Noch kein Rang"; };
 
 // ---------------------------------------------------------------- Medaillen (Stufe 4, Abschnitt 6): je Set eine, Kennung mit vier Teilen
-// `lesen.<schlüssel>.<vorzeichen>.<bereich>` (etwa `lesen.violin.kreuz.kern`); die Ränge stehen mit Datum und Uhrzeit in `vk.abzeichen`, gerechnet und gemeldet
-// wird dort (abzeichen.js). Der Schlüssel ist bisher nur der Violinschlüssel (Stufe 6 brächte weitere).
-export const SCHLUESSEL = ["violin"];
-export const medailleId = (satz, schluessel = "violin") => `lesen.${schluessel}.${satz.vorzeichen}.${satz.bereich}`;
+// `lesen.<schlüssel>.<vorzeichen>.<bereich>` (etwa `lesen.violin.kreuz.kern`, `lesen.bass.ohne.kern`); die Ränge stehen mit Datum und Uhrzeit in `vk.abzeichen`,
+// gerechnet und gemeldet wird dort (abzeichen.js).
+export const medailleId = (satz) => `lesen.${schluesselVon(satz)}.${satz.vorzeichen}.${satz.bereich}`;
 // Das Set zu einer Kennung – oder null, wenn die Kennung keine Medaille des Notenlesetrainers ist (genau vier Teile, bekannter Schlüssel, Vorzeichen und Bereich)
 export function medailleSatz(id) {
   const t = String(id).split(".");
   if (t.length !== 4 || t[0] !== "lesen" || !SCHLUESSEL.includes(t[1]) || !VORZEICHEN.includes(t[2]) || !BEREICHE.includes(t[3])) return null;
-  return { vorzeichen: t[2], bereich: t[3] };
+  return mitSchluessel({ vorzeichen: t[2], bereich: t[3] }, t[1]);
 }
 // Das Zeichen unten rechts an der Medaille (E-17): Vorzeichen (♯, ♭, ♯♭, bei „ohne“ nichts) und Bereich (nichts für die Kernoktave, ↑, ↓, ↕) – „♯↑“ ist Kreuz · Kern + darüber
 export const VORZEICHEN_ZEICHEN = { ohne: "", kreuz: "♯", b: "♭", gemischt: "♯♭" };
@@ -486,7 +510,7 @@ export const medailleZeichen = (satz) => VORZEICHEN_ZEICHEN[satz.vorzeichen] + B
 // auch wenn der Stand des Trainers fehlt oder zurückgesetzt wird. Rein: gibt einen neuen Stand zurück.
 export function mitMedaillen(stand, erreicht) {
   const saetze = { ...stand.saetze };
-  for (const satz of alleSaetze()) {
+  for (const satz of alleSaetzeBeider()) {
     const e = erreicht && erreicht[medailleId(satz)];
     if (!e || typeof e !== "object") continue;
     const key = satzKey(satz), alt = saetze[key] || leerSatz(), raenge = { ...alt.raenge };
@@ -510,27 +534,34 @@ function rohstand(speicher) {
 }
 // Der Stand, geprüft: nur wohlgeformte Einträge bleiben (Schlüssel „vorzeichen.bereich“, Zahlen im Bereich, Ränge mit Datum)
 // `erreicht`: die Ränge aus `vk.abzeichen` (`erreicht` dort, Kennung → Rang → Zeitpunkt); sie gehen mit in den Stand (`mitMedaillen`) – ab Stufe 4 führen sie
+function leseSatz(s) {
+  const r = leerSatz();
+  if (Number.isInteger(s.beste) && s.beste >= 0 && s.beste <= REGELN.noten) r.beste = s.beste;
+  if (Number.isInteger(s.tempo) && s.tempo >= 0 && s.tempo <= 100) r.tempo = s.tempo;
+  if (Number.isInteger(s.runden) && s.runden >= 0 && s.runden < 100000) r.runden = s.runden;
+  for (const rang of RAENGE) if (s.raenge && typeof s.raenge[rang] === "string" && DATUM.test(s.raenge[rang])) r.raenge[rang] = s.raenge[rang];
+  const c = s.challenge;   // Bestwert der Challenge (Stufe 3, seit Version 2 des Eintrags): Noten, Noten je Minute am Ende, Datum – alles oder nichts
+  if (c && typeof c === "object" && Number.isInteger(c.noten) && c.noten > 0 && c.noten < 100000 && Number.isInteger(c.npm) && c.npm >= TEMPI[0].npm && c.npm < 10000 && typeof c.datum === "string" && DATUM.test(c.datum)) r.challenge = { noten: c.noten, npm: c.npm, datum: c.datum };
+  return schliesseEin(r);
+}
 export function leseStand(speicher, erreicht = null) {
   const aus = leerStand(), o = rohstand(speicher);
-  const alle = new Set(alleSaetze().map(satzKey));
-  for (const [k, s] of Object.entries(o.saetze && typeof o.saetze === "object" && !Array.isArray(o.saetze) ? o.saetze : {})) {
-    if (!alle.has(k) || !s || typeof s !== "object") continue;
-    const r = leerSatz();
-    if (Number.isInteger(s.beste) && s.beste >= 0 && s.beste <= REGELN.noten) r.beste = s.beste;
-    if (Number.isInteger(s.tempo) && s.tempo >= 0 && s.tempo <= 100) r.tempo = s.tempo;
-    if (Number.isInteger(s.runden) && s.runden >= 0 && s.runden < 100000) r.runden = s.runden;
-    for (const rang of RAENGE) if (s.raenge && typeof s.raenge[rang] === "string" && DATUM.test(s.raenge[rang])) r.raenge[rang] = s.raenge[rang];
-    const c = s.challenge;   // Bestwert der Challenge (Stufe 3, seit Version 2 des Eintrags): Noten, Noten je Minute am Ende, Datum – alles oder nichts
-    if (c && typeof c === "object" && Number.isInteger(c.noten) && c.noten > 0 && c.noten < 100000 && Number.isInteger(c.npm) && c.npm >= TEMPI[0].npm && c.npm < 10000 && typeof c.datum === "string" && DATUM.test(c.datum)) r.challenge = { noten: c.noten, npm: c.npm, datum: c.datum };
-    aus.saetze[k] = schliesseEin(r);
-  }
-  // Der Stand je Note (Stufe 5, seit Version 3): Schlüssel = Note („cis'“), je Note höchstens die letzten drei Antworten [0 | 1, Sekunden | null]; was nicht passt, fällt still weg
-  const alleNoten = new Set(karteNoten().flatMap((z) => z.noten.map((n) => n.id)));
-  for (const [k, l] of Object.entries(o.noten && typeof o.noten === "object" && !Array.isArray(o.noten) ? o.noten : {})) {
-    if (!alleNoten.has(k) || !Array.isArray(l)) continue;
-    const gut = l.filter((a) => Array.isArray(a) && (a[0] === 0 || a[0] === 1) && (a[1] === null || (typeof a[1] === "number" && a[1] >= 0 && a[1] < 3600)))
-      .slice(-ANTWORTEN_JE_NOTE).map((a) => [a[0], a[1]]);
-    if (gut.length) aus.noten[k] = gut;
+  for (const schluessel of SCHLUESSEL) {
+    const bass = schluessel === "bass", q = bass ? objekt(o.bass) : o;
+    const vorSatz = bass ? BASS_SATZ : "", vorNote = bass ? BASS_NOTE : "";
+    const alle = new Set(alleSaetze(schluessel).map(satzKey));
+    for (const [k, s] of Object.entries(objekt(q.saetze))) {
+      if (!alle.has(vorSatz + k) || !s || typeof s !== "object") continue;
+      aus.saetze[vorSatz + k] = leseSatz(s);
+    }
+    // Der Stand je Note (Stufe 5, seit Version 3): Schlüssel = Note („cis'“), je Note höchstens die letzten drei Antworten [0 | 1, Sekunden | null]; was nicht passt, fällt still weg
+    const alleNoten = new Set(karteNoten(schluessel).flatMap((z) => z.noten.map((n) => n.id)));
+    for (const [k, l] of Object.entries(objekt(q.noten))) {
+      if (!alleNoten.has(k) || !Array.isArray(l)) continue;
+      const gut = l.filter((a) => Array.isArray(a) && (a[0] === 0 || a[0] === 1) && (a[1] === null || (typeof a[1] === "number" && a[1] >= 0 && a[1] < 3600)))
+        .slice(-ANTWORTEN_JE_NOTE).map((a) => [a[0], a[1]]);
+      if (gut.length) aus.noten[vorNote + k] = gut;
+    }
   }
   return erreicht ? mitMedaillen(aus, erreicht) : aus;
 }
@@ -541,35 +572,55 @@ function schliesseEin(r) {
   for (let i = 0; i < hoechst; i++) if (!r.raenge[RAENGE[i]]) r.raenge[RAENGE[i]] = r.raenge[RAENGE[hoechst]];
   return r;
 }
+// Die Einträge eines Schlüssels aus dem Stand: `bass` die mit dem Zusatz (ohne ihn zurückgegeben), sonst alle anderen
+const teil = (o, vor, bass) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => k.startsWith(vor) === bass).map(([k, v]) => [bass ? k.slice(vor.length) : k, v]));
 export function schreibeStand(speicher, stand) {
-  try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: VERSION, saetze: stand.saetze, noten: stand.noten || {} })); return true; } catch { return false; }
+  try {
+    const roh = rohstand(speicher), saetze = teil(stand.saetze, BASS_SATZ, true), noten = teil(stand.noten, BASS_NOTE, true);
+    const aus = { ...roh, v: VERSION, saetze: teil(stand.saetze, BASS_SATZ, false), noten: teil(stand.noten, BASS_NOTE, false) };
+    if (roh.bass || Object.keys(saetze).length || Object.keys(noten).length) aus.bass = { ...objekt(roh.bass), saetze, noten };
+    speicher.setItem(KEY, JSON.stringify(aus));
+    return true;
+  } catch { return false; }
 }
-// „Stand zurücksetzen“ (Stufe 5, 3.4): löscht den Stand je Note und die Bestwerte der Challenge. Ränge, Medaillen und alles Freigeschaltete bleiben (ebenso beste Runde, bestes Tempo
-// und Zahl der Runden – sie gehören zum Rang und zum Fortschritt –, die Wahl und der Klang). Ändert den Stand an Ort und Stelle und sagt, was gelöscht wurde.
-export function setzeZurueck(stand) {
-  const noten = Object.keys(stand.noten || {}).length;
-  let bestwerte = 0;
-  stand.noten = {};
+// „Stand zurücksetzen“ (Stufe 5, 3.4; seit Stufe 6 je Schlüssel): löscht den Stand je Note und die Bestwerte der Challenge des Schlüssels `schluessel` – der andere bleibt, wie er ist.
+// Ränge, Medaillen und alles Freigeschaltete bleiben (ebenso beste Runde, bestes Tempo und Zahl der Runden – sie gehören zum Rang und zum Fortschritt –, die Wahl und der Klang).
+// Ändert den Stand an Ort und Stelle und sagt, was gelöscht wurde.
+export function setzeZurueck(stand, schluessel = "violin") {
+  const bass = schluessel === "bass";
+  let noten = 0, bestwerte = 0;
+  for (const k of Object.keys(stand.noten || {})) if (k.startsWith(BASS_NOTE) === bass) { delete stand.noten[k]; noten++; }
+  stand.noten = stand.noten || {};
   for (const [k, s] of Object.entries(stand.saetze)) {
-    if (!s.challenge) continue;
+    if (k.startsWith(BASS_SATZ) !== bass || !s.challenge) continue;
     bestwerte++;
     const { challenge, ...rest } = s;
     stand.saetze[k] = rest;
   }
   return { noten, bestwerte };
 }
-// Die Wahl (Vorzeichen, Bereich, Klang), geprüft; ein gesperrter Bereich fällt auf die Kernoktave zurück, ein nicht angebotenes Vorzeichen auf „ohne“
+// Die Wahl (Vorzeichen, Bereich, Klang, Schlüssel), geprüft; ein gesperrter Bereich fällt auf die Kernoktave zurück, ein nicht angebotenes Vorzeichen auf „ohne“, alles außer „bass“ auf den
+// Violinschlüssel (dann steht `schluessel` nicht im Ergebnis). Vorzeichen und Bereich gelten für beide Schlüssel, freigeschaltet wird je Schlüssel.
 export function leseEinstellung(speicher, stand = leerStand(), angebot = VORZEICHEN_ANGEBOT) {
   const o = rohstand(speicher);
-  const vorzeichen = angebot.includes(o.vorzeichen) ? o.vorzeichen : VORGABE.vorzeichen;
-  const bereich = BEREICHE.includes(o.bereich) && offen(stand, { vorzeichen, bereich: o.bereich }) ? o.bereich : VORGABE.bereich;
-  return { vorzeichen, bereich, klang: typeof o.klang === "boolean" ? o.klang : VORGABE.klang };
+  const vorzeichen = angebot.includes(o.vorzeichen) ? o.vorzeichen : VORGABE.vorzeichen, schluessel = schluesselVon(o);
+  const bereich = BEREICHE.includes(o.bereich) && offen(stand, mitSchluessel({ vorzeichen, bereich: o.bereich }, schluessel)) ? o.bereich : VORGABE.bereich;
+  return mitSchluessel({ vorzeichen, bereich, klang: typeof o.klang === "boolean" ? o.klang : VORGABE.klang }, schluessel);
 }
 export function schreibeEinstellung(speicher, teil) {
   try { speicher.setItem(KEY, JSON.stringify({ ...rohstand(speicher), v: VERSION, ...teil })); return true; } catch { return false; }
 }
-// Die Zeile der eingeklappten Einstellungen: „ohne · Kern + darüber · Klang an“
-export const wahlZeile = ({ vorzeichen, bereich, klang }) => `${satzKurz({ vorzeichen, bereich })} · Klang ${klang ? "an" : "aus"}`;
+// Die Zeile der eingeklappten Einstellungen: „ohne · Kern + darüber · Klang an“; der Bassschlüssel wird immer genannt („Bass · ohne · Kern · Klang an“)
+export const wahlZeile = ({ vorzeichen, bereich, klang, schluessel }) => `${schluessel === "bass" ? `${SCHLUESSEL_KNOPF.bass} · ` : ""}${satzKurz({ vorzeichen, bereich })} · Klang ${klang ? "an" : "aus"}`;
+
+// Die Knöpfe der Startseite öffnen mit ihrem Schlüssel („?schluessel=bass“); der Parameter wird danach aus der Adresse genommen. → null, wenn die Adresse keinen nennt, sonst
+// { schluessel: "violin" | "bass" | null (ungültiger Wert: wird ignoriert), adresse: die Adresse ohne den Parameter }
+export function adresseSchluessel(href) {
+  const u = new URL(href), wunsch = u.searchParams.get("schluessel");
+  if (wunsch === null) return null;
+  u.searchParams.delete("schluessel");
+  return { schluessel: SCHLUESSEL.includes(wunsch) ? wunsch : null, adresse: u.pathname + u.search + u.hash };
+}
 
 // ---------------------------------------------------------------- Merkhilfe (Abschnitt 7): alle Namen und Plätze aus der Logik
 // Der Wortlaut ist der des Konzepts (E-12); die Namen stehen nie von Hand im Seitentext, sondern kommen aus `note`, damit Merkhilfe und Bahn nie auseinanderlaufen
@@ -577,7 +628,36 @@ const nameAm = (platz) => note(platz).name;
 const liste = (plaetze) => plaetze.map(nameAm).join(" · ");
 export const LINIEN_PLAETZE = [0, 2, 4, 6, 8], ZWISCHENRAUM_PLAETZE = [1, 3, 5, 7];
 export const MERKSATZ = ["Es", "Geht", "Hurtig", "Durch", "Fleiß"];
+// Merksätze für den Bassschlüssel, Wortlaut des Besitzers: Linien G H D F A, Zwischenräume A C E G
+export const MERKSATZ_BASS = ["Geh", "Heim", "Du", "Fauler", "Affe"], MERKSATZ_BASS_ZWISCHEN = ["Alle", "Cowboys", "Essen", "Gras"];
+// Die Namensregel ist in beiden Schlüsseln dieselbe (die Namen hängen nicht am Schlüssel)
+const vorzeichenAbschnitt = () => ({
+  titel: "Mit Vorzeichen",
+  text: `Kreuz: Name und „is“ – ${nameAm(-2)} wird ${note(-2, 1).name}, ${nameAm(-6)} wird ${note(-6, 1).name}. B: Name und „es“ – ${nameAm(-8)} wird ${note(-8, -1).name}, ${nameAm(2)} wird ${note(2, -1).name}; Ausnahmen: ${nameAm(0)} wird ${note(0, -1).name}, ${nameAm(3)} wird ${note(3, -1).name}, ${nameAm(4)} wird ${note(4, -1).name}. (Eis, His, Ces und Fes kommen hier nicht vor.)`,
+});
+function merkhilfeBass(satz) {
+  const bereich = satz.bereich, mitOben = bereich === "darueber" || bereich === "alle", mitUnten = bereich === "darunter" || bereich === "alle";
+  const am = (platz) => note(platz, 0, "bass").name, reihe = (plaetze) => plaetze.map(am).join(" · ");
+  const abschnitte = [{
+    titel: "In jedem Bereich",
+    text: `Der Bassschlüssel heißt auch F-Schlüssel: Seine zwei Punkte stehen um die Linie des ${am(6)} (zweite Linie von oben). Linien von unten: ${reihe(LINIEN_PLAETZE)} – „${MERKSATZ_BASS.join(" ")}“. Zwischenräume von unten: ${reihe(ZWISCHENRAUM_PLAETZE)} – „${MERKSATZ_BASS_ZWISCHEN.join(" ")}“.`,
+  }, {
+    titel: "Kernoktave",
+    text: `Das ${am(3)} sitzt im zweiten Zwischenraum, das ${am(10)} eine Oktave höher über der Notenzeile auf einer eigenen Hilfslinie.`,
+  }];
+  if (mitOben) abschnitte.push({
+    titel: "+ darüber",
+    text: `Über der Notenzeile: das ${am(9)} gleich über der obersten Linie, das ${am(10)} auf der ersten Hilfslinie, das ${am(12)} auf der zweiten, das ${am(14)} auf der dritten, das ${am(16)} auf der vierten – und das hohe ${am(17)} gleich darüber.`,
+  });
+  if (mitUnten) abschnitte.push({
+    titel: "+ darunter",
+    text: `Unter der Notenzeile: das ${am(-1)} gleich unter der untersten Linie, das ${am(-2)} auf der ersten Hilfslinie, das tiefe ${am(-4)} auf der zweiten – dazwischen hängt das ${am(-3)}.`,
+  });
+  if (satz.vorzeichen !== "ohne") abschnitte.push(vorzeichenAbschnitt());
+  return abschnitte;
+}
 export function merkhilfe(satz) {
+  if (satz.schluessel === "bass") return merkhilfeBass(satz);
   const bereich = satz.bereich, mitOben = bereich === "darueber" || bereich === "alle", mitUnten = bereich === "darunter" || bereich === "alle";
   const abschnitte = [{
     titel: "In jedem Bereich",
@@ -594,9 +674,6 @@ export function merkhilfe(satz) {
     titel: "+ darunter",
     text: `Unter der Notenzeile: das ${nameAm(-2)} auf der ersten Hilfslinie, das ${nameAm(-4)} auf der zweiten, das ${nameAm(-6)} auf der dritten, das ${nameAm(-8)} auf der vierten – dazwischen hängen ${[-3, -5, -7].map(nameAm).join(", ")} und das tiefe ${nameAm(-9)}.`,
   });
-  if (satz.vorzeichen !== "ohne") abschnitte.push({
-    titel: "Mit Vorzeichen",
-    text: `Kreuz: Name und „is“ – ${nameAm(-2)} wird ${note(-2, 1).name}, ${nameAm(-6)} wird ${note(-6, 1).name}. B: Name und „es“ – ${nameAm(-8)} wird ${note(-8, -1).name}, ${nameAm(2)} wird ${note(2, -1).name}; Ausnahmen: ${nameAm(0)} wird ${note(0, -1).name}, ${nameAm(3)} wird ${note(3, -1).name}, ${nameAm(4)} wird ${note(4, -1).name}. (Eis, His, Ces und Fes kommen hier nicht vor.)`,
-  });
+  if (satz.vorzeichen !== "ohne") abschnitte.push(vorzeichenAbschnitt());
   return abschnitte;
 }

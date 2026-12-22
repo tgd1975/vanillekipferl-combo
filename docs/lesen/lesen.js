@@ -1,13 +1,14 @@
-// Notenlesetrainer: die Seite – Startbild, Lernrunde, Challenge, Ende, „Meine Noten“ (Konzept konzept/offen/notenlesen.md, Abschnitte 3 bis 8; Stufen 1 bis 5).
+// Notenlesetrainer: die Seite – Startbild, Lernrunde, Challenge, Ende, „Meine Noten“ (Konzept konzept/offen/notenlesen.md, Abschnitte 3 bis 8; Stufen 1 bis 6).
 // Alle Regeln – Töne und Plätze, Ziehen, Punkte, Ränge, Strom, Freischalten, Merkhilfe – stehen in ../js/notenlesen.js (ohne Browser geprüft), das Zeichnen in
 // zeile.js (SVG als Text); hier nur Tippen und der Ablauf: Start, Strom mit der Uhr des Browsers, Antworten, Fehler-Halt (Lernrunde), Fehler-Satz und „Fine.“
-// (Challenge), Pause, Ende; die Karte „Meine Noten“ und „Stand zurücksetzen“ (Stufe 5). Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang), je Set der Stand mit den
-// Rängen und dem Bestwert der Challenge und der Stand je Note; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
+// (Challenge), Pause, Ende; die Karte „Meine Noten“ und „Stand zurücksetzen“ (Stufe 5). Alles gibt es im Violin- und im Bassschlüssel (Stufe 6); der gewählte Schlüssel
+// steckt im Set (`R.satz.schluessel`, nur beim Bass). Gemerkt wird alles unter `vk.lesen`: die Wahl (Schlüssel, Bereich, Klang), je Set der Stand mit den Rängen und dem Bestwert der
+// Challenge und der Stand je Note, beides je Schlüssel getrennt; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=6eb836c8";
-import * as A from "../js/abzeichen.js?v=6eb836c8";
-import { medailleEl } from "../js/medaille.js?v=6eb836c8";
-import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=6eb836c8";
+import * as N from "../js/notenlesen.js?v=3831773d";
+import * as A from "../js/abzeichen.js?v=3831773d";
+import { medailleEl } from "../js/medaille.js?v=3831773d";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=3831773d";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -15,6 +16,12 @@ const komma = (x) => String(x).replace(".", ",");
 
 const speicher = N.speicherOeffnen();
 const stand = A.lesenOeffnen(speicher);   // trägt Ränge aus Stufe 1 bis 3 nach und liefert den Stand mit den Rängen beider Seiten
+// `?schluessel=bass` (Knöpfe der Startseite, Links der Abzeichen-Seite) wählt den Schlüssel, merkt ihn und verschwindet aus der Adresse
+const ausAdresse = N.adresseSchluessel(location.href);
+if (ausAdresse) {
+  if (ausAdresse.schluessel) N.schreibeEinstellung(speicher, { schluessel: ausAdresse.schluessel });
+  try { history.replaceState(history.state, "", ausAdresse.adresse); } catch { /* ohne Verlauf bleibt die Adresse stehen */ }
+}
 const cfg = N.leseEinstellung(speicher, stand);
 const merke = (teil) => { Object.assign(cfg, teil); N.schreibeEinstellung(speicher, teil); };
 const reduziert = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -22,12 +29,13 @@ const reduziert = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Die Runde: phase „bereit“ (Startbild), „lauf“ (Runde läuft), „falsch“ (Halt nach einem Fehler, nur Lernrunde), „fine“ (Ende der Challenge: die Bahn bleibt stehen),
 // „ende“ (Ende der Lernrunde); `modus` „lern“ oder „challenge“
 const R = {
-  phase: "bereit", modus: "lern", satz: { vorzeichen: cfg.vorzeichen, bereich: cfg.bereich }, z: null, ergebnisse: [], punkte: 0, serie: 0, gezeichnet: 0,
+  phase: "bereit", modus: "lern", satz: N.mitSchluessel({ vorzeichen: cfg.vorzeichen, bereich: cfg.bereich }, cfg.schluessel), z: null, ergebnisse: [], punkte: 0, serie: 0, gezeichnet: 0,
   vorgemerkt: null, letzte: null, handle: 0, endeTimer: 0, rueckTimer: 0, blitzTimer: 0, accelTimer: 0, zufall: Math.random, manuell: false, gedrueckt: null, gelernt: false,
 };
 let ansicht = "start";   // „start“ (Startbild, Runde, Ende) oder „karte“ (Meine Noten, nur vom Startbild aus)
 const imSpiel = () => R.phase === "lauf" || R.phase === "falsch";
 const challenge = () => R.modus === "challenge";
+const schluessel = () => N.schluesselVon(R.satz);   // „violin“ oder „bass“: der Schlüssel des gewählten Sets
 let teile = {};   // die Elemente der Bahn (nach jedem Zeichnen neu gesucht)
 
 // ------------------------------------------------------------------ Klang
@@ -36,19 +44,21 @@ function klingt(n) {
   try {
     SY.ensure();
     if (SY.ctx.state === "suspended") SY.ctx.resume();
-    SY.tone(SY.master, SY.ctx.currentTime + 0.02, n.midi, 1, "piano", 0.9);   // Klavierklang in der geschriebenen Höhe
+    // in der geschriebenen Höhe; im Bassschlüssel mit dem Bass-Klang (Obertöne, wie beim E-Bass im Lagentrainer) – tiefe reine Töne gibt ein Handylautsprecher kaum wieder
+    SY.tone(SY.master, SY.ctx.currentTime + 0.02, n.midi, 1, N.schluesselVon(n) === "bass" ? "bass" : "piano", 0.9);
   } catch { /* kein Ton ist besser als ein Fehler */ }
 }
 
 // ------------------------------------------------------------------ Einstellungen
 function zeichneWahl() {
   $("wahlZeile").textContent = N.wahlZeile(cfg);
+  $("schluessel").replaceChildren(...N.SCHLUESSEL.map((s) => { const b = el("button", s === schluessel() ? "an" : "", N.SCHLUESSEL_KNOPF[s]); b.type = "button"; b.dataset.v = s; b.title = N.SCHLUESSEL_NAMEN[s]; return b; }));
   const vz = $("vorzeichen");
   $("vzFeld").hidden = N.VORZEICHEN_ANGEBOT.length < 2;
   vz.replaceChildren(...N.VORZEICHEN_ANGEBOT.map((v) => { const b = el("button", v === R.satz.vorzeichen ? "an" : "", N.VORZEICHEN_KNOPF[v]); b.type = "button"; b.dataset.v = v; return b; }));
   const bereich = $("bereich"), sperr = $("sperr"), gesperrt = [];
   bereich.replaceChildren(...N.BEREICHE.map((b) => {
-    const satz = { vorzeichen: R.satz.vorzeichen, bereich: b }, frei = N.offen(stand, satz);
+    const satz = { ...R.satz, bereich: b }, frei = N.offen(stand, satz);
     const k = el("button", `${b === R.satz.bereich ? "an" : ""}${frei ? "" : " gesperrt"}`.trim(), N.BEREICH_KNOPF[b]);
     k.type = "button"; k.dataset.v = b; k.title = frei ? N.BEREICH_LANG[b] : `${N.BEREICH_LANG[b]}: ${N.sperrText(satz)}`;
     if (!frei) { k.disabled = true; gesperrt.push({ b, text: N.sperrText(satz) }); }
@@ -74,7 +84,7 @@ function zeichneMerkhilfe() {
 // ------------------------------------------------------------------ Startbild
 // Die Medaille eines Sets und alles, was die Seite über sie weiß (Rang, Fortschritt, Bestwert): aus `abzeichen.js`
 const kontext = () => A.lesenKontext(speicher, stand);
-const feldVon = (satz) => A.lesenAlle(kontext()).find((x) => N.satzKey(x.satz) === N.satzKey(satz));
+const feldVon = (satz) => A.lesenAlle(kontext(), N.schluesselVon(satz)).find((x) => N.satzKey(x.satz) === N.satzKey(satz));
 function zeichneStart() {
   $("startName").textContent = N.satzName(R.satz);
   $("startMedaille").replaceChildren(medailleEl(feldVon(R.satz).m, { basis: "../", ohneLink: true }));   // der Rang als Medaille, in der Sprechblase der Fortschritt
@@ -87,9 +97,10 @@ function zeichneStart() {
 
 // ------------------------------------------------------------------ Übersicht der Sets (6.2): 4 × 4 mit Medaille und Bestwert der Challenge, ein Tipp wählt ein offenes Set
 function zeichneUebersicht() {
-  const u = A.lesenUebersicht(kontext()), t = el("table", "ue-tab");
+  const u = A.lesenUebersicht(kontext(), schluessel()), t = el("table", "ue-tab");
+  const imBass = schluessel() === "bass" ? ` im ${N.SCHLUESSEL_NAMEN.bass}` : "";
   const kopf = el("tr"), korpus = el("tbody");
-  t.createCaption().textContent = "Alle Sets: Zeilen Vorzeichen, Spalten Bereich"; t.caption.className = "nur-lesen";
+  t.createCaption().textContent = `Alle Sets${imBass}: Zeilen Vorzeichen, Spalten Bereich`; t.caption.className = "nur-lesen";
   kopf.append(el("td"));
   for (const b of N.BEREICHE) { const th = el("th", null, N.BEREICH_KNOPF[b]); th.scope = "col"; kopf.append(th); }
   t.createTHead().append(kopf);
@@ -113,13 +124,13 @@ function zeichneUebersicht() {
   }
   t.append(korpus);
   $("uebersichtInhalt").replaceChildren(
-    el("p", "ue-text", `${mitRang} von 16 Sets mit Medaille. Tippe auf ein Feld, um das Set zu wählen; unter der Medaille steht der Bestwert der Challenge (⚡).`), t,
+    el("p", "ue-text", `${mitRang} von 16 Sets${imBass} mit Medaille. Tippe auf ein Feld, um das Set zu wählen; unter der Medaille steht der Bestwert der Challenge (⚡).`), t,
     Object.assign(el("p", "ue-hinweis"), { id: "ueHinweis", role: "status" }));
 }
 function uebersichtTippen(e) {
   const b = e.target.closest("button.ue-feld");
   if (!b) return;
-  const satz = { vorzeichen: b.dataset.v, bereich: b.dataset.b };
+  const satz = N.mitSchluessel({ vorzeichen: b.dataset.v, bereich: b.dataset.b }, schluessel());
   if (!N.offen(stand, satz)) { $("ueHinweis").textContent = `${N.satzKurz(satz)}: ${N.sperrText(satz)}.`; return; }
   R.satz = satz; merke({ vorzeichen: satz.vorzeichen, bereich: satz.bereich });
   zeichneWahl(); zeichneStart(); $("uebersicht").open = false;
@@ -148,7 +159,7 @@ function zeigePhase() {
 
 // ------------------------------------------------------------------ Bahn und Antworten
 function bauBahn(noten, { tempo = false } = {}) {
-  $("bahn").innerHTML = bahnSvg(R.satz.bereich, noten, { tempo }) + `<button type="button" class="decke" id="decke" hidden>Pause<small>weiter mit ▶</small></button>`;   // die Decke der Pause (Challenge, E-15)
+  $("bahn").innerHTML = bahnSvg(R.satz.bereich, noten, { tempo, schluessel: schluessel() }) + `<button type="button" class="decke" id="decke" hidden>Pause<small>weiter mit ▶</small></button>`;   // die Decke der Pause (Challenge, E-15)
   teile = { strom: $("strom"), band: $("band"), marken: $("marken"), rueck: $("rueck") };
   $("decke").addEventListener("click", pause);
   R.gezeichnet = noten.length;
@@ -280,7 +291,7 @@ function antworte(name) {
     R.ergebnisse.push({ note: n, richtig: true, punkte, sek: z.lesezeit });
     R.punkte += punkte; R.serie = N.serieNach(R.serie, true);
     teile.rueck.setAttribute("transform", `translate(${(ZIEL_X + z.vorn * TAKT).toFixed(2)} 0)`);
-    teile.rueck.innerHTML = rueckSvg(R.satz.bereich, punkte);
+    teile.rueck.innerHTML = rueckSvg(R.satz.bereich, punkte, false, schluessel());
     clearTimeout(R.rueckTimer); R.rueckTimer = setTimeout(() => { if (teile.rueck) teile.rueck.replaceChildren(); }, 950);
     weiterNach();
   } else {
@@ -301,7 +312,7 @@ function antworteChallenge(name, z, n) {
     if (e) e.classList.add("weg");
     klingt(n);
     teile.rueck.setAttribute("transform", `translate(${(ZIEL_X + z.vorn * TAKT).toFixed(2)} 0)`);
-    teile.rueck.innerHTML = rueckSvg(R.satz.bereich, null, true);
+    teile.rueck.innerHTML = rueckSvg(R.satz.bereich, null, true, schluessel());
     clearTimeout(R.rueckTimer); R.rueckTimer = setTimeout(() => { if (teile.rueck) teile.rueck.replaceChildren(); }, 950);
     clearTimeout(R.blitzTimer); teile.band.classList.remove("bad"); tastenFarben();
     const eintrag = N.antwortEintrag(z, true); if (eintrag) R.ergebnisse.push(eintrag);   // für den Stand je Note: richtig nur, wenn der erste Tipp stimmte
@@ -409,8 +420,9 @@ const KARTE_KURZ = { ohne: "ohne", kreuz: "Kreuz", b: "B" };   // quer steht die
 const quer = () => matchMedia("(max-height: 500px) and (min-width: 600px)").matches;   // wie in lesen.css: die Beschriftung steht dann links neben der Zeile (64 px und 8 px Luft)
 function zeichneKarte() {
   const box = $("karte"), px = (Math.floor(box.getBoundingClientRect().width) || 340) - (quer() ? 52 : 0), standVon = (n) => N.standAn(stand, n);
-  $("karteZeile").textContent = N.sitzenText(N.zaehleStand(stand));
-  const karten = N.karteNoten(), noten = karten.map((g) => g.noten), name = (i) => `Meine Noten ${KARTE_NAMEN[karten[i].vorzeichen]}`;
+  const karten = N.karteNoten(schluessel()), noten = karten.map((g) => g.noten), imBass = schluessel() === "bass";
+  const name = (i) => `Meine Noten ${imBass ? `im ${N.SCHLUESSEL_NAMEN.bass} ` : ""}${KARTE_NAMEN[karten[i].vorzeichen]}`;
+  $("karteZeile").textContent = `${imBass ? `${N.SCHLUESSEL_NAMEN.bass} · ` : ""}${N.sitzenText(N.zaehleStand(stand, noten.flat()))}`;
   const zeichne = (umbruch) => {   // eine Fassung der Karte: die SVGs je Gruppe, Größe noch offen
     const alle = karteGruppenSvg(noten, standVon, { px: px - 8, umbruch, name });   // 8 px: Rand und Polster des Blatts
     box.innerHTML = karten.map((g, i) => `<div class="k-gruppe" data-v="${g.vorzeichen}"><span class="k-label"><span class="k-lang">${KARTE_NAMEN[g.vorzeichen]}</span><span class="k-kurz">${KARTE_KURZ[g.vorzeichen]}</span></span><div class="k-blatt">${alle[i].map((z) => z.svg).join("")}</div></div>`).join("");
@@ -457,6 +469,7 @@ function zeigeKarte(an) {
 
 // ------------------------------------------------------------------ Stand zurücksetzen (Einstellungen): erst die Rückfrage im Seitentext, dann „Wirklich löschen“ (kein Browser-Dialog)
 function rueckfrage(auf) {
+  if (auf) $("rueckfrageText").textContent = `Im ${N.SCHLUESSEL_NAMEN[schluessel()]} werden der Stand aller Noten („Meine Noten“) und die Bestwerte der Challenge gelöscht. Der andere Schlüssel bleibt, wie er ist. Ränge, Medaillen und freigeschaltete Bereiche, deine Wahl und der Klang bleiben. Das lässt sich nicht rückgängig machen.`;
   $("rueckfrage").hidden = !auf;
   $("resetMeldung").textContent = "";
   $("resetFeld").hidden = auf;
@@ -464,28 +477,38 @@ function rueckfrage(auf) {
   else if (document.activeElement === $("loeschBtn") || document.activeElement === $("resetAbbrBtn")) $("resetBtn").focus({ preventScroll: true });
 }
 function standLoeschen() {
-  N.setzeZurueck(stand);               // löscht den Stand je Note und die Bestwerte der Challenge; Ränge, Medaillen, Freigeschaltetes, Wahl und Klang bleiben
+  const s = schluessel();
+  N.setzeZurueck(stand, s);   // löscht im gewählten Schlüssel den Stand je Note und die Bestwerte der Challenge; Ränge, Medaillen, Freigeschaltetes, Wahl und Klang bleiben
   N.schreibeStand(speicher, stand);
   rueckfrage(false);
-  $("resetMeldung").textContent = "✓ Der Stand ist gelöscht.";
+  $("resetMeldung").textContent = `✓ Der Stand im ${N.SCHLUESSEL_NAMEN[s]} ist gelöscht.`;
   zeichneStart();
 }
 
 // ------------------------------------------------------------------ Bedienung
 function waehleBereich(bereich) {
-  if (!N.BEREICHE.includes(bereich) || !N.offen(stand, { vorzeichen: R.satz.vorzeichen, bereich })) return;
+  if (!N.BEREICHE.includes(bereich) || !N.offen(stand, { ...R.satz, bereich })) return;
   R.satz = { ...R.satz, bereich }; merke({ bereich });
   zeichneWahl(); zeichneStart();
 }
 function waehleVorzeichen(v) {
   if (!N.VORZEICHEN_ANGEBOT.includes(v)) return;
-  const bereich = N.offen(stand, { vorzeichen: v, bereich: R.satz.bereich }) ? R.satz.bereich : N.VORGABE.bereich;
-  R.satz = { vorzeichen: v, bereich }; merke({ vorzeichen: v, bereich });
+  const bereich = N.offen(stand, { ...R.satz, vorzeichen: v }) ? R.satz.bereich : N.VORGABE.bereich;
+  R.satz = { ...R.satz, vorzeichen: v, bereich }; merke({ vorzeichen: v, bereich });
+  zeichneWahl(); zeichneStart();
+}
+function waehleSchluessel(s) {
+  if (!N.SCHLUESSEL.includes(s) || s === schluessel()) return;
+  const wunsch = N.mitSchluessel(R.satz, s);
+  const bereich = N.offen(stand, wunsch) ? wunsch.bereich : N.VORGABE.bereich;   // jeder Schlüssel schaltet für sich frei
+  R.satz = { ...wunsch, bereich }; merke({ schluessel: s, bereich });
+  rueckfrage(false);   // eine offene Rückfrage nannte den alten Schlüssel
   zeichneWahl(); zeichneStart();
 }
 function verdrahte() {
   $("bereich").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b && !b.disabled) waehleBereich(b.dataset.v); });
   $("vorzeichen").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) waehleVorzeichen(b.dataset.v); });
+  $("schluessel").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) waehleSchluessel(b.dataset.v); });
   $("klang").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) { merke({ klang: b.dataset.v === "an" }); zeichneWahl(); } });
   $("tasten").addEventListener("click", (e) => { const b = e.target.closest("button[data-name]"); if (b && !b.disabled) antworte(b.dataset.name); });
   $("startBtn").addEventListener("click", () => starte("lern"));
@@ -537,7 +560,7 @@ zeichneWahl(); zeichneStart(); zeigePhase();
 // zum Nachsehen in der Konsole und für tools/layout-pruefen.cjs (die Uhr lässt sich anhalten und von Hand vorspulen)
 globalThis.VKN = {
   get runde() { return R; },
-  setze(satz) { R.satz = satz; Object.assign(cfg, satz); zeichneWahl(); zeichneStart(); zeigePhase(); },
+  setze(satz) { R.satz = N.mitSchluessel(satz, satz.schluessel || schluessel()); Object.assign(cfg, R.satz, { schluessel: schluessel() }); zeichneWahl(); zeichneStart(); zeigePhase(); },
   starte,
   starteChallenge: () => starte("challenge"),
   antworte,

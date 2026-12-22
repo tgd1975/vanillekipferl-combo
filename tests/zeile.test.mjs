@@ -315,3 +315,60 @@ test("Karte: auf Wunsch (hochkant mit Platz) stehen alle drei Gruppen in zwei Ze
   assert.deepEqual(karteGruppenSvg(gruppen(), reihum, { px: 335 }).map((g) => g.length), [2, 1, 1]);
   assert.deepEqual(karteGruppenSvg(gruppen(), reihum, { px: 335, umbruch: false }).map((g) => g.length), [1, 1, 1]);
 });
+
+// ---------------------------------------------------------------- Bassschlüssel (Stufe 6)
+import { schluesselRechts, karteTeilen, tonName } from "../docs/lesen/zeile.js";
+const bassNoten = () => N.karteNoten("bass").map((g) => g.noten);
+
+test("Bass: der Schlüssel sitzt auf der f-Linie (zweite von oben), seine Punkte um diese Linie; Bahn, Zeilen und Karte zeichnen ihn", () => {
+  for (const bereich of N.BEREICHE) {
+    const geo = bahnGeometrie(bereich, false, "bass"), noten = N.ziehen({ satz: { vorzeichen: "ohne", bereich, schluessel: "bass" }, zufall: () => 0.3 });
+    const svg = bahnSvg(bereich, noten, { schluessel: "bass" });
+    const sch = /<path class="schluessel" transform="translate\((-?[\d.]+) (-?[\d.]+)\)[^"]*" d="([^"]*)"/.exec(svg);
+    nah(+sch[2], geo.y(6), "Bassschlüssel auf der zweiten Linie von oben");
+    assert.equal(sch[3], NOTENZEICHEN.bassschluessel.d);
+    assert.match(svg, /aria-label="Notenzeile im Bassschlüssel"/);
+    for (const n of noten) assert.ok(svg.includes(noteSvg(n, geo)), `${n.id}: auf seinem Platz`);
+  }
+  assert.deepEqual(bereichPlaetze("kern", "bass"), { min: 3, max: 10 }); assert.deepEqual(bereichPlaetze("alle", "bass"), { min: -4, max: 17 });
+  const zeile = zeilenSvg(N.bereichNoten("kern", 0, "bass"), { proZeile: 8 });
+  assert.ok(zeile.includes(NOTENZEICHEN.bassschluessel.d) && !zeile.includes(NOTENZEICHEN.schluessel.d));
+  assert.match(zeile, /aria-label="Noten im Bassschlüssel/);
+  const karte = karteGruppenSvg(bassNoten(), reihum, { px: 820, umbruch: false })[0][0].svg;
+  assert.ok(karte.includes(NOTENZEICHEN.bassschluessel.d) && !karte.includes(NOTENZEICHEN.schluessel.d));
+});
+
+test("Bass: auf den kleinen Zeilen und der Karte stößt nichts an – vor jedem Vorzeichen Luft, Hilfslinien getrennt, die erste Note rechts vom Schlüssel", () => {
+  const halb = KOPF_BREITE / 2;
+  const pruefe = (reihen, was) => {
+    for (const zeile of reihen) {
+      assert.ok(zeile[0].links > schluesselRechts("bass"), `${was}: die erste Note steht rechts vom Schlüssel`);
+      for (let i = 1; i < zeile.length; i++) {
+        const a = zeile[i - 1], b = zeile[i];
+        assert.ok(b.links - a.rechts >= halb - 0.02, `${was}, Note ${i}: zwischen den Rändern nur ${(b.links - a.rechts).toFixed(1)}`);
+        if (b.vzL !== null) assert.ok(b.vzL - a.kopf[1] >= halb - 0.02, `${was}, Note ${i}: das Vorzeichen stößt an den Kopf davor`);
+        if (a.hl.length && b.hl.length) assert.ok(b.hl[0][0] - a.hl[0][1] >= halb - 0.02, `${was}, Note ${i}: die Hilfslinien laufen zusammen`);
+        assert.ok(b.cx - a.cx >= 3.9 * LS - 0.02, `${was}, Note ${i}: Mitte zu Mitte mindestens 3,9 Linienabstände`);
+      }
+    }
+  };
+  for (const bereich of N.BEREICHE) for (const vorzeichen of N.VORZEICHEN) {
+    const vorrat = N.tonvorrat({ vorzeichen, bereich, schluessel: "bass" }).sort((a, b) => a.platz - b.platz || a.vz - b.vz);
+    for (const proZeile of [5, 7, 8]) pruefe(randlagen(zeilenSvg(vorrat, { proZeile, namen: true })), `${bereich} ${vorzeichen} ${proZeile}/Zeile`);
+  }
+  for (const px of [335, 820]) for (const umbruch of [true, false, "alle"]) {
+    karteGruppenSvg(bassNoten(), reihum, { px, umbruch }).forEach((zeilen, g) => zeilen.forEach((z, j) => pruefe(randlagen(z.svg.replace(/<\/g><\/g><\/g>(?=<g transform|<g class="marken-reihe")/g, "</g></g><text></text></g>")), `Karte Gruppe ${g}, Zeile ${j}, ${px}px`)));
+  }
+});
+
+test("Bass: die Karte hat 52 Noten, bricht bei c' um (14 + 8, 10 + 5) und nennt sie groß, klein, eingestrichen", () => {
+  const gr = bassNoten();
+  assert.deepEqual(gr.map((n) => n.length), [22, 15, 15]);
+  const [ohne, kreuz] = gr;
+  assert.deepEqual(karteUmbruch(ohne, 340).map((z) => z.length), [14, 8]);
+  assert.deepEqual(karteTeilen(kreuz).map((z) => z.length), [10, 5]);
+  assert.equal(karteTeilen(ohne)[0][13].id, "h"); assert.equal(karteTeilen(ohne)[1][0].id, "c'");
+  assert.equal(tonName(ohne[0]), "C groß"); assert.equal(tonName(ohne[7]), "C klein"); assert.equal(tonName(ohne[21]), "C zweigestrichen");
+  const svg = karteGruppenSvg(gr, reihum, { px: 820, umbruch: false })[0][0].svg;
+  for (const n of ohne) assert.ok(svg.includes(`data-id="${n.id.replace(/'/g, "'")}"`), n.id);
+});

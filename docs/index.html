@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=6eb836c8"></script>
+<script src="js/thema.js?v=3831773d"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=6eb836c8">
-<link rel="stylesheet" href="kopf.css?v=6eb836c8">
-<link rel="stylesheet" href="medaille.css?v=6eb836c8">
+<link rel="stylesheet" href="style.css?v=3831773d">
+<link rel="stylesheet" href="kopf.css?v=3831773d">
+<link rel="stylesheet" href="medaille.css?v=3831773d">
 </head>
 <body>
 <header class="kopf">
@@ -297,11 +297,14 @@
 
   <section class="song notenlesetrainer" id="notenlesetrainer">
     <h2>👀 Notenlesetrainer</h2>
-    <p class="meta">Für alle – Noten im Violinschlüssel auf einen Blick lesen</p>
+    <p class="meta">Für alle – Noten im Violin- und Bassschlüssel auf einen Blick lesen</p>
     <p>Welcher Ton steht da? Die Noten wandern über die Notenzeile, du nennst jeweils die vorderste – in Runden von
       zwanzig Noten, ohne Vorzeichen, mit Kreuz, mit B oder gemischt, zuerst in der Kernoktave, dann mit Hilfslinien
-      darüber und darunter. Ohne Instrument in der Hand, am Handy oder am Rechner.</p>
-    <div class="links"><a class="btn primary" href="lesen/">Notenlesetrainer öffnen</a></div>
+      darüber und darunter, im Violin- oder im Bassschlüssel. Ohne Instrument in der Hand, am Handy oder am Rechner.</p>
+    <div class="links">
+      <a class="btn primary" href="lesen/?schluessel=violin">Violinschlüssel</a>
+      <a class="btn primary" href="lesen/?schluessel=bass">Bassschlüssel</a>
+    </div>
   </section>
   </div>
 
@@ -336,9 +339,9 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=6eb836c8";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=6eb836c8";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=6eb836c8";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=3831773d";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=3831773d";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=3831773d";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
   const inhalt = document.getElementById("inhaltStuecke");

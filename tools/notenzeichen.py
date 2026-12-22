@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Notenzeichen für den Notenlesetrainer: LilyPond-Glyphen -> eingechecktes Modul docs/js/notenzeichen.js.
 
-Der Trainer (docs/lesen/) zeichnet Violinschlüssel, ganze Note, Kreuz und B als SVG-Pfade der Schrift Emmentaler – so
+Der Trainer (docs/lesen/) zeichnet Violin- und Bassschlüssel, ganze Note, Kreuz und B als SVG-Pfade der Schrift Emmentaler – so
 sehen sie aus wie auf den Notenblättern der Stücke, deren SVGs dieselben Pfade enthalten. Keine Webfonts, keine
-Unicode-Notenzeichen (𝄞 fehlt auf manchen Handys; Konzept konzept/offen/notenlesen.md, Abschnitt 9).
+Unicode-Notenzeichen (𝄞 und 𝄢 fehlen auf manchen Handys; Konzept konzept/offen/notenlesen.md, Abschnitt 9).
 
 Das Werkzeug setzt die feste kleine Datei tools/lilypond/notenzeichen.ly (ein Violinschlüssel, cis'' und des'' als ganze
-Noten), ruft LilyPond auf demselben Weg wie tools/lied.py (im PATH, sonst das Paket `lilypond`), liest die Pfade der
-fünf Zeichen aus dem SVG (nach der x-Lage sortiert: Schlüssel, Kreuz, Notenkopf, B, Notenkopf) und schreibt sie samt
+Noten, dahinter ein Bassschlüssel in voller Größe), ruft LilyPond auf demselben Weg wie tools/lied.py (im PATH, sonst das Paket `lilypond`), liest die Pfade der
+sechs Zeichen aus dem SVG (nach der x-Lage sortiert: Violinschlüssel, Kreuz, Notenkopf, B, Notenkopf, Bassschlüssel) und schreibt sie samt
 Außenmaßen, LilyPond-Version und Stempel der .ly-Datei in docs/js/notenzeichen.js. Das Modul wird eingecheckt (erzeugte
 Datei, nie von Hand ändern); tests/notenzeichen.test.mjs gleicht es mit der Ausgabe dieses Werkzeugs ab.
 
@@ -29,7 +29,7 @@ WURZEL = pathlib.Path(__file__).resolve().parent.parent
 QUELLE = WURZEL / "tools" / "lilypond" / "notenzeichen.ly"
 ZIEL = WURZEL / "docs" / "js" / "notenzeichen.js"
 EINHEIT = 0.004   # Linienabstand je Schrifteinheit: LilyPond zeichnet mit scale(0.0040, -0.0040), ein Linienabstand ist 1 im SVG
-ZEICHEN = ["schluessel", "kreuz", "ganze", "be"]   # in der Reihenfolge ihrer Pfade (nach x)
+ZEICHEN = ["schluessel", "bassschluessel", "kreuz", "ganze", "be"]   # in der Reihenfolge ihrer Pfade (nach x)
 
 
 def abbruch(text: str, code: int = 2):
@@ -129,21 +129,23 @@ def erzeuge() -> dict:
             abbruch("LilyPond ist mit Fehler beendet:\n" + "\n".join(r.stderr.strip().splitlines()[-15:]))
         svg = (tmp / "z.svg").read_text()
     glyphen = lies_svg(svg)
-    if len(glyphen) != 5:
-        abbruch(f"{len(glyphen)} Zeichen im SVG, erwartet 5 (Schlüssel, Kreuz, Notenkopf, B, Notenkopf)")
+    if len(glyphen) != 6:
+        abbruch(f"{len(glyphen)} Zeichen im SVG, erwartet 6 (Violinschlüssel, Kreuz, Notenkopf, B, Notenkopf, Bassschlüssel)")
     if glyphen[2][1] != glyphen[4][1]:
         abbruch("die beiden Notenköpfe sind nicht gleich – die Reihenfolge der Zeichen stimmt nicht")
-    ds = {"schluessel": glyphen[0][1], "kreuz": glyphen[1][1], "ganze": glyphen[2][1], "be": glyphen[3][1]}
+    ds = {"schluessel": glyphen[0][1], "bassschluessel": glyphen[5][1], "kreuz": glyphen[1][1], "ganze": glyphen[2][1], "be": glyphen[3][1]}
     ergebnis = {"lilypond": version, "quelle": hashlib.sha256(QUELLE.read_bytes()).hexdigest()[:12], "zeichen": {}}
     for name in ZEICHEN:
         pts = pfad_punkte(ds[name])
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         # Außenmaße in Schrifteinheiten, y nach oben (der Pfad ist so geschrieben und wird mit scale(.., -..) gespiegelt): links, unten, rechts, oben
         ergebnis["zeichen"][name] = {"d": ds[name], "box": [round(min(xs)), round(min(ys)), round(max(xs)), round(max(ys))]}
-    # Plausibilität: der Schlüssel ist das höchste Zeichen, der Notenkopf breiter als hoch, das Kreuz höher als breit
+    # Plausibilität: der Violinschlüssel ist das höchste Zeichen, der Notenkopf breiter als hoch, das Kreuz höher als breit; der Bassschlüssel (Ursprung auf der F-Linie)
+    # reicht deutlich tiefer unter seinen Ursprung als darüber und ist niedriger als der Violinschlüssel
     b = {k: v["box"] for k, v in ergebnis["zeichen"].items()}
     hoehe = {k: v[3] - v[1] for k, v in b.items()}; breite = {k: v[2] - v[0] for k, v in b.items()}
-    if not (hoehe["schluessel"] > hoehe["kreuz"] > breite["kreuz"] and breite["ganze"] > hoehe["ganze"] and hoehe["be"] > breite["be"]):
+    bass = b["bassschluessel"]
+    if not (hoehe["schluessel"] > hoehe["bassschluessel"] > hoehe["kreuz"] > breite["kreuz"] and breite["ganze"] > hoehe["ganze"] and hoehe["be"] > breite["be"] and -bass[1] > bass[3] > 0):
         abbruch(f"die Maße der Zeichen sind unplausibel ({b}) – stimmt die Reihenfolge?")
     return ergebnis
 
@@ -151,13 +153,13 @@ def erzeuge() -> dict:
 def modul_text(e: dict) -> str:
     z = e["zeichen"]
     zeilen = [
-        "// Notenzeichen für den Notenlesetrainer (docs/lesen/): Violinschlüssel, ganze Note, Kreuz und B als Pfade der Schrift Emmentaler,",
+        "// Notenzeichen für den Notenlesetrainer (docs/lesen/): Violin- und Bassschlüssel, ganze Note, Kreuz und B als Pfade der Schrift Emmentaler,",
         "// gelesen aus dem SVG von LilyPond. ERZEUGT von tools/notenzeichen.py aus tools/lilypond/notenzeichen.ly – nicht von Hand ändern;",
         "// tests/notenzeichen.test.mjs gleicht diese Datei mit der Ausgabe des Werkzeugs ab.",
         "//",
         "// Koordinaten wie in der Schrift: y nach oben, Ursprung des Zeichens bei (0, 0); `d` ist der Pfad, `box` das Außenmaß [links, unten, rechts, oben].",
         f"// Gezeichnet wird mit scale({EINHEIT}, -{EINHEIT}) je Linienabstand (EINHEIT = Linienabstand je Schrifteinheit), der Ursprung liegt",
-        "// beim Schlüssel auf der G-Linie, beim Notenkopf links in der Mitte seiner Linie bzw. seines Zwischenraums, beim Kreuz und B links, das Kreuz",
+        "// beim Violinschlüssel auf der G-Linie, beim Bassschlüssel auf der F-Linie (zwischen seinen zwei Punkten), beim Notenkopf links in der Mitte seiner Linie bzw. seines Zwischenraums, beim Kreuz und B links, das Kreuz",
         "// in der Mitte seiner Höhe auf der Linie der Note und das B mit dem Bauch auf der Linie der Note.",
         f'export const LILYPOND = "{e["lilypond"]}";',
         f'export const QUELLE = "{e["quelle"]}";   // Anfang von SHA-256 über tools/lilypond/notenzeichen.ly',

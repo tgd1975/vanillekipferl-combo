@@ -1,8 +1,9 @@
 // Medaille und Sprechblase im Browser (Konzept Abzeichen 5.1 und 5.2); die Rechnung steht in abzeichen.js, das Aussehen in ../medaille.css.
 // Eine Medaille ist ein Knopf mit `aria-describedby` auf ihre Sprechblase. Die Blase öffnet bei Maus (Darüberfahren), Antippen und Tastaturfokus;
 // ein zweites Tippen oder ein Tippen daneben schließt sie; es ist immer nur eine offen. Kein `title`-Tooltip.
-import { abgleichen, medaillen, medailleText, istNeu, reihe, RANG_NAME, mitRang } from "./abzeichen.js?v=6eb836c8";
-import { ladeListe } from "./liste.js?v=6eb836c8";
+import { abgleichen, medaillen, medailleText, istNeu, reihe, RANG_NAME, mitRang } from "./abzeichen.js?v=3831773d";
+import { ladeListe } from "./liste.js?v=3831773d";
+import { NOTENZEICHEN } from "./notenzeichen.js?v=3831773d";
 const VER = new URL(import.meta.url).search;   // der Stempel dieser Fassung, für die Liederliste
 
 const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -42,6 +43,16 @@ function zeige(w, anheften) {
   if (r.bottom > innerHeight - 8 && w.getBoundingClientRect().top > r.height + 20) b.classList.add("oben");
 }
 
+// Der Bassschlüssel als kleines SVG aus den Pfaden der Notenzeichen (Schrift: y nach oben, darum gespiegelt)
+function bassZeichen() {
+  const { d, box } = NOTENZEICHEN.bassschluessel, ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg"), pfad = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", `${box[0]} ${-box[3]} ${box[2] - box[0]} ${box[3] - box[1]}`); svg.setAttribute("class", "m-schluessel"); svg.setAttribute("focusable", "false");
+  pfad.setAttribute("d", d); pfad.setAttribute("transform", "scale(1 -1)");
+  svg.append(pfad);
+  return svg;
+}
+
 let gezaehlt = 0;
 /**
  * Die Medaille als Element: `<span class="mw">` mit Knopf und Blase. `neu`: Rang seit dem letzten Blick. `basis`: Weg zu docs/ („“, „../“) für den Link in der Blase.
@@ -59,7 +70,13 @@ export function medailleEl(m, { neu: istNeuer = false, basis = "", ohneLink = fa
   const motiv = neu("span", "m-motiv", m.motiv); motiv.setAttribute("aria-hidden", "true");
   b.append(motiv);
   w.append(b);
-  if (m.zeichen) { const z = neu("span", "m-zeichen", m.zeichen); z.setAttribute("aria-hidden", "true"); w.append(z); }
+  const bass = m.schluessel === "bass";   // eine Medaille im Bassschlüssel trägt vor dem Zeichen einen kleinen Bassschlüssel (kein Unicode-Zeichen: das fehlt auf vielen Handys)
+  if (m.zeichen || bass) {
+    const z = neu("span", `m-zeichen${bass ? " m-bass" : ""}`); z.setAttribute("aria-hidden", "true");
+    if (bass) z.append(bassZeichen());
+    if (m.zeichen) z.append(m.zeichen);
+    w.append(z);
+  }
   if (m.rang) {
     const p = neu("span", "m-punkte"); p.setAttribute("aria-hidden", "true");
     for (let i = 0; i < ({ bronze: 1, silber: 2, gold: 3 })[m.rang]; i++) p.append(neu("i"));

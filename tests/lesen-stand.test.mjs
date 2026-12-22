@@ -1,5 +1,5 @@
 // Notenlesetrainer, Stufe 5 (Konzept konzept/offen/notenlesen.md, Abschnitt 8): der Stand je Note (sitzt · geht · unsicher · neu), die Lernrunde zieht Unsicheres öfter
-// (Gewichte, fester Zufall), die Challenge zählt für den Stand mit, „Meine Noten“ überlebt das Neuladen (Speicher Version 3, Version 1 und 2 bleiben lesbar),
+// (Gewichte, fester Zufall), die Challenge zählt für den Stand mit, „Meine Noten“ überlebt das Neuladen (Speicher Version 4, Version 1 bis 3 bleiben lesbar),
 // „Stand zurücksetzen“ lässt Ränge, Medaillen und Freigeschaltetes stehen, gesperrter Speicher.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -188,13 +188,13 @@ test("Meine Noten: „31 von 52 Noten sitzen“ – gezählt über alle 52 und j
 });
 
 // ---------------------------------------------------------------- Speicher: versioniert, rückwärtsverträglich
-test("Die Karte überlebt das Neuladen: der Stand je Note steht in vk.lesen (Version 3) und wird beim Öffnen wieder gelesen", () => {
+test("Die Karte überlebt das Neuladen: der Stand je Note steht in vk.lesen (Version 4) und wird beim Öffnen wieder gelesen", () => {
   const sp = speicher(), stand = N.leseStand(sp);
   N.lerne(stand, [{ note: nach("d'"), richtig: false }, { note: nach("cis'"), richtig: true, sek: 1.46 }]);
   N.lerne(stand, [{ note: nach("d'"), richtig: true, sek: 1 }]);
   assert.equal(N.schreibeStand(sp, stand), true);
   const roh = JSON.parse(sp.getItem("vk.lesen"));
-  assert.equal(roh.v, 3);
+  assert.equal(roh.v, 4);
   assert.deepEqual(roh.noten, { "d'": [[0, null], [1, 1]], "cis'": [[1, 1.5]] });
   const neu = N.leseStand(sp);                         // „Neuladen“: alles frisch aus dem Speicher
   assert.deepEqual(neu.noten, stand.noten);
@@ -215,7 +215,7 @@ test("Version 1 und 2 (Stufe 1 bis 4, ohne `noten`) werden weiter gelesen, beim 
     assert.deepEqual(N.leseEinstellung(sp, stand), { vorzeichen: "kreuz", bereich: "darueber", klang: false });
     N.lerne(stand, [{ note: nach("g'"), richtig: true, sek: 1 }]); N.schreibeStand(sp, stand);
     const neu = JSON.parse(sp.getItem("vk.lesen"));
-    assert.equal(neu.v, 3); assert.deepEqual(neu.noten, { "g'": [[1, 1]] });
+    assert.equal(neu.v, 4); assert.deepEqual(neu.noten, { "g'": [[1, 1]] });
     assert.equal(neu.vorzeichen, "kreuz", "die Wahl bleibt"); assert.deepEqual(neu.saetze["ohne.kern"].raenge, alt.saetze["ohne.kern"].raenge);
     assert.equal(neu.saetze["kreuz.kern"].challenge?.noten, v === 2 ? 17 : undefined);
   }
@@ -318,7 +318,7 @@ test("Seite: die Lernrunde zieht nach Gewicht, beide Runden schreiben in den Sta
   assert.match(js, /neueChallenge\(\{ satz: R\.satz, zufall: R\.zufall \}\)/, "die Challenge zieht reinen Zufall");
   assert.equal((js.match(/N\.lerne\(stand, R\.ergebnisse\)/g) || []).length, 2, "Lernrunde und Challenge tragen ihre Antworten ein");
   assert.match(js, /N\.antwortEintrag\(z, true\)/); assert.match(js, /N\.antwortEintrag\(z, false\)/);
-  assert.match(js, /N\.setzeZurueck\(stand\);\s*\/\/[^\n]*\n\s*N\.schreibeStand\(speicher, stand\)/, "Zurücksetzen schreibt den Stand");
+  assert.match(js, /N\.setzeZurueck\(stand, s\);\s*\/\/[^\n]*\n\s*N\.schreibeStand\(speicher, stand\)/, "Zurücksetzen (im gewählten Schlüssel) schreibt den Stand");
   assert.match(js, /zeigeKarte\(true\)/); assert.match(js, /karteGruppenSvg/);
   // abgebrochene Runde schreibt nichts: die Abbruch-Funktion ruft weder lerne noch schreibeStand
   const zurueck = /function zurueckZumStart\(\) \{[\s\S]*?\n\}/.exec(js)[0];

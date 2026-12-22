@@ -51,7 +51,7 @@ test("Kennung: lesen.violin.<vorzeichen>.<bereich> für alle 16 Sets, in beide R
 });
 
 test("Kennung: was keine Kennung des Notenlesetrainers ist, ist keine – zu wenige oder zu viele Teile, unbekannter Schlüssel, Vorzeichen oder Bereich", () => {
-  for (const k of ["lesen.violin.kreuz", "lesen.violin.kreuz.kern.x", "lesen.bass.kreuz.kern", "lesen.violin.doppel.kern", "lesen.violin.kreuz.mitte", "gesang.sequenzen", "stueck.stille-nacht.sopran", "lagen.gitarre.stamm", "", "lesen"])
+  for (const k of ["lesen.violin.kreuz", "lesen.violin.kreuz.kern.x", "lesen.alt.kreuz.kern", "lesen.violin.doppel.kern", "lesen.violin.kreuz.mitte", "gesang.sequenzen", "stueck.stille-nacht.sopran", "lagen.gitarre.stamm", "", "lesen"])
     assert.equal(N.medailleSatz(k), null, k);
 });
 
@@ -72,7 +72,7 @@ test("rangDef, meldungText und Titel kennen vier Teile; die Kennungen mit zwei o
   // eine Kennung mit vier Teilen gehört nie zu einem Stück: der vierte Teil wird nicht stillschweigend abgeschnitten
   assert.equal(A.rangDef("stueck.stille-nacht.sopran.kern", "silber", stuecke), null);
   assert.equal(A.rangDef("lied.stille-nacht.sopran.x", "silber", stuecke), null);
-  assert.equal(A.rangDef("lesen.bass.kreuz.kern", "silber"), null, "unbekannter Schlüssel");
+  assert.equal(A.rangDef("lesen.alt.kreuz.kern", "silber"), null, "unbekannter Schlüssel");
   assert.equal(A.meldungText("lesen.violin.kreuz.mitte", "silber"), "");
 });
 
@@ -375,9 +375,9 @@ test("Liste: die Medaillen jeder Gruppe haben, was Liste und Sprechblase brauche
   for (const m of lesenMed(sp)) {
     assert.equal(m.bereich, "lesen");
     assert.match(m.titel, /^Notenlesen · /);
-    assert.equal(m.link, "lesen/");
+    assert.equal(m.link, "lesen/?schluessel=violin");
     assert.ok(m.blase.zeilen.length >= 1, m.id);
-    assert.equal(m.blase.link.href, "lesen/");
+    assert.equal(m.blase.link.href, "lesen/?schluessel=violin");
     assert.equal(m.blase.link.text, "Zum Notenlesetrainer");
     assert.equal(m.raenge.length, 3);
     assert.ok(m.unter, m.id);
@@ -400,7 +400,7 @@ test("Ablauf: Runde um Runde bis Gold – Meldung nur beim neuen Rang, Bereiche 
   assert.deepEqual(abz(sp).erreicht[id("kreuz", "kern")], { bronze: Z0, silber: Z1, gold: Z1 });
   // vk.lesen trägt dieselben Ränge (Stufe 1 bis 3 bleiben lesbar und geschrieben)
   assert.deepEqual(Object.keys(N.leseStand(sp).saetze["kreuz.kern"].raenge), ["bronze", "silber", "gold"]);
-  assert.equal(JSON.parse(sp.getItem("vk.lesen")).v, 3);   // seit Stufe 5 Version 3 (daneben der Stand je Note); Version 1 und 2 bleiben lesbar
+  assert.equal(JSON.parse(sp.getItem("vk.lesen")).v, 4);   // seit Stufe 6 Version 4 (der Bass unter `bass`); Version 1 bis 3 bleiben lesbar
 });
 
 // ---------------------------------------------------------------- Seiten (Quelltexte)
