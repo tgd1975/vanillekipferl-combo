@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as N from "../docs/js/notenlesen.js";
+import { LS, HALB, TAKT, ZIEL_X, KOPF_BREITE, bahnGeometrie, TEMPO_REIHE, bereichPlaetze, noteSvg, platzSvg, bahnSvg, zeilenSvg, rueckSvg, liniernSvg, geometrie, reichtBis } from "../docs/lesen/zeile.js";
 import { NOTENZEICHEN } from "../docs/js/notenzeichen.js";
-import { LS, HALB, TAKT, ZIEL_X, KOPF_BREITE, bahnGeometrie, TEMPO_REIHE, bereichPlaetze, noteSvg, platzSvg, bahnSvg, zeilenSvg, rueckSvg, liniernSvg, geometrie } from "../docs/lesen/zeile.js";
 
 const zahlen = (s, re) => [...s.matchAll(re)].map((m) => +m[1]);
 const kopf = (svg) => { const m = /class="nkopf" transform="translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(svg); return { x: +m[1], y: +m[2] }; };
@@ -240,7 +240,7 @@ test("Karte: die Noten sind dieselben wie auf der Bahn und nie gefärbt – der 
     // alles in den Noten (Gruppe .note) ist ein Pfad der Schrift oder eine Hilfslinie – ohne Klasse des Stands
     for (const note of svg.match(/<g class="note"[\s\S]*?<\/g><\/g>/g)) assert.doesNotMatch(note, /k-(sitzt|geht|unsicher|neu)|style=/);
     // das Notenbild gleicht dem der Bahn: dieselbe Funktion, dieselben Pfade für Kopf, Kreuz und B
-    const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: 0, breite: 1 });
+    const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: 0, breite: 1, ...reichtBis(noten) });
     for (const n of noten) assert.ok(svg.includes(noteSvg(n, geo)), `${n.id}: dieselbe Note wie auf der Bahn`);
   });
   assert.deepEqual(MARKEN_ZEICHEN, { sitzt: "✓", geht: "~", unsicher: "!", neu: "" });
@@ -372,3 +372,53 @@ test("Bass: die Karte hat 52 Noten, bricht bei c' um (14 + 8, 10 + 5) und nennt 
   const svg = karteGruppenSvg(gr, reihum, { px: 820, umbruch: false })[0][0].svg;
   for (const n of ohne) assert.ok(svg.includes(`data-id="${n.id.replace(/'/g, "'")}"`), n.id);
 });
+
+// ---------------------------------------------------------------- Kein Zeichen ragt aus dem Bild (Kopf und Vorzeichen, Außenmaß aus notenzeichen.js)
+// Die Zeichen eines SVG mit ihren Kanten in SVG-Einheiten (die Verschiebungen der Gruppen zählen mit)
+function zeichenKanten(svg) {
+  const stapel = [{ x: 0, y: 0 }], aus = [];
+  for (const [, zu, g, gx, gy, x, y, sx, sy, d] of svg.matchAll(/(<\/g>)|(<g\b)(?:[^>]*?transform="translate\(([-\d.]+) ([-\d.]+)\)")?[^>]*>|<path\b[^>]*?transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+) ([-\d.]+)\)" d="([^"]*)"/g)) {
+    const o = stapel[stapel.length - 1];
+    if (zu) stapel.pop();
+    else if (g) stapel.push({ x: o.x + +(gx || 0), y: o.y + +(gy || 0) });
+    else {
+      const name = Object.keys(NOTENZEICHEN).find((k) => NOTENZEICHEN[k].d === d), box = NOTENZEICHEN[name].box;
+      aus.push({ name, links: o.x + +x + box[0] * sx, rechts: o.x + +x + box[2] * sx, oben: o.y + +y + box[3] * sy, unten: o.y + +y + box[1] * sy });
+    }
+  }
+  return aus;
+}
+const bilder = (html) => [...html.matchAll(/<svg [^>]*viewBox="0 0 ([\d.]+) ([\d.]+)"[\s\S]*?<\/svg>/g)].map(([svg, w, h]) => ({ svg, w: +w, h: +h }));
+function imBild(z, b, was, { unten = b.h, quer = true } = {}) {
+  assert.ok(z.oben >= -0.01, `${was}: ${z.name} ragt oben hinaus (${z.oben.toFixed(2)})`);
+  assert.ok(z.unten <= unten + 0.01, `${was}: ${z.name} ragt unten hinaus (${z.unten.toFixed(2)} über ${unten.toFixed(2)})`);
+  if (quer) assert.ok(z.links >= -0.01 && z.rechts <= b.w + 0.01, `${was}: ${z.name} ragt seitlich hinaus`);
+}
+
+for (const schluessel of N.SCHLUESSEL) {
+  test(`Kein Zeichen ragt aus der viewBox, keines in die Namen: alle Sets (${schluessel})`, () => {
+    for (const satz of N.alleSaetze(schluessel)) {
+      const vorrat = N.tonvorrat(satz).sort((a, b) => a.platz - b.platz || a.vz - b.vz), was = N.satzKey(satz);
+      // die Merkhilfe (höchstens 7 je Zeile) und jede Note allein in ihrer Zeile – so hoch, wie nur sie es braucht („Das noch nicht“ mischt beliebig)
+      const rows = Math.ceil(vorrat.length / 7);
+      for (const html of [zeilenSvg(vorrat, { proZeile: Math.ceil(vorrat.length / rows) }), ...vorrat.map((n) => zeilenSvg([n], { proZeile: 1 }))])
+        for (const b of bilder(html)) {
+          const namen = [...b.svg.matchAll(/class="name" x="0" y="([\d.]+)"/g)].map((m) => +m[1]);
+          assert.ok(namen.length);
+          for (const z of zeichenKanten(b.svg)) imBild(z, b, was, { unten: namen[0] - 11 });   // die Namen sind 11 Einheiten hoch
+        }
+      for (const tempo of [false, true]) for (const b of bilder(bahnSvg(satz.bereich, vorrat, { schluessel, tempo }))) for (const z of zeichenKanten(b.svg)) imBild(z, b, `${was} (Bahn)`, { quer: false });   // die Noten rechts warten außerhalb
+    }
+  });
+  test(`Kein Zeichen ragt aus der viewBox, keines in die Marken: die Karte „Meine Noten“ (${schluessel})`, () => {
+    const gruppen = N.karteNoten(schluessel).map((g) => g.noten);
+    for (const umbruch of [true, "alle", false]) for (const px of [300, 360, 800])
+      for (const { svg, w, h } of karteGruppenSvg(gruppen, () => "sitzt", { px, umbruch }).flat()) {
+        const marken = [...svg.matchAll(/class="k-sitzt" transform="translate\([\d.]+ ([\d.]+)\)"[\s\S]*?<circle r="([\d.]+)"/g)].map((m) => m[1] - m[2]);
+        assert.ok(marken.length);
+        const zeichen = zeichenKanten(svg);
+        assert.ok(zeichen.some((z) => z.name === "ganze"));
+        for (const z of zeichen) imBild(z, { w, h }, `Karte ${umbruch} ${px}`, { unten: z.name === "schluessel" || z.name === "bassschluessel" ? h : Math.min(...marken) });
+      }
+  });
+}

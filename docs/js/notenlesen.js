@@ -601,10 +601,13 @@ export function setzeZurueck(stand, schluessel = "violin") {
 }
 // Die Wahl (Vorzeichen, Bereich, Klang, Schlüssel), geprüft; ein gesperrter Bereich fällt auf die Kernoktave zurück, ein nicht angebotenes Vorzeichen auf „ohne“, alles außer „bass“ auf den
 // Violinschlüssel (dann steht `schluessel` nicht im Ergebnis). Vorzeichen und Bereich gelten für beide Schlüssel, freigeschaltet wird je Schlüssel.
+// Der gemerkte Bereich ist der Wunsch: der zuletzt selbst gewählte. Ist er in einem Set noch zu (jeder Schlüssel schaltet für sich frei), zeigt die Seite dort die Kernoktave – gemerkt bleibt der Wunsch
+export function leseBereichWunsch(speicher) { const b = rohstand(speicher).bereich; return BEREICHE.includes(b) ? b : VORGABE.bereich; }
+export const mitWunschBereich = (stand, satz, wunsch) => ({ ...satz, bereich: BEREICHE.includes(wunsch) && offen(stand, { ...satz, bereich: wunsch }) ? wunsch : VORGABE.bereich });
 export function leseEinstellung(speicher, stand = leerStand(), angebot = VORZEICHEN_ANGEBOT) {
   const o = rohstand(speicher);
   const vorzeichen = angebot.includes(o.vorzeichen) ? o.vorzeichen : VORGABE.vorzeichen, schluessel = schluesselVon(o);
-  const bereich = BEREICHE.includes(o.bereich) && offen(stand, mitSchluessel({ vorzeichen, bereich: o.bereich }, schluessel)) ? o.bereich : VORGABE.bereich;
+  const { bereich } = mitWunschBereich(stand, mitSchluessel({ vorzeichen }, schluessel), o.bereich);
   return mitSchluessel({ vorzeichen, bereich, klang: typeof o.klang === "boolean" ? o.klang : VORGABE.klang }, schluessel);
 }
 export function schreibeEinstellung(speicher, teil) {

@@ -5,10 +5,10 @@
 // steckt im Set (`R.satz.schluessel`, nur beim Bass). Gemerkt wird alles unter `vk.lesen`: die Wahl (Schlüssel, Bereich, Klang), je Set der Stand mit den Rängen und dem Bestwert der
 // Challenge und der Stand je Note, beides je Schlüssel getrennt; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=a50b2efd";
-import * as A from "../js/abzeichen.js?v=a50b2efd";
-import { medailleEl } from "../js/medaille.js?v=a50b2efd";
-import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=a50b2efd";
+import * as N from "../js/notenlesen.js?v=69984ee7";
+import * as A from "../js/abzeichen.js?v=69984ee7";
+import { medailleEl } from "../js/medaille.js?v=69984ee7";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=69984ee7";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -24,6 +24,7 @@ if (ausAdresse) {
 }
 const cfg = N.leseEinstellung(speicher, stand);
 const merke = (teil) => { Object.assign(cfg, teil); N.schreibeEinstellung(speicher, teil); };
+let wunsch = N.leseBereichWunsch(speicher);   // der selbst gewählte Bereich; `R.satz.bereich` ist davon die Anzeige (Kernoktave, solange er im Set zu ist)
 const reduziert = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Die Runde: phase „bereit“ (Startbild), „lauf“ (Runde läuft), „falsch“ (Halt nach einem Fehler, nur Lernrunde), „fine“ (Ende der Challenge: die Bahn bleibt stehen),
@@ -132,7 +133,7 @@ function uebersichtTippen(e) {
   if (!b) return;
   const satz = N.mitSchluessel({ vorzeichen: b.dataset.v, bereich: b.dataset.b }, schluessel());
   if (!N.offen(stand, satz)) { $("ueHinweis").textContent = `${N.satzKurz(satz)}: ${N.sperrText(satz)}.`; return; }
-  R.satz = satz; merke({ vorzeichen: satz.vorzeichen, bereich: satz.bereich });
+  R.satz = satz; wunsch = satz.bereich; merke({ vorzeichen: satz.vorzeichen, bereich: satz.bereich });
   zeichneWahl(); zeichneStart(); $("uebersicht").open = false;
 }
 function zeigePhase() {
@@ -488,20 +489,20 @@ function standLoeschen() {
 // ------------------------------------------------------------------ Bedienung
 function waehleBereich(bereich) {
   if (!N.BEREICHE.includes(bereich) || !N.offen(stand, { ...R.satz, bereich })) return;
-  R.satz = { ...R.satz, bereich }; merke({ bereich });
+  R.satz = { ...R.satz, bereich }; wunsch = bereich; merke({ bereich });
   zeichneWahl(); zeichneStart();
 }
 function waehleVorzeichen(v) {
   if (!N.VORZEICHEN_ANGEBOT.includes(v)) return;
-  const bereich = N.offen(stand, { ...R.satz, vorzeichen: v }) ? R.satz.bereich : N.VORGABE.bereich;
-  R.satz = { ...R.satz, vorzeichen: v, bereich }; merke({ vorzeichen: v, bereich });
+  const folgt = R.satz.bereich === wunsch;   // nein: der Wunsch war bisher zu (Schlüssel gewechselt), er bleibt gemerkt
+  R.satz = N.mitWunschBereich(stand, { ...R.satz, vorzeichen: v }, wunsch);
+  if (folgt) wunsch = R.satz.bereich;
+  merke({ vorzeichen: v, bereich: wunsch });
   zeichneWahl(); zeichneStart();
 }
 function waehleSchluessel(s) {
   if (!N.SCHLUESSEL.includes(s) || s === schluessel()) return;
-  const wunsch = N.mitSchluessel(R.satz, s);
-  const bereich = N.offen(stand, wunsch) ? wunsch.bereich : N.VORGABE.bereich;   // jeder Schlüssel schaltet für sich frei
-  R.satz = { ...wunsch, bereich }; merke({ schluessel: s, bereich });
+  R.satz = N.mitWunschBereich(stand, N.mitSchluessel(R.satz, s), wunsch); merke({ schluessel: s });   // jeder Schlüssel schaltet für sich frei
   rueckfrage(false);   // eine offene Rückfrage nannte den alten Schlüssel
   zeichneWahl(); zeichneStart();
 }
@@ -527,7 +528,7 @@ function verdrahte() {
   window.addEventListener("resize", () => { if (ansicht === "karte") zeichneKarte(); });
   $("naechsteBtn").addEventListener("click", () => {
     const n = N.naechstesSatz(stand, R.satz);
-    R.satz = n; merke({ vorzeichen: n.vorzeichen, bereich: n.bereich }); R.phase = "bereit";
+    R.satz = n; wunsch = n.bereich; merke({ vorzeichen: n.vorzeichen, bereich: n.bereich }); R.phase = "bereit";
     zeichneWahl(); zeichneStart(); zeigePhase();
   });
   $("pauseBtn").addEventListener("click", pause);
@@ -560,7 +561,7 @@ zeichneWahl(); zeichneStart(); zeigePhase();
 // zum Nachsehen in der Konsole und für tools/layout-pruefen.cjs (die Uhr lässt sich anhalten und von Hand vorspulen)
 globalThis.VKN = {
   get runde() { return R; },
-  setze(satz) { R.satz = N.mitSchluessel(satz, satz.schluessel || schluessel()); Object.assign(cfg, R.satz, { schluessel: schluessel() }); zeichneWahl(); zeichneStart(); zeigePhase(); },
+  setze(satz) { R.satz = N.mitSchluessel(satz, satz.schluessel || schluessel()); Object.assign(cfg, R.satz, { schluessel: schluessel() }); wunsch = R.satz.bereich; zeichneWahl(); zeichneStart(); zeigePhase(); },
   starte,
   starteChallenge: () => starte("challenge"),
   antworte,

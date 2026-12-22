@@ -2,6 +2,7 @@
 // Speicher (Version 1 bis 3 bleiben lesbar, Version 4), Medaillen, Adresse „?schluessel=bass“ und Merkhilfe
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import * as N from "../docs/js/notenlesen.js";
 import * as A from "../docs/js/abzeichen.js";
 
@@ -228,4 +229,27 @@ test("Merkhilfe Bass: F-Schlüssel, die Merksätze des Besitzers wörtlich, Anke
   assert.match(alle, /\+ darunter: Unter der Notenzeile: das F gleich unter der untersten Linie, das E auf der ersten Hilfslinie, das tiefe C auf der zweiten – dazwischen hängt das D\./);
   assert.match(alle, /Mit Vorzeichen: Kreuz/);
   assert.deepEqual(N.merkhilfe(violin("gemischt", "alle")).map((a) => a.titel), N.merkhilfe(bass("gemischt", "alle")).map((a) => a.titel));
+});
+
+test("Schlüsselwechsel: der gewählte Bereich bleibt gemerkt; die Kernoktave ist im anderen Schlüssel nur die Anzeige", () => {
+  const sp = speicher();
+  const stand = N.leerStand();
+  for (const b of ["kern", "darueber", "darunter"]) runde(stand, violin("ohne", b), 20);
+  N.schreibeStand(sp, stand);
+  N.schreibeEinstellung(sp, { bereich: "alle" });
+  const lies = () => N.leseEinstellung(sp, N.leseStand(sp));
+  assert.equal(lies().bereich, "alle");
+  N.schreibeEinstellung(sp, { schluessel: "bass" });   // so merkt die Seite den Wechsel: nur den Schlüssel
+  assert.equal(lies().bereich, "kern", "im Bass noch zu");
+  assert.equal(N.leseBereichWunsch(sp), "alle", "auch nach dem Neuladen");
+  assert.equal(N.mitWunschBereich(stand, bass("ohne", "kern"), N.leseBereichWunsch(sp)).bereich, "kern");
+  assert.equal(N.mitWunschBereich(stand, violin("ohne", "kern"), N.leseBereichWunsch(sp)).bereich, "alle");
+  N.schreibeEinstellung(sp, { schluessel: "violin" });
+  assert.equal(lies().bereich, "alle");
+  assert.equal(N.leseBereichWunsch(speicher()), "kern");
+  // die Seite: der Wechsel merkt nur den Schlüssel und zeigt den Wunsch, soweit er offen ist
+  const js = readFileSync(new URL("../docs/lesen/lesen.js", import.meta.url), "utf8"), wechsel = /function waehleSchluessel\(s\) \{[\s\S]*?\n\}/.exec(js)[0];
+  assert.match(wechsel, /merke\(\{ schluessel: s \}\)/);
+  assert.doesNotMatch(wechsel, /merke\([^)]*bereich|wunsch =/);
+  assert.match(wechsel, /N\.mitWunschBereich\(stand, N\.mitSchluessel\(R\.satz, s\), wunsch\)/);
 });

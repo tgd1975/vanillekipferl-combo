@@ -99,8 +99,8 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 .ue-feld { display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 44px; padding: 3px 0 2px; font: inherit; color: var(--ink); background: transparent; border: 2px solid transparent; border-radius: 12px; cursor: pointer; }
 .ue-feld.an { border-color: var(--acc); }
 .ue-feld.gesperrt { cursor: help; opacity: .5; }
-.ue-feld .mw { margin: 0 8px 6px 0; }   /* rechts Platz für das Zeichen, das aus der Medaille ragt */
-.ue-leer { display: block; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 50%; border: 2px dashed var(--line); }
+.ue-feld .mw { margin: 0 8px 12px 0; }   /* das Zeichen ragt 8px aus der Medaille: rechts Platz dafür, und unten so viel, dass es den Bestwert nicht verdeckt */
+.ue-leer { display: block; width: 44px; height: 44px; margin-bottom: 12px; border-radius: 50%; border: 2px dashed var(--line); }
 .ue-best { display: block; min-height: 1em; font-size: .78rem; line-height: 1; color: var(--muted); font-weight: 600; }
 .ue-feld:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .ue-hinweis { min-height: 1.35em; margin: 2px 0 0; font-size: .85rem; line-height: 1.35; color: var(--ink); }
