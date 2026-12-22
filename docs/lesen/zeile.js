@@ -3,8 +3,8 @@
 // Schlüssel, ganze Note, Kreuz und B sind Pfade der Schrift Emmentaler aus ../js/notenzeichen.js (erzeugt von tools/notenzeichen.py).
 // Alle Farben kommen über CSS (lesen.css): Linien, Schlüssel und Noten zeichnen mit currentColor – rein schwarz auf weiß bzw. weiß auf schwarz,
 // nie gefärbt; Rückmeldung geben nur Band, Ziellinie, Zeichen und Namen.
-import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=dadd1e60";
-import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=dadd1e60";
+import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=e3f0d65a";
+import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=e3f0d65a";
 
 export const LS = 10;                         // SVG-Einheiten je Linienabstand (so bleiben Schrift und Linien in ganzen Zahlen)
 export const HALB = LS / 2;                   // ein halber Linienabstand: ein Platz auf der Zeile
@@ -160,9 +160,13 @@ export function zeilenSvg(noten, { proZeile = 8, namen = true, abstand = 3.9 * L
 // Zeichen darunter, nie als Farbe der Note. Hat eine Note weniger als 20 px Breite, bricht die Zeile in zwei um (c bis h', c'' bis c''').
 export const KARTE_MIN_PX = 20;
 const KARTE_VORN = SCHLUESSEL_RECHTS + 1.4 * LS;                                    // links vom ersten Notenkopf: der Schlüssel
-export const karteSpalte = (noten) => (noten.some((n) => n.vz !== 0) ? 4.2 : 3.4) * LS;   // mit Vorzeichen braucht jede Spalte Platz für Kreuz oder B vor dem Kopf
+// Jede Note steht in einer Spalte gleicher Breite; die Spalte ist so breit, wie das engste Paar es braucht – dieselbe Regel wie in `zeilenMitten` (rechter Rand der einen, linker Rand der
+// nächsten und eine halbe Kopfbreite Luft): so stößt kein Kreuz und kein B an den Kopf davor, und die Hilfslinien benachbarter Noten fließen nie zu einer Linie zusammen
+export const karteSpalte = (noten) => Math.max(3.9 * LS, ...noten.slice(1).map((n, i) => rechtsVon(noten[i]) + linksVon(n) + LUFT_MIN));
 const karteBreite = (anzahl, spalte) => KARTE_VORN + anzahl * spalte + 0.4 * LS;
-const markeD = (spalte) => Math.min(0.72 * spalte, 3 * LS);                         // Durchmesser der Scheibe
+const markeD = (spalte) => Math.min(0.8 * spalte, 3.4 * LS);                         // Durchmesser der Scheibe
+// Der Name einer Note für Bildschirmleser und die Mausanzeige: „Cis eingestrichen“, „C klein“ (das tiefe c), „Des zweigestrichen“
+export const tonName = (n) => `${n.name} ${["klein", "eingestrichen", "zweigestrichen", "dreigestrichen"][n.okt - 3]}`;
 export const MARKEN_ZEICHEN = { sitzt: "✓", geht: "~", unsicher: "!", neu: "" };
 
 // Wie viele Zeilen die Noten einer Gruppe auf `px` Breite brauchen: eine, solange jede Note mindestens 20 px breit ist, sonst zwei (c bis h' und c'' bis c''')
@@ -184,11 +188,11 @@ export function karteZeileSvg(noten, standVon, { breite, spalte, beschreibung = 
     const cx = KARTE_VORN + (i + 0.5) * spalte, k = standVon(n);
     s += `<g transform="translate(${zahl(cx)} 0)">${noteSvg(n, geo)}</g>`;
     const r = k === "geht" ? d / 2 * 0.85 : k === "neu" ? d / 2 * 0.8 : d / 2;
-    marken += `<g class="k-${k}" transform="translate(${zahl(cx)} ${zahl(cy)})" data-id="${esc(n.id)}"><title>${esc(n.id)}: ${esc(({ neu: "noch nie gefragt", unsicher: "unsicher", geht: "geht", sitzt: "sitzt" })[k])}</title>` +
+    marken += `<g class="k-${k}" transform="translate(${zahl(cx)} ${zahl(cy)})" data-id="${esc(n.id)}"><title>${esc(tonName(n))}: ${esc(({ neu: "noch nie gefragt", unsicher: "unsicher", geht: "geht", sitzt: "sitzt" })[k])}</title>` +
       `<circle r="${zahl(r)}"/>` + (MARKEN_ZEICHEN[k] ? `<text style="font-size:${zahl(d * (k === "geht" ? 0.95 : 0.62))}px" y="${zahl(k === "geht" ? d * 0.04 : d * 0.03)}">${MARKEN_ZEICHEN[k]}</text>` : "") + `</g>`;
   });
   const svg = `<svg class="karte-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${zahl(geo.breite)} ${zahl(geo.hoehe)}" data-w="${zahl(geo.breite)}" data-h="${zahl(geo.hoehe)}" role="img" ` +
-    `aria-label="${esc(beschreibung)}: ${esc(noten.map((n) => `${n.id} ${({ neu: "neu", unsicher: "unsicher", geht: "geht", sitzt: "sitzt" })[standVon(n)]}`).join(", "))}" preserveAspectRatio="xMidYMid meet">` +
+    `aria-label="${esc(beschreibung)}: ${esc(noten.map((n) => `${tonName(n)} ${({ neu: "neu", unsicher: "unsicher", geht: "geht", sitzt: "sitzt" })[standVon(n)]}`).join(", "))}" preserveAspectRatio="xMidYMid meet">` +
     `<g class="notenzeile">${liniernSvg(geo)}</g>${s}<g class="marken-reihe">${marken}</g></svg>`;
   return { svg, w: geo.breite, h: geo.hoehe };
 }

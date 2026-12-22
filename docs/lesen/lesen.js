@@ -4,10 +4,10 @@
 // (Challenge), Pause, Ende; die Karte „Meine Noten“ und „Stand zurücksetzen“ (Stufe 5). Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang), je Set der Stand mit den
 // Rängen und dem Bestwert der Challenge und der Stand je Note; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=dadd1e60";
-import * as A from "../js/abzeichen.js?v=dadd1e60";
-import { medailleEl } from "../js/medaille.js?v=dadd1e60";
-import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=dadd1e60";
+import * as N from "../js/notenlesen.js?v=e3f0d65a";
+import * as A from "../js/abzeichen.js?v=e3f0d65a";
+import { medailleEl } from "../js/medaille.js?v=e3f0d65a";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=e3f0d65a";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -408,7 +408,7 @@ const KARTE_NAMEN = { ohne: "ohne Vorzeichen", kreuz: "mit Kreuz", b: "mit B" };
 const KARTE_KURZ = { ohne: "ohne", kreuz: "Kreuz", b: "B" };   // quer steht die Beschriftung links neben der Zeile und bleibt einzeilig
 const quer = () => matchMedia("(max-height: 500px) and (min-width: 600px)").matches;   // wie in lesen.css: die Beschriftung steht dann links neben der Zeile (64 px und 8 px Luft)
 function zeichneKarte() {
-  const box = $("karte"), px = (Math.floor(box.getBoundingClientRect().width) || 340) - (quer() ? 72 : 0), standVon = (n) => N.standAn(stand, n);
+  const box = $("karte"), px = (Math.floor(box.getBoundingClientRect().width) || 340) - (quer() ? 52 : 0), standVon = (n) => N.standAn(stand, n);
   $("karteZeile").textContent = N.sitzenText(N.zaehleStand(stand));
   const karten = N.karteNoten(), alle = karteGruppenSvg(karten.map((g) => g.noten), standVon, { px: px - 8, umbruch: !quer(), name: (i) => `Meine Noten ${KARTE_NAMEN[karten[i].vorzeichen]}` });   // 8 px: Rand und Polster des Blatts
   const gruppen = karten.map((g, i) => ({ g, zeilen: alle[i] }));
@@ -418,7 +418,11 @@ function zeichneKarte() {
   const svgs = [...box.querySelectorAll(".k-gruppe")].map((k) => [...k.querySelectorAll("svg")]);
   for (const reihe of svgs) for (const svg of reihe) { svg.style.width = "0"; svg.style.height = "0"; }
   const maße = gruppen.map(({ zeilen }) => zeilen[0].w).map((w) => (px - 8) / w);
-  const kopf = document.querySelector(".kopf").getBoundingClientRect().height, rest = window.innerHeight - kopf - document.querySelector("main").getBoundingClientRect().height - 2;   // was neben den Zeilen noch Platz hat
+  const kopf = document.querySelector(".kopf").getBoundingClientRect().height, main = document.querySelector("main");
+  // was neben den Zeilen noch Platz hat; quer steht links die Spalte mit „Zurück“ und der Legende (höher als die Zeilen mit Höhe 0), also zählt dort nur, was unter der Karte bleibt
+  const unten = [$("karteAnsicht"), main].reduce((u, e) => u + parseFloat(getComputedStyle(e).paddingBottom) + parseFloat(getComputedStyle(e).borderBottomWidth), 0);
+  const boxR = box.getBoundingClientRect(), fest = [...box.querySelectorAll(".k-gruppe")].reduce((a, k) => a + k.querySelector(".k-blatt").getBoundingClientRect().height + parseFloat(getComputedStyle(k).marginBottom), 0);   // quer steht die Beschriftung neben dem Blatt: nur das Blatt kostet Höhe
+  const rest = quer() ? window.innerHeight - boxR.top - fest - unten - 2 : window.innerHeight - kopf - main.getBoundingClientRect().height - 2;
   const hoch = gruppen.reduce((a, { zeilen }, i) => a + zeilen.reduce((b, z) => b + z.h * maße[i], 0), 0);
   const f = Math.max(0.3, Math.min(1, rest / hoch));
   svgs.forEach((reihe, i) => reihe.forEach((svg, j) => {

@@ -280,6 +280,28 @@ test("Karte: hat eine Note weniger als 20 px Breite, bricht die Zeile um (c bis 
 
 test("Karte: jede Marke hat einen Namen für Screenreader und Mausanzeige (Note und Stand), die Zeile eine Beschreibung", () => {
   const z = karteGruppenSvg(gruppen(), reihum, { px: 820, umbruch: false, name: (i) => `Zeile ${i}` })[0][0].svg;
-  assert.match(z, /<title>c: (sitzt|geht|unsicher|noch nie gefragt)<\/title>/); assert.match(z, /role="img" aria-label="Zeile 0: c /);
+  assert.match(z, /<title>C klein: (sitzt|geht|unsicher|noch nie gefragt)<\/title>/); assert.match(z, /role="img" aria-label="Zeile 0: C klein /);
+  assert.match(z, /<title>H zweigestrichen: /); assert.match(z, /<title>C dreigestrichen: /);
+  const k = karteGruppenSvg(gruppen(), reihum, { px: 820, umbruch: false })[1][0].svg, b = karteGruppenSvg(gruppen(), reihum, { px: 820, umbruch: false })[2][0].svg;
+  assert.match(k, /<title>Cis eingestrichen: /); assert.match(b, /<title>Des zweigestrichen: /); assert.doesNotMatch(k + b + z, /<title>[^<]*'/, "kein „cis'“ im Titel");
   assert.equal([...z.matchAll(/<title>/g)].length, 22);
+});
+
+test("Karte: dieselben Abstände wie auf den kleinen Zeilen – kein Kreuz und kein B stößt an den Kopf davor, die Hilfslinien laufen nie zusammen (alle drei Gruppen, ein- und zweizeilig)", () => {
+  const halb = KOPF_BREITE / 2;
+  for (const px of [335, 820]) for (const umbruch of [true, false]) {
+    karteGruppenSvg(gruppen(), reihum, { px, umbruch }).forEach((zeilen, g) => zeilen.forEach((z, j) => {
+      const reihe = randlagen(z.svg.replace(/<\/g><\/g><\/g>(?=<g transform|<g class="marken-reihe")/g, "</g></g><text></text></g>"))[0];   // `randlagen` liest bis zum Namen unter der Note; die Karte hat keinen, also ein leeres Textstück als Marke
+      assert.ok(reihe.length >= 5);
+      for (let i = 1; i < reihe.length; i++) {
+        const a = reihe[i - 1], b = reihe[i], was = `Gruppe ${g}, Zeile ${j}, Note ${i}, ${px}px`;
+        assert.ok(b.links - a.rechts >= halb - 0.02, `${was}: zwischen den Rändern nur ${(b.links - a.rechts).toFixed(1)} statt ${halb.toFixed(1)}`);
+        if (b.vzL !== null) assert.ok(b.vzL - a.kopf[1] >= halb - 0.02, `${was}: das Vorzeichen stößt an den Kopf davor`);
+        if (a.hl.length && b.hl.length) assert.ok(b.hl[0][0] - a.hl[0][1] >= halb - 0.02, `${was}: die Hilfslinien laufen zusammen`);
+        assert.ok(b.cx - a.cx >= 3.9 * LS - 0.02, `${was}: Mitte zu Mitte mindestens 3,9 Linienabstände`);
+      }
+    }));
+  }
+  // die Marken überlappen einander nie: ihr Durchmesser ist kleiner als die Spalte
+  for (const noten of gruppen()) { const svg = karteGruppenSvg([noten], reihum, { px: 820, umbruch: false })[0][0].svg; const xs = [...svg.matchAll(/transform="translate\((-?[\d.]+) [\d.]+\)" data-id/g)].map((m) => +m[1]); xs.slice(1).forEach((x, i) => assert.ok(x - xs[i] >= karteSpalte(noten) - 0.02)); }
 });

@@ -288,17 +288,17 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
   .knoepfe.start #challengeBtn, .knoepfe.start #karteBtn { min-height: 44px; font-size: 1rem; }
   .fine .f-zahl b { font-size: 1.8rem; }
 }
-/* Meine Noten quer: alle drei Zeilen müssen ohne Scrollen ins Bild – die Beschriftung steht links neben der Zeile statt darüber (einzeilig), die Legende rechts daneben statt darunter
-   (die Zeilen sind hier an der Höhe gebunden, an der Breite ist Platz), der Hinweis entfällt */
+/* Meine Noten quer: alle drei Zeilen müssen ohne Scrollen ins Bild – sie sind hier an der Höhe gebunden, also bekommen sie die ganze Höhe und den Rest der Breite: links eine schmale Spalte mit
+   „← Zurück“, Titel, Zahl und Legende, rechts die drei Zeilen (die Beschriftung steht links neben der Zeile statt darüber, einzeilig); der Hinweis entfällt */
 @media (max-height: 500px) and (min-width: 600px) {
-  .buehne#karteAnsicht { display: block; position: relative; padding: 4px 10px 4px; }
-  #karteAnsicht .leiste { flex-wrap: nowrap; min-height: 44px; margin-bottom: 2px; }
-  #karteAnsicht .leiste h2 { flex: 0 0 auto; text-align: left; margin-left: 6px; }
-  .karte-zeile { flex: 1 1 auto; order: 0; margin: 0; text-align: right; font-size: .95rem; }
-  .buehne#karteAnsicht > .karte { margin-right: 170px; }
-  .buehne#karteAnsicht > .legende { position: absolute; right: 12px; top: 56%; transform: translateY(-50%); flex-direction: column; flex-wrap: nowrap; align-items: flex-start; margin: 0; gap: 6px; }   /* neben den Zeilen, ohne Höhe zu kosten */
-  .k-gruppe { flex-direction: row; align-items: center; justify-content: center; gap: 8px; margin-bottom: 3px; }
-  .k-label { align-self: center; flex: 0 0 64px; margin: 0; text-align: right; }
+  .buehne#karteAnsicht { display: grid; grid-template-columns: 138px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 10px; align-content: start; padding: 4px 10px 4px; }
+  .buehne#karteAnsicht > .leiste { grid-column: 1; grid-row: 1; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; min-height: 0; margin: 0; }
+  #karteAnsicht .leiste h2 { flex: 0 0 auto; margin: 2px 0 0 4px; text-align: left; }
+  .karte-zeile { flex: 0 0 auto; order: 0; margin: 0 0 0 4px; text-align: left; font-size: .95rem; line-height: 1.25; }
+  .buehne#karteAnsicht > .karte { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+  .buehne#karteAnsicht > .legende { grid-column: 1; grid-row: 2; align-self: start; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; margin: 6px 0 0 4px; gap: 6px; }
+  .k-gruppe { flex-direction: row; align-items: center; justify-content: center; gap: 6px; margin-bottom: 3px; }
+  .k-label { align-self: center; flex: 0 0 46px; margin: 0; text-align: right; }
   .k-lang { display: none; }
   .k-kurz { display: inline; }
   .karte-hinweis { display: none; }
