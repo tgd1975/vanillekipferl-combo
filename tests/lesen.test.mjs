@@ -750,3 +750,28 @@ test("Challenge: beschädigter Bestwert wird still verworfen, der Rest des Satze
     assert.equal(st.challenge, undefined, JSON.stringify(c)); assert.equal(st.beste, 14, "der Rest bleibt");
   }
 });
+
+// ---------------------------------------------------------------- Gleich nach einer richtigen Antwort (Lernrunde und Challenge, auch beim Tempo-Wechsel)
+test("Gleich nach einer richtigen Antwort: ✓ an der Stelle der beantworteten Note, Band an der neuen vordersten (sobald sie in der Bahn steht), die Noten rücken zügig nach", () => {
+  const anfang = (modus, wechsel) => (modus === "lern" ? neu() : richtigeAntworten(N.neueChallenge({ satz: satz("kern"), zufall: zufallVon(2) }), wechsel ? 9 : 3).z);
+  const nachAntwort = (modus, z) => (modus === "lern" ? N.weiter(z) : N.challengeRichtig(z, satz("kern"), zufallVon(3)).z);
+  for (const modus of ["lern", "challenge"]) for (const wechsel of [false, true]) {
+    if (modus === "lern" && wechsel) continue;
+    for (const vor of [4, 3, 2, 1, 0.6]) {
+      const z = { ...anfang(modus, wechsel), vorn: vor }, n = nachAntwort(modus, z), msg = `${modus}${wechsel ? " mit Tempo-Wechsel" : ""}, beantwortet bei ${vor} Takten`;
+      if (modus === "challenge" && wechsel) ungefaehr(n.tempo, N.tempoNach(10).tempo, `${msg}: das neue Tempo gilt sofort`);
+      ungefaehr(N.lageVon(n, n.beantwortet - 1), vor, `${msg}: das ✓ steht an der Stelle der beantworteten Note (sie bleibt an ihrem Platz)`);
+      ungefaehr(n.vorn, vor + 1, `${msg}: die neue vorderste steht einen Takt dahinter`);
+      assert.equal(N.bandSichtbar(n), vor + 1 <= N.STROM.takte, `${msg}: Band und ▲ an der neuen vordersten, sobald sie in der Bahn steht`);
+      assert.equal(N.sichtbareNoten(n), n.vorn > N.STROM.takte + 0.25 ? 0 : Math.floor(N.STROM.takte + 0.25 - n.vorn) + 1, `${msg}: Noten auf der Bahn`);
+      assert.ok(N.sichtbareNoten(n) >= 1 || vor + 1 > N.STROM.takte + 0.25, msg);
+      // zügig nachrücken: solange die vorderste mehr als zwei Takte vor der Linie steht, viermal so schnell wie das Grundtempo
+      if (n.vorn > N.STROM.schnellAb + 0.2) ungefaehr(n.vorn - N.schritt(n, 0.1).vorn, 0.1 * 4 * n.tempo, `${msg}: viermal so schnell`);
+    }
+    // im Gleichschritt (die vorderste stand bei zwei Takten): nach dem Nachrücken stehen drei Noten auf der Bahn – bei 2, 3 und 4 Takten
+    const z = { ...anfang(modus, wechsel), vorn: 2 }, n = nachAntwort(modus, z);
+    assert.equal(N.sichtbareNoten(n), 2, "gleich nach der Antwort: 3 und 4 Takte");
+    const spaeter = N.schritt(n, 1 / (4 * n.tempo));
+    ungefaehr(spaeter.vorn, 2, "bis zwei Takte schnell nachgerückt"); assert.equal(N.sichtbareNoten(spaeter), 3, `${modus}: danach ist die Bahn gefüllt (2, 3, 4 Takte)`); assert.equal(N.bandSichtbar(spaeter), true);
+  }
+});

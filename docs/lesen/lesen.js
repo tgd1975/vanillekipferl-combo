@@ -4,8 +4,8 @@
 // (Challenge), Pause, Ende. Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang) und je Set der Stand mit den Rängen und dem Bestwert der Challenge;
 // ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=dafb8b9b";
-import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=dafb8b9b";
+import * as N from "../js/notenlesen.js?v=a932bdbd";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=a932bdbd";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -127,7 +127,7 @@ function zeichneStrom() {
   const q = reduziert() ? (v) => Math.round(v * 4) / 4 : (v) => v;   // „Bewegung reduzieren“: die Noten rücken in kleinen Schritten vor
   const x = ZIEL_X + q(z.vorn - z.beantwortet) * TAKT, vorneX = ZIEL_X + q(z.vorn) * TAKT;
   teile.strom.setAttribute("transform", `translate(${x.toFixed(2)} 0)`);
-  const sichtbar = !N.fertig(z) && z.vorn <= N.STROM.takte;
+  const sichtbar = N.bandSichtbar(z);
   teile.band.toggleAttribute("hidden", !sichtbar); teile.marken.toggleAttribute("hidden", !sichtbar);   // SVG-Elemente haben keine Eigenschaft .hidden
   teile.band.setAttribute("transform", `translate(${vorneX.toFixed(2)} 0)`);
   teile.marken.setAttribute("transform", `translate(${vorneX.toFixed(2)} 0)`);

@@ -1,15 +1,15 @@
 // Stimmgerät als eigene Seite: Gitarre, Ukulele (hohes g / low G) und E-Bass, ohne Stück.
 // Instrumente, Saitenwahl, Urteil und Texte stehen ohne Browser in ../js/stimmgeraet.js (Test tests/stimmen.test.mjs);
 // hier nur Mikrofon, Erkennung und Anzeige. Die Wahl liegt unter „vk.stimmen“, der Kammerton gilt wie überall für alle Seiten.
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=dafb8b9b";
-import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=dafb8b9b";
-import { wachHalter } from "../js/wach.js?v=dafb8b9b";
-import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=dafb8b9b";
-import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=dafb8b9b";
-import { noteName } from "../js/bewertung.js?v=dafb8b9b";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=a932bdbd";
+import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=a932bdbd";
+import { wachHalter } from "../js/wach.js?v=a932bdbd";
+import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=a932bdbd";
+import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=a932bdbd";
+import { noteName } from "../js/bewertung.js?v=a932bdbd";
 import { STIMM_INSTRUMENTE, STIMM_TOL, STIMM_HALTEN, stimmInstrument, stimmPart, saitenReihe, stimmBereich, stimmUrteil,
-  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=dafb8b9b";
-import * as A from "../js/abzeichen.js?v=dafb8b9b";
+  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=a932bdbd";
+import * as A from "../js/abzeichen.js?v=a932bdbd";
 
 const $ = (id) => document.getElementById(id);
 const STILLE_FRAMES = 75;   // 1,5 s ohne Ton: Anzeige zurück auf „–“

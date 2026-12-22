@@ -221,6 +221,10 @@ export const STROM = {
   ganzSichtbar: 4.05,   // ab hier (Abstand der Mitte) steht die vorderste ganz in der Bahn – dann läuft die Uhr der Note
 };
 export const lernTempo = () => 1 / STROM.grundSekunden;
+// Was die Bahn zeigt: die vorderste trägt Band und ▲ erst, wenn ihre Mitte höchstens 4 Takte vor der Ziellinie steht (weiter rechts ist sie noch außerhalb der Bahn und rückt
+// zügig herein); `sichtbareNoten` zählt die Noten, deren Mitte auf der Bahn liegt (die Bahn ist 4 Takte und ein Viertel lang gezeichnet)
+export const bandSichtbar = (z) => !fertig(z) && z.vorn <= STROM.takte;
+export const sichtbareNoten = (z) => z.noten.filter((_, k) => z.vorn + k <= STROM.takte + 0.25).length;
 
 export function neuerStrom({ noten, tempo = lernTempo(), art = "lern", start = STROM.start }) {
   return { art, noten: [...noten], beantwortet: 0, vorn: start, lesezeit: 0, angekommen: false, aus: false, pause: false, halt: false, tempo };
@@ -314,8 +318,8 @@ export function challengeRichtig(z, satz, zufall = Math.random) {
   const aus = auffuellen({ ...w, richtig, notefalsch: false, stufe: t.stufe, tempo: t.tempo }, satz, zufall);
   return { z: aus, wechsel: t.stufe !== z.stufe, tempo: t };
 }
-// Ein Fehler: die Note bleibt, der Strom macht einen Satz um einen halben Takt nach vorn. Steht sie weniger als einen halben Takt vor der Ziellinie (oder genau einen:
-// dann ist sie nach dem Satz angekommen), ist das Spiel aus.
+// Ein Fehler: die Note bleibt, der Strom macht einen Satz um einen halben Takt nach vorn. Steht sie einen halben Takt oder weniger vor der Ziellinie (bei genau einem halben
+// ist sie nach dem Satz angekommen), ist das Spiel aus.
 export function challengeFalsch(z) {
   const vorn = z.vorn - CHALLENGE.satz, EPS = 1e-9;
   const aus = vorn <= EPS;
