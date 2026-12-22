@@ -247,6 +247,27 @@ const lesenMitNoten = async (p) => { await p.evaluate(([j, n]) => localStorage.s
 const lesenKarte = async (p) => { await lesenMitNoten(p); await p.click("#karteBtn"); await p.waitForSelector("#karteAnsicht:not([hidden])"); await p.waitForTimeout(400); };
 const lesenKarteLeer = async (p) => { await p.click("#karteBtn"); await p.waitForSelector("#karteAnsicht:not([hidden])"); await p.waitForTimeout(400); };
 const lesenRueckfrage = async (p) => { await lesenMitNoten(p); await p.click("#wahlKopf"); await p.click("#resetBtn"); await p.waitForTimeout(300); };
+// Stufe 6 (Bassschlüssel): derselbe gemischte Stand auch im Bass (dort mit Antworten je Note), der Bass gewählt; `lesenOffenBass`: alle vier Bereiche im Bass offen, „alle drei“ gewählt
+const BASS_NOTEN = (() => {
+  const r = ["c", "d", "e", "f", "g", "a", "h", "c'", "C", "D", "E", "F", "G", "A", "H", "d'", "f'", "a'", "c''", "cis", "fis", "gis", "Cis", "b", "es", "as", "Es"];
+  const o = {};
+  r.forEach((id, i) => { o[id] = i % 4 === 0 ? [[1, 1.4], [1, 1.2], [1, 1.6]] : i % 4 === 1 ? [[0, null], [1, 2.8], [1, 3.1]] : i % 4 === 2 ? [[1, 2.5], [0, null], [0, null]] : [[1, 1.1]]; });
+  return o;
+})();
+const bassStand = (j, n) => ({ ...j, v: 4, schluessel: "bass", bass: { saetze: j.saetze, noten: n } });
+const lesenBassStand = async (p, stand) => { await p.evaluate((j) => localStorage.setItem("vk.lesen", JSON.stringify(j)), stand); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(300); };
+const lesenBass = (satz) => (p) => lesenSatz({ vorzeichen: "ohne", bereich: "kern", ...satz, schluessel: "bass" })(p);
+const lesenOffenBass = (p) => lesenBassStand(p, { v: 4, schluessel: "bass", bereich: "alle", klang: false, saetze: {}, bass: { saetze: {
+  "ohne.kern": { beste: 18, tempo: 60, runden: 4, raenge: { bronze: "2026-12-20T10:00:00", silber: "2026-12-21T10:00:00" } },
+  "ohne.darueber": { beste: 13, tempo: null, runden: 2, raenge: { bronze: "2026-12-21T11:00:00" } },
+  "ohne.darunter": { beste: 12, tempo: null, runden: 1, raenge: { bronze: "2026-12-22T09:00:00" } } }, noten: {} } });
+const bassAlle = { vorzeichen: "gemischt", bereich: "alle" };
+const lesenBassGemerkt = (p) => lesenBassStand(p, bassStand(LESEN_STAND, BASS_NOTEN));
+const lesenBassKarte = async (p) => { await lesenBassGemerkt(p); await p.click("#karteBtn"); await p.waitForSelector("#karteAnsicht:not([hidden])"); await p.waitForTimeout(400); };
+// Liste und Startseite mit Medaillen in beiden Schlüsseln
+async function lesenStandAbzBass(p) {
+  await p.evaluate((j) => { localStorage.clear(); localStorage.setItem("vk.lesen", JSON.stringify(j)); }, bassStand(LESEN_STAND, {}));
+}
 // Liste und Startseite: der Stand im Speicher der jeweiligen Seite (`alle`: auch drei Sets mit Bronze, damit viele Felder offen sind)
 async function lesenStandAbz(p, alle = false) {
   await p.evaluate(([j, alle]) => {
@@ -530,6 +551,26 @@ const SEITEN = [
   { name: "Lesen Karte „Meine Noten“ (noch nichts gefragt)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenKarteLeer },
   { name: "Lesen Einstellungen · „Stand zurücksetzen“ gefragt", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenRueckfrage },
   { name: "Lesen Ende · Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenEnde({ vorzeichen: "ohne", bereich: "alle" })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Startbild", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenBass({}) },
+  { name: "Lesen Bass Startbild · gemerkter Stand", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenBassGemerkt },
+  { name: "Lesen Bass Startbild · Einstellungen offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass({})(p); await p.click("#wahlKopf"); await p.waitForTimeout(250); } },
+  { name: "Lesen Bass Merkhilfe · ohne · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffenBass(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Merkhilfe · gemischt · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass({ vorzeichen: "gemischt" })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Merkhilfe · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffenBass(p); await lesenBass(bassAlle)(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Lernrunde · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass({})(p); await lesenLauf(null)(p); } },
+  { name: "Lesen Bass Lernrunde · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass(bassAlle)(p); await lesenLauf(null)(p); } },
+  { name: "Lesen Bass Fehler-Halt · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass(bassAlle)(p); await lesenFalsch(null)(p); } },
+  { name: "Lesen Bass Ende · Kern (mit Fehlern)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass({})(p); await lesenEnde(null)(p); } },
+  { name: "Lesen Bass Ende · gemischt · alle drei (mit Fehlern, neu geöffnet)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass(bassAlle)(p); await lesenEnde(null)(p); } },
+  { name: "Lesen Bass Ende · gemischt · alle drei (alles richtig)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass(bassAlle)(p); await lesenEnde(null, 0)(p); } },
+  { name: "Lesen Bass Ende · Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass({ bereich: "alle" })(p); await lesenEnde(null)(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Challenge · Lauf · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffenBass(p); await lesenBass(bassAlle)(p); await challengeLauf(null)(p); } },
+  { name: "Lesen Bass Challenge · Ende „Fine.“ · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffenBass(p); await lesenBass(bassAlle)(p); await challengeFine(null, 65)(p); } },
+  { name: "Lesen Bass Übersicht offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBassGemerkt(p); await p.click("#uebersichtKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Karte „Meine Noten“", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenBassKarte },
+  { name: "Lesen Bass Einstellungen · „Stand zurücksetzen“ gefragt", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBassGemerkt(p); await p.click("#wahlKopf"); await p.click("#resetBtn"); await p.waitForTimeout(300); } },
+  { name: "Abzeichen mit Notenlesen in beiden Schlüsseln (Lesen Bass)", url: "/docs/abzeichen/", warte: "#abzSumme", lesen: true, vorher: async (p) => { await lesenStandAbzBass(p); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-lesen"); await p.waitForTimeout(300); } },
+  { name: "Startseite mit Medaillen in beiden Schlüsseln (Lesen Bass)", url: "/docs/", warte: ".tile", lesen: true, vorher: async (p) => { await lesenStandAbzBass(p); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-reihe-liste .medaille"); await p.waitForTimeout(300); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [

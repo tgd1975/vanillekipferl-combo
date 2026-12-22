@@ -3,8 +3,8 @@
 // Violin- und Bassschlüssel, ganze Note, Kreuz und B sind Pfade der Schrift Emmentaler aus ../js/notenzeichen.js (erzeugt von tools/notenzeichen.py).
 // Alle Farben kommen über CSS (lesen.css): Linien, Schlüssel und Noten zeichnen mit currentColor – rein schwarz auf weiß bzw. weiß auf schwarz,
 // nie gefärbt; Rückmeldung geben nur Band, Ziellinie, Zeichen und Namen.
-import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=3831773d";
-import { bereichMidi, platzVonMidi, schluesselVon, SCHLUESSEL_NAMEN, STROM } from "../js/notenlesen.js?v=3831773d";
+import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=e2d54cb8";
+import { bereichMidi, platzVonMidi, schluesselVon, SCHLUESSEL_NAMEN, STROM } from "../js/notenlesen.js?v=e2d54cb8";
 
 export const LS = 10;                         // SVG-Einheiten je Linienabstand (so bleiben Schrift und Linien in ganzen Zahlen)
 export const HALB = LS / 2;                   // ein halber Linienabstand: ein Platz auf der Zeile
@@ -25,12 +25,12 @@ const STAB = 0.13 * LS;                       // Strichstärke der Linien
 const zahl = (x) => String(Math.round(x * 100) / 100);
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// Wie hoch die Zeile gezeichnet wird: von der höchsten bis zur tiefsten Note, mindestens so hoch wie der Violinschlüssel (auch im Bassschlüssel, so bleibt die Zeile gleich); dazu oben und unten eine Reihe
-// für Zeichen und Namen. Alles in Plätzen (halben Linienabständen) von der untersten Linie aus. Die Höhe hängt am Bereich und bleibt in der Runde gleich.
+// Wie hoch die Zeile gezeichnet wird: von der höchsten bis zur tiefsten Note, mindestens so hoch wie der Violinschlüssel (auch im Bassschlüssel, so bleibt die Bahn beim Wechsel gleich); dazu oben und unten eine Reihe
+// für Zeichen und Namen. Die kleinen Zeilen im Bass enden unten an der untersten Linie (`unterkante`): der Bassschlüssel reicht nicht darunter, die Namen rücken an die Zeile. Alles in Plätzen (halben Linienabständen) von der untersten Linie aus. Die Höhe hängt am Bereich und bleibt in der Runde gleich.
 const SCHLUESSEL_OBEN = 2 + NOTENZEICHEN.schluessel.box[3] * EINHEIT * 2 + 0.3;     // Platz der Oberkante des Schlüssels (G-Linie = 2)
 const SCHLUESSEL_UNTEN = 2 + NOTENZEICHEN.schluessel.box[1] * EINHEIT * 2 - 0.3;
-export function geometrie({ min, max, oben = 0, unten = 0, breite }) {
-  const platzOben = Math.max(SCHLUESSEL_OBEN, max + 1.8), platzUnten = Math.min(SCHLUESSEL_UNTEN, min - 1.8);
+export function geometrie({ min, max, oben = 0, unten = 0, breite, unterkante = SCHLUESSEL_UNTEN }) {
+  const platzOben = Math.max(SCHLUESSEL_OBEN, max + 1.8), platzUnten = Math.min(unterkante, min - 1.8);
   const yNull = oben + platzOben * HALB;
   return {
     min, max, platzOben, platzUnten, oben, unten, breite,
@@ -145,7 +145,7 @@ export function zeilenSvg(noten, { proZeile = 8, namen = true, abstand = 3.9 * L
   const breite = vorn + Math.max(proZeile * abstand, ...plan.map((p) => p.ende));   // alle Zeilen gleich breit: gleicher Maßstab
   return reihen.map((reihe, r) => {
     const ps = reihe.map((n) => n.platz);
-    const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: namen ? 3.4 * LS : 0.4 * LS, breite });
+    const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: namen ? 3.4 * LS : 0.4 * LS, breite, unterkante: schluessel === "bass" ? 0 : undefined });
     let s = "";
     reihe.forEach((n, i) => {
       const cx = vorn + plan[r].mitten[i];

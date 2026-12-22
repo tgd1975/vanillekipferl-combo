@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=3831773d"></script>
+<script src="../js/thema.js?v=e2d54cb8"></script>
 <title>Alle Einstellungen · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=3831773d">
-<link rel="stylesheet" href="../kopf.css?v=3831773d">
-<link rel="stylesheet" href="handbuch.css?v=3831773d">
+<link rel="stylesheet" href="../style.css?v=e2d54cb8">
+<link rel="stylesheet" href="../kopf.css?v=e2d54cb8">
+<link rel="stylesheet" href="handbuch.css?v=e2d54cb8">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -159,13 +159,14 @@
     <h2 id="lesen">Notenlesetrainer</h2>
     <div class="tab"><table>
       <tr><th>Einstellung</th><th>Auswahl</th><th>Gemerkt</th></tr>
+      <tr><td>Schlüssel</td><td class="lang">Violine, Bass – vorgewählt ist Violine; alles Weitere (Bereiche, Ränge, Bestwerte, Stand je Note) zählt je Schlüssel für sich</td><td>ja (<code>vk.lesen</code>)</td></tr>
       <tr><td>Vorzeichen</td><td class="lang">ohne, ♯ Kreuz, ♭ B, gemischt – alle vier von Anfang an offen</td><td>ja (<code>vk.lesen</code>)</td></tr>
-      <tr><td>Bereich</td><td class="lang">Kern (c' bis c''), + darüber (bis c'''), + darunter (ab dem tiefen c), alle drei; zuerst ist nur die Kernoktave offen, Bronze in einem Bereich öffnet den nächsten – je Vorzeichen für sich</td><td>ja</td></tr>
-      <tr><td>Klang</td><td class="lang">an, aus – bei „an“ erklingt jede beantwortete Note im Klavierklang</td><td>ja</td></tr>
+      <tr><td>Bereich</td><td class="lang">Kern (c' bis c''), + darüber (bis c'''), + darunter (ab dem tiefen c), alle drei – im Bassschlüssel alles eine Oktave tiefer (c bis c', bis c'', ab C); zuerst ist nur die Kernoktave offen, Bronze in einem Bereich öffnet den nächsten – je Vorzeichen und Schlüssel für sich</td><td>ja</td></tr>
+      <tr><td>Klang</td><td class="lang">an, aus – bei „an“ erklingt jede beantwortete Note (Violinschlüssel im Klavierklang, Bassschlüssel im Bass-Klang)</td><td>ja</td></tr>
       <tr><td>Beste Runden und Ränge</td><td class="lang">je Set die meisten richtigen Antworten einer Runde, das beste Tempo aus Runden mit mindestens 19 richtigen und die erreichten Ränge mit Datum; einmal erreicht, bleibt der Rang – und was sich damit geöffnet hat, bleibt offen. Jedes Set hat dazu eine Medaille; die Ränge stehen auch dort (<code>vk.abzeichen</code>) und gehen nie verloren</td><td>ja, automatisch</td></tr>
       <tr><td>Bestwert der Challenge</td><td class="lang">je Set die meisten richtig benannten Noten einer Challenge, mit dem Tempo, bis zu dem du gekommen bist, und dem Datum; nur ein besserer Wert ersetzt ihn</td><td>ja, automatisch</td></tr>
-      <tr><td>Stand je Note</td><td class="lang">für jede der 52 Noten deine letzten drei Antworten (richtig oder falsch, mit der Zeit) aus Lernrunde und Challenge in allen Sets – daraus wird „sitzt“, „geht“, „unsicher“ oder „noch nie gefragt“ (Karte <span class="k">Meine Noten</span>); Unsicheres kommt in der Lernrunde öfter</td><td>ja, automatisch (<code>vk.lesen</code>)</td></tr>
-      <tr><td>Stand zurücksetzen</td><td class="lang">am Ende der aufgeklappten Einstellungen, mit Rückfrage („Wirklich löschen“): löscht den Stand je Note und die Bestwerte der Challenge. Ränge, Medaillen, freigeschaltete Bereiche, beste Runden, deine Wahl und der Klang bleiben</td><td>–</td></tr>
+      <tr><td>Stand je Note</td><td class="lang">für jede der 52 Noten je Schlüssel deine letzten drei Antworten (richtig oder falsch, mit der Zeit) aus Lernrunde und Challenge in allen Sets des Schlüssels – daraus wird „sitzt“, „geht“, „unsicher“ oder „noch nie gefragt“ (Karte <span class="k">Meine Noten</span>); Unsicheres kommt in der Lernrunde öfter</td><td>ja, automatisch (<code>vk.lesen</code>)</td></tr>
+      <tr><td>Stand zurücksetzen</td><td class="lang">am Ende der aufgeklappten Einstellungen, mit Rückfrage („Wirklich löschen“): löscht im gewählten Schlüssel den Stand je Note und die Bestwerte der Challenge. Ränge, Medaillen, freigeschaltete Bereiche, beste Runden, deine Wahl und der Klang bleiben</td><td>–</td></tr>
     </table></div>
     <p>Mehr dazu unter <a href="lesen.html#einstellungen">Der Notenlesetrainer</a>.</p>
 
@@ -201,6 +202,6 @@
     <a href="rechtliches.html">Impressum und Datenschutz →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=3831773d"></script>
+<script src="handbuch.js?v=e2d54cb8"></script>
 </body>
 </html>
