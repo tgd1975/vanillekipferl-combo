@@ -1,10 +1,10 @@
-// Notenlesetrainer: die Seite – Startbild, Lernrunde, Ende (Konzept konzept/offen/notenlesen.md, Abschnitte 3, 4 und 7; Stufe 1).
+// Notenlesetrainer: die Seite – Startbild, Lernrunde, Ende (Konzept konzept/offen/notenlesen.md, Abschnitte 3, 4 und 7; Stufen 1 und 2).
 // Alle Regeln – Töne und Plätze, Ziehen, Punkte, Ränge, Strom, Freischalten, Merkhilfe – stehen in ../js/notenlesen.js (ohne Browser geprüft), das Zeichnen in
 // zeile.js (SVG als Text); hier nur Tippen und der Ablauf: Start, Strom mit der Uhr des Browsers, Antworten, Fehler-Halt, Pause, Ende.
 // Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang) und je Set der Stand mit den Rängen; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=3b2f8985";
-import { bahnSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=3b2f8985";
+import * as N from "../js/notenlesen.js?v=8aa8bb76";
+import { bahnSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=8aa8bb76";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
@@ -38,7 +38,7 @@ function zeichneWahl() {
   $("wahlZeile").textContent = N.wahlZeile(cfg);
   const vz = $("vorzeichen");
   $("vzFeld").hidden = N.VORZEICHEN_ANGEBOT.length < 2;
-  vz.replaceChildren(...N.VORZEICHEN_ANGEBOT.map((v) => { const b = el("button", v === R.satz.vorzeichen ? "an" : "", N.VORZEICHEN_NAMEN[v]); b.type = "button"; b.dataset.v = v; return b; }));
+  vz.replaceChildren(...N.VORZEICHEN_ANGEBOT.map((v) => { const b = el("button", v === R.satz.vorzeichen ? "an" : "", N.VORZEICHEN_KNOPF[v]); b.type = "button"; b.dataset.v = v; return b; }));
   const bereich = $("bereich"), sperr = $("sperr"), gesperrt = [];
   bereich.replaceChildren(...N.BEREICHE.map((b) => {
     const satz = { vorzeichen: R.satz.vorzeichen, bereich: b }, frei = N.offen(stand, satz);
@@ -191,6 +191,7 @@ function antworte(name) {
   const z = R.z;
   if (!z || z.pause || N.fertig(z) || z.vorn > N.STROM.takte) return;   // Pause, schon fertig, oder die vorderste ist noch nicht ganz in der Bahn
   const n = N.vorderste(z);
+  R.vorgemerkt = null;                                                          // ein vorgemerktes „#“ oder „-“ gilt nur für die nächste Taste
   if (R.phase === "falsch") { if (name === n.antwort) weiterNach(); return; }   // nach einem Fehler gilt nur der richtige Knopf
   if (name === n.antwort) {
     const punkte = N.punkteNote({ richtig: true, sek: z.lesezeit });
@@ -292,8 +293,10 @@ function verdrahte() {
     if (R.phase === "lauf" || R.phase === "falsch") {
       if (e.key === "p" || e.key === "P") { e.preventDefault(); pause(); return; }
       const t = N.tasteAntwort(R.satz, e.key, e.shiftKey, R.vorgemerkt);
+      const davor = R.vorgemerkt;
       R.vorgemerkt = t.vorgemerkt;
       if (t.antwort) { e.preventDefault(); antworte(t.antwort); }
+      else if (R.phase === "lauf" && (t.vorgemerkt || davor)) { e.preventDefault(); meldung(t.vorgemerkt ? `${t.vorgemerkt === "kreuz" ? "Kreuz" : "B"} gewählt – jetzt den Buchstaben tippen.` : ""); }   // „#“ oder „-“ zuerst, dann der Buchstabe (bei „gemischt“)
       return;
     }
     if ((e.key === "Enter" || e.key === " ") && (R.phase === "bereit" || R.phase === "ende") && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)) { e.preventDefault(); starte(); }

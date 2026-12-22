@@ -28,6 +28,10 @@
 .hb td:first-child { white-space: nowrap; }
 .hb td.lang:first-child { white-space: normal; }
 
+/* Die drei Reihen der Antwortknöpfe im Notenlesetrainer: feste Spalten, waagrecht scrollbar statt gequetscht */
+.hb pre.reihen { overflow-x: auto; margin: 10px 0 8px; padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  font: .85rem/1.5 ui-monospace, Menlo, monospace; color: var(--ink); }
+
 /* Knöpfe, Tasten, Zeichen im Text */
 .k { display: inline-block; white-space: nowrap; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line);
   background: var(--card); font-weight: 600; font-size: .92em; line-height: 1.6; }

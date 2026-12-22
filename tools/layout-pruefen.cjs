@@ -189,17 +189,19 @@ const lesenFalsch = (satz) => async (p) => {
   await p.evaluate(() => { const n = VKN.vorderste(), alle = [...document.querySelectorAll("#tasten button")].map((b) => b.dataset.name); VKN.antworte(alle.find((x) => x !== n.antwort)); });
   await p.waitForTimeout(250);
 };
-const lesenEnde = (satz) => async (p) => {   // 20 Noten, jede dritte falsch (nach dem Fehler der richtige Knopf), schnell beantwortet
-  await lesenLauf(satz, 1)(p);
+const lesenEnde = (satz, fehler = 3) => async (p) => {   // 20 Noten, jede dritte falsch (nach dem Fehler der richtige Knopf), schnell beantwortet
+  if (satz) await lesenSatz(satz)(p);
+  await p.evaluate(() => { let z = 7; VKN.runde.zufall = () => { z = (z * 16807) % 2147483647; return (z - 1) / 2147483646; }; });   // fester Zufall: jeder Lauf zieht dieselben Noten
+  await lesenLauf(null, 1)(p);
   for (let i = 0; i < 40; i++) {
     if (await p.evaluate(() => VKN.runde.phase) === "ende") break;
-    await p.evaluate((i) => {
+    await p.evaluate(([i, f]) => {
       const r = VKN.runde, n = VKN.vorderste(); if (!n) return;
       if (r.phase === "falsch") return VKN.antworte(n.antwort);
       VKN.spule(r.z.vorn > 4 ? r.z.vorn - 3.5 : 0.2);
       const alle = [...document.querySelectorAll("#tasten button")].map((b) => b.dataset.name);
-      VKN.antworte(r.z.beantwortet % 3 === 1 ? alle.find((x) => x !== n.antwort) : n.antwort);
-    }, i);
+      VKN.antworte(f > 0 && r.z.beantwortet % f === 1 ? alle.find((x) => x !== n.antwort) : n.antwort);
+    }, [i, fehler]);
   }
   await p.waitForSelector("#ende:not([hidden])"); await p.waitForTimeout(300);
 };
@@ -447,6 +449,17 @@ const SEITEN = [
   { name: "Lesen Lernrunde · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf(null) },
   { name: "Lesen Lernrunde · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf({ vorzeichen: "ohne", bereich: "alle" }) },
   { name: "Lesen Lernrunde · Note angekommen (alle drei)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf({ vorzeichen: "ohne", bereich: "alle" }, 20) },
+  { name: "Lesen Startbild · Einstellungen offen, Vorzeichen Kreuz", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenSatz({ vorzeichen: "kreuz", bereich: "kern" })(p); await p.click("#wahlKopf"); await p.waitForTimeout(250); } },
+  { name: "Lesen Startbild · Kreuz · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenSatz({ vorzeichen: "kreuz", bereich: "kern" }) },
+  { name: "Lesen Startbild · gemischt · Kern, Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenSatz({ vorzeichen: "gemischt", bereich: "kern" })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Startbild · gemischt · alle drei, Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffen(p); await lesenSatz({ vorzeichen: "gemischt", bereich: "alle" })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Lernrunde · Kreuz · Kern (eine Reihe Antworten)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf({ vorzeichen: "kreuz", bereich: "kern" }) },
+  { name: "Lesen Lernrunde · B · Kern (eine Reihe Antworten)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf({ vorzeichen: "b", bereich: "kern" }) },
+  { name: "Lesen Lernrunde · gemischt · Kern (drei Reihen Antworten)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf({ vorzeichen: "gemischt", bereich: "kern" }) },
+  { name: "Lesen Fehler-Halt · gemischt · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenFalsch({ vorzeichen: "gemischt", bereich: "kern" }) },
+  { name: "Lesen Ende · gemischt · Kern (mit Fehlern)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenEnde({ vorzeichen: "gemischt", bereich: "kern" }) },
+  { name: "Lesen Ende · gemischt · alle drei (mit Fehlern, neu geöffnet)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenEnde({ vorzeichen: "gemischt", bereich: "alle" }) },
+  { name: "Lesen Ende · gemischt · alle drei (alles richtig: die längste Zeile „Das saß“)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenEnde({ vorzeichen: "gemischt", bereich: "alle" }, 0) },
   { name: "Lesen Lernrunde · gemischt · alle drei (drei Reihen Antworten)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenLauf({ vorzeichen: "gemischt", bereich: "alle" }) },
   { name: "Lesen Fehler-Halt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenFalsch({ vorzeichen: "ohne", bereich: "alle" }) },
   { name: "Lesen Fehler-Halt · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenFalsch({ vorzeichen: "gemischt", bereich: "alle" }) },
@@ -586,7 +599,7 @@ function messen(MIN) {
       antwort: antwort && { unten: Math.round(antwort.bottom), imBild: antwort.bottom <= H + 0.5 },
       ende: ende && { unten: Math.round(ende.bottom), imBild: ende.bottom <= H + 0.5 },
       leiste: !!leiste, wahlDa: !!rect("#wahlZeile"), merkhilfeDa: !!rect("#merkhilfe"), startDa: !!rect("#startBtn"),
-      reihen: document.querySelectorAll("#tasten .tasten").length, tasten: knoepfe.length, tastenMinB: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.width))) : null,
+      vorzeichen: window.VKN ? VKN.runde.satz.vorzeichen : null, reihen: document.querySelectorAll("#tasten .tasten").length, tasten: knoepfe.length, tastenMinB: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.width))) : null,
       tastenMinH: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.height))) : null,
       schlüsselSichtbar: !!document.querySelector("#bahn .schluessel") };
   }
@@ -743,7 +756,8 @@ function messen(MIN) {
           if (lauf && !L.leiste) m.sonst.push("Lesen: die Leiste fehlt in der Runde");
           if (lauf && !L.schlüsselSichtbar) m.sonst.push("Lesen: kein Schlüssel auf der Bahn");
           if (lauf && L.tasten && (L.tastenMinH < MIN_HOEHE - 0.01 || L.tastenMinB < 40)) m.sonst.push(`Lesen: Antwortknöpfe zu klein (${L.tastenMinB}×${L.tastenMinH}px, verlangt 40×44px)`);
-          if (lauf && L.tasten !== (L.reihen === 3 ? 17 : 7)) m.sonst.push(`Lesen: ${L.tasten} Antwortknöpfe in ${L.reihen} Reihe(n)`);
+          const knoepfeSoll = { ohne: [7, 1], kreuz: [5, 1], b: [5, 1], gemischt: [17, 3] }[L.vorzeichen] || [7, 1];   // Stufe 2: Kreuz oben, Stammtöne Mitte, B unten – ein Set zeigt nur seine Reihen
+          if (lauf && L.tasten && (L.tasten !== knoepfeSoll[0] || L.reihen !== knoepfeSoll[1])) m.sonst.push(`Lesen: ${L.tasten} Antwortknöpfe in ${L.reihen} Reihe(n), verlangt ${knoepfeSoll[0]} in ${knoepfeSoll[1]}`);
           if (f.w < f.h && !offen) {
             if (L.seiteH > f.h) m.sonst.push(`Lesen: die Seite scrollt (${L.seiteH}px bei ${f.h}px)`);
             if (L.bahn && !L.bahn.imBild) m.sonst.push("Lesen: die Bahn ist nicht ganz im Bild");

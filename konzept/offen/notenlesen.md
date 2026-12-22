@@ -1,6 +1,6 @@
 # Konzept: Notenlesetrainer – die vorderste Note benennen
 
-Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 1 von 5, Zweig notenlesen-lernrunde)** (alle Fragen als Annahme beantwortet und
+Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 2 von 5, Zweig notenlesen-vorzeichen)** (alle Fragen als Annahme beantwortet und
 am 2026-12-22 bestätigt, Abschnitt 11; Zweitmeinung des Agenten `konzept-pruefer` eingearbeitet) · betrifft `docs/lesen/` (neu), `docs/js/` (neue
 Module), `docs/index.html`, `docs/abzeichen/` und `docs/js/abzeichen.js`, `docs/handbuch/`, `GESTALTUNG.md`, `tests/`,
 `tools/` (Notenzeichen aus LilyPond, Stempel, Layout-Prüfung), `README.md`
@@ -385,6 +385,15 @@ Jede Stufe führt das Handbuch-Kapitel und den Abschnitt im README mit.
   zählt erst, wenn die vorderste Note höchstens 4 Takte von der Ziellinie entfernt ist; die angekommene Note wartet in der Lernrunde an der Ziellinie;
   Grundtempo 1 Takt je 4 s, viermal so schnell, solange die vorderste mehr als 2 Takte vor der Linie steht; „Das saß“ nennt jeden Namen einmal und
   keinen, der in einer anderen Oktave danebenging (wie im Lagentrainer), „Das noch nicht“ zeigt bis zu 8 Noten klein auf einer Notenzeile.
+
+**Stufe 2 – bei der Umsetzung entschieden und abgewichen (2026-12-22):**
+
+- *Abweichungen:* keine vom Konzept. Logik (`notenlesen.js`: Tonvorrat, Anteile 7/7/6, Reihen, Tasten, Freischalten je Vorzeichen) und Zeichnung (`zeile.js`) waren seit Stufe 1 fertig und getestet;
+  Stufe 2 schaltet das Angebot ein (`VORZEICHEN_ANGEBOT` = alle vier) und ergänzt Tests, Seite, Layout-Prüfung und Handbuch.
+- *Gewählt (bis zum Einwand des Besitzers):* Die Knöpfe der Einstellung „Vorzeichen“ heißen „ohne · ♯ Kreuz · ♭ B · gemischt“ (wie Abschnitt 3.4), überall sonst „Kreuz“ und „B“ (E-16).
+  Bei „gemischt“ steht nach „#“, „+“ oder „-“ unter der Bahn „Kreuz gewählt – jetzt den Buchstaben tippen.“ (bzw. „B gewählt …“), bis der Buchstabe kommt oder ein Knopf getippt wird – das vorgemerkte Vorzeichen
+  gilt nur für die nächste Taste. Im größten Ende (gemischt, lange Namen in „Das saß“) verliert die Notenzeile „Das noch nicht“ am kleinen iPhone quer (667×375) 18 px Höhe (78 statt 96 px), damit alles ohne Scrollen
+  im Bild bleibt. Die Layout-Prüfung zieht die Noten mit festem Zufall, damit jeder Lauf dasselbe misst, und kennt je Set die Zahl der Antwortknöpfe (7 · 5 · 5 · 17 in 1 · 1 · 1 · 3 Reihen).
 
 Spätere Ideen, keine Stufen dieses Konzepts (jede bräuchte eine eigene Entscheidungsrunde):
 

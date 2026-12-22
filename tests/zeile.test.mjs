@@ -121,3 +121,15 @@ test("die Karte „Das noch nicht“ zeichnet genau die Töne der Runde, jeden a
   for (let i = 1; i < soll.length; i++) nah(ys[0] - ys[i], (soll[i].platz - soll[0].platz) * HALB, `Platz von ${soll[i].id} gegenüber ${soll[0].id}`);
   assert.deepEqual([...svg.matchAll(/class="name"[^>]*>([^<]+)</g)].map((m) => m[1]), soll.map((n) => n.name));
 });
+
+test("Stufe 2: die Merkhilfe zeichnet ein Set mit Kreuz und B – jede Note mit ihrem Zeichen und Namen unter sich", () => {
+  const vorrat = N.tonvorrat({ vorzeichen: "gemischt", bereich: "alle" }).sort((a, b) => a.platz - b.platz || a.vz - b.vz);
+  assert.equal(vorrat.length, 52);
+  const svg = zeilenSvg(vorrat, { proZeile: 9, namen: true });
+  assert.equal([...svg.matchAll(/class="nkopf"/g)].length, 52, "ein Kopf je Note");
+  assert.equal([...svg.matchAll(/class="vz"/g)].length, 30, "15 Kreuze und 15 B");
+  const kreuz = NOTENZEICHEN.kreuz.d, be = NOTENZEICHEN.be.d;
+  assert.equal(svg.split(`d="${kreuz}"`).length - 1, 15); assert.equal(svg.split(`d="${be}"`).length - 1, 15);
+  for (const n of vorrat) assert.ok(svg.includes(`>${n.name}</text>`), `${n.name} steht unter seiner Note`);
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(|\bfill=|\bstroke=|\bstyle=|\bcolor=/.test(svg), "keine Farben im SVG");
+});
