@@ -15,8 +15,8 @@
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
  *   node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
- * Playwright: NODE_PATH, sonst der Zwischenspeicher von npx. Chromium: Umgebungsvariable CHROME (Pfad), sonst Playwrights
- * eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
+ * Playwright: NODE_PATH, sonst der Zwischenspeicher von npx. Chromium: Umgebungsvariable CHROME (Pfad; dann nur dieses),
+ * sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
  * Rückgabewert 1, wenn eine Fläche unter 44px oder ein Abstand unter 8px gemeldet wird.
  */
 const path = require("path");

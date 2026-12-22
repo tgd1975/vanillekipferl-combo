@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const WURZEL = new URL("..", import.meta.url).pathname;
-const { server, lade, npxTreffer, Fehlt } = createRequire(import.meta.url)("../tools/browser.cjs");
+const { server, lade, npxTreffer, starteChrome, Fehlt } = createRequire(import.meta.url)("../tools/browser.cjs");
 
 /** Ein Wegwerf-Ordner mit den genannten Dateien. */
 function ordner(t, dateien) {
@@ -46,6 +46,22 @@ test("Treiber aus dem Zwischenspeicher von npx: die höchste Version; fehlt er, 
   assert.equal(lade("vk-treiber"), "1.60.1");
   assert.throws(() => lade("vk-fehlt"), (e) => e instanceof Fehlt && /npm exec --yes --package=vk-fehlt/.test(e.message));
   assert.throws(() => lade("playwright-core-gibt-es-nicht"), Fehlt);
+});
+
+test("Chrome: CHROME gilt allein, ohne CHROME der Reihe nach; scheitert alles, sagt die Meldung, was zu tun ist", async (t) => {
+  const vorher = process.env.CHROME;
+  t.after(() => { if (vorher === undefined) delete process.env.CHROME; else process.env.CHROME = vorher; });
+  const versuche = [];   // statt Playwright: merkt die Pfade und startet nur den genannten
+  const chromium = (geht) => ({ launch: async ({ executablePath }) => { versuche.push(executablePath); if (executablePath !== geht) throw new Error("fehlt"); return "Browser"; } });
+
+  process.env.CHROME = "/gibt/es/nicht";
+  await assert.rejects(starteChrome(chromium("/usr/bin/google-chrome")), (e) => e instanceof Fehlt && /CHROME startet nicht – \/gibt\/es\/nicht/.test(e.message));
+  assert.deepEqual(versuche.splice(0), ["/gibt/es/nicht"]);
+
+  delete process.env.CHROME;
+  assert.equal(await starteChrome(chromium("/usr/bin/google-chrome")), "Browser");
+  assert.deepEqual(versuche.splice(0), [undefined, "/usr/bin/google-chrome"]);
+  await assert.rejects(starteChrome(chromium("/nirgends")), (e) => e instanceof Fehlt && /Kein Chromium gefunden[^]*CHROME=<Pfad> setzen/.test(e.message));
 });
 
 test("bilder.cjs: falsche Angaben enden mit 2 und dem Aufruf, ein anderes Passwort lässt sich nicht angeben", () => {

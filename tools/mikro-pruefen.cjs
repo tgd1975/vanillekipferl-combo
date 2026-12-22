@@ -9,7 +9,8 @@
  *
  * Chrome (Playwright):
  *   node tools/mikro-pruefen.cjs [--browser chrome]
- *   Chromium: Umgebungsvariable CHROME (Pfad), sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
+ *   Chromium: Umgebungsvariable CHROME (Pfad; dann nur dieses), sonst Playwrights eigenes, sonst /usr/bin/google-chrome,
+ *   /usr/bin/chromium.
  *   Fälschung per --use-fake-device-for-media-stream --use-fake-ui-for-media-stream.
  * Firefox (puppeteer-core über WebDriver BiDi, kein gepatchtes Firefox nötig):
  *   node tools/mikro-pruefen.cjs --browser firefox

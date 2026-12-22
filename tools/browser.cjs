@@ -59,15 +59,17 @@ function lade(name) {
     `Einmal holen: ${HOLEN[name] || `npm exec --yes --package=${name} -- true`}`);
 }
 
-/** Chromium starten: CHROME, sonst Playwrights eigenes, sonst das installierte. */
+/** Chromium starten: mit CHROME genau dieses, sonst Playwrights eigenes, sonst das installierte. */
 async function starteChrome(chromium, optionen = {}) {
-  const kandidaten = [process.env.CHROME, undefined, "/usr/bin/google-chrome", "/usr/bin/chromium", "/snap/bin/chromium"].filter((x, i) => i === 1 || x);
+  const gewaehlt = process.env.CHROME;   // ausdrücklich gewählt: nie still ein anderer Browser
+  const kandidaten = gewaehlt ? [gewaehlt] : [undefined, "/usr/bin/google-chrome", "/usr/bin/chromium", "/snap/bin/chromium"];
   const fehler = [];
   for (const exe of kandidaten) {   // undefined = Playwrights eigenes Chromium
     try { return await chromium.launch({ ...optionen, executablePath: exe }); }
     catch (e) { fehler.push(`${exe || "Playwright-Chromium"}: ${e.message.split("\n")[0]}`); }
   }
-  throw new Fehlt("Kein Chromium gefunden:\n" + fehler.join("\n"));
+  if (gewaehlt) throw new Fehlt(`Der Browser aus CHROME startet nicht – ${fehler[0]}\nDen Pfad berichtigen oder CHROME weglassen.`);
+  throw new Fehlt("Kein Chromium gefunden:\n" + fehler.join("\n") + "\nChrome oder Chromium installieren oder CHROME=<Pfad> setzen.");
 }
 
 module.exports = { server, lade, npxTreffer, starteChrome, Fehlt };

@@ -62,6 +62,8 @@ node tools/bilder.cjs <kennung> --docs <Scratchpad>/seite/docs --ziel <Scratchpa
 Ohne weitere Angaben: **Startseite** (erster Bildschirm `start-…`, der Block des Stücks als Ausschnitt `block-…`) und die
 **Übungsseite** je einer Stimme jeder Art, die das Stück hat (`uebung-<stimme>-…` erster Bildschirm, `uebung-<stimme>-ganz-…` ganze
 Seite) – alles hell und dunkel, groß (1280×900) und am Handy (390×844). Die Namen enden auf `-gross|handy-hell|dunkel.png`.
+Für „ganz“ wird das Fenster vergrößert: Was von der Fensterhöhe abhängt (z. B. die Kurve in `gesang/`), ist deshalb nur im ersten
+Bildschirm maßgeblich.
 
 | Angabe | Wirkung |
 |---|---|
@@ -104,7 +106,7 @@ Dann die Bilder mit Read ansehen – das Werkzeug urteilt nicht. Worauf schauen:
 und ohne Stimme samt Popups, Schrittliste und Mikro-Check, die Übungen des Gesangstrainers, alle Handbuch-Seiten – bei
 390×844, 375×667 (kleines iPhone) und 844×390 mit Touch (`pointer: coarse`). Es startet seinen eigenen Server für `docs/`, braucht also keinen
 laufenden. Playwright und Chrome findet es wie `tools/bilder.cjs` selbst (`tools/browser.cjs`: `NODE_PATH`, sonst der
-Zwischenspeicher von `npx`; Chrome: `CHROME=<Pfad>`, sonst Playwrights eigenes, sonst `/usr/bin/google-chrome`, `/usr/bin/chromium`):
+Zwischenspeicher von `npx`; Chrome: `CHROME=<Pfad>` (dann nur dieses), sonst Playwrights eigenes, sonst `/usr/bin/google-chrome`, `/usr/bin/chromium`):
 
 ```sh
 node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer] [--seite <Teil des Namens>]
