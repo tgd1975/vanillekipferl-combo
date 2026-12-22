@@ -1,6 +1,6 @@
 # Konzept: Ein neues Stück schneller fertig
 
-Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 2 von 3)** · betrifft `tests/`, `tools/`, `.claude/agents/`, `.claude/skills/`,
+Stand: 2026-12-23 · Status: **in Umsetzung (Stufe 3 von 3)** · betrifft `tests/`, `tools/`, `.claude/agents/`, `.claude/skills/`,
 `.claude/workflows/`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
@@ -174,6 +174,21 @@ README, Leck-Test mit Proben aus den Noten. Abweichungen und Zusätze gegenüber
   könnte kein Test die Kopie lesen.
 
 Offen bleibt, wie in Abschnitt 7: der erste echte Lauf der Action des privaten Repos nach dieser Stufe.
+
+### Umgesetzt am 2026-12-23: Stufe 2 (Foto-Skript)
+
+`tools/bilder.cjs`, Server und Suche in `tools/browser.cjs` (auch für `layout-pruefen.cjs` und `mikro-pruefen.cjs`), Test
+`tests/browser.test.mjs`, Skill `seite-ansehen`, beide Agenten und README. Gemessen ohne `NODE_PATH`: Stille Nacht 48 Bilder in
+20 s, unter Last 28 bis 38 s; die Milonga aus einer Kopie (mit Notenblatt ohne Stimme) 24 Bilder in 9 s. Abweichungen und Zusätze
+gegenüber Abschnitt 4:
+
+- **Weitere Angaben:** `--stimmen` und `--nur` (Schema, Größe).
+- **Ganze Seite:** Das Fenster wird so hoch wie der Inhalt, der leere Platz zum Mitblättern unten zählt nicht. Mit Playwrights
+  Aufnahme der ganzen Seite lag die Knopfleiste am Handy mitten im Bild. Was von der Fensterhöhe abhängt, zeigt darum der erste
+  Bildschirm.
+- **Chrome:** Die drei Skripte suchen in derselben Reihenfolge; `mikro-pruefen.cjs` nahm vorher nur `/usr/bin/google-chrome`. Ist
+  `CHROME` gesetzt, gilt nur dieser Pfad, auch bei `layout-pruefen.cjs`, das sonst still auswich.
+- **Mehrere Playwright** im Zwischenspeicher von `npx`: die höchste Version.
 
 ## 8 Entscheidungen
 
