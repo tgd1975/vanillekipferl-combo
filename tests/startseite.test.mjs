@@ -16,7 +16,7 @@ test("Startseite: mindestens ein Stück-Block mit Kennung und Kurztitel", () => 
 });
 
 for (const [, id, kennung, , geschuetzt, inhalt] of bloecke) {
-  test(`Block ${kennung}: Titel, Metazeile, Kacheln, Noten-Knöpfe, Seitenliste im Aufklapper`, () => {
+  test(`Block ${kennung}: Titel, Metazeile, Kacheln, Noten im Browser und zum Ausdrucken mit Seitenliste`, () => {
     assert.equal(id, kennung);
     // Metazeile: Komponist und Dichter, ggf. „Satz: Name“ (mit Link), Tonart und Takt
     assert.match(inhalt, /^\s*<h2>[^<]+<\/h2>\s*<p class="meta">(?:[^<]|<a href="https?:[^"]+" target="_blank" rel="noopener">[^<]+<\/a>)+<\/p>/, "Titel und eine Metazeile zuerst");
@@ -28,16 +28,20 @@ for (const [, id, kennung, , geschuetzt, inhalt] of bloecke) {
     assert.ok(kacheln.length >= 1, "keine Kachel");
     for (const k of kacheln) assert.equal(k[1], kennung, `Kachel ${k[2]} gehört zu einem anderen Stück`);
     assert.equal((inhalt.match(/class="tile"/g) || []).length, kacheln.length, "Kachel mit anderem Aufbau");
-    // unter den Kacheln (Üben) die Noten: Gesamtsicht, PDF und jedes Blatt wie im PDF im Viewer ohne Stimme
+    // unter den Kacheln (Üben) die Noten in zwei Bereichen: „Im Browser“ jedes Blatt wie im PDF im Viewer ohne Stimme,
+    // alle Knöpfe gleich (kein Hauptknopf); „Zum Ausdrucken“ das PDF mit seiner Seitenliste im selben Bereich
     assert.ok(inhalt.indexOf("📄 Noten") > inhalt.lastIndexOf('class="tile"'), "Noten stehen unter den Kacheln");
-    assert.match(inhalt, new RegExp(`<a class="btn primary" href="viewer/\\?song=${kennung}&amp;sheet=[^"]+">[^<]+</a>`));
-    const blaetter = inhalt.match(/<div class="links blaetter">([\s\S]*?)<\/div>/);
-    assert.ok(blaetter, "Zeile mit den Blättern fehlt");
+    const noten = inhalt.slice(inhalt.indexOf("📄 Noten"));
+    assert.match(noten, /^📄 Noten[^<]*<\/h3>\s*<h4 class="noten-art">Im Browser<\/h4>\s*<div class="links blaetter">[\s\S]*?<\/div>\s*<h4 class="noten-art">Zum Ausdrucken<\/h4>\s*<div class="links druck">\s*<a [^>]*>[^<]+<\/a>\s*<ul class="pages">(\s*<li><span>[^<]+<\/span>(&nbsp;· <span>[^<]+<\/span>)*<\/li>)+\s*<\/ul>\s*<\/div>\s*$/,
+      "Noten: „Im Browser“ mit den Blättern, dann „Zum Ausdrucken“ mit PDF und Seitenliste, dann Ende des Blocks");
+    assert.ok(!/btn primary/.test(noten), "kein Blatt ist als Hauptknopf hervorgehoben");
+    const blaetter = noten.match(/<div class="links blaetter">([\s\S]*?)<\/div>/);
+    assert.ok([...blaetter[1].matchAll(/<a /g)].length >= 1, "Zeile mit den Blättern ist leer");
     for (const a of blaetter[1].matchAll(/<a [^>]*>/g)) assert.match(a[0], new RegExp(`^<a class="btn" href="viewer/\\?song=${kennung}&amp;sheet=[^"&]+">$`));
     assert.ok(!/part=[^"]*&amp;sheet=|sheet=ueb-/.test(inhalt), "keine Übungsblätter, keine Stimme unter den Noten");
-    if (geschuetzt) assert.match(inhalt, new RegExp(`<a class="btn" href="noten/${kennung}-notensatz\\.pdf\\.enc" data-geschuetzt data-name="${kennung}-notensatz\\.pdf">zum Ausdrucken \\(PDF, \\d+ Seiten\\)</a>`));
-    else assert.match(inhalt, /<a class="btn" href="noten\/[^"]+\.pdf">zum Ausdrucken \(PDF, \d+ Seiten\)<\/a>/);
-    assert.match(inhalt, /<details class="pdf-liste">\s*<summary>Was steht im PDF\?<\/summary>\s*<ul class="pages">(\s*<li>[^<]+<\/li>)+\s*<\/ul>\s*<\/details>/);
+    if (geschuetzt) assert.match(noten, new RegExp(`<div class="links druck">\\s*<a class="btn" href="noten/${kennung}-notensatz\\.pdf\\.enc" data-geschuetzt data-name="${kennung}-notensatz\\.pdf">🖨️ PDF, \\d+ Seiten</a>`));
+    else assert.match(noten, /<div class="links druck">\s*<a class="btn" href="noten\/[^"]+\.pdf">🖨️ PDF, \d+ Seiten<\/a>/);
+    assert.ok(!/Was steht im PDF|<details/.test(noten), "die Seitenliste steht offen beim PDF, kein Aufklapper");
     assert.ok(!/class="hint"/.test(inhalt), "der Absatz „Du übst am Notenblatt …“ entfällt (E-9)");
   });
 }

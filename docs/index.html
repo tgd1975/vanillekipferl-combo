@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=e3eed300"></script>
+<script src="js/thema.js?v=39b46b77"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=e3eed300">
-<link rel="stylesheet" href="kopf.css?v=e3eed300">
-<link rel="stylesheet" href="medaille.css?v=e3eed300">
+<link rel="stylesheet" href="style.css?v=39b46b77">
+<link rel="stylesheet" href="kopf.css?v=39b46b77">
+<link rel="stylesheet" href="medaille.css?v=39b46b77">
 </head>
 <body>
 <header class="kopf">
@@ -66,11 +66,9 @@
     </div>
 
     <h3 class="cta">📄 Noten – ansehen, anhören, durchsingen:</h3>
-    <div class="links">
-      <a class="btn primary" href="viewer/?song=stille-nacht&amp;sheet=partitur">Gesamtsicht (Partitur)</a>
-      <a class="btn" href="noten/stille-nacht-notensatz.pdf">zum Ausdrucken (PDF, 10 Seiten)</a>
-    </div>
+    <h4 class="noten-art">Im Browser</h4>
     <div class="links blaetter">
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=partitur">Partitur</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=gesang">Gesang</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=gitarre">Gitarre</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=uke-high">Ukulele (hohes g)</a>
@@ -79,13 +77,14 @@
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=klavier">Klavier</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=schuettelei">Schüttelei-Karte</a>
     </div>
-    <details class="pdf-liste">
-      <summary>Was steht im PDF?</summary>
+    <h4 class="noten-art">Zum Ausdrucken</h4>
+    <div class="links druck">
+      <a class="btn" href="noten/stille-nacht-notensatz.pdf">🖨️ PDF, 10 Seiten</a>
       <ul class="pages">
-        <li>Seiten 1–3 Partitur · 4 Gesang (Sopran, Alt 1, Alt 2, Bass)</li>
-        <li>5 Gitarre · 6 Ukulele (hohes g) · 7 Ukulele (low G) · 8 E-Bass · 9 Klavier · 10 Schüttelei-Bildkarte</li>
+        <li><span>Seiten 1–3 Partitur</span>&nbsp;· <span>4 Gesang (Sopran, Alt 1, Alt 2, Bass)</span></li>
+        <li><span>5 Gitarre</span>&nbsp;· <span>6 Ukulele (hohes g)</span>&nbsp;· <span>7 Ukulele (low G)</span>&nbsp;· <span>8 E-Bass</span>&nbsp;· <span>9 Klavier</span>&nbsp;· <span>10 Schüttelei-Bildkarte</span></li>
       </ul>
-    </details>
+    </div>
   </section>
 
   <section class="song" id="canon" data-song="canon" data-kurztitel="Canon in D" data-geschuetzt>
@@ -99,20 +98,19 @@
     </div>
 
     <h3 class="cta">📄 Noten – ansehen und anhören:</h3>
-    <div class="links">
-      <a class="btn primary" href="viewer/?song=canon&amp;sheet=partitur">Gesamtsicht (Partitur)</a>
-      <a class="btn" href="noten/canon-notensatz.pdf.enc" data-geschuetzt data-name="canon-notensatz.pdf">zum Ausdrucken (PDF, 7 Seiten)</a>
-    </div>
+    <h4 class="noten-art">Im Browser</h4>
     <div class="links blaetter">
+      <a class="btn" href="viewer/?song=canon&amp;sheet=partitur">Partitur</a>
       <a class="btn" href="viewer/?song=canon&amp;sheet=gitarre1">Gitarre 1 (Melodie)</a>
       <a class="btn" href="viewer/?song=canon&amp;sheet=gitarre2">Gitarre 2 (Begleitung)</a>
     </div>
-    <details class="pdf-liste">
-      <summary>Was steht im PDF?</summary>
+    <h4 class="noten-art">Zum Ausdrucken</h4>
+    <div class="links druck">
+      <a class="btn" href="noten/canon-notensatz.pdf.enc" data-geschuetzt data-name="canon-notensatz.pdf">🖨️ PDF, 7 Seiten</a>
       <ul class="pages">
-        <li>1–3 Partitur · 4–5 Gitarre 1 (Melodie) · 6–7 Gitarre 2 (Begleitung)</li>
+        <li><span>1–3 Partitur</span>&nbsp;· <span>4–5 Gitarre 1 (Melodie)</span>&nbsp;· <span>6–7 Gitarre 2 (Begleitung)</span></li>
       </ul>
-    </details>
+    </div>
   </section>
   <!-- stuecke:ende -->
 
@@ -173,9 +171,9 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=e3eed300";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=e3eed300";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=e3eed300";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=39b46b77";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=39b46b77";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=39b46b77";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
   const inhalt = document.getElementById("inhaltStuecke");

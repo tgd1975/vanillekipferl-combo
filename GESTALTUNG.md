@@ -219,8 +219,10 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   darunter – hell dunkel unterlegt `rgba(0,0,0,.18)` (Weiß darauf 6,78:1), dunkel hell aufgehellt `rgba(255,255,255,.22)`
   (7,15:1).
 - **Stück-Block** der Startseite (`<section class="song" data-song data-kurztitel>`): Karte mit Titel `h2`, einer Metazeile
-  `.meta`, den Kacheln `.tiles`, den Noten-Knöpfen `.links` (Hauptknopf „Noten ansehen und anhören“, Knopf „zum Ausdrucken“) und
-  der Seitenliste des PDFs im Aufklapper `details.pdf-liste` („Was steht im PDF?“, Zeile 44px hoch). Je Stück derselbe Aufbau,
+  `.meta`, den Kacheln `.tiles` und den Noten in zwei Bereichen mit kleiner grauer Zwischenzeile `h4.noten-art`: „Im Browser“
+  (`.links.blaetter`, jedes Blatt ein gleichrangiger Knopf `.btn`, kein Hauptknopf – am Handy zwei Spalten, Text mittig und
+  ausgewogen umbrochen) und „Zum Ausdrucken“ (`.links.druck`: Knopf „🖨️ PDF, n Seiten“, gleich daneben offen die Seitenliste
+  `ul.pages`, jeder Eintrag beisammen, umgebrochen nur nach „·“; am Handy unter dem Knopf). Je Stück derselbe Aufbau,
   nur Kennung, Texte und Kacheln wechseln (`tests/startseite.test.mjs` nennt ihn; `tools/lied.py` schreibt die Blöcke aus `docs/songs/index.json`, frühere Jahre stehen in `details.pdf-liste.fruehere` unter „Frühere Jahre“). Die Kacheln stehen am Handy in zwei Spalten
   (E-10), Raster `repeat(2, 1fr)`, Lücke 8px, Höhe ca. 90px (mit Stand-Pille ca. 105px); die Knöpfe nehmen dort die volle Breite.
 - **Startseite, Aufbau**: Titel → „Weiter üben“ (nur nach dem ersten Üben) → Inhaltsangabe → Gruppen. Die Inhaltsangabe
