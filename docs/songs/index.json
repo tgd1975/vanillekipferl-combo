@@ -117,16 +117,20 @@
    ],
    "pdf": {
     "file": "noten/stille-nacht-notensatz.pdf",
-    "pages": 10
+    "pages": 11
    },
    "pages": [
-    "Seiten 1–3 Partitur · 4 Gesang (Sopran, Alt 1, Alt 2, Bass)",
-    "5 Gitarre · 6 Ukulele (hohes g) · 7 Ukulele (low G) · 8 E-Bass · 9 Klavier · 10 Schüttelei-Bildkarte"
+    "Seiten 1–3 Partitur · 4 Partitur reduziert (Sopran, Gitarre, E-Bass, Klavier) · 5 Gesang (Sopran, Alt 1, Alt 2, Bass)",
+    "6 Gitarre · 7 Ukulele (hohes g) · 8 Ukulele (low G) · 9 E-Bass · 10 Klavier · 11 Schüttelei-Bildkarte"
    ],
    "sheets": [
     {
      "id": "partitur",
      "title": "Partitur"
+    },
+    {
+     "id": "partitur-reduziert",
+     "title": "Partitur (reduziert)"
     },
     {
      "id": "gesang",

@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-61
+Nächste Kennung: TD-62
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -18,6 +18,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-61 - **Stille Nacht: reduzierte Partitur:** Sopran, Gitarre, E-Bass, Klavier als Seite 4 im PDF und Blatt im Viewer (Zweig partitur-reduziert). [2026-12-22]
 - [x] TD-59 - **Milonga: Rückfragen zu deinem Blatt:** beantwortet – Heft-Takt 19 Lage I, Heft-Takt 6 Finger 4 („leichter zum greifen“), Coda 2-3-4 im 5. Bund und Motiv 💃 bestätigt (nur README); die Führungsfinger-Striche Heft-Takt 9 → 10 gestrichen (privat bd6af91, Bot-Commit ac3a11f). [2026-12-22]
 - [x] TD-57 - **Milonga (geschütztes Stück, Gitarre solo):** a-Moll, 2/4, ♩ = 100, ausgeschrieben mit D.C. al Segno e poi Coda (32 Takte), Finger, Lagen und Akkorde vom Blatt des Besitzers – Notenlektor und Prüfer frei, über die Action veröffentlicht (Bot-Commit 7ee4bdd); dazu Trainer „schnelle Noten“ (Sechzehntel über klingendem Bass, 6203b49). [2026-12-22]
 - [x] TD-55 - **Abzeichen Stufe 2 (Stücke):** Motiv je Stück (⭐ Stille Nacht, 🔁 Canon), Medaillen je Stimme, „Lied gesungen“, „Zweite Stimme“, Meldung auf der Übungsseite – auf main und online (Zweig `abzeichen-stuecke`, privat Canon-Motiv); Konzept nach `konzept/erledigt/`. [2026-12-22]

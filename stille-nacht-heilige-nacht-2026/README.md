@@ -15,12 +15,16 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
 
 ## Seiten im Notensatz
 
-1–3 Partitur · 4 Gesang (Sopran, Alt 1, Alt 2, Bass) · 5 Gitarre mit Bass-Gesang ·
-6 Tenor-Ukulele (hohes g) · 7 Tenor-Ukulele (low G) · 8 E-Bass (Noten + Tab) ·
-9 Klavier mit Alt 2 · 10 Schüttelei
+1–3 Partitur · 4 Partitur reduziert (Sopran, Gitarre, E-Bass, Klavier) · 5 Gesang (Sopran, Alt 1, Alt 2, Bass) ·
+6 Gitarre mit Bass-Gesang · 7 Tenor-Ukulele (hohes g) · 8 Tenor-Ukulele (low G) · 9 E-Bass (Noten + Tab) ·
+10 Klavier mit Alt 2 · 11 Schüttelei
 
 ## Besetzung und Entscheidungen
 
+- **Reduzierte Partitur** (2026-12-22): eine eigene Seite direkt nach der vollen Partitur mit nur Sopran (Melodie, Text), Gitarre,
+  E-Bass (Noten und Tab) und Klavier, Strophe 2 und 3 darunter – für alle, die nur diese vier Stimmen im Blick haben wollen. Der E-Bass ist
+  das Instrument, nicht der Bass-Gesang. Notengröße 14 (die volle Partitur hat 15), damit alles auf eine A4-Seite passt. Im Viewer als
+  Blatt „Partitur (reduziert)“ (`partitur-reduziert`, für alle Stimmen sichtbar wie die volle Partitur).
 - **Üben an Gitarre und Klavier: nur das eigene Instrument** (2026-12-21) – die Übungsseite zeigt ein Übungsblatt ohne
   die Gesangsstimme zum Mitsingen (Gitarre ohne Bass, Klavier ohne Alt 2), und es klingt nur die eigene Stimme; wo sie
   schweigt („im Tempo“, „Zusammensetzen“), gibt das Metronom den Takt. Im Druck bleiben die Mitsing-Stimmen.
