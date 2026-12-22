@@ -405,7 +405,7 @@ test("Mikro: Blöcke zählen in die Sammelzeile, eine Lücke über 500 ms schrei
     protokoll.ausstehend = [];
     const block = (wert) => u.knoten.at(-1).onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(1024).fill(wert) }, playbackTime: 1 });
     block(0.1); block(0.1);
-    await warte(600); block(0.1);                  // 600 ms Lücke
+    await warte(610); block(0.1);                  // gut 600 ms Lücke (ein Timer kann 1 ms früher auslösen, 599 ms wären nicht „6xx“)
     await warte(600); block(0.1);                  // gleich wieder: gedrosselt (weniger als 1 s)
     m._sammelzeile();
     const t = protText();
