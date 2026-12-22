@@ -1,0 +1,176 @@
+# Drehbuch des Einführungsfilms „Drei Tipps genügen“ (Konzept konzept/offen/einfuehrungsfilm.md, Abschnitt 4).
+# Die einzige Stelle für Wortlaut und Zeiten: Sprache, Ton, Seitenbilder, Untertitel und der Test lesen nur hier.
+# Stand: die Probeszene (Szene 5 und 6).
+#
+# Zeiten in Sekunden ab dem Anfang der Szene; `film` nennt, wo die Szene im ganzen Film liegt (nur zur Orientierung).
+# Eine Zeile ([[szene.zeile]]) gilt bis zur nächsten (die letzte bis zum Ende der Szene).
+#   wer     "K" (Kipferl), "KE" (Kekserl), "silben" (Gesang: läuft im Untertitel mit), ohne wer: nur Bild und Ton
+#   laenge  gemessene Länge des gesprochenen Satzes in Sekunden (das Werkzeug meldet, wenn sie nicht mehr stimmt)
+#   dauer   bei "silben": wie lange die Zeile gesungen wird
+#   silben  [Silbe, Zahl der Töne, Vokal]
+# [[szene.handlung]]  was ein Finger auf der Seite tut (CSS-Selektoren; findet der Bau ein Element nicht, bricht er ab):
+#     tipp + selektor            antippen
+#     schiebe + bis + dauer      den Behälter `schiebe` waagrecht weich zurückschieben, bis die Stellen in `bis` (Namen wie
+#                                in film.json) nicht mehr links abgeschnitten sind
+# [[szene.klang]]     Klänge, die nicht aus der Seite kommen (MIDI-Töne)
+# [szene.erwartet]    was die Seite zeigen muss – sonst stimmt das Drehbuch nicht mehr mit ihr überein
+
+fps = 30
+stueck = "stille-nacht"
+stimme = "sopran"
+
+[stimmen.K]
+name = "de-AT-JonasNeural"
+pitch = "+0%"
+
+[stimmen.KE]
+name = "de-AT-IngridNeural"
+pitch = "+12%"
+
+# Was das Kekserl in den Takten 1–3 singt: bei Tempo `tempo` die Töne seiner Stimme, der Ton Nr. `falsch_ton`
+# (ab 1 gezählt, „hei-“) um `falsch_halbtoene` daneben.
+[gesang]
+tempo = 35
+takte = 3
+falsch_ton = 5
+falsch_halbtoene = -2
+
+# Feste Zufallszahlen: der Notenlesetrainer beginnt damit mit G–A–G–E, der Lagentrainer fragt nach dem A.
+[saat]
+seite = 1
+lesen = 363
+lagen = 2
+
+[[szene]]
+nr = 5
+name = "Tipp 3: Singen"
+film = "0:51"
+dauer = 20.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "„Fertig – das Mikrofon ist eingerichtet.“ Tipp auf „Fertig“, die Aufnahme startet von selbst. ♪ groß im Bild."
+  ton = "Anfangston g' (ab 0:54)"
+  wer = "K"
+  text = "Danach geht es gleich los: Du hörst deinen ersten Ton, …"
+  laenge = 3.03
+
+  [[szene.zeile]]
+  t = 4.0
+  bild = "Groß „1“, dann „2“. Das Kipferl hebt eine Zimtstange als Taktstock. Das Kekserl holt so tief Luft, dass der Schal wegsteht."
+  ton = "Einzählklicks"
+  wer = "K"
+  text = "… die Seite zählt ein, und du singst."
+  laenge = 1.88
+
+  [[szene.zeile]]
+  t = 8.21
+  dauer = 3.43
+  bild = "Takt 1: Das Kekserl singt mit geschlossenen Augen. Der Streifen wächst grün mit."
+  ton = "Gesang, Begleitung der Seite leise"
+  wer = "silben"
+  text = "Stil-le Nacht,"
+  silben = [["Stil-", 2, "i"], ["le ", 1, "e"], ["Nacht,", 1, "a"]]
+
+  [[szene.zeile]]
+  t = 11.64
+  dauer = 3.43
+  bild = "Takt 2: Bei „hei-“ rutscht es auf der Zuckerlacke aus. Die Kurve sackt ab, das Feld wird rot. Es fängt sich, die nächsten Töne sind wieder grün."
+  ton = "der eine Ton einen Ganzton zu tief"
+  wer = "silben"
+  text = "hei-li-ge Nacht!"
+  silben = [["hei-", 1, "a"], ["li-", 1, "i"], ["ge ", 1, "e"], ["Nacht!", 1, "a"]]
+
+  [[szene.zeile]]
+  t = 15.07
+  dauer = 3.43
+  bild = "Takt 3: Es singt weiter und schielt dabei auf den roten Fleck."
+  ton = "Gesang"
+  wer = "silben"
+  text = "Al-les schläft,"
+  silben = [["Al-", 1, "a"], ["les ", 1, "e"], ["schläft,", 1, "ä"]]
+
+  [[szene.zeile]]
+  t = 18.5
+  bild = "Der Strich bleibt stehen, die Zusammenfassung klappt auf."
+  ton = "Stille"
+
+  [[szene.handlung]]
+  t = 2.83
+  tipp = "fertig"
+  selektor = "dialog.mc [data-a=ok]"
+
+  # Nach dem Singen ist das Blatt nach links gewandert: ein Finger schiebt es zurück, bevor Szene 6 beginnt, damit
+  # Sprechblase und die Felder links vom roten ganz im Bild sind
+  [[szene.handlung]]
+  t = 19.2
+  schiebe = "#pages"
+  bis = ["sprechblase", "streifen"]
+  dauer = 0.5
+
+  [szene.erwartet]
+  einzaehlen = 4.79        # die große „1“ erscheint
+  zusammenfassung = 18.5   # die Zusammenfassung klappt auf
+
+[[szene]]
+nr = 6
+name = "Der rote Fleck"
+film = "1:11"
+dauer = 11.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "Die Sprechblase der Seite: „T2: einen Ganzton zu tief“. Das Kekserl zieht sich die Haube über die Augen."
+  ton = "eine einzelne tiefe Saite"
+  wer = "KE"
+  text = "Oje. Rot!"
+  laenge = 1.64
+
+  [[szene.zeile]]
+  t = 2.0
+  bild = "Das Kipferl schiebt die Haube mit der Zimtstange wieder hoch."
+  ton = "leises Klavier"
+  wer = "K"
+  text = "Rot ist keine Note im Zeugnis."
+  laenge = 1.8
+
+  [[szene.zeile]]
+  t = 5.0
+  bild = "Es hält ein Vergrößerungsglas über den Fleck. Darin ist er auch nur ein kleines rotes Feld zwischen zehn grünen."
+  wer = "K"
+  text = "Rot heißt nur: Da schauen wir noch einmal hin."
+  laenge = 2.49
+
+  [[szene.zeile]]
+  t = 8.0
+  bild = "Schwenk auf „★★☆ 10 von 11 Tönen getroffen (91 %)“, „weiter ▶“ leuchtet braun. Das Kekserl atmet aus."
+  ton = "zwei Glockentöne für zwei Sterne"
+  wer = "K"
+  text = "Zwei Sterne reichen schon."
+  laenge = 1.33
+
+  [[szene.klang]]
+  t = 0.0
+  art = "saite"
+  toene = [43]            # G, eine tiefe Gitarrensaite
+  dauer = 2.0
+
+  [[szene.klang]]
+  t = 2.0
+  art = "klavier"         # leise, die Klavierstimme des Stücks
+  takte = [1, 4]
+  tempo = 50
+  dauer = 9.0
+
+  [[szene.klang]]
+  t = 8.0
+  art = "glocke"
+  toene = [72, 76]        # c'' und e'', je Stern eine
+  abstand = 0.4
+  dauer = 1.6
+
+  [szene.erwartet]
+  sterne = "★★☆"
+  text = "10 von 11 Tönen getroffen (91 %)"
+  stelle = "Takt 2"
+  blase = "T2: einen Ganzton zu tief"
