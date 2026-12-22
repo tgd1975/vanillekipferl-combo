@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-69
+Nächste Kennung: TD-70
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -21,6 +21,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 - [ ] TD-64 - **Stufe 4 (Medaillen):** Medaille je Set in `abzeichen.js`, Startseiten-Reihe, Übersicht der Sets – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
 - [ ] TD-65 - **Stufe 5 (Stand und Karte):** Stand je Note, „Meine Noten“, Stand zurücksetzen – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
+- [ ] TD-69 - **Stufe 6 (Bassschlüssel):** Bassschlüssel mit eigenen Bereichen, Medaillen und Merksätzen – nur Bass, ohne Violinschlüssel mit 8 (Besitzer 2026-12-22) – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
 
 ## Erledigt
 
