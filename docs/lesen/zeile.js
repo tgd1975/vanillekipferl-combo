@@ -3,8 +3,8 @@
 // Schlüssel, ganze Note, Kreuz und B sind Pfade der Schrift Emmentaler aus ../js/notenzeichen.js (erzeugt von tools/notenzeichen.py).
 // Alle Farben kommen über CSS (lesen.css): Linien, Schlüssel und Noten zeichnen mit currentColor – rein schwarz auf weiß bzw. weiß auf schwarz,
 // nie gefärbt; Rückmeldung geben nur Band, Ziellinie, Zeichen und Namen.
-import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=7554507b";
-import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=7554507b";
+import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=fa36b4c8";
+import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=fa36b4c8";
 
 export const LS = 10;                         // SVG-Einheiten je Linienabstand (so bleiben Schrift und Linien in ganzen Zahlen)
 export const HALB = LS / 2;                   // ein halber Linienabstand: ein Platz auf der Zeile

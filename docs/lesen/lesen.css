@@ -27,15 +27,17 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
 [hidden] { display: none !important; }
+.nur-lesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* nur für Screenreader */
 
 .kopf { position: sticky; top: 0; z-index: 5; }   /* Aussehen der Leiste: ../kopf.css */
 
 .wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 24px; }
+/* Handy hochkant (unten): Übersicht der Sets und Merkhilfe stehen nebeneinander in einer Zeile, damit das Startbild ohne Scrollen passt */
 /* Einstellungen: immer eingeklappt, die Zeile zeigt die Wahl (wie im Lagentrainer); während der Runde ganz ausgeblendet */
-.wahl, .merkhilfe { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
-.wahl > summary, .merkhilfe > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
+.wahl, .merkhilfe, .uebersicht { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.wahl > summary, .merkhilfe > summary, .uebersicht > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer;
   padding: 8px 14px; min-height: 44px; font-size: .92rem; font-weight: 600; }
-.wahl > summary::-webkit-details-marker, .merkhilfe > summary::-webkit-details-marker { display: none; }
+.wahl > summary::-webkit-details-marker, .merkhilfe > summary::-webkit-details-marker, .uebersicht > summary::-webkit-details-marker { display: none; }
 .wahl-zeile { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 .aendern { flex: 0 0 auto; color: var(--acc); white-space: nowrap; font-weight: 600; }
 .aendern::after { content: " ▾"; }
@@ -57,7 +59,7 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 .mh-kopf { margin: 8px 0 2px; font-weight: 700; color: var(--ink); }
 .mh-text { margin: 0 0 4px; }
 .mh-zeilen { margin: 6px 0 2px; }
-.merkhilfe { margin-top: 6px; }
+.merkhilfe, .uebersicht { margin-top: 6px; }
 .zeilen { display: flex; flex-direction: column; gap: 2px; }
 .zeile-svg { display: block; width: 100%; height: auto; max-width: 560px; color: var(--lesen-note); background: var(--lesen-blatt); border-radius: 6px; }
 .zeile-svg .linie, .zeile-svg .hl { stroke: currentColor; stroke-width: 1.3; fill: none; }
@@ -65,7 +67,7 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 .zeile-svg .name { fill: currentColor; font-size: 11px; font-weight: 700; font-family: inherit; }
 
 .buehne { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; }
-.wahl:not([hidden]) + .merkhilfe:not([hidden]) + .buehne, .merkhilfe:not([hidden]) + .buehne { margin-top: 6px; }
+.merkhilfe:not([hidden]) + .buehne { margin-top: 6px; }
 /* Leiste oben im Bild: links Set und Note, Punkte und Serie, rechts ⏸ und ✕ */
 .leiste { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; color: var(--muted); font-size: .88rem; }
 .stand { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
@@ -76,9 +78,31 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 
 /* Startbild: Name des Sets, Rang und was zum nächsten fehlt, ein großer Knopf */
 .start-info { margin: 6px 0 2px; text-align: center; }
+.start-kopf { display: flex; align-items: center; justify-content: center; gap: 14px; }   /* die Medaille des Sets links, Name und Fortschritt daneben */
+.start-text { min-width: 0; }
+.medaille-platz { flex: 0 0 auto; display: inline-flex; padding: 0 8px 8px 0; }   /* Platz für das Zeichen unten rechts, das aus der Medaille ragt */
+.medaille-platz:empty { display: none; }
 .start-name { margin: 0; font-size: 1.2rem; font-weight: 700; line-height: 1.25; }
 .start-rang { margin: 2px 0 0; font-size: .95rem; color: var(--muted); line-height: 1.35; }
 .start-rang b { color: var(--ink); }
+
+/* Übersicht der Sets (Stufe 4): Raster 4 × 4 mit Medaille und Bestwert; gesperrte Felder blass und leer. Medaille: ../medaille.css */
+.ue-inhalt { padding: 8px 10px 10px; }
+.uebersicht:not([open]) .ue-offen { display: none; }   /* zugeklappt heißt es nur „Übersicht“ (drei Zeilen nebeneinander haben wenig Platz), aufgeklappt „Übersicht der Sets“ */
+.ue-text { margin: 0 0 4px; color: var(--muted); font-size: .85rem; line-height: 1.35; }
+.ue-tab { width: 100%; border-collapse: separate; border-spacing: 8px 8px; table-layout: fixed; }
+.ue-tab thead td:first-child { width: 62px; }
+.ue-tab th { padding: 0; font-size: .78rem; font-weight: 600; color: var(--muted); line-height: 1.2; text-align: center; }
+.ue-tab tbody th { text-align: left; color: var(--ink); font-size: .85rem; }
+.ue-tab td { padding: 0; }
+.ue-feld { display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 44px; padding: 3px 0 2px; font: inherit; color: var(--ink); background: transparent; border: 2px solid transparent; border-radius: 12px; cursor: pointer; }
+.ue-feld.an { border-color: var(--acc); }
+.ue-feld.gesperrt { cursor: help; opacity: .5; }
+.ue-feld .mw { margin: 0 8px 6px 0; }   /* rechts Platz für das Zeichen, das aus der Medaille ragt */
+.ue-leer { display: block; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 50%; border: 2px dashed var(--line); }
+.ue-best { display: block; min-height: 1em; font-size: .78rem; line-height: 1; color: var(--muted); font-weight: 600; }
+.ue-feld:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.ue-hinweis { min-height: 1.35em; margin: 2px 0 0; font-size: .85rem; line-height: 1.35; color: var(--ink); }
 
 /* Die Bahn: ein SVG (zeile.js), die Farben nur über Variablen; die Noten zeichnen mit currentColor */
 .bahn { margin-top: 6px; background: var(--lesen-blatt); color: var(--lesen-note); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; justify-content: center; }
@@ -164,15 +188,28 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 .e-zeile b { font-weight: 700; }
 .e-zeile .gut { color: var(--ok-t); }
 .e-zeile .noch { color: var(--bad-t); }
+.e-rangzeile { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 2px 0; padding-top: 14px; }   /* oben Luft als Padding (ein Rand würde mit dem Rand -13px des Links darüber zusammenfallen): das Schildchen „neu“ ragt über die Medaille hinaus */   /* die Medaille des Sets, daneben der Rang der Runde und was zum nächsten fehlt */
+.e-rangtext { min-width: 0; }
+.e-rangzeile .e-zeile { margin: 2px 0; }
 .e-regel { margin: 0; font-size: .85rem; line-height: 1.3; }
 .e-regel a { display: block; min-height: 44px; padding: 13px 0; margin: -13px 0; color: var(--acc); font-weight: 600; text-decoration: none; }   /* Fläche von 44px, ohne Platz zu kosten */
 .e-regel a:hover, .e-regel a:focus-visible { text-decoration: underline; }
-.e-neu { border: 1px solid var(--acc); border-radius: 10px; padding: 4px 10px; font-weight: 700; }
+.e-neu { border: 1px solid var(--acc); border-radius: 10px; padding: 4px 10px; font-weight: 700; white-space: pre-line; }
 .e-links, .e-rechts { display: contents; }   /* hochkant eine Spalte; quer stehen sie nebeneinander (unten) */
 .e-zeilen { margin: 4px auto 0; max-width: 560px; }
 .e-zeilen .e-zeile { text-align: left; margin: 2px 0; }
 .e-knoepfe { margin-top: 10px; }
 
+/* Handy hochkant: Übersicht der Sets und Merkhilfe stehen zugeklappt nebeneinander in einer Zeile (nur der Pfeil als Hinweis), damit das Startbild ohne Scrollen passt; aufgeklappt nimmt jede die ganze Breite */
+@media (max-width: 760px) and (min-height: 501px) {
+  main.wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; align-items: start; }
+  main.wrap > * { grid-column: 1 / -1; }
+  main.wrap > .uebersicht:not([hidden]):not([open]), main.wrap > .uebersicht:not([hidden]):not([open]) + .merkhilfe:not([open]) { grid-column: auto; }
+  main.wrap:has(.merkhilfe[open]) > .uebersicht:not([hidden]) { grid-column: 1 / -1; }   /* ist die Merkhilfe offen, steht die Übersicht nicht allein in der halben Breite */
+  .uebersicht:not([open]) > summary, .uebersicht:not([open]) + .merkhilfe:not([open]) > summary { padding-left: 10px; padding-right: 10px; gap: 6px; }
+  .uebersicht:not([open]) > summary .aendern, .uebersicht:not([open]) + .merkhilfe:not([open]) > summary .aendern { font-size: 0; }
+  .uebersicht:not([open]) > summary .aendern::after, .uebersicht:not([open]) + .merkhilfe:not([open]) > summary .aendern::after { font-size: .92rem; }
+}
 /* Handy hochkant: alles in einem Bild, ohne Scrollen */
 @media (max-width: 760px) {
   main.wrap { padding: 6px 10px 4px; }
@@ -187,10 +224,14 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 }
 /* Handy quer: links die Bahn (der Rest der Breite, höchstens so hoch, dass sie ins Bild passt), rechts Leiste, Zeitbonus und Antworten */
 @media (max-height: 500px) and (min-width: 600px) {
-  .wrap { padding: 8px 10px 4px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; align-items: start; }   /* Einstellungen und Merkhilfe nebeneinander */
+  .wrap { padding: 8px 10px 4px; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; align-items: start; }   /* Einstellungen, Übersicht und Merkhilfe nebeneinander */
   .wrap > .buehne { grid-column: 1 / -1; margin-top: 0; }
-  .wahl:not([hidden]) + .merkhilfe:not([hidden]) + .buehne, .merkhilfe:not([hidden]) + .buehne { margin-top: 0; }
-  .merkhilfe { margin-top: 0; }
+  .merkhilfe:not([hidden]) + .buehne { margin-top: 0; }
+  .merkhilfe, .uebersicht { margin-top: 0; }
+  .wahl > summary, .uebersicht > summary, .merkhilfe > summary { padding-left: 10px; padding-right: 10px; gap: 6px; }
+  .aendern { font-size: 0; }   /* nur der Pfeil: drei Zeilen nebeneinander brauchen den Platz für die Wahl */
+  .aendern::after { font-size: .92rem; }
+  .uebersicht[open] { grid-column: 1 / -1; }   /* aufgeklappt nimmt das Raster die ganze Breite (die Seite darf dann scrollen) */
   .buehne { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(332px, 1fr); column-gap: 14px; align-content: start; padding: 8px 10px 6px; }
   .buehne > .bahn { grid-column: 1; grid-row: 1 / span 6; margin-top: 0; align-self: start; }
   .buehne > :not(.bahn) { grid-column: 2; }
@@ -201,6 +242,7 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
   .e-links, .e-rechts { display: block; }
   .ende > .e-knoepfe { grid-column: 1 / -1; margin-top: 4px; }
   .ende .e-zeile { margin: 1px 0; font-size: .9rem; line-height: 1.25; }
+  .ende .e-neu { font-size: .85rem; padding: 2px 8px; }   /* „Neues Abzeichen: …“ und „Neu geöffnet: …“ brauchen sonst fünf Zeilen */
   .ende .e-zeilen .zeile-svg { width: auto; max-width: 100%; max-height: 96px; margin: 0 auto; }   /* die Notenzeile „noch nicht“ gibt Höhe ab, damit das Ende ohne Scrollen passt */
   .e-punkte b { font-size: 1.6rem; }
   .ende .e-regel a { min-height: 44px; }
@@ -209,10 +251,12 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
   .knoepfe.start #challengeBtn { min-height: 44px; font-size: 1rem; }
   .fine .f-zahl b { font-size: 1.8rem; }
 }
-/* kleines iPhone quer (375 px hoch): im größten Ende (gemischt: lange Namen in „Das saß“, „Neu geöffnet: gemischt · Kern + darüber“) gibt die Notenzeile „noch nicht“ noch etwas Höhe ab */
+/* kleines iPhone quer (375 px hoch): im größten Ende (gemischt: lange Namen in „Das saß“, „Neues Abzeichen: …“ und „Neu geöffnet: gemischt · Kern + darüber“) gibt die Notenzeile „noch nicht“ noch etwas Höhe ab */
 @media (max-height: 400px) and (min-width: 600px) {
-  .ende .e-zeilen .zeile-svg { max-height: 78px; }
-  .ende .e-neu { padding: 2px 10px; }
+  .ende .e-zeilen .zeile-svg { max-height: 74px; }
+  .ende .e-neu { padding: 2px 8px; }
+  .buehne.ende-an { padding-bottom: 3px; }
+  .ende > .e-knoepfe { margin-top: 2px; }   /* mit der Medaille des Sets und der Meldung „Neues Abzeichen“ wird das Ende hier knapp */
 }
 @media (pointer: coarse) {
   .seg button { min-height: 44px; }

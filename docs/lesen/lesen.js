@@ -1,18 +1,20 @@
-// Notenlesetrainer: die Seite – Startbild, Lernrunde, Challenge, Ende (Konzept konzept/offen/notenlesen.md, Abschnitte 3, 4, 5 und 7; Stufen 1 bis 3).
+// Notenlesetrainer: die Seite – Startbild, Lernrunde, Challenge, Ende (Konzept konzept/offen/notenlesen.md, Abschnitte 3 bis 7; Stufen 1 bis 4).
 // Alle Regeln – Töne und Plätze, Ziehen, Punkte, Ränge, Strom, Freischalten, Merkhilfe – stehen in ../js/notenlesen.js (ohne Browser geprüft), das Zeichnen in
 // zeile.js (SVG als Text); hier nur Tippen und der Ablauf: Start, Strom mit der Uhr des Browsers, Antworten, Fehler-Halt (Lernrunde), Fehler-Satz und „Fine.“
 // (Challenge), Pause, Ende. Gemerkt wird alles unter `vk.lesen`: die Wahl (Bereich, Klang) und je Set der Stand mit den Rängen und dem Bestwert der Challenge;
 // ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=7554507b";
-import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=7554507b";
+import * as N from "../js/notenlesen.js?v=fa36b4c8";
+import * as A from "../js/abzeichen.js?v=fa36b4c8";
+import { medailleEl } from "../js/medaille.js?v=fa36b4c8";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, ZIEL_X, TAKT } from "./zeile.js?v=fa36b4c8";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
 const komma = (x) => String(x).replace(".", ",");
 
 const speicher = N.speicherOeffnen();
-const stand = N.leseStand(speicher);
+const stand = A.lesenOeffnen(speicher);   // trägt Ränge aus Stufe 1 bis 3 nach und liefert den Stand mit den Rängen beider Seiten
 const cfg = N.leseEinstellung(speicher, stand);
 const merke = (teil) => { Object.assign(cfg, teil); N.schreibeEinstellung(speicher, teil); };
 const reduziert = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -69,17 +71,63 @@ function zeichneMerkhilfe() {
 }
 
 // ------------------------------------------------------------------ Startbild
+// Die Medaille eines Sets und alles, was die Seite über sie weiß (Rang, Fortschritt, Bestwert): aus `abzeichen.js`
+const kontext = () => A.lesenKontext(speicher, stand);
+const feldVon = (satz) => A.lesenAlle(kontext()).find((x) => N.satzKey(x.satz) === N.satzKey(satz));
 function zeichneStart() {
   $("startName").textContent = N.satzName(R.satz);
-  $("startRang").textContent = `${N.rangText(stand, R.satz)} · ${N.fortschritt(stand, R.satz)}`;
+  $("startMedaille").replaceChildren(medailleEl(feldVon(R.satz).m, { basis: "../", ohneLink: true }));   // der Rang als Medaille, in der Sprechblase der Fortschritt
+  $("startRang").textContent = N.fortschritt(stand, R.satz);
   $("startBest").textContent = `⚡ ${N.bestwertText(stand, R.satz)}`;
   bauBahn([]);
   zeichneMerkhilfe();
+  zeichneUebersicht();
+}
+
+// ------------------------------------------------------------------ Übersicht der Sets (6.2): 4 × 4 mit Medaille und Bestwert der Challenge, ein Tipp wählt ein offenes Set
+function zeichneUebersicht() {
+  const u = A.lesenUebersicht(kontext()), t = el("table", "ue-tab");
+  const kopf = el("tr"), korpus = el("tbody");
+  t.createCaption().textContent = "Alle Sets: Zeilen Vorzeichen, Spalten Bereich"; t.caption.className = "nur-lesen";
+  kopf.append(el("td"));
+  for (const b of N.BEREICHE) { const th = el("th", null, N.BEREICH_KNOPF[b]); th.scope = "col"; kopf.append(th); }
+  t.createTHead().append(kopf);
+  let mitRang = 0;
+  for (const zeile of u) {
+    const tr = el("tr"), th = el("th", null, N.VORZEICHEN_NAMEN[zeile.vorzeichen]);
+    th.scope = "row"; tr.append(th);
+    for (const f of zeile.felder) {
+      const td = el("td"), b = el("button", `ue-feld${f.offen ? "" : " gesperrt"}${N.satzKey(f.satz) === N.satzKey(R.satz) ? " an" : ""}`);
+      b.type = "button"; b.dataset.v = f.satz.vorzeichen; b.dataset.b = f.satz.bereich;
+      const best = f.challenge ? `${f.challenge.noten} ${f.challenge.noten === 1 ? "Note" : "Noten"}` : "";
+      b.setAttribute("aria-label", `${N.satzName(f.satz)}: ${f.m.rang ? N.RANG_NAMEN[f.m.rang] : f.offen ? "noch kein Rang" : "noch gesperrt"}${best ? `, Challenge-Bestwert ${best}` : ""}${f.offen ? "" : `, ${f.sperr}`}`);
+      if (f.offen) b.setAttribute("aria-pressed", String(N.satzKey(f.satz) === N.satzKey(R.satz)));
+      else b.setAttribute("aria-disabled", "true");
+      if (f.m.rang) mitRang++;
+      if (f.offen) b.append(medailleEl(f.m, { bild: true })); else b.append(el("span", "ue-leer"));
+      b.append(el("span", "ue-best", f.challenge ? `⚡ ${f.challenge.noten}` : ""));
+      td.append(b); tr.append(td);
+    }
+    korpus.append(tr);
+  }
+  t.append(korpus);
+  $("uebersichtInhalt").replaceChildren(
+    el("p", "ue-text", `${mitRang} von 16 Sets mit Medaille. Tippe auf ein Feld, um das Set zu wählen; unter der Medaille steht der Bestwert der Challenge (⚡).`), t,
+    Object.assign(el("p", "ue-hinweis"), { id: "ueHinweis", role: "status" }));
+}
+function uebersichtTippen(e) {
+  const b = e.target.closest("button.ue-feld");
+  if (!b) return;
+  const satz = { vorzeichen: b.dataset.v, bereich: b.dataset.b };
+  if (!N.offen(stand, satz)) { $("ueHinweis").textContent = `${N.satzKurz(satz)}: ${N.sperrText(satz)}.`; return; }
+  R.satz = satz; merke({ vorzeichen: satz.vorzeichen, bereich: satz.bereich });
+  zeichneWahl(); zeichneStart(); $("uebersicht").open = false;
 }
 function zeigePhase() {
   const p = R.phase, lauf = p === "lauf" || p === "falsch", fine = p === "fine", bereit = p === "bereit", ende = p === "ende";
   $("wahl").hidden = lauf || fine;
   $("merkhilfe").hidden = lauf || fine;
+  $("uebersicht").hidden = !bereit;
   $("leiste").hidden = !(lauf || fine);
   $("leiste").querySelector(".steuer").hidden = fine;
   $("startInfo").hidden = !bereit;
@@ -92,6 +140,7 @@ function zeigePhase() {
   $("buehne").classList.toggle("ende-an", ende);
   $("buehne").classList.toggle("start-an", bereit);
   if (lauf || fine) $("merkhilfe").open = false;
+  if (!bereit) $("uebersicht").open = false;
 }
 
 // ------------------------------------------------------------------ Bahn und Antworten
@@ -314,9 +363,10 @@ function fine() {
 // Das Ende: auswerten, merken, anzeigen
 function ende() {
   haltUhr();
-  const a = N.rundeAuswerten(R.ergebnisse), satz = R.satz;
-  const m = N.merkeRunde(stand, satz, a);
+  const a = N.rundeAuswerten(R.ergebnisse), satz = R.satz, jetzt = new Date();
+  const m = N.merkeRunde(stand, satz, a, N.datumZeit(jetzt));
   N.schreibeStand(speicher, stand);
+  const medaillen = A.lesenGespielt(speicher, { ...satz, rang: a.rang }, jetzt);   // der Rang der Runde geht in die Medaille des Sets ein (höher schließt niedriger ein)
   R.phase = "ende"; R.z = null;
   $("ePunkte").textContent = a.punkte;
   $("eVon").textContent = `von ${a.hoechstens}`;
@@ -325,10 +375,10 @@ function ende() {
   $("eRegelText").textContent = `Tempo: voll bis ${komma(N.REGELN.tempoVoll)} s, ab ${komma(N.REGELN.tempoNull)} s keine · So zählt es ›`;
   $("eRang").textContent = `Rang dieser Runde: ${a.rang ? N.RANG_NAMEN[a.rang] : "noch keiner"}`;
   $("eFort").textContent = N.fortschritt(stand, satz);
-  const neu = [];
-  if (m.neu.length) neu.push(`Neu erreicht: ${m.neu.map((r) => N.RANG_NAMEN[r]).join(" und ")}`);
+  $("eMedaille").replaceChildren(medailleEl(feldVon(satz).m, { neu: medaillen.length > 0, basis: "../", ohneLink: true }));   // der Rang als Medaille, „neu“, wenn diese Runde ihn gebracht hat
+  const neu = [...A.meldungen(medaillen)];   // „🏅 Neues Abzeichen: Notenlesen · Kreuz · Kernoktave – Silber“
   if (m.geoeffnet) neu.push(`Neu geöffnet: ${N.satzKurz(m.geoeffnet)}`);
-  $("eNeu").hidden = neu.length === 0; $("eNeu").textContent = neu.join(" · ");
+  $("eNeu").hidden = neu.length === 0; $("eNeu").textContent = neu.join("\n");
   const sass = $("eSass"), noch = $("eNoch");
   sass.hidden = a.sassNamen.length === 0;
   sass.replaceChildren(el("b", "gut", "✓ Das saß:"), ` ${a.sassNamen.join(" · ")}`);
@@ -365,6 +415,7 @@ function verdrahte() {
   $("challengeBtn").addEventListener("click", () => starte("challenge"));
   $("fNochmalBtn").addEventListener("click", () => starte("challenge"));
   $("fStartBtn").addEventListener("click", zurueckZumStart);
+  $("uebersichtInhalt").addEventListener("click", uebersichtTippen);
   $("naechsteBtn").addEventListener("click", () => {
     const n = N.naechstesSatz(stand, R.satz);
     R.satz = n; merke({ vorzeichen: n.vorzeichen, bereich: n.bereich }); R.phase = "bereit";

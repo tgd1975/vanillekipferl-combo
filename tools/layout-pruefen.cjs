@@ -229,6 +229,22 @@ const lesenOffen = async (p) => {
   await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(300);
 };
 
+// Stufe 4: ein gemischter Stand (Ränge in vier Sets, ein offenes Set ohne Rang, Bestwerte der Challenge); die Seite wird neu geladen. Ohne Eintrag in `vk.abzeichen`: die Seite trägt die Ränge selbst nach (Stufe 1 bis 3)
+const LESEN_STAND = { v: 2, bereich: "kern", vorzeichen: "ohne", klang: false, saetze: {
+  "ohne.kern": { beste: 19, tempo: 80, runden: 4, raenge: { bronze: "2026-12-20T10:00:00", silber: "2026-12-21T10:00:00", gold: "2026-12-22T09:00:00" }, challenge: { noten: 37, npm: 50, datum: "2026-12-22T09:30:00" } },
+  "kreuz.kern": { beste: 17, tempo: null, runden: 3, raenge: { bronze: "2026-12-21T11:00:00", silber: "2026-12-22T11:00:00" }, challenge: { noten: 12, npm: 30, datum: "2026-12-22T11:30:00" } },
+  "b.kern": { beste: 13, tempo: null, runden: 1, raenge: { bronze: "2026-12-21T12:00:00" } },
+  "ohne.darueber": { beste: 9, tempo: null, runden: 2, raenge: {} } } };
+const lesenGemerkt = async (p) => { await p.evaluate((j) => localStorage.setItem("vk.lesen", JSON.stringify(j)), LESEN_STAND); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(300); };
+// Liste und Startseite: der Stand im Speicher der jeweiligen Seite (`alle`: auch drei Sets mit Bronze, damit viele Felder offen sind)
+async function lesenStandAbz(p, alle = false) {
+  await p.evaluate(([j, alle]) => {
+    localStorage.clear();   // nur dieser Stand: nichts von den Seiten davor
+    if (alle) for (const v of ["ohne", "kreuz", "b", "gemischt"]) for (const b of ["kern", "darueber", "darunter"]) j.saetze[`${v}.${b}`] = { beste: 13, tempo: null, runden: 1, raenge: { bronze: "2026-12-21T12:00:00" } };
+    localStorage.setItem("vk.lesen", JSON.stringify(j));
+  }, [LESEN_STAND, alle]);
+}
+
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile", lagentrainerBlock: true },   // dazu: der Block „Lagentrainer“ hat drei Knöpfe (Stufe 5)
   { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
@@ -488,6 +504,15 @@ const SEITEN = [
   { name: "Lesen Challenge · Pause (Bahn zugedeckt) · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffen(p); await challengePause({ vorzeichen: "gemischt", bereich: "alle" })(p); } },
   { name: "Lesen Challenge · Ende „Fine.“ · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: challengeFine(null) },
   { name: "Lesen Challenge · Ende „Fine.“ · gemischt · alle drei (Prestissimo, neuer Bestwert)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffen(p); await challengeFine({ vorzeichen: "gemischt", bereich: "alle" }, 65)(p); } },
+  // Stufe 4 (Medaillen): Übersicht der Sets im Startbild, die Medaille des Sets, eine neue Medaille am Ende, Liste und Startseite
+  { name: "Lesen Startbild · Übersicht offen (gemischter Stand)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenGemerkt(p); await p.click("#uebersichtKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Startbild · Medaille Kreuz · Kern (Silber)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenGemerkt(p); await lesenSatz({ vorzeichen: "kreuz", bereich: "kern" })(p); } },
+  { name: "Lesen Startbild · Übersicht: gesperrtes Feld angetippt", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenGemerkt(p); await p.click("#uebersichtKopf"); await p.click("#uebersicht .ue-feld.gesperrt", { force: true }); await p.waitForTimeout(300); } },   // aria-disabled: Playwright wartet sonst auf „enabled“
+  { name: "Lesen Ende · neue Medaille (Silber)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenGemerkt(p); await lesenEnde({ vorzeichen: "ohne", bereich: "darueber" }, 8)(p); } },
+  { name: "Lesen Ende · neue Medaille · gemischt · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenGemerkt(p); await lesenEnde({ vorzeichen: "gemischt", bereich: "kern" }, 0)(p); } },
+  { name: "Abzeichen mit Notenlesetrainer (Raster)", url: "/docs/abzeichen/", warte: "#abzSumme", vorher: async (p) => { await lesenStandAbz(p); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-lesen"); await p.waitForTimeout(300); } },
+  { name: "Abzeichen mit Notenlesetrainer · alle Sets offen (Sprechblase)", url: "/docs/abzeichen/", warte: "#abzSumme", vorher: async (p) => { await lesenStandAbz(p, true); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-lesen"); await p.click(".abz-lesen .medaille"); await p.waitForTimeout(300); } },
+  { name: "Startseite mit Medaillen des Notenlesetrainers", url: "/docs/", warte: ".tile", vorher: async (p) => { await lesenStandAbz(p); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-reihe-liste .medaille"); await p.waitForTimeout(300); } },
   { name: "Lesen Ende · Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenEnde({ vorzeichen: "ohne", bereich: "alle" })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
@@ -624,6 +649,8 @@ function messen(MIN) {
       zeitbonusDa: !!rect("#tempo"), decke: (() => { const d = rect("#decke"), b = rect("#bahn"); return d && b && { deckt: Math.abs(d.h - b.h) < 3 && Math.abs(d.w - b.w) < 3 }; })(),
       tempoAngabe: (() => { const t = document.getElementById("tempoAngabe"), svg = document.querySelector("#bahn svg.bahn-svg"); if (!t || !svg || !sichtbar(t)) return null; const bb = t.getBBox(), vb = svg.viewBox.baseVal; return { imBild: bb.x >= 0 && bb.x + bb.width <= vb.width && bb.y >= -0.5, text: t.textContent.trim() }; })(),
       leiste: !!leiste, wahlDa: !!rect("#wahlZeile"), merkhilfeDa: !!rect("#merkhilfe"), startDa: !!rect("#startBtn"),
+      uebersichtDa: !!rect("#uebersicht"), uebersichtOffen: !!(document.getElementById("uebersicht") && document.getElementById("uebersicht").open), uebersichtFelder: document.querySelectorAll("#uebersicht .ue-feld").length,
+      uebersichtMedaillen: document.querySelectorAll("#uebersicht .ue-feld .medaille").length, medailleStart: !!rect("#startMedaille .medaille"), medailleEnde: !!rect("#eMedaille .medaille"), medailleLuft: (() => { const m = document.getElementById("eMedaille"); const z = m && m.closest(".e-rangzeile"); const v = z && z.previousElementSibling; if (!m || !v || !sichtbar(m)) return null; let oben = Infinity; for (const e of m.querySelectorAll("*")) { const r = e.getBoundingClientRect(); if (r.width && r.height) oben = Math.min(oben, r.top); } let unten = -Infinity; const w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (r.width) unten = Math.max(unten, r.bottom); } if (unten === -Infinity) return null; return Math.round((oben - unten) * 10) / 10; })(),
       vorzeichen: window.VKN ? VKN.runde.satz.vorzeichen : null, reihen: document.querySelectorAll("#tasten .tasten").length, tasten: knoepfe.length, tastenMinB: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.width))) : null,
       tastenMinH: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.height))) : null,
       schlüsselSichtbar: !!document.querySelector("#bahn .schluessel") };
@@ -656,7 +683,7 @@ function messen(MIN) {
       // Gesangstrainer merkt seine Wahl im localStorage des Kontexts: jede Seite beginnt mit dem Zustand der ersten Öffnung
       if (s.gesang) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.gesang"); sessionStorage.setItem("vk-pruefen", "1"); } });
       if (s.lagen) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.lagen"); sessionStorage.setItem("vk-pruefen", "1"); } });
-      if (s.lesen) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.lesen"); sessionStorage.setItem("vk-pruefen", "1"); } });
+      if (s.lesen) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.lesen"); localStorage.removeItem("vk.abzeichen"); sessionStorage.setItem("vk-pruefen", "1"); } });
       try {
         await p.goto(`http://127.0.0.1:${port}${s.url}`, { waitUntil: "load" });
         await p.waitForSelector(s.warte, { timeout: 8000 });
@@ -773,9 +800,15 @@ function messen(MIN) {
         // Notenlesetrainer (Konzept Notenlesen, Abschnitt 3): hochkant alles ohne Scrollen im Bild (auch beim kleinen iPhone; mit offenen Einstellungen oder Merkhilfe darf die Seite
         // scrollen); quer in zwei Spalten, Bahn und Antworten (und das Ende) ganz im Bild; Antwortknöpfe 44px hoch, mindestens 40px breit; Einstellungen und Merkhilfe nur außerhalb der Runde
         if (s.lesen && m.lesen) {
-          const L = m.lesen, lauf = L.phase === "lauf" || L.phase === "falsch", fine = L.phase === "fine", offen = (m.wahlZeile && !m.wahlZeile.zu) || (m.merkhilfe && m.merkhilfe.offen);
-          werte.push(`${L.phase}${L.pause ? " (Pause)" : ""}; Bahn ${L.bahn ? `${L.bahn.w}×${L.bahn.h}px, ${L.bahn.imBild ? "im Bild" : "NICHT im Bild"}` : "–"}${L.antwort ? `, Antworten ${L.antwort.imBild ? "im Bild" : "NICHT im Bild"} (${L.reihen} Reihe${L.reihen === 1 ? "" : "n"})` : ""}${L.ende ? `, Ende bis ${L.ende.unten}px` : ""}${L.fine ? `, Fine bis ${L.fine.unten}px` : ""}${L.tempoAngabe ? `, „${L.tempoAngabe.text}“` : ""}; Seite ${L.seiteH}px von ${f.h}px`);
+          const L = m.lesen, lauf = L.phase === "lauf" || L.phase === "falsch", fine = L.phase === "fine", offen = (m.wahlZeile && !m.wahlZeile.zu) || (m.merkhilfe && m.merkhilfe.offen) || L.uebersichtOffen;
+          werte.push(`${L.phase}${L.pause ? " (Pause)" : ""}${L.uebersichtDa ? `; Übersicht ${L.uebersichtOffen ? "offen" : "zu"}` : ""}; Bahn ${L.bahn ? `${L.bahn.w}×${L.bahn.h}px, ${L.bahn.imBild ? "im Bild" : "NICHT im Bild"}` : "–"}${L.antwort ? `, Antworten ${L.antwort.imBild ? "im Bild" : "NICHT im Bild"} (${L.reihen} Reihe${L.reihen === 1 ? "" : "n"})` : ""}${L.ende ? `, Ende bis ${L.ende.unten}px` : ""}${L.fine ? `, Fine bis ${L.fine.unten}px` : ""}${L.tempoAngabe ? `, „${L.tempoAngabe.text}“` : ""}; Seite ${L.seiteH}px von ${f.h}px`);
           if (L.seiteB > f.w + 1) m.sonst.push(`Lesen: die Seite ist breiter als das Bild (${L.seiteB}px bei ${f.w}px)`);
+          // Stufe 4 (Medaillen): im Startbild die Übersicht der Sets (16 Felder, eingeklappt, hochkant ohne Scrollen) und die Medaille des Sets, am Ende die Medaille des Sets
+          if (L.phase === "bereit" && (!L.uebersichtDa || L.uebersichtFelder !== 16)) m.sonst.push(`Lesen: im Startbild fehlt die Übersicht der Sets (${L.uebersichtFelder} von 16 Feldern)`);
+          if (L.phase === "bereit" && !L.medailleStart) m.sonst.push("Lesen: im Startbild fehlt die Medaille des Sets");
+          if (L.phase === "ende" && !L.medailleEnde) m.sonst.push("Lesen: am Ende fehlt die Medaille des Sets");
+          if (L.phase === "ende" && L.medailleLuft !== null && L.medailleLuft < 2) m.sonst.push(`Lesen: die Medaille (mit „neu“) überlappt die Zeile darüber oder berührt sie (Abstand ${L.medailleLuft}px)`);
+          if ((lauf || fine) && L.uebersichtDa) m.sonst.push("Lesen: die Übersicht der Sets ist während der Runde da");
           if ((lauf || fine) && (L.wahlDa || L.merkhilfeDa)) m.sonst.push("Lesen: Einstellungen oder Merkhilfe sind während der Runde da");
           if (!lauf && !fine && !L.merkhilfeDa && L.phase !== "falsch") m.sonst.push("Lesen: die Merkhilfe fehlt im Startbild oder am Ende");
           if ((lauf || fine) && !L.leiste) m.sonst.push("Lesen: die Leiste fehlt in der Runde");

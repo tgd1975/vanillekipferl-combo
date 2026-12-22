@@ -17,8 +17,17 @@
 .abz-weg { margin: 8px 0 0; font-size: .92rem; }
 .abz-weg a { display: inline-block; padding: 8px 0; color: var(--accent); font-weight: 600; }
 .abz-weitere { margin: 22px 0 0; text-align: center; color: var(--muted); font-size: .92rem; }
+/* Notenlesetrainer: ein Raster mit Beschriftung – Zeilen Vorzeichen, Spalten Bereich; nicht gezeigte (gesperrte) Sets sind leere Felder */
+.abz-lesen { width: 100%; border-collapse: separate; border-spacing: 6px 10px; margin: 0 0 4px; table-layout: fixed; }
+.abz-lesen th { font-size: .8rem; font-weight: 600; color: var(--muted); text-align: center; line-height: 1.2; padding: 0; }
+.abz-lesen thead td:first-child { width: 4.8em; }
+.abz-lesen tbody th { text-align: left; color: var(--ink); font-size: .85rem; }
+.abz-lesen td { padding: 0; text-align: center; vertical-align: top; }
+.abz-lesen .abz-feld { align-items: center; }
+.nur-lesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 600px) {
   .abz-gruppe { padding: 12px 12px 4px; }
+  .abz-lesen { border-spacing: 4px 10px; }
   .abz-raster { grid-template-columns: repeat(3, 1fr); gap: 18px 6px; }
 }
 @media (pointer: coarse) { .abz-weg a { min-height: 44px; display: inline-flex; align-items: center; padding: 0; } }
