@@ -291,6 +291,15 @@ Jeder Pedaldruck (Konzept [`konzept/offen/pedal.md`](konzept/offen/pedal.md), Be
 - **Knopf leuchtet** (`.pedal-an`, 450 ms): Ring 3px in Akzent (`--u-acc` bzw. `--acc`, Grafik 3:1 auf den Flächen der Knöpfe, im Kontrast-Test), in der Kopfleiste in `--kopf-akz`; der Gesangstrainer legt einen Ring in der Fläche (`--panel`) davor, weil „Start“ selbst Akzent-Fläche ist.
 - **Hinweis** (`.pedal-hinweis`, 1 s): kleine Pille unten in der Mitte, Fläche, Schrift und Rand wie die Kopfleiste (`--kopf-bg`, `--kopf-ink`, Rand 2px `--kopf-akz`), Symbol aus der Tabelle in Abschnitt 8 und das Wort („⏮ zurück“, „↻ Neustart“, „▶ Start“, „■ Stopp“, „⏭ weiter“, „✓ fertig“, „☐ nicht fertig“, im Gesangstrainer „🔊 Ton nochmal“), 1.15rem fett. Geht eine Aktion gerade nicht, ist das Wort durchgestrichen und „– geht gerade nicht“ steht dabei – nie nur Farbe. Der Hinweis fängt keine Klicks (`pointer-events: none`), liegt über der festen Leiste unten der Übungsseite (`--pedal-unten`) und verdeckt dort nicht die Leiste; er ist ein Element mit `role="status"`, damit Vorleser ihn lesen.
 
+### 7.7 Medaille und Sprechblase
+
+Abzeichen (Konzept [`konzept/offen/abzeichen.md`](konzept/offen/abzeichen.md), Abschnitt 5; Stylesheet `docs/medaille.css`, gezeichnet von `docs/js/medaille.js`):
+
+- **Medaille** (`.medaille`): rund, 44px, Motiv als Emoji in der Mitte, Ring 4px in der Farbe des Rangs und 1 bis 3 Punkte oben im Ring (Bronze 1, Silber 2, Gold 3; der Rang steht nie nur in der Farbe), ein Zeichen unten rechts, offen grau und gestrichelt (2px), „neu“ als Pille und Akzent-Umriss. Zeichen, Punkte und „neu“ sind Geschwister des Knopfs im `span.mw`, nicht seine Kinder.
+- **Rangfarben** (Grafik, 3:1 auf den Flächen, in `tests/abzeichen.test.mjs`): hell Bronze `#b0703a`, Silber `#6f7b88`, Gold `#94741a`; dunkel `#d08a4e`, `#b6c0cb`, `#e6c24a` (Variablen `--rang-bronze|silber|gold`, offen `--medaille-offen`).
+- **Sprechblase** (`.blase`): gehört zur Medaille (Kind von `.mw`), öffnet mit Maus, Antippen und Tastaturfokus, immer nur eine; Rand in Rangfarbe, Spitze zur Medaille, kippt nach oben und weicht dem Rand aus (`--dx`); der Link darin hat auf Touch 44px.
+- Reihe und Raster: `.abz-reihe` (Startseite), `.abz-raster`/`.abz-feld` (Seite „Abzeichen“, Ansicht im Lagentrainer): unter der Medaille Name und Rang mit Datum bzw. Fortschritt.
+
 ## 8 Symbole
 
 Emoji und Unicode-Zeichen, kein Icon-Font, kein SVG-Satz. Symbole sind `aria-hidden` oder stehen neben einem Wort.
@@ -316,6 +325,8 @@ Feste Zuordnung – nicht umdeuten:
 | ✓ / ✗ | getroffen / falsch |
 | 🎤 🎸 🪕 🎹 🥚 | Gesang, Gitarre/E-Bass, Ukulele, Klavier, Schüttelei |
 | 🎵 📄 📖 | Üben, Noten, Handbuch |
+| 🏅 | Abzeichen; Meldung „Neues Abzeichen“ |
+| 🎼 📏 🎚 | Motive der Medaillen „Sequenzen“, „Stimmlage“, „Gestimmt“ (Gitarre, E-Bass 🎸 und Ukulele 🪕 in den Lagen-Medaillen) |
 
 ## 9 Hell und dunkel
 

@@ -6,9 +6,11 @@
 // (Kacheln mit Sternen), Mein Griffbrett (die Karte). Stufe 7: Zeitbonus-Balken (E-29), Punkte am Ende aufgeschlüsselt, die Antwortknöpfe bei „Benennen“
 // im Notenkreis (E-30, E-31) oder als Tasten, keine Frage doppelt in einer Runde (E-32), das beschriftete Brett in der Merkhilfe (E-33).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=d7d73903";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=d7d73903";
-import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=d7d73903";
+import * as G from "../js/griffbrett.js?v=ff46a4b5";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=ff46a4b5";
+import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=ff46a4b5";
+import * as A from "../js/abzeichen.js?v=ff46a4b5";
+import { feldEl } from "../js/medaille.js?v=ff46a4b5";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
@@ -495,6 +497,12 @@ function zeichneKacheln() {
 // ------------------------------------------------------------------ Abzeichen (E-7): nur Meilensteine, jedes mit Datum
 // Erreicht heißt: einmal erreicht, mit dem Datum – auch wenn eine Stelle später wieder unsicher wird. Offene Abzeichen zeigen, wie weit es ist.
 function zeichneAbzeichen() {
+  // Die drei Medaillen des Instruments (E-11, E-13) mit Sprechblase; die Liste darunter bleibt, wie sie war (Bedingungen unverändert)
+  const medaillen = A.lagenMedaillen(A.lies(speicher)).filter((m) => m.instrument === cfg.instrument);
+  const raster = $("abzeichenMedaillen"), ohneRunde = ohneTippen() || !R;
+  raster.textContent = ""; raster.hidden = !medaillen.length;
+  for (const m of medaillen) raster.append(feldEl(m, { basis: "../", ohneLink: true }));
+  $("alleAbzeichen").hidden = !ohneRunde;   // der Link steht nur, wo nichts läuft: nicht mitten in einer Runde
   const az = G.abzeichenZahl(stand), frisch = new Set(R ? R.neu : []);
   $("abzeichenTitel").textContent = `Abzeichen · ${az} von ${G.ABZEICHEN.length}`;
   $("abzeichenTitel").setAttribute("aria-label", `Abzeichen: ${az} von ${G.ABZEICHEN.length} erreicht`);

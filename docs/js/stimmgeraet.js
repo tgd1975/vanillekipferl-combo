@@ -1,8 +1,8 @@
 // Stimmgerät (Saiteninstrumente: Saite für Saite) und Anfangston (Gesang: Ton anhören und nachsingen).
 // Konzept Abschnitt 4.2, Knopf „Stimmen“. Öffnet sich als Dialog im Stil des Mikro-Checks.
-import { Analysator, median, kammerton, tonAbweichung, midiToHz, rangeFor } from "./erkennung.js?v=d7d73903";
-import { noteName } from "./bewertung.js?v=d7d73903";
-import { mcStil, skala, skalaHtml } from "./mikrocheck.js?v=d7d73903";
+import { Analysator, median, kammerton, tonAbweichung, midiToHz, rangeFor } from "./erkennung.js?v=ff46a4b5";
+import { noteName } from "./bewertung.js?v=ff46a4b5";
+import { mcStil, skala, skalaHtml } from "./mikrocheck.js?v=ff46a4b5";
 
 function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
@@ -68,11 +68,13 @@ const CSS = `
   background: transparent; color: var(--mc-ink); cursor: pointer; }
 .sg-saiten button.akt { border-color: var(--mc-acc); box-shadow: inset 0 0 0 2px var(--mc-acc); }
 .sg-saiten button.ok { background: var(--mc-okbg); color: var(--mc-ok); }
+.sg-abz { margin: 8px 0 0; padding: 4px 10px; text-align: center; border: 1px solid var(--mc-acc); border-radius: 10px; font-weight: 700; }
+.sg-abz[hidden] { display: none; }
 @media (pointer: coarse) { .sg-saiten { gap: 8px; } .sg-saiten button { min-height: 44px; min-width: 46px; } }
 `;
 
 /* stimmgeraet({ mikro, part, synth, ton }) – ton: für Gesang der anzusingende Ton (MIDI), sonst egal */
-export function stimmgeraet({ mikro, part, synth, ton, titelTon }) {
+export function stimmgeraet({ mikro, part, synth, ton, titelTon, beiAlle }) {
   mcStil();
   if (!document.getElementById("sg-css")) { const s = document.createElement("style"); s.id = "sg-css"; s.textContent = CSS; document.head.appendChild(s); }
   const saiten = part.kind === "fretted" ? saitenReihe(part.strings) : null;
@@ -83,6 +85,7 @@ export function stimmgeraet({ mikro, part, synth, ton, titelTon }) {
     <div class="mc-note">–</div>
     ${skalaHtml()}
     <div class="mc-hint"></div>
+    <p class="sg-abz" role="status" hidden></p>
     <div class="mc-row"><span class="sp"></span><button class="mc-btn prim" data-a="ok">Fertig</button></div></div></dialog>`);
   document.body.appendChild(dlg);
   const noteEl = dlg.querySelector(".mc-note"), hint = dlg.querySelector(".mc-hint");
@@ -126,7 +129,11 @@ export function stimmgeraet({ mikro, part, synth, ton, titelTon }) {
         nadel.setze(u.cent, u.beschriftung);
         stabil = u.zustand === "ok" ? stabil + 1 : 0;
         hint.textContent = stabil > STIMM_HALTEN ? "✓ passt" : u.rat; hint.style.color = u.zustand === "ok" ? "var(--mc-ok)" : "";
-        if (stabil > STIMM_HALTEN) { gestimmt.add(saite.n); dlg.querySelector(`.sg-saiten button[data-n="${saite.n}"]`).classList.add("ok"); }
+        if (stabil > STIMM_HALTEN) {
+          const war = gestimmt.size; gestimmt.add(saite.n); dlg.querySelector(`.sg-saiten button[data-n="${saite.n}"]`).classList.add("ok");
+          // „✓ alle n Saiten“: der Aufrufer vergibt das Abzeichen und nennt die Meldung (Konzept Abzeichen 4.3a, 6.3)
+          if (gestimmt.size > war && gestimmt.size === saiten.length && beiAlle) { const t = beiAlle(); if (t) { const m = dlg.querySelector(".sg-abz"); m.textContent = t; m.hidden = false; } }
+        }
         continue;
       }
       const c = Math.round(tonAbweichung(m, ton, true) * 100);      // Gesang: Oktave egal

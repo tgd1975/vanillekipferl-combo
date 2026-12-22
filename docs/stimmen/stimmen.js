@@ -1,14 +1,15 @@
 // Stimmgerät als eigene Seite: Gitarre, Ukulele (hohes g / low G) und E-Bass, ohne Stück.
 // Instrumente, Saitenwahl, Urteil und Texte stehen ohne Browser in ../js/stimmgeraet.js (Test tests/stimmen.test.mjs);
 // hier nur Mikrofon, Erkennung und Anzeige. Die Wahl liegt unter „vk.stimmen“, der Kammerton gilt wie überall für alle Seiten.
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=d7d73903";
-import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=d7d73903";
-import { wachHalter } from "../js/wach.js?v=d7d73903";
-import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=d7d73903";
-import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=d7d73903";
-import { noteName } from "../js/bewertung.js?v=d7d73903";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=ff46a4b5";
+import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=ff46a4b5";
+import { wachHalter } from "../js/wach.js?v=ff46a4b5";
+import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=ff46a4b5";
+import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=ff46a4b5";
+import { noteName } from "../js/bewertung.js?v=ff46a4b5";
 import { STIMM_INSTRUMENTE, STIMM_TOL, STIMM_HALTEN, stimmInstrument, stimmPart, saitenReihe, stimmBereich, stimmUrteil,
-  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=d7d73903";
+  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=ff46a4b5";
+import * as A from "../js/abzeichen.js?v=ff46a4b5";
 
 const $ = (id) => document.getElementById(id);
 const STILLE_FRAMES = 75;   // 1,5 s ohne Ton: Anzeige zurück auf „–“
@@ -29,6 +30,11 @@ $("skala").innerHTML = skalaHtml();
 const nadel = skala($("skala"), { bereich: 50, tol: STIMM_TOL });
 const rat = (text, ok = false) => { $("rat").textContent = text; $("rat").classList.toggle("ok", ok); };
 
+// Meldung unter dem Knopf: „🏅 Neues Abzeichen: Gestimmt – Gold“ (leer: weg)
+function abzeichenMeldung(neu) {
+  const t = neu.map((n) => A.meldungText(n.id, n.rang)).filter(Boolean).join(" · ");
+  if (t || !$("abzMeldung").hidden) { $("abzMeldung").textContent = t; $("abzMeldung").hidden = !t; }
+}
 function wahlZeile() { $("wahlZeile").textContent = stimmWahlText(G.instrument, kammerton); }
 
 function instrumentKnoepfe() {
@@ -65,6 +71,8 @@ function instrumentWaehlen(id, { merken = true } = {}) {
   G.part = stimmPart(G.instrument);
   G.saiten = saitenReihe(G.part.strings);
   G.wahl = null; G.gestimmt.clear();
+  abzeichenMeldung([]);
+  try { A.stimmgeraetGewaehlt(localStorage, G.instrument); } catch { /* ohne Speicher keine Abzeichen */ }   // ab jetzt erscheint seine Medaille (Konzept Abzeichen 4.3a)
   $("instrument").querySelectorAll("button").forEach((b) => b.classList.toggle("an", b.dataset.v === G.instrument));
   saitenKnoepfe(); anzeigeLeer(); wahlZeile();
   if (merken) {
@@ -184,6 +192,9 @@ function messpunkt(f) {
   G.stabil = u.zustand === "ok" ? G.stabil + 1 : 0;
   if (G.stabil > STIMM_HALTEN) {
     if (!G.gestimmt.has(u.saite.n)) G.gestimmt.add(u.saite.n);
+    if (G.gestimmt.size === G.saiten.length) {   // „✓ alle n Saiten“: Gold „Gestimmt“ für dieses Instrument (einmal)
+      try { abzeichenMeldung(A.stimmgeraetGestimmt(localStorage, G.instrument)); } catch { /* ohne Speicher keine Abzeichen */ }
+    }
     rat(G.gestimmt.size === G.saiten.length ? "✓ passt – alle Saiten gestimmt" : `✓ ${u.saite.name}-Saite passt`, true);
   } else rat(u.rat, u.zustand === "ok");
   markieren(u.saite);

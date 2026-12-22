@@ -293,3 +293,20 @@ body.ende-da .brett-kopf { margin-top: 2px; }
 @media (pointer: coarse) {
   .seg button { min-height: 44px; }
 }
+
+/* Ansicht „Abzeichen“: die drei Medaillen des Instruments (medaille.css) über der Liste der sechs; „alle Abzeichen“ nur außerhalb einer Runde */
+.abz-raster.abz-medaillen { grid-template-columns: repeat(3, 1fr); gap: 10px 6px; margin: 4px 0 10px; }
+.abz-medaillen .abz-feld { gap: 2px; }
+.abz-medaillen .abz-feld .mw { margin-bottom: 2px; }
+.abz-alle-lagen { margin: 0; flex: none; white-space: nowrap; text-align: right; }
+#abzeichenAnsicht .leiste h2 { white-space: nowrap; text-align: center; font-size: .98rem; }
+.abz-alle-lagen a { display: inline-block; padding: 8px 4px; color: var(--acc); font-weight: 600; }
+@media (pointer: coarse) { .abz-alle-lagen a { min-height: 44px; display: inline-flex; align-items: center; } }
+/* Kleines Handy hochkant: die Medaillen tragen nur ihren Namen (Rang und Datum stehen in der Sprechblase und in den sechs Zeilen darunter), damit die Ansicht ins Bild passt */
+@media (max-height: 700px) and (max-width: 760px) {
+  .abz-medaillen .abz-feld .abz-unter { display: none; }
+  .abz-raster.abz-medaillen { gap: 4px 6px; margin: 0 0 4px; }
+  .abz-medaillen .abz-feld .abz-name { font-size: .8rem; line-height: 1.1; }
+  .abz-medaillen ~ .abzeichen { gap: 3px; }
+  .abz-medaillen ~ .abzeichen .abz { padding-top: 2px; padding-bottom: 2px; }
+}

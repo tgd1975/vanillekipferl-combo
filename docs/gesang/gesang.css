@@ -97,6 +97,8 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe, body.
 .k-titel { flex: 1 1 14em; font-size: 1.05rem; font-weight: 600; }
 .k-best { color: var(--muted); font-size: .9rem; white-space: nowrap; }
 .k-best.neu { color: var(--ok-t); font-weight: 700; }
+/* neues Abzeichen (Konzept Abzeichen 6.3): unter den Punkten bzw. über dem Ergebnis der Stimmlage */
+.k-abz { margin: 8px 0 0; padding: 4px 10px; border: 1px solid var(--acc); border-radius: 10px; font-weight: 700; }
 .kritik h3 { margin: 12px 0 4px; font-size: .95rem; }
 .kritik h3.gut { color: var(--ok-t); }
 .kritik h3.arbeiten { color: var(--near-t); }

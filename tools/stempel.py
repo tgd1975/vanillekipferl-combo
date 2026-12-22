@@ -17,14 +17,14 @@ STEMPEL = re.compile(r"\?v=[0-9a-f]{8}")
 
 # Dateien, deren Inhalt in den Stempel eingeht
 INHALT = ["js/*.js", "viewer/*.js", "viewer/*.css", "viewer/*.html", "viewer/svg/*.svg", "gesang/*.js", "gesang/*.css",
-          "gesang/*.html", "lagen/*.js", "lagen/*.css", "lagen/*.html",
+          "gesang/*.html", "lagen/*.js", "lagen/*.css", "lagen/*.html", "abzeichen/*.js", "abzeichen/*.css", "abzeichen/*.html", "medaille.css",
           "stimmen/*.js", "stimmen/*.css", "stimmen/*.html", "handbuch/*.css", "handbuch/*.js",
           "handbuch/*.html", "style.css", "kopf.css", "pedal.css", "index.html", "songs/*.json",
           # verschlüsselte Dateien geschützter Stücke (Binärdaten, Konzept geschuetzte-stuecke.md): nach Bytes
           "songs/*.enc", "viewer/svg/*.enc", "viewer/*.enc"]
 # Dateien, in denen Verweise gestempelt werden
-QUELLEN = ["index.html", "viewer/index.html", "gesang/index.html", "lagen/index.html", "stimmen/index.html", "handbuch/*.html", "js/*.js", "viewer/*.js",
-           "gesang/*.js", "lagen/*.js", "stimmen/*.js"]
+QUELLEN = ["index.html", "viewer/index.html", "gesang/index.html", "lagen/index.html", "stimmen/index.html", "abzeichen/index.html", "handbuch/*.html", "js/*.js", "viewer/*.js",
+           "gesang/*.js", "lagen/*.js", "stimmen/*.js", "abzeichen/*.js"]
 # Verweise: import … from "x.js", new URL("x.js", …), href/src="x.css|x.js"
 MUSTER = [
     re.compile(r"""(from\s+["'])(\.{1,2}/[^"'?]+\.js)(\?v=[0-9a-f]{8})?(["'])"""),

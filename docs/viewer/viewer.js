@@ -6,20 +6,21 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=d7d73903";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel } from "../js/bewertung.js?v=d7d73903";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=d7d73903";
-import { mikroCheck } from "../js/mikrocheck.js?v=d7d73903";
-import { wachHalter } from "../js/wach.js?v=d7d73903";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=d7d73903";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=d7d73903";
-import * as K from "../js/kurs.js?v=d7d73903";
-import * as ST from "./streifen.js?v=d7d73903";
-import * as U from "../js/uebung.js?v=d7d73903";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=d7d73903";
-import * as L from "../js/liste.js?v=d7d73903";
-import * as S from "../js/schutz.js?v=d7d73903";
-import { abfrage } from "../js/schutzabfrage.js?v=d7d73903";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=ff46a4b5";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel } from "../js/bewertung.js?v=ff46a4b5";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=ff46a4b5";
+import { mikroCheck } from "../js/mikrocheck.js?v=ff46a4b5";
+import { wachHalter } from "../js/wach.js?v=ff46a4b5";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=ff46a4b5";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=ff46a4b5";
+import * as A from "../js/abzeichen.js?v=ff46a4b5";
+import * as K from "../js/kurs.js?v=ff46a4b5";
+import * as ST from "./streifen.js?v=ff46a4b5";
+import * as U from "../js/uebung.js?v=ff46a4b5";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=ff46a4b5";
+import * as L from "../js/liste.js?v=ff46a4b5";
+import * as S from "../js/schutz.js?v=ff46a4b5";
+import { abfrage } from "../js/schutzabfrage.js?v=ff46a4b5";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -953,7 +954,11 @@ async function stimmen() {
   stop("Stopp (Stimmgerät)");
   const from = V.bereich ? V.bereich.from : V.pos;
   const n = V.part.notes.find((x) => x.t >= from - 1e-6) || V.part.notes[0];
-  await stimmgeraet({ mikro: V.mik, part: V.part, synth: SY, ton: n.m, titelTon: from > 0 ? `Erster Ton ab ${U.taktName(taktNr(n.t))}` : "Erster Ton" });
+  // Abzeichen „Gestimmt“ (Konzept Abzeichen 4.3a): das Instrument zu den Saiten dieser Stimme, falls das Stimmgerät es kennt
+  const instrument = A.stimmInstrumentVon(V.part);
+  try { if (instrument) A.stimmgeraetGewaehlt(localStorage, instrument); } catch { /* ohne Speicher keine Abzeichen */ }
+  const beiAlle = () => { try { return instrument ? A.stimmgeraetGestimmt(localStorage, instrument).map((x) => A.meldungText(x.id, x.rang)).join(" · ") : ""; } catch { return ""; } };
+  await stimmgeraet({ mikro: V.mik, part: V.part, synth: SY, ton: n.m, titelTon: from > 0 ? `Erster Ton ab ${U.taktName(taktNr(n.t))}` : "Erster Ton", beiAlle });
 }
 
 // ------------------------------------------------------------------ Popups

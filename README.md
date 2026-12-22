@@ -107,6 +107,8 @@ Das Griffbrett hat vier Zeilen (höher, bis 72 px) mit der dünnsten Saite oben;
 der Stimmung und zeigt nur, was stimmt: beim Bass „Bund 5 = nächste leere Saite“ ohne Ausnahme, bei der Ukulele Bund 4 zwischen C- und E-Saite als Ausnahme, die Oktav-Regel bei hohem g nur von der C-Saite aus,
 „1. und 6. Saite“ und je Instrument sein Merksatz der leeren Saiten („Eine Alte Dame …“ Gitarre, „Eddie Ate Dynamite, Good-Bye“ E-Bass, „My Dog Has Fleas“ Ukulele, E-28). Tests `tests/lagen-instrumente.test.mjs` (jede Stelle gegen `besetzung.toml`, hohes g und low G, Gitarrenstand aus Stufe 2–4, Merkhilfe).
 
+Die **Abzeichen** (Seite `docs/abzeichen/`, Konzept [`konzept/offen/abzeichen.md`](konzept/offen/abzeichen.md), Stufe 1 „Liste, Gesang, Lagen“) sind Medaillen mit Rang Bronze, Silber, Gold (höher schließt niedriger ein, E-3): „Sequenzen“ und „Stimmlage“ im Gesangstrainer, je Instrument drei Medaillen aus den Abzeichen des Lagentrainers und je Instrument „Gestimmt“ im Stimmgerät (E-14, E-15; Stufe 2 bringt die Stücke). `docs/js/abzeichen.js` ist rein (Katalog, Rang, Fortschritt, Lesen und Schreiben; Test `tests/abzeichen.test.mjs`), `docs/js/medaille.js` und `docs/medaille.css` zeichnen Medaille und Sprechblase, die Startseite zeigt eine Reihe darüber („alle ›“), der Gesangstrainer und das Stimmgerät melden einen neuen Rang. Gemerkt wird je Gerät unter `vk.abzeichen` (`{v:1, erreicht:{<kennung>:{<rang>: "JJJJ-MM-TTThh:mm:ss"}}, gesehen, sequenzen, stimmen}`, kaputter Speicher wird still ersetzt); die Lagen-Ränge liest die Seite aus `vk.lagen`, sie schreibt dort nichts. Handbuch `docs/handbuch/abzeichen.html`.
+
 ## Geschützte Stücke
 
 Ein fremdes Arrangement, dessen Noten nicht öffentlich sein dürfen, liegt **nicht** hier, sondern im privaten Repo
@@ -185,7 +187,7 @@ Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (
 Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden. Die Dateien liegen unter `konzept/`
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
-- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md);
+- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md) und [`abzeichen.md`](konzept/offen/abzeichen.md);
 - [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md), [`lagentrainer.md`](konzept/erledigt/lagentrainer.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 

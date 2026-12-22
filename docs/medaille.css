@@ -1,0 +1,51 @@
+/* Medaille und Sprechblase (Konzept Abzeichen, Abschnitt 5): rund, 44px, Motiv in der Mitte, Zeichen unten rechts, Ring in der Farbe des Rangs
+   mit einem bis drei Punkten oben, offen grau und gestrichelt, „neu“ mit Akzent-Umriss. Gemeinsam für Startseite, Seite „Abzeichen“ und
+   Lagentrainer (laden diese Datei nach ihrem eigenen Stylesheet); gezeichnet von js/medaille.js. Farben nur als Variablen, hell und dunkel. */
+:root {
+  --rang-bronze: #b0703a; --rang-silber: #6f7b88; --rang-gold: #94741a;   /* Ring und Punkte; Grafik, 3:1 auf --card/--bg (tests/kontrast.test.mjs) */
+  --medaille-offen: #8d7f6c;                                                /* offene Medaille: Ring gestrichelt */
+}
+:root[data-thema="dunkel"] { --rang-bronze: #d08a4e; --rang-silber: #b6c0cb; --rang-gold: #e6c24a; --medaille-offen: #7d6f5e; }
+
+.mw { position: relative; display: inline-flex; vertical-align: top; --m-grund: var(--card, var(--panel, #fff)); --m-akz: var(--accent, var(--acc, #a85b17)); --m-auf-akz: var(--auf-akzent, #fff); }
+.mw[hidden] { display: none !important; }
+.medaille { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%;
+  border: 4px solid var(--rang, var(--medaille-offen)); background: var(--m-grund); color: inherit; font: inherit; cursor: pointer; }
+@supports (background: color-mix(in srgb, red 10%, white)) { .mw.r-bronze .medaille, .mw.r-silber .medaille, .mw.r-gold .medaille { background: color-mix(in srgb, var(--rang) 16%, var(--m-grund)); } }
+.mw.r-bronze { --rang: var(--rang-bronze); }
+.mw.r-silber { --rang: var(--rang-silber); }
+.mw.r-gold { --rang: var(--rang-gold); }
+.medaille.offen { border-width: 2px; border-style: dashed; }
+.m-motiv { font-size: 1.3rem; line-height: 1; }
+.medaille.offen .m-motiv, .mw.offen .m-zeichen { filter: grayscale(1); opacity: .5; }
+.m-zeichen, .m-punkte, .m-neu { pointer-events: none; }
+.m-zeichen { position: absolute; right: -8px; bottom: -8px; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 10px; border: 1px solid var(--line, var(--medaille-offen)); background: var(--m-grund);
+  font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; white-space: nowrap; color: var(--ink); }
+.m-punkte { position: absolute; top: 1px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
+.m-punkte i { width: 4px; height: 4px; border-radius: 50%; background: var(--rang); }
+.m-neu { position: absolute; top: -9px; right: -10px; padding: 0 5px; border-radius: 8px; background: var(--m-akz); color: var(--m-auf-akz); font-size: .62rem; font-weight: 700; line-height: 15px; }
+.medaille.neu { box-shadow: 0 0 0 2px var(--m-grund), 0 0 0 4px var(--m-akz); }
+.medaille:focus-visible { outline: 2px solid var(--m-akz); outline-offset: 3px; }
+@media (pointer: coarse) { .medaille { width: 44px; height: 44px; } }
+
+/* Sprechblase: gehört zur Medaille, immer nur eine offen; Titel, Rang mit Datum, was zum nächsten Rang fehlt */
+.blase { position: absolute; z-index: 40; top: calc(100% + 12px); left: 50%; width: max-content; max-width: min(260px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 10px; text-align: left;
+  background: var(--m-grund); color: var(--ink); border: 2px solid var(--rang, var(--medaille-offen)); box-shadow: 0 3px 10px rgba(0,0,0,.2); font-size: .88rem; line-height: 1.35; font-weight: 400;
+  transform: translateX(calc(-50% + var(--dx, 0px))); }
+.blase.oben { top: auto; bottom: calc(100% + 12px); }
+.blase::before { content: ""; position: absolute; left: calc(50% - var(--dx, 0px)); top: -7px; width: 10px; height: 10px; background: var(--m-grund); border-left: 2px solid var(--rang, var(--medaille-offen)); border-top: 2px solid var(--rang, var(--medaille-offen));
+  transform: translateX(-50%) rotate(45deg); }
+.blase.oben::before { top: auto; bottom: -7px; transform: translateX(-50%) rotate(225deg); }
+.blase[hidden] { display: none !important; }
+.blase b { display: block; font-size: .95rem; }
+.blase p { margin: 2px 0 0; }
+.blase a { display: inline-block; margin-top: 4px; color: var(--m-akz); font-weight: 600; }
+@media (pointer: coarse) { .blase a { min-height: 44px; box-sizing: border-box; padding: 12px 0; margin-top: 0; } }
+
+/* Feld einer Liste (Seite „Abzeichen“, Ansicht „Abzeichen“ im Lagentrainer): Medaille, darunter Name und Rang mit Datum bzw. Fortschritt (E-6) */
+.abz-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 20px 10px; }
+.abz-feld { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
+.abz-feld .mw { margin-bottom: 4px; }
+.abz-name { font-size: .85rem; font-weight: 600; line-height: 1.2; }
+.abz-unter { font-size: .82rem; line-height: 1.25; color: var(--muted); }
+.abz-unter.da { color: var(--ink); font-weight: 600; }

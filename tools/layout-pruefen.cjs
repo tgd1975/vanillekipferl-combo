@@ -158,6 +158,21 @@ async function abzeichenFrisch(p) {
     if (await p.isVisible("#eAbz")) return;
   }
 }
+// Abzeichen (Stufe 1): ein Stand mit Rängen in Gesang, Lagen und Stimmgerät; die Seite wird neu geladen
+async function abzeichenStand(p) {
+  await p.evaluate(() => {
+    const stellen = {}, stimmung = [64, 59, 55, 50, 45, 40];
+    for (let saite = 1; saite <= 6; saite++) for (let bund = 0; bund <= 3; bund++) if ([0, 2, 4, 5, 7, 9, 11].includes((stimmung[saite - 1] + bund) % 12)) stellen[`${saite}.${bund}`] = [[1, 1], [1, 1.2], [1, 1]];
+    localStorage.setItem("vk.lagen", JSON.stringify({ v: 1, instrument: "gitarre", uke: "hoch", lage: 0, aufgabe: "benennen", toene: "stamm", klang: false,
+      instrumente: { gitarre: { stellen, beste: {}, blitz: {}, abzeichen: { "lage0.stamm": "2026-12-21" } }, ukulele: { stellen: { "1.0": [[1, 1]] }, beste: {}, blitz: {}, abzeichen: {} } } }));
+    localStorage.setItem("vk.gesang.punkte", JSON.stringify({ "sequenz:ganzton:alt": 90, "sequenz:drei:alt": 85, "sequenz:fuenf:alt": 82, "sequenz:dreiklang:alt": 83 }));
+    localStorage.setItem("vk.gesang.stimmlage", JSON.stringify({ lo: 41, hi: 64, sprech: 47, datum: "2026-12-20" }));
+    localStorage.setItem("vk.abzeichen", JSON.stringify({ v: 1, erreicht: { "stimmen.gitarre": { gold: "2026-12-22T09:00:00" } }, stimmen: { gitarre: "2026-12-22T09:00:00", "uke-high": "2026-12-22T09:00:00" }, gesehen: "2026-12-21T10:00:00" }));
+    localStorage.setItem("vk.zuletzt", JSON.stringify({ song: "stille-nacht", part: "sopran", t: Date.now() }));
+  });
+  await p.reload({ waitUntil: "load" });
+  await p.waitForTimeout(500);
+}
 const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "lagen", "pedal", "einstellungen"];
 // gemerkte Messung (Stufe 2): „Meine“ in der Wahl, das letzte Ergebnis unter der Kurve
 const messungGemerkt = async (p) => { await p.evaluate(() => localStorage.setItem("vk.gesang.stimmlage", JSON.stringify({ lo: 41, hi: 64, sprech: 47, datum: "2026-12-21" }))); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(400); };
@@ -165,6 +180,13 @@ const meineWaehlen = async (p) => { await messungGemerkt(p); await p.click("#wah
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile", lagentrainerBlock: true },   // dazu: der Block „Lagentrainer“ hat drei Knöpfe (Stufe 5)
   { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
+  { name: "Startseite mit Abzeichen-Reihe und „weiter üben“", url: "/docs/", warte: ".tile", vorher: abzeichenStand },
+  { name: "Startseite mit Abzeichen-Reihe · Sprechblase", url: "/docs/", warte: ".tile", vorher: async (p) => { await abzeichenStand(p); await p.click(".abz-reihe-liste .medaille"); await p.waitForTimeout(250); } },
+  { name: "Abzeichen", url: "/docs/abzeichen/", warte: ".abz-raster", vorher: abzeichenStand },
+  { name: "Abzeichen · Sprechblase", url: "/docs/abzeichen/", warte: ".abz-raster", vorher: async (p) => { await abzeichenStand(p); await p.click(".abz-gruppe .medaille"); await p.waitForTimeout(250); } },
+  { name: "Abzeichen ohne Stand", url: "/docs/abzeichen/", warte: ".abz-weitere" },
+  { name: "Lagen · Abzeichen mit Medaillen (Stand)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await abzeichenStand(p); await p.click("#zuLagen"); await p.click("#zuAbzeichen"); await p.waitForTimeout(300); } },
+  { name: "Stimmgerät · Meldung „Gestimmt“", url: "/docs/stimmen/?instrument=gitarre", warte: "#saiten button", vorher: async (p) => { await p.evaluate(() => { const m = document.getElementById("abzMeldung"); m.textContent = "🏅 Neues Abzeichen: Gestimmt – Gold"; m.hidden = false; }); await p.waitForTimeout(200); } },
   { name: "Übung sopran", url: `${SN}&part=sopran`, warte: "#pages svg", zeilen: true },
   { name: "Übung sopran · Schrittliste", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#schrittName") },
   { name: "Übung sopran · Popup Tempo", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#tempoBtn") },
