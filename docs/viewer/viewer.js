@@ -6,21 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=06cc73d3";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=06cc73d3";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=06cc73d3";
-import { mikroCheck } from "../js/mikrocheck.js?v=06cc73d3";
-import { wachHalter } from "../js/wach.js?v=06cc73d3";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE } from "../js/protokoll.js?v=06cc73d3";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=06cc73d3";
-import * as A from "../js/abzeichen.js?v=06cc73d3";
-import * as K from "../js/kurs.js?v=06cc73d3";
-import * as ST from "./streifen.js?v=06cc73d3";
-import * as U from "../js/uebung.js?v=06cc73d3";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=06cc73d3";
-import * as L from "../js/liste.js?v=06cc73d3";
-import * as S from "../js/schutz.js?v=06cc73d3";
-import { abfrage } from "../js/schutzabfrage.js?v=06cc73d3";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=72e2da0a";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=72e2da0a";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=72e2da0a";
+import { mikroCheck } from "../js/mikrocheck.js?v=72e2da0a";
+import { wachHalter } from "../js/wach.js?v=72e2da0a";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=72e2da0a";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=72e2da0a";
+import * as A from "../js/abzeichen.js?v=72e2da0a";
+import * as K from "../js/kurs.js?v=72e2da0a";
+import * as WD from "../js/wiedergabe.js?v=72e2da0a";
+import * as ST from "./streifen.js?v=72e2da0a";
+import * as U from "../js/uebung.js?v=72e2da0a";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=72e2da0a";
+import * as L from "../js/liste.js?v=72e2da0a";
+import * as S from "../js/schutz.js?v=72e2da0a";
+import { abfrage } from "../js/schutzabfrage.js?v=72e2da0a";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -153,8 +154,10 @@ async function loadSheet() {
   V.schmal = !!V.sheet.pagesNarrow?.length && SCHMAL.matches;
   const root = $("pages"); root.innerHTML = "";
   const inner = document.createElement("div"); inner.className = "pages-inner"; root.appendChild(inner);
+  const ende = document.createElement("div"); ende.className = "pages-ende"; ende.setAttribute("aria-hidden", "true");
+  if (seitenBeobachter) seitenBeobachter.disconnect();   // die alten Seiten sind weg; die neuen werden unten beobachtet
   applyZoom();
-  V.systems = []; V.lastSys = null;
+  V.systems = []; V.lastSys = null; V.strichEl = null; V.breit = false;
   if (V.sheet.html) {
     const pg = document.createElement("div"); pg.className = "page html";
     const fr = document.createElement("iframe"); fr.title = V.sheet.title;
@@ -172,9 +175,11 @@ async function loadSheet() {
       const cur = document.createElement("div"); cur.className = "cursor"; cur.hidden = true; pg.appendChild(cur);
       pg.addEventListener("click", (e) => onPageClick(e, pg));
       inner.appendChild(pg);
+      seiteBeobachten(pg);
       cropSvg(pg.querySelector("svg"));
     });
   }
+  if (!V.sheet.html) inner.appendChild(ende);   // Platz unten (platzUnten)
   neuMessen();
   if (V.part) {
     // die Zeilen des Lernpfads (Schritte „Zeile n“) kommen, wo das Blatt sie nennt, aus der breiten Fassung – auf jedem Gerät dieselben
@@ -200,19 +205,22 @@ function cropSvg(svg) {
 
 function neuMessen() {
   measure();
+  zeilenOberkanten();
   if (V.part) {
     ST.lanes(V.systems);
     ST.aufbauen(V.systems, tippStreifen);
   }
   zeichneBereich();
   zeichneAlle();
+  platzUnten();
+  const box = $("pages"); V.breit = box.scrollWidth > box.clientWidth + 4;   // seitlich scrollbar? (drawCursor liest es nicht in jedem Bild)
   drawCursor(!V.lauf);
 }
 
 function measure() {
   const bySys = new Map();
   document.querySelectorAll(".page").forEach((pg) => {
-    const pr = pg.getBoundingClientRect(); const W = pr.width;
+    const pr = pg.getBoundingClientRect(); const W = pr.width; pg._breite = W;
     pg.querySelectorAll("g.vk").forEach((el) => {
       const r = el.getBoundingClientRect();
       if (!r.width && !r.height) return;
@@ -246,6 +254,61 @@ function measure() {
   V.systems = systems;
 }
 
+// Oberkante jeder Notenzeile samt allem, was dazugehört (Akkorde, Tempoangabe, Text über dem System): von der Oberkante der Noten
+// (s.top) nach oben, solange der Abstand zum nächsten Zeichen im Blatt höchstens ZEILE_LUECKE (Seitenbreiten) beträgt. Dorthin
+// blättert der Lauf, damit die Zeile ganz oben steht – s.top allein (Noten, Taktstriche) ließe Akkorde unter dem Kopf verschwinden.
+const ZEILE_LUECKE = 0.04;
+function zeilenOberkanten() {
+  const byPage = new Map();
+  for (const s of V.systems) { if (!byPage.has(s.el)) byPage.set(s.el, []); byPage.get(s.el).push(s); }
+  for (const [pg, list] of byPage) {
+    const svg = pg.querySelector("svg"); if (!svg) continue;
+    const pr = pg.getBoundingClientRect(), W = pr.width;
+    const iv = [];
+    svg.querySelectorAll("path, text, rect, line, polygon, polyline, ellipse, circle, use").forEach((e) => {
+      const r = e.getBoundingClientRect();
+      if (r.width || r.height) iv.push([(r.top - pr.top) / W, (r.bottom - pr.top) / W]);
+    });
+    iv.sort((a, b) => a[0] - b[0]);
+    const bloecke = [];
+    for (const [a, b] of iv) {
+      const l = bloecke[bloecke.length - 1];
+      if (l && a <= l[1] + ZEILE_LUECKE) l[1] = Math.max(l[1], b); else bloecke.push([a, b]);
+    }
+    list.sort((a, b) => a.top - b.top);
+    list.forEach((s, i) => {
+      const bl = bloecke.find(([a, b]) => a <= s.top + 0.002 && b >= s.top);
+      s.oben = Math.max(bl ? bl[0] : s.top, i ? list[i - 1].bottom : 0, 0);
+      if (s.oben > s.top) s.oben = s.top;
+    });
+  }
+}
+// Oberkante der Zeile fürs Blättern: der Rückmelde-Streifen darüber zählt nur mit, wenn er gerade etwas zeigt (Aufnahme läuft, Blase
+// oder Urteile einer Aufnahme stehen da); sonst die Oberkante samt Akkorden und Text
+function streifenZeigt(s) {
+  if (!s.lane || !V.part) return false;
+  const aufnehmen = !!V.lauf && V.lauf.art === "rec", blase = !!(s.blase && !s.blase.hidden);
+  const ziel = aufnehmen || blase ? [] : zielNoten(V.part).map((n) => ({ n, i: V.part.notes.indexOf(n) }));
+  return WD.streifenZeigt(s, { aufnehmen, blase, ziel, urteile: V.aufn.urteile, bereiche: V.aufn.bereiche });
+}
+const zeilenOben = (s) => Math.min(streifenZeigt(s) ? s.lane.top : Infinity, s.oben === undefined ? s.top : s.oben);
+// Abstand zur Oberkante des Fensters, bis zu dem die Zeile beim Blättern unter den Kopfbereich rückt
+const ZEILE_RAND = 12;
+
+// Damit auch die letzten Zeilen ganz nach oben rücken können, bekommt das Blatt unten so viel Platz, wie dafür fehlt (gerechnet ohne
+// Streifen, dem ungünstigsten Fall: ohne ihn steht die Zeile am tiefsten im Blatt)
+function platzUnten() {
+  const sp = document.querySelector(".pages-ende"); if (!sp) return;
+  const GROSS = 10000;
+  sp.style.height = `${GROSS}px`;   // erst groß, damit scrollHeight die Höhe des Inhalts zeigt (sie ist sonst nie unter der Fensterhöhe)
+  const s = V.systems[V.systems.length - 1];
+  if (!s) { sp.style.height = "0px"; return; }
+  const inhalt = document.documentElement.scrollHeight - GROSS;
+  const r = s.el.getBoundingClientRect();
+  const ziel = window.scrollY + r.top + ((s.oben === undefined ? s.top : s.oben) - 0.008) * seitenBreite(s.el) - document.querySelector(".kopfbereich").getBoundingClientRect().bottom - ZEILE_RAND;
+  sp.style.height = `${Math.max(0, Math.ceil(ziel + window.innerHeight - inhalt))}px`;
+}
+
 const systemAt = (t) => { let s = null; for (const x of V.systems) if (x.t0 <= t + 1e-9) s = x; return s; };
 function xAt(s, t) {
   const p = s.pts; if (!p.length) return null;
@@ -269,30 +332,77 @@ function applyZoom() {
 }
 
 // ------------------------------------------------------------------ Strich
+// Der Strich läuft in jedem Bild der Anzeige. Auf einem Mittelklasse-Handy darf das kein Layout erzwingen: gelesen wird
+// nur, wenn sich etwas ändert (Zeilenwechsel, Sprung, breites Blatt), die Breite der Seite kommt aus einer Messung
+// (neuMessen, ResizeObserver) statt aus getBoundingClientRect, und geschrieben wird nur, wenn sich ein Wert um mehr als
+// STRICH_PX ändert.
+const STRICH_PX = 0.5;
+const seitenBreite = (pg) => pg._breite || (pg._breite = pg.getBoundingClientRect().width);
+let seitenBeobachter = null;
+function seiteBeobachten(pg) {
+  if (typeof ResizeObserver === "undefined") return;
+  seitenBeobachter ||= new ResizeObserver((eintraege) => { for (const e of eintraege) e.target._breite = e.target.getBoundingClientRect().width; });
+  seitenBeobachter.observe(pg);
+}
+const stricheSchreiben = (c, o) => {
+  const w = c._w || (c._w = {});
+  for (const k of ["left", "top", "height"]) if (w[k] === undefined || Math.abs(w[k] - o[k]) >= STRICH_PX) { w[k] = o[k]; c.style[k] = `${o[k]}px`; }
+};
+
 function drawCursor(force) {
   if (V.karte) karteJetzt();
-  document.querySelectorAll(".cursor").forEach((c) => { c.hidden = true; });
-  const s = systemAt(V.pos); if (!s) return;
-  const x = xAt(s, V.pos); if (x === null) return;
-  const W = s.el.getBoundingClientRect().width;
-  const c = s.el.querySelector(".cursor");
+  const s = systemAt(V.pos), x = s ? xAt(s, V.pos) : null;
+  if (x === null) { if (V.strichEl) { V.strichEl.hidden = true; V.strichEl = null; } return; }
+  const c = s.cursor || (s.cursor = s.el.querySelector(".cursor"));
+  const neu = s !== V.lastSys, sk = zeilenKey(s), L = V.lauf;
+  if (V.strichEl && V.strichEl !== c) V.strichEl.hidden = true;
+  const box = $("pages");
+  // Lesen vor Schreiben: breites Blatt (seitlich scrollbar) – wo steht der Strich im Fenster? Nur bei einem Zeilenwechsel oder
+  // Sprung wird neu geprüft, ob das Blatt breiter ist als das Fenster; sonst gilt der Wert von der letzten Messung.
+  if (neu || force) V.breit = box.scrollWidth > box.clientWidth + 4;
+  const W2 = seitenBreite(s.el);
   const top = s.lane ? Math.min(s.lane.top, s.top) : s.top;
-  c.style.left = `${x * W}px`; c.style.top = `${(top - 0.008) * W}px`; c.style.height = `${(s.bottom - top + 0.02) * W}px`;
-  c.hidden = false;
-  c.classList.toggle("aus", !V.strich);   // ausgeblendet, aber vermessen – Mitscrollen läuft weiter
-  if ((force || s !== V.lastSys) && V.folgen && (V.lauf || force)) {
+  const links = x * W2;
+  let cx = null;
+  if (V.breit && V.folgen) cx = s.el.getBoundingClientRect().left + links - 1.5 - box.getBoundingClientRect().left;
+  stricheSchreiben(c, { left: links, top: (top - 0.008) * W2, height: (s.bottom - top + 0.02) * W2 });
+  if (c.hidden) c.hidden = false;
+  V.strichEl = c;
+  const aus = !V.strich;
+  if (c._aus !== aus) { c._aus = aus; c.classList.toggle("aus", aus); }   // ausgeblendet, aber vermessen – Mitscrollen läuft weiter
+  if ((force || neu) && V.folgen && (V.lauf || force)) {
     const r = c.getBoundingClientRect();
     const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
     const unten = window.innerHeight - (LEISTE_UNTEN.matches ? document.querySelector(".randleiste").offsetHeight : 0);
     const visible = r.top > oben + 10 && r.bottom < unten - 10;
-    if (!visible || (V.lauf && s !== V.lastSys)) window.scrollTo({ top: window.scrollY + r.top - oben - 12, behavior: force ? "auto" : "smooth" });
+    // im Lauf steht die Zeile samt Akkorden und Text oben (wie beim Vorblättern); sonst (Klick, Strich setzen) wie bisher am Strich
+    const ziel = V.lauf ? r.top + (zeilenOben(s) - Math.min(s.lane ? s.lane.top : Infinity, s.top)) * seitenBreite(s.el) : r.top;
+    // im Lauf ist zu dieser Zeile schon vorher gescrollt worden (vorBlaettern): je Zeile genau ein Sprung
+    if (!(neu && L && L.vorKey === sk) && (!visible || (V.lauf && neu))) window.scrollTo({ top: window.scrollY + ziel - oben - ZEILE_RAND, behavior: force ? "auto" : "smooth" });
   }
-  const box = $("pages");
-  if (box.scrollWidth > box.clientWidth + 4 && V.folgen) {
-    const cx = c.getBoundingClientRect().left - box.getBoundingClientRect().left;
+  if (L && V.folgen && !force) vorBlaettern(s, L, box);
+  if (V.breit && V.folgen && !(L && L.vorVon === sk)) {   // nach dem Vorblättern gehört das seitliche Scrollen der nächsten Zeile
+    if (neu || force) cx = c.getBoundingClientRect().left - box.getBoundingClientRect().left;   // nach dem Zeilenwechsel genau messen
     if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: box.scrollLeft + cx - box.clientWidth * 0.3, behavior: V.lauf ? "smooth" : "auto" });
   }
   V.lastSys = s;
+}
+
+// Ein paar Zehntel vor dem Ende der Zeile schon zur nächsten scrollen (je Zeile einmal, nur im Lauf): senkrecht wie beim
+// Zeilenwechsel – die nächste Zeile oben unter dem Kopfbereich –, bei einem breiten Blatt auch seitlich zu ihrem Anfang.
+const zeilenKey = (s) => `${s.page}|${s.t0}`;
+function vorBlaettern(s, L, box) {
+  const nx = WD.naechsteZeile(V.systems, s, V.pos, L.spw, L.to);
+  if (!nx || L.vorKey === zeilenKey(nx)) return;
+  L.vorKey = zeilenKey(nx); L.vorVon = zeilenKey(s);
+  const pr = nx.el.getBoundingClientRect(), Wn = seitenBreite(nx.el);
+  const rTop = pr.top + (zeilenOben(nx) - 0.008) * Wn;
+  const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
+  window.scrollTo({ top: window.scrollY + rTop - oben - ZEILE_RAND, behavior: "smooth" });
+  if (V.breit) {
+    const cx = pr.left + (xAt(nx, nx.t0) || 0) * Wn - 1.5 - box.getBoundingClientRect().left;
+    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: box.scrollLeft + cx - box.clientWidth * 0.3, behavior: "smooth" });
+  }
 }
 
 function onPageClick(e, pg) {
@@ -563,14 +673,13 @@ function spurTeile() {
 // Ohne Kopfhörer klingt beim Aufnehmen nichts mit (höchstens das Metronom): sonst hört das Mikrofon die Begleitung
 // statt des Spielers. Unbekannt (kein Mikro-Check, nichts angehakt) zählt als „ohne Kopfhörer“ (K.mitKopfhoerern).
 const kopfhoerer = () => K.mitKopfhoerern(einstellungen.laden());
-const STILL = { leit: 0, begleitung: 0, bass: 0, andere: 0 };
-
 function lautstaerken(L) {
   if (!L) return;
-  const s = L.art === "rec" && !kopfhoerer() ? { ...STILL, metro: V.aufnMetro } : V.spuren;
-  for (const k of ["leit", "begleitung", "bass", "andere"]) L.g[k].gain.value = V.part || k !== "leit" ? s[k] : 0;
-  L.g.metro.gain.value = s.metro ? 0.7 : 0;
-  L.g.aufn.gain.value = L.art === "play" ? V.aufnSpur : 0;
+  const w = WD.wirksameSpuren({ art: L.art, kopfhoerer: kopfhoerer(), spuren: V.spuren, aufnMetro: V.aufnMetro, hatStimme: !!V.part, aufnSpur: V.aufnSpur });
+  for (const k of WD.GRUPPEN) L.g[k].gain.value = w[k];
+  L.g.metro.gain.value = w.metro;
+  L.g.aufn.gain.value = w.aufn;
+  L.wirk = w;   // nachplanen legt nur Töne von Gruppen an, die gerade zu hören sind
 }
 
 // Jeder Start bekommt eine Nummer: wartet er noch (Mikrofon, Audio), und kommt inzwischen ein neuer Start (zweiter Tritt,
@@ -625,12 +734,12 @@ function planen(art, from, to, mitTon = false) {
     for (const n of p.notes) {
       if (n.t + n.d <= from + 1e-6 || n.t >= to - 1e-6) continue;
       const st = Math.max(n.t, from), en = Math.min(n.t + n.d, to), w = at(st);
-      ev.push({ w, f: () => SY.tone(g[k], w, n.m, (en - st) * spw, tb, vel) });
+      ev.push({ w, k, d: (en - st) * spw, f: () => SY.tone(g[k], w, n.m, (en - st) * spw, tb, vel) });
     }
   }
   // Einzählen (ein Takt, bei einem Auftakt ist er sein Ende; Schläge unterteilt und betont) und Metronom
   if (vorlauf) for (const c of U.einzaehlSchlaege(V.song, from)) { const w = at(c.t); ev.push({ w, f: () => SY.click(out, w, c.betont) }); }
-  for (const c of U.metronomSchlaege(V.song, from, to)) { const w = at(c.t); ev.push({ w, f: () => SY.click(g.metro, w, c.betont) }); }
+  for (const c of U.metronomSchlaege(V.song, from, to)) { const w = at(c.t); ev.push({ w, k: "metro", f: () => SY.click(g.metro, w, c.betont) }); }
   ev.sort((a, b) => a.w - b.w);
   // eigene Aufnahme mitspielen (nach einer Aufnahme dieses Bereichs, gleiches Tempo)
   if (art === "play" && V.roh && Math.abs(V.roh.spw - spw) < 1e-6) {
@@ -643,32 +752,36 @@ function planen(art, from, to, mitTon = false) {
     }
   }
   const L = V.lauf = { art, from, to, T0, spw, vorlauf, vorTon, out, g, ev, ei: 0, frames: [], roh: [], lastEval: 0, takt: 80, kosten: null, schwelle: [], schwelleZeit: 0 };
+  L.ausgabe0 = WD.ausgabeStand(ctx);
   protokollStart(L, mitTon);
+  lautstaerken(L);   // vor dem ersten Anlegen: nur Gruppen, die klingen, bekommen Töne
   // eigener Takt statt frame(): requestAnimationFrame ruht im Hintergrund-Tab, ein Intervall läuft gedrosselt weiter
-  L.uhr = setInterval(() => nachplanen(L), 200);
+  L.uhr = setInterval(() => { if (document.hidden) L.bildZeit = 0; nachplanen(L); }, 200);
   nachplanen(L);
-  lautstaerken(L);
   V.pos = from;
 }
 
-// Legt alle gesammelten Töne und Klicks an, die in den nächsten VORAUS Sekunden beginnen
+// Legt alle gesammelten Töne und Klicks an, die in den nächsten VORAUS Sekunden beginnen – ohne die Töne stumm gestellter
+// Gruppen (wiedergabe.js: anlegen). Wird eine Spur während des Laufs lauter gedreht, setzt sie bis zu VORAUS Sekunden später ein.
 const VORAUS = 2;
 function nachplanen(L) {
-  const bis = SY.ctx.currentTime + VORAUS;
-  while (L.ei < L.ev.length && L.ev[L.ei].w < bis) L.ev[L.ei++].f();
-  if (L.ei >= L.ev.length) clearInterval(L.uhr);
+  const jetzt = SY.ctx.currentTime;
+  if (WD.anlegen(L, jetzt + VORAUS, jetzt)) clearInterval(L.uhr);
 }
 
 const songZeit = (L, sec) => L.from + (sec - latenz() - L.T0) / L.spw;
 
 function frame() {
   const L = V.lauf; if (!L) return;
+  WD.bildGezaehlt(L, performance.now(), document.hidden);
   const ctx = SY.ctx, out = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
   const p = L.from + (ctx.currentTime - out - L.T0) / L.spw;
+  const ez = $("einzaehlen");   // nur schreiben, was sich ändert: jedes Schreiben kann ein neues Layout kosten
   if (p < L.from && L.vorlauf) {
-    const n = U.einzaehlZahl(V.song, L.from, p);
-    $("einzaehlen").hidden = false; $("einzaehlen").textContent = n >= 1 ? n : L.vorTon ? "♪" : "";
-  } else $("einzaehlen").hidden = true;
+    const n = U.einzaehlZahl(V.song, L.from, p), txt = n >= 1 ? String(n) : L.vorTon ? "♪" : "";
+    if (ez.hidden) ez.hidden = false;
+    if (ez.textContent !== txt) ez.textContent = txt;
+  } else if (!ez.hidden) ez.hidden = true;
   V.pos = clamp(p, L.from, L.to);
   drawCursor();
   if (L.art === "rec" && performance.now() - L.lastEval > L.takt) live(L, Math.min(p, L.to));
@@ -825,6 +938,7 @@ function endeLog(L, wie) {
 function endeLog2(L, wie) {
   P.schreibe("uebung", `Ende ${L.art === "rec" ? "Aufnahme" : "Abspielen"}: ${wie}, bei ${taktBez(V.pos)}, Messpunkte ${L.frames.length}, Rohblöcke ${L.roh.length}, ` +
     `Kosten der Live-Auswertung ${L.kosten == null ? "–" : `${L.kosten.toFixed(1)} ms`}, Takt der Live-Auswertung ${Math.round(L.takt)} ms`);
+  P.schreibe("uebung", wiedergabeZeile(L, SY.ctx, L.ausgabe0));
 }
 
 // Am Ende einer Aufnahme: alles zum Nachrechnen, Messpunkte, fehlende Noten, Pegel-/Tonspur (Konzept: nur lesen, nichts ändern)
@@ -972,7 +1086,13 @@ function karteVerbinden(fr) {
 
 function karteJetzt() {
   const K2 = V.karte; if (!K2) return;
-  K2.eier.forEach((e, k) => { const { n } = K2.ziel[k]; const next = K2.ziel[k + 1]; e.classList.toggle("vk-jetzt", !!V.lauf && V.strich && V.pos >= n.t - 0.02 && V.pos < (next ? next.n.t : n.t + n.d) - 0.02 && V.pos - n.t < 0.2); });
+  // nur die Eier umschalten, bei denen sich etwas ändert (jede Klassenänderung im Rahmen kostet eine Stilberechnung)
+  K2.an ||= [];
+  K2.eier.forEach((e, k) => {
+    const { n } = K2.ziel[k], next = K2.ziel[k + 1];
+    const an = !!V.lauf && V.strich && V.pos >= n.t - 0.02 && V.pos < (next ? next.n.t : n.t + n.d) - 0.02 && V.pos - n.t < 0.2;
+    if (K2.an[k] !== an) { K2.an[k] = an; e.classList.toggle("vk-jetzt", an); }
+  });
 }
 
 function karteZeichnen() {
