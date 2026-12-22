@@ -119,7 +119,9 @@ uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../
 - Das Werkzeug liest das Passwort aus `geheim.toml` (im Stück-Ordner, sonst nach oben gesucht – im privaten Repo liegt sie an der Wurzel;
   `--geheim <Datei>` nennt eine andere) und schreibt **nur verschlüsselt**: `songs/<kennung>.json.enc`, `viewer/svg/<kennung>-<n>.svg.enc`,
   `viewer/<kennung>-schuettelei.html.enc`, `noten/<kennung>-notensatz.pdf.enc` (Format in `tools/schutz.py`, AES-256-GCM, Schlüssel aus dem Passwort). Liste und
-  Startseite zeigen Titel, Arrangeur, Kacheln (mit 🔒) und Seitenliste weiter offen. Das Klartext-PDF landet in `pdf/` des (privaten) Stück-Ordners.
+  Startseite zeigen Titel, Arrangeur, Kacheln (mit 🔒) und Seitenliste weiter offen. Mit `--docs` entsteht kein `pdf/`: das Klartext-PDF für den
+  (privaten) Stück-Ordner kommt aus einer Scratch-Fassung mit dem Probe-Passwort (`--geheim`, unten) durch Entschlüsseln – Befehl in
+  `.claude/agents/umsetzer.md`, „Ein geschütztes Stück“, Punkt 4.
 - Ein Neubau ohne Notenänderung ergibt dieselben Bytes: im Git erscheint kein Unterschied. Wechselt `geschuetzt`, räumt der Bau die jeweils andere Fassung weg.
 - **Das Passwort steht nie** in Befehlen, Tests, Commits, Berichten, Bildern – nicht `cat`en, nicht kopieren. Tests und Bilder bauen mit einem Probe-Passwort in eine Kopie
   (`--geheim <Scratchpad>/geheim-probe.toml --docs <Scratchpad>/seite/docs`).

@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as N from "../docs/js/notenlesen.js";
+import { LS, HALB, TAKT, ZIEL_X, KOPF_BREITE, bahnGeometrie, TEMPO_REIHE, bereichPlaetze, noteSvg, platzSvg, bahnSvg, zeilenSvg, rueckSvg, liniernSvg, geometrie, reichtBis } from "../docs/lesen/zeile.js";
 import { NOTENZEICHEN } from "../docs/js/notenzeichen.js";
-import { LS, HALB, TAKT, ZIEL_X, KOPF_BREITE, bahnGeometrie, TEMPO_REIHE, bereichPlaetze, noteSvg, platzSvg, bahnSvg, zeilenSvg, rueckSvg, liniernSvg, geometrie } from "../docs/lesen/zeile.js";
 
 const zahlen = (s, re) => [...s.matchAll(re)].map((m) => +m[1]);
 const kopf = (svg) => { const m = /class="nkopf" transform="translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(svg); return { x: +m[1], y: +m[2] }; };
@@ -240,7 +240,7 @@ test("Karte: die Noten sind dieselben wie auf der Bahn und nie gefärbt – der 
     // alles in den Noten (Gruppe .note) ist ein Pfad der Schrift oder eine Hilfslinie – ohne Klasse des Stands
     for (const note of svg.match(/<g class="note"[\s\S]*?<\/g><\/g>/g)) assert.doesNotMatch(note, /k-(sitzt|geht|unsicher|neu)|style=/);
     // das Notenbild gleicht dem der Bahn: dieselbe Funktion, dieselben Pfade für Kopf, Kreuz und B
-    const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: 0, breite: 1 });
+    const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: 0, breite: 1, ...reichtBis(noten) });
     for (const n of noten) assert.ok(svg.includes(noteSvg(n, geo)), `${n.id}: dieselbe Note wie auf der Bahn`);
   });
   assert.deepEqual(MARKEN_ZEICHEN, { sitzt: "✓", geht: "~", unsicher: "!", neu: "" });
@@ -315,3 +315,110 @@ test("Karte: auf Wunsch (hochkant mit Platz) stehen alle drei Gruppen in zwei Ze
   assert.deepEqual(karteGruppenSvg(gruppen(), reihum, { px: 335 }).map((g) => g.length), [2, 1, 1]);
   assert.deepEqual(karteGruppenSvg(gruppen(), reihum, { px: 335, umbruch: false }).map((g) => g.length), [1, 1, 1]);
 });
+
+// ---------------------------------------------------------------- Bassschlüssel (Stufe 6)
+import { schluesselRechts, karteTeilen, tonName } from "../docs/lesen/zeile.js";
+const bassNoten = () => N.karteNoten("bass").map((g) => g.noten);
+
+test("Bass: der Schlüssel sitzt auf der f-Linie (zweite von oben), seine Punkte um diese Linie; Bahn, Zeilen und Karte zeichnen ihn", () => {
+  for (const bereich of N.BEREICHE) {
+    const geo = bahnGeometrie(bereich, false, "bass"), noten = N.ziehen({ satz: { vorzeichen: "ohne", bereich, schluessel: "bass" }, zufall: () => 0.3 });
+    const svg = bahnSvg(bereich, noten, { schluessel: "bass" });
+    const sch = /<path class="schluessel" transform="translate\((-?[\d.]+) (-?[\d.]+)\)[^"]*" d="([^"]*)"/.exec(svg);
+    nah(+sch[2], geo.y(6), "Bassschlüssel auf der zweiten Linie von oben");
+    assert.equal(sch[3], NOTENZEICHEN.bassschluessel.d);
+    assert.match(svg, /aria-label="Notenzeile im Bassschlüssel"/);
+    for (const n of noten) assert.ok(svg.includes(noteSvg(n, geo)), `${n.id}: auf seinem Platz`);
+  }
+  assert.deepEqual(bereichPlaetze("kern", "bass"), { min: 3, max: 10 }); assert.deepEqual(bereichPlaetze("alle", "bass"), { min: -4, max: 17 });
+  const zeile = zeilenSvg(N.bereichNoten("kern", 0, "bass"), { proZeile: 8 });
+  assert.ok(zeile.includes(NOTENZEICHEN.bassschluessel.d) && !zeile.includes(NOTENZEICHEN.schluessel.d));
+  assert.match(zeile, /aria-label="Noten im Bassschlüssel/);
+  const karte = karteGruppenSvg(bassNoten(), reihum, { px: 820, umbruch: false })[0][0].svg;
+  assert.ok(karte.includes(NOTENZEICHEN.bassschluessel.d) && !karte.includes(NOTENZEICHEN.schluessel.d));
+});
+
+test("Bass: auf den kleinen Zeilen und der Karte stößt nichts an – vor jedem Vorzeichen Luft, Hilfslinien getrennt, die erste Note rechts vom Schlüssel", () => {
+  const halb = KOPF_BREITE / 2;
+  const pruefe = (reihen, was) => {
+    for (const zeile of reihen) {
+      assert.ok(zeile[0].links > schluesselRechts("bass"), `${was}: die erste Note steht rechts vom Schlüssel`);
+      for (let i = 1; i < zeile.length; i++) {
+        const a = zeile[i - 1], b = zeile[i];
+        assert.ok(b.links - a.rechts >= halb - 0.02, `${was}, Note ${i}: zwischen den Rändern nur ${(b.links - a.rechts).toFixed(1)}`);
+        if (b.vzL !== null) assert.ok(b.vzL - a.kopf[1] >= halb - 0.02, `${was}, Note ${i}: das Vorzeichen stößt an den Kopf davor`);
+        if (a.hl.length && b.hl.length) assert.ok(b.hl[0][0] - a.hl[0][1] >= halb - 0.02, `${was}, Note ${i}: die Hilfslinien laufen zusammen`);
+        assert.ok(b.cx - a.cx >= 3.9 * LS - 0.02, `${was}, Note ${i}: Mitte zu Mitte mindestens 3,9 Linienabstände`);
+      }
+    }
+  };
+  for (const bereich of N.BEREICHE) for (const vorzeichen of N.VORZEICHEN) {
+    const vorrat = N.tonvorrat({ vorzeichen, bereich, schluessel: "bass" }).sort((a, b) => a.platz - b.platz || a.vz - b.vz);
+    for (const proZeile of [5, 7, 8]) pruefe(randlagen(zeilenSvg(vorrat, { proZeile, namen: true })), `${bereich} ${vorzeichen} ${proZeile}/Zeile`);
+  }
+  for (const px of [335, 820]) for (const umbruch of [true, false, "alle"]) {
+    karteGruppenSvg(bassNoten(), reihum, { px, umbruch }).forEach((zeilen, g) => zeilen.forEach((z, j) => pruefe(randlagen(z.svg.replace(/<\/g><\/g><\/g>(?=<g transform|<g class="marken-reihe")/g, "</g></g><text></text></g>")), `Karte Gruppe ${g}, Zeile ${j}, ${px}px`)));
+  }
+});
+
+test("Bass: die Karte hat 52 Noten, bricht bei c' um (14 + 8, 10 + 5) und nennt sie groß, klein, eingestrichen", () => {
+  const gr = bassNoten();
+  assert.deepEqual(gr.map((n) => n.length), [22, 15, 15]);
+  const [ohne, kreuz] = gr;
+  assert.deepEqual(karteUmbruch(ohne, 340).map((z) => z.length), [14, 8]);
+  assert.deepEqual(karteTeilen(kreuz).map((z) => z.length), [10, 5]);
+  assert.equal(karteTeilen(ohne)[0][13].id, "h"); assert.equal(karteTeilen(ohne)[1][0].id, "c'");
+  assert.equal(tonName(ohne[0]), "C groß"); assert.equal(tonName(ohne[7]), "C klein"); assert.equal(tonName(ohne[21]), "C zweigestrichen");
+  const svg = karteGruppenSvg(gr, reihum, { px: 820, umbruch: false })[0][0].svg;
+  for (const n of ohne) assert.ok(svg.includes(`data-id="${n.id.replace(/'/g, "'")}"`), n.id);
+});
+
+// ---------------------------------------------------------------- Kein Zeichen ragt aus dem Bild (Kopf und Vorzeichen, Außenmaß aus notenzeichen.js)
+// Die Zeichen eines SVG mit ihren Kanten in SVG-Einheiten (die Verschiebungen der Gruppen zählen mit)
+function zeichenKanten(svg) {
+  const stapel = [{ x: 0, y: 0 }], aus = [];
+  for (const [, zu, g, gx, gy, x, y, sx, sy, d] of svg.matchAll(/(<\/g>)|(<g\b)(?:[^>]*?transform="translate\(([-\d.]+) ([-\d.]+)\)")?[^>]*>|<path\b[^>]*?transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+) ([-\d.]+)\)" d="([^"]*)"/g)) {
+    const o = stapel[stapel.length - 1];
+    if (zu) stapel.pop();
+    else if (g) stapel.push({ x: o.x + +(gx || 0), y: o.y + +(gy || 0) });
+    else {
+      const name = Object.keys(NOTENZEICHEN).find((k) => NOTENZEICHEN[k].d === d), box = NOTENZEICHEN[name].box;
+      aus.push({ name, links: o.x + +x + box[0] * sx, rechts: o.x + +x + box[2] * sx, oben: o.y + +y + box[3] * sy, unten: o.y + +y + box[1] * sy });
+    }
+  }
+  return aus;
+}
+const bilder = (html) => [...html.matchAll(/<svg [^>]*viewBox="0 0 ([\d.]+) ([\d.]+)"[\s\S]*?<\/svg>/g)].map(([svg, w, h]) => ({ svg, w: +w, h: +h }));
+function imBild(z, b, was, { unten = b.h, quer = true } = {}) {
+  assert.ok(z.oben >= -0.01, `${was}: ${z.name} ragt oben hinaus (${z.oben.toFixed(2)})`);
+  assert.ok(z.unten <= unten + 0.01, `${was}: ${z.name} ragt unten hinaus (${z.unten.toFixed(2)} über ${unten.toFixed(2)})`);
+  if (quer) assert.ok(z.links >= -0.01 && z.rechts <= b.w + 0.01, `${was}: ${z.name} ragt seitlich hinaus`);
+}
+
+for (const schluessel of N.SCHLUESSEL) {
+  test(`Kein Zeichen ragt aus der viewBox, keines in die Namen: alle Sets (${schluessel})`, () => {
+    for (const satz of N.alleSaetze(schluessel)) {
+      const vorrat = N.tonvorrat(satz).sort((a, b) => a.platz - b.platz || a.vz - b.vz), was = N.satzKey(satz);
+      // die Merkhilfe (höchstens 7 je Zeile) und jede Note allein in ihrer Zeile – so hoch, wie nur sie es braucht („Das noch nicht“ mischt beliebig)
+      const rows = Math.ceil(vorrat.length / 7);
+      for (const html of [zeilenSvg(vorrat, { proZeile: Math.ceil(vorrat.length / rows) }), ...vorrat.map((n) => zeilenSvg([n], { proZeile: 1 }))])
+        for (const b of bilder(html)) {
+          const namen = [...b.svg.matchAll(/class="name" x="0" y="([\d.]+)"/g)].map((m) => +m[1]);
+          assert.ok(namen.length);
+          for (const z of zeichenKanten(b.svg)) imBild(z, b, was, { unten: namen[0] - 11 });   // die Namen sind 11 Einheiten hoch
+        }
+      for (const tempo of [false, true]) for (const b of bilder(bahnSvg(satz.bereich, vorrat, { schluessel, tempo }))) for (const z of zeichenKanten(b.svg)) imBild(z, b, `${was} (Bahn)`, { quer: false });   // die Noten rechts warten außerhalb
+    }
+  });
+  test(`Kein Zeichen ragt aus der viewBox, keines in die Marken: die Karte „Meine Noten“ (${schluessel})`, () => {
+    const gruppen = N.karteNoten(schluessel).map((g) => g.noten);
+    for (const umbruch of [true, "alle", false]) for (const px of [300, 360, 800])
+      for (const { svg, w, h } of karteGruppenSvg(gruppen, () => "sitzt", { px, umbruch }).flat()) {
+        const marken = [...svg.matchAll(/class="k-sitzt" transform="translate\([\d.]+ ([\d.]+)\)"[\s\S]*?<circle r="([\d.]+)"/g)].map((m) => m[1] - m[2]);
+        assert.ok(marken.length);
+        const zeichen = zeichenKanten(svg);
+        assert.ok(zeichen.some((z) => z.name === "ganze"));
+        for (const z of zeichen) imBild(z, { w, h }, `Karte ${umbruch} ${px}`, { unten: z.name === "schluessel" || z.name === "bassschluessel" ? h : Math.min(...marken) });
+      }
+  });
+}

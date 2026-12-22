@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { erstesStueck, gesangsStuecke, liedTitel, kopfName, liedOptionen } from "../docs/js/liste.js";
-import { DOCS, WURZEL, lesenText } from "./stuecke.mjs";   // VK_DOCS lenkt um (probestueck.py); geschützte Stücke nur mit VK_PASSWORT lesbar
+import { DOCS, WURZEL, NUR, lesenText } from "./stuecke.mjs";   // VK_DOCS lenkt um (probestueck.py); geschützte Stücke nur mit VK_PASSWORT lesbar
 
 const lesen = (p) => readFileSync(join(DOCS, p), "utf8");
 const liste = JSON.parse(lesen("songs/index.json"));
@@ -66,6 +66,7 @@ test("Liederliste: neuestes Jahr zuerst, dann Reihenfolge aus lied.toml; jedes S
   for (const e of s) {
     if (e.protected) {   // verschlüsselt: ohne Probe-Passwort nur, dass die Datei da ist
       assert.ok(e.pdf.file.endsWith(".pdf.enc"), `${e.id}: das PDF eines geschützten Stücks heißt .enc`);
+      if (NUR && e.id !== NUR) continue;   // fremde Stücke nicht entschlüsseln
       const text = await lesenText(`songs/${e.id}.json.enc`);
       if (text === null) continue;
       assert.equal(JSON.parse(text).title, e.title);
