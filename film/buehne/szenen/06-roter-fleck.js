@@ -115,10 +115,19 @@
     if (glas > 0) {
       const z = lupenOrt(t, Z, q, m);
       const h = [z.mitte[0] + GRIFF[0] * (z.r + 112), z.mitte[1] + GRIFF[1] * (z.r + 112)];
-      const u = B.klemm(glas * 1.3);
-      p.armR = { w: [B.misch(hand[0], h[0], u), B.misch(hand[1], h[1], u)] };
-      p.blick = [0.75, -0.75]; p.neig += 5 * glas; p.augen = "normal";
-      p.armL = [B.misch(p.armL[0], 36, glas), B.misch(p.armL[1], 250, glas)];
+      // mit der Hand auf der Seite des Glases, so kreuzt kein Arm das Gesicht
+      const u = B.klemm(glas * 1.3), zu = (a) => ({ w: [B.misch(a[0], h[0], u), B.misch(a[1], h[1], u)] });
+      p.augen = "normal";
+      if (glasLinks(Z, q)) {
+        const ruht = F(p, [452, 288]);
+        p.armL = zu(F(p, p.armL)); p.armVorne = [u > 0.3, true];
+        p.armR = { w: [B.misch(hand[0], ruht[0], u), B.misch(hand[1], ruht[1], u)] };
+        p.blick = [-0.55, -0.8]; p.neig -= 5 * glas;
+      } else {
+        p.armR = zu(hand);
+        p.armL = [B.misch(p.armL[0], 36, glas), B.misch(p.armL[1], 250, glas)];
+        p.blick = [0.75, -0.75]; p.neig += 5 * glas;
+      }
     }
     // zwei Sterne: beide Arme auf
     const froh = B.auf(t, Z.k2 + 0.05, 0.35);
@@ -134,6 +143,11 @@
   // Punkt in Figurkoordinaten in der Welt
   const F = (p, q) => B.figur.punkt(B.kipferl.punkte(p).m, q);
 
+  // Liegt der rote Fleck beim Hinschauen links vom Kipferl? (hängt davon ab, wie weit die Seite gescrollt ist)
+  function glasLinks(Z, q) {
+    const t = Z.k1 + 0.5, f = q.stelle("rotesFeld", t) || q.lage("rotesFeld", t);
+    return !!f && H().masse(kamera(t, Z, q)).punkt(f.x + f.w / 2, f.y)[0] < ort(t, Z) + 60;
+  }
   const lupenWeg = (t, Z) => B.auf(t, Z.k1 - 0.35, 0.55) * (1 - B.auf(t, Z.k2 - 0.45, 0.4));
   function lupenOrt(t, Z, q, m) {
     const f = q.stelle("rotesFeld", t) || q.lage("rotesFeld", t);
@@ -205,8 +219,9 @@
     if (lupenWeg(t, Z) > 0.02) {
       const z = lupenOrt(t, Z, q, m), u = lupenWeg(t, Z);
       g.globalAlpha = B.klemm(u * 4);
-      H().lupe(g, bild, m, z.css, z.mitte, z.r, 2.3, Pk.handR);
-      B.figur.hand(g, Pk.handR, 17 * kip.s, Math.atan2(-GRIFF[1], -GRIFF[0]), "#e0ad68", "#a9703a");
+      const hand = glasLinks(Z, q) ? Pk.handL : Pk.handR;
+      H().lupe(g, bild, m, z.css, z.mitte, z.r, 2.3, hand);
+      B.figur.hand(g, hand, 17 * kip.s, Math.atan2(-GRIFF[1], -GRIFF[0]), "#e0ad68", "#a9703a");
       g.globalAlpha = 1;
     }
 

@@ -11,8 +11,6 @@ B.auf = (t, a, d = 0.3) => B.weich((t - a) / d);
 B.fenster = (t, a, b, rein = 0.2, raus = rein) => Math.min(B.weich((t - a) / rein), B.weich((b - t) / raus));
 // Sprung von 0 auf 1 mit Überschwingen und Nachfedern (u = Sekunden seit dem Start)
 B.federn = (u, freq = 2.2, daempf = 6) => (u <= 0 ? 0 : 1 - Math.exp(-daempf * u) * Math.cos(2 * Math.PI * freq * u));
-// gedämpftes Nachschwingen um 0 (nach einem Stoß)
-B.schwing = (u, freq = 3, daempf = 5) => (u <= 0 ? 0 : Math.exp(-daempf * u) * Math.sin(2 * Math.PI * freq * u));
 // Buckel: einmal hinauf und hinunter in d Sekunden
 B.buckel = (t, a, d) => { const u = (t - a) / d; return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u); };
 // fester „Zufall“ 0..1 aus zwei Zahlen
@@ -48,7 +46,6 @@ B.fuelle = (g, d, fuell, strich, breite) => {
   if (fuell) { g.fillStyle = fuell; g.fill(p); }
   if (strich) { g.strokeStyle = strich; g.lineWidth = breite; g.lineJoin = "round"; g.lineCap = "round"; g.stroke(p); }
 };
-B.linie = (g, d, farbe, breite) => B.fuelle(g, d, null, farbe, breite);
 B.schrift = (px, gewicht = 700) => `${gewicht} ${px}px "Noto Sans", system-ui, sans-serif`;
 B.verlauf = (g, x0, y0, x1, y1, ...stufen) => { const v = g.createLinearGradient(x0, y0, x1, y1); stufen.forEach(([o, f]) => v.addColorStop(o, f)); return v; };
 B.leuchten = (g, x, y, r, farbe0, farbe1) => { const v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, farbe0); v.addColorStop(1, farbe1); g.fillStyle = v; g.fillRect(x - r, y - r, 2 * r, 2 * r); };

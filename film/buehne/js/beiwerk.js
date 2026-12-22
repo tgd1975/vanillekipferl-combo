@@ -29,7 +29,8 @@
   function silben(g, zeile, t, u) {
     g.save(); g.font = B.schrift(52, 700); g.textBaseline = "middle"; g.textAlign = "left";
     const s = zeile.silben, teile = s.map((x, i) => { const w = x.text.trim(); return { ...x, text: w + (w.endsWith("-") || i === s.length - 1 ? "" : " ") }; });
-    const breiten = teile.map((x) => g.measureText(x.text).width), ganz = breiten.reduce((a, b) => a + b, 0) + 66;
+    // nach „hei-“ ein wenig Luft, damit die Hinterlegung den Nachbarbuchstaben nicht zudeckt
+    const breiten = teile.map((x) => g.measureText(x.text).width + (x.text.endsWith("-") ? 9 : 0)), ganz = breiten.reduce((a, b) => a + b, 0) + 66;
     const y = balken(g, ganz, 1, u) + 20 + ZH / 2;
     let x = (B.W - ganz) / 2;
     note(g, x + 16, y + 6, 0.8, B.HELL); x += 66;
@@ -38,7 +39,7 @@
       const jetzt = t >= s1.t - 0.03 && t < naechste - 0.03, war = t >= naechste - 0.03;
       if (jetzt) {
         const w = g.measureText(s1.text.trim()).width;
-        B.rund(g, x - 8, y - 36, w + 16, 72, 16); g.fillStyle = B.HELL; g.fill();
+        B.rund(g, x - 5, y - 36, w + 10, 72, 14); g.fillStyle = B.HELL; g.fill();
       }
       g.fillStyle = jetzt ? B.TINTE : war ? "#fff" : "rgba(255,255,255,.55)";
       g.fillText(s1.text, x, y - (jetzt ? 2 * B.buckel(t, s1.t, 0.25) * 3 : 0));
@@ -142,13 +143,16 @@
   }
 
   // ------------------------------------------------------------------ große Zählzahl oder Note, springt auf
-  function zaehl(g, was, x, y, t, ab, bis, gross = 1) {
+  // halb = [halbe Breite, halbe Höhe]: eine runde Marke; ist sie höher als breit, eine Karte, die die große
+  // Ziffer der Seite darunter ganz deckt
+  function zaehl(g, was, x, y, t, ab, bis, halb = [150, 150]) {
     if (t < ab || t >= bis) return;
-    const u = B.federn(t - ab, 2.4, 9), aus = B.klemm((bis - t) / 0.12), s = (0.45 + 0.55 * u) * (1 + (1 - aus) * 0.15) * gross;
+    const u = B.federn(t - ab, 2.4, 9), aus = B.klemm((bis - t) / 0.12), s = (0.45 + 0.55 * u) * (1 + (1 - aus) * 0.15);
+    const [hb, hh] = halb, r = B.misch(Math.min(hb, hh), 100, B.klemm((hh / hb - 1) * 5));
     g.save(); g.globalAlpha = aus; g.translate(x, y); g.scale(s, s);
     g.shadowColor = "rgba(30,15,5,.4)"; g.shadowBlur = 30; g.shadowOffsetY = 10;
-    B.kreis(g, 0, 0, 150, "rgba(43,33,24,.95)"); g.shadowColor = "transparent";
-    B.kreis(g, 0, 0, 132, null, B.HELL, 8);
+    B.rund(g, -hb, -hh, 2 * hb, 2 * hh, r); g.fillStyle = "rgba(43,33,24,.96)"; g.fill(); g.shadowColor = "transparent";
+    B.rund(g, -hb + 18, -hh + 18, 2 * hb - 36, 2 * hh - 36, r - 18); g.strokeStyle = B.HELL; g.lineWidth = 8; g.stroke();
     if (was === "♪") note(g, -8, 40, 3.4, B.HELL);
     else { g.fillStyle = B.HELL; g.font = B.schrift(200, 800); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(was, 0, 10); }
     g.restore();

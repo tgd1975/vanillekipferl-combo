@@ -62,7 +62,8 @@ const orte = () => p.evaluate(() => {
   const ez = document.getElementById("einzaehlen");
   if (ez && !ez.hidden && ez.textContent) { const rg = document.createRange(); rg.selectNodeContents(ez); const r = rg.getBoundingClientRect(); o.einzaehlen = { x: r.x, y: r.y, w: r.width, h: r.height }; }
   const st = document.querySelector("canvas.streifen");
-  o.streifen = kasten(st);
+  // wie das Werkzeug: die gezeichnete Fläche ohne das Polster zum Antippen
+  if (st) { const k = kasten(st); if (k) { const cs = getComputedStyle(st), oben = parseFloat(cs.paddingTop); o.streifen = { x: k.x, y: k.y + oben, w: k.w, h: k.h - oben - parseFloat(cs.paddingBottom) }; } }
   if (st) {
     const g = st.getContext("2d"), { width: W, height: H } = st, d = g.getImageData(0, 0, W, H).data;
     const rot = getComputedStyle(document.documentElement).getPropertyValue("--st-bad").trim();

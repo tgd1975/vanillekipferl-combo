@@ -177,7 +177,11 @@
       if (s && l) { summe += s.x - l.x; n++; }
     }
     const strich = n ? streifen.x + summe / n : 150;
-    const nah = H().nah(strich - 236 * 0.66, streifen.y - 12);
+    // der rote Fleck bleibt im Ausschnitt, solange der Strich noch hineinpasst: auf ihn schielt das Kekserl
+    let qx = strich - 236 * 0.66;
+    const feld = q.stelle("rotesFeld", t), seit = q.seit("rotesFeld");
+    if (feld && feld.x > 0) qx = B.misch(qx, Math.max(Math.min(qx, feld.x - 14), strich - 214), B.auf(t, seit + 0.3, 0.6));
+    const nah = H().nah(qx, streifen.y - 12);
     // etwas weiter weg, damit „Fertig – das Mikrofon ist eingerichtet“ und der Knopf „Fertig“ zugleich zu sehen sind
     const fertig = q.lage("fertig", q.sz.start) || { y: 550, h: 45 };
     const dialog = { ...H().schirm(fertig.y + fertig.h + 22 - 379), x: 160, w: 760 };
@@ -208,18 +212,23 @@
     // Handy: Licht auf „Fertig“
     const licht = B.fenster(t, 0.55, Z.tp + 0.12, 0.5, 0.22);
     const m = H().zeichne(g, bild, K, {
-      innen: (g, m) => { const r = q.stelle("fertig", t) || q.lage("fertig", t); if (r && licht > 0) H().lichtkegel(g, m, [m.rect(r)], licht); },
+      innen: (g, m) => {
+        const r = q.stelle("fertig", t) || (t < Z.tp ? q.lage("fertig", t) : null);   // nach dem Tipp ist der Knopf weg
+        if (r && licht > 0) H().lichtkegel(g, m, [m.rect(r)], licht);
+      },
     });
 
     // ♪, „1“, „2“ groß – an der Stelle, an der die Seite zählt, aber ganz im Handy
-    const ez = q.lage("einzaehlen", t) || { x: 163, y: 313, w: 64, h: 153 };
-    const [ex, ey] = m.punkt(ez.x + ez.w / 2, ez.y + ez.h / 2);
-    const zx = B.klemm(ex, 260, B.W - 185), zy = B.klemm(ey, m.y + 190, m.y + m.h - 185);
-    // nah dran ist die Ziffer der Seite riesig: die eigene deckt sie
-    const gross = B.klemm(1 + (m.f - 2.2) * 0.09, 1, 1.22);
-    B.beiwerk.zaehl(g, "♪", zx, zy, t, Z.tp + 0.2, Z.zaehl, gross);
-    B.beiwerk.zaehl(g, "1", zx, zy, t, Z.zaehl, Z.zaehl + Z.schlag, gross);
-    B.beiwerk.zaehl(g, "2", zx, zy, t, Z.zaehl + Z.schlag, Z.s1 + 0.04, gross);   // so lange, wie die Seite selbst zählt
+    const ez = m.rect(q.lage("einzaehlen", t) || { x: 163, y: 313, w: 64, h: 153 });
+    const oben = Math.max(ez.y, m.y), unten = Math.min(ez.y + ez.h, m.y + m.h);
+    // nah dran ist die Ziffer der Seite riesig: die eigene deckt, was von ihr zu sehen ist
+    const halb = [Math.max(150, ez.w / 2 + 34), Math.max(150, (unten - oben) / 2 + 22)];
+    const zx = B.klemm(ez.x + ez.w / 2, 260, B.W - 185), zy = B.klemm((oben + unten) / 2, m.y + 190, m.y + m.h - halb[1] + 34);
+    B.beiwerk.zaehl(g, "♪", zx, zy, t, Z.tp + 0.2, Z.zaehl, halb);
+    B.beiwerk.zaehl(g, "1", zx, zy, t, Z.zaehl, Z.zaehl + Z.schlag, halb);
+    // so lange, wie die Seite selbst zählt: erst ausblenden, wenn ihre Ziffer weg ist
+    const aus = (q.sz.stellen?.einzaehlen || []).find((e) => !e.w && e.ab > Z.zaehl)?.ab ?? Z.s1;
+    B.beiwerk.zaehl(g, "2", zx, zy, t, Z.zaehl + Z.schlag, Math.max(Z.s1 + 0.04, aus + 0.12), halb);
 
     B.beiwerk.zucker(g, t, stoesse(Z));
     const Pk = B.kipferl.zeichne(g, kip);

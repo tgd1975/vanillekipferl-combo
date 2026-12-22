@@ -115,8 +115,5 @@
     }
     return 0;
   }
-  // Blickrichtung von einem Weltpunkt zu einem Ziel als [-1..1]
-  const blickZu = (von, ziel) => { const dx = ziel[0] - von[0], dy = ziel[1] - von[1], d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 160); return [(dx / d) * k, (dy / d) * k]; };
-
-  B.figur = { matrix, punkt, auf, ab, gelenk, glied, hand, arm, bein, auge, braue, mund, blinzeln, blickZu, GLIED };
+  B.figur = { matrix, punkt, auf, ab, gelenk, glied, hand, arm, bein, auge, braue, mund, blinzeln, GLIED };
 })();
