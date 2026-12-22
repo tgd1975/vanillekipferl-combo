@@ -5,8 +5,8 @@
 // Das Instrument kommt auch aus der Adresse (`?instrument=e-bass`, von den Knöpfen der Startseite). Drei Ansichten: Üben (die Runde), Lagen
 // (Kacheln mit Sternen), Mein Griffbrett (die Karte).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=69d1c238";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=69d1c238";
+import * as G from "../js/griffbrett.js?v=11e2c7e8";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=11e2c7e8";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
