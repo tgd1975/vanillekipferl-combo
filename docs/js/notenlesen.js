@@ -1,4 +1,4 @@
-// Notenlesetrainer: die Logik ohne Browser (Konzept konzept/offen/notenlesen.md, Abschnitte 2, 4 und 9).
+// Notenlesetrainer: die Logik ohne Browser (Konzept konzept/erledigt/notenlesen.md, Abschnitte 2, 4 und 9).
 // Ein Ton ist hier eine Note mit ihrem Platz auf der Zeile: `platz` zählt in halben Linienabständen von der untersten Linie aus (im Violinschlüssel
 // das e', im Bassschlüssel das große G) – Linie 0, 2, 4, 6, 8, Zwischenraum 1, 3, 5, 7, darüber und darunter Hilfslinien. Ein Set oder eine Note ohne
 // `schluessel` gehört zum Violinschlüssel, mit `schluessel: "bass"` zum Bassschlüssel (Stufe 6). Zufall und Zeit kommen als Parameter herein,

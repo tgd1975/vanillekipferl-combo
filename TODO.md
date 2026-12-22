@@ -21,7 +21,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Notenlesetrainer
 
-- [ ] TD-69 - **Stufe 6 (Bassschlüssel):** Bassschlüssel mit eigenen Bereichen, Medaillen und Merksätzen – nur Bass, ohne Violinschlüssel mit 8 (Besitzer 2026-12-22) – konzept/offen/notenlesen.md. *(Chat Notenlesetrainer)*
+- [ ] TD-69 - **Stufe 6 (Bassschlüssel):** Bassschlüssel mit eigenen Bereichen, Medaillen und Merksätzen – nur Bass, ohne Violinschlüssel mit 8 (Besitzer 2026-12-22) – konzept/erledigt/notenlesen.md. *(Chat Notenlesetrainer)*
 
 ## Neues Stück schneller
 

@@ -1,9 +1,9 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=e2d54cb8";
-import { noteName, lochText } from "./bewertung.js?v=e2d54cb8";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=e2d54cb8";
-import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=e2d54cb8";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=a50b2efd";
+import { noteName, lochText } from "./bewertung.js?v=a50b2efd";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=a50b2efd";
+import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=a50b2efd";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;

@@ -1,4 +1,4 @@
-// Notenlesetrainer (Konzept konzept/offen/notenlesen.md, Stufe 1): die Logik in docs/js/notenlesen.js ohne Browser –
+// Notenlesetrainer (Konzept konzept/erledigt/notenlesen.md, Stufe 1): die Logik in docs/js/notenlesen.js ohne Browser –
 // Plätze und Hilfslinien jeder Note, Punkte, Ränge, Ziehen, Freischalten, der Strom mit simulierter Uhr, Tasten, Merkhilfe, Speicher.
 import { test } from "node:test";
 import assert from "node:assert/strict";

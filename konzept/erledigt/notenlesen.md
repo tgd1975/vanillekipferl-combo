@@ -1,6 +1,6 @@
 # Konzept: Notenlesetrainer – die vorderste Note benennen
 
-Stand: 2026-12-22 · Status: **in Umsetzung (Stufe 5 von 6, Zweig notenlesen-stand)** (alle Fragen als Annahme beantwortet und
+Stand: 2026-12-22 · Status: **umgesetzt** (Stufe 1–6, TD-61 bis TD-65 und TD-69, 2026-12-22) (alle Fragen als Annahme beantwortet und
 am 2026-12-22 bestätigt, Abschnitt 11; Zweitmeinung des Agenten `konzept-pruefer` eingearbeitet) · betrifft `docs/lesen/` (neu), `docs/js/` (neue
 Module), `docs/index.html`, `docs/abzeichen/` und `docs/js/abzeichen.js`, `docs/handbuch/`, `GESTALTUNG.md`, `tests/`,
 `tools/` (Notenzeichen aus LilyPond, Stempel, Layout-Prüfung), `README.md`
@@ -497,3 +497,12 @@ lässt Ränge und Freigeschaltetes stehen; gesperrter Speicher hält den Stand b
 zählt nicht; in Stufe 1 Rang und Fortschritt als Text, die Medaille ab Stufe 4. Startwerte (20 Noten, 4 s, 1,5 s und
 4 s, die Tempi der Challenge, die Grenzen der Ränge) werden beim Ausprobieren nachgestellt; geändert werden die
 Grenzen der Ränge nur auf das Wort des Besitzers.
+
+## Umgesetzt am 2026-12-22
+
+Alle sechs Stufen sind umgesetzt. Die wichtigsten Abweichungen von der Planung (Einzelheiten je Stufe in Abschnitt 10):
+
+- **Stufe 6 nur mit dem Bassschlüssel** – der Violinschlüssel mit 8 für die Gitarre entfällt (E-5, geändert am 2026-12-22).
+- **Die Übersicht der Sets** ist im Startbild zugeklappt statt immer offen (Stufe 4, sonst müsste man am kleinen iPhone scrollen).
+- **Die Karte „Meine Noten“** bricht die Zeilen je nach freier Höhe in zwei um (Stufe 5).
+- **Die Ziellinie** ist ein fester Farbton statt einer halbtransparenten Farbe (Stufe 1, Kontrast).

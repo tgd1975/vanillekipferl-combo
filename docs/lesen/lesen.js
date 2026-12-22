@@ -1,14 +1,14 @@
-// Notenlesetrainer: die Seite – Startbild, Lernrunde, Challenge, Ende, „Meine Noten“ (Konzept konzept/offen/notenlesen.md, Abschnitte 3 bis 8; Stufen 1 bis 6).
+// Notenlesetrainer: die Seite – Startbild, Lernrunde, Challenge, Ende, „Meine Noten“ (Konzept konzept/erledigt/notenlesen.md, Abschnitte 3 bis 8; Stufen 1 bis 6).
 // Alle Regeln – Töne und Plätze, Ziehen, Punkte, Ränge, Strom, Freischalten, Merkhilfe – stehen in ../js/notenlesen.js (ohne Browser geprüft), das Zeichnen in
 // zeile.js (SVG als Text); hier nur Tippen und der Ablauf: Start, Strom mit der Uhr des Browsers, Antworten, Fehler-Halt (Lernrunde), Fehler-Satz und „Fine.“
 // (Challenge), Pause, Ende; die Karte „Meine Noten“ und „Stand zurücksetzen“ (Stufe 5). Alles gibt es im Violin- und im Bassschlüssel (Stufe 6); der gewählte Schlüssel
 // steckt im Set (`R.satz.schluessel`, nur beim Bass). Gemerkt wird alles unter `vk.lesen`: die Wahl (Schlüssel, Bereich, Klang), je Set der Stand mit den Rängen und dem Bestwert der
 // Challenge und der Stand je Note, beides je Schlüssel getrennt; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=e2d54cb8";
-import * as A from "../js/abzeichen.js?v=e2d54cb8";
-import { medailleEl } from "../js/medaille.js?v=e2d54cb8";
-import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=e2d54cb8";
+import * as N from "../js/notenlesen.js?v=a50b2efd";
+import * as A from "../js/abzeichen.js?v=a50b2efd";
+import { medailleEl } from "../js/medaille.js?v=a50b2efd";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=a50b2efd";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };

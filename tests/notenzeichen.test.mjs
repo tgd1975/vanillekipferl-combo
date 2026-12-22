@@ -1,5 +1,5 @@
 // Notenzeichen des Notenlesetrainers (docs/js/notenzeichen.js, erzeugt von tools/notenzeichen.py aus LilyPond): das Modul ist wohlgeformt, gehört zur
-// eingecheckten .ly-Datei und – wo LilyPond zur Verfügung steht – ist gleich der frischen Ausgabe des Werkzeugs (Konzept konzept/offen/notenlesen.md, Abschnitt 9).
+// eingecheckten .ly-Datei und – wo LilyPond zur Verfügung steht – ist gleich der frischen Ausgabe des Werkzeugs (Konzept konzept/erledigt/notenlesen.md, Abschnitt 9).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

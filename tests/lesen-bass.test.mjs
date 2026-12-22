@@ -1,4 +1,4 @@
-// Notenlesetrainer, Stufe 6 (Konzept konzept/offen/notenlesen.md, Abschnitt 10): der Bassschlüssel – Plätze, Bereiche, je Schlüssel eigener Stand,
+// Notenlesetrainer, Stufe 6 (Konzept konzept/erledigt/notenlesen.md, Abschnitt 10): der Bassschlüssel – Plätze, Bereiche, je Schlüssel eigener Stand,
 // Speicher (Version 1 bis 3 bleiben lesbar, Version 4), Medaillen, Adresse „?schluessel=bass“ und Merkhilfe
 import test from "node:test";
 import assert from "node:assert/strict";

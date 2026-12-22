@@ -1,4 +1,4 @@
-// Notenlesetrainer, Stufe 5 (Konzept konzept/offen/notenlesen.md, Abschnitt 8): der Stand je Note (sitzt · geht · unsicher · neu), die Lernrunde zieht Unsicheres öfter
+// Notenlesetrainer, Stufe 5 (Konzept konzept/erledigt/notenlesen.md, Abschnitt 8): der Stand je Note (sitzt · geht · unsicher · neu), die Lernrunde zieht Unsicheres öfter
 // (Gewichte, fester Zufall), die Challenge zählt für den Stand mit, „Meine Noten“ überlebt das Neuladen (Speicher Version 4, Version 1 bis 3 bleiben lesbar),
 // „Stand zurücksetzen“ lässt Ränge, Medaillen und Freigeschaltetes stehen, gesperrter Speicher.
 import test from "node:test";

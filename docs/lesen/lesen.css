@@ -1,4 +1,4 @@
-/* Notenlesetrainer: dieselben Farben wie der Lagentrainer, dazu die Farben der Notenbahn (Konzept konzept/offen/notenlesen.md, 3.2 und 9).
+/* Notenlesetrainer: dieselben Farben wie der Lagentrainer, dazu die Farben der Notenbahn (Konzept konzept/erledigt/notenlesen.md, 3.2 und 9).
    Hell und dunkel. Das Notenblatt ist hell rein schwarz auf weiß, dunkel rein weiß auf schwarz (wie --u-page und --u-note der Übungsseite) –
    Schlüssel, Noten, Vorzeichen, Linien und Taktstriche sind nie gefärbt, auch nicht die vorderste Note und nicht bei richtig oder falsch.
    Rückmeldung geben nur Band, Ziellinie, ▲, ✓ ✗ und Namen. Die eigenen Namen --lesen-… heißen anders als --band und --cursor der Übungsseite

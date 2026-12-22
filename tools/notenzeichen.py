@@ -3,7 +3,7 @@
 
 Der Trainer (docs/lesen/) zeichnet Violin- und Bassschlüssel, ganze Note, Kreuz und B als SVG-Pfade der Schrift Emmentaler – so
 sehen sie aus wie auf den Notenblättern der Stücke, deren SVGs dieselben Pfade enthalten. Keine Webfonts, keine
-Unicode-Notenzeichen (𝄞 und 𝄢 fehlen auf manchen Handys; Konzept konzept/offen/notenlesen.md, Abschnitt 9).
+Unicode-Notenzeichen (𝄞 und 𝄢 fehlen auf manchen Handys; Konzept konzept/erledigt/notenlesen.md, Abschnitt 9).
 
 Das Werkzeug setzt die feste kleine Datei tools/lilypond/notenzeichen.ly (ein Violinschlüssel, cis'' und des'' als ganze
 Noten, dahinter ein Bassschlüssel in voller Größe), ruft LilyPond auf demselben Weg wie tools/lied.py (im PATH, sonst das Paket `lilypond`), liest die Pfade der

@@ -1,4 +1,4 @@
-// Medaillen des Notenlesetrainers (Konzept konzept/offen/notenlesen.md, Stufe 4, Abschnitt 6): je Set eine Medaille mit der Kennung `lesen.violin.<vorzeichen>.<bereich>` –
+// Medaillen des Notenlesetrainers (Konzept konzept/erledigt/notenlesen.md, Stufe 4, Abschnitt 6): je Set eine Medaille mit der Kennung `lesen.violin.<vorzeichen>.<bereich>` –
 // Kennung mit vier Teilen, Ränge, Fortschritt, Titel, Meldung, das Nachträgliche aus `vk.lesen`, „ein Rang verschwindet nie“, Freischalten aus `vk.abzeichen`, Liste, Reihe, Übersicht.
 import test from "node:test";
 import assert from "node:assert/strict";
