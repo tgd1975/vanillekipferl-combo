@@ -1,9 +1,9 @@
 // Seite „Abzeichen“ (Konzept Abzeichen 6.2): die Medaillen nach Gruppen als Raster, unter jeder der Rang mit Datum oder der Fortschritt, die Einzelheiten in
 // der Sprechblase. Gruppen ohne jeden Stand erscheinen nicht. Die Seite schreibt nichts in `vk.lagen`; sie trägt nur Nachträgliches in `vk.abzeichen` ein
 // (beim Öffnen, 7.3) und merkt sich den Blick (`gesehen`), damit „neu“ danach verschwindet.
-import { holeMedaillen, feldEl, speicher } from "../js/medaille.js?v=6eb836c8";
-import { gruppen, zaehlen, istNeu, gesehenSetzen } from "../js/abzeichen.js?v=6eb836c8";
-import { BEREICHE, BEREICH_KNOPF, VORZEICHEN, VORZEICHEN_NAMEN } from "../js/notenlesen.js?v=6eb836c8";
+import { holeMedaillen, feldEl, speicher } from "../js/medaille.js?v=69984ee7";
+import { gruppen, zaehlen, istNeu, gesehenSetzen } from "../js/abzeichen.js?v=69984ee7";
+import { BEREICHE, BEREICH_KNOPF, VORZEICHEN, VORZEICHEN_NAMEN } from "../js/notenlesen.js?v=69984ee7";
 
 const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
 const ICON = { stuecke: "🎼", frueher: "📚", gesang: "🎤", lagen: "🎸", lesen: "👀", stimmen: "🎚" };
@@ -19,7 +19,7 @@ const raster = (medaillen) => {
 // Gezeigt werden nur offene Sets (Leitlinie 6): ein Set, das noch gesperrt ist, hat ein leeres Feld.
 function lesenRaster(medaillen) {
   const t = neu("table", "abz-lesen"), kopf = neu("tr"), korpus = neu("tbody");
-  t.createCaption().textContent = "Sets des Notenlesetrainers: Zeilen Vorzeichen, Spalten Bereich";
+  t.createCaption().textContent = `Sets des Notenlesetrainers, ${medaillen[0]?.schluessel === "bass" ? "Bassschlüssel" : "Violinschlüssel"}: Zeilen Vorzeichen, Spalten Bereich`;
   t.caption.className = "nur-lesen";
   kopf.append(neu("td"));
   for (const b of BEREICHE) { const th = neu("th", null, BEREICH_KNOPF[b]); th.scope = "col"; kopf.append(th); }
@@ -48,7 +48,7 @@ for (const g of gruppen(liste)) {
     for (const u of g.untergruppen) {
       const u3 = neu("div", "abz-unter-gruppe"), h3 = neu("h3", null, u.titel), k = zaehlen(u.medaillen);
       if (stuecke) h3.append(neu("span", "abz-zahl", `${k.n} von ${k.von}`));
-      u3.append(h3, lesen ? lesenRaster(u.medaillen) : raster(u.medaillen), lesen ? weg("../lesen/", `${u.titel} im Notenlesetrainer üben`) : stuecke ? weg(`../#${u.stueck}`, `${u.titel} auf der Startseite`) : weg(`../lagen/?instrument=${u.instrument}`, `${u.titel} im Lagentrainer üben`));
+      u3.append(h3, lesen ? lesenRaster(u.medaillen) : raster(u.medaillen), lesen ? weg(`../lesen/?schluessel=${u.medaillen[0].schluessel}`, `${u.titel} im Notenlesetrainer üben`) : stuecke ? weg(`../#${u.stueck}`, `${u.titel} auf der Startseite`) : weg(`../lagen/?instrument=${u.instrument}`, `${u.titel} im Lagentrainer üben`));
       inhalt.push(u3);
     }
   } else {
