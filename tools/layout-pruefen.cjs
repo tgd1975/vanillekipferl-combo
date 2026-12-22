@@ -11,33 +11,19 @@
  *   - die Werte der Stufen: Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, Titel einzeilig, „Start“ im Bild,
  *     Kacheln im Bild, waagrechtes Überlaufen; Startseite hochkant: „weiter üben“ bzw. erste Kachelreihe im ersten Bild und
  *     alle Kacheln eines Stücks nach höchstens einer Bildschirmhöhe (Meldung, sonst).
- * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb.
+ * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb (tools/browser.cjs sucht es).
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
- *   NODE_PATH=<Ordner mit playwright-core> node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
- * Chromium: Umgebungsvariable CHROME (Pfad), sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
+ *   node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
+ * Playwright: NODE_PATH, sonst der Zwischenspeicher von npx. Chromium: Umgebungsvariable CHROME (Pfad; dann nur dieses),
+ * sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
  * Rückgabewert 1, wenn eine Fläche unter 44px oder ein Abstand unter 8px gemeldet wird.
  */
-const http = require("http"), fs = require("fs"), path = require("path");
-const { chromium } = require("playwright-core");
+const path = require("path");
+const { server, lade, starteChrome } = require("./browser.cjs");
 
 const WURZEL = path.resolve(__dirname, "..");
 const MIN_HOEHE = 44, MIN_ABSTAND = 8;
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-  ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".pdf": "application/pdf", ".wav": "audio/wav" };
-
-function server() {
-  return new Promise((ok) => {
-    const s = http.createServer((req, res) => {
-      let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-      if (p.endsWith("/")) p += "index.html";
-      const f = path.join(WURZEL, p);
-      if (!f.startsWith(WURZEL) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
-    }).listen(0, "127.0.0.1", () => ok(s));
-  });
-}
-
 // ------------------------------------------------------------------ Seiten und Zustände
 const SN = "/docs/viewer/?song=stille-nacht";
 const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout(300); };
@@ -247,6 +233,27 @@ const lesenMitNoten = async (p) => { await p.evaluate(([j, n]) => localStorage.s
 const lesenKarte = async (p) => { await lesenMitNoten(p); await p.click("#karteBtn"); await p.waitForSelector("#karteAnsicht:not([hidden])"); await p.waitForTimeout(400); };
 const lesenKarteLeer = async (p) => { await p.click("#karteBtn"); await p.waitForSelector("#karteAnsicht:not([hidden])"); await p.waitForTimeout(400); };
 const lesenRueckfrage = async (p) => { await lesenMitNoten(p); await p.click("#wahlKopf"); await p.click("#resetBtn"); await p.waitForTimeout(300); };
+// Stufe 6 (Bassschlüssel): derselbe gemischte Stand auch im Bass (dort mit Antworten je Note), der Bass gewählt; `lesenOffenBass`: alle vier Bereiche im Bass offen, „alle drei“ gewählt
+const BASS_NOTEN = (() => {
+  const r = ["c", "d", "e", "f", "g", "a", "h", "c'", "C", "D", "E", "F", "G", "A", "H", "d'", "f'", "a'", "c''", "cis", "fis", "gis", "Cis", "b", "es", "as", "Es"];
+  const o = {};
+  r.forEach((id, i) => { o[id] = i % 4 === 0 ? [[1, 1.4], [1, 1.2], [1, 1.6]] : i % 4 === 1 ? [[0, null], [1, 2.8], [1, 3.1]] : i % 4 === 2 ? [[1, 2.5], [0, null], [0, null]] : [[1, 1.1]]; });
+  return o;
+})();
+const bassStand = (j, n) => ({ ...j, v: 4, schluessel: "bass", bass: { saetze: j.saetze, noten: n } });
+const lesenBassStand = async (p, stand) => { await p.evaluate((j) => localStorage.setItem("vk.lesen", JSON.stringify(j)), stand); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(300); };
+const lesenBass = (satz) => (p) => lesenSatz({ vorzeichen: "ohne", bereich: "kern", ...satz, schluessel: "bass" })(p);
+const lesenOffenBass = (p) => lesenBassStand(p, { v: 4, schluessel: "bass", bereich: "alle", klang: false, saetze: {}, bass: { saetze: {
+  "ohne.kern": { beste: 18, tempo: 60, runden: 4, raenge: { bronze: "2026-12-20T10:00:00", silber: "2026-12-21T10:00:00" } },
+  "ohne.darueber": { beste: 13, tempo: null, runden: 2, raenge: { bronze: "2026-12-21T11:00:00" } },
+  "ohne.darunter": { beste: 12, tempo: null, runden: 1, raenge: { bronze: "2026-12-22T09:00:00" } } }, noten: {} } });
+const bassAlle = { vorzeichen: "gemischt", bereich: "alle" };
+const lesenBassGemerkt = (p) => lesenBassStand(p, bassStand(LESEN_STAND, BASS_NOTEN));
+const lesenBassKarte = async (p) => { await lesenBassGemerkt(p); await p.click("#karteBtn"); await p.waitForSelector("#karteAnsicht:not([hidden])"); await p.waitForTimeout(400); };
+// Liste und Startseite mit Medaillen in beiden Schlüsseln
+async function lesenStandAbzBass(p) {
+  await p.evaluate((j) => { localStorage.clear(); localStorage.setItem("vk.lesen", JSON.stringify(j)); }, bassStand(LESEN_STAND, {}));
+}
 // Liste und Startseite: der Stand im Speicher der jeweiligen Seite (`alle`: auch drei Sets mit Bronze, damit viele Felder offen sind)
 async function lesenStandAbz(p, alle = false) {
   await p.evaluate(([j, alle]) => {
@@ -530,6 +537,26 @@ const SEITEN = [
   { name: "Lesen Karte „Meine Noten“ (noch nichts gefragt)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenKarteLeer },
   { name: "Lesen Einstellungen · „Stand zurücksetzen“ gefragt", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenRueckfrage },
   { name: "Lesen Ende · Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenEnde({ vorzeichen: "ohne", bereich: "alle" })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Startbild", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenBass({}) },
+  { name: "Lesen Bass Startbild · gemerkter Stand", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenBassGemerkt },
+  { name: "Lesen Bass Startbild · Einstellungen offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass({})(p); await p.click("#wahlKopf"); await p.waitForTimeout(250); } },
+  { name: "Lesen Bass Merkhilfe · ohne · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffenBass(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Merkhilfe · gemischt · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass({ vorzeichen: "gemischt" })(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Merkhilfe · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffenBass(p); await lesenBass(bassAlle)(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Lernrunde · Kern", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass({})(p); await lesenLauf(null)(p); } },
+  { name: "Lesen Bass Lernrunde · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass(bassAlle)(p); await lesenLauf(null)(p); } },
+  { name: "Lesen Bass Fehler-Halt · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass(bassAlle)(p); await lesenFalsch(null)(p); } },
+  { name: "Lesen Bass Ende · Kern (mit Fehlern)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass({})(p); await lesenEnde(null)(p); } },
+  { name: "Lesen Bass Ende · gemischt · alle drei (mit Fehlern, neu geöffnet)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass(bassAlle)(p); await lesenEnde(null)(p); } },
+  { name: "Lesen Bass Ende · gemischt · alle drei (alles richtig)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass(bassAlle)(p); await lesenEnde(null, 0)(p); } },
+  { name: "Lesen Bass Ende · Merkhilfe offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBass({ bereich: "alle" })(p); await lesenEnde(null)(p); await p.click("#merkhilfeKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Challenge · Lauf · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffenBass(p); await lesenBass(bassAlle)(p); await challengeLauf(null)(p); } },
+  { name: "Lesen Bass Challenge · Ende „Fine.“ · gemischt · alle drei", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenOffenBass(p); await lesenBass(bassAlle)(p); await challengeFine(null, 65)(p); } },
+  { name: "Lesen Bass Übersicht offen", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBassGemerkt(p); await p.click("#uebersichtKopf"); await p.waitForTimeout(300); } },
+  { name: "Lesen Bass Karte „Meine Noten“", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: lesenBassKarte },
+  { name: "Lesen Bass Einstellungen · „Stand zurücksetzen“ gefragt", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBassGemerkt(p); await p.click("#wahlKopf"); await p.click("#resetBtn"); await p.waitForTimeout(300); } },
+  { name: "Abzeichen mit Notenlesen in beiden Schlüsseln (Lesen Bass)", url: "/docs/abzeichen/", warte: "#abzSumme", lesen: true, vorher: async (p) => { await lesenStandAbzBass(p); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-lesen"); await p.waitForTimeout(300); } },
+  { name: "Startseite mit Medaillen in beiden Schlüsseln (Lesen Bass)", url: "/docs/", warte: ".tile", lesen: true, vorher: async (p) => { await lesenStandAbzBass(p); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-reihe-liste .medaille"); await p.waitForTimeout(300); } },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [
@@ -675,7 +702,7 @@ function messen(MIN) {
       knopfKarte: !!rect("#karteBtn"), rueckfrage: !!rect("#rueckfrage"),
       leiste: !!leiste, wahlDa: !!rect("#wahlZeile"), merkhilfeDa: !!rect("#merkhilfe"), startDa: !!rect("#startBtn"),
       uebersichtDa: !!rect("#uebersicht"), uebersichtOffen: !!(document.getElementById("uebersicht") && document.getElementById("uebersicht").open), uebersichtFelder: document.querySelectorAll("#uebersicht .ue-feld").length,
-      uebersichtMedaillen: document.querySelectorAll("#uebersicht .ue-feld .medaille").length, medailleStart: !!rect("#startMedaille .medaille"), medailleEnde: !!rect("#eMedaille .medaille"), medailleLuft: (() => { const m = document.getElementById("eMedaille"); const z = m && m.closest(".e-rangzeile"); const v = z && z.previousElementSibling; if (!m || !v || !sichtbar(m)) return null; let oben = Infinity; for (const e of m.querySelectorAll("*")) { const r = e.getBoundingClientRect(); if (r.width && r.height) oben = Math.min(oben, r.top); } let unten = -Infinity; const w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (r.width) unten = Math.max(unten, r.bottom); } if (unten === -Infinity) return null; return Math.round((oben - unten) * 10) / 10; })(),
+      uebersichtMedaillen: document.querySelectorAll("#uebersicht .ue-feld .medaille").length, uebersichtVerdeckt: [...document.querySelectorAll("#uebersicht[open] .ue-feld")].filter((f) => { const z = f.querySelector(".m-zeichen"), b = f.querySelector(".ue-best"); if (!z || !b || !b.textContent) return false; const rg = document.createRange(); rg.selectNodeContents(b); const a = z.getBoundingClientRect(), c = rg.getBoundingClientRect(); return a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom; }).length, medailleStart: !!rect("#startMedaille .medaille"), medailleEnde: !!rect("#eMedaille .medaille"), medailleLuft: (() => { const m = document.getElementById("eMedaille"); const z = m && m.closest(".e-rangzeile"); const v = z && z.previousElementSibling; if (!m || !v || !sichtbar(m)) return null; let oben = Infinity; for (const e of m.querySelectorAll("*")) { const r = e.getBoundingClientRect(); if (r.width && r.height) oben = Math.min(oben, r.top); } let unten = -Infinity; const w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (r.width) unten = Math.max(unten, r.bottom); } if (unten === -Infinity) return null; return Math.round((oben - unten) * 10) / 10; })(),
       vorzeichen: window.VKN ? VKN.runde.satz.vorzeichen : null, reihen: document.querySelectorAll("#tasten .tasten").length, tasten: knoepfe.length, tastenMinB: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.width))) : null,
       tastenMinH: knoepfe.length ? Math.round(Math.min(...knoepfe.map((r) => r.height))) : null,
       schlüsselSichtbar: !!document.querySelector("#bahn .schluessel") };
@@ -687,14 +714,10 @@ function messen(MIN) {
 (async () => {
   const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
   const nurFormat = arg("--nur"), nurSeite = arg("--seite");
-  const srv = await server(), port = srv.address().port;
-  const kandidaten = [process.env.CHROME, undefined, "/usr/bin/google-chrome", "/usr/bin/chromium", "/snap/bin/chromium"].filter((x, i) => i === 1 || x);
-  let browser; const fehler = [];
-  for (const exe of kandidaten) {   // undefined = Playwrights eigenes Chromium
-    try { browser = await chromium.launch({ executablePath: exe, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }); break; }
-    catch (e) { fehler.push(`${exe || "Playwright-Chromium"}: ${e.message.split("\n")[0]}`); }
-  }
-  if (!browser) { console.error("Kein Chromium gefunden:\n" + fehler.join("\n")); srv.close(); process.exit(2); }
+  let browser;
+  try { browser = await starteChrome(lade("playwright-core").chromium, { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }); }
+  catch (e) { console.error(e.message); process.exit(2); }
+  const srv = await server(WURZEL), port = srv.address().port;
   let meldungen = 0;
   for (const f of FORMATE) {
     if (nurFormat && nurFormat !== f.name) continue;
@@ -829,6 +852,7 @@ function messen(MIN) {
           werte.push(`${L.phase}${L.pause ? " (Pause)" : ""}${L.uebersichtDa ? `; Übersicht ${L.uebersichtOffen ? "offen" : "zu"}` : ""}; Bahn ${L.bahn ? `${L.bahn.w}×${L.bahn.h}px, ${L.bahn.imBild ? "im Bild" : "NICHT im Bild"}` : "–"}${L.antwort ? `, Antworten ${L.antwort.imBild ? "im Bild" : "NICHT im Bild"} (${L.reihen} Reihe${L.reihen === 1 ? "" : "n"})` : ""}${L.ende ? `, Ende bis ${L.ende.unten}px` : ""}${L.fine ? `, Fine bis ${L.fine.unten}px` : ""}${L.tempoAngabe ? `, „${L.tempoAngabe.text}“` : ""}; Seite ${L.seiteH}px von ${f.h}px`);
           if (L.seiteB > f.w + 1) m.sonst.push(`Lesen: die Seite ist breiter als das Bild (${L.seiteB}px bei ${f.w}px)`);
           // Stufe 4 (Medaillen): im Startbild die Übersicht der Sets (16 Felder, eingeklappt, hochkant ohne Scrollen) und die Medaille des Sets, am Ende die Medaille des Sets
+          if (L.uebersichtVerdeckt) m.sonst.push(`Lesen: in der Übersicht verdeckt das Zeichen der Medaille den Bestwert (${L.uebersichtVerdeckt} Felder)`);
           if (L.phase === "bereit" && !L.karteDa && (!L.uebersichtDa || L.uebersichtFelder !== 16)) m.sonst.push(`Lesen: im Startbild fehlt die Übersicht der Sets (${L.uebersichtFelder} von 16 Feldern)`);
           if (L.phase === "bereit" && !L.karteDa && !L.medailleStart) m.sonst.push("Lesen: im Startbild fehlt die Medaille des Sets");
           if (L.phase === "ende" && !L.medailleEnde) m.sonst.push("Lesen: am Ende fehlt die Medaille des Sets");

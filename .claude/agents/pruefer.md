@@ -71,10 +71,11 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
    frei), Saiten mit Bund, Klavier (nur Timing) und Schüttelei (Bildkarte, kein Streifen). Ist jede bedacht oder
    bewusst ausgenommen?
 6. **Bilder** bei sichtbaren Änderungen und bei jedem neuen oder geänderten Stück (**Startseite und Übungsseite**,
-   das Probestück bei Umbauten am Werkzeug – nach `seite-ansehen`, in einer Kopie gebaut): selbst erzeugen, nicht nur die des Umsetzers ansehen – aus der Kopie
-   nach Skill `seite-ansehen`, eigener Port (nicht 8765), hell **und** dunkel, dazu einmal `--window-size=390,844`
-   (Handy). Mit Read ansehen: Noten, Liedtext und Akkorde lesbar, im dunklen Schema nichts schwarz auf dunkel,
-   Platz für den Streifen über jeder Notenzeile, nichts überlappt. Den Server danach beenden – nur den eigenen.
+   das Probestück bei Umbauten am Werkzeug – nach `seite-ansehen`, in einer Kopie gebaut): selbst erzeugen, nicht nur die des Umsetzers ansehen – ein Aufruf
+   aus der Kopie, `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/pruef-bilder` (bei gebauten Kopien mit `--docs <Scratchpad>/…/docs`; er
+   startet und beendet seinen Server selbst und macht alles hell **und** dunkel, groß und am Handy; kein eigenes Playwright-Skript). Fehler, die er
+   meldet (Rückgabewert 1), sind Befunde. Mit Read ansehen: Noten, Liedtext und Akkorde lesbar, im dunklen Schema nichts schwarz auf dunkel,
+   Platz für den Streifen über jeder Notenzeile, nichts überlappt.
 7. **Texte für die Spielenden:** Deutsch, österreichisch (Jänner, Beistrich, „ein 7er“), freundlich und kurz –
    es üben auch Kinder; deutsche Tonnamen (H und B). Fehlermeldungen sagen, was zu tun ist.
 8. **Projektregeln:** Commit-Texte auf Deutsch im Stil des Verlaufs; `TODO.md`: Schritt eingetragen oder mit Datum

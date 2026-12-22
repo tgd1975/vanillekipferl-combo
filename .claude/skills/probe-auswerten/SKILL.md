@@ -65,8 +65,8 @@ eine Probe daneben liegt. Lesen:
    Namen, die genau so aussehen – `probe-sopran-67(1).wav` (zweiter Download) oder ein Zusatz im Namen wird **still
    übersprungen**. Je Stimme und Ton gibt es also eine Datei; eine zweite Aufnahme desselben Tons braucht erst eine
    Erweiterung des Musters im Test.
-2. `node --test tests/*.test.mjs` – die neue Probe muss jetzt rot sein. Ist sie grün, steckt der Fehler nicht in
-   der Tonhöhe eines gehaltenen Tons (siehe oben, letzter Punkt).
+2. `node --test tests/trainer.test.mjs` – die neue Probe muss jetzt rot sein (die ganze Suite erst vor dem
+   Commit). Ist sie grün, steckt der Fehler nicht in der Tonhöhe eines gehaltenen Tons (siehe oben, letzter Punkt).
 3. Ursache in `docs/js/erkennung.js` bzw. `docs/js/bewertung.js` beheben. Beide laufen ohne Browser und sind reine
    Funktionen – so lassen. Nicht die Toleranz im Test aufweichen, damit die Probe durchgeht.
 4. Alle Tests müssen grün bleiben, auch die künstlichen Durchläufe der anderen Stimmen: eine Schwelle, die dem

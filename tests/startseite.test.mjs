@@ -101,11 +101,11 @@ test("Stylesheet: Trainer und Werkzeuge setzen den Akzent ihrer Gruppe", () => {
   assert.match(css, /\.tile:hover, \.tile:focus-visible \{ background: var\(--akzent-hover\);/);
 });
 
-test("Startseite: Block „👀 Notenlesetrainer“ in der Gruppe Trainer nach dem Lagentrainer, Knopf zur Seite lesen/", () => {
+test("Startseite: Block „👀 Notenlesetrainer“ in der Gruppe Trainer nach dem Lagentrainer, je Schlüssel ein Knopf zur Seite lesen/", () => {
   const b = html.match(/<section class="song notenlesetrainer" id="notenlesetrainer">([\s\S]*?)<\/section>/);
   assert.ok(b, "Block fehlt");
   assert.match(b[1], /<h2>👀 Notenlesetrainer<\/h2>/);
-  assert.match(b[1], /<a class="btn primary" href="lesen\/">Notenlesetrainer öffnen<\/a>/);
+  assert.match(b[1], /<a class="btn primary" href="lesen\/\?schluessel=violin">Violinschlüssel<\/a>\s*<a class="btn primary" href="lesen\/\?schluessel=bass">Bassschlüssel<\/a>/);
   assert.ok(html.indexOf("song notenlesetrainer") > html.indexOf("song lagentrainer") && html.indexOf("song notenlesetrainer") < html.indexOf('id="werkzeuge"'), "zwischen Lagentrainer und Werkzeugen");
   assert.match(html, /<a href="#lagentrainer">Lagentrainer<\/a><a href="#notenlesetrainer">Notenlesetrainer<\/a>/, "Eintrag in der Inhaltsangabe");
   assert.ok(existsSync(join(DOCS, "lesen", "index.html")), "die Seite gibt es");

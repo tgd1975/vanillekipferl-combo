@@ -20,6 +20,9 @@ Umsetzung (Skill `regie`). Stück: $ARGUMENTS
 | 4 Rückfragen | Haupt-Chat | Was ein Agent nicht entscheiden darf, als Formular; danach wieder Schritt 3 mit `weiter` |
 | 5 Ausliefern | Haupt-Chat (Skill `veroeffentlichen`) | Beide Prüfer haben freigegeben: Zweig nach `main`, veröffentlichen, Startseite hell und dunkel ansehen |
 
+Testläufe: Während der Arbeit am Stück laufen nur dessen Tests (`VK_NUR`), die ganze Suite erst vor einem Commit unter
+`docs/` und nach einem Merge von `main` – Befehle im Agenten `umsetzer`.
+
 Ohne Quellen anfangen gilt nicht: fehlt etwas (Liedtext, Akkorde, die Noten selbst), zuerst danach fragen.
 
 ## Schritt 2: die Fragen
@@ -71,7 +74,7 @@ noch einmal, was schon entschieden ist.
 
 ### Prüfpunkte und Ansage: braucht das Stück etwas Neues?
 
-Zum Abschluss von Schritt 2 (Konzept `konzept/offen/neues-stueck-schneller.md`, 3.1) die Quelle und die Antworten mit dem
+Zum Abschluss von Schritt 2 (Konzept `konzept/erledigt/neues-stueck-schneller.md`, 3.1) die Quelle und die Antworten mit dem
 vergleichen, was Werkzeug und Trainer können:
 
 | Prüfpunkt | Schon erprobt | Sonst |

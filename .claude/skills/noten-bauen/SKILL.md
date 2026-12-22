@@ -162,7 +162,9 @@ uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../
    uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"   # ca. 2 min, muss „Probestück: alles ok“ melden
    uv run --with lilypond --with pypdf --with cryptography python tools/lied.py --alle 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
    ```
-4. Versionsstempel setzen und prüfen, an der Repo-Wurzel:
+4. Versionsstempel setzen und prüfen, an der Repo-Wurzel. Solange noch an den Noten gearbeitet wird, reichen die Tests
+   des Stücks (`VK_NUR=<kennung>`, Befehl im `README.md` unter „Trainer prüfen“); vor dem Commit und noch einmal nach
+   einem Merge von `main` läuft die ganze Suite ohne `VK_NUR`:
 
    ```sh
    python3 tools/stempel.py

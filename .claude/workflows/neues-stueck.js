@@ -13,7 +13,7 @@ export const meta = {
 // 1 Umsetzer + je Runde 2 Prüfer (3 Runden) + höchstens 2 Nachbesserungen = 9.
 //
 // Meldet der Umsetzer im Feld `trainerFehlt`, was Werkzeug oder Trainer für das Stück nicht können (Konzept
-// konzept/offen/neues-stueck-schneller.md, 3.3, E-2), kehrt der Lauf vor den nächsten Prüfern zurück: Die Regie bringt die
+// konzept/erledigt/neues-stueck-schneller.md, 3.3, E-2), kehrt der Lauf vor den nächsten Prüfern zurück: Die Regie bringt die
 // Fähigkeit als eigenen Schritt nach main, holt main in den Zweig des Stücks und setzt mit `weiter` fort.
 //
 // args: { kurzname, titel, ordner, kennung, quellen, entscheidungen, geschuetzt?, privat?, weiter? }

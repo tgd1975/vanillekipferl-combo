@@ -22,6 +22,9 @@
 .m-zeichen, .m-punkte, .m-neu { pointer-events: none; }
 .m-zeichen { position: absolute; right: -8px; bottom: -8px; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 10px; border: 1px solid var(--line, var(--medaille-offen)); background: var(--m-grund);
   font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; white-space: nowrap; color: var(--ink); }
+.m-bass { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.m-schluessel { display: block; flex: 0 0 auto; width: auto; height: 12px; fill: #000; }   /* der Schlüssel ist wie jedes Notenzeichen rein schwarz bzw. weiß */
+:root[data-thema="dunkel"] .m-schluessel { fill: #fff; }
 .m-punkte { position: absolute; top: 1px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
 .m-punkte i { width: 4px; height: 4px; border-radius: 50%; background: var(--rang); }
 .m-neu { position: absolute; top: -9px; right: -10px; padding: 0 5px; border-radius: 8px; background: var(--m-akz); color: var(--m-auf-akz); font-size: .62rem; font-weight: 700; line-height: 15px; }
