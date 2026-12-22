@@ -188,7 +188,7 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 .e-zeile b { font-weight: 700; }
 .e-zeile .gut { color: var(--ok-t); }
 .e-zeile .noch { color: var(--bad-t); }
-.e-rangzeile { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 2px 0; }   /* die Medaille des Sets, daneben der Rang der Runde und was zum nächsten fehlt */
+.e-rangzeile { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 2px 0; padding-top: 14px; }   /* oben Luft als Padding (ein Rand würde mit dem Rand -13px des Links darüber zusammenfallen): das Schildchen „neu“ ragt über die Medaille hinaus */   /* die Medaille des Sets, daneben der Rang der Runde und was zum nächsten fehlt */
 .e-rangtext { min-width: 0; }
 .e-rangzeile .e-zeile { margin: 2px 0; }
 .e-regel { margin: 0; font-size: .85rem; line-height: 1.3; }

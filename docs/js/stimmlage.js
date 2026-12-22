@@ -1,9 +1,9 @@
 // Stimmlage messen (Konzept konzept/erledigt/stimmlage-messen.md): die sechs Chorlagen, der Vorschlag nach Übereinstimmung,
 // das Ergebnis und der Ablauf der Messung (Sprechlage, hinunter, hinauf). Reine Funktionen und eine Zustandsmaschine
 // ohne Browser: Ton vorspielen und Erkennungsbereich setzen erledigt der Aufrufer über `io` (Tests: node --test tests/).
-import { median, midiToHz } from "./erkennung.js?v=6ca03b19";
-import { Halten } from "./tonziel.js?v=6ca03b19";
-import { noteName } from "./bewertung.js?v=6ca03b19";
+import { median, midiToHz } from "./erkennung.js?v=06cc73d3";
+import { Halten } from "./tonziel.js?v=06cc73d3";
+import { noteName } from "./bewertung.js?v=06cc73d3";
 
 // Weite Chorlagen für das Ergebnis (E-4, Startwerte; MIDI). Die Übungslagen im Trainer (`LAGEN` in tonziel.js) sind
 // schmaler: bequeme Bereiche zum Üben, keine Grenzen einer Stimme.
