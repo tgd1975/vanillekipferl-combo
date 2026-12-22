@@ -3,8 +3,8 @@
 // Schlüssel, ganze Note, Kreuz und B sind Pfade der Schrift Emmentaler aus ../js/notenzeichen.js (erzeugt von tools/notenzeichen.py).
 // Alle Farben kommen über CSS (lesen.css): Linien, Schlüssel und Noten zeichnen mit currentColor – rein schwarz auf weiß bzw. weiß auf schwarz,
 // nie gefärbt; Rückmeldung geben nur Band, Ziellinie, Zeichen und Namen.
-import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=15ee58d4";
-import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=15ee58d4";
+import { NOTENZEICHEN, EINHEIT } from "../js/notenzeichen.js?v=0fbc017a";
+import { BEREICH_MIDI, STROM, UNTERSTER_PLATZ } from "../js/notenlesen.js?v=0fbc017a";
 
 export const LS = 10;                         // SVG-Einheiten je Linienabstand (so bleiben Schrift und Linien in ganzen Zahlen)
 export const HALB = LS / 2;                   // ein halber Linienabstand: ein Platz auf der Zeile
@@ -109,19 +109,34 @@ export function rueckSvg(bereich, punkte) {
 }
 
 // ---------------------------------------------------------------- Kleine Zeilen: Merkhilfe, Ergebnis (Namen unter den Noten)
-// Die Noten gleichmäßig auf einer Zeile, bei mehr als `proZeile` in mehreren Zeilen untereinander (jede mit Schlüssel); `namen`: der Name unter jeder Note.
+// Die Noten auf einer Zeile, bei mehr als `proZeile` in mehreren Zeilen untereinander (jede mit Schlüssel); `namen`: der Name unter jeder Note.
+// Der Abstand richtet sich nach dem, was links und rechts jeder Note hängt (Vorzeichen, Hilfslinien): zwischen dem rechten Rand einer Note (Kopf oder Hilfslinie)
+// und dem linken Rand der nächsten (Vorzeichen, Hilfslinie oder Kopf) bleibt mindestens eine halbe Kopfbreite Luft – so stößt kein Kreuz und kein B an den Kopf davor,
+// und die Hilfslinien benachbarter Noten fließen nie zu einer Linie zusammen. Mindestens aber `abstand` von Mitte zu Mitte.
+export const LUFT_MIN = KOPF_BREITE / 2;
+export const linksVon = (n) => Math.max(KOPF_BREITE / 2,
+  n.vz !== 0 ? KOPF_BREITE / 2 + VZ_LUFT + (NOTENZEICHEN[n.vz > 0 ? "kreuz" : "be"].box[2] - NOTENZEICHEN[n.vz > 0 ? "kreuz" : "be"].box[0]) * SKALA : 0,
+  n.hilfslinien.n ? HL_HALB : 0);
+export const rechtsVon = (n) => Math.max(KOPF_BREITE / 2, n.hilfslinien.n ? HL_HALB : 0);
+// Mitten der Noten einer Zeile (x) und die Breite, die die Zeile braucht (ohne den Rand links vom ersten)
+export function zeilenMitten(reihe, abstand) {
+  const mitten = [];
+  reihe.forEach((n, i) => { mitten.push(i === 0 ? Math.max(linksVon(n), abstand / 2) : mitten[i - 1] + Math.max(abstand, rechtsVon(reihe[i - 1]) + linksVon(n) + LUFT_MIN)); });
+  const ende = reihe.length ? mitten[mitten.length - 1] + Math.max(rechtsVon(reihe[reihe.length - 1]), abstand / 2) : 0;
+  return { mitten, ende };
+}
 export function zeilenSvg(noten, { proZeile = 8, namen = true, abstand = 3.9 * LS, beschreibung = "Noten im Violinschlüssel" } = {}) {
   if (!noten.length) return "";
   const reihen = [];
   for (let i = 0; i < noten.length; i += proZeile) reihen.push(noten.slice(i, i + proZeile));
+  const vorn = SCHLUESSEL_RECHTS + 1.6 * LS, plan = reihen.map((r) => zeilenMitten(r, abstand));
+  const breite = vorn + Math.max(proZeile * abstand, ...plan.map((p) => p.ende));   // alle Zeilen gleich breit: gleicher Maßstab
   return reihen.map((reihe, r) => {
     const ps = reihe.map((n) => n.platz);
-    const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: namen ? 3.4 * LS : 0.4 * LS,
-      breite: SCHLUESSEL_RECHTS + 1.6 * LS + (proZeile) * abstand });
-    const x0 = SCHLUESSEL_RECHTS + 1.6 * LS + abstand / 2;
+    const geo = geometrie({ min: Math.min(...ps), max: Math.max(...ps), oben: 0.4 * LS, unten: namen ? 3.4 * LS : 0.4 * LS, breite });
     let s = "";
     reihe.forEach((n, i) => {
-      const cx = x0 + i * abstand;
+      const cx = vorn + plan[r].mitten[i];
       s += `<g transform="translate(${zahl(cx)} 0)">${noteSvg(n, geo)}`;
       if (namen) s += `<text class="name" x="0" y="${zahl(geo.hoehe - 0.8 * LS)}" text-anchor="middle">${esc(n.name)}</text>`;
       s += "</g>";

@@ -68,6 +68,141 @@ test("Vorzeichen: Kreuz und B haben den Platz des Stammtons, Cis und Des sind ve
   assert.deepEqual(N.bereichNoten("kern", -1).map((n) => n.antwort), ["Des", "Es", "Ges", "As", "B"]);
 });
 
+// ---------------------------------------------------------------- Stufe 2: Noten mit Kreuz und B, Sets, Antworten
+// Von Hand aufgeschrieben (Name → Platz, MIDI-Ton, Antwort): eine Note mit Vorzeichen steht auf dem Platz ihres Stammtons, nur MIDI-Ton und Name ändern sich
+const KREUZ_NOTEN = { "cis'": [-2, 61, "Cis"], "dis'": [-1, 63, "Dis"], "fis'": [1, 66, "Fis"], "gis'": [2, 68, "Gis"], "ais'": [3, 70, "Ais"],
+  "cis''": [5, 73, "Cis"], "dis''": [6, 75, "Dis"], "fis''": [8, 78, "Fis"], "gis''": [9, 80, "Gis"], "ais''": [10, 82, "Ais"],
+  "cis": [-9, 49, "Cis"], "dis": [-8, 51, "Dis"], "fis": [-6, 54, "Fis"], "gis": [-5, 56, "Gis"], "ais": [-4, 58, "Ais"] };
+const B_NOTEN = { "des'": [-1, 61, "Des"], "es'": [0, 63, "Es"], "ges'": [2, 66, "Ges"], "as'": [3, 68, "As"], "b'": [4, 70, "B"],
+  "des''": [6, 73, "Des"], "es''": [7, 75, "Es"], "ges''": [9, 78, "Ges"], "as''": [10, 80, "As"], "b''": [11, 82, "B"],
+  "des": [-8, 49, "Des"], "es": [-7, 51, "Es"], "ges": [-5, 54, "Ges"], "as": [-4, 56, "As"], "b": [-3, 58, "B"] };
+
+test("Stufe 2: jede Note mit Kreuz und mit B steht auf dem Platz ihres Stammtons, mit dem richtigen Vorzeichen und Namen", () => {
+  for (const [vz, tabelle] of [[1, KREUZ_NOTEN], [-1, B_NOTEN]]) {
+    const gefunden = N.bereichNoten("alle", vz);
+    for (const [id, [platz, midi, name]] of Object.entries(tabelle)) {
+      const n = gefunden.find((x) => x.id === id);
+      assert.ok(n, `${id} fehlt`);
+      assert.equal(n.platz, platz, `${id} Platz`); assert.equal(n.midi, midi, `${id} MIDI`); assert.equal(n.antwort, name, `${id} Name`);
+      assert.equal(n.vz, vz, `${id} Vorzeichen`);
+      assert.deepEqual(n.hilfslinien, N.note(platz, 0).hilfslinien, `${id}: dieselben Hilfslinien wie der Stammton`);
+    }
+    assert.equal(gefunden.length, Object.keys(tabelle).length, "nichts dazu, nichts weniger (Cis über dem c''' gehört nicht mehr dazu)");
+  }
+});
+
+test("Stufe 2: die Zahl der Noten je Set – ohne, Kreuz, B, gemischt mal vier Bereiche (Tabelle des Konzepts, Abschnitt 2)", () => {
+  const zahl = (vorzeichen) => N.BEREICHE.map((bereich) => N.tonvorrat(satz(bereich, vorzeichen)).length);
+  assert.deepEqual(zahl("ohne"), [8, 15, 15, 22]);
+  assert.deepEqual(zahl("kreuz"), [5, 10, 10, 15]);
+  assert.deepEqual(zahl("b"), [5, 10, 10, 15]);
+  assert.deepEqual(zahl("gemischt"), [18, 35, 35, 52]);
+  // Kreuz-Set nur Noten mit Kreuz, B-Set nur mit B (E-2); Stammtöne nur in „gemischt“ und „ohne“
+  for (const bereich of N.BEREICHE) {
+    assert.ok(N.tonvorrat(satz(bereich, "kreuz")).every((n) => n.vz === 1));
+    assert.ok(N.tonvorrat(satz(bereich, "b")).every((n) => n.vz === -1));
+    assert.ok(N.tonvorrat(satz(bereich, "ohne")).every((n) => n.vz === 0));
+    assert.deepEqual(N.gruppen(satz(bereich, "gemischt")).map((g) => (g.every((n) => n.vz === g[0].vz) ? g[0].vz : "gemengt")), [0, 1, -1]);
+  }
+  assert.equal(N.alleSaetze().length, 16); assert.deepEqual(N.VORZEICHEN_ANGEBOT, ["ohne", "kreuz", "b", "gemischt"]);
+});
+
+test("Stufe 2: Cis und Des sind verschiedene Antworten – im Set „gemischt“ und bei den Knöpfen", () => {
+  const vorrat = N.tonvorrat(satz("kern", "gemischt")), cis = vorrat.find((n) => n.id === "cis'"), des = vorrat.find((n) => n.id === "des'");
+  assert.ok(cis && des); assert.notEqual(cis.antwort, des.antwort); assert.equal(cis.midi, des.midi, "gleich im Klang, verschieden geschrieben");
+  assert.notEqual(cis.platz, des.platz, "und an verschiedener Stelle auf der Zeile");
+  // jeder Name des Vorrats ist ein Knopf des Sets
+  for (const v of N.VORZEICHEN) for (const bereich of N.BEREICHE) {
+    const knoepfe = new Set(N.reihenFuer(satz(bereich, v)).flatMap((r) => N.REIHEN[r]).filter(Boolean));
+    for (const n of N.tonvorrat(satz(bereich, v))) assert.ok(knoepfe.has(n.antwort), `${v} ${bereich}: Knopf für ${n.antwort}`);
+  }
+  assert.ok(N.REIHEN.kreuz.includes("Cis") && !N.REIHEN.kreuz.includes("Des") && N.REIHEN.b.includes("Des") && !N.REIHEN.b.includes("Cis"));
+  assert.equal(N.reihenFuer(satz("kern", "gemischt")).flatMap((r) => N.REIHEN[r]).filter(Boolean).length, 17, "17 Knöpfe in drei Reihen");
+});
+
+test("Stufe 2: jede Note jedes Sets lässt sich mit den Tasten des Sets benennen (Buchstabe, #, +, Umschalt, -)", () => {
+  for (const v of N.VORZEICHEN) for (const bereich of N.BEREICHE) {
+    const s = satz(bereich, v);
+    for (const n of N.tonvorrat(s)) {
+      const stamm = n.buchstabe.toLowerCase(), wege = [];
+      if (v === "ohne" || v === "kreuz") wege.push([[stamm]]);
+      else if (v === "b") wege.push([[stamm]]);
+      else if (n.vz > 0) wege.push([["#"], [stamm]], [["+"], [stamm]], [[stamm.toUpperCase(), true]]);
+      else if (n.vz < 0) wege.push([["-"], [stamm]]);
+      else wege.push([[stamm]]);
+      if (n.antwort === "B") wege.push([["b"]]);                // die Taste B allein ist das B (im Set „B“ und in „gemischt“)
+      if (n.antwort === "H") assert.equal(N.tasteAntwort(s, "h", false, null).antwort, "H");
+      for (const weg of wege) {
+        let vorgemerkt = null, antwort = null;
+        for (const [taste, umschalt] of weg) { const t = N.tasteAntwort(s, taste, !!umschalt, vorgemerkt); vorgemerkt = t.vorgemerkt; antwort = t.antwort; }
+        assert.equal(antwort, n.antwort, `${v} ${bereich}: ${n.id} mit ${JSON.stringify(weg)}`);
+      }
+    }
+  }
+  // in „gemischt“ ist ein Vorzeichen allein keine Antwort, und das zuletzt gedrückte gilt
+  const g = satz("kern", "gemischt");
+  assert.deepEqual(N.tasteAntwort(g, "#", false, null), { antwort: null, vorgemerkt: "kreuz" });
+  assert.deepEqual(N.tasteAntwort(g, "-", false, "kreuz"), { antwort: null, vorgemerkt: "b" }, "das letzte Vorzeichen gilt");
+  assert.deepEqual(N.tasteAntwort(g, "d", false, "kreuz"), { antwort: "Dis", vorgemerkt: null });
+  assert.equal(N.tasteAntwort(g, "d", false, null).antwort, "D");
+  // Eis, His, Ces und Fes gibt es nicht: die Taste zählt nicht
+  assert.equal(N.tasteAntwort(g, "e", false, "kreuz").antwort, null); assert.equal(N.tasteAntwort(g, "h", false, "kreuz").antwort, null);
+  assert.equal(N.tasteAntwort(g, "c", false, "b").antwort, null); assert.equal(N.tasteAntwort(g, "f", false, "b").antwort, null);
+});
+
+test("Stufe 2: „gemischt“ zieht in jedem Bereich 7 ohne, 7 mit Kreuz, 6 mit B – die kleine Gruppe wechselt, jede Gruppe wie ein Kartenstapel", () => {
+  for (const bereich of N.BEREICHE) for (let runde = 0; runde < 6; runde++) for (let seed = 1; seed <= 15; seed++) {
+    const s = satz(bereich, "gemischt"), aus = N.ziehen({ satz: s, zufall: zufallVon(seed * 31 + runde), runde });
+    assert.equal(aus.length, 20);
+    const zahl = (vz) => aus.filter((n) => n.vz === vz).length;
+    assert.deepEqual([zahl(0), zahl(1), zahl(-1)], [[7, 7, 6], [7, 6, 7], [6, 7, 7]][runde % 3], `${bereich} Runde ${runde} seed ${seed}`);
+    for (let i = 1; i < aus.length; i++) assert.notEqual(aus[i].id, aus[i - 1].id);
+    // Kartenstapel je Gruppe: keine Note kommt zweimal, bevor der Stapel der Gruppe durch ist
+    N.gruppen(s).forEach((vorrat, g) => {
+      const vz = [0, 1, -1][g], gr = aus.filter((n) => n.vz === vz);
+      for (let von = 0; von + vorrat.length <= gr.length; von += vorrat.length) assert.equal(new Set(gr.slice(von, von + vorrat.length).map((n) => n.id)).size, vorrat.length, `${bereich} vz ${vz}: Stapel ab ${von}`);
+    });
+  }
+  // fester Zufall, feste Runde: dieselbe Auswahl
+  const a = N.ziehen({ satz: satz("kern", "gemischt"), zufall: zufallVon(9), runde: 4 }).map((n) => n.id).join();
+  assert.equal(N.ziehen({ satz: satz("kern", "gemischt"), zufall: zufallVon(9), runde: 4 }).map((n) => n.id).join(), a);
+  // Kreuz-Set und B-Set ziehen nur ihre Gruppe
+  for (const v of ["kreuz", "b"]) for (const bereich of N.BEREICHE) for (let seed = 1; seed <= 10; seed++) {
+    const aus = N.ziehen({ satz: satz(bereich, v), zufall: zufallVon(seed) });
+    assert.ok(aus.every((n) => n.vz === (v === "kreuz" ? 1 : -1)), `${v} ${bereich}`);
+    for (let i = 1; i < aus.length; i++) assert.notEqual(aus[i].id, aus[i - 1].id);
+  }
+});
+
+test("Stufe 2: Freischalten je Vorzeichen – Bronze in „Kreuz · Kern“ öffnet nur „Kreuz · + darüber“", () => {
+  const stand = N.leerStand();
+  for (const v of N.VORZEICHEN) assert.deepEqual(N.BEREICHE.map((b) => N.offen(stand, satz(b, v))), [true, false, false, false], `${v}: zuerst nur die Kernoktave`);
+  assert.equal(N.sperrText(satz("darueber", "kreuz")), "öffnet sich mit Bronze in Kreuz · Kern");
+  assert.equal(N.sperrText(satz("alle", "gemischt")), "öffnet sich mit Bronze in gemischt · Kern + darunter");
+  const m = N.merkeRunde(stand, satz("kern", "kreuz"), runde(12));
+  assert.deepEqual(m.geoeffnet, satz("darueber", "kreuz"));
+  assert.equal(N.offen(stand, satz("darueber", "kreuz")), true);
+  for (const v of ["ohne", "b", "gemischt"]) assert.equal(N.offen(stand, satz("darueber", v)), false, `${v} bleibt gesperrt`);
+  // die Wahl aus dem Speicher: ein offener Bereich bleibt gewählt, ein dort gesperrter fällt auf die Kernoktave zurück
+  const sp = (o) => ({ getItem: () => JSON.stringify(o), setItem() {} });
+  const roh = { v: 1, vorzeichen: "kreuz", bereich: "darueber", klang: true, saetze: { "kreuz.kern": { beste: 14, tempo: null, runden: 1, raenge: { bronze: "2026-12-01T10:00:00" } } } };
+  assert.deepEqual(N.leseEinstellung(sp(roh), N.leseStand(sp(roh))), { vorzeichen: "kreuz", bereich: "darueber", klang: true });
+  const roh2 = { ...roh, vorzeichen: "b" };
+  assert.deepEqual(N.leseEinstellung(sp(roh2), N.leseStand(sp(roh2))), { vorzeichen: "b", bereich: "kern", klang: true }, "in „B“ ist + darüber noch gesperrt");
+  // Schlüssel der Sätze im Speicher: „b.alle“ wird gelesen, Unbekanntes verworfen
+  const st = N.leseStand(sp({ v: 1, saetze: { "b.alle": { beste: 3, tempo: null, runden: 1, raenge: {} }, "violett.kern": { beste: 3 } } }));
+  assert.deepEqual(Object.keys(st.saetze), ["b.alle"]);
+});
+
+test("Stufe 2: „Nächstes Set“ geht ohne → Kreuz → B → gemischt, dann der nächste offene Bereich", () => {
+  const stand = N.leerStand();
+  let s = satz("kern", "ohne"); const reihe = [];
+  for (let i = 0; i < 5; i++) { reihe.push(N.satzKey(s)); s = N.naechstesSatz(stand, s); }
+  assert.deepEqual(reihe, ["ohne.kern", "kreuz.kern", "b.kern", "gemischt.kern", "ohne.kern"], "nur die vier Kernoktaven offen: von „gemischt“ zurück zu „ohne“");
+  N.merkeRunde(stand, satz("kern", "b"), runde(12));
+  assert.deepEqual(N.naechstesSatz(stand, satz("kern", "gemischt")), satz("darueber", "b"), "erst nach allen Kernoktaven kommt der neu geöffnete Bereich");
+});
+
 // ---------------------------------------------------------------- Punkte
 test("Tempo-Punkte: voll bis 1,5 s, linear bis 0 bei 4 s", () => {
   assert.equal(N.tempoPunkte(0), 5); assert.equal(N.tempoPunkte(1.5), 5);
@@ -310,7 +445,8 @@ test("Wahl und Stand aus beschädigten oder fremden Einträgen: still verworfen,
   }
   const falsch = mit(JSON.stringify({ v: 1, bereich: "alle", vorzeichen: "kreuz", klang: "ja", saetze: { "ohne.kern": { beste: 99, tempo: -4, runden: 1.5, raenge: { bronze: "gestern" } } } }));
   const stand = N.leseStand(falsch), e = N.leseEinstellung(falsch, stand);
-  assert.deepEqual(e, N.VORGABE, "alle drei ist noch gesperrt, Kreuz wird in Stufe 1 nicht angeboten, „ja“ ist kein Wahrheitswert");
+  assert.deepEqual(e, { ...N.VORGABE, vorzeichen: "kreuz" }, "Kreuz wird angeboten und bleibt gewählt, „alle drei“ ist noch gesperrt (Kernoktave), „ja“ ist kein Wahrheitswert");
+  assert.deepEqual(N.leseEinstellung(mit(JSON.stringify({ v: 1, vorzeichen: "gibt-es-nicht", bereich: "kern" })), N.leerStand()), N.VORGABE, "ein unbekanntes Vorzeichen fällt auf „ohne“");
   assert.deepEqual(N.satzStand(stand, satz("kern")), { beste: 0, tempo: null, runden: 0, raenge: {} });
   // ein offener Bereich bleibt gewählt, ein gesperrter fällt auf die Kernoktave zurück
   const offenS = mit(JSON.stringify({ v: 1, bereich: "darueber", klang: false, saetze: { "ohne.kern": { beste: 14, tempo: null, runden: 2, raenge: { bronze: "2026-12-01T10:00:00" } } } }));
@@ -321,18 +457,17 @@ test("Wahl und Stand aus beschädigten oder fremden Einträgen: still verworfen,
   assert.deepEqual(JSON.parse(m.get("vk.lesen")).challenge, { a: 1 });
 });
 
-test("Nächstes Set: ohne Vorzeichen Kern → + darüber → + darunter → alle drei, gesperrte übersprungen", () => {
-  const stand = N.leerStand();
-  assert.deepEqual(N.naechstesSatz(stand, satz("kern")), satz("kern"), "nur die Kernoktave offen: dasselbe Set");
+test("Nächstes Set: nur „ohne“ angeboten: Kern → + darüber → + darunter → alle drei, gesperrte übersprungen", () => {
+  const nurOhne = ["ohne"], stand = N.leerStand();
+  assert.deepEqual(N.naechstesSatz(stand, satz("kern"), nurOhne), satz("kern"), "nur die Kernoktave offen: dasselbe Set");
   N.merkeRunde(stand, satz("kern"), runde(12));
-  assert.deepEqual(N.naechstesSatz(stand, satz("kern")), satz("darueber"));
-  assert.deepEqual(N.naechstesSatz(stand, satz("darueber")), satz("kern"));
+  assert.deepEqual(N.naechstesSatz(stand, satz("kern"), nurOhne), satz("darueber"));
+  assert.deepEqual(N.naechstesSatz(stand, satz("darueber"), nurOhne), satz("kern"));
   N.merkeRunde(stand, satz("darueber"), runde(12)); N.merkeRunde(stand, satz("darunter"), runde(12));
-  assert.deepEqual([satz("kern"), satz("darueber"), satz("darunter"), satz("alle")].map((s) => N.naechstesSatz(stand, s).bereich), ["darueber", "darunter", "alle", "kern"]);
-  // mit allen vier Vorzeichen (Stufe 2): Reihenfolge ohne → Kreuz → B → gemischt, dann der nächste Bereich
-  const alle = N.VORZEICHEN;
-  assert.deepEqual(N.naechstesSatz(stand, satz("kern", "ohne"), alle), satz("kern", "kreuz"));
-  assert.deepEqual(N.naechstesSatz(stand, satz("kern", "gemischt"), alle), satz("darueber", "ohne"), "gesperrte (Kreuz · + darüber …) werden übersprungen");
+  assert.deepEqual([satz("kern"), satz("darueber"), satz("darunter"), satz("alle")].map((s) => N.naechstesSatz(stand, s, nurOhne).bereich), ["darueber", "darunter", "alle", "kern"]);
+  // mit allen vier Vorzeichen (Stufe 2, das Angebot der Seite): Reihenfolge ohne → Kreuz → B → gemischt, dann der nächste Bereich
+  assert.deepEqual(N.naechstesSatz(stand, satz("kern", "ohne")), satz("kern", "kreuz"));
+  assert.deepEqual(N.naechstesSatz(stand, satz("kern", "gemischt")), satz("darueber", "ohne"), "gesperrte (Kreuz · + darüber …) werden übersprungen");
 });
 
 test("Fortschritt und Rang als Text, wie im Konzept", () => {

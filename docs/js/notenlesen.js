@@ -20,8 +20,9 @@ export const BEREICH_LANG = { kern: "Kernoktave", darueber: "Kern + darüber", d
 export const BEREICH_KNOPF = { kern: "Kern", darueber: "+ darüber", darunter: "+ darunter", alle: "alle drei" };
 export const VORZEICHEN = ["ohne", "kreuz", "b", "gemischt"];
 export const VORZEICHEN_NAMEN = { ohne: "ohne", kreuz: "Kreuz", b: "B", gemischt: "gemischt" };
-// Stufe 1 bietet nur die Stammtöne an; Stufe 2 trägt hier Kreuz, B und gemischt ein (die Logik kennt sie schon)
-export const VORZEICHEN_ANGEBOT = ["ohne"];
+export const VORZEICHEN_KNOPF = { ohne: "ohne", kreuz: "♯ Kreuz", b: "♭ B", gemischt: "gemischt" };   // die Knöpfe der Einstellungen (3.4), sonst heißen sie „Kreuz“ und „B“ (E-16)
+// Das Angebot der Seite: seit Stufe 2 alle vier (Stufe 1 bot nur „ohne“ an); die Vorzeichen sind von Anfang an offen, nur die Bereiche werden freigeschaltet (3.5)
+export const VORZEICHEN_ANGEBOT = ["ohne", "kreuz", "b", "gemischt"];
 
 export const hilfslinien = (platz) => (platz <= -2 ? { n: Math.floor(-platz / 2), richtung: -1 } : platz >= 10 ? { n: Math.floor((platz - 8) / 2), richtung: 1 } : { n: 0, richtung: 0 });
 

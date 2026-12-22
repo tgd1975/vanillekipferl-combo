@@ -277,7 +277,8 @@ Merkhilfe und des Ergebnisses. Blatt `--lesen-blatt` mit 1px Rand `--line`, fün
 Noten als ganze Noten im Abstand eines Takts, die Bahn überall **vier Takte** lang (am Rechner größer gezeichnet, nicht länger); ihre Höhe richtet sich nach dem Bereich
 (Platz für Hilfslinien) und bleibt in der Runde gleich. Die vorderste Note trägt das **Band** und ein ▲ darunter; richtig: Band blitzt grün mit ✓ und „+14“, die Note hüpft
 und verschwindet; falsch: Band rot mit ✗, ihr Name unter der Note, der richtige Antwortknopf grün mit ✓ (nie nur Farbe). Die Antworten sind ein Raster aus 7 Spalten, Knöpfe
-mindestens 40px breit und 44px hoch, 8px Luft; quer liegt die Bahn links, Leiste, Zeitbonus und Antworten rechts. Bewegung nur als `transform`; bei „Bewegung reduzieren“
+mindestens 40px breit und 44px hoch, 8px Luft, in **drei Reihen** (Kreuz oben, Stammtöne Mitte, B unten; jede Spalte ein Stammton, leere Plätze bleiben leer – so liegt jeder Knopf in jedem Set an derselben Stelle);
+ein Set zeigt nur seine Reihen. Die Zeichen ♯ und ♭ stehen nur auf den Knöpfen der Einstellung „Vorzeichen“ (Text, keine Notenzeichen); quer liegt die Bahn links, Leiste, Zeitbonus und Antworten rechts. Bewegung nur als `transform`; bei „Bewegung reduzieren“
 rücken die Noten in Viertel-Takt-Schritten und hüpfen nicht.
 
 ### 7.3 Kopfleiste

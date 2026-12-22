@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=15ee58d4"></script>
+<script src="../js/thema.js?v=0fbc017a"></script>
 <title>Der Notenlesetrainer · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=15ee58d4">
-<link rel="stylesheet" href="../kopf.css?v=15ee58d4">
-<link rel="stylesheet" href="handbuch.css?v=15ee58d4">
+<link rel="stylesheet" href="../style.css?v=0fbc017a">
+<link rel="stylesheet" href="../kopf.css?v=0fbc017a">
+<link rel="stylesheet" href="handbuch.css?v=0fbc017a">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -42,7 +42,9 @@
     <p>Beim Öffnen steht zuerst das <b>Startbild</b>: der Name des Sets („ohne Vorzeichen · Kernoktave“), dein Rang darin und was dir zum nächsten Rang fehlt,
       die leere Notenzeile mit dem Violinschlüssel, die <span class="k">💡 Merkhilfe</span> (zu) und der große Knopf <span class="k">Lernrunde starten</span>
       (am Rechner auch <kbd>Enter</kbd>). Erst der Knopf lässt die Noten kommen; vorher kannst du in Ruhe schauen und die Merkhilfe lesen.</p>
-    <p>Ein <b>Set</b> ist ein Bereich der Notenzeile (siehe <a href="#bereiche">unten</a>), gespielt mit den sieben Stammtönen C D E F G A H – Noten mit Kreuz und B folgen später.</p>
+    <p>Ein <b>Set</b> ist ein <b>Vorzeichen</b> (ohne, Kreuz, B oder gemischt) mal ein <b>Bereich</b> der Notenzeile (siehe <a href="#bereiche">unten</a>) – 16 Sets. „ohne“ nimmt die sieben Stammtöne C D E F G A H,
+      „Kreuz“ nur Noten mit Kreuz (Cis Dis Fis Gis Ais), „B“ nur Noten mit B (Des Es Ges As B), „gemischt“ alle drei zu je einem Drittel.</p>
+    <p>Jede Note steht <b>für sich</b>, in ihrem eigenen Takt zwischen dünnen Taktstrichen. Ein Kreuz oder B gilt darum nur für die Note, vor der es steht – nicht bis zum Taktstrich, nicht für das nächste C. Vorzeichen am Schlüssel gibt es nicht.</p>
 
     <h2 id="bahn">Die Bahn</h2>
     <p>Die Noten stehen auf einer Notenzeile mit Violinschlüssel (die Zeichen sind dieselben wie auf unseren Notenblättern) und wandern von rechts nach links. Sie stehen immer einen Takt
@@ -61,9 +63,23 @@
     </ul>
 
     <h2 id="antworten">Antworten und Tasten</h2>
-    <p>Unter der Bahn stehen die Namen als Knöpfe: <b>C D E F G A H</b> in einer Reihe. Die deutschen Tonnamen gelten: H ist das H, B wäre das erniedrigte H (kommt mit den Vorzeichen später dazu).
-      Ob eine Note höher oder tiefer liegt, ändert den Namen nicht – jedes C ist „C“. Die Knöpfe sind mindestens 44 Pixel hoch und stehen bei jedem Set an derselben Stelle.</p>
-    <p>Am Rechner genügt die <b>Taste mit dem Buchstaben</b> (<kbd>C</kbd> bis <kbd>H</kbd>). <kbd>P</kbd> hält die Runde an, <kbd>Enter</kbd> oder die Leertaste startet sie. Eine Taste, die kein Name im Set ist, zählt nicht.</p>
+    <p>Unter der Bahn stehen die Namen als Knöpfe, in <b>drei Reihen</b>, jede Spalte ein Stammton:</p>
+    <pre class="reihen" role="img" aria-label="Die drei Reihen der Antwortknöpfe: oben Cis Dis Fis Gis Ais, in der Mitte C D E F G A H, unten Des Es Ges As B">Kreuz  Cis  Dis  ·    Fis  Gis  Ais  ·
+ohne   C    D    E    F    G    A    H
+B      ·    Des  Es   ·    Ges  As   B</pre>
+    <p>Ein Set zeigt nur seine Reihen: „ohne“ die mittlere (<b>C D E F G A H</b>), „Kreuz“ die obere, „B“ die untere, „gemischt“ alle drei. Jeder Knopf bleibt in seiner Spalte – so findet ihn die Hand in jedem Set an derselben Stelle wieder,
+      und oben (Kreuz, erhöht) und unten (B, erniedrigt) passt zur Bedeutung. Die deutschen Tonnamen gelten: H ist das H, B das erniedrigte H. <b>Cis und Des sind zwei verschiedene Antworten</b>, weil sie verschieden aussehen:
+      ein Cis sitzt auf dem Platz des C und trägt ein Kreuz, ein Des sitzt auf dem Platz des D und trägt ein B – beide klingen gleich, gefragt ist aber, wie die Note geschrieben steht.
+      Ob eine Note höher oder tiefer liegt, ändert den Namen nicht – jedes Cis ist „Cis“. Die Knöpfe sind mindestens 44 Pixel hoch und stehen bei jedem Set an derselben Stelle.</p>
+    <p>Am Rechner genügt die <b>Taste mit dem Buchstaben</b>:</p>
+    <ul>
+      <li><b>ohne:</b> <kbd>C</kbd> bis <kbd>H</kbd>.</li>
+      <li><b>Kreuz:</b> der Buchstabe genügt – <kbd>C</kbd> heißt dort Cis, <kbd>F</kbd> Fis. Eis und His gibt es nicht.</li>
+      <li><b>B:</b> auch dort genügt der Buchstabe – <kbd>D</kbd> heißt Des, <kbd>E</kbd> Es, <kbd>A</kbd> As, <kbd>H</kbd> und <kbd>B</kbd> heißen B. Ces und Fes gibt es nicht.</li>
+      <li><b>gemischt:</b> das Vorzeichen kommt zuerst, wie in den Noten: <kbd>#</kbd> oder <kbd>+</kbd> (oder <kbd>Umschalt</kbd> mit dem Buchstaben) für Kreuz, <kbd>-</kbd> für B – dann der Buchstabe. Ohne Vorzeichen davor ist es der Stammton;
+        die Taste <kbd>B</kbd> allein ist das B. Nach <kbd>#</kbd> oder <kbd>-</kbd> steht unter der Bahn „Kreuz gewählt – jetzt den Buchstaben tippen.“; das Vorzeichen gilt nur für die nächste Taste.</li>
+    </ul>
+    <p><kbd>P</kbd> hält die Runde an, <kbd>Enter</kbd> oder die Leertaste startet sie. Eine Taste, die kein Name im Set ist, zählt nicht.</p>
 
     <h2 id="runde">Die Lernrunde: Punkte und Ränge</h2>
     <p>Eine Lernrunde sind <b>20 Noten</b>. Oben steht das Set, bei welcher Note du bist und wie viele Punkte du hast; ab der dritten richtigen Antwort in Folge steht dort „3 in Folge“, „4 in Folge“ …
@@ -92,24 +108,26 @@
     <h2 id="bereiche">Bereiche und Freischalten</h2>
     <p>Die Seite öffnet zuerst nur die <b>Kernoktave</b> und lässt dich die weiteren Bereiche der Reihe nach verdienen:</p>
     <div class="tab"><table>
-      <tr><th>Bereich</th><th>Noten</th></tr>
-      <tr><td>Kern</td><td class="lang">c' bis c'' – das C auf der ersten Hilfslinie unter der Notenzeile bis zum C im dritten Zwischenraum (8 Noten)</td></tr>
-      <tr><td>+ darüber</td><td class="lang">dazu bis c''' – Noten über der Notenzeile mit einer und zwei Hilfslinien (15 Noten)</td></tr>
-      <tr><td>+ darunter</td><td class="lang">dazu hinunter bis zum tiefen c – Noten unter der Notenzeile mit bis zu vier Hilfslinien (15 Noten)</td></tr>
-      <tr><td>alle drei</td><td class="lang">das ganze Feld von c bis c''' (22 Noten)</td></tr>
+      <tr><th>Bereich</th><th>Noten</th><th>ohne</th><th>Kreuz</th><th>B</th><th>gemischt</th></tr>
+      <tr><td>Kern</td><td class="lang">c' bis c'' – das C auf der ersten Hilfslinie unter der Notenzeile bis zum C im dritten Zwischenraum</td><td>8</td><td>5</td><td>5</td><td>18</td></tr>
+      <tr><td>+ darüber</td><td class="lang">dazu bis c''' – Noten über der Notenzeile mit einer und zwei Hilfslinien</td><td>15</td><td>10</td><td>10</td><td>35</td></tr>
+      <tr><td>+ darunter</td><td class="lang">dazu hinunter bis zum tiefen c – Noten unter der Notenzeile mit bis zu vier Hilfslinien</td><td>15</td><td>10</td><td>10</td><td>35</td></tr>
+      <tr><td>alle drei</td><td class="lang">das ganze Feld von c bis c'''</td><td>22</td><td>15</td><td>15</td><td>52</td></tr>
     </table></div>
     <ul>
-      <li><b>Bronze in einem Bereich öffnet den nächsten</b>: Kern → + darüber → + darunter → alle drei.</li>
-      <li>Ein <b>gesperrter Bereich</b> ist blass und nicht wählbar; darunter steht, was ihn öffnet („öffnet sich mit Bronze in ohne · Kern“).</li>
+      <li><b>Bronze in einem Bereich öffnet den nächsten</b>: Kern → + darüber → + darunter → alle drei – <b>für jedes Vorzeichen für sich</b>. Die vier Vorzeichen sind von Anfang an offen, jedes mit seiner Kernoktave;
+        Bronze in „Kreuz · Kern“ öffnet „Kreuz · Kern + darüber“, nicht das der anderen.</li>
+      <li>Ein <b>gesperrter Bereich</b> ist blass und nicht wählbar; darunter steht, was ihn öffnet („öffnet sich mit Bronze in Kreuz · Kern“).</li>
       <li><b>Einmal offen, bleibt offen.</b> Eine abgebrochene Runde zählt nicht.</li>
       <li>Ist der Speicher deines Browsers gesperrt (privates Fenster, strenge Einstellungen), gilt dein Stand bis zum Neuladen der Seite – sonst käme niemand über die Kernoktave hinaus.</li>
     </ul>
 
     <h2 id="einstellungen">Einstellungen</h2>
-    <p>Die Zeile unter der Kopfleiste zeigt deine Wahl („ohne · Kern + darüber · Klang an“); mit <span class="k">ändern</span> klappt sie auf. <b>Während der Runde ist sie ausgeblendet</b> – die Leiste nennt das Set.</p>
+    <p>Die Zeile unter der Kopfleiste zeigt deine Wahl („Kreuz · Kern + darüber · Klang an“); mit <span class="k">ändern</span> klappt sie auf. <b>Während der Runde ist sie ausgeblendet</b> – die Leiste nennt das Set.</p>
     <div class="tab"><table>
       <tr><th>Einstellung</th><th>Auswahl</th></tr>
-      <tr><td>Bereich</td><td class="lang">Kern, + darüber, + darunter, alle drei (gesperrte blass)</td></tr>
+      <tr><td>Vorzeichen</td><td class="lang">ohne, ♯ Kreuz, ♭ B, gemischt – alle vier von Anfang an offen</td></tr>
+      <tr><td>Bereich</td><td class="lang">Kern, + darüber, + darunter, alle drei (gesperrte blass; welche offen sind, hängt am Vorzeichen)</td></tr>
       <tr><td>Klang</td><td class="lang">an, aus</td></tr>
     </table></div>
     <p>Alles wird gemerkt (Schlüssel <code>vk.lesen</code> im Speicher deines Browsers, nur auf diesem Gerät). Eine Übersicht aller Einstellungen steht unter <a href="einstellungen.html#lesen">Alle Einstellungen</a>.</p>
@@ -120,6 +138,8 @@
       <li><b>Die Noten des Sets</b> auf einer kleinen Notenzeile, jede mit ihrem Namen – gezeichnet wie die Bahn.</li>
       <li><b>Merksätze und Anker:</b> Der Violinschlüssel heißt auch G-Schlüssel, er kringelt sich um die Linie des G (zweite Linie von unten). Die Linien von unten: E · G · H · D · F – „Es Geht Hurtig Durch Fleiß“; die Zwischenräume: F · A · C · E – wie das englische „face“.
         Je nach Bereich dazu, wo das C sitzt und wie die Noten über und unter der Notenzeile hängen.</li>
+      <li><b>Die Namensregel</b> (in den Sets mit Kreuz, B und gemischt): <b>Kreuz</b> – Name und „is“: C wird Cis, F wird Fis. <b>B</b> – Name und „es“: D wird Des, G wird Ges; Ausnahmen: E wird <b>Es</b>, A wird <b>As</b>, H wird <b>B</b>.
+        Eis, His, Ces und Fes kommen nicht vor.</li>
     </ul>
     <p>Alle Namen in der Merkhilfe sind aus derselben Rechnung wie die Bahn gezeichnet – sie stimmen mit den Noten überein.</p>
   </main>
@@ -128,6 +148,6 @@
     <a href="einstellungen.html">Alle Einstellungen →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=15ee58d4"></script>
+<script src="handbuch.js?v=0fbc017a"></script>
 </body>
 </html>

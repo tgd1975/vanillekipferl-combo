@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as N from "../docs/js/notenlesen.js";
 import { NOTENZEICHEN } from "../docs/js/notenzeichen.js";
-import { LS, HALB, TAKT, ZIEL_X, bahnGeometrie, bereichPlaetze, noteSvg, bahnSvg, zeilenSvg, rueckSvg, liniernSvg, geometrie } from "../docs/lesen/zeile.js";
+import { LS, HALB, TAKT, ZIEL_X, KOPF_BREITE, bahnGeometrie, bereichPlaetze, noteSvg, bahnSvg, zeilenSvg, rueckSvg, liniernSvg, geometrie } from "../docs/lesen/zeile.js";
 
 const zahlen = (s, re) => [...s.matchAll(re)].map((m) => +m[1]);
 const kopf = (svg) => { const m = /class="nkopf" transform="translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(svg); return { x: +m[1], y: +m[2] }; };
@@ -120,4 +120,61 @@ test("die Karte „Das noch nicht“ zeichnet genau die Töne der Runde, jeden a
   assert.ok(soll.length >= 2);
   for (let i = 1; i < soll.length; i++) nah(ys[0] - ys[i], (soll[i].platz - soll[0].platz) * HALB, `Platz von ${soll[i].id} gegenüber ${soll[0].id}`);
   assert.deepEqual([...svg.matchAll(/class="name"[^>]*>([^<]+)</g)].map((m) => m[1]), soll.map((n) => n.name));
+});
+
+test("Stufe 2: die Merkhilfe zeichnet ein Set mit Kreuz und B – jede Note mit ihrem Zeichen und Namen unter sich", () => {
+  const vorrat = N.tonvorrat({ vorzeichen: "gemischt", bereich: "alle" }).sort((a, b) => a.platz - b.platz || a.vz - b.vz);
+  assert.equal(vorrat.length, 52);
+  const svg = zeilenSvg(vorrat, { proZeile: 9, namen: true });
+  assert.equal([...svg.matchAll(/class="nkopf"/g)].length, 52, "ein Kopf je Note");
+  assert.equal([...svg.matchAll(/class="vz"/g)].length, 30, "15 Kreuze und 15 B");
+  const kreuz = NOTENZEICHEN.kreuz.d, be = NOTENZEICHEN.be.d;
+  assert.equal(svg.split(`d="${kreuz}"`).length - 1, 15); assert.equal(svg.split(`d="${be}"`).length - 1, 15);
+  for (const n of vorrat) assert.ok(svg.includes(`>${n.name}</text>`), `${n.name} steht unter seiner Note`);
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgba?\(|\bfill=|\bstroke=|\bstyle=|\bcolor=/.test(svg), "keine Farben im SVG");
+});
+
+// Die Ränder jeder Note einer kleinen Zeile aus dem SVG gelesen: Kopf, Vorzeichen, Hilfslinien (absolute x der Zeile)
+function randlagen(svg) {
+  const aus = [];
+  for (const zeile of svg.split("</svg>")) {
+    const noten = [...zeile.matchAll(/<g transform="translate\((-?[\d.]+) 0\)">(<g class="note".*?)<text/g)].map((m) => {
+      const cx = +m[1], g = m[2];
+      const v = /<path class="vz" transform="translate\((-?[\d.]+) [^)]*\) scale\(([\d.]+)/.exec(g), vd = /<path class="vz"[^>]*d="([^"]*)"/.exec(g);
+      const hl = [...g.matchAll(/<line class="hl" x1="(-?[\d.]+)" x2="(-?[\d.]+)"/g)].map((h) => [cx + +h[1], cx + +h[2]]);
+      const kopf = [cx - KOPF_BREITE / 2, cx + KOPF_BREITE / 2];
+      let vzL = null, vzR = null;
+      if (v) { const name = vd[1] === NOTENZEICHEN.kreuz.d ? "kreuz" : "be", sk = +v[2]; vzL = cx + +v[1] + NOTENZEICHEN[name].box[0] * sk; vzR = cx + +v[1] + NOTENZEICHEN[name].box[2] * sk; }
+      const links = Math.min(kopf[0], vzL ?? Infinity, ...hl.map((h) => h[0])), rechts = Math.max(kopf[1], ...hl.map((h) => h[1]));
+      return { cx, kopf, vzL, vzR, hl, links, rechts };
+    });
+    if (noten.length) aus.push(noten);
+  }
+  return aus;
+}
+
+test("Stufe 2: auf den kleinen Zeilen bleibt vor jedem Vorzeichen Luft zum Kopf davor, und die Hilfslinien benachbarter Noten laufen nie zusammen", () => {
+  const halb = KOPF_BREITE / 2;
+  for (const bereich of N.BEREICHE) for (const vorzeichen of N.VORZEICHEN) {
+    const vorrat = N.tonvorrat({ vorzeichen, bereich }).sort((a, b) => a.platz - b.platz || a.vz - b.vz);
+    for (const proZeile of [5, 7, 8]) {
+      const reihen = randlagen(zeilenSvg(vorrat, { proZeile, namen: true }));
+      assert.equal(reihen.flat().length, vorrat.length);
+      for (const zeile of reihen) for (let i = 1; i < zeile.length; i++) {
+        const a = zeile[i - 1], b = zeile[i], was = `${bereich} ${vorzeichen} ${proZeile}/Zeile, Note ${i}`;
+        assert.ok(b.links - a.rechts >= halb - 0.02, `${was}: zwischen den Rändern nur ${(b.links - a.rechts).toFixed(1)} statt ${halb.toFixed(1)}`);
+        if (b.vzL !== null) assert.ok(b.vzL - a.kopf[1] >= halb - 0.02, `${was}: das Vorzeichen stößt an den Kopf davor (${(b.vzL - a.kopf[1]).toFixed(1)})`);
+        if (a.hl.length && b.hl.length) assert.ok(b.hl[0][0] - a.hl[0][1] >= halb - 0.02, `${was}: die Hilfslinien laufen zusammen`);
+        assert.ok(b.cx - a.cx >= 3.9 * LS - 0.02, `${was}: Mitte zu Mitte mindestens 3,9 Linienabstände`);
+      }
+    }
+  }
+});
+
+test("Stufe 2: Zeilen mit und ohne Vorzeichen haben denselben Maßstab (gleich breit), und ohne Vorzeichen bleibt der Abstand wie bisher", () => {
+  const vorrat = N.tonvorrat({ vorzeichen: "gemischt", bereich: "alle" }).sort((a, b) => a.platz - b.platz || a.vz - b.vz);
+  const breiten = [...zeilenSvg(vorrat, { proZeile: 7 }).matchAll(/viewBox="0 0 ([\d.]+) /g)].map((m) => +m[1]);
+  assert.ok(breiten.length > 1 && new Set(breiten).size === 1, "alle Zeilen gleich breit");
+  const stamm = N.bereichNoten("kern", 0).slice(0, 6), mitten = randlagen(zeilenSvg(stamm, { proZeile: 8 }))[0].map((x) => x.cx);
+  for (let i = 1; i < mitten.length; i++) nah(mitten[i] - mitten[i - 1], 3.9 * LS, "Stammtöne wie bisher im Abstand 3,9");
 });
