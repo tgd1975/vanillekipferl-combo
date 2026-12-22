@@ -1,4 +1,4 @@
-// Notenlesetrainer (Konzept konzept/offen/notenlesen.md, Stufe 1): die Logik in docs/js/notenlesen.js ohne Browser –
+// Notenlesetrainer (Konzept konzept/erledigt/notenlesen.md, Stufe 1): die Logik in docs/js/notenlesen.js ohne Browser –
 // Plätze und Hilfslinien jeder Note, Punkte, Ränge, Ziehen, Freischalten, der Strom mit simulierter Uhr, Tasten, Merkhilfe, Speicher.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -717,7 +717,7 @@ test("Challenge: der Bestwert überlebt Speichern und Laden, eine Lernrunde läs
   N.merkeChallenge(stand, s, { noten: 22, npm: 40 }, "2026-12-22T10:00:00");
   N.merkeRunde(stand, s, runde(16), "2026-12-22T11:00:00");
   assert.equal(N.schreibeStand(sp, stand), true);
-  const roh = JSON.parse(m.get("vk.lesen")); assert.equal(roh.v, 3);
+  const roh = JSON.parse(m.get("vk.lesen")); assert.equal(roh.v, 4);
   const neuGeladen = N.leseStand(sp), st = N.satzStand(neuGeladen, s);
   assert.deepEqual(st.challenge, { noten: 22, npm: 40, datum: "2026-12-22T10:00:00" }); assert.equal(st.beste, 16); assert.equal(N.rangVon(neuGeladen, s), "silber");
   assert.equal(N.merkeChallenge(neuGeladen, s, { noten: 5, npm: 20 }).neu, false);
@@ -735,7 +735,7 @@ test("Challenge: der Stand aus Stufe 1 und 2 (Version 1, ohne Challenge) wird we
   assert.equal(N.bestwertText(stand, satz("kern")), "Challenge: noch kein Bestwert");
   N.merkeChallenge(stand, satz("kern"), { noten: 12, npm: 30 }, "2026-12-23T08:00:00"); N.schreibeStand(sp, stand);
   const neu2 = JSON.parse(m.get("vk.lesen"));
-  assert.equal(neu2.v, 3); assert.equal(neu2.vorzeichen, "kreuz", "die Wahl bleibt beim Schreiben des Stands"); assert.equal(neu2.saetze["ohne.kern"].raenge.silber, "2026-12-21T10:00:00");
+  assert.equal(neu2.v, 4); assert.equal(neu2.vorzeichen, "kreuz", "die Wahl bleibt beim Schreiben des Stands"); assert.equal(neu2.saetze["ohne.kern"].raenge.silber, "2026-12-21T10:00:00");
   assert.deepEqual(neu2.saetze["ohne.kern"].challenge, { noten: 12, npm: 30, datum: "2026-12-23T08:00:00" }); assert.equal(neu2.saetze["kreuz.kern"].challenge, undefined);
   // eine spätere, unbekannte Version wird nicht beschädigt gelesen
   m.set("vk.lesen", JSON.stringify({ ...neu2, v: 4, zukunft: { a: 1 } }));

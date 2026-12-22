@@ -1,4 +1,4 @@
-/* Notenlesetrainer: dieselben Farben wie der Lagentrainer, dazu die Farben der Notenbahn (Konzept konzept/offen/notenlesen.md, 3.2 und 9).
+/* Notenlesetrainer: dieselben Farben wie der Lagentrainer, dazu die Farben der Notenbahn (Konzept konzept/erledigt/notenlesen.md, 3.2 und 9).
    Hell und dunkel. Das Notenblatt ist hell rein schwarz auf weiß, dunkel rein weiß auf schwarz (wie --u-page und --u-note der Übungsseite) –
    Schlüssel, Noten, Vorzeichen, Linien und Taktstriche sind nie gefärbt, auch nicht die vorderste Note und nicht bei richtig oder falsch.
    Rückmeldung geben nur Band, Ziellinie, ▲, ✓ ✗ und Namen. Die eigenen Namen --lesen-… heißen anders als --band und --cursor der Übungsseite
@@ -45,6 +45,7 @@ details[open] > summary .aendern::after { content: " ▴"; }
 details[open] > summary { border-bottom: 1px solid var(--line); }
 .wahl-felder { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 14px; }
 .feld { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.feld-zeile { flex: 1 1 100%; }   /* der Schlüssel steht in einer eigenen Reihe über der übrigen Wahl */
 .feld > span { color: var(--muted); font-size: .88rem; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { font: inherit; font-size: .92rem; padding: 6px 12px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
@@ -98,8 +99,8 @@ details[open] > summary { border-bottom: 1px solid var(--line); }
 .ue-feld { display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 44px; padding: 3px 0 2px; font: inherit; color: var(--ink); background: transparent; border: 2px solid transparent; border-radius: 12px; cursor: pointer; }
 .ue-feld.an { border-color: var(--acc); }
 .ue-feld.gesperrt { cursor: help; opacity: .5; }
-.ue-feld .mw { margin: 0 8px 6px 0; }   /* rechts Platz für das Zeichen, das aus der Medaille ragt */
-.ue-leer { display: block; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 50%; border: 2px dashed var(--line); }
+.ue-feld .mw { margin: 0 8px 12px 0; }   /* das Zeichen ragt 8px aus der Medaille: rechts Platz dafür, und unten so viel, dass es den Bestwert nicht verdeckt */
+.ue-leer { display: block; width: 44px; height: 44px; margin-bottom: 12px; border-radius: 50%; border: 2px dashed var(--line); }
 .ue-best { display: block; min-height: 1em; font-size: .78rem; line-height: 1; color: var(--muted); font-weight: 600; }
 .ue-feld:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .ue-hinweis { min-height: 1.35em; margin: 2px 0 0; font-size: .85rem; line-height: 1.35; color: var(--ink); }

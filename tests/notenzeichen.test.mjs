@@ -1,5 +1,5 @@
 // Notenzeichen des Notenlesetrainers (docs/js/notenzeichen.js, erzeugt von tools/notenzeichen.py aus LilyPond): das Modul ist wohlgeformt, gehört zur
-// eingecheckten .ly-Datei und – wo LilyPond zur Verfügung steht – ist gleich der frischen Ausgabe des Werkzeugs (Konzept konzept/offen/notenlesen.md, Abschnitt 9).
+// eingecheckten .ly-Datei und – wo LilyPond zur Verfügung steht – ist gleich der frischen Ausgabe des Werkzeugs (Konzept konzept/erledigt/notenlesen.md, Abschnitt 9).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -11,8 +11,8 @@ import { NOTENZEICHEN, QUELLE, EINHEIT, LILYPOND } from "../docs/js/notenzeichen
 
 const WURZEL = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("das Modul hat Schlüssel, ganze Note, Kreuz und B mit Pfad und Außenmaß", () => {
-  assert.deepEqual(Object.keys(NOTENZEICHEN).sort(), ["be", "ganze", "kreuz", "schluessel"]);
+test("das Modul hat Violin- und Bassschlüssel, ganze Note, Kreuz und B mit Pfad und Außenmaß", () => {
+  assert.deepEqual(Object.keys(NOTENZEICHEN).sort(), ["bassschluessel", "be", "ganze", "kreuz", "schluessel"]);
   assert.equal(EINHEIT, 0.004); assert.match(LILYPOND, /^GNU LilyPond \d/);
   for (const [name, z] of Object.entries(NOTENZEICHEN)) {
     assert.match(z.d, /^M[-\d. ,MLHVCSZmlhvcsz]+$/, `${name}: Pfad`);
@@ -21,6 +21,9 @@ test("das Modul hat Schlüssel, ganze Note, Kreuz und B mit Pfad und Außenmaß"
   }
   const hoehe = (n) => (NOTENZEICHEN[n].box[3] - NOTENZEICHEN[n].box[1]) * EINHEIT;   // in Linienabständen
   assert.ok(hoehe("schluessel") > 6 && hoehe("schluessel") < 8, "der Schlüssel ist gut sieben Linienabstände hoch");
+  assert.ok(hoehe("bassschluessel") > 2.8 && hoehe("bassschluessel") < 3.4, "der Bassschlüssel ist gut drei Linienabstände hoch");
+  // Ursprung des Bassschlüssels auf der f-Linie: nach oben eine gute Linie, nach unten gut zwei, die zwei Punkte stehen rechts um die Linie
+  assert.ok(NOTENZEICHEN.bassschluessel.box[3] * EINHEIT > 0.9 && NOTENZEICHEN.bassschluessel.box[3] * EINHEIT < 1.2 && NOTENZEICHEN.bassschluessel.box[1] * EINHEIT < -1.8);
   assert.ok(Math.abs(hoehe("ganze") - 1.09) < 0.1, "der Kopf der ganzen Note füllt etwa einen Zwischenraum");
   assert.ok(NOTENZEICHEN.ganze.box[0] === 0 && Math.abs(NOTENZEICHEN.ganze.box[1] + NOTENZEICHEN.ganze.box[3]) < 2, "Ursprung des Kopfes links in der Mitte");
   assert.ok(Math.abs(NOTENZEICHEN.kreuz.box[1] + NOTENZEICHEN.kreuz.box[3]) < 2, "das Kreuz ist um seine Mitte gezeichnet");
