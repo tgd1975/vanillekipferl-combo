@@ -74,7 +74,7 @@ noch einmal, was schon entschieden ist.
 
 ### Prüfpunkte und Ansage: braucht das Stück etwas Neues?
 
-Zum Abschluss von Schritt 2 (Konzept `konzept/offen/neues-stueck-schneller.md`, 3.1) die Quelle und die Antworten mit dem
+Zum Abschluss von Schritt 2 (Konzept `konzept/erledigt/neues-stueck-schneller.md`, 3.1) die Quelle und die Antworten mit dem
 vergleichen, was Werkzeug und Trainer können:
 
 | Prüfpunkt | Schon erprobt | Sonst |

@@ -1,6 +1,6 @@
 # Konzept: Ein neues Stück schneller fertig
 
-Stand: 2026-12-23 · Status: **in Umsetzung (Stufe 3 von 3)** · betrifft `tests/`, `tools/`, `.claude/agents/`, `.claude/skills/`,
+Stand: 2026-12-23 · Status: **umgesetzt** (Stufe 1–3, TD-73 bis TD-75, 2026-12-23) · betrifft `tests/`, `tools/`, `.claude/agents/`, `.claude/skills/`,
 `.claude/workflows/`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
