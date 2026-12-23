@@ -34,7 +34,7 @@ function leseText(d) {
   d.szene.forEach((s, k) => {
     if (k === 0) aus.push(`<h3>${TEILE[0]}</h3>`);
     if (s.nr === d.teil2_ab) aus.push(`<h3>${TEILE[1]}</h3>`);
-    aus.push(`<h4>${html(s.name)}<span>${uhr(starts[k])}</span></h4>`);
+    aus.push(`<h4>${html(s.name)} <span>${uhr(starts[k])}</span></h4>`);
     for (const z of leseZeilen(s)) aus.push(`<p><b>${z.wer}:</b> ${html(z.text)}</p>`);
   });
   return aus;

@@ -335,6 +335,8 @@ film/drehbuch.toml   Szenen, Texte, Zeiten – die einzige Stelle für den Wortl
   ist kein zweiter Hauptknopf und wird als Baustein in `GESTALTUNG.md` eingetragen.
   - Sie verschwindet mit „✕“ oder sobald jemand den Film bis zum Ende von Teil 1 gesehen hat, und kommt nicht wieder (gemerkt
     als `vk.film`, je Gerät und Browser). Wann Teil 1 endet, schreibt der Bau aus `drehbuch.toml` in die Filmseite.
+  - „Gesehen“ heißt: Der Film hat das Ende von Teil 1 (1:39) erreicht, und davon lief mindestens die halbe Zeit wirklich.
+    Wer nur nach hinten spult, hat ihn nicht gesehen (Abweichung von „bis zum Ende von Teil 1 gesehen“, 2026-12-23).
   - Sie hängt **nicht** davon ab, ob schon jemand geübt hat: Gerade die Überforderten waren schon einmal da. Deshalb auch
     nicht „Neu hier?“.
   - Solange sie steht, sieht man am Handy (390 × 844) beim ersten Besuch ohne Wischen keine Stimmen-Kachel; heute schaut die
@@ -358,6 +360,10 @@ in Firefox. Abweichungen vom Drehbuch: Nach dem Singen steht die Seite waagrecht
 zurück, damit Sprechblase und roter Fleck ganz im Bild sind. Die Einzählklicks sind angehoben und werden nicht abgesenkt,
 solange der Satz davor noch läuft, sonst ginge die „1“ unter. Szene 9 (für Stufe 2): Die Bildspalte folgt jetzt dem, was
 die Seite zeigt.
+
+**Stufe 2: Abweichungen** (2026-12-23). Als „gesehen“ zählt Teil 1, sobald die Stelle 1:39 erreicht ist und mindestens
+die halbe Zeit davor wirklich lief (Abschnitt 6). Die Probeseite `docs/film/probe.html` und ihre Dateien im Release `film`
+bleiben, bis E-5 (Klang des Gesangs) entschieden ist, dann kommen sie weg.
 
 Der Film kommt in einem Stück online: Ein erster Teil allein würde Zuckerguss ankündigen, den es noch nicht gibt.
 Einen Termin gibt es nicht (E-7).

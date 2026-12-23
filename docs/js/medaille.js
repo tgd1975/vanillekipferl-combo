@@ -1,9 +1,9 @@
 // Medaille und Sprechblase im Browser (Konzept Abzeichen 5.1 und 5.2); die Rechnung steht in abzeichen.js, das Aussehen in ../medaille.css.
 // Eine Medaille ist ein Knopf mit `aria-describedby` auf ihre Sprechblase. Die Blase öffnet bei Maus (Darüberfahren), Antippen und Tastaturfokus;
 // ein zweites Tippen oder ein Tippen daneben schließt sie; es ist immer nur eine offen. Kein `title`-Tooltip.
-import { abgleichen, medaillen, medailleText, istNeu, reihe, RANG_NAME, mitRang } from "./abzeichen.js?v=a9dab9e2";
-import { ladeListe } from "./liste.js?v=a9dab9e2";
-import { NOTENZEICHEN } from "./notenzeichen.js?v=a9dab9e2";
+import { abgleichen, medaillen, medailleText, istNeu, reihe, RANG_NAME, mitRang } from "./abzeichen.js?v=373c1b61";
+import { ladeListe } from "./liste.js?v=373c1b61";
+import { NOTENZEICHEN } from "./notenzeichen.js?v=373c1b61";
 const VER = new URL(import.meta.url).search;   // der Stempel dieser Fassung, für die Liederliste
 
 const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
