@@ -195,8 +195,8 @@ Jede Szene beginnt gleich: Das Kipferl spritzt ein Zeichen aus Zuckerguss (🎤,
 |---|---|---|---|
 | 1:39 | Zuckerguss-🎤. Das f'' von „himm-lischer“ hängt als Christbaumkugel an der Decke. Das Kekserl streckt sich, es fehlt eine Handbreit. | Spritzgeräusch | **K:** „Ein Ton will nicht?“ |
 | 1:41 | *Schirm:* „Zielton f''“. Die Kurve kommt von unten, darunter „einen Halbton zu tief – höher singen“, „etwas höher“, „passt – halten …“. Bei „✓ getroffen“ hat das Kekserl in der *Stube* die Kugel in der Hand. | die Seite gibt f'' vor, das Kekserl zieht hinauf | **K:** „Im Gesangstrainer hörst du ihn, singst ihn nach und siehst, ob du drüber bist oder drunter.“ |
-| 1:46 | Die Tonreihe des Lieds, Ton für Ton grün. Schnitt auf „Sequenz“, „Stufe 3 · Fünf Töne (Dur)“: Das Kekserl hüpft fünf Lebkuchenstufen hinauf und hinunter. | fünf Töne auf und ab | **K:** „Ton für Ton durchs Lied, oder mit Tonfolgen zum Einsingen.“ |
-| 1:50 | Das echte Ergebnis der Messung: „Am ehesten Sopran.“, darunter „Du“ und die sechs Lagen als Balken. | leises Klavier | **K:** „Und welche Stimmlage du hast, misst die Seite in drei Minuten.“ |
+| 1:46 | Die Tonreihe des Lieds, Ton für Ton grün. Schnitt auf „Sequenz“, zugeklappt „Sequenz · Sopran · Fünf Töne (Dur)“: Das Kekserl hüpft fünf Lebkuchenstufen hinauf und hinunter. | fünf Töne auf und ab | **K:** „Ton für Ton durchs Lied, oder mit Tonfolgen zum Einsingen.“ |
+| 1:50 | Das echte Ergebnis der Messung: „Am ehesten Sopran, danach Mezzosopran.“, darunter „Du“ und die sechs Lagen als Balken; so weit gescrollt, dass die Abzeichen-Zeile nicht im Bild ist. | leises Klavier | **K:** „Und welche Stimmlage du hast, misst die Seite in drei Minuten.“ |
 | 1:54 | Das Kipferl will auch, brummt, und zwar so tief, dass die Christbaumkugeln klirren. Das Kekserl hält sich die Kopfhörer zu. | tiefes Brummen, Klirren | |
 
 #### Szene 10 – Notenlesetrainer (1:58–2:09)

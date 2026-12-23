@@ -1,32 +1,52 @@
 // Baut den Film (Stand: die Probeszene, Szene 5 und 6): Sprache, Bilder der echten Seite, Ton in zwei Fassungen,
-// film.json für die Bühne und – sobald es film/buehne/index.html gibt – die MP4.
+// film.json für die Bühne und – sobald es film/buehne/index.html gibt – die MP4 und das Vorschaubild der Probeseite
+// (docs/film/vorschau.jpg; ändert es sich, danach python3 tools/stempel.py).
 //
-//     NODE_PATH=<Ordner mit playwright-core> node film/bauen.mjs [--szene 6] [--entwurf] [--parallel 4] [--buehne <Seite>]
+//     NODE_PATH=<Ordner mit playwright-core> node film/bauen.mjs [--szene 6] [--entwurf] [--parallel 4] [--buehne <Seite>] [--vorschau]
 //
 // --szene n    nur die Bilder (und die MP4) dieser Szene neu; Ton und film.json gelten immer für alles
 // --entwurf    kleinere Bilder und MP4, schneller
 // --parallel n so viele Chrome-Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne)
 // --buehne p   eine andere Bühnenseite als film/buehne/index.html (muss im Repo liegen)
+// --vorschau   nur das Vorschaubild (ohne Sprache, Seite und Ton)
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { server, browser, WURZEL } from "./seite.mjs";
 import { laden, pruefen, anfaenge, gesamtDauer, gesprochen, satzId, filmDaten } from "./drehbuch.mjs";
 import { probeLauf, liedLaden } from "./szenen.mjs";
 import { mischen } from "./mischen.mjs";
-import { buehneBilder, mp4 } from "./video.mjs";
+import { buehneBilder, mp4, vorschauBild } from "./video.mjs";
 
 const { values: a } = parseArgs({ options: { szene: { type: "string" }, entwurf: { type: "boolean", default: false },
-  parallel: { type: "string" }, buehne: { type: "string" } } });
+  parallel: { type: "string" }, buehne: { type: "string" }, vorschau: { type: "boolean", default: false } } });
 
 const BUILD = join(WURZEL, "film", "build");
 const ARTEN = ["vokal", "floete"];
 const start = Date.now();
 const sag = (text) => console.log(`[${String(Math.round((Date.now() - start) / 1000)).padStart(3)} s] ${text}`);
+const buehne = resolve(a.buehne || join(WURZEL, "film", "buehne", "index.html"));
+const VORSCHAU = join(WURZEL, "docs", "film", "vorschau.jpg");
+
+// nur schreiben, wenn es anders aussieht: sonst bleibt der Versionsstempel gültig
+async function vorschau(br, web) {
+  const { jpg, guete } = await vorschauBild(br, web.basis, buehne);
+  const alt = await readFile(VORSCHAU).catch(() => null);
+  const neu = !alt?.equals(jpg);
+  if (neu) { await mkdir(dirname(VORSCHAU), { recursive: true }); await writeFile(VORSCHAU, jpg); }
+  sag(`${relative(WURZEL, VORSCHAU)}: ${Math.round(jpg.length / 1000)} KB (Güte ${guete}), ${neu ? "neu – python3 tools/stempel.py ausführen" : "unverändert"}`);
+}
+
+if (a.vorschau) {
+  if (!existsSync(buehne)) { console.error(`Keine Bühne: ${buehne} fehlt`); process.exit(1); }
+  const web = await server(), br = await browser();
+  try { await vorschau(br, web); } finally { await br.close(); await web.zu(); }
+  process.exit(0);
+}
 
 const d = laden();
 const nur = a.szene === undefined ? null : d.szene.findIndex((s) => s.nr === +a.szene);
@@ -91,8 +111,7 @@ try {
   await writeFile(join(BUILD, "film.json"), JSON.stringify(filmDaten(d, lauf.vokal, laengen, mundArten.vokal), null, 1) + "\n");
   sag("film.json geschrieben");
 
-  const buehne = resolve(a.buehne || join(WURZEL, "film", "buehne", "index.html"));
-  if (!existsSync(buehne)) sag("Keine Bühne (film/buehne/index.html fehlt): ohne MP4");
+  if (!existsSync(buehne)) sag("Keine Bühne (film/buehne/index.html fehlt): ohne MP4 und Vorschaubild");
   else {
     const ordner = join(BUILD, "buehne-bilder");
     sag(`Bühne: ${bis - von} Bilder`);
@@ -102,6 +121,7 @@ try {
       mp4(ordner, d.fps, join(BUILD, `ton-${art}.wav`), ziel, { ab: von / d.fps, bilder: bis - von, entwurf: a.entwurf });
       sag(`  ${ziel}`);
     }
+    if (nur === null && !a.entwurf) await vorschau(br, web);
   }
   ok = true;
 } finally { await br.close(); await web.zu(); }

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Probeszene des Einführungsfilms zum Beurteilen (konzept/offen/einfuehrungsfilm.md): nichts verlinkt hierher -->
+<meta name="robots" content="noindex">
+<script src="../js/thema.js?v=c739b5b5"></script>
+<title>Probeszene · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../style.css?v=c739b5b5">
+<link rel="stylesheet" href="../kopf.css?v=c739b5b5">
+<style>
+.filme { display: grid; gap: 22px; }
+@media (min-width: 760px) { .filme { grid-template-columns: 1fr 1fr; } }
+/* nie breiter, als es die Fensterhöhe erlaubt (4:5): ein Film samt Überschrift und Link passt ins Fenster */
+.probe { margin: 0 auto; width: 100%; max-width: calc((100vh - 90px) * .8); max-width: calc((100dvh - 90px) * .8); text-align: center; }
+.probe figcaption { font-weight: 600; margin-bottom: 6px; }
+.probe video { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 10px; background: var(--card); }
+.probe video[hidden] { display: none; }
+.probe p { margin: 4px 0 0; font-size: .85rem; }
+.probe p a { display: inline-block; padding: 4px 6px; }
+.probe.fehlt p { font-size: 1.05rem; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 18px 10px; }
+.probe-hinweis { color: var(--muted); font-size: .85rem; text-align: center; margin: 22px 0 0; }
+@media (pointer: coarse) { .probe p a { padding: 12px 10px; } }
+</style>
+</head>
+<body>
+<header class="kopf">
+  <a href="../" class="zur" title="zur Startseite" aria-label="zur Startseite">←</a>
+  <h1 class="kopf-titel" title="Probeszene · Drei Tipps genügen">Probeszene<small>Drei Tipps genügen</small></h1>
+  <a href="../handbuch/" class="hilfe" target="_blank" rel="noopener" title="Hilfe: Handbuch (öffnet in neuem Tab)" aria-label="Hilfe – Handbuch, öffnet in neuem Tab">?</a>
+  <button class="thema-kopf" data-thema-knopf type="button"></button>
+</header>
+<div class="wrap">
+  <p>Szene 5 und 6 von „Drei Tipps genügen“, 31 Sekunden, zweimal mit unterschiedlichem Gesang.</p>
+  <div class="filme">
+    <figure class="probe">
+      <figcaption id="titelA">Fassung A: gesungen (künstliche Stimme)</figcaption>
+      <video controls playsinline preload="none" poster="vorschau.jpg?v=c739b5b5" width="1080" height="1350" aria-labelledby="titelA"
+             src="https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/probe-vokal.mp4"></video>
+      <p><a href="https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/probe-vokal.mp4">Film herunterladen</a></p>
+    </figure>
+    <figure class="probe">
+      <figcaption id="titelB">Fassung B: Flötenklang</figcaption>
+      <video controls playsinline preload="none" poster="vorschau.jpg?v=c739b5b5" width="1080" height="1350" aria-labelledby="titelB"
+             src="https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/probe-floete.mp4"></video>
+      <p><a href="https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/probe-floete.mp4">Film herunterladen</a></p>
+    </figure>
+  </div>
+  <p class="probe-hinweis">Stimmen künstlich erzeugt.<br>Der Film wird erst beim Antippen von GitHub geladen.</p>
+  <footer>Notensatz mit LilyPond · Quellen auf <a href="https://github.com/tgd1975/vanillekipferl-combo">GitHub</a> · <a href="../handbuch/rechtliches.html">Impressum und Datenschutz</a></footer>
+</div>
+<script>
+(function () {
+  var filme = document.querySelectorAll(".probe video");
+  filme.forEach(function (v) {
+    // Lädt der Film nicht, verschwindet der leere Kasten; der Link darunter rückt an seine Stelle
+    v.addEventListener("error", function () { v.hidden = true; v.parentNode.classList.add("fehlt"); });
+    // nur einer spielt
+    v.addEventListener("play", function () { filme.forEach(function (w) { if (w !== v) w.pause(); }); });
+  });
+})();
+</script>
+</body>
+</html>

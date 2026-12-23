@@ -12,6 +12,8 @@ NODE_PATH=<Ordner mit playwright-core> node film/bauen.mjs
 - `--szene 6` rechnet nur die Bilder (und die MP4) dieser Szene neu; Ton und `film.json` gelten immer für alles.
 - `--entwurf` kleinere Bilder und MP4, zum Beurteilen.
 - `--parallel 4` so viele Chrome-Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne).
+- `--vorschau` nur das Vorschaubild `docs/film/vorschau.jpg` (braucht nur die Bühne); ein voller Lauf macht es mit.
+  Hat es sich geändert: `python3 tools/stempel.py`.
 
 Es braucht Chrome (`CHROME`, sonst `/usr/bin/google-chrome`), `playwright-core` von außerhalb des Repos (wie
 `tools/layout-pruefen.cjs`), `ffmpeg`, `fluidsynth` mit `FluidR3_GM.sf2` und Python ab 3.11.
@@ -50,6 +52,11 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
   Anfang)
 - `build/ton-vokal.wav`, `build/ton-floete.wav` die Mischung in beiden Fassungen des Gesangs (E-5 ist offen)
 - `build/einfuehrung-<Fassung>.mp4`, sobald es die Bühne gibt
+
+## Die Probeseite
+
+`docs/film/probe.html` zeigt beide Fassungen nebeneinander; nichts verlinkt darauf. Die MP4 liegen nicht im Repo, sondern
+im GitHub-Release `film` als `probe-vokal.mp4` und `probe-floete.mp4`; der Browser holt sie erst beim Antippen.
 
 Die Seite unter `docs/` wird nie geändert: Zeigt sie etwas anderes, als das Drehbuch erwartet (`[szene.erwartet]`,
 fehlendes Element, andere Zeiten), bricht der Bau mit dem Namen der Szene ab. Zwei Läufe mit denselben Angaben ergeben
