@@ -14,7 +14,7 @@ import { ablegen, holen, jpegBreite, maengel } from "../film/ablage.mjs";
 import { bauOrdner } from "../film/laeufe.mjs";
 import { abweichung, berichtZeilen, bleibend, deutlichste, istAnders, sichtbar, vergleichen, zuordnen } from "../film/vergleich.mjs";
 import { filmStand, geaendert, gruppe, pruefsumme, standErneuern, WERKZEUG } from "../film/seitenstand.mjs";
-import { urteil } from "../film/aktuell.mjs";
+import { gueltig, merken, unveraendert, urteil, weigerung } from "../film/aktuell.mjs";
 import { bogenPlan, filmzeit } from "../film/buehne/bogen.mjs";
 
 const weg = [];
@@ -192,6 +192,59 @@ test("Aktuell: die drei Antworten", () => {
   const neuer = urteil({ geaendert: ["film/drehbuch.toml", "film/buehne/js/kern.js"] });
   assert.equal(neuer.code, 1);
   assert.match(neuer.zeilen[0], /Drehbuch oder Bühne sind neuer als der Film online/);
+});
+
+// ------------------------------------------------------------------ Angesehen (--passt)
+test("Angesehen: die angesehene Änderung gilt als gleich, eine neue in derselben Szene wird gemeldet", { skip: !hatFfmpeg && "ffmpeg fehlt" }, async () => {
+  const film = ordner(), lauf = ordner(), ziel = join(ordner(), "angesehen");
+  const bild = (datei, farbe) => { mkdirSync(dirname(datei), { recursive: true }); assert.equal(spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `color=c=${farbe}:s=108x216`, "-frames:v", "1", datei]).status, 0); };
+  const f = (o, n) => join(o, "seite", "02", `${String(n).padStart(5, "0")}.jpg`);
+  const angaben = JSON.stringify({ fps: 30, dauer: 1.5, raster: 15, szenen: [{ nr: 2, name: "Eins", start: 0, ende: 1.5, bilder: 45 }] });
+  for (const o of [film, lauf]) writeFileSync(join(o, "film.json"), angaben);
+  for (const n of [0, 1, 2, 3, 12, 13, 14, 15, 16, 17, 18, 27, 28, 29, 30, 31, 32, 33]) bild(f(film, n), "white");
+  for (const n of [0, 15, 30]) bild(f(lauf, n), "black");
+  const vorher = await vergleichen(lauf, film);
+  assert.deepEqual([vorher[0].anders.length, vorher[0].abweichend, vorher[0].gesehen], [3, true, 0]);
+
+  await merken({ film: "abc", szenen: [{ nr: 2, name: "Eins" }], stand: { "film/drehbuch.toml": "1" } }, { quelle: lauf, ziel, datum: "2026-12-23" });
+  const nachher = await vergleichen(lauf, film, { angesehen: ziel });
+  assert.deepEqual([nachher[0].anders.length, nachher[0].abweichend, nachher[0].gesehen], [0, true, 3]);
+  assert.deepEqual(berichtZeilen(nachher), ["Szene 2 (Eins): wie angesehen"]);
+  const gemerkt = JSON.parse(readFileSync(join(ziel, "angesehen.json"), "utf8"));
+  const u = urteil({ geaendert: ["docs/index.html"], vergleich: nachher, angesehen: gemerkt });
+  assert.equal(u.code, 0);
+  assert.match(u.zeilen.join("\n"), /neu anders ist nichts \(Szene 2 angesehen am 2026-12-23\)/);
+
+  for (const n of [15, 30]) bild(f(lauf, n), "red");
+  const wieder = await vergleichen(lauf, film, { angesehen: ziel });
+  assert.deepEqual(wieder[0].anders.map((x) => x.n), [15, 30]);
+  assert.equal(urteil({ geaendert: ["docs/index.html"], vergleich: wieder, angesehen: gemerkt }).code, 1);
+});
+
+test("Angesehen: gilt nur für denselben Film und nur ohne jede Änderung sofort", () => {
+  const gemerkt = { film: "abc", datum: "2026-12-23", szenen: [{ nr: 2 }], stand: { "docs/a.js": "1" } };
+  assert.equal(gueltig(gemerkt, "abc"), gemerkt);
+  assert.equal(gueltig(gemerkt, "anderer"), null, "anderer Film online");
+  assert.equal(gueltig(null, "abc"), null);
+  assert.equal(unveraendert(gemerkt, { "docs/a.js": "1" }), true);
+  assert.equal(unveraendert(gemerkt, { "docs/a.js": "2" }), false);
+  assert.equal(unveraendert(null, null), false);
+});
+
+test("--passt weigert sich ohne Lauf, bei anderem Film, nach neuen Änderungen und bei Drehbuch oder Bühne", () => {
+  const onlineStand = { "docs/a.js": "1", "film/drehbuch.toml": "d" };
+  const lauf = { film: "abc", szenen: [{ nr: 2, name: "Eins" }], stand: { "docs/a.js": "2", "film/drehbuch.toml": "d" } };
+  const mit = (l, jetzt = l?.stand, filmSha = "abc") => weigerung(l, { filmSha, onlineStand, jetzt });
+  assert.equal(mit(lauf), null);
+  assert.match(mit(null), /keinen Lauf/);
+  assert.match(mit(lauf, lauf.stand, "neu"), /anderen Film/);
+  assert.match(mit(lauf, { ...lauf.stand, "docs/a.js": "3" }), /wieder etwas geändert[\s\S]*docs\/a\.js/);
+  for (const p of ["film/drehbuch.toml", "film/buehne/js/kern.js"]) {
+    assert.match(mit({ ...lauf, stand: { ...lauf.stand, [p]: "x" } }), /nichts zu bestätigen/, p);
+  }
+  const anders = urteil({ geaendert: ["docs/a.js"], vergleich: [{ nr: 2, name: "Eins", alt: 2, fotos: 3, ohne: 0, anders: [{ t: 15 }] }] });
+  assert.match(anders.zeilen.at(-1), /node film\/aktuell\.mjs --passt/);
+  assert.doesNotMatch(urteil({ geaendert: ["film/drehbuch.toml"] }).zeilen.join("\n"), /--passt/);
 });
 
 // ------------------------------------------------------------------ Prüfsummen

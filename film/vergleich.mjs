@@ -69,15 +69,18 @@ async function pruefeFoto(neuDatei, altDatei) {
 }
 
 /* neu, alt: Ordner mit film.json und seite/. Je neuer Szene mit Seite:
- * { nr, name, alt (Nummer oder null), fotos, anders: [{ n, t (Filmzeit neu), anteil, altDatei, neuDatei }], ohne, laenger } */
-export async function vergleichen(neu, alt, { parallel = 6 } = {}) {
+ * { nr, name, alt (Nummer oder null), fotos, anders: [{ n, t (Filmzeit neu), anteil, altDatei, neuDatei }], ohne, laenger,
+ *   gesehen (Zahl), abweichend }
+ * `angesehen`: Ordner mit seite/, dessen Fotos ebenfalls als gleich gelten (aktuell.mjs --passt); `anders` nennt dann nur,
+ * was neu anders ist, `abweichend` sagt weiter, ob die Szene vom letzten Bau abweicht. */
+export async function vergleichen(neu, alt, { parallel = 6, angesehen = null } = {}) {
   const lies = (o) => JSON.parse(readFileSync(join(o, "film.json"), "utf8"));
   const a = lies(neu), b = lies(alt), raster = a.raster || 1;
   const aus = [];
   for (const { neu: s, alt: davor } of zuordnen(a.szenen, b.szenen)) {
     if (!hatSeite(s.nr)) continue;
     const e = { nr: s.nr, name: s.name, alt: davor?.nr ?? null, fotos: 0, anders: [], ohne: 0, laenger: davor ? (s.bilder - davor.bilder) / a.fps : 0 };
-    const offen = [];
+    const offen = [], alle = [];
     for (let n = 0; n < s.bilder; n += raster) {
       if (!existsSync(foto(neu, s.nr, n))) throw new Error(`Foto fehlt: ${foto(neu, s.nr, n)}`);
       e.fotos++;
@@ -87,10 +90,17 @@ export async function vergleichen(neu, alt, { parallel = 6 } = {}) {
       while (offen.length) {
         const n = offen.shift(), datei = foto(neu, s.nr, n);
         const anders = await pruefeFoto(datei, foto(alt, davor.nr, n));
-        if (anders) e.anders.push({ n, t: s.start + n / a.fps, neuDatei: datei, ...anders });
+        if (!anders) continue;
+        const da = angesehen && foto(angesehen, s.nr, n);
+        const gesehen = !!da && existsSync(da) && !(await pruefeFoto(datei, da));
+        alle.push({ n, t: s.start + n / a.fps, neuDatei: datei, gesehen, ...anders });
       }
     }));
-    e.anders = bleibend(e.anders.sort((x, y) => x.n - y.n), Math.max(raster, Math.round(a.fps / 2)));
+    alle.sort((x, y) => x.n - y.n);
+    const abstand = Math.max(raster, Math.round(a.fps / 2));
+    e.abweichend = bleibend(alle, abstand).length > 0;
+    e.gesehen = alle.filter((x) => x.gesehen).length;
+    e.anders = bleibend(alle.filter((x) => !x.gesehen), abstand);
     aus.push(e);
   }
   return aus;
@@ -105,7 +115,7 @@ export function berichtZeilen(ergebnis) {
     const wo = `Szene ${e.nr} (${e.name})`;
     if (e.alt === null) return `${wo}: neu, im letzten Bau nicht vorhanden`;
     const laenge = Math.abs(e.laenger) > 0.01 ? ` (Szene ist ${sek(e.laenger)} ${e.laenger > 0 ? `länger, ${e.ohne} Fotos ohne Gegenstück` : "kürzer"})` : "";
-    if (!e.anders.length) return `${wo}: gleich${laenge}`;
+    if (!e.anders.length) return `${wo}: ${e.gesehen ? "wie angesehen" : "gleich"}${laenge}`;
     return `${wo}: ${e.anders.length} von ${e.fotos - e.ohne} Fotos anders, ab ${uhr(e.anders[0].t)}${laenge}`;
   });
 }
