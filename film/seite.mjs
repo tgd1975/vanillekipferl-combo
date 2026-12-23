@@ -1,5 +1,5 @@
 // Die echte Seite in Chrome ohne Fenster, Bild für Bild mit der Filmuhr (filmuhr.js). Playwright kommt wie bei
-// tools/layout-pruefen.cjs von außerhalb: NODE_PATH auf den Ordner mit playwright-core, Chrome über CHROME.
+// tools/bilder.cjs von außerhalb (tools/browser.cjs: NODE_PATH, sonst der Zwischenspeicher von npx), Chrome über CHROME.
 import http from "node:http";
 import { createReadStream, existsSync, statSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -31,9 +31,7 @@ export function server(wurzel = WURZEL) {
 }
 
 export async function browser() {
-  let chromium;
-  try { ({ chromium } = createRequire(import.meta.url)("playwright-core")); }
-  catch { throw new Error("playwright-core fehlt: NODE_PATH=<Ordner mit playwright-core> setzen (wie bei tools/layout-pruefen.cjs)"); }
+  const { chromium } = createRequire(import.meta.url)("../tools/browser.cjs").lade("playwright-core");
   const pfad = [process.env.CHROME, "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => p && existsSync(p));
   return chromium.launch({ executablePath: pfad, headless: true,
     args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio", "--hide-scrollbars", "--force-color-profile=srgb", "--disable-gpu"] });

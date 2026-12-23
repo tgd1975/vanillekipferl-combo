@@ -7,7 +7,7 @@ Schritt.
 ## Bauen
 
 ```sh
-NODE_PATH=<Ordner mit playwright-core> node film/bauen.mjs
+node film/bauen.mjs
 ```
 
 - `--szene 6` rechnet nur die Bilder (und die MP4) dieser Szene neu; Ton und `film.json` gelten immer für alles.
@@ -19,16 +19,21 @@ NODE_PATH=<Ordner mit playwright-core> node film/bauen.mjs
 - `--buehne <Seite>` eine andere Bühnenseite als `buehne/index.html`.
 - `--vorschau` nur das Vorschaubild `docs/film/vorschau.jpg` (braucht nur die Bühne); ein voller Lauf mit MP4 macht es
   mit. Hat es sich geändert: `python3 tools/stempel.py`.
+- `--filmseite` nur, was die Filmseite aus dem Drehbuch zeigt (ohne Chrome, Sprache und Ton); jeder volle Lauf macht es
+  mit. Nach einer Änderung am Wortlaut oder an den Zeiten nötig – `tests/film.test.mjs` erinnert daran.
 
-Browser-Profile und Zwischendateien liegen unter `~/.cache/vanillekipferl-film/tmp`, weil `/tmp` dafür oft zu klein ist.
+Ein voller Bau braucht rund 4 GB unter `build/` (Bilder der Seite rund 1 GB, Bilder der Bühne rund 3 GB; Ton und
+MP4 sind dagegen klein). `build/` darf man jederzeit löschen. Browser-Profile und Zwischendateien liegen unter
+`~/.cache/vanillekipferl-film/tmp`, weil `/tmp` dafür oft zu klein ist.
 
-Es braucht Chrome (`CHROME`, sonst `/usr/bin/google-chrome`), `playwright-core` von außerhalb des Repos (wie
-`tools/layout-pruefen.cjs`), `ffmpeg`, `fluidsynth` mit `FluidR3_GM.sf2` und Python ab 3.11.
+Es braucht Chrome (`CHROME`, sonst `/usr/bin/google-chrome`), `playwright-core` von außerhalb des Repos (gesucht wie bei
+`tools/bilder.cjs`: `NODE_PATH`, sonst im Zwischenspeicher von `npx`; einmal holen mit
+`npx --yes playwright-core --version`), `ffmpeg`, `fluidsynth` mit `FluidR3_GM.sf2` und Python ab 3.11.
 
 Der technische Durchlauf der anderen Stationen (Mikro-Check, Gesangs-, Noten- und Lagentrainer, je Station ein Foto):
 
 ```sh
-NODE_PATH=<Ordner mit playwright-core> node film/durchlauf.mjs
+node film/durchlauf.mjs
 ```
 
 ## Die Stimmen
@@ -53,6 +58,7 @@ solange alle Sätze gemerkt sind.
 | `stellen.mjs` | Orte auf der Seite, auf die Bühne und Zeiger zeigen |
 | `ton.mjs`, `geraeusche.mjs`, `mischen.mjs` | Gesang (Vokal und Flöte), Instrumente, Geräusche, Mischung auf −16 LUFS |
 | `video.mjs` | Bühne abfotografieren und zu MP4 machen |
+| `filmseite.mjs` | Dauer, Ende von Teil 1 und Text zum Nachlesen in `docs/film/index.html` |
 | `durchlauf.mjs` | der technische Durchlauf |
 | `buehne/` | Figuren, Stube, Handyrahmen, Untertitel: `index.html` mit `await window.zeichne(t)` |
 
@@ -67,6 +73,13 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
 - `build/einfuehrung.mp4` (Gesang als Vokal) und `build/einfuehrung-floete.mp4`, sobald die Bühne alle Szenen zeichnen
   kann; mit `--probe` `build/probe-<Fassung>.mp4`. 1080 × 1350, 30 Bilder je Sekunde, H.264 High (yuv420p, BT.709) und
   AAC 160 kbit/s; die Einzelbilder dazu liegen verlustfrei unter `build/buehne-bilder/`
+
+## Die Filmseite
+
+`docs/film/index.html` zeigt den Film aus dem GitHub-Release `film` (`einfuehrung.mp4`; der Gesang als Vokal – soll er
+Flöte sein, kommt `einfuehrung-floete.mp4` unter demselben Namen hinein, die Seite bleibt, wie sie ist). Darunter der
+Text zum Nachlesen, erzeugt aus dem Drehbuch. Sobald Teil 1 gesehen ist, merkt sich die Seite `vk.film`
+(`docs/js/film.js`). Bis der Film freigegeben ist: `noindex` und nirgends verlinkt.
 
 ## Die Probeseite
 

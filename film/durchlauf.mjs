@@ -2,7 +2,7 @@
 // (10) und Lagentrainer (11) einmal mit Filmuhr und künstlichem Mikrofon. Je Station ein Foto unter
 // film/build/durchlauf/, dazu auf der Konsole, was die Seite dort sagt.
 //
-//     NODE_PATH=<Ordner mit playwright-core> node film/durchlauf.mjs [--nur 4,9,10,11]
+//     node film/durchlauf.mjs [--nur 4,9,10,11]
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";

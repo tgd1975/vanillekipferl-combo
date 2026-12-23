@@ -4,6 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { laden, pruefen, auswahl, anfaenge, gesamtDauer, filmSekunden, satzId, gesprochen, filmDaten, KLANG_ARTEN } from "../film/drehbuch.mjs";
 import { liedLaden, stimmNoten, singNoten, vokalVon } from "../film/szenen.mjs";
@@ -12,6 +13,8 @@ import { STELLEN } from "../film/stellen.mjs";
 import { GERAEUSCHE } from "../film/geraeusche.mjs";
 import { COMBO, klangNoten } from "../film/mischen.mjs";
 import { SR } from "../film/ton.mjs";
+import { filmSeite, teil1Ende, leseZeilen, uhr } from "../film/filmseite.mjs";
+import { teil1Gesehen } from "../docs/js/film.js";
 
 const d = laden();
 const kopie = () => structuredClone(d);
@@ -158,4 +161,30 @@ test("Übergabe an die Bühne: Zeiten ab Filmanfang, Silben aus den gesungenen T
   // aus dem Lauf und aus dem Drehbuch (Klänge mit Bewegung: Saite und Klavier sind Musik und kein Ereignis), nach der Zeit
   assert.deepEqual(f.szenen[0].ereignisse, [{ t: 1, art: "klick", nr: 5 }]);
   assert.deepEqual(f.szenen[1].ereignisse.map((e) => [e.t, e.art]), [[28, "glocke"]]);
+});
+
+test("Filmseite: Dauer, Ende von Teil 1 und Text zum Nachlesen stimmen mit dem Drehbuch überein", () => {
+  const seite = readFileSync(new URL("../docs/film/index.html", import.meta.url), "utf8");
+  assert.equal(filmSeite(seite, d), seite, "die Filmseite ist veraltet: node film/bauen.mjs --filmseite, dann python3 tools/stempel.py");
+  assert.equal(teil1Ende(d), filmSekunden(szene(9).film), "Teil 2 beginnt mit dem Gesangstrainer");
+  assert.match(seite, /<meta name="vk-film-teil1" content="99">/);
+  // jeder gesprochene Satz steht zum Lesen da
+  for (const s of d.szene) for (const z of s.zeile) if (gesprochen(z)) assert.ok(seite.includes(`</b> ${z.text}</p>`), `„${z.text}“ fehlt`);
+  // „Jetzt deine Stimme wählen“ führt zu den Kacheln des Stücks
+  assert.match(seite, new RegExp(`href="\\.\\./#${d.stueck}"`));
+  assert.match(readFileSync(new URL("../docs/index.html", import.meta.url), "utf8"), new RegExp(`id="${d.stueck}"`));
+});
+
+test("Filmseite: gesungene Zeilen werden zu lesbarem Text, ohne Silbenstriche", () => {
+  assert.deepEqual(leseZeilen(szene(12)).slice(0, 1), [{ wer: "Gesang", text: "Schlaf in himmlischer Ruh, schlaf in himmlischer Ruh!" }]);
+  assert.equal(uhr(99), "1:39");
+});
+
+test("Film gesehen: erst am Ende von Teil 1, und Vorspulen allein zählt nicht", () => {
+  const gespielt = (...a) => ({ length: a.length, start: (i) => a[i][0], end: (i) => a[i][1] });
+  assert.equal(teil1Gesehen(gespielt([0, 98]), 99, 98), false, "noch nicht dort");
+  assert.equal(teil1Gesehen(gespielt([0, 99.2]), 99, 99.2), true);
+  assert.equal(teil1Gesehen(gespielt([150, 160]), 99, 160), false, "gleich nach hinten gespult");
+  assert.equal(teil1Gesehen(gespielt([0, 30], [90, 100]), 99, 100), false, "weniger als die Hälfte davor");
+  assert.equal(teil1Gesehen(gespielt([0, 45], [90, 100]), 99, 100), true);
 });

@@ -563,6 +563,7 @@ const SEITEN = [
   { name: "Lesen Bass Einstellungen · „Stand zurücksetzen“ gefragt", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: async (p) => { await lesenBassGemerkt(p); await p.click("#wahlKopf"); await p.click("#resetBtn"); await p.waitForTimeout(300); } },
   { name: "Abzeichen mit Notenlesen in beiden Schlüsseln (Lesen Bass)", url: "/docs/abzeichen/", warte: "#abzSumme", lesen: true, vorher: async (p) => { await lesenStandAbzBass(p); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-lesen"); await p.waitForTimeout(300); } },
   { name: "Startseite mit Medaillen in beiden Schlüsseln (Lesen Bass)", url: "/docs/", warte: ".tile", lesen: true, vorher: async (p) => { await lesenStandAbzBass(p); await p.reload({ waitUntil: "load" }); await p.waitForSelector(".abz-reihe-liste .medaille"); await p.waitForTimeout(300); } },
+  { name: "Filmseite", url: "/docs/film/", warte: "video" },
   ...handbuch.map((h) => ({ name: `Handbuch ${h}`, url: `/docs/handbuch/${h === "index" ? "" : h + ".html"}`, warte: ".hb-nav" })),
 ];
 const FORMATE = [

@@ -1,9 +1,11 @@
 // Baut den Film: Sprache, Bilder der echten Seite, Ton in zwei Fassungen, film.json für die Bühne und – sobald die
 // Bühne (film/buehne/index.html) alle Szenen zeichnen kann – die MP4 und das Vorschaubild der Probeseite
-// (docs/film/vorschau.jpg; ändert es sich, danach python3 tools/stempel.py).
+// (docs/film/vorschau.jpg) und schreibt, was die Filmseite docs/film/index.html aus dem Drehbuch zeigt (ändert sich
+// eines davon, danach python3 tools/stempel.py).
 //
-//     NODE_PATH=<Ordner mit playwright-core> node film/bauen.mjs [--szene 6] [--probe] [--entwurf] [--parallel 4]
+//     node film/bauen.mjs [--szene 6] [--probe] [--entwurf] [--parallel 4]
 //                                                               [--frisch] [--buehne <Seite>] [--vorschau]
+//                                                               [--filmseite]
 //
 // --szene n    nur die Bilder (und die MP4) dieser Szene neu; Ton und film.json gelten immer für alles
 // --probe      nur die Probeszene (Szene 5 und 6), für sich gezählt ab 0:00
@@ -12,6 +14,7 @@
 // --frisch     auch die Schrittliste neu singen (sonst gemerkt unter build/cache)
 // --buehne p   eine andere Bühnenseite als film/buehne/index.html (muss im Repo liegen)
 // --vorschau   nur das Vorschaubild (ohne Sprache, Seite und Ton)
+// --filmseite  nur die Filmseite aus dem Drehbuch (ohne Chrome, Sprache und Ton)
 //
 // Browser-Profile und Zwischendateien liegen unter ~/.cache/vanillekipferl-film/tmp (/tmp ist dafür oft zu klein).
 import { execFileSync } from "node:child_process";
@@ -29,10 +32,11 @@ import { startLauf, hauptLauf, finaleLauf } from "./haupt.mjs";
 import { gesangsLauf, lesenLauf, lagenLauf } from "./trainer.mjs";
 import { mischen } from "./mischen.mjs";
 import { buehneBilder, mp4, vorschauBild } from "./video.mjs";
+import { filmSeite } from "./filmseite.mjs";
 
 const { values: a } = parseArgs({ options: { szene: { type: "string" }, probe: { type: "boolean", default: false },
   entwurf: { type: "boolean", default: false }, parallel: { type: "string" }, frisch: { type: "boolean", default: false },
-  buehne: { type: "string" }, vorschau: { type: "boolean", default: false } } });
+  buehne: { type: "string" }, vorschau: { type: "boolean", default: false }, filmseite: { type: "boolean", default: false } } });
 
 const BUILD = join(WURZEL, "film", "build");
 const ARTEN = ["vokal", "floete"];   // die erste ist die Vorgabe
@@ -40,6 +44,7 @@ const start = Date.now();
 const sag = (text) => console.log(`[${String(Math.round((Date.now() - start) / 1000)).padStart(3)} s] ${text}`);
 const buehne = resolve(a.buehne || join(WURZEL, "film", "buehne", "index.html"));
 const VORSCHAU = join(WURZEL, "docs", "film", "vorschau.jpg");
+const FILMSEITE = join(WURZEL, "docs", "film", "index.html");
 process.env.TMPDIR = join(homedir(), ".cache", "vanillekipferl-film", "tmp");   // Chrome und FluidSynth, auch als Kinder
 mkdirSync(process.env.TMPDIR, { recursive: true });
 
@@ -52,12 +57,23 @@ async function vorschau(br, web) {
   sag(`${relative(WURZEL, VORSCHAU)}: ${Math.round(jpg.length / 1000)} KB (Güte ${guete}), ${neu ? "neu – python3 tools/stempel.py ausführen" : "unverändert"}`);
 }
 
+async function filmseite(d) {
+  const alt = await readFile(FILMSEITE, "utf8"), neu = filmSeite(alt, d);
+  if (neu !== alt) await writeFile(FILMSEITE, neu);
+  sag(`${relative(WURZEL, FILMSEITE)}: ${neu === alt ? "unverändert" : "neu – python3 tools/stempel.py ausführen"}`);
+}
+
 // die Szenen, für die die Bühne noch keine Zeichnung hat (szenen/<nr>-….js neben der Seite)
 function ohneZeichnung(szenen) {
   const ordner = join(dirname(buehne), "szenen");
   if (!existsSync(ordner)) return [];
   const da = new Set(readdirSync(ordner).map((f) => parseInt(f, 10)));
   return szenen.map((s) => s.nr).filter((nr) => !da.has(nr));
+}
+
+if (a.filmseite) {
+  await filmseite(laden());
+  process.exit(0);
 }
 
 if (a.vorschau) {
@@ -68,6 +84,7 @@ if (a.vorschau) {
 }
 
 const ganz = laden();
+if (!a.probe) await filmseite(ganz);
 const d = a.probe ? auswahl(ganz, [5, 6]) : ganz;
 const nur = a.szene === undefined ? null : d.szene.findIndex((s) => s.nr === +a.szene);
 if (nur === -1) { console.error(`Szene ${a.szene} steht nicht im Drehbuch (${d.szene.map((s) => s.nr).join(", ")})`); process.exit(1); }

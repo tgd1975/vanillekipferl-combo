@@ -219,8 +219,10 @@ sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/er
 
 ## Einführungsfilm
 
-`film/` baut den Film „Drei Tipps genügen“ aus einem Drehbuch und der echten Übungsseite ([`film/README.md`](film/README.md));
-bisher gibt es die Probeszene auf `docs/film/probe.html`, auf die nichts verlinkt.
+`film/` baut den Film „Drei Tipps genügen“ aus einem Drehbuch und der echten Übungsseite ([`film/README.md`](film/README.md)).
+Gezeigt wird er auf `docs/film/`: Film aus dem GitHub-Release `film`, darunter der Text zum Nachlesen aus dem Drehbuch.
+Bis der Besitzer den Film gesehen hat, ist die Seite `noindex` und nirgends verlinkt. Die Probeszene liegt weiter auf
+`docs/film/probe.html`.
 
 ## Gestaltung
 
