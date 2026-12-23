@@ -47,8 +47,9 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
 Ändert der Zweig den Einführungsfilm (`film/`), gelten `film/GESTALTUNG.md` und die Befehle in `film/README.md`; das Bild
 (Figuren, Lesbarkeit, Zusammenhang) kritisiert der Agent `filmkritiker`, nicht du.
 
-- `pruefen.mjs` statt eigener Skripte. Es läuft im Worktree, denn dort liegt der Bau (git archive nimmt `film/build/`
-  nicht mit), und schreibt nur darunter. Selbst baust du den Film nicht.
+- `pruefen.mjs` statt eigener Skripte, im Worktree (dort liegt der Bau, git archive nimmt `film/build/` nicht mit):
+  `node film/pruefen.mjs --bau <Bau> --ziel <Scratchpad>/film` schreibt nur ins Ziel. Rückgabe 0 in Ordnung, 1 mindestens
+  ein ✗, 2 gar nicht prüfbar. Selbst baust du den Film nicht.
 - **Passt der Bau zum Zweigstand?** Nach dem letzten Commit an Drehbuch, Läufen oder Bühne gebaut, `pruefung.json` gehört zu
   genau dieser MP4. Ist laut Auftrag erst Entwurf und Skizze gemacht, fehlt der volle Bau mit Absicht.
 - Filmseite (`docs/film/index.html`) und Vorschaubild passen zum Drehbuch, der Stempel ist aktuell.

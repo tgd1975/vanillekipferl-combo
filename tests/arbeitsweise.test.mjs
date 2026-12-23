@@ -69,12 +69,12 @@ test("Pfade, die Skills und Agenten in Backticks nennen, gibt es", () => {
     ...skills.map((s) => join(".claude", "skills", s, "SKILL.md")),
     ...agenten.map((a) => join(".claude", "agents", a + ".md")),
   ];
-  const WURZELN = /^(tools|tests|docs\/(?:js|css|handbuch|gesang)|konzept\/|besetzung\.toml|README\.md|TODO\.md|GESTALTUNG\.md|\.claude)/;
+  const WURZELN = /^(tools|tests|docs\/(?:js|css|handbuch|gesang)|film\/|konzept\/|besetzung\.toml|README\.md|TODO\.md|GESTALTUNG\.md|\.claude)/;
   const ZIELE = ["tests/proben/"];   // Ablage für künftige echte Proben, noch ohne Datei im Repo
   const fehlend = [];
   for (const d of dateien) {
     for (const [, pfad] of lies(d).matchAll(/`([^`\s]+)`/g)) {
-      if (!WURZELN.test(pfad) || /[<>*…{}$]/.test(pfad) || /^\.\.\//.test(pfad) || ZIELE.includes(pfad)) continue;
+      if (!WURZELN.test(pfad) || /[<>*…{}$]/.test(pfad) || /^\.\.\//.test(pfad) || ZIELE.includes(pfad) || pfad.startsWith("film/build")) continue;   // film/build/ ist erzeugt, nicht im Repo
       if (!existsSync(join(WURZEL, pfad))) fehlend.push(`${d}: ${pfad}`);
     }
   }
@@ -236,6 +236,7 @@ test("Workflow film-aendern: Entwurf, Kritik und Prüfer, ein voller Bau, Schlus
   const r = await workflowLaufen("film-aendern.js", FILM_ARGS, (a) => (a === "umsetzer" ? { mp4: MP4 } : {}));
   assert.deepEqual(art(r), ["umsetzer", "filmkritiker", "pruefer", "umsetzer", "filmkritiker"]);
   assert.match(r.auftraege[0].text, /Noch kein voller Bau/);
+  for (const x of r.auftraege) assert.ok(!x.text.includes("--holen"), `${x.art}: --holen ist kein Schritt des Workflows`);
   assert.match(r.auftraege[3].text, /der eine volle Bau/);
   assert.ok(r.auftraege[4].text.includes(MP4), "Schlussprüfung bekommt die MP4");
   assert.ok(r.auftraege[1].schema.properties.befunde.items.required.includes("bau"));
@@ -306,7 +307,11 @@ test("Workflow film-pruefen: Filmkritiker und Prüfer sehen denselben Bau an und
   assert.deepEqual(art(r).sort(), ["filmkritiker", "pruefer"]);
   assert.equal(r.ergebnis.freigabe, true);
   assert.equal(r.ergebnis.bau, "~/.cache/vanillekipferl-film/letzter-bau");
-  for (const x of r.auftraege) assert.match(x.text, /keine Änderung/);
+  for (const x of r.auftraege) {
+    assert.match(x.text, /keine Änderung/);
+    assert.match(x.text, /pruefen\.mjs --bau ~\/\.cache\/vanillekipferl-film\/letzter-bau --ziel <Scratchpad>/, `${x.art}: der letzte Bau wird nur gelesen`);
+    assert.match(x.text, /Kein --holen/);
+  }
   laedtNieHoch(r);
   const zweig = await workflowLaufen("film-pruefen.js", { worktree: "../w", zweig: "film-x", schwerpunkt: "Szene 3" });
   assert.equal(zweig.ergebnis.bau, "../w/film/build");

@@ -96,8 +96,9 @@ let umsetzer = await agent(
   `Schritt: Einführungsfilm ändern (Szenen ${SZENEN}) – Zweig ${a.kurzname}, Worktree ${WORKTREE} ` +
   (a.weiter ? '(existiert schon; nicht neu anlegen).' : '(neu anlegen, von main).') +
   ` Es gilt der Abschnitt „Film“ deiner Definition.\n\nAuftrag:\n${a.auftrag}\n\n${ENTSCHIEDEN}${ANTWORTEN}` +
-  `Ziel dieses Schritts: den letzten Bau holen (--holen), Drehbuch, Läufe und Bühne ändern, Entwurf der betroffenen Szenen, dann die Skizze ` +
-  `des ganzen Films; die Bögen selbst ansehen, committen, melden. Noch kein voller Bau – der kommt erst nach der Kritik.\n${GRENZEN}${UNTERLAGEN}\n` +
+  `Ziel dieses Schritts: Drehbuch, Läufe und Bühne ändern, Entwurf der betroffenen Szenen, dann die Skizze des ganzen Films (sie vergleicht ` +
+  `selbst mit dem letzten Bau, Bögen unter film/build/skizze/boegen/); die Bögen selbst ansehen, committen, melden. Noch kein voller Bau – der ` +
+  `kommt erst nach der Kritik.\n${GRENZEN}${UNTERLAGEN}\n` +
   `Kurzname für Zweig und Worktree: ${a.kurzname}`,
   { agentType: 'umsetzer', phase: 'Entwurf', label: 'Umsetzer: Entwurf und Skizze', schema: UMSETZER })
 if (!umsetzer) throw new Error('Der Umsetzer hat kein Ergebnis geliefert – Lauf abgebrochen (Worktree prüfen: ' + WORKTREE + ')')
@@ -118,12 +119,12 @@ while (!halt && runde < MAX_RUNDEN) {
   phase('Kritik')
   const kopf = `Zweig ${zweig}, Worktree ${worktree}. Schritt: Änderung am Einführungsfilm, Szenen ${SZENEN} – kein Konzept-Schritt, du prüfst ` +
     `gegen den Auftrag:\n${a.auftrag}\n${ENTSCHIEDEN}${ANTWORTEN}` +
-    `Stand: Entwurf und Skizze, noch kein voller Bau (Absicht). Die Skizze liegt unter ${worktree}/film/build/skizze/; eine MP4 des ganzen ` +
-    `Films unter film/build/ ist noch die des letzten Baus, nicht der neue Stand. Du änderst nichts. Je Befund im Feld „bau“, was die ` +
-    `Behebung braucht.\n${UNTERLAGEN}`
+    `Stand: Entwurf und Skizze, noch kein voller Bau (Absicht). Die Bögen der Skizze liegen unter ${worktree}/film/build/skizze/boegen/, je ` +
+    `geänderter Szene auch vergleich-szene-NN.jpg (alt | neu gegen den letzten Bau). Eine ganze MP4 unter film/build/ stammt, falls vorhanden, ` +
+    `aus einem früheren Lauf und ist nicht der neue Stand. Du änderst nichts. Je Befund im Feld „bau“, was die Behebung braucht.\n${UNTERLAGEN}`
   const rs = await parallel([
-    () => agent(`${kopf}\nSieh den Film an: zuerst Szene ${SZENEN}, dann die Nachbarn, dann den ganzen Film; dichte Bögen mit ` +
-      `node film/pruefen.mjs --szene n im Worktree. Gib dein Urteil.`,
+    () => agent(`${kopf}\nSieh den Film an: zuerst Szene ${SZENEN}, dann die Nachbarn, dann den ganzen Film; dichte Bögen aus dem Entwurf mit ` +
+      `node film/pruefen.mjs --szene n --ziel <Scratchpad>/film im Worktree. Gib dein Urteil.`,
       { agentType: 'filmkritiker', phase: 'Kritik', label: `Filmkritiker, Runde ${runde}`, schema: URTEIL }),
     () => agent(`${kopf}\nPrüfe technisch nach deinem Abschnitt „Film“ (Auftrag, Drehbuch und Code, Tests, Filmseite und Vorschaubild, ` +
       `Projektregeln). Das Bild prüft der Filmkritiker, die dichten Bögen macht er. Gib dein Urteil.`,
@@ -161,8 +162,8 @@ if (!halt && !abbruch) {
     `Schritt: Einführungsfilm, voller Bau – Zweig ${zweig}, Worktree ${worktree} (existiert). Du bist allein: kein anderer Agent läuft.\n` +
     (rest ? `Offene Befunde der letzten Runde zuerst beheben, soweit ohne Entscheidung des Besitzers, dann die Skizze noch einmal:\n${rest}\n` : 'Keine offenen Befunde.\n') +
     `Dann der eine volle Bau (node film/bauen.mjs, im Hintergrund – er dauert länger, als ein Befehl im Vordergrund laufen darf; während er ` +
-    `läuft, nichts Schweres), danach node film/pruefen.mjs und die Bögen unter film/build/boegen/ ansehen, Filmseite und Stempel, erst dann die ` +
-    `Tests; committen und melden. Im Feld „mp4“ der Pfad der fertigen MP4.\n\n` +
+    `läuft, nichts Schweres), danach node film/pruefen.mjs (jedes ✗ und jeden offenen Punkt beheben oder melden) und die Bögen unter ` +
+    `film/build/boegen/ ansehen, Filmseite und Stempel, erst dann die Tests; committen und melden. Im Feld „mp4“ der Pfad der fertigen MP4.\n\n` +
     `Der Auftrag:\n${a.auftrag}\n${ENTSCHIEDEN}${ANTWORTEN}${GRENZEN}${UNTERLAGEN}\nKurzname für Zweig und Worktree: ${a.kurzname}`,
     { agentType: 'umsetzer', phase: 'Voller Bau', label: 'Umsetzer: voller Bau', schema: BAU })
   agenten += 1

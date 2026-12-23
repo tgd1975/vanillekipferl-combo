@@ -44,19 +44,18 @@ const URTEIL = {
 
 const kopf = `Einführungsfilm prüfen: Zweig ${zweig}${a.worktree ? `, Worktree ${a.worktree}` : ''}. Fertiger Film: Bau ${BAU}` +
   `${BAU === LETZTER ? ' (der letzte Bau – er gehört zum Film, der online ist)' : ''}. Kein Konzept-Schritt, keine Änderung: du prüfst den ` +
-  `Film, wie er ist; nichts committen, nichts neu bauen, nichts ins Release laden. Die Werkzeuge arbeiten auf film/build des Checkouts, in dem ` +
-  `du sie aufrufst. Liegt der Bau woanders, sieh seine Bögen unter ${BAU}/boegen/ an; einen vorhandenen Bau überschreibst du nie. ` +
-  `Je Befund im Feld „bau“, was die Behebung braucht.` +
+  `Film, wie er ist; nichts committen, nichts bauen, nichts ins Release laden. Geprüft wird mit node film/pruefen.mjs --bau ${BAU} ` +
+  `--ziel <Scratchpad>/film${a.worktree ? ', aufgerufen im Worktree' : ''}: Ergebnis und Bögen landen nur im Ziel; dichte Bögen einer Szene ` +
+  `dazu mit --szene n. Kein --holen, keine Kopie des Baus. Je Befund im Feld „bau“, was die Behebung braucht.` +
   (a.schwerpunkt ? `\nSchwerpunkt: ${a.schwerpunkt}` : '') +
   `\nUnterlagen: film/GESTALTUNG.md, film/README.md, konzept/erledigt/einfuehrungsfilm.md, Skill film-drehen.`
 
 phase('Prüfen')
 const rs = await parallel([
-  () => agent(`${kopf}\nSieh den ganzen Film an und gib dein Urteil. Fehlen Bögen und ist film/build leer, holt node film/bauen.mjs --holen den ` +
-    `letzten Bau; sonst nenne unter „nichtGeprueft“, was du nicht sehen konntest.`,
+  () => agent(`${kopf}\nSieh den ganzen Film an und gib dein Urteil. Was die Bögen nicht zeigen, nennst du unter „nichtGeprueft“.`,
     { agentType: 'filmkritiker', phase: 'Prüfen', label: 'Filmkritiker', schema: URTEIL }),
-  () => agent(`${kopf}\nPrüfe technisch nach deinem Abschnitt „Film“: Prüfergebnis des Baus (pruefung.json), passt er zum Zweigstand, Filmseite ` +
-    `und Vorschaubild, Tests. Du holst keinen Bau. Das Bild prüft der Filmkritiker.`,
+  () => agent(`${kopf}\nPrüfe technisch nach deinem Abschnitt „Film“: die Punkte von pruefen.mjs, passt der Bau zum Zweigstand, Filmseite und ` +
+    `Vorschaubilder, Tests. Das Bild prüft der Filmkritiker.`,
     { agentType: 'pruefer', phase: 'Prüfen', label: 'Prüfer', schema: URTEIL }),
 ])
 const kritik = rs[0]

@@ -25,13 +25,15 @@ Alles im Worktree aus dem Auftrag aufrufen:
 
 | Was | Wo oder womit |
 |---|---|
-| Bögen der Skizze (ganzer Film) | `film/build/skizze/` |
-| dichte Bögen einer Szene, auch aus einem Entwurf | `node film/pruefen.mjs --szene n` |
-| Bögen des fertigen Films | `film/build/boegen/` |
-| Einzelbild in voller Größe, wo ein Bogen nicht reicht | `node film/buehne/bogen.mjs --einzeln <Scratchpad>/bilder 12.5,13` |
+| Bögen der Skizze (ganzer Film) | `film/build/skizze/boegen/`: `szene-NN.jpg` oder `szene-NN-k.jpg` |
+| was sich gegen den letzten Bau geändert hat | ebendort `vergleich-szene-NN.jpg`, alt \| neu |
+| dichte Bögen einer Szene, aus einem Entwurf oder dem fertigen Film | `node film/pruefen.mjs --szene n --ziel <Scratchpad>/film` |
+| Bögen des fertigen Films | `film/build/boegen/`: `film-NN`, `tipps-NN`, `grenzen-NN`, `untertitel-NN` |
+| der letzte Bau (der Film online) | `node film/pruefen.mjs --bau ~/.cache/vanillekipferl-film/letzter-bau --ziel <Scratchpad>/film`, dicht mit `--szene n`; kein `--holen`, keine Kopie |
+| Einzelbild in voller Größe, wo ein Bogen nicht reicht (nur mit Daten unter `film/build/`) | `node film/buehne/bogen.mjs --einzeln <Scratchpad>/bilder 12.5,13` |
 
-Keine eigenen Prüfskripte. Gibt es erst eine Skizze oder einen Entwurf, kann unter `film/build/` noch die MP4 des letzten
-Baus liegen – sie ist dann nicht der neue Stand.
+Keine eigenen Prüfskripte. Gibt es erst eine Skizze oder einen Entwurf, stammt eine ganze MP4 unter `film/build/` aus einem
+früheren Lauf – sie ist nicht der neue Stand.
 
 Sieh jeden Bogen mit Read wirklich an und sag im Bericht, welche. Was du nicht angesehen hast, hast du nicht geprüft.
 
@@ -44,8 +46,8 @@ Sieh jeden Bogen mit Read wirklich an und sag im Bericht, welche. Was du nicht a
 ## Was du prüfst
 
 Jede Regel aus `film/GESTALTUNG.md`. Dazu: Passt, was im Bild passiert, zum Drehbuch und zum gesprochenen Satz? Ist etwas
-unverständlich oder verwirrend? Den Ton beurteilst du nur, soweit er messbar ist (`film/build/pegel.json`,
-`film/build/pruefung.json`, Zeiten in `film.json`) – gehört hast du nichts.
+unverständlich oder verwirrend? Den Ton beurteilst du nur, soweit er messbar ist (`pegel.json` und `film.json` im Bau,
+`pruefung.json` im Bau oder im `--ziel`) – gehört hast du nichts.
 
 Geschmack ist kein Befund, sondern höchstens eine Frage an den Besitzer.
 

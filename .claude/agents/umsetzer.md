@@ -153,8 +153,10 @@ des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die 
 Ändert der Auftrag den Einführungsfilm (`film/`), gilt zusätzlich:
 
 - Vor der Arbeit `film/GESTALTUNG.md` und den Skill `film-drehen` lesen.
-- Zuerst `--holen` (der letzte Bau), dann Entwurf der Szene, dann die Skizze des ganzen Films, **erst dann** der volle
-  Bau. Verlangt der Auftrag Halt nach der Skizze, baust du nicht voll. Die Befehle stehen in `film/README.md`.
+- Zuerst der Entwurf der Szene, dann die Skizze des ganzen Films, **erst dann** der volle Bau. Verlangt der Auftrag Halt
+  nach der Skizze, baust du nicht voll. Die Befehle stehen in `film/README.md`.
+- `--holen` nur, wenn sich ausschließlich die Zeichnung der Bühne ändert: dann `--holen`, ändern, `--nur-film` statt eines
+  vollen Baus. Entwurf und Skizze brauchen es nicht.
 - Ein voller Bau dauert länger, als ein Befehl im Vordergrund laufen darf: im Hintergrund starten. Während er läuft, nichts
   Schweres: keine Tests, keine Layout-Prüfung, kein zweiter Bau.
 - Keine eigenen Prüfskripte, sondern `pruefen.mjs` und die Bögen, mit Read angesehen. Fotos der Website (Ablauf,

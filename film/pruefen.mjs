@@ -194,7 +194,7 @@ export async function pruefen({ bau = join(WURZEL, "film", "build"), ziel = bau,
   for (const p of punkte) sag(zeile(p));
   if (vergleich.grund) sag(`– Vergleich mit dem letzten Bau: ${vergleich.grund}`);
   else {
-    sag(`\nGegen ${kurz(vergleich.ordner)} (Auskunft, kein Fehler – nur die gewollten Szenen sollen anders sein):`);
+    sag(`\nGegen ${kurz(vergleich.ordner)} (Auskunft, kein Fehler – nur die gewollten Szenen sollen anders sein; in Szene 10 und 11 fallen einzelne Übergänge der Seite auch ohne Änderung anders aus):`);
     for (const z of vergleichZeilen(vergleich)) sag(`  ${z}`);
   }
   if (liste) boegenListe(liste);
