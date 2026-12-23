@@ -8,7 +8,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
-- [ ] TD-82 - **Neue Filmfassung am Handy mit Ton ansehen:** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ – vor allem 0:35 bis 0:45 (♫ Spuren): Hört man, dass Klavier und Bass wegfallen, und passt die kurze Pause nach „Tipp auf Spuren.“? Wenn möglich auch auf einem iPhone. Bisher nur im Chrome am Rechner geprüft, nicht angehört. *(Chat Einführungsfilm)*
 - [ ] TD-80 - **Schüttelei-Karte am Handy ansehen:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=schuettelei am echten Handy öffnen und beim Abspielen ein Ei antippen – ganz lesbar, ohne seitliches Wischen, springt die Stelle? Bisher nur im Chrome ohne Fenster geprüft. *(Handy-Layout)*
 - [ ] TD-72 - **Abspielen am Handy ausprobieren:** „Stille Nacht“, Alt 1 am vivo V21 abspielen (https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1) – sind Ton und Strich jetzt flüssig, und springt die Zeile rechtzeitig um (schon eine Dreiviertelsekunde vor dem Zeilenende, die neue Zeile oben, die nächste meist schon zu sehen)? Wenn es noch stottert, im Viewer unter ⋯ Mehr „Protokoll kopieren“ und in den Chat: die neue Zeile „Wiedergabe: …“ zeigt Unterläufe der Audio-Ausgabe und lange Bilder. *(Abspielen Handy)*
 - [ ] TD-71 - **Mundharmonika-Takte mit der Combo ausprobieren:** sobald „Stille Nacht“ mit der neuen Kachel „Mundharmonika“ online ist – mit der echten C-Mundharmonika die Lochzeile spielen (zuerst die grauen Takte 1, 2, 6, 8, dann die übrigen), im Mikro-Check „Probe aufnehmen“ für ein paar Töne (Löcher 4 bis 9 gepustet und gezogen) und im Viewer „Aufnehmen“: erkennt der Trainer die Töne richtig (Oktave, gezogene Töne, Loch 8 und 9 in Takt 3 und 9), ist die Lochzeile gut lesbar (Größe der Zahlen, Minus, graue Takte) am Handy und gedruckt, klingt „Abspielen“ (Zungenklang) brauchbar? Was fehlt oder stört, in den Chat; die Probe-Dateien (nur Mundharmonika-Töne) für die Tests gehen ins private Repo. *(Mundharmonika)*
@@ -27,6 +26,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-82 - **Neue Filmfassung am Handy mit Ton ansehen:** passt alles; die Spuren-Stelle bleibt, wie sie ist (Pause und Lautstärke von Klavier und Bass). [2026-12-23]
 - [x] TD-78 - **Stufe 2 (Film):** Film mit der Spuren-Stelle (2:55) online, dazu die Karte auf der Startseite und der Handbuch-Link; die Probeseite ist weg – konzept/erledigt/einfuehrungsfilm.md (2ae1c38). [2026-12-23]
 - [x] TD-81 - **Einführungsfilm ansehen und freigeben:** freigegeben („großartig geworden“); Karte und Handbuch-Link gehen mit der neuen Fassung samt Spuren-Stelle online. [2026-12-23]
 - [x] TD-79 - **Klang des Gesangs wählen (E-5):** der gesungene Vokal bleibt. [2026-12-23]
