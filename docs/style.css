@@ -69,7 +69,7 @@ a { color: var(--accent); }
 .filmkarte-link:focus-visible { outline: none; }
 .filmkarte-link:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 1px; }
 .filmkarte-zeile { display: block; margin-top: 2px; }
-.filmkarte-nicht { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); font-size: .92rem; cursor: pointer; }
+.filmkarte-nicht { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; color: var(--muted); font-size: .92rem; cursor: pointer; }
 .filmkarte-nicht input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 .filmkarte-hinweis { margin: 0; font-size: .85rem; font-weight: 600; }
 .filmkarte-hinweis:not(:empty) { position: relative; z-index: 1; padding-bottom: 4px; }
@@ -164,8 +164,9 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
   .inh-liste a { font-size: .88rem; line-height: 1.25; }
   .gruppe { margin-top: 26px; }
 }
-/* ganz schmales Handy (320px): die drei Kästchen der Inhaltsangabe bleiben nebeneinander im Bild */
-@media (max-width: 340px) {
+/* schmales Handy (320 bis 364px): die drei Kästchen der Inhaltsangabe bleiben nebeneinander im Bild – in der normalen Größe
+   ragt „Werkzeuge“ dort rechts hinaus */
+@media (max-width: 364px) {
   .inhalt { gap: 4px; }
   .inh-gruppe { padding: 6px 5px; }
   .inh-titel { font-size: .62rem; letter-spacing: 0; }

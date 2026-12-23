@@ -12,7 +12,7 @@
  *     Kacheln im Bild, waagrechtes Überlaufen; Startseite: „weiter üben“ in beiden Hochformaten im ersten Bild; nur bei
  *     390×844 (so legt es das Konzept fest, Stufe 4) die erste Kachelreihe des obersten Stücks im ersten Bild, wenn es kein
  *     „weiter üben“ gibt (die Abzeichen-Reihe zählt dabei mit höchstens 80px nicht mit, die Film-Karte mit höchstens
- *     60px), dessen Kacheln enden vor zwei
+ *     135px), dessen Kacheln enden vor zwei
  *     Bildschirmhöhen, die jedes weiteren Stücks höchstens eine Bildschirmhöhe unter dem Anfang seines Blocks;
  *     Schüttelei-Karte hochkant: nichts seitlich, kein Scrollen im Rahmen, Ei-Zellen 44px hoch (Meldung, sonst).
  * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb (tools/browser.cjs sucht es).
