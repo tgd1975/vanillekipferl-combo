@@ -20,6 +20,7 @@
     return {
       ab, takt, dauer: silben?.dauer ?? 3.43, ende: B.klemm(takt + 3.8, takt + 3, sterne[0]), zus: sterne[0] - 0.22, sterne, liste, tueren,
       nochmal: B.t1.tipp(q, /nochmal/i, takt - 0.34, "nochmal", [60, 134]),
+      auf: B.t1.tipp(q, /schrittliste/i, liste, "schrittliste", [147, 82]),
       na: B.t1.zeile(q, "K", 0, ab + 5).t, nur: B.t1.zeile(q, "K", 1, liste).t, teil: B.t1.zeile(q, "K", 2, ab + 9).t,
     };
   }
@@ -46,7 +47,8 @@
       return H().nah(strich - 236 * 0.66, streifen.y - 6);
     }
     const sterne = q.lage("sterne", t) || { y: 169 };
-    return H().fahrt(t, [[0, H().schirm(sterne.y - 68, 0, 350)], [Z.liste - 0.05, RECHTS, 0.55]]);
+    // vor dem Aufklappen rückt die Zeile „Schritt 2 von 18 ▾“ ins Bild, die angetippt wird
+    return H().fahrt(t, [[0, H().schirm(sterne.y - 68, 0, 350)], [Z.auf.t - 0.75, H().schirm(56, 0, 350), 0.4], [Z.liste - 0.05, RECHTS, 0.55]]);
   }
 
   function kekserl(t, Z) {
@@ -76,13 +78,15 @@
       p.armL = [B.misch(p.armL[0], 150, singt), B.misch(p.armL[1], 268, singt)]; p.armVorne = [singt > 0.5, false];
     }
     // drei Sterne: Jubel
-    const jubel = B.fenster(t, Z.sterne[0], Z.liste - 0.1, 0.2, 0.25);
+    const jubel = B.fenster(t, Z.sterne[0], Z.liste - 0.5, 0.2, 0.25);
     if (jubel > 0) {
       const h = Math.abs(Math.sin((t - Z.sterne[0]) * 7.4));
       p.hoch += h * 60 * jubel; p.fussL[1] -= h * 50 * jubel; p.fussR[1] -= h * 50 * jubel;
       p.augen = "froh"; p.mund = { art: "offen", auf: 0.85 }; p.brauen = { hoch: 10, schraeg: 0.3, bogen: 1 };
       p.armL = [B.misch(p.armL[0], 30, jubel), B.misch(p.armL[1], 96, jubel)]; p.armR = [B.misch(p.armR[0], 390, jubel), B.misch(p.armR[1], 96, jubel)];
     }
+    // hüpft noch einmal hinauf und klappt die Schrittliste auf
+    if (Math.abs(t - Z.auf.t) < 0.6) B.t1.satz(p, t, { t: Z.auf.t, x: 590, hoehe: 700, halb: 0.28, von: KEK.x, nach: KEK.x });
     // Kalender: staunt, lacht bei den Bildern, schaut am Ende neugierig auf das letzte Türchen
     if (t > Z.liste) {
       p.blick = [-0.8, -0.8]; p.augen = "gross"; p.mund = { art: "lach" }; p.brauen = { hoch: 7, schraeg: 0, bogen: 1 };
@@ -206,8 +210,11 @@
     B.zimtstange(g, kip, Pk);
     const ziel = m.punkt(Z.nochmal.x, Z.nochmal.y);
     if (Math.abs(t - Z.nochmal.t) < 0.3) B.t1.recken(kek, t, Z.nochmal.t, ziel);
+    const knopf = m.punkt(Z.auf.x, Z.auf.y), tippt = Math.abs(t - Z.auf.t) < 0.3;
+    if (tippt) B.t1.recken(kek, t, Z.auf.t, knopf);
     const Pe = B.kekserl.zeichne(g, kek);
     if (t < Z.takt) B.t1.stups(g, t, Z.nochmal.t, Pe.handL, ziel);
+    if (tippt) B.t1.stups(g, t, Z.auf.t, Pe.handL, knopf);
     // die Staubfahne hinter der gefegten Lacke
     const fahne = B.fenster(t, Z.ab + 0.18, Z.ab + 0.55, 0.1, 0.3);
     if (fahne > 0) B.requisiten.wolke(g, t, 880 + weg * 170, 1150, 60 + weg * 90, 34 + weg * 30, fahne * 0.85, 3, 14);

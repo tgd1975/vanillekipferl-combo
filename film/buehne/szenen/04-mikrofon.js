@@ -110,8 +110,8 @@
     const k = klatschen(t, Z);
     if (k.da > 0) {
       const zu = k.zu;
-      p.armL = [B.misch(p.armL[0], B.misch(86, 196, zu), k.da), B.misch(p.armL[1], 226, k.da)];
-      p.armR = [B.misch(p.armR[0], B.misch(334, 224, zu), k.da), B.misch(p.armR[1], 226, k.da)];
+      p.armL = [B.misch(p.armL[0], B.misch(86, 196, zu), k.da), B.misch(p.armL[1], 292, k.da)];   // vor dem Schal, weit unter dem Mund
+      p.armR = [B.misch(p.armR[0], B.misch(334, 224, zu), k.da), B.misch(p.armR[1], 292, k.da)];
       p.armVorne = [true, true]; p.augen = "froh"; p.mund = { art: "lach" }; p.hoch += k.schlag * 16; p.sy *= 1 - k.schlag * 0.04;
     }
     // dann schaut es verblüfft zur Wolke
@@ -132,7 +132,8 @@
   function klatschen(t, Z) {
     const da = B.fenster(t, Z.klatsch[0] - 0.45, Z.klatsch[Z.klatsch.length - 1] + 0.25, 0.2, 0.2);
     let zu = 0, schlag = 0, n = 0;
-    for (const k of Z.klatsch) { zu = Math.max(zu, B.fenster(t, k - 0.04, k + 0.08, 0.16, 0.14)); schlag = Math.max(schlag, B.buckel(t, k - 0.02, 0.18)); if (t >= k) n++; }
+    // ganz zusammen (zu = 1) beim Klatschton k, zwei Bilder lang
+    for (const k of Z.klatsch) { zu = Math.max(zu, B.fenster(t, k - 0.18, k + 0.18, 0.16, 0.14)); schlag = Math.max(schlag, B.buckel(t, k - 0.02, 0.18)); if (t >= k) n++; }
     return { da, zu, schlag, n };
   }
 
@@ -162,6 +163,7 @@
     if (k.da > 0) {
       p.armL = [B.misch(p.armL[0], B.misch(70, 226, k.zu), k.da), B.misch(p.armL[1], 176, k.da)];
       p.armR = [B.misch(p.armR[0], B.misch(410, 254, k.zu), k.da), B.misch(p.armR[1], 176, k.da)];
+      p.bogenL = 1 - 2 * k.zu * k.da; p.bogenR = -p.bogenL;   // Ellbogen nach oben, nicht über die Brauen
       p.armVorne = [true, true]; p.augen = "froh"; p.mund = { art: "offen", auf: 0.65 }; p.hoch += k.schlag * 26; p.sy *= 1 - k.schlag * 0.05;
     }
     return p;
@@ -252,13 +254,20 @@
       B.beiwerk.note(g, Pe.mund[0] - 120 - n * 70 + i * 16, Pe.mund[1] - 30 - n * 110 + Math.sin(n * 7 + i) * 10, 1.1, B.figur.GLIED);
       g.globalAlpha = 1;
     }
-    // Klatschen: kleine Striche um die Hände
+    // Klatschen: kleine helle Striche neben und unter den Händen – nach oben wäre das Gesicht
     for (const k of Z.klatsch) {
-      const n = (t - k) / 0.28;
+      const n = (t - k + 0.02) / 0.3;
       if (n < 0 || n >= 1) continue;
-      g.strokeStyle = `rgba(168,91,23,${1 - n})`; g.lineWidth = 7; g.lineCap = "round";
+      g.lineCap = "round"; g.globalAlpha = Math.min(1, (1 - n) * 1.6);
       const [ax, ay] = Pe.handL, [bx, by] = Pe.handR, x = (ax + bx) / 2, y = (ay + by) / 2;
-      for (let i = 0; i < 5; i++) { const a = -Math.PI * (0.1 + i * 0.2), r = 40 + n * 30; g.beginPath(); g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(x + Math.cos(a) * (r + 24), y + Math.sin(a) * (r + 24)); g.stroke(); }
+      for (const [breit, farbe] of [[13, "#8f4b10"], [6, "#fffaf0"]]) {
+        g.strokeStyle = farbe; g.lineWidth = breit;
+        for (const seite of [-1, 1]) for (const a of [-0.24, 0.24, 0.72]) {
+          const dx = seite * Math.cos(a), dy = Math.sin(a), r = 40 + n * 24;
+          g.beginPath(); g.moveTo(x + dx * r, y + dy * r); g.lineTo(x + dx * (r + 24), y + dy * (r + 24)); g.stroke();
+        }
+      }
+      g.globalAlpha = 1;
     }
     wolke(g, t, Z);
 

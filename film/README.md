@@ -114,7 +114,9 @@ Antippen.
 
 Die Seite unter `docs/` wird nie geändert: Zeigt sie etwas anderes, als das Drehbuch erwartet (`[szene.erwartet]`,
 fehlendes Element, andere Zeiten), bricht der Bau mit dem Namen der Szene ab. Zwei Läufe mit denselben Angaben ergeben
-dieselben Bilder und, bis auf das letzte Bit, denselben Ton.
+dieselben Bilder und, bis auf das letzte Bit, denselben Ton – mit einer Ausnahme: Beim Notenlesetrainer (Szene 10) und
+beim Lagentrainer (Szene 11) erwischen einzelne Bilder die CSS-Übergänge der Seite in einem etwas anderen Augenblick
+(im Vergleich zweier Läufe 41 von 4950 Bildern, beim Abspielen nicht zu sehen).
 
 ## Übergabe an die Bühne
 

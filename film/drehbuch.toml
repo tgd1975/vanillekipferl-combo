@@ -640,7 +640,7 @@ dauer = 19.0
 
   [[szene.zeile]]
   t = 7.0
-  bild = "Die Tonreihe des Lieds, Ton für Ton grün. Schnitt auf „Sequenz“, „Stufe 3 · Fünf Töne (Dur)“: Das Kekserl hüpft fünf Lebkuchenstufen hinauf und hinunter."
+  bild = "Die Tonreihe des Lieds, Ton für Ton grün. Schnitt auf „Sequenz“, „Sequenz · Sopran · Fünf Töne (Dur)“: Das Kekserl hüpft fünf Lebkuchenstufen hinauf und hinunter."
   ton = "fünf Töne auf und ab"
   wer = "K"
   text = "Ton für Ton durchs Lied, oder mit Tonfolgen zum Einsingen."

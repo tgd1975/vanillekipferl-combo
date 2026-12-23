@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-81
+Nächste Kennung: TD-82
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -9,7 +9,8 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Für dich
 
 - [ ] TD-80 - **Schüttelei-Karte am Handy ansehen:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=schuettelei am echten Handy öffnen und beim Abspielen ein Ei antippen – ganz lesbar, ohne seitliches Wischen, springt die Stelle? Bisher nur im Chrome ohne Fenster geprüft. *(Handy-Layout)*
-- [ ] TD-79 - **Klang des Gesangs wählen (E-5):** https://tgd1975.github.io/vanillekipferl-combo/docs/film/probe.html am Diensthandy (iPhone) und am eigenen Handy öffnen, Fassung A (gesungen) und B (Flöte) anhören – welche gefällt dir, und lässt sich der Film überall abspielen und vorspulen? *(Chat Einführungsfilm)*
+- [ ] TD-81 - **Einführungsfilm ansehen und freigeben:** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ mit Ton am Diensthandy (iPhone) und am eigenen Handy – gefällt er dir, und lässt er sich überall abspielen und vorspulen? Mit deinem Ja kommen die Karte auf die Startseite und der Link ins Handbuch. *(Chat Einführungsfilm)*
+- [ ] TD-79 - **Klang des Gesangs wählen (E-5):** im Film singt das Kekserl derzeit mit Vokal; zum Vergleich der ganze Film mit Flöte: https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/einfuehrung-floete.mp4 (kurz nebeneinander: https://tgd1975.github.io/vanillekipferl-combo/docs/film/probe.html) – welcher Klang gefällt dir? *(Chat Einführungsfilm)*
 - [ ] TD-72 - **Abspielen am Handy ausprobieren:** „Stille Nacht“, Alt 1 am vivo V21 abspielen (https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1) – sind Ton und Strich jetzt flüssig, und springt die Zeile rechtzeitig um (schon eine Dreiviertelsekunde vor dem Zeilenende, die neue Zeile oben, die nächste meist schon zu sehen)? Wenn es noch stottert, im Viewer unter ⋯ Mehr „Protokoll kopieren“ und in den Chat: die neue Zeile „Wiedergabe: …“ zeigt Unterläufe der Audio-Ausgabe und lange Bilder. *(Abspielen Handy)*
 - [ ] TD-71 - **Mundharmonika-Takte mit der Combo ausprobieren:** sobald „Stille Nacht“ mit der neuen Kachel „Mundharmonika“ online ist – mit der echten C-Mundharmonika die Lochzeile spielen (zuerst die grauen Takte 1, 2, 6, 8, dann die übrigen), im Mikro-Check „Probe aufnehmen“ für ein paar Töne (Löcher 4 bis 9 gepustet und gezogen) und im Viewer „Aufnehmen“: erkennt der Trainer die Töne richtig (Oktave, gezogene Töne, Loch 8 und 9 in Takt 3 und 9), ist die Lochzeile gut lesbar (Größe der Zahlen, Minus, graue Takte) am Handy und gedruckt, klingt „Abspielen“ (Zungenklang) brauchbar? Was fehlt oder stört, in den Chat; die Probe-Dateien (nur Mundharmonika-Töne) für die Tests gehen ins private Repo. *(Mundharmonika)*
 - [ ] TD-66 - **Notenlesetrainer am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/lesen/ – hochkant und quer eine Lernrunde in „ohne · Kern“ und eine in „gemischt · Kern“ (drei Reihen Knöpfe; am Rechner auch # oder - vor dem Buchstaben), dazu eine ⚡ Challenge bis „Fine.“ (fühlt sich das Tempo ab Adagio richtig an, ist ein Fehler mit einem halben Takt zu streng oder zu mild, deckt die Pause die Bahn zu und pausiert das Spiel beim App-Wechsel?); nach einer Runde mit Bronze die Medaille im Rundenende, in „🏅 Übersicht“, auf der Seite Abzeichen und in der Reihe der Startseite ansehen; eine Note ein paar Mal absichtlich falsch benennen und „Meine Noten“ öffnen (steht dort „!“, und kommt die Note in den nächsten Runden öfter? sind die Zeichen in den Marken am Handy zu lesen?); einmal absichtlich falsch tippen (die Bahn hält, bis die richtige Taste kommt), pausieren; mit Bronze öffnet sich „Kern + darüber“; dasselbe kurz im Bassschlüssel (https://tgd1975.github.io/vanillekipferl-combo/docs/lesen/?schluessel=bass) mit Klang: sind die tiefen Töne am Handylautsprecher zu hören? Passen das Tempo der Bahn (eine Note je 4 s) und der Zeitbonus (voll bis 1,5 s)? Ist der Ton hörbar, sind die Texte verständlich? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Notenlesetrainer)*
@@ -27,7 +28,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Einführungsfilm
 
-- [ ] TD-78 - **Stufe 2 (Film):** alle zwölf Szenen (2:45), Seite `docs/film/`, Karte auf der Startseite, Handbuch-Link, Datenschutz-Text – konzept/offen/einfuehrungsfilm.md. *(Chat Einführungsfilm)*
+- [ ] TD-78 - **Stufe 2 (Film):** der ganze Film (2:45) und die Seite `docs/film/` sind online, noch unverlinkt; es fehlen die Karte auf der Startseite und der Handbuch-Link (fertig im Zweig film-karte, wartet auf TD-81) und nach TD-79 das Entfernen der Probeseite – konzept/offen/einfuehrungsfilm.md. *(Chat Einführungsfilm)*
 
 ## Erledigt
 
