@@ -468,10 +468,10 @@ dauer = 11.0
   dauer = 9.0
 
   [[szene.klang]]
-  t = 8.0
+  t = 8.45               # mit den zwei Ringen um die Sterne (film/buehne/szenen/06-roter-fleck.js)
   art = "glocke"
   toene = [72, 76]        # c'' und e'', je Stern eine
-  abstand = 0.4
+  abstand = 0.38
   dauer = 1.6
 
   [szene.erwartet]

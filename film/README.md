@@ -1,8 +1,8 @@
 # Einführungsfilm „Drei Tipps genügen“
 
 Das Werkzeug, das den Film aus dem Drehbuch baut. Konzept: [`konzept/offen/einfuehrungsfilm.md`](../konzept/offen/einfuehrungsfilm.md).
-Stand: Bilder der echten Seite, Sprache und Ton für alle zwölf Szenen (2:45); die Bühne (`buehne/`) kommt aus einem eigenen
-Schritt.
+Stand: der ganze Film, alle zwölf Szenen (2:45): Bilder der echten Seite, Sprache, Ton und die gezeichnete Bühne
+(`buehne/`).
 
 ## Bauen
 
@@ -13,10 +13,13 @@ NODE_PATH=<Ordner mit playwright-core> node film/bauen.mjs
 - `--szene 6` rechnet nur die Bilder (und die MP4) dieser Szene neu; Ton und `film.json` gelten immer für alles.
 - `--probe` nur die Probeszene (Szene 5 und 6), für sich gezählt ab 0:00.
 - `--entwurf` kleinere Bilder und MP4, zum Beurteilen.
-- `--parallel 4` so viele Chrome-Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne).
+- `--parallel 4` so viele Chrome-Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne; ohne Angabe 4 für die
+  Seitenläufe, 6 für die Bühnenbilder).
 - `--frisch` singt auch die Schrittliste für Szene 7 neu (sonst gemerkt unter `build/cache/`, neu, sobald sich die Seite
   oder das Stück ändert).
 - `--buehne <Seite>` eine andere Bühnenseite als `buehne/index.html`.
+- `--nur-film` nur Bühne und MP4 aus dem, was unter `build/` schon liegt (Seitenbilder, `film.json`, `ton-*.wav`), etwa
+  nach einer Änderung an der Bühne.
 - `--vorschau` nur das Vorschaubild `docs/film/vorschau.jpg` (braucht nur die Bühne); ein voller Lauf mit MP4 macht es
   mit. Hat es sich geändert: `python3 tools/stempel.py`.
 
@@ -64,9 +67,10 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
   ist `vokal`
 - `build/pegel.json` je Fassung Lautheit, Spitze, je Szene die Pegel der Spuren und je Zeile der Abstand der Sprache zu
   Musik und Geräusch
-- `build/einfuehrung.mp4` (Gesang als Vokal) und `build/einfuehrung-floete.mp4`, sobald die Bühne alle Szenen zeichnen
-  kann; mit `--probe` `build/probe-<Fassung>.mp4`. 1080 × 1350, 30 Bilder je Sekunde, H.264 High (yuv420p, BT.709) und
-  AAC 160 kbit/s; die Einzelbilder dazu liegen verlustfrei unter `build/buehne-bilder/`
+- `build/einfuehrung-vokal.mp4` und `build/einfuehrung-floete.mp4`, dazu `build/einfuehrung.mp4` (die Vorgabe, gleich
+  `vokal`), sobald die Bühne alle Szenen zeichnen kann; mit `--probe` `build/probe-<Fassung>.mp4`. 1080 × 1350, 30 Bilder
+  je Sekunde, H.264 High Stufe 4.0 (yuv420p, BT.709, höchstens 1,9 Mbit/s) und AAC 160 kbit/s; die Einzelbilder dazu
+  liegen verlustfrei unter `build/buehne-bilder/` (mehrere GB)
 
 ## Die Probeseite
 
