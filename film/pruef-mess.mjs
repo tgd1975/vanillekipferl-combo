@@ -6,7 +6,7 @@
 // ändert noch über 1500 Bildpunkte (von 91 260), und kein Bild liegt dort näher als zur Hälfte an „fällt aus der Reihe“.
 export const GRENZE = {
   breite: 1080, hoehe: 1350, level: 40, hz: 48000, kanaele: 2, maxBytes: 50e6,
-  lufs: -16, lufsSpiel: 0.5, spitze: -1, sprache: 8,
+  lufs: -16, lufsSpiel: 0.5, spitze: -1, sprache: 8, tonDauer: 0.1,
   stille: { db: -50, ab: 0.5, lang: 3 },   // unerwartet: ab `lang` immer, ab `ab`, wenn die Mischung dort nicht still ist
   korrelation: 0.8,
   schwarz: 16, einfarbig: 3, blende: { sprung: 10, sek: 0.5 },   // Helligkeit 0…255 und ihre Streuung
@@ -29,6 +29,12 @@ const stelle = (film, sek) => `${filmzeit(sek)}${film ? ` (Szene ${szeneBei(film
 export const punkt = (gruppe, name, gut, text) => ({ gruppe, name, ergebnis: gut === null ? "offen" : gut ? "ok" : "fehler", text });
 const ZEICHEN = { ok: "✓", fehler: "✗", offen: "–" };
 export const zeile = (p) => `${ZEICHEN[p.ergebnis]} ${p.gruppe ? `${p.gruppe} · ` : ""}${p.name}: ${p.text}`;
+
+// Fehlt ein Programm (ffmpeg, gh …), sagt der Fehler von Node nur „spawn … ENOENT“ → ein Satz, der sagt, was zu tun ist
+const HOLEN = { ffmpeg: "sudo apt install ffmpeg", ffprobe: "sudo apt install ffmpeg", gh: "sudo apt install gh, dann gh auth login",
+  git: "sudo apt install git", python3: "sudo apt install python3" };
+export const programmFehlt = (e) => (e?.code === "ENOENT" && /^spawn(Sync)? /.test(e.syscall ?? "")
+  ? `Das Programm „${e.path}“ fehlt oder liegt nicht im Suchpfad: installieren (${HOLEN[e.path] ?? e.path}) und den Befehl wiederholen.` : null);
 
 /* Aus einem Strom von Stücken Bilder zu je `n` Bytes machen; `je(bild, nummer)` bekommt jedes (der Puffer wird wieder
  * benutzt – wer es behalten will, kopiert es) */
@@ -58,9 +64,10 @@ export function technikPunkte({ probe, soll, bilder, fehler, bytes, faststart })
   const dauer = +probe?.format?.duration, bildDauer = +(v?.duration ?? dauer), toleranz = 1 / soll.fps + 1e-6;
   const sollBilder = Math.round(soll.dauer * soll.fps);
   const farben = [v?.color_primaries, v?.color_transfer, v?.color_space];
+  const tonDauer = +a?.duration;   // die Tonspur für sich: Die Dauer der Datei verrät nicht, wenn der Ton früher aufhört
   return [
-    p("Dauer", Math.abs(dauer - soll.dauer) <= toleranz && Math.abs(bildDauer - soll.dauer) <= toleranz,
-      `${zahl(dauer, 2)} s, im Drehbuch ${zahl(soll.dauer, 2)} s`),
+    p("Dauer", Math.abs(dauer - soll.dauer) <= toleranz && Math.abs(bildDauer - soll.dauer) <= toleranz && Math.abs(tonDauer - soll.dauer) <= GRENZE.tonDauer + 1e-6,
+      `Bild ${zahl(bildDauer, 2)} s, Ton ${Number.isFinite(tonDauer) ? `${zahl(tonDauer, 2)} s` : "ohne Angabe"}, im Drehbuch ${zahl(soll.dauer, 2)} s`),
     p("Bildzahl", bilder === sollBilder, `${bilder} Bilder gelesen, laut Drehbuch ${sollBilder}`),
     p("Videoformat", v?.codec_name === "h264" && v.profile === "High" && v.level === GRENZE.level,
       `${v.codec_name} ${v.profile}, Stufe ${zahl(v.level / 10)} (soll: H.264 High 4,0)`),
@@ -199,8 +206,9 @@ export function versatz(mischung, film, sr, { fenster = 4, weit = 1 } = {}) {
 }
 
 /* lautheit: aus lautheitLesen; pegel: pegel.json (null: fehlt); stellen: aus versatz() (null: keine Mischung);
- * stille: unerwartete Stücke aus stilleUnerwartet */
-export function tonPunkte({ lautheit, pegel, stellen, stille, fps, film }) {
+ * stille: unerwartete Stücke aus stilleUnerwartet. pegelFehler/mischungFehler: die Datei ist da, aber nicht zu lesen –
+ * das ist ein Fehler, nur eine fehlende bleibt „nicht prüfbar“ */
+export function tonPunkte({ lautheit, pegel, stellen, stille, fps, film, pegelFehler = null, mischungFehler = null }) {
   const p = (name, gut, text) => punkt("Ton", name, gut, text);
   const { lufs, spitze } = lautheit;
   const aus = [
@@ -209,16 +217,18 @@ export function tonPunkte({ lautheit, pegel, stellen, stille, fps, film }) {
     p("Spitze", spitze !== null && spitze < GRENZE.spitze,
       spitze === null ? "nicht messbar" : `${zahl(spitze)} dBFS echte Spitze (soll: unter ${GRENZE.spitze})`),
   ];
-  const zeilen = (pegel?.vokal ?? pegel)?.zeilen?.filter((z) => z.musik !== null && z.musik !== undefined);
-  if (!zeilen?.length) aus.push(p("Sprache über Musik", null, pegel ? "pegel.json nennt keine Zeile mit Musik" : "pegel.json fehlt"));
+  if (pegelFehler) aus.push(p("Sprache über Musik", false, `pegel.json ist nicht lesbar (${pegelFehler}): neu bauen`));
+  else if (!pegel) aus.push(p("Sprache über Musik", null, "pegel.json fehlt"));
   else {
-    const leise = zeilen.filter((z) => z.musik < GRENZE.sprache), min = Math.min(...zeilen.map((z) => z.musik));
+    const zeilen = (pegel.vokal ?? pegel).zeilen.filter((z) => z.musik !== null && z.musik !== undefined);
+    const leise = zeilen.filter((z) => z.musik < GRENZE.sprache);
     aus.push(p("Sprache über Musik", !leise.length, leise.length
       ? leise.map((z) => `„${z.text}“ bei ${filmzeit(z.t)} (Szene ${z.szene}) nur ${zahl(z.musik)} dB`).join(", ")
-      : `mindestens ${zahl(min)} dB (soll: ${GRENZE.sprache} dB)`));
+      : zeilen.length ? `mindestens ${zahl(Math.min(...zeilen.map((z) => z.musik)))} dB (soll: ${GRENZE.sprache} dB)` : "unter keiner gesprochenen Zeile liegt Musik"));
   }
-  if (!stellen) aus.push(p("Versatz", null, "ton-vokal.wav fehlt"));
-  else if (!stellen.length) aus.push(p("Versatz", null, "keine Stelle laut oder lang genug zum Vergleichen"));
+  if (mischungFehler) aus.push(p("Versatz", false, `ton-vokal.wav ist nicht lesbar (${mischungFehler}): neu bauen`));
+  else if (!stellen) aus.push(p("Versatz", null, "ton-vokal.wav fehlt"));
+  else if (!stellen.length) aus.push(p("Versatz", false, "kein Vergleich mit ton-vokal.wav möglich: Ton zu kurz oder zu leise"));
   else {
     const fremd = stellen.filter((s) => s.r < GRENZE.korrelation);
     const weit = stellen.reduce((m, s) => (Math.abs(s.versatz) > Math.abs(m.versatz) ? s : m));
@@ -303,10 +313,11 @@ export function bildPunkte(e, fps, film) {
   ];
 }
 
-// das Urteil in einem Satz
+// das Urteil in einem Satz; was nicht geprüft werden konnte, wird beim Namen genannt
 export function urteil(punkte) {
-  const fehler = punkte.filter((p) => p.ergebnis === "fehler").length, offen = punkte.filter((p) => p.ergebnis === "offen").length;
-  const rest = offen ? `, ${offen} nicht prüfbar` : "";
-  return fehler ? `Urteil: nicht in Ordnung – ${fehler} Fehler in ${punkte.length} Punkten${rest}.`
-    : `Urteil: in Ordnung – ${punkte.length - offen} von ${punkte.length} Punkten geprüft, kein Fehler${rest}.`;
+  const fehler = punkte.filter((p) => p.ergebnis === "fehler").length, offen = punkte.filter((p) => p.ergebnis === "offen");
+  const nicht = offen.length ? `nicht geprüft: ${offen.map((p) => p.name).join(", ")}` : "";
+  if (fehler) return `Urteil: nicht in Ordnung – ${fehler} Fehler in ${punkte.length} Punkten${nicht ? `; ${nicht}` : ""}.`;
+  return nicht ? `Urteil: in Ordnung, ${nicht} (${punkte.length - offen.length} von ${punkte.length} Punkten geprüft, kein Fehler).`
+    : `Urteil: in Ordnung – ${punkte.length} von ${punkte.length} Punkten geprüft, kein Fehler.`;
 }

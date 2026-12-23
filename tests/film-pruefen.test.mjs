@@ -1,21 +1,23 @@
 // Filmwerkstatt, Stufe 2 (konzept filmwerkstatt.md): film/pruefen.mjs und film/veroeffentlichen.mjs. Ohne Chrome, Netz
-// und Schlüssel; GitHub und git sind nachgestellt. Nur der letzte Test braucht ffmpeg und überspringt sich ohne.
+// und Schlüssel; GitHub, git, die Seite und der Stand (film/seitenstand.mjs) sind nachgestellt. Die Tests am Ende
+// brauchen ffmpeg und überspringen sich ohne.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { KLEIN, filmzeit, szeneBei, zeile, urteil, technikPunkte, istFaststart, lautheitLesen, stilleLesen, stilleUnerwartet,
-  versatz, tonPunkte, bildPruefer, bildPunkte, rahmen } from "../film/pruef-mess.mjs";
+  versatz, tonPunkte, bildPruefer, bildPunkte, rahmen, programmFehlt } from "../film/pruef-mess.mjs";
 import { zuordnen, vergleichen, vergleichZeilen } from "../film/pruef-vergleich.mjs";
 import { boegenPlan, szenenPlan, boegenSchreiben, KACHEL } from "../film/pruef-boegen.mjs";
-import { pruefeFilm, entwurf } from "../film/pruefen.mjs";
-import { hoch, zurueck, sichern, aufraeumen, imRelease, sicherungsName, Weigerung, NAME } from "../film/veroeffentlichen.mjs";
+import { pruefeFilm, pruefen, entwurf, pruefsumme } from "../film/pruefen.mjs";
+import { hoch, zurueck, live, bedingungen, sichern, aufraeumen, imRelease, sicherungsName, Weigerung, NAME } from "../film/veroeffentlichen.mjs";
 import { filmAdresse } from "../film/live-seite.mjs";
 import { laden, gesamtDauer } from "../film/drehbuch.mjs";
+import { filmSeite } from "../film/filmseite.mjs";
 
 const WURZEL = fileURLToPath(new URL("..", import.meta.url));
 const sha = (b) => createHash("sha256").update(b).digest("hex");
@@ -136,13 +138,19 @@ test("Versatz: ein um 0,2 s verschobener Ton wird gemessen, ein fremder erkannt"
 
 test("Ton: Lautheit, Spitze, Sprache über Musik und Stille", () => {
   const pegel = { vokal: { zeilen: [{ szene: 1, t: 9, text: "Servus!", musik: 18 }, { szene: 2, t: 17, text: "Tipp eins", musik: null }] } };
-  const alles = (werte) => tonPunkte({ lautheit: { lufs: -16, spitze: -1.7 }, pegel, stellen: [], stille: [], fps: 30, film: null, ...werte });
+  const stellen = [{ t: 0, versatz: 0, r: 1 }];
+  const alles = (werte) => tonPunkte({ lautheit: { lufs: -16, spitze: -1.7 }, pegel, stellen, stille: [], fps: 30, film: null, ...werte });
   assert.deepEqual(nur(alles(), "fehler"), []);
   assert.deepEqual(nur(alles({ lautheit: { lufs: -13, spitze: 1.2 } }), "fehler"), ["Lautheit", "Spitze"]);
   assert.deepEqual(nur(alles({ stille: [[40, 44]] }), "fehler"), ["Stille"]);
   const leise = alles({ pegel: { vokal: { zeilen: [{ szene: 3, t: 32, text: "Der Strich", musik: 5.5 }] } } });
   assert.match(leise.find((p) => p.name === "Sprache über Musik").text, /„Der Strich“ bei 0:32,0 \(Szene 3\) nur 5,5 dB/);
-  assert.ok(nur(alles({ pegel: null, stellen: null }), "offen").includes("Sprache über Musik"));
+  // eine Datei, die fehlt, ist offen; eine, die da ist und sich nicht lesen lässt, ein Fehler
+  assert.deepEqual(nur(alles({ pegel: null, stellen: null }), "offen"), ["Sprache über Musik", "Versatz"]);
+  const kaputt = alles({ pegel: null, pegelFehler: "Unexpected token", stellen: null, mischungFehler: "Invalid data" });
+  assert.deepEqual(nur(kaputt, "fehler"), ["Sprache über Musik", "Versatz"]);
+  assert.match(kaputt.map((p) => p.text).join(" "), /pegel\.json ist nicht lesbar \(Unexpected token\)[\s\S]*ton-vokal\.wav ist nicht lesbar \(Invalid data\)/);
+  assert.deepEqual(nur(alles({ stellen: [] }), "fehler"), ["Versatz"]);
 });
 
 // ---------------- Technik
@@ -151,7 +159,7 @@ const PROBE = {
   streams: [
     { codec_type: "video", codec_name: "h264", profile: "High", level: 40, width: 1080, height: 1350, r_frame_rate: "30/1", avg_frame_rate: "30/1",
       pix_fmt: "yuv420p", color_primaries: "bt709", color_transfer: "bt709", color_space: "bt709", color_range: "tv", duration: "175.000000" },
-    { codec_type: "audio", codec_name: "aac", sample_rate: "48000", channels: 2 },
+    { codec_type: "audio", codec_name: "aac", sample_rate: "48000", channels: 2, duration: "175.000000" },
   ],
   format: { duration: "175.000000" },
 };
@@ -166,6 +174,10 @@ test("Technik: der Film, wie er sein soll, und was davon abweicht", () => {
   falsch.streams[1].sample_rate = "44100";
   assert.deepEqual(nur(technikPunkte({ ...werte, probe: falsch }), "fehler"), ["Videoformat", "Pixelformat", "Farbraum", "Tonformat"]);
   assert.deepEqual(technikPunkte({ ...werte, probe: null }).map((p) => [p.name, p.ergebnis]), [["Lesbarkeit", "fehler"]]);
+  // die Tonspur für sich: Sie kann früher aufhören, ohne dass die Dauer der Datei es verrät
+  const mitTon = (duration) => ({ ...PROBE, streams: [PROBE.streams[0], { ...PROBE.streams[1], duration }] });
+  assert.deepEqual(nur(technikPunkte({ ...werte, probe: mitTon("174.950000") }), "fehler"), []);
+  for (const d of ["171.000000", "175.200000", undefined]) assert.deepEqual(nur(technikPunkte({ ...werte, probe: mitTon(d) }), "fehler"), ["Dauer"], String(d));
 });
 
 test("faststart: moov vor mdat, auch mit großen Kästen", () => {
@@ -241,8 +253,13 @@ test("Bilder aus einem Strom in beliebigen Stücken", () => {
 test("Ausgabe: Zeiten, Zeilen und Urteil", () => {
   assert.deepEqual([filmzeit(0), filmzeit(59.99, 0), filmzeit(83.5, 2), filmzeit(151.9)], ["0:00,0", "1:00", "1:23,50", "2:31,9"]);
   assert.deepEqual([szeneBei(film([2, 3]), 0), szeneBei(film([2, 3]), 2), szeneBei(film([2, 3]), 99)], [1, 2, 2]);
-  assert.equal(urteil([{ ergebnis: "ok" }, { ergebnis: "offen" }]), "Urteil: in Ordnung – 1 von 2 Punkten geprüft, kein Fehler, 1 nicht prüfbar.");
-  assert.equal(urteil([{ ergebnis: "ok" }, { ergebnis: "fehler" }]), "Urteil: nicht in Ordnung – 1 Fehler in 2 Punkten.");
+  const offen = { ergebnis: "offen", gruppe: "Ton", name: "Versatz" };
+  assert.equal(urteil([{ ergebnis: "ok" }, { ergebnis: "ok" }]), "Urteil: in Ordnung – 2 von 2 Punkten geprüft, kein Fehler.");
+  assert.equal(urteil([{ ergebnis: "ok" }, offen]), "Urteil: in Ordnung, nicht geprüft: Versatz (1 von 2 Punkten geprüft, kein Fehler).");
+  assert.equal(urteil([offen, { ergebnis: "fehler" }]), "Urteil: nicht in Ordnung – 1 Fehler in 2 Punkten; nicht geprüft: Versatz.");
+  const fehlt = Object.assign(new Error("spawn ffmpeg ENOENT"), { code: "ENOENT", syscall: "spawn ffmpeg", path: "ffmpeg" });
+  assert.match(programmFehlt(fehlt), /Das Programm „ffmpeg“ fehlt[\s\S]*installieren/);
+  assert.equal(programmFehlt(Object.assign(new Error("x"), { code: "ENOENT", syscall: "open", path: "a" })), null);
 });
 
 test("Bögen: ein Bild je Sekunde, jeder Tipp dreimal, jede Grenze, jede Untertitelzeile – höchstens rund 2000 Pixel", () => {
@@ -289,6 +306,13 @@ test("Filmseite online: die Adresse aus der Wurzel der Seite", () => {
 
 const DAUER = gesamtDauer(laden());
 const NEU = Buffer.from("der neue Film"), ALT = Buffer.from("der Film, der online ist");
+const STAND = { "docs/index.html": "s", "film/buehne/js/a.js": "b", "film/dreh.mjs": "w", "film/drehbuch.toml": "d" };
+// film/seitenstand.mjs zum Schein: `jetzt` ist der Stand des Repos; `gefragt` sammelt, wonach gefragt wurde
+const stand = (jetzt = STAND, gefragt = []) => async () => ({
+  filmStand: (geladen) => { gefragt.push(geladen); return jetzt; },
+  geaendert: (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((p) => a[p] !== b[p]).sort(),
+  gruppe: (p) => (p === "film/drehbuch.toml" ? "drehbuch" : p.startsWith("film/buehne/") ? "buehne" : p.startsWith("film/") ? "werkzeug" : "seite"),
+});
 
 /* Ein Repo, eine Ablage und ein fertiger Bau im Wegwerf-Ordner, dazu GitHub und git zum Schein */
 function werkstatt(t, { imNetz = ALT, film = NEU, pruefung = {}, online = true, letzterBau = true } = {}) {
@@ -298,7 +322,7 @@ function werkstatt(t, { imNetz = ALT, film = NEU, pruefung = {}, online = true, 
   copyFileSync(join(WURZEL, "film", "drehbuch.toml"), join(wurzel, "film", "drehbuch.toml"));
   copyFileSync(join(WURZEL, "docs", "film", "index.html"), join(wurzel, "docs", "film", "index.html"));
   schreib(join(ordner, NAME), film);
-  schreib(join(ordner, "geladen.json"), JSON.stringify(["docs/index.html"]));
+  schreib(join(ordner, "stand.json"), JSON.stringify(STAND));
   if (pruefung) schreib(join(ordner, "pruefung.json"), JSON.stringify({ sha256: sha(film), dauer: DAUER, zeit: "2026-12-23T10:00:00Z", ok: true,
     punkte: [{ gruppe: "Ton", name: "Lautheit", ergebnis: "ok" }], ...pruefung }));
   if (letzterBau) schreib(join(ablage, "letzter-bau", NAME), imNetz);
@@ -306,9 +330,9 @@ function werkstatt(t, { imNetz = ALT, film = NEU, pruefung = {}, online = true, 
   const netz = { datei: imNetz }, befehle = [];
   const gh = (args) => {
     befehle.push(args.slice(0, 2).join(" "));
-    if (args[0] === "api") return JSON.stringify({ assets: netz.datei ? [{ name: NAME, size: netz.datei.length, digest: `sha256:${sha(netz.datei)}` }] : [] });
+    if (args[0] === "api") return JSON.stringify({ assets: netz.datei ? [{ name: NAME, state: netz.zustand ?? "uploaded", size: netz.datei.length, digest: `sha256:${sha(netz.datei)}` }] : [] });
     if (args[1] === "download") { writeFileSync(args[args.indexOf("-O") + 1], netz.datei); return ""; }
-    if (args[1] === "upload") { assert.ok(args[3].endsWith(`/${NAME}`), args[3]); netz.datei = readFileSync(args[3]); return ""; }
+    if (args[1] === "upload") { assert.ok(args[3].endsWith(`/${NAME}`) && args[3].startsWith(join(ablage, "tmp")), args[3]); netz.datei = readFileSync(args[3]); netz.zustand = "uploaded"; return ""; }
     throw new Error(`unbekannt: ${args.join(" ")}`);
   };
   const git = (args) => {
@@ -317,8 +341,8 @@ function werkstatt(t, { imNetz = ALT, film = NEU, pruefung = {}, online = true, 
     throw new Error("kein Verlauf");
   };
   const ausgabe = [];
-  const opts = { wurzel, ablage, gh, git, stand: (geladen) => Object.fromEntries(geladen.map((p) => [p, "s"])), sag: (z) => ausgabe.push(z),
-    warte: async () => {}, heute: new Date(2026, 11, 23) };
+  const opts = { wurzel, ablage, gh, git, seitenstand: stand(), sag: (z) => ausgabe.push(z),
+    warte: async () => {}, heute: new Date(2026, 11, 23), bau: ordner };
   return { wurzel, ablage, bau: ordner, netz, befehle, opts, text: () => ausgabe.join("\n"), online: () => json(join(wurzel, "film", "online.json")) };
 }
 const sicherungen = (w) => { try { return readdirSync(join(w.ablage, "release-alt")).sort(); } catch { return []; } };
@@ -331,7 +355,9 @@ test("--hoch: sichern, hochladen, Prüfsumme vergleichen, online.json schreiben"
   assert.deepEqual(sicherungen(w), [sicherungsName(sha(ALT))]);
   assert.deepEqual(readFileSync(join(w.ablage, "release-alt", sicherungsName(sha(ALT)))), ALT);
   assert.deepEqual(w.online(), { datei: NAME, sha256: sha(NEU), bytes: NEU.length, dauer: DAUER, datum: "2026-12-23", commit: "1234abc",
-    vorher: { datei: NAME, sha256: sha(ALT), bytes: ALT.length, dauer: 175, datum: "2026-12-20", commit: "aaaaaaa" }, stand: { "docs/index.html": "s" } });
+    vorher: { datei: NAME, sha256: sha(ALT), bytes: ALT.length, dauer: 175, datum: "2026-12-20", commit: "aaaaaaa" }, stand: STAND });
+  assert.match(w.text(), /1 Punkt in Ordnung/);
+  assert.deepEqual(readdirSync(join(w.ablage, "tmp")), []);
   assert.match(w.text(), /Kopie aus dem letzten Bau[\s\S]*Prüfsumme bei GitHub stimmt[\s\S]*--live[\s\S]*--ablegen/);
 });
 
@@ -354,7 +380,7 @@ test("--hoch --probe: alles sagen, nichts hochladen, nichts schreiben", async (t
   assert.match(w.text(), /Würde den bisherigen Film sichern[\s\S]*Würde hochladen[\s\S]*Würde film\/online\.json schreiben/);
 });
 
-test("--hoch weigert sich: ohne Prüfung, fremde Prüfsumme, mit ✗, anderes Drehbuch, alte Filmseite, ohne Stand", async (t) => {
+test("--hoch weigert sich: ohne Prüfung, fremde Prüfsumme, mit ✗, mit offenen Punkten, anderes Drehbuch, alte Filmseite", async (t) => {
   const nein = async (w, satz, opts = {}) => {
     await assert.rejects(hoch({ ...w.opts, ...opts }), (e) => e instanceof Weigerung && satz.test(e.message));
     assert.deepEqual(w.befehle.filter((b) => b.startsWith("release")), []);
@@ -364,24 +390,173 @@ test("--hoch weigert sich: ohne Prüfung, fremde Prüfsumme, mit ✗, anderes Dr
   await nein(werkstatt(t, { pruefung: null }), /Nicht hochgeladen: Prüfung – es gibt keine/);
   await nein(werkstatt(t, { pruefung: { sha256: sha("anderes") } }), /sie gehört zu einem anderen Film/);
   await nein(werkstatt(t, { pruefung: { ok: false, punkte: [{ gruppe: "Bild", name: "Standbild", ergebnis: "fehler" }] } }), /sie meldet Bild · Standbild/);
-  await nein(werkstatt(t, { pruefung: { dauer: 170 } }), /Film 170,00 s, Drehbuch 175,00 s/);
+  const offen = { punkte: [{ gruppe: "Ton", name: "Lautheit", ergebnis: "ok" }, { gruppe: "Ton", name: "Versatz", ergebnis: "offen" }] };
+  for (const probe of [false, true])
+    await nein(werkstatt(t, { pruefung: offen }), /Alles geprüft – nicht geprüft: Ton · Versatz – .*node film\/bauen\.mjs.*node film\/pruefen\.mjs/, { probe });
+  await nein(werkstatt(t, { pruefung: { dauer: 170 } }), /Film 170,00 s, Drehbuch 175,00 s: neu bauen/);
   const seite = werkstatt(t), datei = join(seite.wurzel, "docs", "film", "index.html");
   writeFileSync(datei, readFileSync(datei, "utf8").replace("2:55 Minuten", "2:45 Minuten"));
   await nein(seite, /Filmseite passt zum Drehbuch – docs\/film\/index\.html passt nicht/);
-  const ohne = () => { const e = new Error("nicht da"); e.code = "ERR_MODULE_NOT_FOUND"; throw e; };
-  await nein(werkstatt(t), /film\/seitenstand\.mjs fehlt/, { stand: ohne });
-  // die Probe läuft ohne Stand durch und sagt, was ein echtes --hoch täte
-  const probe = werkstatt(t);
-  await hoch({ ...probe.opts, stand: ohne, probe: true });
-  assert.match(probe.text(), /Ein echtes --hoch würde hier abbrechen/);
+});
+
+test("--hoch und der Stand vom Bau: ohne stand.json nicht; Drehbuch und Bühne anders nicht, Werkzeug und Seite mit Hinweis", async (t) => {
+  const nein = async (w, satz, opts = {}) => {
+    await assert.rejects(hoch({ ...w.opts, ...opts }), satz);
+    assert.deepEqual(w.befehle.filter((b) => b.startsWith("release")), []);
+    assert.equal(w.online().sha256, sha(ALT));
+  };
+  for (const inhalt of [null, "kaputt", "[]", "{}"]) {
+    const w = werkstatt(t), datei = join(w.bau, "stand.json");
+    if (inhalt === null) rmSync(datei); else writeFileSync(datei, inhalt);
+    await nein(w, /stand\.json fehlt oder ist nicht lesbar – der Bau stammt von einem älteren Werkzeug: zuerst node film\/bauen\.mjs/);
+  }
+  const anders = { ...STAND, "film/drehbuch.toml": "neu", "film/buehne/js/b.js": "neu" };
+  for (const probe of [false, true])
+    await nein(werkstatt(t), /Drehbuch oder Bühne sind seit dem Bau anders \(film\/buehne\/js\/b\.js, film\/drehbuch\.toml\): node film\/bauen\.mjs/, { seitenstand: stand(anders), probe });
+  const fehlt = async () => { throw Object.assign(new Error("nicht da"), { code: "ERR_MODULE_NOT_FOUND" }); };
+  await nein(werkstatt(t), /film\/seitenstand\.mjs fehlt/, { seitenstand: fehlt });
+  // Werkzeug und Seite anders: ein Hinweis, kein Hindernis; gemerkt wird, was im Bau steht
+  const w = werkstatt(t), gefragt = [];
+  await hoch({ ...w.opts, seitenstand: stand({ ...STAND, "film/dreh.mjs": "neu", "docs/index.html": "neu" }, gefragt) });
+  assert.match(w.text(), /Hinweis: Seit dem Bau anders \(Werkzeug oder Seite, kein Hindernis\): docs\/index\.html, film\/dreh\.mjs\./);
+  assert.deepEqual(w.online().stand, STAND);
+  assert.deepEqual(gefragt, [["docs/index.html"]]);
+});
+
+test("--hoch: ändert sich die Datei nach der Prüfung, wird nichts hochgeladen und nichts gesichert", async (t) => {
+  const w = werkstatt(t);
+  const gh = (args) => { if (args[0] === "api") writeFileSync(join(w.bau, NAME), "inzwischen neu gebaut"); return w.opts.gh(args); };
+  await assert.rejects(hoch({ ...w.opts, gh }), /nicht mehr die geprüfte Prüfsumme – nichts hochgeladen: node film\/pruefen\.mjs/);
+  assert.deepEqual(w.netz.datei, ALT);
+  assert.deepEqual(sicherungen(w), []);
+  assert.deepEqual(readdirSync(join(w.ablage, "tmp")), []);
 });
 
 test("--hoch: nennt GitHub danach eine andere Prüfsumme, wird nichts geschrieben", async (t) => {
   const w = werkstatt(t);
   const gh = (args) => (args[1] === "upload" ? "" : w.opts.gh(args));   // das Hochladen kommt nicht an
-  await assert.rejects(hoch({ ...w.opts, gh }), /Hochladen fehlgeschlagen.*andere Prüfsumme[\s\S]*einfuehrung-[0-9a-f]{8}\.mp4/);
+  await assert.rejects(hoch({ ...w.opts, gh }), /Hochladen fehlgeschlagen.*andere Prüfsumme[\s\S]*noch der bisherige Film[\s\S]*Befehl wiederholen/);
   assert.equal(w.online().sha256, sha(ALT));
   assert.deepEqual(sicherungen(w), [sicherungsName(sha(ALT))]);
+});
+
+// GitHub, bei dem das Hochladen scheitert, nachdem --clobber den alten Film schon gelöscht hat
+const bricht = (w, male = Infinity) => {
+  let n = 0;
+  return (args) => {
+    if (args[1] !== "upload" || ++n > male) return w.opts.gh(args);
+    w.netz.datei = null;
+    throw Object.assign(new Error("Command failed: gh release upload"), { stderr: "HTTP 502: Bad Gateway\n" });
+  };
+};
+
+test("Hochladen scheitert: zwei weitere Versuche, dann sagen, was online ist; --zurueck stellt den bisherigen Film wieder her", async (t) => {
+  const w = werkstatt(t), vorher = readFileSync(join(w.wurzel, "film", "online.json"), "utf8");
+  const gh = bricht(w);
+  await assert.rejects(hoch({ ...w.opts, gh }), (e) => e instanceof Weigerung
+    && /HTTP 502[^\n]*\nIm Release liegt gerade kein Film: Die Filmseite ist ohne Film\.\n[^\n]*node film\/veroeffentlichen\.mjs --zurueck$/.test(e.message));
+  assert.equal(w.text().match(/Hochladen gescheitert/g).length, 2);
+  assert.equal(w.netz.datei, null);
+  await zurueck(w.opts);
+  assert.deepEqual(w.netz.datei, ALT);
+  assert.equal(readFileSync(join(w.wurzel, "film", "online.json"), "utf8"), vorher);
+  assert.match(w.text(), /Welcher Film: der aus film\/online\.json .*weil im Release gerade keiner liegt; film\/online\.json bleibt/);
+  assert.doesNotMatch(w.text(), /Drehbuch und Filmseite im Repo müssen/);
+
+  // ein anderer Film im Release: ohne Sicherung des Films aus online.json geht es zum vorigen, mit ihr zu ihm
+  const x = werkstatt(t), fremd = Buffer.from("von Hand hinaufgeladen");
+  await hoch(x.opts);
+  x.netz.datei = fremd;
+  await zurueck({ ...x.opts, probe: true });
+  assert.match(x.text(), /Welcher Film: der vorige .*keine Sicherung gibt/);
+  schreib(join(x.ablage, "release-alt", sicherungsName(sha(NEU))), NEU);
+  await zurueck(x.opts);
+  assert.deepEqual(x.netz.datei, NEU);   // NEU steht in online.json, ALT wäre „vorher“
+  assert.match(x.text(), /weil im Release ein anderer liegt/);
+  assert.deepEqual([x.online().sha256, x.online().vorher.sha256], [sha(NEU), sha(ALT)]);
+});
+
+test("Hochladen scheitert und GitHub ist weg: „nicht feststellbar“, mit dem Befehl, der den bisherigen Film hinaufbringt", async (t) => {
+  const w = werkstatt(t), kaputt = bricht(w);
+  let weg = false;
+  const gh = (args) => {
+    if (args[1] === "upload") weg = true;
+    else if (weg) throw new Error("keine Verbindung");
+    return kaputt(args);
+  };
+  await assert.rejects(hoch({ ...w.opts, gh }), (e) => e.message.includes("\nWas gerade im Release liegt, ist nicht feststellbar.\n")
+    && e.message.endsWith(`cp ${join(w.ablage, "release-alt", sicherungsName(sha(ALT)))} ${join(w.ablage, "tmp", NAME)} && gh release upload film ${join(w.ablage, "tmp", NAME)} -R tgd1975/vanillekipferl-combo --clobber`));
+});
+
+test("Hochladen: beim zweiten Versuch gelingt es; antwortet GitHub danach nicht, heißt das nicht „andere Prüfsumme“", async (t) => {
+  const w = werkstatt(t);
+  await hoch({ ...w.opts, gh: bricht(w, 1) });
+  assert.deepEqual(w.netz.datei, NEU);
+  assert.equal(w.online().sha256, sha(NEU));
+  const x = werkstatt(t);
+  let oben = false;
+  const gh = (args) => {
+    if (args[0] === "api" && oben) throw Object.assign(new Error("x"), { stderr: "error connecting to api.github.com\n" });
+    if (args[1] === "upload") oben = true;
+    return x.opts.gh(args);
+  };
+  await assert.rejects(hoch({ ...x.opts, gh }), (e) => /Hochgeladen, aber nicht nachprüfbar[\s\S]*denselben --hoch noch einmal/.test(e.message) && !/andere Prüfsumme/.test(e.message));
+  assert.equal(x.online().sha256, sha(ALT));
+  // derselbe Befehl noch einmal schreibt nur noch online.json
+  x.befehle.length = 0;
+  await hoch(x.opts);
+  assert.deepEqual(x.befehle.filter((b) => b.startsWith("release")), []);
+  assert.deepEqual([x.online().sha256, x.online().vorher.sha256], [sha(NEU), sha(ALT)]);
+});
+
+test("Unfertiger Eintrag im Release: gilt als keine Datei, wird gesagt und ersetzt", async (t) => {
+  const w = werkstatt(t);
+  w.netz.zustand = "starter";
+  const hinweise = [];
+  assert.equal(imRelease(w.opts.gh, (z) => hinweise.push(z)), null);
+  assert.match(hinweise[0], /unfertiger Eintrag einfuehrung\.mp4 \(Zustand „starter“/);
+  await hoch(w.opts);
+  assert.deepEqual(w.netz.datei, NEU);
+  assert.match(w.text(), /unfertiger Eintrag[\s\S]*nichts zu sichern/);
+  assert.deepEqual(sicherungen(w), []);
+  assert.equal(w.online().vorher.sha256, sha(ALT));
+});
+
+test("gh scheitert: die Meldung sagt, was zu tun ist", () => {
+  const wirft = (e) => () => { throw e; };
+  assert.throws(() => imRelease(wirft(Object.assign(new Error("Command failed: gh api x"), { stderr: "HTTP 401: Bad credentials\n" }))),
+    (e) => e instanceof Weigerung && /„gh api [^“]*“ ist gescheitert \(HTTP 401: Bad credentials\)\. .*gh auth status/.test(e.message));
+  assert.throws(() => imRelease(wirft(Object.assign(new Error("spawnSync gh ENOENT"), { code: "ENOENT", syscall: "spawnSync gh", path: "gh" }))), /Das Programm „gh“ fehlt/);
+  assert.throws(() => imRelease(() => "<html>"), /unlesbar: .*wiederholen/);
+});
+
+test("--live: ohne Antwort von GitHub oder ohne online.json heißt es „Release nicht verglichen“", async (t) => {
+  const lauf = async (w, opts = {}) => {
+    const zeilen = [];
+    const gut = await live({ wurzel: w.wurzel, gh: w.opts.gh, sag: (z) => zeilen.push(z), seite: async () => [{ gruppe: "Handy", name: "Film", ergebnis: "ok", text: "läuft" }], ...opts });
+    return [gut, zeilen.join("\n")];
+  };
+  const [gut, text] = await lauf(werkstatt(t, { film: ALT }));
+  assert.ok(gut && /Urteil: Die Filmseite ist in Ordnung\./.test(text), text);
+  const stumm = await lauf(werkstatt(t), { gh: () => { throw Object.assign(new Error("x"), { stderr: "error connecting\n" }); } });
+  const ohne = await lauf(werkstatt(t, { online: false }));
+  for (const [ok, aus] of [stumm, ohne]) { assert.equal(ok, false); assert.match(aus, /Urteil: Release nicht verglichen/); }
+  const anders = werkstatt(t);
+  anders.netz.datei = NEU;
+  assert.equal((await lauf(anders))[0], false);
+});
+
+test("Prüfen schreibt nie in den letzten Bau oder nach release-alt, auch nicht über einen Verweis", async (t) => {
+  const d = wegwerf(t), cache = join(d, "cache");
+  for (const n of ["letzter-bau", "release-alt"]) mkdirSync(join(cache, n), { recursive: true });
+  schreib(join(cache, "letzter-bau", NAME), "Film");
+  symlinkSync(join(cache, "letzter-bau"), join(d, "verweis"));
+  symlinkSync(cache, join(d, "um"));
+  for (const opts of [{ bau: join(cache, "letzter-bau") }, { bau: join(d, "verweis") }, { bau: join(d, "um", "letzter-bau") },
+    { bau: d, ziel: join(cache, "release-alt") }, { bau: d, ziel: join(d, "verweis", "neu") }])
+    await assert.rejects(pruefen({ ...opts, cache, sag: () => {} }), /nur gelesen/, JSON.stringify(opts));
+  assert.deepEqual(readdirSync(join(cache, "letzter-bau")), [NAME]);
+  assert.deepEqual(readdirSync(join(cache, "release-alt")), []);
 });
 
 test("Sicherungen: höchstens drei eigene, die neuesten; fremde Dateien bleiben", async (t) => {
@@ -473,4 +648,60 @@ test("Prüfen an einem kurzen Probefilm, mit Bögen", { skip: !(da("ffmpeg") && 
   const groesse = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", boegen[0]], { encoding: "utf8" }).trim();
   assert.equal(groesse, `${5 * KACHEL.breite},${2 * (KACHEL.hoehe + KACHEL.kopf)}`);
   assert.deepEqual(readdirSync(join(d, "tmp")), []);
+});
+
+// ein kurzer Film, wie ihn die Prüfung haben will, samt allem, was beim Bau danebenliegt
+function probeBau(ordner) {
+  mkdirSync(ordner, { recursive: true });
+  const ff = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a]);
+  const wav = join(ordner, "ton-vokal.wav"), mp4 = join(ordner, NAME);
+  ff("-f", "lavfi", "-i", "anoisesrc=r=48000:d=6:a=0.3:seed=5", "-af", "loudnorm=I=-16:TP=-3,volume=0.9dB,aresample=48000", "-ac", "2", wav);
+  ff("-f", "lavfi", "-i", "testsrc2=size=1080x1350:rate=30:duration=6", "-i", wav, "-c:v", "libx264", "-preset", "ultrafast", "-profile:v", "high",
+    "-level", "4.0", "-pix_fmt", "yuv420p", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709",
+    "-colorspace", "bt709", "-color_range", "tv", "-x264-params", "8x8dct=1:colorprim=bt709:transfer=bt709:colormatrix=bt709", "-crf", "30",
+    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", mp4);
+  schreib(join(ordner, "film.json"), JSON.stringify(film([3, 3])));
+  schreib(join(ordner, "pegel.json"), JSON.stringify({ vokal: { zeilen: [{ szene: 1, t: 0, text: "Servus", musik: 20 }] } }));
+  const danach = new Date(Date.now() + 1000);   // wie beim Bau: Die MP4 entsteht zuletzt
+  utimesSync(mp4, danach, danach);
+  return ordner;
+}
+const kann = da("ffmpeg") && da("ffprobe") && spawnSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" }).stdout.includes("libx264");
+
+test("Vertrag: eine pruefung.json von pruefen.mjs selbst reicht --hoch; veraltete MP4 und kaputte Dateien fallen auf", { skip: !kann && "ffmpeg mit libx264 fehlt" }, async (t) => {
+  const d = wegwerf(t), wurzel = join(d, "repo"), bau = probeBau(join(d, "bau")), cache = join(d, "cache"), zeilen = [];
+  const laufen = async () => {
+    zeilen.length = 0;
+    const code = await pruefen({ bau, cache, soll: { fps: 30, dauer: 6 }, boegen: false, sag: (z) => zeilen.push(z) });
+    return { code, ...json(join(bau, "pruefung.json")) };
+  };
+  const gut = await laufen();
+  assert.deepEqual([gut.code, gut.ok, nur(gut.punkte, "fehler"), nur(gut.punkte, "offen")], [0, true, [], []], zeilen.join("\n"));
+  assert.equal(gut.sha256, await pruefsumme(join(bau, NAME)));
+
+  schreib(join(wurzel, "film", "drehbuch.toml"), ["fps = 30", "teil2_ab = 2", ...[1, 2].flatMap((n) => ["[[szene]]", `nr = ${n}`, `name = "S${n}"`, "dauer = 3", `film = "0:0${(n - 1) * 3}"`, "zeile = []"])].join("\n"));
+  schreib(join(wurzel, "docs", "film", "index.html"), filmSeite(readFileSync(join(WURZEL, "docs", "film", "index.html"), "utf8"), laden(join(wurzel, "film", "drehbuch.toml"))));
+  schreib(join(bau, "stand.json"), JSON.stringify(STAND));
+  const b = await bedingungen({ bau, wurzel, seitenstand: stand() });
+  assert.deepEqual(nur(b.punkte, "fehler"), [], b.punkte.map(zeile).join("\n"));
+  assert.equal(b.film.sha256, gut.sha256);
+
+  // jünger als die MP4: sie stammt aus einem früheren Lauf
+  const spaeter = new Date(Date.now() + 5000);
+  utimesSync(join(bau, "ton-vokal.wav"), spaeter, spaeter);
+  const alt = await laufen();
+  assert.deepEqual([alt.code, nur(alt.punkte, "fehler")], [1, ["Aktualität"]]);
+  assert.match(zeilen.join("\n"), /älter als ton-vokal\.wav .*node film\/bauen\.mjs --nur-film/);
+  utimesSync(join(bau, "ton-vokal.wav"), new Date(0), new Date(0));
+
+  // da, aber nicht zu lesen: Fehler; fehlt: offen, und dann lädt --hoch nicht hoch
+  for (const n of ["film.json", "pegel.json", "ton-vokal.wav"]) { writeFileSync(join(bau, n), "{kaputt"); utimesSync(join(bau, n), new Date(0), new Date(0)); }
+  const kaputt = await laufen();
+  assert.deepEqual([kaputt.code, nur(kaputt.punkte, "fehler")], [1, ["film.json", "Sprache über Musik", "Versatz"]]);
+  for (const n of ["film.json", "pegel.json", "ton-vokal.wav"]) rmSync(join(bau, n));
+  const fehlt = await laufen();
+  assert.deepEqual([fehlt.code, nur(fehlt.punkte, "offen")], [0, ["film.json", "Sprache über Musik", "Versatz"]]);
+  assert.match(zeilen.at(-1), /in Ordnung, nicht geprüft: film\.json, Sprache über Musik, Versatz/);
+  const nein = await bedingungen({ bau, wurzel, seitenstand: stand() });
+  assert.deepEqual(nur(nein.punkte, "fehler"), ["Alles geprüft"]);
 });
