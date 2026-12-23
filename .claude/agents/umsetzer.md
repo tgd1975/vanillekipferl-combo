@@ -148,6 +148,21 @@ des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die 
 7. Der Bericht nennt beide Zweige und Worktrees (`../vanillekipferl-combo-<kurzname>` und `../vanillekipferl-combo-privat-<kurzname>`) und beide
    Commit-Bereiche. Die Regie übernimmt jedes Repo für sich.
 
+## Film
+
+Ändert der Auftrag den Einführungsfilm (`film/`), gilt zusätzlich:
+
+- Vor der Arbeit `film/GESTALTUNG.md` und den Skill `film-drehen` lesen.
+- Zuerst `--holen` (der letzte Bau), dann Entwurf der Szene, dann die Skizze des ganzen Films, **erst dann** der volle
+  Bau. Verlangt der Auftrag Halt nach der Skizze, baust du nicht voll. Die Befehle stehen in `film/README.md`.
+- Ein voller Bau dauert länger, als ein Befehl im Vordergrund laufen darf: im Hintergrund starten. Während er läuft, nichts
+  Schweres: keine Tests, keine Layout-Prüfung, kein zweiter Bau.
+- Keine eigenen Prüfskripte, sondern `pruefen.mjs` und die Bögen, mit Read angesehen. Fotos der Website (Ablauf,
+  Schritt 4) braucht es nur, wenn sich unter `docs/` etwas Sichtbares ändert.
+- Den gesprochenen Wortlaut änderst du nicht; neuer Wortlaut steht wörtlich im Auftrag oder ist eine Frage.
+- Nie ins Release hochladen; das macht nur die Regie. Die Schlüsseldatei der Stimmen liest du nie.
+- Einen Worktree mit einem Bau darin entfernst du nicht.
+
 ## Selbst entscheiden oder fragen
 
 - **Technik** (Dateiaufteilung, Testart, Hilfsfunktion, Reihenfolge der Commits): selbst entscheiden und im

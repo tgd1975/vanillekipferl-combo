@@ -42,6 +42,20 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
 - Der private Zweig: nur Quellen (`git -C ../vanillekipferl-combo-privat-<kurzname> log --stat main..<kurzname>`), keine erzeugten Dateien außer `pdf/`.
   `.github/` im privaten Repo gehört der Action (E-9); eine Änderung dort nur, wenn der Auftrag sie nennt.
 
+## Film
+
+Ändert der Zweig den Einführungsfilm (`film/`), gelten `film/GESTALTUNG.md` und die Befehle in `film/README.md`; das Bild
+(Figuren, Lesbarkeit, Zusammenhang) kritisiert der Agent `filmkritiker`, nicht du.
+
+- `pruefen.mjs` statt eigener Skripte. Es läuft im Worktree, denn dort liegt der Bau (git archive nimmt `film/build/`
+  nicht mit), und schreibt nur darunter. Selbst baust du den Film nicht.
+- **Passt der Bau zum Zweigstand?** Nach dem letzten Commit an Drehbuch, Läufen oder Bühne gebaut, `pruefung.json` gehört zu
+  genau dieser MP4. Ist laut Auftrag erst Entwurf und Skizze gemacht, fehlt der volle Bau mit Absicht.
+- Filmseite (`docs/film/index.html`) und Vorschaubild passen zum Drehbuch, der Stempel ist aktuell.
+- Je Befund, ob er einen neuen vollen Bau braucht (`voll`), nur die Bühne (`buehne`) oder keinen (`keiner`).
+- Die Schlüsseldatei der Stimmen liest und zeigst du nie. Prüfst du, dass der Schlüssel nicht im Zweig steht, dann nur so,
+  dass allein die Trefferzahl ausgegeben wird.
+
 ## Was du prüfst
 
 1. **Auftrag:** Tut der Zweig, was der Schritt verlangt – vollständig, ohne Zusätzliches? Sind die Entscheidungen

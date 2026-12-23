@@ -23,7 +23,8 @@ die Szenen 1 und 8 zeigen kein Handy und brauchen keine.
 | `js/buehne.js` | Einstieg; Anschluss zwischen zwei Szenen (Haltung und Zucker gehen weiter) |
 | `szenen/<nr>-<name>.js` | je Szene eine Datei: `B.szenen[nr] = { zeichne, figuren, stoesse, kamera, zweitesBild }` (alle außer `zeichne` nur, wo nötig) |
 
-Handlungen hängen an den Zeiten der Zeilen und Stellen aus `film.json`, nie an festen Sekunden.
+Handlungen hängen an den Zeiten der Zeilen und Stellen aus `film.json`, nie an festen Sekunden. Die Regeln fürs Bild
+stehen in [`../GESTALTUNG.md`](../GESTALTUNG.md).
 
 ## Ansehen
 
@@ -33,7 +34,8 @@ node film/buehne/bogen.mjs <ziel.jpg> 2.5,7.9,11.8                              
 node film/buehne/bogen.mjs --einzeln <ordner> vorschau,2.4,11.8                        # volle Größe
 ```
 
-`bogen.mjs` braucht die Daten aus `film/build/`: vorher einmal `node film/bauen.mjs` (siehe `../README.md`), sonst bricht
-es mit einem Hinweis ab. `DATEN=…` wählt einen anderen Ordner (von `film/buehne/` aus gerechnet). `playwright-core` liegt
-außerhalb des Repos und wird gesucht wie bei `tools/bilder.cjs` (`NODE_PATH`, sonst der Zwischenspeicher von `npx`;
+`bogen.mjs` braucht die Daten aus `film/build/`: vorher den letzten Bau holen oder bauen (siehe `../README.md`), sonst
+bricht es mit einem Hinweis ab. Bögen des ganzen Films macht die Skizze, dichte Bögen einer Szene `pruefen.mjs`; mit
+`bogen.mjs` sieht man nur nach, was diese nicht zeigen. `DATEN=…` wählt einen anderen Ordner (von `film/buehne/` aus
+gerechnet). `playwright-core` liegt außerhalb des Repos und wird gesucht wie bei `tools/bilder.cjs` (`NODE_PATH`, sonst der Zwischenspeicher von `npx`;
 fehlt es: `npx --yes playwright-core --version`).

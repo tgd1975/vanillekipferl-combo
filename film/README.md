@@ -2,7 +2,8 @@
 
 Das Werkzeug, das den Film aus dem Drehbuch baut. Konzept: [`konzept/erledigt/einfuehrungsfilm.md`](../konzept/erledigt/einfuehrungsfilm.md).
 Stand: der ganze Film, alle zwölf Szenen (2:55): Bilder der echten Seite, Sprache, Ton und die gezeichnete Bühne
-(`buehne/`).
+(`buehne/`). Die Regeln für Bild, Ton und Text stehen in [`GESTALTUNG.md`](GESTALTUNG.md); wie ein Änderungswunsch bis zum
+Film online läuft, im Skill `film-drehen`.
 
 ## Bauen
 
@@ -10,6 +11,16 @@ Stand: der ganze Film, alle zwölf Szenen (2:55): Bilder der echten Seite, Sprac
 node film/bauen.mjs
 ```
 
+Ein voller Bau dauert auf einem ruhigen Rechner rund 12 min. Läuft daneben etwas Schweres (Tests, Layout-Prüfung, ein
+zweiter Bau), dauert er ein Mehrfaches – darum davor oder danach.
+
+- `--skizze` der ganze Film als Bögen, zwei Bilder je Sekunde, in rund 3 min: alle Läufe, Ton und `film.json`, aber nur jedes
+  15. Foto und keine MP4. Sie schreibt nur unter `build/skizze/` und sagt je Szene, ob die Seite anders aussieht als im
+  letzten Bau. Vor jedem vollen Bau.
+- `--holen` kopiert den letzten Bau (`~/.cache/vanillekipferl-film/letzter-bau`, er gehört zum Film online) nach `build/`,
+  damit `--nur-film` ohne vollen Bau geht; `--ablegen` legt `build/` geprüft als letzten Bau ab (erst nach dem
+  Veröffentlichen).
+- `--floete` baut auf Wunsch auch die Fassung mit Flöte.
 - `--szene 6` rechnet nur die Bilder (und die MP4) dieser Szene neu; Ton und `film.json` gelten immer für alles.
 - `--entwurf` kleinere Bilder und MP4, zum Beurteilen.
 - `--parallel 4` so viele Chrome-Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne; ohne Angabe 4 für die
@@ -17,9 +28,9 @@ node film/bauen.mjs
 - `--frisch` singt auch die Schrittliste für Szene 7 neu (sonst gemerkt unter `build/cache/`, neu, sobald sich die Seite
   oder das Stück ändert).
 - `--buehne <Seite>` eine andere Bühnenseite als `buehne/index.html`.
-- `--nur-film` nur Bühne und MP4 aus dem, was unter `build/` schon liegt (Seitenbilder, `film.json`, `ton-*.wav`), etwa
-  nach einer Änderung an der Bühne. Passt die Länge in `film.json` nicht zum Drehbuch, bricht es ab; geänderter Wortlaut
-  oder Ton braucht den vollen Bau.
+- `--nur-film` nur Bühne und MP4 aus dem, was unter `build/` schon liegt (Seitenbilder, `film.json`, `ton-*.wav`; nach
+  `--holen` auch in einem frischen Worktree), etwa nach einer Änderung an der Bühne. Passt die Länge in `film.json` nicht
+  zum Drehbuch, bricht es ab; geänderter Wortlaut oder Ton braucht den vollen Bau.
 - `--vorschau` nur das Vorschaubild `docs/film/vorschau.jpg` (braucht nur die Bühne); kein anderer Lauf schreibt es. Nach
   einer Änderung an seinem Bild also `--vorschau` aufrufen, danach `python3 tools/stempel.py`.
 - `--filmseite` nur, was die Filmseite aus dem Drehbuch zeigt (ohne Chrome, Sprache und Ton); jeder volle Lauf macht es
@@ -39,18 +50,31 @@ Der technische Durchlauf der anderen Stationen (Mikro-Check, Gesangs-, Noten- un
 node film/durchlauf.mjs
 ```
 
+## Stand, Aktuell und Prüfen
+
+| Befehl | Was er tut | Dauer |
+|---|---|---|
+| `node film/stand.mjs` | welche Bauten laufen: Schritt n von m, seit wann, noch rund wie lange | sofort |
+| `node film/aktuell.mjs` | zeigt der Film noch die Seite, wie sie ist? Rückgabe 0 aktuell, 1 anders (mit Szene, Filmzeit und Bogen alt \| neu), 2 nicht feststellbar | 1 s, wenn sich an nichts Gezeigtem etwas geändert hat, sonst rund 2 min |
+| `node film/pruefen.mjs` | prüft die fertige MP4 (Technik, Ton, Bild, Vergleich mit dem letzten Bau), Ergebnis in `build/pruefung.json`, Bögen unter `build/boegen/`; `--szene 3` dichte Bögen einer Szene, auch aus einem Entwurf | unter 1 min |
+
 ## Veröffentlichen
 
-Der Film liegt nicht im Repo, sondern im GitHub-Release `film` (als Vorabversion markiert). Hochladen oder ersetzen –
-der Link bleibt gleich:
+Der Film liegt nicht im Repo, sondern im GitHub-Release `film` (als Vorabversion markiert), der Link bleibt gleich.
+Hochladen darf nur die Regie, nie ein Agent; die Reihenfolge steht im Skill `film-drehen`.
 
-```sh
-gh release upload film film/build/einfuehrung.mp4 --clobber
-```
+| Befehl | Was er tut |
+|---|---|
+| `node film/veroeffentlichen.mjs --hoch` | lädt nur einen geprüften, fehlerfreien Film hinauf, legt vorher den bisherigen unter `release-alt/` ab, vergleicht die Prüfsumme bei GitHub und schreibt `film/online.json`; `--probe` zeigt nur, was geschähe; `--bau <Ordner>` nimmt einen anderen Bau |
+| `node film/veroeffentlichen.mjs --live` | öffnet die Filmseite (Handy hell, Rechner dunkel): kein fremder Abruf vor dem Antippen, Film startet, Dauer stimmt, Springen geht |
+| `node film/veroeffentlichen.mjs --zurueck` | holt den vorigen Film zurück |
 
-Im Release liegt nur `einfuehrung.mp4`, die Fassung mit dem gesungenen Vokal (E-5). Die Flöten-Fassung
-`einfuehrung-floete.mp4` baut das Werkzeug weiter mit, sie wird nicht hochgeladen.
-Ändern sich Wortlaut oder Zeiten, gehören Film und Filmseite (`--filmseite`) zusammen veröffentlicht.
+`film/online.json` hält fest, welcher Film online ist (Prüfsumme, Größe, Dauer, Datum, Commit und die Prüfsummen von
+Drehbuch, Werkzeug und den geladenen Dateien unter `docs/`); daran misst `aktuell.mjs`.
+
+Im Release liegt nur `einfuehrung.mp4`, die Fassung mit dem gesungenen Vokal (E-5). Die Flöten-Fassung entsteht nur noch
+mit `--floete` und wird nicht hochgeladen. Ändern sich Wortlaut oder Zeiten, gehören Film und Filmseite (`--filmseite`)
+zusammen veröffentlicht.
 
 ## Die Stimmen
 
@@ -64,6 +88,13 @@ solange alle Sätze gemerkt sind.
 | Datei | Was |
 |---|---|
 | `drehbuch.toml` | Szenen, Wortlaut, Zeiten, Handlungen auf der Seite – die einzige Stelle dafür |
+| `GESTALTUNG.md` | die Regeln für Bild, Ton und Text |
+| `bauen.mjs` | baut den Film, die Skizze, einen Entwurf; holt und legt den letzten Bau ab (oben) |
+| `stand.mjs` | welche Bauten laufen und wie weit sie sind |
+| `aktuell.mjs` | vergleicht den Film online mit der Seite, wie sie ist |
+| `pruefen.mjs` | prüft die fertige MP4 und macht Bögen |
+| `veroeffentlichen.mjs` | Release, Kontrolle der Filmseite, voriger Film zurück |
+| `online.json` | welcher Film online ist |
 | `drehbuch.mjs` | liest und prüft das Drehbuch, schreibt die Übergabe an die Bühne (Test: `tests/film.test.mjs`) |
 | `sprache.py` | die gesprochenen Sätze |
 | `filmuhr.js` | ersetzt im Browser Zeit, Zufall, Ton-Uhr und Mikrofon: die echte Seite läuft Bild für Bild |
@@ -82,12 +113,12 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
 
 - `build/seite/<Szene>/<Bild>.jpg` die Übungsseite im Handyformat (390 × 780 CSS-Pixel, Faktor 2,77), 30 Bilder je Sekunde
 - `build/film.json` die Übergabe an die Bühne (unten)
-- `build/ton-vokal.wav`, `build/ton-floete.wav` die Mischung in beiden Fassungen des Gesangs (E-5: der Film zeigt `vokal`, die
-  Flöte bleibt baubar)
+- `build/ton-vokal.wav` die Mischung (E-5: Gesang als Vokal); mit `--floete` dazu `build/ton-floete.wav`
+- `build/skizze/` die Skizze (Fotos, `film.json`, Bögen je Szene), `build/boegen/` und `build/pruefung.json` von `pruefen.mjs`
 - `build/pegel.json` je Fassung Lautheit, Spitze, je Szene die Pegel der Spuren und je Zeile der Abstand der Sprache zu
   Musik und Geräusch
-- `build/einfuehrung-vokal.mp4` und `build/einfuehrung-floete.mp4`, dazu `build/einfuehrung.mp4` (die Vorgabe, gleich
-  `vokal`), sobald die Bühne alle Szenen zeichnen kann. 1080 × 1350, 30 Bilder
+- `build/einfuehrung-vokal.mp4` (mit `--floete` dazu `build/einfuehrung-floete.mp4`) und `build/einfuehrung.mp4` (die
+  Vorgabe, gleich `vokal`), sobald die Bühne alle Szenen zeichnen kann. 1080 × 1350, 30 Bilder
   je Sekunde, H.264 High Stufe 4.0 (yuv420p, BT.709, höchstens 1,9 Mbit/s) und AAC 160 kbit/s; die Einzelbilder dazu
   liegen verlustfrei unter `build/buehne-bilder/` (mehrere GB)
 
