@@ -19,17 +19,18 @@ STEMPEL = re.compile(r"\?v=[0-9a-f]{8}")
 INHALT = ["js/*.js", "viewer/*.js", "viewer/*.css", "viewer/*.html", "viewer/svg/*.svg", "gesang/*.js", "gesang/*.css",
           "gesang/*.html", "lagen/*.js", "lagen/*.css", "lagen/*.html", "lesen/*.js", "lesen/*.css", "lesen/*.html", "abzeichen/*.js", "abzeichen/*.css", "abzeichen/*.html", "medaille.css",
           "stimmen/*.js", "stimmen/*.css", "stimmen/*.html", "handbuch/*.css", "handbuch/*.js",
-          "handbuch/*.html", "style.css", "kopf.css", "pedal.css", "index.html", "songs/*.json",
+          "handbuch/*.html", "film/*.html", "film/*.jpg", "style.css", "kopf.css", "pedal.css", "index.html", "songs/*.json",
           # verschlüsselte Dateien geschützter Stücke (Binärdaten, Konzept geschuetzte-stuecke.md): nach Bytes
           "songs/*.enc", "viewer/svg/*.enc", "viewer/*.enc"]
 # Dateien, in denen Verweise gestempelt werden
-QUELLEN = ["index.html", "viewer/index.html", "gesang/index.html", "lagen/index.html", "lesen/index.html", "stimmen/index.html", "abzeichen/index.html", "handbuch/*.html", "js/*.js", "viewer/*.js",
+QUELLEN = ["index.html", "viewer/index.html", "gesang/index.html", "lagen/index.html", "lesen/index.html", "stimmen/index.html", "abzeichen/index.html", "film/*.html", "handbuch/*.html", "js/*.js", "viewer/*.js",
            "gesang/*.js", "lagen/*.js", "lesen/*.js", "stimmen/*.js", "abzeichen/*.js"]
-# Verweise: import … from "x.js", new URL("x.js", …), href/src="x.css|x.js"
+# Verweise: import … from "x.js", new URL("x.js", …), href/src="x.css|x.js", poster="x.jpg"
 MUSTER = [
     re.compile(r"""(from\s+["'])(\.{1,2}/[^"'?]+\.js)(\?v=[0-9a-f]{8})?(["'])"""),
     re.compile(r"""(new URL\(["'])(\.{1,2}/[^"'?]+\.js)(\?v=[0-9a-f]{8})?(["'])"""),
     re.compile(r"""((?:href|src)=")([^":?#]+\.(?:js|css))(\?v=[0-9a-f]{8})?(")"""),
+    re.compile(r"""(poster=")([^":?#]+\.jpg)(\?v=[0-9a-f]{8})?(")"""),
 ]
 
 
@@ -41,7 +42,7 @@ def stempel():
     h = hashlib.sha1()
     for p in dateien(INHALT):
         h.update(str(p.relative_to(DOCS)).encode())
-        if p.suffix == ".enc":
+        if p.suffix in (".enc", ".jpg"):   # Binärdaten: nach Bytes
             h.update(p.read_bytes())
         else:
             h.update(STEMPEL.sub("", p.read_text(encoding="utf-8")).encode())

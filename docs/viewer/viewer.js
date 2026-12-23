@@ -6,28 +6,29 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=69984ee7";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=69984ee7";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=69984ee7";
-import { mikroCheck } from "../js/mikrocheck.js?v=69984ee7";
-import { wachHalter } from "../js/wach.js?v=69984ee7";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=69984ee7";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=69984ee7";
-import * as A from "../js/abzeichen.js?v=69984ee7";
-import * as K from "../js/kurs.js?v=69984ee7";
-import * as WD from "../js/wiedergabe.js?v=69984ee7";
-import * as ST from "./streifen.js?v=69984ee7";
-import * as U from "../js/uebung.js?v=69984ee7";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=69984ee7";
-import * as L from "../js/liste.js?v=69984ee7";
-import * as S from "../js/schutz.js?v=69984ee7";
-import { abfrage } from "../js/schutzabfrage.js?v=69984ee7";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=a2e46028";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=a2e46028";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=a2e46028";
+import { mikroCheck } from "../js/mikrocheck.js?v=a2e46028";
+import { wachHalter } from "../js/wach.js?v=a2e46028";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=a2e46028";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=a2e46028";
+import * as A from "../js/abzeichen.js?v=a2e46028";
+import * as K from "../js/kurs.js?v=a2e46028";
+import * as WD from "../js/wiedergabe.js?v=a2e46028";
+import * as ST from "./streifen.js?v=a2e46028";
+import * as U from "../js/uebung.js?v=a2e46028";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=a2e46028";
+import * as L from "../js/liste.js?v=a2e46028";
+import * as S from "../js/schutz.js?v=a2e46028";
+import { abfrage } from "../js/schutzabfrage.js?v=a2e46028";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Knopfleiste unten statt links: Handy hochkant und Handy quer (wenig Höhe) – gleiche Bedingung wie in viewer.css
 const LEISTE_UNTEN = matchMedia("(max-width: 760px), (max-height: 500px)");
-// Schmale Bildschirme (Handy hochkant und quer): ein Blatt mit `pagesNarrow` (die Lochzeile, ein Takt je Zeile) zeigt diese Fassung – ohne seitliches Wischen
+// Schmale Bildschirme (Handy hochkant und quer): ein Blatt mit schmaler Ansicht (Lochzeile mit `pagesNarrow`, ein Takt je Zeile; Schüttelei-Karte)
+// zeigt diese – ohne seitliches Wischen
 const SCHMAL = matchMedia("(max-width: 699px)");
 // Gemerkte Einstellungen: je Stück und Stimme (Schlüsselnamen und Übernahme der alten in js/uebung.js)
 const store = {
@@ -135,9 +136,10 @@ async function init() {
   let rt = 0;
   window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(neuMessen, 150); });
   SCHMAL.addEventListener("change", async () => {          // Gerät gedreht oder Fenster verändert: die andere Fassung des Blatts laden
-    if (!V.sheet?.pagesNarrow?.length || V.schmal === SCHMAL.matches) return;
-    if (V.lauf) stop("Stopp (Bildschirm gedreht)");
+    if (!U.schmaleAnsicht(V.sheet) || V.schmal === SCHMAL.matches) return;
     V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);     // ohne gemerkte Größe gilt die Vorgabe der neuen Breite
+    if (V.sheet.html) { V.schmal = SCHMAL.matches; applyZoom(); neuMessen(); return; }   // die Karte bleibt geladen, sie passt sich selbst an
+    if (V.lauf) stop("Stopp (Bildschirm gedreht)");
     await loadSheet();
   });
   document.addEventListener("vk-thema", () => zeichneAlle());
@@ -151,7 +153,7 @@ async function init() {
 // ------------------------------------------------------------------ Blatt
 async function loadSheet() {
   V.sheet = V.song.sheets.find((s) => s.id === $("sheetSelect").value);
-  V.schmal = !!V.sheet.pagesNarrow?.length && SCHMAL.matches;
+  V.schmal = U.schmaleAnsicht(V.sheet) && SCHMAL.matches;
   const root = $("pages"); root.innerHTML = "";
   const inner = document.createElement("div"); inner.className = "pages-inner"; root.appendChild(inner);
   const ende = document.createElement("div"); ende.className = "pages-ende"; ende.setAttribute("aria-hidden", "true");
@@ -163,7 +165,7 @@ async function loadSheet() {
     const fr = document.createElement("iframe"); fr.title = V.sheet.title;
     pg.appendChild(fr); inner.appendChild(pg);
     V.karte = null;
-    fr.addEventListener("load", () => karteVerbinden(fr));
+    fr.addEventListener("load", () => { karteVerbinden(fr); karteEinpassen(fr); });
     if (/\.enc$/.test(V.sheet.html)) fr.srcdoc = await S.ladeText(mitVer(V.sheet.html), { abfrage });   // geschützt: entschlüsselt einsetzen
     else fr.src = mitVer(V.sheet.html);
   } else {
@@ -326,8 +328,7 @@ function tAt(s, x) {
 function setZoom(z) { V.zoom = clamp(Math.round(z * 10) / 10, 0.6, 2.6); store.set("zoom", V.zoom); applyZoom(); neuMessen(); }
 function applyZoom() {
   const inner = document.querySelector(".pages-inner"); if (!inner) return;
-  // schmale Fassung eines Blatts: Vorgabe am Handy (160 %) heißt „ganze Breite“, ± ändert von dort
-  const z = V.schmal ? V.zoom / 1.6 : V.zoom;
+  const z = U.blattZoom(V.zoom, V.schmal, !!V.sheet?.html);
   inner.style.width = `min(${Math.round(z * 100)}%, ${Math.round(z * 900)}px)`;
 }
 
@@ -1065,6 +1066,7 @@ const karteCss = () => {
 const KARTE_CSS = `
 .egg { transition: transform .12s, filter .12s; transform-origin: 50% 70%; cursor: pointer; }
 .egg.vk-jetzt { transform: scale(1.35); filter: drop-shadow(0 0 6px #ffb000) drop-shadow(0 0 2px #ffb000); }
+.cell.vk-tipp { cursor: pointer; }
 .top { position: relative; }
 .vk-z { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font: 800 18px/1 system-ui, sans-serif; }
 .vk-z.ok { color: var(--vk-ok); } .vk-z.near { color: var(--vk-near); } .vk-z.bad { color: var(--vk-bad); }
@@ -1080,8 +1082,49 @@ function karteVerbinden(fr) {
   if (!eier.length || eier.length !== ziel.length) return;   // Karte passt nicht zu den Noten: lieber nichts anzeigen
   const st = doc.createElement("style"); st.textContent = karteCss(); doc.head.appendChild(st);
   V.karte = { doc, eier, ziel: ziel.map((n) => ({ n, i: V.part.notes.indexOf(n) })) };
-  eier.forEach((e, k) => e.addEventListener("click", () => seek(V.karte.ziel[k].n.t)));
+  // Tippfläche ist die ganze Zelle (Ei und Silbe): sie schrumpft am Handy nicht mit dem Ei
+  eier.forEach((e, k) => { const zelle = e.closest(".cell"); zelle.classList.add("vk-tipp"); zelle.addEventListener("click", () => seek(V.karte.ziel[k].n.t)); });
   karteZeichnen(); karteJetzt();
+}
+
+// Schmale Darstellung der Karte (Handy): die Karte aus tools/karte.py ist für A4 gesetzt und braucht rund 580 px. Schmaler
+// gilt dieser Stil, in Anteilen der Rahmenbreite (vw), so wird die Karte mit ± als Ganzes größer (blattZoom in uebung.js). Jede Liedzeile
+// bleibt eine Zeile. Bei Handys ab 360 px Breite sind betonte Silben mindestens 16 px groß, unbetonte, Fuß- und Hinweistext
+// mindestens 12 px (tests/uebung.test.mjs). Er steht hier und nicht in der Karte: so gilt er auch für geschützte Stücke, und
+// die erzeugte Datei und das PDF bleiben, wie sie sind. Nach KARTE_CSS eingefügt, weil er die Zeichen mit verkleinert.
+const KARTE_SCHMAL_CSS = `
+@media (max-width: 590px) {
+  body { zoom: 1; margin: 0 2vw 2vw; }
+  h1, .sub { text-wrap: balance; }
+  h1 { font-size: min(7vw, 36px); margin: 2vw 0 1vw; }
+  .sub { font-size: min(3.8vw, 17px); margin-bottom: 3vw; }
+  .rule { font-size: min(4.2vw, 20px); gap: 2.5vw; border-width: 2px; padding: 2vw; margin-bottom: 4vw; }
+  .rule .egg { width: 6.5vw; height: 8.5vw; flex: none; }
+  .row { gap: 1vw; margin-bottom: 3vw; padding-bottom: 1vw; }
+  .num { font-size: min(3.8vw, 17px); width: 3.5vw; }
+  .top { height: 10vw; }   /* etwas höher als das Ei: die Zeichen haben darüber Platz */
+  .egg { width: 6.5vw; height: 8.5vw; }
+  .syl { font-size: min(3.9vw, 19px); margin-top: 1vw; }
+  .syl.big { font-size: min(5.1vw, 27px); }
+  .stop { font-size: min(4.2vw, 20px); }
+  .psst { font-size: min(7vw, 34px); }
+  .end { font-size: min(3.9vw, 18px); margin-top: 1vw; }
+  .adult { font-size: min(3.8vw, 16px); margin-top: 3vw; }
+  .vk-z { font-size: min(4vw, 18px); top: -3vw; }
+}`;
+
+// Stil für schmale Rahmen hineingeben und den Rahmen so hoch machen wie die Karte, damit in ihm nichts gescrollt wird. Das
+// Seitenverhältnis A4 (viewer.css) bleibt die Untergrenze. Gemessen wird das Wurzelelement der Karte: seine Höhe hängt nur
+// von der Breite ab, nie von der Höhe des Rahmens (keine Rückkopplung). Gilt auch ohne Stimme (?sheet=schuettelei).
+function karteEinpassen(fr) {
+  let doc;
+  try { doc = fr.contentDocument; } catch { return; }
+  if (!doc?.querySelector(".row")) return;
+  const st = doc.createElement("style"); st.textContent = KARTE_SCHMAL_CSS; doc.head.appendChild(st);
+  const hoehe = () => { fr.style.minHeight = `${Math.ceil(doc.documentElement.getBoundingClientRect().height)}px`; };
+  hoehe();
+  const Beobachter = fr.contentWindow.ResizeObserver;
+  if (Beobachter) new Beobachter(hoehe).observe(doc.documentElement);
 }
 
 function karteJetzt() {

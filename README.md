@@ -217,6 +217,11 @@ uv run --with lilypond --with pypdf --with cryptography python tools/lied.py --a
 Echte Proben (im Mikro-Check „Probe aufnehmen“, Datei `probe-<stimme>-<ton>.wav`) unter `tests/proben/` ablegen –
 sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/erledigt/trainer.md).
 
+## Einführungsfilm
+
+`film/` baut den Film „Drei Tipps genügen“ aus einem Drehbuch und der echten Übungsseite ([`film/README.md`](film/README.md));
+bisher gibt es die Probeszene auf `docs/film/probe.html`, auf die nichts verlinkt.
+
 ## Gestaltung
 
 Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: [`GESTALTUNG.md`](GESTALTUNG.md) –
@@ -229,7 +234,7 @@ Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (
 Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden. Die Dateien liegen unter `konzept/`
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
-- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md);
+- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md), [`einfuehrungsfilm.md`](konzept/offen/einfuehrungsfilm.md);
 - [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`mundharmonika-stimme.md`](konzept/erledigt/mundharmonika-stimme.md), [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md), [`lagentrainer.md`](konzept/erledigt/lagentrainer.md), [`notenlesen.md`](konzept/erledigt/notenlesen.md), [`abzeichen.md`](konzept/erledigt/abzeichen.md), [`neues-stueck-schneller.md`](konzept/erledigt/neues-stueck-schneller.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 

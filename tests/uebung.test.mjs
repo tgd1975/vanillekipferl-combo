@@ -332,3 +332,42 @@ test("Stille Nacht: das Lied-JSON trägt Taktart, Schlag, Unterteilung und Läng
   assert.deepEqual(U.tempoBereich(song.tempo), { min: 25, max: 80 });
   assert.equal(song.sheets.find((s) => s.id === "schuettelei").html, "stille-nacht-schuettelei.html");
 });
+
+// ------------------------------------------------------------------ Blatt am Handy: Größe, Schüttelei-Karte
+test("Blatt am Handy: bei Lochzeile und Schüttelei-Karte heißt die Vorgabe 160 % „ganze Breite“", () => {
+  assert.equal(U.schmaleAnsicht({ pages: ["a.svg"], pagesNarrow: ["b.svg"] }), true);
+  assert.equal(U.schmaleAnsicht({ html: "karte.html" }), true);
+  assert.equal(U.schmaleAnsicht({ pages: ["a.svg"] }), false);
+  assert.equal(U.schmaleAnsicht({ pages: ["a.svg"], pagesNarrow: [] }), false);
+  assert.equal(U.schmaleAnsicht(undefined), false);
+  nah(U.blattZoom(1.6, true), 1);
+  nah(U.blattZoom(1.8, true), 1.125, "± wirkt weiter");
+  nah(U.blattZoom(1.6, false), 1.6);
+});
+
+test("Blatt am Handy: eine gemerkte kleine Größe macht die Karte nie schmäler als den Bildschirm, die Lochzeile folgt ihr", () => {
+  for (const [gemerkt, karte, lochzeile] of [[1.0, 1, 0.625], [1.2, 1, 0.75], [1.6, 1, 1], [2.2, 1.375, 1.375]]) {
+    nah(U.blattZoom(gemerkt, true, true), karte, `Karte bei ${gemerkt}`);
+    nah(U.blattZoom(gemerkt, true, false), lochzeile, `Lochzeile bei ${gemerkt}`);
+    nah(U.blattZoom(gemerkt, false, true), gemerkt, `Karte am Rechner bei ${gemerkt}`);
+  }
+  const js = readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
+  assert.match(js, /U\.blattZoom\(V\.zoom, V\.schmal, !!V\.sheet\?\.html\)/, "die Übungsseite sagt, ob es die Karte ist");
+});
+
+test("Schüttelei-Karte schmal: Schriften bei einem 360 px breiten Handy groß genug, Zeilen brechen nicht um", () => {
+  const js = readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
+  const css = js.match(/const KARTE_SCHMAL_CSS = `([^`]*)`/)[1];
+  assert.match(css, /body \{ zoom: 1;/, "die angegebenen Größen sind die wirklichen (die Karte selbst setzt zoom 0.9)");
+  assert.doesNotMatch(css, /flex-wrap|white-space/, "jede Liedzeile bleibt eine Zeile");
+  // Rahmenbreite bei 360 px Bildschirmbreite, gemessen; die Schriften stehen als min(<Anteil>vw, <Obergrenze>px)
+  const RAHMEN = 327;
+  const groesse = (auswahl) => {
+    const m = css.match(new RegExp(`\\n  ${auswahl.replaceAll(".", "\\.")} \\{[^}]*font-size: min\\(([\\d.]+)vw, ([\\d.]+)px\\)`));
+    assert.ok(m, auswahl);
+    return Math.min(+m[1] * RAHMEN / 100, +m[2]);
+  };
+  assert.ok(groesse(".syl.big") >= 16, "betonte Silben");
+  for (const a of [".syl", ".sub", ".rule", ".end", ".adult", ".stop", ".vk-z"]) assert.ok(groesse(a) >= 12, `${a}: ${groesse(a)}px`);
+  assert.match(js, /karteVerbinden\(fr\); karteEinpassen\(fr\);/, "Stil und Höhe auch ohne Stimme (?sheet=schuettelei)");
+});
