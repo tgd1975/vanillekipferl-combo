@@ -1,6 +1,6 @@
 // Die Filmuhr: wird vor den Skripten der Seite in den Browser gelegt und ersetzt alles, was mit der echten Zeit oder
 // dem Zufall läuft, damit die echte Seite Bild für Bild gerechnet werden kann und jeder Lauf gleich ausgeht
-// (Konzept konzept/offen/einfuehrungsfilm.md, Abschnitt 5).
+// (Konzept konzept/erledigt/einfuehrungsfilm.md, Abschnitt 5).
 //
 //  - Zeit: performance.now, Date, requestAnimationFrame, setTimeout/setInterval, CSS-Animationen und sanftes Scrollen
 //    laufen mit der Filmzeit T; sie vergeht nur durch __film.weiter(ms).

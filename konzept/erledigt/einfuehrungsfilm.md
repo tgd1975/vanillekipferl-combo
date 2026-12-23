@@ -1,6 +1,6 @@
 # Konzept: Einführungsfilm „Drei Tipps genügen“
 
-Stand: 2026-12-23 · Status: **in Umsetzung (Stufe 2 von 2: mit der Spuren-Stelle (E-13), Karte und Handbuch-Link umgesetzt, wartet aufs Veröffentlichen); entschieden ist alles** · betrifft neu `film/` (Drehbuch, Bühne, Werkzeug) und `docs/film/`
+Stand: 2026-12-23 · Status: **umgesetzt** (Stufe 1–2, TD-76 bis TD-79 und TD-81, 2026-12-23; Stufe 3 nur bei Bedarf) · betrifft neu `film/` (Drehbuch, Bühne, Werkzeug) und `docs/film/`
 (Seite mit dem Film), dazu `docs/index.html` (eine Karte), `docs/handbuch/`, `GESTALTUNG.md`, `README.md`, `tools/stempel.py`, `tests/kopf.test.mjs`
 und den Skill `veroeffentlichen` (ein Satz)
 
@@ -359,18 +359,18 @@ film/drehbuch.toml   Szenen, Texte, Zeiten – die einzige Stelle für den Wortl
 
 **Stufe 1: Stand und Abweichungen** (2026-12-23). Gebaut sind `film/` (Drehbuch, Werkzeug, Bühne), die Probeseite
 `docs/film/probe.html` samt Vorschaubild und beide Fassungen als MP4 (`film/build/probe-vokal.mp4` und `probe-floete.mp4`,
-1080 × 1350, je rund 10 MB). Offen: die beiden Dateien ins Release `film` legen, E-5, Anschauen auf iPhone, Android und
-in Firefox. Abweichungen vom Drehbuch: Nach dem Singen steht die Seite waagrecht verschoben – das Kekserl wischt sie
+1080 × 1350, je rund 10 MB). Nicht geprüft: iPhone,
+Android und Firefox. Abweichungen vom Drehbuch: Nach dem Singen steht die Seite waagrecht verschoben – das Kekserl wischt sie
 zurück, damit Sprechblase und roter Fleck ganz im Bild sind. Die Einzählklicks sind angehoben und werden nicht abgesenkt,
 solange der Satz davor noch läuft, sonst ginge die „1“ unter. Szene 9 (für Stufe 2): Die Bildspalte folgt jetzt dem, was
 die Seite zeigt.
 
-**Stufe 2: Abweichungen** (2026-12-23). Als „gesehen“ zählt Teil 1, sobald die Stelle 1:49 erreicht ist und mindestens
+**Umgesetzt am 2026-12-23: Stufe 2 (Film)**, online mit Karte auf der Startseite und Handbuch-Link (2ae1c38). Abweichungen: Als „gesehen“ zählt Teil 1, sobald die Stelle 1:49 erreicht ist und mindestens
 die halbe Zeit davor wirklich lief (Abschnitt 6). Mit E-5 sind die Probeseite `docs/film/probe.html` und der Lauf
 `--probe`, der ihre Dateien baute, entfernt; ihre beiden Dateien im Release `film` sind gelöscht.
 
-**Umgesetzt am 2026-12-23: die Spuren-Stelle (E-13)** in Szene 3, dazu der fehlende Finger beim letzten „weiter ›“ im
-Mikro-Check. Abweichungen: Die Seite spielt durch die ganze Stelle weiter; am Ende der Szene klingt die Melodie aus, bis
+**Auch die Spuren-Stelle (E-13)** in Szene 3 ist gebaut, dazu der fehlende Finger beim letzten „weiter ›“ im
+Mikro-Check, beides am 2026-12-23. Abweichungen: Die Seite spielt durch die ganze Stelle weiter; am Ende der Szene klingt die Melodie aus, bis
 in Szene 4 „weiter“ angetippt ist. Die Szene endet darum auf der ganzen Seite statt nah am Strich, und in den ersten
 0,6 s von Szene 4 steht sie ein paar Zeilen weiter; beim Tipp auf „weiter“ kommt sie auf den Stand von früher zurück.
 Ruhebewegungen der Figuren und der Schnee hängen an der Filmzeit und laufen nach der Stelle um 10 s versetzt.

@@ -1,6 +1,6 @@
 # Bühne des Einführungsfilms
 
-Der gezeichnete Teil von „Drei Tipps genügen“ (Konzept `../../konzept/offen/einfuehrungsfilm.md`): 1080 × 1350,
+Der gezeichnete Teil von „Drei Tipps genügen“ (Konzept `../../konzept/erledigt/einfuehrungsfilm.md`): 1080 × 1350,
 `await window.zeichne(t)` malt das Bild zur Sekunde `t`, `await window.zeichneVorschau()` das Vorschaubild. Alles ist
 allein aus `t` und `../build/film.json` gerechnet (keine Uhr, kein Zufall ohne festen Wert), die Aufrufe dürfen in
 beliebiger Reihenfolge kommen. Die Seitenbilder liegen unter `../build/seite/<Szene>/<Bild>.jpg`;

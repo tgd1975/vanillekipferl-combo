@@ -1,6 +1,6 @@
 # Einführungsfilm „Drei Tipps genügen“
 
-Das Werkzeug, das den Film aus dem Drehbuch baut. Konzept: [`konzept/offen/einfuehrungsfilm.md`](../konzept/offen/einfuehrungsfilm.md).
+Das Werkzeug, das den Film aus dem Drehbuch baut. Konzept: [`konzept/erledigt/einfuehrungsfilm.md`](../konzept/erledigt/einfuehrungsfilm.md).
 Stand: der ganze Film, alle zwölf Szenen (2:55): Bilder der echten Seite, Sprache, Ton und die gezeichnete Bühne
 (`buehne/`).
 
