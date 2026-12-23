@@ -3,7 +3,7 @@
 import http from "node:http";
 import { createReadStream, existsSync, statSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { extname, join, resolve, sep } from "node:path";
+import { extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { f32B64 } from "./ton.mjs";
 
@@ -16,17 +16,19 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
   ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
   ".wav": "audio/wav", ".woff2": "font/woff2" };
 
-// Server für das Repo auf einem freien Port
+// Server für das Repo auf einem freien Port; `geladen`: alles, was er ausgeliefert hat (Pfade im Repo)
 export function server(wurzel = WURZEL) {
+  const geladen = new Set();
   return new Promise((ok) => {
     const s = http.createServer((req, res) => {
       let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
       if (p.endsWith("/")) p += "index.html";
       const f = join(wurzel, p);
       if (!f.startsWith(wurzel + sep) || !existsSync(f) || statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+      geladen.add(relative(wurzel, f).split(sep).join("/"));
       res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream", "cache-control": "no-store" });
       createReadStream(f).pipe(res);
-    }).listen(0, "127.0.0.1", () => ok({ basis: `http://127.0.0.1:${s.address().port}`, zu: () => new Promise((r) => { s.closeAllConnections(); s.close(r); }) }));
+    }).listen(0, "127.0.0.1", () => ok({ basis: `http://127.0.0.1:${s.address().port}`, geladen, zu: () => new Promise((r) => { s.closeAllConnections(); s.close(r); }) }));
   });
 }
 

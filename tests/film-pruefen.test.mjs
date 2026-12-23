@@ -288,11 +288,12 @@ test("Entwurf einer Szene: nur, wenn er neuer ist als der ganze Film", (t) => {
   const d = wegwerf(t);
   const lege = (name, alter) => { schreib(join(d, name), name); const z = new Date(Date.now() - alter * 1000); utimesSync(join(d, name), z, z); };
   lege("einfuehrung.mp4", 100);
-  lege("einfuehrung-szene-3-entwurf.mp4", 200);
+  lege("entwurf/einfuehrung-szene-3-entwurf.mp4", 200);
   assert.equal(entwurf(d, 3), null);
-  lege("einfuehrung-vokal-szene-3-entwurf.mp4", 50);
-  lege("einfuehrung-szene-3-entwurf.mp4", 10);
-  assert.equal(entwurf(d, 3), join(d, "einfuehrung-szene-3-entwurf.mp4"));
+  lege("einfuehrung-szene-3.mp4", 50);
+  assert.equal(entwurf(d, 3), join(d, "einfuehrung-szene-3.mp4"), "eine Szene in voller Größe");
+  lege("entwurf/einfuehrung-szene-3-entwurf.mp4", 10);
+  assert.equal(entwurf(d, 3), join(d, "entwurf", "einfuehrung-szene-3-entwurf.mp4"), "der Entwurf von bauen.mjs --entwurf");
   assert.equal(entwurf(d, 4), null);
 });
 

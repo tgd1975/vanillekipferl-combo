@@ -12,9 +12,9 @@ const zwei = (nr) => String(nr).padStart(2, "0");
 
 export class Film {
   /* d: Drehbuch (oder ein Ausschnitt); ordner: film/build/seite; aufnehmen(nr): sollen die Bilder dieser Szene
-   * gespeichert werden (ohne ordner: nie) */
-  constructor(d, { ordner = null, aufnehmen = () => true, faktor, guete, sag = () => {} } = {}) {
-    Object.assign(this, { d, ordner, aufnehmen, faktor, guete, sag, fps: d.fps, starts: anfaenge(d), dauer: gesamtDauer(d) });
+   * gespeichert werden (ohne ordner: nie); raster: nur jedes so vielte Bild der Szene wird ein Foto (Skizze) */
+  constructor(d, { ordner = null, aufnehmen = () => true, faktor, guete, raster = 1, sag = () => {} } = {}) {
+    Object.assign(this, { d, ordner, aufnehmen, faktor, guete, raster, sag, fps: d.fps, starts: anfaenge(d), dauer: gesamtDauer(d) });
     const je = () => d.szene.map(() => []);
     this.stellen = d.szene.map(() => ({}));
     this.tipps = je(); this.wische = je(); this.ansichten = je(); this.ereignisse = je();
@@ -77,7 +77,7 @@ export class Sitzung {
     if (film.ordner && film.aufnehmen(s.nr)) {
       const ordner = film.ordnerVon(s.nr), nr = f - Math.round(film.starts[k] * film.fps);
       if (nr === 0 || film.bildzahl[k] === 0) await mkdir(ordner, { recursive: true });
-      await writeFile(join(ordner, `${String(nr).padStart(5, "0")}.jpg`), await this.seite.bild(film.guete));
+      if (nr % film.raster === 0) await writeFile(join(ordner, `${String(nr).padStart(5, "0")}.jpg`), await this.seite.bild(film.guete));
     }
     film.bildzahl[k]++;
     const namen = STELLEN[s.nr];

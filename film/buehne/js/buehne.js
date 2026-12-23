@@ -32,7 +32,7 @@
     const bild = await B.D.seitenbild(sz, t);
     // manche Szenen brauchen ein zweites Seitenbild derselben Szene (etwa eines ohne die Zählzahl)
     const q = B.D.frage(sz), dazu = szene.zweitesBild?.(t, q);
-    const zweites = dazu == null ? null : await B.D.seitenbild(sz, dazu);
+    const zweites = dazu == null ? null : await B.D.seitenbild(sz, dazu, true);
     frisch();
     szene.zeichne(g, { t, sz, bild, zweites, q });
   });
