@@ -117,16 +117,19 @@
 
   // ------------------------------------------------------------------ Finger: der Arm des Kekserls streckt sich bis zum
   // Knopf, tippt bei t = tipp und schnappt zurück. `schulter` = wo der Arm herkommt (Bild).
-  const FINGER_VOR = 0.72, FINGER_NACH = 0.62;
+  // Zum Zeitpunkt des Tipps wechselt die Seite: der Finger drückt darum schon VOR Sekunden früher und ist gleich wieder weg,
+  // sonst liegt er samt Ring auf der neuen Seite und sieht wie ein zweiter Tipp aus
+  const FINGER_VOR = 0.72, FINGER_NACH = 0.16, VOR = 0.09;
   const fingerDa = (t, tipp) => t > tipp - FINGER_VOR && t < tipp + FINGER_NACH;
   function finger(g, t, tipp, ziel, schulter) {
-    const u = t - tipp;
+    const u = t - tipp + VOR;
     if (!fingerDa(t, tipp)) return;
-    const hin = u < 0 ? B.weich((u + FINGER_VOR) / (FINGER_VOR - 0.08)) : 1 - B.weich((u - 0.16) / (FINGER_NACH - 0.16));
-    const druck = B.fenster(u, -0.09, 0.14, 0.09);
-    if (u > 0 && u < 0.45) {
-      g.strokeStyle = `rgba(168,91,23,${0.85 * (1 - u / 0.45)})`; g.lineWidth = 9;
-      g.beginPath(); g.arc(ziel[0], ziel[1], 24 + u * 190, 0, 2 * Math.PI); g.stroke();
+    const hin = u < 0 ? B.weich((u + FINGER_VOR) / (FINGER_VOR - 0.08)) : 1 - B.weich((u - 0.04) / 0.2);
+    const druck = B.fenster(u, -0.09, 0.05, 0.07);
+    if (u > -0.06 && u < 0.14) {   // der Ring gehört zum Druck: er ist vorbei, wenn die neue Seite steht
+      const v = (u + 0.06) / 0.2;
+      g.strokeStyle = `rgba(168,91,23,${0.85 * (1 - v)})`; g.lineWidth = 9;
+      g.beginPath(); g.arc(ziel[0], ziel[1], 24 + v * 70, 0, 2 * Math.PI); g.stroke();
     }
     const ruhe = [schulter[0] - 66, schulter[1] + 10];
     const x = B.misch(ruhe[0], ziel[0] + 4, hin), y = B.misch(ruhe[1], ziel[1] + 4, hin) - Math.sin(Math.PI * hin) * 46;

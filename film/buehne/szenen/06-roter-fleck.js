@@ -184,8 +184,9 @@
       [0, H().schirm(58)],
       [Z.ab + 0.02, H().nah(blase.x + blase.w / 2 - 118, blase.y - 22), 0.7],
       [Math.max(Z.k0 + 0.25, Z.ke + 2), H().schirm(58), 0.75],   // so lange ist die Sprechblase der Seite groß zu lesen
-      [Z.k1 - 0.55, H().schirm(feld.y + feld.h / 2 - 252), 0.6],
-      [Z.k2 - 0.35, H().schirm(sterne.y - 84, 0, 350), 0.75],
+      // oben nie durch eine Zeile schneiden: die Oberkante liegt zwischen „Schritt 2 von 18“ und den Knöpfen
+      [Z.k1 - 0.55, H().schirm(sterne.y - 68), 0.6],
+      [Z.k2 - 0.35, H().schirm(sterne.y - 68, 0, 350), 0.75],
     ]);
   }
 
@@ -232,7 +233,10 @@
     // das Vergrößerungsglas kommt hinter dem Rücken hervor, deshalb vor dem Kipferl gezeichnet
     if (lupeDa(t, Z)) {
       const z = lupenOrt(t, Z, q, m, P6);
-      H().lupe(g, bild, m, z.css, z.mitte, z.r, 2.3, z.griff, z.k);
+      // wenig vergrößert und nach unten gerückt: viel Streifen (das eine rote Feld zwischen den grünen) und die Noten
+      // darunter; die Sprechblase der Seite und die Tempoangabe bleiben draußen
+      const s = q.stelle("streifen", t) || q.lage("streifen", t), css = [z.css[0], s.y + 28];
+      H().lupe(g, bild, m, css, z.mitte, z.r, 1.25, z.griff, z.k, { baender: [[0, s.y - 0.5], [s.y + 31.5, s.y + 55]], farbe: [z.css[0], s.y + 40] });
     }
     const Pk = B.kipferl.zeichne(g, kip);
     B.zimtstange(g, kip, Pk);

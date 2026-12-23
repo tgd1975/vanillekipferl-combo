@@ -79,7 +79,9 @@
   }
 
   // Vergrößerungsglas: rund um den Punkt mitte (Bild) ist die Seite `mal`-fach zu sehen
-  function lupe(g, bild, m, css, mitte, radius, mal, griff, k = 1) {
+  // decke = { baender: [[von, bis], …] (Seite, y), farbe: [x, y] }: in diesen Streifen zeigt das Glas nur die Farbe, die die
+  // Seite am Punkt `farbe` hat – so bleibt draußen, was dort liegt (Sprechblase, halbe Zeile)
+  function lupe(g, bild, m, css, mitte, radius, mal, griff, k = 1, decke = null) {
     const F = bild.width / SEITE[0], rq = radius / (m.f * mal);
     // am Seitenrand rückt der Ausschnitt nach innen: im Glas ist nie ein leerer Rand
     css = [B.klemm(css[0], rq, SEITE[0] - rq), B.klemm(css[1], rq, SEITE[1] - rq)];
@@ -95,6 +97,12 @@
     g.save(); g.beginPath(); g.arc(mitte[0], mitte[1], radius, 0, 2 * Math.PI); g.clip();
     g.imageSmoothingQuality = "high";
     g.drawImage(bild, (css[0] - rq) * F, (css[1] - rq) * F, 2 * rq * F, 2 * rq * F, mitte[0] - radius, mitte[1] - radius, 2 * radius, 2 * radius);
+    if (decke) {
+      const im = (cy) => mitte[1] + B.klemm((cy - css[1]) / rq, -1, 1) * radius;
+      g.imageSmoothingEnabled = false;
+      for (const [von, bis] of decke.baender) if (im(bis) > im(von)) g.drawImage(bild, decke.farbe[0] * F, decke.farbe[1] * F, 1, 1, mitte[0] - radius, im(von), 2 * radius, im(bis) - im(von));
+      g.imageSmoothingEnabled = true;
+    }
     g.restore();
     B.kreis(g, mitte[0], mitte[1], radius, null, "#5e3a1c", 22 * k);
     B.kreis(g, mitte[0], mitte[1], radius, null, "#c79455", 10 * k);

@@ -6,7 +6,8 @@
   const KIP = { x: 244, y: 1168, s: 0.8 }, KEK = { x: 832, y: 1168, s: 0.85 };
   const FENSTER = [-40, 380, 260, 330];
   const H = () => B.handy;
-  const OBEN = () => H().schirm(0), UNTEN = () => H().schirm(439), CHECK = () => H().schirm(262);
+  // die Oberkante liegt je Einstellung zwischen zwei Zeilen der Seite, damit keine halb abgeschnitten ist
+  const OBEN = () => H().schirm(0), UNTEN = () => ({ ...H().schirm(486), h: 644 }), CHECK = () => H().schirm(246);
   const DIALOG = [540, 706];   // Mitte des Erlaubnisfensters
 
   const vorbild = () => { const s = B.t1.szene(3); return B.szenen[3].figuren(s.ende - 1 / B.D.fps, B.D.frage(s)); };
@@ -29,6 +30,10 @@
       ton: B.t1.ereignis(sz, "ton", 0, ab + 9.8),
       wolke: B.t1.zeile(q, "K", 5, ab + 14.4).t,
       wohin: q.lage("fertig", ab) || { y: 550, h: 45 },
+      // wann der Mikro-Check zum nächsten Schritt blättert
+      schritt2: (sz.ansichten || []).filter((a) => a.id === "mikrocheck")[1]?.ab ?? ab + 8.6,
+      ton: q.seit("erkannt") ?? ab + 9.8, kopfFrage: q.seit("kopfhoererJa") ?? ab + 11,
+      klatschen: q.seit("klatschPunkte") ?? ab + 11.4, fertig: (q.sz.stellen?.klatschPunkte || []).find((e) => !e.w && e.ab > ab)?.ab ?? ab + 15,
     };
   }
 
@@ -38,7 +43,9 @@
     const s3 = B.t1.szene(3), anfang = B.szenen[3].kamera(s3.ende - 1 / B.D.fps, B.D.frage(s3));
     const s5 = B.t1.szene(5), q5 = s5 && B.D.frage(s5), f = q5?.lage("fertig", s5.start) || { y: 550, h: 45 };
     const dialog = { ...H().schirm(f.y + f.h + 22 - 379), x: 160, w: 760 };
-    return H().fahrt(t, [[0, anfang], [Z.ab + 0.02, OBEN(), 0.3], [Z.weiter.t + 0.55, UNTEN(), 0.4], [Z.aufn.t + 0.4, CHECK(), 0.5], [Z.ende - 0.75, dialog, 0.6]]);
+    // im Mikro-Check je Schritt ein anderer Ausschnitt; er wechselt mit der Seite
+    const schritte = [[Z.schritt2, 229], [Z.ton, 265], [Z.kopfFrage, 220], [Z.klatschen, 277], [Z.fertig, 263]].map(([ab, qy]) => [ab, H().schirm(qy), 0.05]);
+    return H().fahrt(t, [[0, anfang], [Z.ab + 0.02, OBEN(), 0.3], [Z.weiter.t + 0.55, UNTEN(), 0.4], [Z.aufn.t, CHECK(), 0.35], ...schritte, [Z.ende - 0.75, dialog, 0.6]]);
   }
 
   // ------------------------------------------------------------------ die Sprünge

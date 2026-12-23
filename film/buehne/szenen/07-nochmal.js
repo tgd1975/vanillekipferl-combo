@@ -42,10 +42,10 @@
         if (s && l) { summe += s.x - l.x; n++; }
       }
       const strich = n ? streifen.x + summe / n : 180;
-      return H().nah(strich - 236 * 0.66, streifen.y - 12);
+      return H().nah(strich - 236 * 0.66, streifen.y - 6);
     }
     const sterne = q.lage("sterne", t) || { y: 169 };
-    return H().fahrt(t, [[0, H().schirm(sterne.y - 84, 0, 350)], [Z.liste - 0.05, RECHTS, 0.55]]);
+    return H().fahrt(t, [[0, H().schirm(sterne.y - 68, 0, 350)], [Z.liste - 0.05, RECHTS, 0.55]]);
   }
 
   function kekserl(t, Z) {
@@ -176,6 +176,13 @@
     const letzter = B.fenster(t, Z.teil + 0.1, sz.ende + 1, 0.4);
     const m = H().zeichne(g, bild, raus > 0 ? { ...K, x: K.x + raus * 560 } : K, {
       innen: (g, m) => {
+        // die Liste rollt unter der Oberkante durch: dort weich ausblenden statt Zeilen hart abzuschneiden
+        const liste = B.auf(t, Z.liste, 0.3);
+        if (liste > 0) {
+          const h = 46 * m.f, v = g.createLinearGradient(0, m.y, 0, m.y + h);
+          v.addColorStop(0, `rgba(255,253,248,${liste})`); v.addColorStop(0.45, `rgba(255,253,248,${liste})`); v.addColorStop(1, "rgba(255,253,248,0)");
+          g.fillStyle = v; g.fillRect(m.x, m.y, m.w, h);
+        }
         const w = q.stelle("weiter", t), s = q.stelle("sterne", t);
         if (alt > 0 && w && s) H().lichtkegel(g, m, [m.rect(w), m.rect({ x: s.x - 2, y: s.y - 2, w: 322, h: s.h + 4 })], alt * 0.85);
         const n = B.fenster(t, Z.nochmal.t - 0.3, Z.nochmal.t + 0.14, 0.2, 0.05), rn = q.stelle("nochmal", t) || q.lage("nochmal", t);

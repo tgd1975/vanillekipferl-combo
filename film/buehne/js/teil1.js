@@ -55,7 +55,7 @@
     return p;
   }
   // der linke Arm des Kekserls reckt sich zum Ziel (Bildpunkt) und kommt wieder
-  const reckt = (t, T) => B.fenster(t, T - 0.24, T + 0.1, 0.2, 0.16);
+  const reckt = (t, T) => B.fenster(t, T - 0.3, T - 0.04, 0.2, 0.12);
   function recken(p, t, T, ziel) {
     const u = reckt(t, T);
     if (u <= 0) return p;
@@ -70,8 +70,8 @@
       g.lineCap = "round";
       for (const [breit, farbe] of [[19, "#b98144"], [12, "#f0cf96"]]) { g.strokeStyle = farbe; g.lineWidth = breit; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + ((ziel[0] - hx) / d) * l, hy + ((ziel[1] - hy) / d) * l); g.stroke(); }
     }
-    const v = (t - T) / 0.45;
-    if (v > 0 && v < 1) { g.strokeStyle = `rgba(168,91,23,${0.85 * (1 - v)})`; g.lineWidth = 9; g.beginPath(); g.arc(ziel[0], ziel[1], 24 + v * 85, 0, 2 * Math.PI); g.stroke(); }
+    const v = (t - T + 0.14) / 0.2;   // vorbei, wenn die neue Seite steht
+    if (v > 0 && v < 1) { g.strokeStyle = `rgba(168,91,23,${0.85 * (1 - v)})`; g.lineWidth = 9; g.beginPath(); g.arc(ziel[0], ziel[1], 24 + v * 70, 0, 2 * Math.PI); g.stroke(); }
   }
   // Staub beim Landen: je Sprung ein kleiner Stoß
   const landen = (spruenge, y = 1120, n = 12) => spruenge.filter((s) => s[3] > 20).map(([ab, d, nach]) => ({ t: ab + d, x: nach, y, n, b: 240, v: 110 }));

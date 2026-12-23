@@ -5,7 +5,7 @@
   const KIP = { x: 244, y: 1168, s: 0.8 }, KEK = { x: 832, y: 1168, s: 0.85 };
   const FENSTER = [-40, 380, 260, 330];
   const H = () => B.handy;
-  const UNTEN = () => H().schirm(439);   // die Knopfleiste am unteren Seitenrand
+  const UNTEN = () => ({ ...H().schirm(456), h: 704 });   // die Knopfleiste am unteren Seitenrand; oben zwischen zwei Zeilen
   const NOTEN = () => H().schirm(112);
 
   function zeiten(q) {

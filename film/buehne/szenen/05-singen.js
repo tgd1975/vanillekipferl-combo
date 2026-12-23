@@ -193,7 +193,7 @@
     let qx = strich - 236 * 0.66;
     const feld = q.stelle("rotesFeld", t), seit = q.seit("rotesFeld");
     if (feld && feld.x > 0) qx = B.misch(qx, Math.max(Math.min(qx, feld.x - 14), strich - 214), B.auf(t, seit + 0.3, 0.6));
-    const nah = H().nah(qx, streifen.y - 12);
+    const nah = H().nah(qx, streifen.y - 6);   // knapp über dem Streifen: die Zeile darüber bleibt ganz draußen
     // etwas weiter weg, damit „Fertig – das Mikrofon ist eingerichtet“ und der Knopf „Fertig“ zugleich zu sehen sind
     const fertig = q.lage("fertig", q.sz.start) || { y: 550, h: 45 };
     const dialog = { ...H().schirm(fertig.y + fertig.h + 22 - 379), x: 160, w: 760 };
