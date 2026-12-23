@@ -131,7 +131,7 @@ while (!halt && runde < MAX_RUNDEN) {
     `aus einem früheren Lauf und ist nicht der neue Stand. Du änderst nichts. Je Befund im Feld „bau“, was die Behebung braucht.\n${UNTERLAGEN}`
   const rs = await parallel([
     () => agent(`${kopf}\nSieh den Film an: zuerst Szene ${SZENEN}, dann die Nachbarn, dann den ganzen Film; dichte Bögen aus dem Entwurf mit ` +
-      `node film/pruefen.mjs --bau film/build/entwurf --szene n --ziel <Scratchpad>/film im Worktree. Gib dein Urteil.`,
+      `node film/pruefen.mjs --szene n --ziel <Scratchpad>/film im Worktree. Gib dein Urteil.`,
       { agentType: 'filmkritiker', phase: 'Kritik', label: `Filmkritiker, Runde ${runde}`, schema: URTEIL }),
     () => agent(`${kopf}\nPrüfe technisch nach deinem Abschnitt „Film“ (Auftrag, Drehbuch und Code, Tests, Filmseite und Vorschaubild, ` +
       `Projektregeln). Das Bild prüft der Filmkritiker, die dichten Bögen macht er. Gib dein Urteil.`,

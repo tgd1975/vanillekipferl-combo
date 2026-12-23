@@ -34,8 +34,9 @@ node film/buehne/bogen.mjs <ziel.jpg> 2.5,7.9,11.8                              
 node film/buehne/bogen.mjs --einzeln <ordner> vorschau,2.4,11.8                        # volle Größe
 ```
 
-`bogen.mjs` braucht die Daten aus `film/build/`: vorher ein Bau (ein Entwurf genügt) oder, wenn sich nur die Zeichnung
-ändert, der geholte letzte Bau (siehe `../README.md`), sonst bricht es mit einem Hinweis ab. Bögen des ganzen Films macht die Skizze, dichte Bögen einer Szene `pruefen.mjs`; mit
-`bogen.mjs` sieht man nur nach, was diese nicht zeigen. `DATEN=…` wählt einen anderen Ordner (von `film/buehne/` aus
-gerechnet). `playwright-core` liegt außerhalb des Repos und wird gesucht wie bei `tools/bilder.cjs` (`NODE_PATH`, sonst der Zwischenspeicher von `npx`;
-fehlt es: `npx --yes playwright-core --version`).
+`bogen.mjs` braucht die Daten aus `film/build/`: vorher ein voller Bau oder, wenn sich nur die Zeichnung ändert, der geholte
+letzte Bau (siehe `../README.md`), sonst bricht es mit einem Hinweis ab. Nach Skizze oder Entwurf wählt
+`DATEN=../build/skizze/` bzw. `DATEN=../build/entwurf/` deren Ordner (von `film/buehne/` aus gerechnet). Bögen des ganzen
+Films macht die Skizze, dichte Bögen einer Szene `pruefen.mjs`; mit `bogen.mjs` sieht man nur nach, was diese nicht zeigen.
+`playwright-core` liegt außerhalb des Repos und wird gesucht wie bei `tools/bilder.cjs` (`NODE_PATH`, sonst der
+Zwischenspeicher von `npx`; fehlt es: `npx --yes playwright-core --version`).

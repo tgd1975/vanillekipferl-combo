@@ -39,8 +39,9 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 4a. Ändert sich, was Spielende sehen oder bedienen (Knopf, Einstellung, Ablauf, Bewertung), das Handbuch unter
    `docs/handbuch/` im selben Commit nachziehen – die Seite zum Bereich und `einstellungen.html`. Betrifft die
    Änderung eine Seite, die der Einführungsfilm zeigt (Startseite, Übungsseite, Mikro-Check, Gesangs-, Notenlese- oder
-   Lagentrainer), `node film/aktuell.mjs` laufen lassen. Meldet es „anders“: den Bogen ansehen und melden; weiter nach
-   Skill `film-drehen`, „Ist der Film noch aktuell?“.
+   Lagentrainer), `node film/aktuell.mjs` laufen lassen. Meldet es „anders“, den Bogen ansehen; die Regie
+   entscheidet nach Skill `film-drehen`, „Ist der Film noch aktuell?“ (kleiner Unterschied: `node film/aktuell.mjs --passt`,
+   sonst dem Besitzer melden), ein Umsetzer meldet es nur der Regie.
 5. Kommt eine neue Datei unter `docs/` dazu, die andere Dateien laden (neuer Ordner, neue Endung, neue Art von
    Verweis): in `tools/stempel.py` prüfen, ob `INHALT`, `QUELLEN` und `MUSTER` sie erfassen. Probe: im Verweis muss
    nach dem Stempeln `?v=` stehen.

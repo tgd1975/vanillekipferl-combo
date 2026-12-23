@@ -19,26 +19,25 @@ ist die Zeichnung darum herum, **Bögen** sind viele beschriftete Einzelbilder a
 ## Der Weg
 
 1. Im Worktree des Zweigs Drehbuch, Läufe und Bühne ändern, Entwurf der Szene:
-   `node film/bauen.mjs --szene n --entwurf` (rund 3 min).
-2. **Skizze des ganzen Films, bevor irgendwer einen vollen Bau startet:** `node film/bauen.mjs --skizze` (rund 3 min). Sie
+   `node film/bauen.mjs --szene n --entwurf` (knapp 3 min).
+2. **Skizze des ganzen Films, bevor irgendwer einen vollen Bau startet:** `node film/bauen.mjs --skizze` (rund 3½ min). Sie
    vergleicht selbst die Seite mit dem letzten Bau und zeigt Nebenwirkungen in anderen Szenen (alt | neu) – beim letzten Mal
    kostete genau das einen zweiten Durchgang. Die Zeichnung der Bühne vergleicht sie nicht; die zeigen nur die Bögen unter
    `film/build/skizze/boegen/`.
-3. Agenten `filmkritiker` und `pruefer`, gleichzeitig.
-4. Befunde gesammelt beheben, nicht je Befund bauen.
-5. **Ein** voller Bau, `node film/bauen.mjs` (rund 12 min). Währenddessen läuft nichts Schweres: keine Tests, keine
+3. Agenten `filmkritiker` und `pruefer`, gleichzeitig; ihre Befunde gesammelt beheben, nicht je Befund bauen.
+4. **Ein** voller Bau, `node film/bauen.mjs` (rund 12 min). Währenddessen läuft nichts Schweres: keine Tests, keine
    Layout-Prüfung, kein zweiter Bau. Hat sich die Bühne geändert, danach `node film/bauen.mjs --vorschau` (schreibt nur, wenn
    sich etwas ändert), dann `python3 tools/stempel.py`.
-6. `node film/pruefen.mjs`, dann die Bögen unter `film/build/boegen/` ansehen.
+5. `node film/pruefen.mjs`, dann die Bögen unter `film/build/boegen/` ansehen.
 
 **Ändert sich ausschließlich die Zeichnung der Bühne,** braucht es keinen vollen Bau: in einem frischen Worktree
 `node film/bauen.mjs --holen` (holt den letzten Bau), ändern, `--nur-film`, prüfen; Entwurf und Skizze entfallen dabei. Auch
-Befunde nach dem vollen Bau, die nur die Zeichnung betreffen, gehen mit `--nur-film`.
+Befunde nach dem vollen Bau, die nur die Zeichnung betreffen, gehen mit `--nur-film`. Ebenso folgt `--nur-film` auf jedes
+`--szene n` ohne `--entwurf`; nach jedem Bau wird neu geprüft (`film/README.md`, „Bauen“).
 
 ## Wer arbeitet
 
-Der Workflow `film-aendern` geht den ganzen Weg bis zum geprüften Bau (höchstens acht Agenten) und läuft **nur auf das Wort
-des Besitzers**:
+Der Workflow `film-aendern` geht den ganzen Weg bis zum geprüften Bau (höchstens acht Agenten), **nur auf das Wort des Besitzers**:
 
 ```json
 { "kurzname": "film-spuren", "auftrag": "Die bestätigte Tabelle samt Ziel", "szenen": [3], "entscheidungen": "Antworten, wörtlich" }
@@ -79,19 +78,20 @@ und die Bögen selbst gelesen. „Umsetzen“ schließt das Veröffentlichen ein
    Worktree zu entfernen) und pushen: Film und Filmseite gehören zusammen.
 4. Pages abwarten (Skill `veroeffentlichen`), dann `node film/veroeffentlichen.mjs --live`. Erledigt ist es nur mit
    Rückgabe 0 – dann ist auch das Release verglichen.
-5. Erst jetzt `node film/bauen.mjs --ablegen` (er ist dann der letzte Bau) und den Worktree entfernen.
+5. Erst jetzt `node film/bauen.mjs --ablegen` (vorher weigert es sich; er ist dann der letzte Bau) und den Worktree entfernen.
 
 **Geht etwas schief:** `--live` ungleich 0 kann auch Netz oder Pages sein – zuerst die Meldung lesen und wiederholen. Zurück:
 `node film/veroeffentlichen.mjs --zurueck` (was es holt: `film/README.md`) im Haupt-Checkout oder Worktree mit der aktuellen
 `film/online.json` (nach gescheitertem Hochladen noch der bisherige Stand). Holt es den vorigen Film, Drehbuch und Filmseite
-auf dessen Stand zurücksetzen, stempeln, committen, pushen, `--live`. War der neue Bau schon abgelegt, meldet
-`aktuell.mjs` 2, weil der letzte Bau nicht mehr zum Film online gehört – bis wieder einer veröffentlicht und abgelegt ist.
+auf dessen Stand zurücksetzen, stempeln, committen, pushen, `--live`. War der neue Bau vor dem Zurücknehmen schon abgelegt,
+meldet `aktuell.mjs` 2 (letzter Bau passt nicht zum Film online), bis wieder einer veröffentlicht und abgelegt ist.
 
 ## Ist der Film noch aktuell?
 
-`node film/aktuell.mjs` (Dauer und Rückgabe: `film/README.md`). Meldet es „anders“, den Bogen alt | neu unter
-`film/build/aktuell/boegen/` ansehen. Einen neuen Film ist es wert, wenn ein Text anders lautet, ein Knopf an anderer Stelle
-sitzt oder der Ablauf ein anderer ist. Abstände und Schattierungen sind es nicht. Im Zweifel dem Besitzer den Bogen zeigen.
+`node film/aktuell.mjs` (Dauer, Rückgabe, Grenzen: `film/README.md`). Meldet es „anders“, den Bogen alt | neu unter
+`film/build/aktuell/boegen/` ansehen. Ob der Unterschied klein genug ist, entscheidet die Regie: Abstände und Schattierungen
+sind es, ein anderer Text, Knopf oder Ablauf auf der Seite ist nie klein. Klein: `node film/aktuell.mjs --passt` im selben
+Worktree. Sonst, und im Zweifel, dem Besitzer mit dem Bogen melden.
 
 ## Ein weiterer Film oder Kurzclip
 
