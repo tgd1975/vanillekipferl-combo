@@ -227,7 +227,7 @@ Wahl, `.seg`, zählen als ein Bedienelement). Jedes Stylesheet hat dafür am End
 Kopfleiste nimmt `--kz`. Fließtext-Links im Handbuch sind ausgenommen. Gemessen mit `tools/layout-pruefen.cjs`. Ein Link mitten in
 einer kurzen Zeile (Metazeile eines Stücks, „Satz: …“) bekommt nur senkrechten Innenabstand am inline-Element: die Tippfläche wird
 44px hoch, keine Zeile verschiebt sich. Im Werkzeug zählt bei der ersten Kachelreihe der Startseite der Platz der Abzeichen-Reihe
-nicht mit (sie steht nach E-7 des Konzepts Abzeichen zwischen „Weiter üben“ und Inhaltsangabe).
+mit höchstens 80px nicht mit (sie steht nach E-7 des Konzepts Abzeichen zwischen „Weiter üben“ und Inhaltsangabe).
 
 Auf der Startseite ist `.btn.primary` in beiden Schemata Akzent-Fläche mit `--auf-akzent`; die dunkle Regel für `.btn` gilt nur für
 `.btn:not(.primary)` (sonst schlüge ihre höhere Spezifität die Fläche; geprüft in `tests/kontrast.test.mjs`).
@@ -260,11 +260,14 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   Titel 1.1rem und Metazeile links, rechts ein schlichter Knopf `.btn` mit Rahmen und Schrift in der Gruppenfarbe (kein Hauptknopf).
 - **Schüttelei-Karte** (Übungsseite, `.page.html iframe`): die erzeugte Bildkarte im Rahmen. Der Rahmen hat A4-Verhältnis als
   Untergrenze und wird so hoch wie die Karte (`karteEinpassen` in `viewer.js`): in ihm wird nie gescrollt, nur die Seite. Am Handy
-  (unter 700px Fensterbreite) heißt die Vorgabe-Größe „ganze Breite“, ± wirkt von dort. Ist der Rahmen schmaler als 590px, gilt
+  (unter 700px Fensterbreite) heißt die Vorgabe-Größe „ganze Breite“, + vergrößert von dort (dann darf man seitlich wischen);
+  schmaler als der Bildschirm wird die Karte nie, auch nicht mit einer kleiner gemerkten Größe (sie gilt für alle Blätter, die
+  Lochzeile folgt ihr). Ist der Rahmen schmaler als 590px, gilt
   darin ein eigener Stil (`KARTE_SCHMAL_CSS`, Größen in Anteilen der Rahmenbreite): jede Liedzeile bleibt eine Zeile; bei 360px
   Handybreite sind betonte Silben 16,7px, unbetonte 12,8px, Fuß- und Hinweistext 12,4px groß (Untergrenzen 16/12/12px). Die Eier
-  werden kleiner (21×28px), Tippfläche ist die ganze Zelle samt Silbe (mindestens 44px hoch). Die Karte selbst und ihr PDF
-  bleiben, wie sie sind.
+  werden kleiner (21×28px). **Bewusste Ausnahme von der Daumengröße (7.1):** die Ei-Zellen sind am Handy 21–23px breit mit rund
+  3px Abstand statt 8px, weil jede Liedzeile eine Zeile bleibt; dafür ist die ganze Zelle samt Silbe Tippfläche und mindestens
+  44px hoch. Die Karte selbst und ihr PDF bleiben, wie sie sind.
 - **Weiter üben** (`.weiter`): Karte über den Stücken mit 2px Rahmen in Akzent, Text „Stimme · Stück · Stand“ (600) und dem
   großen Hauptknopf `.btn.primary.gross` (52px hoch; am Handy volle Breite). Sie ist ohne Skript versteckt (`hidden`) und erscheint
   nur, wenn `vk.zuletzt` ein Stück und eine Stimme nennt, die es auf der Seite gibt.

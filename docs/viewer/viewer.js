@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=08c19638";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=08c19638";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=08c19638";
-import { mikroCheck } from "../js/mikrocheck.js?v=08c19638";
-import { wachHalter } from "../js/wach.js?v=08c19638";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=08c19638";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=08c19638";
-import * as A from "../js/abzeichen.js?v=08c19638";
-import * as K from "../js/kurs.js?v=08c19638";
-import * as WD from "../js/wiedergabe.js?v=08c19638";
-import * as ST from "./streifen.js?v=08c19638";
-import * as U from "../js/uebung.js?v=08c19638";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=08c19638";
-import * as L from "../js/liste.js?v=08c19638";
-import * as S from "../js/schutz.js?v=08c19638";
-import { abfrage } from "../js/schutzabfrage.js?v=08c19638";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=a3095af1";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=a3095af1";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=a3095af1";
+import { mikroCheck } from "../js/mikrocheck.js?v=a3095af1";
+import { wachHalter } from "../js/wach.js?v=a3095af1";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=a3095af1";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=a3095af1";
+import * as A from "../js/abzeichen.js?v=a3095af1";
+import * as K from "../js/kurs.js?v=a3095af1";
+import * as WD from "../js/wiedergabe.js?v=a3095af1";
+import * as ST from "./streifen.js?v=a3095af1";
+import * as U from "../js/uebung.js?v=a3095af1";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=a3095af1";
+import * as L from "../js/liste.js?v=a3095af1";
+import * as S from "../js/schutz.js?v=a3095af1";
+import { abfrage } from "../js/schutzabfrage.js?v=a3095af1";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -328,7 +328,7 @@ function tAt(s, x) {
 function setZoom(z) { V.zoom = clamp(Math.round(z * 10) / 10, 0.6, 2.6); store.set("zoom", V.zoom); applyZoom(); neuMessen(); }
 function applyZoom() {
   const inner = document.querySelector(".pages-inner"); if (!inner) return;
-  const z = U.blattZoom(V.zoom, V.schmal);
+  const z = U.blattZoom(V.zoom, V.schmal, !!V.sheet?.html);
   inner.style.width = `min(${Math.round(z * 100)}%, ${Math.round(z * 900)}px)`;
 }
 
@@ -1088,7 +1088,7 @@ function karteVerbinden(fr) {
 }
 
 // Schmale Darstellung der Karte (Handy): die Karte aus tools/karte.py ist für A4 gesetzt und braucht rund 580 px. Schmaler
-// gilt dieser Stil, in Anteilen der Rahmenbreite (vw), so wird die Karte mit ± als Ganzes größer und kleiner. Jede Liedzeile
+// gilt dieser Stil, in Anteilen der Rahmenbreite (vw), so wird die Karte mit ± als Ganzes größer (blattZoom in uebung.js). Jede Liedzeile
 // bleibt eine Zeile. Bei Handys ab 360 px Breite sind betonte Silben mindestens 16 px groß, unbetonte, Fuß- und Hinweistext
 // mindestens 12 px (tests/uebung.test.mjs). Er steht hier und nicht in der Karte: so gilt er auch für geschützte Stücke, und
 // die erzeugte Datei und das PDF bleiben, wie sie sind. Nach KARTE_CSS eingefügt, weil er die Zeichen mit verkleinert.

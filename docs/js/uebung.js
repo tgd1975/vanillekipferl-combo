@@ -109,9 +109,10 @@ export function einrasten(song, t) {
 }
 
 // Größe des Blatts auf der Übungsseite: die Lochzeile (`pagesNarrow`) und die Schüttelei-Karte (`html`) haben eine schmale
-// Ansicht. Dort heißt die Vorgabe am Handy (160 %) „ganze Breite“, ± ändert von dort.
+// Ansicht. Dort heißt die Vorgabe am Handy (160 %) „ganze Breite“, ± ändert von dort. Die Karte wird dabei nie kleiner als
+// ganze Breite: die gemerkte Größe gilt für alle Blätter, und verkleinert wäre die Karte nicht mehr lesbar.
 export const schmaleAnsicht = (blatt) => !!(blatt?.pagesNarrow?.length || blatt?.html);
-export const blattZoom = (zoom, schmal) => (schmal ? zoom / 1.6 : zoom);
+export const blattZoom = (zoom, schmal, karte = false) => (!schmal ? zoom : karte ? Math.max(1, zoom / 1.6) : zoom / 1.6);
 
 // ------------------------------------------------------------------ gemerkte Einstellungen
 // Je Stück und Stimme: Tempo, Schleife, freies Üben, Spuren, Metronom beim Aufnehmen, Anfangston (auch für den

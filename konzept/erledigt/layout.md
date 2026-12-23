@@ -324,14 +324,17 @@ mit Exit 1; eine neue Verschlechterung wäre nicht aufgefallen. Grenzwerte (44px
 | Link „Ralf Behrens“ in der Metazeile 19–20px hoch | Fehler | Auf Touch 13px senkrechter Innenabstand am inline-Link: 45–46px, Zeilen und Kacheln unverändert |
 | „erste Kachelreihe“ je Stück gemeldet | Messfehler | „weiter üben“ bzw. erste Kachelreihe zählt nur beim obersten Stück |
 | „Kacheln … nach mehr als einer Bildschirmhöhe“ ab Seitenanfang gemessen (8 Stücke) | Messfehler | Oberstes Stück wie bisher (vor 2 × Bildschirmhöhe), jedes weitere: vom Anfang seines Blocks höchstens eine Bildschirmhöhe |
-| Mit Abzeichen-Reihe ohne „weiter üben“ endet die erste Kachelreihe bei 924 statt 844px | gewollt ([`abzeichen.md`](abzeichen.md), E-7) | Im Werkzeug wird genau der gemessene Platz der Reihe (80px) abgezogen; das Layout bleibt |
+| Mit Abzeichen-Reihe ohne „weiter üben“ endet die erste Kachelreihe bei 924 statt 844px | gewollt ([`abzeichen.md`](abzeichen.md), E-7) | Im Werkzeug wird der gemessene Platz der Reihe abgezogen, höchstens 80px (ihr heutiger Platz), damit eine wachsende Reihe auffällt; das Layout bleibt |
 
-Beide Regeln der Startseite gelten im Werkzeug nur noch bei 390×844, wie in der Tabelle oben festgelegt (nicht bei 375×667).
+Die Kachel-Regeln der Startseite gelten im Werkzeug nur bei 390×844, wie in der Tabelle oben festgelegt; „weiter üben“ im
+ersten Bild wird in beiden Hochformaten geprüft (390×844 und 375×667).
 
 **Schüttelei-Karte** (vorher bei 390 / 375 / 360px Breite: 227 / 218 / 209px seitlich, dazu Scrollen im Rahmen, 173px bei 390):
 `applyZoom` rechnete die Handy-Vorgabe 160 % nur bei der Lochzeile auf „ganze Breite“, der Rahmen war niedriger als die Karte, und
 die Karte braucht rund 580px. Jetzt gilt „ganze Breite“ auch für die Karte, der Rahmen folgt ihrer Höhe, und unter 590px Rahmenbreite
-gibt der Viewer einen schmalen Stil hinein (`GESTALTUNG.md`, 7.2). Nachher bei allen drei Breiten: nichts seitlich, nichts im Rahmen;
+gibt der Viewer einen schmalen Stil hinein (`GESTALTUNG.md`, 7.2). Kleiner als ganze Breite wird die
+Karte am Handy nie: mit gemerkten 100 % wäre sie sonst 224px breit gewesen (unbetonte Silben 8,7px). Die Ei-Zellen sind am Handy
+schmaler als 44px und enger als 8px (bewusste Ausnahme, `GESTALTUNG.md`, 7.2). Nachher bei allen drei Breiten: nichts seitlich, nichts im Rahmen;
 Rahmen 355×827 / 341×787 / 327×763px; bei 360px betonte Silben 16,7px, unbetonte 12,8px. Am Rechner (1280×900) und quer (844×390)
 unverändert; ein schmales Fenster (800×900) zeigt die Karte jetzt ohne Scrollen im Rahmen, und am kleinen iPhone quer (667×375)
 steht sie in voller Breite statt 393px breiter als der Bildschirm. Geprüft in Chrome ohne Fenster, nicht am echten Gerät.

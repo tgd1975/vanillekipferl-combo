@@ -345,6 +345,16 @@ test("Blatt am Handy: bei Lochzeile und Schüttelei-Karte heißt die Vorgabe 160
   nah(U.blattZoom(1.6, false), 1.6);
 });
 
+test("Blatt am Handy: eine gemerkte kleine Größe macht die Karte nie schmäler als den Bildschirm, die Lochzeile folgt ihr", () => {
+  for (const [gemerkt, karte, lochzeile] of [[1.0, 1, 0.625], [1.2, 1, 0.75], [1.6, 1, 1], [2.2, 1.375, 1.375]]) {
+    nah(U.blattZoom(gemerkt, true, true), karte, `Karte bei ${gemerkt}`);
+    nah(U.blattZoom(gemerkt, true, false), lochzeile, `Lochzeile bei ${gemerkt}`);
+    nah(U.blattZoom(gemerkt, false, true), gemerkt, `Karte am Rechner bei ${gemerkt}`);
+  }
+  const js = readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
+  assert.match(js, /U\.blattZoom\(V\.zoom, V\.schmal, !!V\.sheet\?\.html\)/, "die Übungsseite sagt, ob es die Karte ist");
+});
+
 test("Schüttelei-Karte schmal: Schriften bei einem 360 px breiten Handy groß genug, Zeilen brechen nicht um", () => {
   const js = readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
   const css = js.match(/const KARTE_SCHMAL_CSS = `([^`]*)`/)[1];
