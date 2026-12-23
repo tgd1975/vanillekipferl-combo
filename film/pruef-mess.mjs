@@ -1,6 +1,6 @@
 // Die Messungen von film/pruefen.mjs, ohne ffmpeg und Dateisystem: was aus den Ausgaben von ffprobe und ffmpeg, aus den
 // verkleinerten Bildern und aus dem Ton herauszulesen ist, und wie daraus Punkte mit ✓, ✗ oder – werden
-// (Konzept konzept/offen/filmwerkstatt.md, Abschnitt 3; Test: tests/film-pruefen.test.mjs).
+// (Konzept konzept/erledigt/filmwerkstatt.md, Abschnitt 3; Test: tests/film-pruefen.test.mjs).
 
 // Was verlangt ist. Die Schwellen fürs Bild sind am Film gemessen, der online ist: sein ruhigstes Sekundenfenster
 // ändert noch über 1500 Bildpunkte (von 91 260), und kein Bild liegt dort näher als zur Hälfte an „fällt aus der Reihe“.

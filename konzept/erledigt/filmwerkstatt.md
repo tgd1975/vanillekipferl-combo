@@ -1,6 +1,6 @@
 # Konzept: Filmwerkstatt
 
-Stand: 2026-12-23 · Status: **in Umsetzung (Stufe 1 bis 3 gleichzeitig)** · betrifft `film/`, `.claude/`, `tests/`
+Stand: 2026-12-23 · Status: **umgesetzt** (Stufe 1–3, TD-83 bis TD-85, 2026-12-23) · betrifft `film/`, `.claude/`, `tests/`
 
 ## 1 Ziel
 
@@ -112,6 +112,49 @@ Die drei Stufen teilen keine Datei und laufen gleichzeitig; zusammengeführt wir
 | Stufe 2 (Prüfen und veröffentlichen) | `pruefen.mjs`, `veroeffentlichen.mjs`, `film/online.json` | der Film online läuft fehlerfrei durch; verdorbene Kopien (schwarzes Bild, Standbild, versetzter Ton, zu laut, zu kurz) fallen alle auf; `--live` am echten Stand grün; `--hoch` weigert sich ohne gültige Prüfung |
 | Stufe 3 (Arbeitsweise) | Skill, Agent, Workflows, `film/GESTALTUNG.md`, Anpassungen, Anleitung | `tests/arbeitsweise.test.mjs` prüft beide Workflows mit künstlichen Agenten; alle genannten Befehle und Pfade gibt es |
 
+### Umgesetzt am 2026-12-23: Stufe 1 (Bauen)
+
+`film/bauen.mjs` ohne Flöte (`--floete` baut sie dazu), mit `--skizze`, `--holen`, `--ablegen` und Restzeit, dazu
+`film/stand.mjs` und `film/aktuell.mjs` (2a68bca). Ein voller Bau ergab denselben Film wie der, der online ist: Anders waren
+nur einzelne Übergänge der Seite in Szene 10 (47 von 330 Fotos) und Szene 11 (6 von 390), die Chrome je nach Last in einem
+anderen Augenblick erwischt, und 35 von 5250 Bildern der Bühne. Ein verschobener Scrollstand fiel in der Skizze in genau den
+drei betroffenen Szenen auf (3, 4 und 12).
+
+| Schritt | gemessen |
+|---|---|
+| voller Bau | 16 min neben anderer Arbeit (Seitenläufe 8, Ton ½, Bühne 6, MP4 2); auf ruhigem Rechner gerechnet 12 min |
+| Skizze | 3½ min, auf stark belastetem Rechner 10½ min |
+| Entwurf einer Szene | knapp 3 min |
+| `aktuell.mjs` | unter 1 s, wenn sich seit der letzten Prüfung nichts geändert hat, sonst 1½ bis 3 min |
+
+Abweichungen:
+
+- **Entwurf im eigenen Ordner** (`film/build/entwurf/`): Neben dem vollen Bau überschrieb er dessen Bilder und `film.json`.
+- **`stand.json` gehört zur ganzen MP4.** Läufe ohne neue ganze MP4 (`--szene n` in voller Größe, ein abgebrochener Bau)
+  legen ihren Stand als `stand-laeufe.json` daneben; die nächste ganze MP4 übernimmt ihn. Sonst ließe sich ein alter Film mit
+  neuem Drehbuch hochladen. Es gilt die Fassung vom Anfang des Baus; Kommentare im Drehbuch zählen nicht.
+- **Was „anders“ heißt:** Ein Foto der Seite ist anders, wenn mehr als 0,005 % der Pixel um mehr als 32 Farbstufen abweichen
+  (ein anderes Wort liegt darüber) oder mehr als 1 % um mehr als 8 (eine neue Grundfarbe). Kleines zählt nur, wenn es
+  mindestens eine halbe Sekunde bleibt – so fallen die Übergänge aus Szene 10 und 11 heraus.
+- **`aktuell.mjs --passt`** ist dazugekommen: Ein angesehener kleiner Unterschied gilt als erledigt, sonst meldete jeder Lauf
+  dieselbe Stelle wieder. So geschehen am 2026-12-23 mit Szene 2 (ein 14 Pixel hoher Streifen am oberen Rand der Startseite).
+- **`--ablegen`** nimmt nur den Film, der online ist; **`--holen`** ergänzt eine fehlende `stand.json` aus `film/online.json`.
+- **Restzeit:** Schläft der Rechner während eines Baus, zählt diese Zeit nicht mit.
+- Den Ton der Seite vergleicht `aktuell.mjs` nicht; es sagt das dazu, wenn sich etwas geändert hat, das klingen kann.
+
+### Umgesetzt am 2026-12-23: Stufe 2 (Prüfen und veröffentlichen)
+
+`film/pruefen.mjs`, `film/veroeffentlichen.mjs` und `film/online.json` (169e4ba). Der Film online besteht alle 21 Punkte, das
+dauert rund ½ min; schwarze, stehende und fremde Bilder, versetzter oder zu lauter Ton und eine falsche Länge fallen in den
+Tests auf. Wirklich hochgeladen wurde damit noch nichts: Der Film online ist unverändert.
+
+### Umgesetzt am 2026-12-23: Stufe 3 (Arbeitsweise)
+
+Skill `film-drehen`, Agent `filmkritiker`, Workflows `film-aendern` und `film-pruefen`, `film/GESTALTUNG.md` und die Abschnitte
+zum Film in `umsetzer`, `pruefer`, `regie` und `veroeffentlichen` (e4f28a1). `tests/arbeitsweise.test.mjs` spielt beide
+Workflows mit künstlichen Agenten durch und prüft, ob es jeden genannten Pfad gibt. Wirklich gelaufen ist noch keiner; das
+geschieht nur auf das Wort des Besitzers.
+
 ## 6 Entscheidungen
 
 Vom Besitzer war nichts zu entscheiden (Auftrag 2026-12-23: „analysiere und erstelle“). Technisch festgelegt:
@@ -121,4 +164,4 @@ Vom Besitzer war nichts zu entscheiden (Auftrag 2026-12-23: „analysiere und er
 | Unveränderte Bilder der Bühne wiederverwenden? | Nein. Die Szenen fragen einander nach vorne und hinten ab (Szene 4 fragt 5, Szene 8 fragt 9), und die ganze Bühne braucht auf ruhigem Rechner nur 3 Minuten. |
 | Flöten-Fassung streichen? | Nein, nur nicht mehr bei jedem Bau (`--floete`). |
 | Letzten Bau automatisch nach jedem Bau ablegen? | Nein, erst nach dem Veröffentlichen: er soll immer zum Film online gehören. |
-| Kurzclips fürs Handbuch (Stufe 3 im Konzept [`einfuehrungsfilm.md`](../erledigt/einfuehrungsfilm.md))? | Bleiben „nur bei Bedarf“. Dafür müssten Läufe, Bühne und Drehbuch je Film getrennt werden; das ist ein eigenes Konzept. |
+| Kurzclips fürs Handbuch (Stufe 3 im Konzept [`einfuehrungsfilm.md`](einfuehrungsfilm.md))? | Bleiben „nur bei Bedarf“. Dafür müssten Läufe, Bühne und Drehbuch je Film getrennt werden; das ist ein eigenes Konzept. |

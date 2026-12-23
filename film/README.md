@@ -64,7 +64,7 @@ node film/durchlauf.mjs
 | Befehl | Was er tut | Dauer |
 |---|---|---|
 | `node film/stand.mjs` | welche Bauten laufen: Schritt n von m, seit wann, noch rund wie lange | sofort |
-| `node film/aktuell.mjs` | zeigt der Film noch die Seite, wie sie ist? Rückgabe 0 aktuell, 1 anders (mit Szene, Filmzeit und Bogen alt \| neu unter `build/aktuell/boegen/`), 2 nicht feststellbar | unter 1 s, wenn sich an nichts Gezeigtem etwas geändert hat, sonst 1½ bis 3 min |
+| `node film/aktuell.mjs` | zeigt der Film noch die Seite, wie sie ist? Rückgabe 0 aktuell, 1 anders (mit Szene, Filmzeit und Bogen alt \| neu unter `build/aktuell/boegen/`), 2 nicht feststellbar | unter 1 s, wenn sich seit der letzten Prüfung nichts geändert hat (gemerkt in `~/.cache/vanillekipferl-film/geprueft.json`), sonst 1½ bis 3 min |
 | `node film/aktuell.mjs --passt` | nach „anders“, wenn der Bogen angesehen und kein neuer Film nötig ist: merkt Fotos und Prüfsummen dieses Laufs (`~/.cache/vanillekipferl-film/angesehen/`), danach wird nur gemeldet, was neu anders ist | sofort |
 | `node film/pruefen.mjs` | prüft die fertige MP4 (Technik, Ton, Bild, Vergleich mit dem letzten Bau), Ergebnis in `pruefung.json`, Bögen `film-NN`, `tipps-NN`, `grenzen-NN`, `untertitel-NN` unter `boegen/`; Rückgabe 0 in Ordnung, 1 mindestens ein ✗, 2 gar nicht prüfbar | rund ½ min |
 

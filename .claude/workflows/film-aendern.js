@@ -11,7 +11,7 @@ export const meta = {
   ],
 }
 
-// Skill film-drehen, Konzept konzept/offen/filmwerkstatt.md Abschnitt 4. Höchstens 8 Agenten:
+// Skill film-drehen, Konzept konzept/erledigt/filmwerkstatt.md Abschnitt 4. Höchstens 8 Agenten:
 // 1 Entwurf + 2 Runden zu je 2 Prüfern + 1 Nachbesserung + 1 voller Bau + 1 Schlussprüfung.
 // Hat der Umsetzer eine Frage, die nur der Besitzer beantworten kann, kehrt der Lauf sofort zurück (Fortsetzen mit `weiter`).
 // Ins Release geladen wird hier nichts: Das macht nur die Regie.
