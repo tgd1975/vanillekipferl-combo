@@ -91,9 +91,12 @@
 
   function haube(g, p) {
     g.save(); g.translate(210, 132 + p.haube); g.rotate(p.haubeSchief); g.translate(-210, -132);
+    const kh = p.kopfhoererHoch || 0;   // so weit sind sie noch über dem Kopf (beim Aufsetzen)
     if (p.kopfhoerer) {   // Bügel hinter der Quaste, Muscheln an den Seiten
+      g.save(); g.translate(0, -kh);
       g.strokeStyle = B.TINTE; g.lineWidth = 13; g.lineCap = "round";
       g.beginPath(); g.moveTo(92, 168 - p.haube * 0.7); g.bezierCurveTo(76, -6, 344, -6, 328, 168 - p.haube * 0.7); g.stroke();
+      g.restore();
     }
     B.fuelle(g, HAUBE, "#7b3f61", "#5e2c49", 4);
     B.fuelle(g, KREMPE, "#f2e6d5", "#cdb99e", 3);
@@ -105,7 +108,7 @@
     g.restore();
     if (p.kopfhoerer) {   // die Muscheln bleiben am Keks, auch wenn die Haube rutscht
       for (const [x, k] of [[92, -1], [328, 1]]) {
-        g.save(); g.translate(x, 176); g.rotate(-k * 0.08);
+        g.save(); g.translate(x, 176 - kh); g.rotate(-k * 0.08);
         B.rund(g, -20, -34, 40, 68, 18); g.fillStyle = B.TINTE; g.fill();
         B.rund(g, -9 - k * 3, -23, 18, 46, 9); g.fillStyle = "#6c5d4c"; g.fill();
         g.restore();
