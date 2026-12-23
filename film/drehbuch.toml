@@ -195,7 +195,10 @@ dauer = 8.0
 nr = 3
 name = "Tipp 2: Zuhören"
 film = "0:23"
-dauer = 12.0
+dauer = 22.0
+# Am Ende klingt die Melodie aus (Sekunden in der Szene: ab hier in dieser Zeit leiser); die Seite schweigt dann, bis in
+# der nächsten Szene wieder etwas angetippt wird
+ausklingen = { ab = 21.0, dauer = 1.0 }
 
   [[szene.zeile]]
   t = 0.0
@@ -218,10 +221,59 @@ dauer = 12.0
   text = "Der orange Strich zeigt, wo du bist."
   laenge = 2.06
 
+  [[szene.zeile]]
+  t = 12.3
+  bild = "Neben dem Handy spielen die Windbäckerei (Klavier) und das Nussstangerl (E-Bass) eifrig mit. Das Kekserl schaut ratlos hin und her."
+  ton = "Melodie, Klavier und Bass der Seite"
+  wer = "KE"
+  text = "Und was davon sing ich?"
+  laenge = 1.14
+
+  [[szene.zeile]]
+  t = 14.0
+  bild = "Lichtkegel auf „♫ Spuren“, das Kekserl tippt. Das echte Fenster „Spuren – was mitklingt“ geht auf."
+  ton = "wie oben"
+  wer = "K"
+  text = "Tipp auf Spuren. Da stellst du ein, was mitklingt."
+  laenge = 3.49
+
+  [[szene.zeile]]
+  t = 17.8
+  bild = "Häkchen bei „Klavier“ weg: Die Windbäckerei erstarrt mitten im Akkord. Häkchen bei „E-Bass“ weg: Das Nussstangerl auch. Das Kekserl strahlt und wippt mit."
+  ton = "erst fällt das Klavier weg, dann der Bass, es bleibt nur die Melodie"
+  wer = "K"
+  text = "Klavier weg, Bass weg: Das bist du!"
+  laenge = 2.07
+
+  [[szene.zeile]]
+  t = 21.0
+  bild = "Die zwei schleichen auf Zehenspitzen aus dem Bild."
+  ton = "Melodie klingt aus"
+
   [[szene.handlung]]
   t = 4.0
   tipp = "play"
   selektor = "#playBtn"
+
+  [[szene.handlung]]
+  t = 14.65              # beim Wort „Spuren“
+  tipp = "spuren"
+  selektor = "#spurenBtn"
+
+  [[szene.handlung]]
+  t = 18.1               # „Klavier weg“
+  tipp = "klavier"
+  selektor = "#pop input[data-k='begleitung']"
+
+  [[szene.handlung]]
+  t = 18.85              # „Bass weg“
+  tipp = "ebass"
+  selektor = "#pop input[data-k='bass']"
+
+  [[szene.handlung]]
+  t = 21.15              # das Fenster wieder zu, während die Kamera zurückfährt
+  tipp = "spurenZu"
+  selektor = "#spurenBtn"
 
   [[szene.klang]]
   t = 4.0
@@ -232,11 +284,14 @@ dauer = 12.0
 
   [szene.erwartet]
   takt3 = 8.95            # der Strich erreicht Takt 3
+  spuren = "Spuren – was mitklingt"
+  klavier = "Klavier"
+  ebass = "E-Bass"
 
 [[szene]]
 nr = 4
 name = "Mikrofon"
-film = "0:35"
+film = "0:45"
 dauer = 16.0
 
   [[szene.zeile]]
@@ -351,13 +406,13 @@ dauer = 16.0
 [[szene]]
 nr = 5
 name = "Tipp 3: Singen"
-film = "0:51"
+film = "1:01"
 dauer = 20.0
 
   [[szene.zeile]]
   t = 0.0
   bild = "„Fertig – das Mikrofon ist eingerichtet.“ Tipp auf „Fertig“, die Aufnahme startet von selbst. ♪ groß im Bild."
-  ton = "Anfangston g' (ab 0:54)"
+  ton = "Anfangston g' (ab 1:04)"
   wer = "K"
   text = "Danach geht es gleich los: Du hörst deinen ersten Ton, …"
   laenge = 3.03
@@ -422,7 +477,7 @@ dauer = 20.0
 [[szene]]
 nr = 6
 name = "Der rote Fleck"
-film = "1:11"
+film = "1:21"
 dauer = 11.0
 
   [[szene.zeile]]
@@ -487,7 +542,7 @@ dauer = 11.0
 [[szene]]
 nr = 7
 name = "Nochmal"
-film = "1:22"
+film = "1:32"
 dauer = 12.0
 
   [[szene.zeile]]
@@ -581,7 +636,7 @@ dauer = 12.0
 [[szene]]
 nr = 8
 name = "Das war’s"
-film = "1:34"
+film = "1:44"
 dauer = 5.0
 
   [[szene.zeile]]
@@ -619,7 +674,7 @@ dauer = 5.0
 [[szene]]
 nr = 9
 name = "Gesangstrainer"
-film = "1:39"
+film = "1:49"
 dauer = 19.0
 
   [[szene.zeile]]
@@ -706,7 +761,7 @@ dauer = 19.0
 [[szene]]
 nr = 10
 name = "Notenlesetrainer"
-film = "1:58"
+film = "2:08"
 dauer = 11.0
 
   [[szene.zeile]]
@@ -763,7 +818,7 @@ dauer = 11.0
 [[szene]]
 nr = 11
 name = "Lagentrainer"
-film = "2:09"
+film = "2:19"
 dauer = 13.0
 
   [[szene.zeile]]
@@ -844,7 +899,7 @@ dauer = 13.0
 [[szene]]
 nr = 12
 name = "Finale"
-film = "2:22"
+film = "2:32"
 dauer = 23.0
 
   [[szene.zeile]]

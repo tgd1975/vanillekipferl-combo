@@ -1,12 +1,12 @@
 # Konzept: Einführungsfilm „Drei Tipps genügen“
 
-Stand: 2026-12-23 · Status: **in Umsetzung (Stufe 2 von 2: Film und Filmseite online; es fehlen die Spuren-Stelle in Szene 3 (E-13), danach Karte und Handbuch-Link); entschieden ist alles** · betrifft neu `film/` (Drehbuch, Bühne, Werkzeug) und `docs/film/`
+Stand: 2026-12-23 · Status: **in Umsetzung (Stufe 2 von 2: mit der Spuren-Stelle (E-13), Karte und Handbuch-Link umgesetzt, wartet aufs Veröffentlichen); entschieden ist alles** · betrifft neu `film/` (Drehbuch, Bühne, Werkzeug) und `docs/film/`
 (Seite mit dem Film), dazu `docs/index.html` (eine Karte), `docs/handbuch/`, `GESTALTUNG.md`, `README.md`, `tools/stempel.py`, `tests/kopf.test.mjs`
 und den Skill `veroeffentlichen` (ein Satz)
 
 ## 1 Ziel
 
-Der Besitzer hat beobachtet: Die Möglichkeiten der Seite überwältigen die Leute. Ein Film von zweidreiviertel Minuten
+Der Besitzer hat beobachtet: Die Möglichkeiten der Seite überwältigen die Leute. Ein Film von knapp drei Minuten
 nimmt ihnen das ab. Danach weiß jede und jeder:
 
 - **Ich brauche nur drei Tipps:** meine Stimme, ▶ Abspielen, ⏺ Aufnehmen. Dazwischen bringt mich „weiter ▶“ von einem
@@ -19,14 +19,14 @@ Der Film entsteht vollständig am Rechner: keine Kamera, keine Stimme des Besitz
 Nicht Ziel:
 
 - **Keine Funktionsschau.** Ein Film, der alles zeigt, überfordert wie die Seite selbst. Bewusst nicht vorkommen: Tempo,
-  Schleife, Spuren, Fußpedal, Stimmgerät, PDF, Challenge und Blitzrunde, Einstellungen, geschützte Stücke 🔒. Sie stehen im
-  Handbuch.
+  Schleife, Fußpedal, Stimmgerät, PDF, Challenge und Blitzrunde, Einstellungen, geschützte Stücke 🔒. Sie stehen im
+  Handbuch. „♫ Spuren“ kommt kurz vor, als Teil von Tipp 2 (E-13), nicht als vierter Tipp.
 - Kein Umbau der Startseite. Ob sie beim ersten Besuch weniger zeigen soll, wäre ein eigenes Konzept; der Film ersetzt
   diese Frage nicht.
 
 ## 2 Leitlinien
 
-1. **Das Nötige zuerst.** Nach gut eineinhalb Minuten ist alles Nötige gesagt; wer dann aufhört, hat nichts
+1. **Das Nötige zuerst.** Nach nicht ganz zwei Minuten ist alles Nötige gesagt; wer dann aufhört, hat nichts
    versäumt. Der Rest heißt im Film „Zuckerguss“.
 2. **Eine Geschichte, keine Anleitung.** Das Kekserl will Stille Nacht singen, wird von Knöpfen verschüttet, trifft einen Ton
    nicht, versucht es noch einmal und singt am Ende mit der ganzen Combo.
@@ -57,23 +57,23 @@ Platz für Figuren und Untertitel.
 
 ## 4 Drehbuch
 
-Gesamt 2:45. **K** = Kipferl, **KE** = Kekserl. Die Zeiten sind mit den endgültigen Stimmen Satz für Satz gemessen und mit dem
+Gesamt 2:55. **K** = Kipferl, **KE** = Kekserl. Die Zeiten sind mit den endgültigen Stimmen Satz für Satz gemessen und mit dem
 Tempo der Seite gerechnet. Beschriftungen in „…“ stehen wörtlich so auf der Seite.
 
 | Szene | Zeit | Was hängen bleibt |
 |---|---|---|
 | 1 (Lawine) | 0:00–0:15 | Es ist nicht nur dir zu viel. |
 | 2 (Tipp 1: Stimme) | 0:15–0:23 | 🎤 Stimme antippen |
-| 3 (Tipp 2: Zuhören) | 0:23–0:35 | ▶ Abspielen, dem orangen Strich folgen |
-| 4 (Mikrofon) | 0:35–0:51 | „weiter ▶“, dann ⏺; das Mikrofon erlauben |
-| 5 (Tipp 3: Singen) | 0:51–1:11 | Ton, Einzählen, singen |
-| 6 (Der rote Fleck) | 1:11–1:22 | Rot ist harmlos, zwei Sterne reichen |
-| 7 (Nochmal) | 1:22–1:34 | Teil für Teil mit „weiter ▶“ |
-| 8 (Das war’s) | 1:34–1:39 | Mehr braucht es nicht. |
-| 9 (Gesangstrainer) | 1:39–1:58 | für einzelne Töne und die Stimmlage |
-| 10 (Notenlesetrainer) | 1:58–2:09 | für alle, die keine Noten lesen |
-| 11 (Lagentrainer) | 2:09–2:22 | für die Gitarre, auch unterwegs |
-| 12 (Finale) | 2:22–2:45 | So klingt es am Ende. |
+| 3 (Tipp 2: Zuhören) | 0:23–0:45 | ▶ Abspielen, dem orangen Strich folgen; unter „♫ Spuren“ einstellen, was mitklingt |
+| 4 (Mikrofon) | 0:45–1:01 | „weiter ▶“, dann ⏺; das Mikrofon erlauben |
+| 5 (Tipp 3: Singen) | 1:01–1:21 | Ton, Einzählen, singen |
+| 6 (Der rote Fleck) | 1:21–1:32 | Rot ist harmlos, zwei Sterne reichen |
+| 7 (Nochmal) | 1:32–1:44 | Teil für Teil mit „weiter ▶“ |
+| 8 (Das war’s) | 1:44–1:49 | Mehr braucht es nicht. |
+| 9 (Gesangstrainer) | 1:49–2:08 | für einzelne Töne und die Stimmlage |
+| 10 (Notenlesetrainer) | 2:08–2:19 | für alle, die keine Noten lesen |
+| 11 (Lagentrainer) | 2:19–2:32 | für die Gitarre, auch unterwegs |
+| 12 (Finale) | 2:32–2:55 | So klingt es am Ende. |
 
 ### 4.1 Regeln für alle Szenen
 
@@ -89,7 +89,7 @@ Tempo der Seite gerechnet. Beschriftungen in „…“ stehen wörtlich so auf d
   das Kekserl in Szene 5 zum Ausrutschen.
 - **Übergänge** kommen aus der Handlung (Zucker rieselt, ein Türchen geht auf), keine Blenden mit Effekt.
 
-### 4.2 Teil 1: Drei Tipps (0:00–1:39)
+### 4.2 Teil 1: Drei Tipps (0:00–1:49)
 
 #### Szene 1 – Lawine (0:00–0:15)
 
@@ -113,7 +113,7 @@ Tempo der Seite gerechnet. Beschriftungen in „…“ stehen wörtlich so auf d
 | 0:17 | Lichtkegel auf „🎤 Sopran“. Das Kekserl tippt. Das 🎤 springt in die Zeichenreihe. | Glocke c' | **K:** „Tipp eins: deine Stimme.“ |
 | 0:19 | Das Notenblatt geht auf: „Schritt 1 von 18 · Anhören“. Das Kekserl zieht den Schal zurecht und räuspert sich. | leises Klavier | **K:** „Das Kekserl singt Sopran.“ |
 
-#### Szene 3 – Tipp 2: Zuhören (0:23–0:35)
+#### Szene 3 – Tipp 2: Zuhören (0:23–0:45)
 
 *Schirm:* das Notenblatt, unten die Knopfleiste, nur ▶ im Licht.
 
@@ -122,109 +122,113 @@ Tempo der Seite gerechnet. Beschriftungen in „…“ stehen wörtlich so auf d
 | 0:23 | Das Kekserl will schon lossingen, das Kipferl hält ihm sanft den Mund zu und zeigt auf ▶. | Klavier hört auf | **K:** „Tipp zwei: Abspielen. Einfach zuhören.“ |
 | 0:27 | Tipp auf ▶. Der orange Strich läuft durch Takt 1 und 2. Beide wippen nebeneinander mit, das Kekserl immer einen Hauch zu spät. ▶ springt in die Zeichenreihe. | Glocke e', dann spielt die Seite Takt 1–2 im Tempo | |
 | 0:32 | *Nah* auf den Strich in Takt 3. Das Kipferl läuft unter den Noten mit ihm mit. | die Seite, etwas leiser | **K:** „Der orange Strich zeigt, wo du bist.“ |
+| 0:35 | Neben dem Handy spielen die Windbäckerei (Klavier) und das Nussstangerl (E-Bass) eifrig mit. Das Kekserl schaut ratlos hin und her. | Melodie, Klavier und Bass der Seite | **KE:** „Und was davon sing ich?“ |
+| 0:37 | Lichtkegel auf „♫ Spuren“, das Kekserl tippt. Das echte Fenster „Spuren – was mitklingt“ geht auf. | wie oben | **K:** „Tipp auf Spuren. Da stellst du ein, was mitklingt.“ |
+| 0:41 | Häkchen bei „Klavier“ weg: Die Windbäckerei erstarrt mitten im Akkord. Häkchen bei „E-Bass“ weg: Das Nussstangerl auch. Das Kekserl strahlt und wippt mit. | erst fällt das Klavier weg, dann der Bass, es bleibt nur die Melodie | **K:** „Klavier weg, Bass weg: Das bist du!“ |
+| 0:44 | Die zwei schleichen auf Zehenspitzen aus dem Bild. Das Fenster geht zu. | Melodie klingt aus | |
 
-#### Szene 4 – Mikrofon (0:35–0:51)
+#### Szene 4 – Mikrofon (0:45–1:01)
 
 *Schirm:* dieselbe Seite, dann der Mikro-Check darüber. Das Erlaubnisfenster des Browsers ist gezeichnet (Hinweise, 4.4).
 
 | Zeit | Bild | Ton | Text |
 |---|---|---|---|
-| 0:35 | Tipp auf „weiter ▶“, oben steht jetzt „Schritt 2 von 18 · Teil 1 langsam“. Das kleine „weiter“ hüpft in die Zeichenreihe. | Holzklick | **K:** „Dann weiter zum ersten Teil.“ |
-| 0:37 | Tipp auf ⏺, das dritte Zeichen springt hinauf. Der Mikro-Check geht auf, das Kekserl weicht einen Schritt zurück. | Glocke g' | **K:** „Tipp drei: Aufnehmen.“ |
-| 0:39 | Tipp auf „Mikrofon einschalten“. Das Handy fragt; der Finger des Kekserls schwebt unschlüssig zwischen „Zulassen“ und „Ablehnen“. | | **K:** „Beim ersten Mal fragt dein Handy, ob die Seite zuhören darf.“ |
-| 0:43 | Das Kipferl nickt so heftig, dass es staubt. Tipp auf „Zulassen“. | | **K:** „Sag ja!“ |
-| 0:44 | Zeitraffer durch die Schritte 2 bis 4: „✓ Ich höre dich.“, ein gesungener Ton, „✓ erkannt“, „ja, mit Kopfhörern“. Das Kekserl setzt die Kopfhörer über die Haube. | ein gesungenes g' | **K:** „Dann stellt sie sich in vier kurzen Schritten auf dich ein.“ |
-| 0:47 | Die letzten vier Klicks in Echtzeit: Das Kekserl klatscht mit, „👏 Klatscher gehört“, Punkt um Punkt wird grün. Das Kipferl klatscht auch, und mit jedem Klatscher wird die Zuckerwolke größer, bis es darin verschwindet. | Klicks und Klatschen | |
-| 0:49 | Nur noch die Wolke. Zucker sinkt zu Boden und bleibt als Lacke liegen. | hustend aus der Wolke | **K:** „Das machst du nur einmal.“ |
+| 0:45 | Tipp auf „weiter ▶“, oben steht jetzt „Schritt 2 von 18 · Teil 1 langsam“. Das kleine „weiter“ hüpft in die Zeichenreihe. | Holzklick | **K:** „Dann weiter zum ersten Teil.“ |
+| 0:47 | Tipp auf ⏺, das dritte Zeichen springt hinauf. Der Mikro-Check geht auf, das Kekserl weicht einen Schritt zurück. | Glocke g' | **K:** „Tipp drei: Aufnehmen.“ |
+| 0:49 | Tipp auf „Mikrofon einschalten“. Das Handy fragt; der Finger des Kekserls schwebt unschlüssig zwischen „Zulassen“ und „Ablehnen“. | | **K:** „Beim ersten Mal fragt dein Handy, ob die Seite zuhören darf.“ |
+| 0:53 | Das Kipferl nickt so heftig, dass es staubt. Tipp auf „Zulassen“. | | **K:** „Sag ja!“ |
+| 0:54 | Zeitraffer durch die Schritte 2 bis 4: „✓ Ich höre dich.“, ein gesungener Ton, „✓ erkannt“, „ja, mit Kopfhörern“. Das Kekserl setzt die Kopfhörer über die Haube. | ein gesungenes g' | **K:** „Dann stellt sie sich in vier kurzen Schritten auf dich ein.“ |
+| 0:57 | Die letzten vier Klicks in Echtzeit: Das Kekserl klatscht mit, „👏 Klatscher gehört“, Punkt um Punkt wird grün. Das Kipferl klatscht auch, und mit jedem Klatscher wird die Zuckerwolke größer, bis es darin verschwindet. | Klicks und Klatschen | |
+| 0:59 | Nur noch die Wolke. Zucker sinkt zu Boden und bleibt als Lacke liegen. | hustend aus der Wolke | **K:** „Das machst du nur einmal.“ |
 
-#### Szene 5 – Tipp 3: Singen (0:51–1:11)
+#### Szene 5 – Tipp 3: Singen (1:01–1:21)
 
 *Schirm*, ab dem Einzählen *Nah* auf den Streifen über den Noten. Alles läuft in Echtzeit: Anfangston, ein Takt Einzählen, Takt
 1–3 langsam (Tempo 35).
 
 | Zeit | Bild | Ton | Text |
 |---|---|---|---|
-| 0:51 | „Fertig – das Mikrofon ist eingerichtet.“ Tipp auf „Fertig“, die Aufnahme startet von selbst. ♪ groß im Bild. | Anfangston g' (ab 0:54) | **K:** „Danach geht es gleich los: Du hörst deinen ersten Ton, …“ |
-| 0:55 | Groß „1“, dann „2“. Das Kipferl hebt eine Zimtstange als Taktstock. Das Kekserl holt so tief Luft, dass der Schal wegsteht. | Einzählklicks | **K:** „… die Seite zählt ein, und du singst.“ |
-| 0:59 | Takt 1: Das Kekserl singt mit geschlossenen Augen. Der Streifen wächst grün mit. | Gesang, Begleitung der Seite leise | *Stil-le Nacht,* |
-| 1:02 | Takt 2: Bei „hei-“ rutscht es auf der Zuckerlacke aus. Die Kurve sackt ab, das Feld wird rot. Es fängt sich, die nächsten Töne sind wieder grün. | der eine Ton einen Ganzton zu tief | *hei-li-ge Nacht!* |
-| 1:06 | Takt 3: Es singt weiter und schielt dabei auf den roten Fleck. | Gesang | *Al-les schläft,* |
-| 1:09 | Der Strich bleibt stehen, die Zusammenfassung klappt auf. | Stille | |
+| 1:01 | „Fertig – das Mikrofon ist eingerichtet.“ Tipp auf „Fertig“, die Aufnahme startet von selbst. ♪ groß im Bild. | Anfangston g' (ab 1:04) | **K:** „Danach geht es gleich los: Du hörst deinen ersten Ton, …“ |
+| 1:05 | Groß „1“, dann „2“. Das Kipferl hebt eine Zimtstange als Taktstock. Das Kekserl holt so tief Luft, dass der Schal wegsteht. | Einzählklicks | **K:** „… die Seite zählt ein, und du singst.“ |
+| 1:09 | Takt 1: Das Kekserl singt mit geschlossenen Augen. Der Streifen wächst grün mit. | Gesang, Begleitung der Seite leise | *Stil-le Nacht,* |
+| 1:12 | Takt 2: Bei „hei-“ rutscht es auf der Zuckerlacke aus. Die Kurve sackt ab, das Feld wird rot. Es fängt sich, die nächsten Töne sind wieder grün. | der eine Ton einen Ganzton zu tief | *hei-li-ge Nacht!* |
+| 1:16 | Takt 3: Es singt weiter und schielt dabei auf den roten Fleck. | Gesang | *Al-les schläft,* |
+| 1:19 | Der Strich bleibt stehen, die Zusammenfassung klappt auf. | Stille | |
 
-#### Szene 6 – Der rote Fleck (1:11–1:22)
+#### Szene 6 – Der rote Fleck (1:21–1:32)
 
 *Nah* auf den Streifen, dann *Schirm* wie im Probebild.
 
 | Zeit | Bild | Ton | Text |
 |---|---|---|---|
-| 1:11 | Die Sprechblase der Seite: „T2: einen Ganzton zu tief“. Das Kekserl zieht sich die Haube über die Augen. | eine einzelne tiefe Saite | **KE:** „Oje. Rot!“ |
-| 1:13 | Das Kipferl schiebt die Haube mit der Zimtstange wieder hoch. | leises Klavier | **K:** „Rot ist keine Note im Zeugnis.“ |
-| 1:16 | Es hält ein Vergrößerungsglas über den Fleck. Darin ist er auch nur ein kleines rotes Feld zwischen zehn grünen. | | **K:** „Rot heißt nur: Da schauen wir noch einmal hin.“ |
-| 1:19 | Schwenk auf „★★☆ 10 von 11 Tönen getroffen (91 %)“, „weiter ▶“ leuchtet braun. Das Kekserl atmet aus. | zwei Glockentöne für zwei Sterne | **K:** „Zwei Sterne reichen schon.“ |
+| 1:21 | Die Sprechblase der Seite: „T2: einen Ganzton zu tief“. Das Kekserl zieht sich die Haube über die Augen. | eine einzelne tiefe Saite | **KE:** „Oje. Rot!“ |
+| 1:23 | Das Kipferl schiebt die Haube mit der Zimtstange wieder hoch. | leises Klavier | **K:** „Rot ist keine Note im Zeugnis.“ |
+| 1:26 | Es hält ein Vergrößerungsglas über den Fleck. Darin ist er auch nur ein kleines rotes Feld zwischen zehn grünen. | | **K:** „Rot heißt nur: Da schauen wir noch einmal hin.“ |
+| 1:29 | Schwenk auf „★★☆ 10 von 11 Tönen getroffen (91 %)“, „weiter ▶“ leuchtet braun. Das Kekserl atmet aus. | zwei Glockentöne für zwei Sterne | **K:** „Zwei Sterne reichen schon.“ |
 
-#### Szene 7 – Nochmal (1:22–1:34)
+#### Szene 7 – Nochmal (1:32–1:44)
 
 *Schirm*, dann *Stube* mit einem Adventkalender an der Wand.
 
 | Zeit | Bild | Ton | Text |
 |---|---|---|---|
-| 1:22 | Das Kipferl zeigt auf „weiter ▶“, das Kekserl tippt trotzdem auf „nochmal“. Vorher wischt es die Lacke weg. | | **KE:** „Nochmal!“ |
-| 1:23 | Schnitt auf Takt 3 (3,4 s, Echtzeit): alles grün. | Gesang | *Al-les schläft,* |
-| 1:27 | „★★★ 11 von 11“. Das Kipferl wirft Staubzucker wie Konfetti. | drei Glockentöne | **K:** „Na bitte!“ |
-| 1:28 | Zeitraffer: Links gehen am Adventkalender Türchen auf, rechts kommen in der echten Schrittliste Sterne dazu. In drei Türchen singt das Kekserl weiter: unter der Dusche mit Regenschirm, am Schlitten, im Schlaf. | je „weiter“ ein Holzklick, Klavier doppelt so schnell | **K:** „Und dann nur noch: weiter, weiter, weiter.“ |
-| 1:31 | Türchen 23 ist offen, 24 noch zu. In der Liste ist nur der letzte Schritt leer: „Ganzes Stück im Tempo“. | Klavier kommt zur Ruhe | **K:** „Teil für Teil, bis das Lied sitzt.“ |
+| 1:32 | Das Kipferl zeigt auf „weiter ▶“, das Kekserl tippt trotzdem auf „nochmal“. Vorher wischt es die Lacke weg. | | **KE:** „Nochmal!“ |
+| 1:33 | Schnitt auf Takt 3 (3,4 s, Echtzeit): alles grün. | Gesang | *Al-les schläft,* |
+| 1:37 | „★★★ 11 von 11“. Das Kipferl wirft Staubzucker wie Konfetti. | drei Glockentöne | **K:** „Na bitte!“ |
+| 1:38 | Zeitraffer: Links gehen am Adventkalender Türchen auf, rechts kommen in der echten Schrittliste Sterne dazu. In drei Türchen singt das Kekserl weiter: unter der Dusche mit Regenschirm, am Schlitten, im Schlaf. | je „weiter“ ein Holzklick, Klavier doppelt so schnell | **K:** „Und dann nur noch: weiter, weiter, weiter.“ |
+| 1:41 | Türchen 23 ist offen, 24 noch zu. In der Liste ist nur der letzte Schritt leer: „Ganzes Stück im Tempo“. | Klavier kommt zur Ruhe | **K:** „Teil für Teil, bis das Lied sitzt.“ |
 
-#### Szene 8 – Das war’s (1:34–1:39)
+#### Szene 8 – Das war’s (1:44–1:49)
 
 *Stube*, leerer Hintergrund.
 
 | Zeit | Bild | Ton | Text |
 |---|---|---|---|
-| 1:34 | Die Zeichenreihe fällt groß in die Mitte: 🎤 ▶ weiter ⏺. Das Kekserl zählt an der Hand mit. | Dreiklang c'–e'–g' | **K:** „Mehr musst du nicht wissen.“ |
-| 1:36 | Das Kipferl zieht hinter dem Rücken einen Spritzsack hervor, der größer ist als es selbst, und kippt fast um. | Klavier bricht neugierig nach oben auf | **K:** „Alles andere ist Zuckerguss.“ |
+| 1:44 | Die Zeichenreihe fällt groß in die Mitte: 🎤 ▶ weiter ⏺. Das Kekserl zählt an der Hand mit. | Dreiklang c'–e'–g' | **K:** „Mehr musst du nicht wissen.“ |
+| 1:46 | Das Kipferl zieht hinter dem Rücken einen Spritzsack hervor, der größer ist als es selbst, und kippt fast um. | Klavier bricht neugierig nach oben auf | **K:** „Alles andere ist Zuckerguss.“ |
 
-### 4.3 Teil 2: Zuckerguss (1:39–2:45)
+### 4.3 Teil 2: Zuckerguss (1:49–2:55)
 
 Jede Szene beginnt gleich: Das Kipferl spritzt ein Zeichen aus Zuckerguss (🎤, 👀, 🎸), und daraus geht das Bild auf.
 
-#### Szene 9 – Gesangstrainer (1:39–1:58)
+#### Szene 9 – Gesangstrainer (1:49–2:08)
 
 *Stube* und *Schirm* im Wechsel. Auf der Seite: „Lied · Stille Nacht · Sopran“, das f'' in der Tonreihe angetippt.
 
 | Zeit | Bild | Ton | Text |
 |---|---|---|---|
-| 1:39 | Zuckerguss-🎤. Das f'' von „himm-lischer“ hängt als Christbaumkugel an der Decke. Das Kekserl streckt sich, es fehlt eine Handbreit. | Spritzgeräusch | **K:** „Ein Ton will nicht?“ |
-| 1:41 | *Schirm:* „Zielton f''“. Die Kurve kommt von unten, darunter „einen Halbton zu tief – höher singen“, „etwas höher“, „passt – halten …“. Bei „✓ getroffen“ hat das Kekserl in der *Stube* die Kugel in der Hand. | die Seite gibt f'' vor, das Kekserl zieht hinauf | **K:** „Im Gesangstrainer hörst du ihn, singst ihn nach und siehst, ob du drüber bist oder drunter.“ |
-| 1:46 | Die Tonreihe des Lieds, Ton für Ton grün. Schnitt auf „Sequenz“, zugeklappt „Sequenz · Sopran · Fünf Töne (Dur)“: Das Kekserl hüpft fünf Lebkuchenstufen hinauf und hinunter. | fünf Töne auf und ab | **K:** „Ton für Ton durchs Lied, oder mit Tonfolgen zum Einsingen.“ |
-| 1:50 | Das echte Ergebnis der Messung: „Am ehesten Sopran, danach Mezzosopran.“, darunter „Du“ und die sechs Lagen als Balken; so weit gescrollt, dass die Abzeichen-Zeile nicht im Bild ist. | leises Klavier | **K:** „Und welche Stimmlage du hast, misst die Seite in drei Minuten.“ |
-| 1:54 | Das Kipferl will auch, brummt, und zwar so tief, dass die Christbaumkugeln klirren. Das Kekserl hält sich die Kopfhörer zu. | tiefes Brummen, Klirren | |
+| 1:49 | Zuckerguss-🎤. Das f'' von „himm-lischer“ hängt als Christbaumkugel an der Decke. Das Kekserl streckt sich, es fehlt eine Handbreit. | Spritzgeräusch | **K:** „Ein Ton will nicht?“ |
+| 1:51 | *Schirm:* „Zielton f''“. Die Kurve kommt von unten, darunter „einen Halbton zu tief – höher singen“, „etwas höher“, „passt – halten …“. Bei „✓ getroffen“ hat das Kekserl in der *Stube* die Kugel in der Hand. | die Seite gibt f'' vor, das Kekserl zieht hinauf | **K:** „Im Gesangstrainer hörst du ihn, singst ihn nach und siehst, ob du drüber bist oder drunter.“ |
+| 1:56 | Die Tonreihe des Lieds, Ton für Ton grün. Schnitt auf „Sequenz“, zugeklappt „Sequenz · Sopran · Fünf Töne (Dur)“: Das Kekserl hüpft fünf Lebkuchenstufen hinauf und hinunter. | fünf Töne auf und ab | **K:** „Ton für Ton durchs Lied, oder mit Tonfolgen zum Einsingen.“ |
+| 2:00 | Das echte Ergebnis der Messung: „Am ehesten Sopran, danach Mezzosopran.“, darunter „Du“ und die sechs Lagen als Balken; so weit gescrollt, dass die Abzeichen-Zeile nicht im Bild ist. | leises Klavier | **K:** „Und welche Stimmlage du hast, misst die Seite in drei Minuten.“ |
+| 2:04 | Das Kipferl will auch, brummt, und zwar so tief, dass die Christbaumkugeln klirren. Das Kekserl hält sich die Kopfhörer zu. | tiefes Brummen, Klirren | |
 
-#### Szene 10 – Notenlesetrainer (1:58–2:09)
+#### Szene 10 – Notenlesetrainer (2:08–2:19)
 
 *Schirm:* die Bahn mit „Note 1 von 20“, darunter die Knöpfe C bis H. Der Zufall ist so gesetzt, dass die Runde mit G–A–G–E
 beginnt.
 
 | Zeit | Bild | Ton | Text |
 |---|---|---|---|
-| 1:58 | Zuckerguss-👀. Auf einem Notenblatt krabbeln die Noten wie Ameisen durcheinander, das Kekserl kratzt sich an der Haube. | Trippeln | **K:** „Lauter Punkte auf Linien?“ |
-| 2:00 | Die Bahn: Das G kommt, das Kekserl tippt „G“, grün. Das Kipferl läuft auf der Notenzeile daneben her. | g' | **K:** „Im Notenlesetrainer wandern die Noten vorbei, und du sagst, wie sie heißen.“ |
-| 2:05 | A, G, E – jedes Mal richtig, immer schneller. Beim E stolpert das Kipferl über die eigenen Füße. | a', g', e' | |
-| 2:08 | Beide halten inne und schauen einander an: Das war doch „Stil-le Nacht“! | kurze Stille | |
+| 2:08 | Zuckerguss-👀. Auf einem Notenblatt krabbeln die Noten wie Ameisen durcheinander, das Kekserl kratzt sich an der Haube. | Trippeln | **K:** „Lauter Punkte auf Linien?“ |
+| 2:10 | Die Bahn: Das G kommt, das Kekserl tippt „G“, grün. Das Kipferl läuft auf der Notenzeile daneben her. | g' | **K:** „Im Notenlesetrainer wandern die Noten vorbei, und du sagst, wie sie heißen.“ |
+| 2:15 | A, G, E – jedes Mal richtig, immer schneller. Beim E stolpert das Kipferl über die eigenen Füße. | a', g', e' | |
+| 2:18 | Beide halten inne und schauen einander an: Das war doch „Stil-le Nacht“! | kurze Stille | |
 
-#### Szene 11 – Lagentrainer (2:09–2:22)
+#### Szene 11 – Lagentrainer (2:19–2:32)
 
 Straßenbahn am Abend, Lichter ziehen vorbei. Das Kipferl hängt mit seiner Krümmung an der Haltestange, das Kekserl hält sich an
 ihm fest. *Schirm:* „Gitarre · V. Lage“, „Bund 5–8“.
 
 | Zeit | Bild | Ton | Text |
 |---|---|---|---|
-| 2:09 | Zuckerguss-🎸. Das Kekserl greift in die Luft, die Gitarre ist daheim. Es nimmt das Handy. | Straßenbahn | |
-| 2:10 | „Wo ist überall ein A?“, darunter drei leere Kreise und das leere Griffbrett. | gezupfte Gitarre, leise | **K:** „Und auf der Gitarre: Wo ist überall ein A, sagen wir in der fünften Lage?“ |
-| 2:15 | Drei Tipps, drei grüne Punkte, von tief nach hoch: E-Saite Bund 5, D-Saite Bund 7, hohe e-Saite Bund 5. „✓ Alle 3 gefunden!“ | A – a – a' | **K:** „Der Lagentrainer fragt, du tippst.“ |
-| 2:18 | Die Straßenbahn bremst, alles schwingt nach vorn, das Kekserl tippt unbeirrt weiter. | Bremsen, Glocke auf a' | **K:** „Ganz ohne Gitarre, sogar in der Straßenbahn.“ |
-| 2:21 | Die Tür geht auf, dahinter Licht: Es ist das Türchen 24. | | |
+| 2:19 | Zuckerguss-🎸. Das Kekserl greift in die Luft, die Gitarre ist daheim. Es nimmt das Handy. | Straßenbahn | |
+| 2:20 | „Wo ist überall ein A?“, darunter drei leere Kreise und das leere Griffbrett. | gezupfte Gitarre, leise | **K:** „Und auf der Gitarre: Wo ist überall ein A, sagen wir in der fünften Lage?“ |
+| 2:25 | Drei Tipps, drei grüne Punkte, von tief nach hoch: E-Saite Bund 5, D-Saite Bund 7, hohe e-Saite Bund 5. „✓ Alle 3 gefunden!“ | A – a – a' | **K:** „Der Lagentrainer fragt, du tippst.“ |
+| 2:28 | Die Straßenbahn bremst, alles schwingt nach vorn, das Kekserl tippt unbeirrt weiter. | Bremsen, Glocke auf a' | **K:** „Ganz ohne Gitarre, sogar in der Straßenbahn.“ |
+| 2:31 | Die Tür geht auf, dahinter Licht: Es ist das Türchen 24. | | |
 
-#### Szene 12 – Finale (2:22–2:45)
+#### Szene 12 – Finale (2:32–2:55)
 
 *Stube* am 24. Dezember, Christbaum, Kerzen. Das Kekserl steht vorn, das Kipferl dirigiert mit der Zimtstange. Am Notenständer
 lehnt das Handy mit dem letzten Schritt, „Ganzes Stück im Tempo“.
@@ -241,12 +245,12 @@ Die Combo, eine Kekssorte je Stimme:
 
 | Zeit | Bild | Ton | Text |
 |---|---|---|---|
-| 2:22 | Die Kamera fährt durchs Türchen in die Stube. Takt 9: Das Kekserl streckt sich, das f'' sitzt, diesmal ohne Handbreit. | alle elf Stimmen, Takt 9–12 im Tempo (9,6 s) | *Schlaf in himm-li-scher Ruh,* |
-| 2:27 | Langsam an allen elf vorbei. Das Kokosbusserl schüttelt mit dem ganzen Körper. | | *schlaf in himm-li-scher Ruh!* |
-| 2:32 | *Nah* aufs Handy: „★★☆“ und „🏅 Sopran · Stille Nacht ist jetzt Silber: Ganzes Stück“. Das Kekserl jubelt ohne Ton. | der Schlussakkord klingt aus | |
-| 2:33 | Die Zeichenreihe senkt sich als Girlande über den Christbaum: 🎤 ▶ weiter ⏺, darunter die Adresse. | bei „Stimme“, „Abspielen“ und „aufnehmen“ je ein Glockenton | **K:** „Also: Stimme. Abspielen. Weiter und aufnehmen. Den Rest zeigt dir die Seite.“ |
-| 2:40 | Von oben kommt langsam eine Menschenhand und schwebt suchend über der Combo. Alle Kekse erstarren und ducken sich. | alles still | **KE:** „Uns nicht!“ |
-| 2:43 | Die Hand nimmt einen Lebkuchen vom Teller und verschwindet. Aufatmen, Zucker rieselt. Das Schlussbild bleibt stehen. | Dreiklang c'–e'–g' | |
+| 2:32 | Die Kamera fährt durchs Türchen in die Stube. Takt 9: Das Kekserl streckt sich, das f'' sitzt, diesmal ohne Handbreit. | alle elf Stimmen, Takt 9–12 im Tempo (9,6 s) | *Schlaf in himm-li-scher Ruh,* |
+| 2:37 | Langsam an allen elf vorbei. Das Kokosbusserl schüttelt mit dem ganzen Körper. | | *schlaf in himm-li-scher Ruh!* |
+| 2:42 | *Nah* aufs Handy: „★★☆“ und „🏅 Sopran · Stille Nacht ist jetzt Silber: Ganzes Stück“. Das Kekserl jubelt ohne Ton. | der Schlussakkord klingt aus | |
+| 2:43 | Die Zeichenreihe senkt sich als Girlande über den Christbaum: 🎤 ▶ weiter ⏺, darunter die Adresse. | bei „Stimme“, „Abspielen“ und „aufnehmen“ je ein Glockenton | **K:** „Also: Stimme. Abspielen. Weiter und aufnehmen. Den Rest zeigt dir die Seite.“ |
+| 2:50 | Von oben kommt langsam eine Menschenhand und schwebt suchend über der Combo. Alle Kekse erstarren und ducken sich. | alles still | **KE:** „Uns nicht!“ |
+| 2:53 | Die Hand nimmt einen Lebkuchen vom Teller und verschwindet. Aufatmen, Zucker rieselt. Das Schlussbild bleibt stehen. | Dreiklang c'–e'–g' | |
 
 ### 4.4 Hinweise zum Drehbuch
 
@@ -335,7 +339,7 @@ film/drehbuch.toml   Szenen, Texte, Zeiten – die einzige Stelle für den Wortl
   ist kein zweiter Hauptknopf und wird als Baustein in `GESTALTUNG.md` eingetragen.
   - Sie verschwindet mit „✕“ oder sobald jemand den Film bis zum Ende von Teil 1 gesehen hat, und kommt nicht wieder (gemerkt
     als `vk.film`, je Gerät und Browser). Wann Teil 1 endet, schreibt der Bau aus `drehbuch.toml` in die Filmseite.
-  - „Gesehen“ heißt: Der Film hat das Ende von Teil 1 (1:39) erreicht, und davon lief mindestens die halbe Zeit wirklich.
+  - „Gesehen“ heißt: Der Film hat das Ende von Teil 1 (1:49) erreicht, und davon lief mindestens die halbe Zeit wirklich.
     Wer nur nach hinten spult, hat ihn nicht gesehen (Abweichung von „bis zum Ende von Teil 1 gesehen“, 2026-12-23).
   - Sie hängt **nicht** davon ab, ob schon jemand geübt hat: Gerade die Überforderten waren schon einmal da. Deshalb auch
     nicht „Neu hier?“.
@@ -361,20 +365,26 @@ zurück, damit Sprechblase und roter Fleck ganz im Bild sind. Die Einzählklicks
 solange der Satz davor noch läuft, sonst ginge die „1“ unter. Szene 9 (für Stufe 2): Die Bildspalte folgt jetzt dem, was
 die Seite zeigt.
 
-**Stufe 2: Abweichungen** (2026-12-23). Als „gesehen“ zählt Teil 1, sobald die Stelle 1:39 erreicht ist und mindestens
-die halbe Zeit davor wirklich lief (Abschnitt 6). Die Probeseite `docs/film/probe.html` und ihre Dateien im Release `film`
-bleiben, bis E-5 (Klang des Gesangs) entschieden ist, dann kommen sie weg.
+**Stufe 2: Abweichungen** (2026-12-23). Als „gesehen“ zählt Teil 1, sobald die Stelle 1:49 erreicht ist und mindestens
+die halbe Zeit davor wirklich lief (Abschnitt 6). Mit E-5 sind die Probeseite `docs/film/probe.html` und der Lauf
+`--probe`, der ihre Dateien baute, entfernt; die beiden Dateien im Release `film` löscht der Besitzer.
+
+**Umgesetzt am 2026-12-23: die Spuren-Stelle (E-13)** in Szene 3, dazu der fehlende Finger beim letzten „weiter ›“ im
+Mikro-Check. Abweichungen: Die Seite spielt durch die ganze Stelle weiter; am Ende der Szene klingt die Melodie aus, bis
+in Szene 4 „weiter“ angetippt ist. Die Szene endet darum auf der ganzen Seite statt nah am Strich, und in den ersten
+0,6 s von Szene 4 steht sie ein paar Zeilen weiter; beim Tipp auf „weiter“ kommt sie auf den Stand von früher zurück.
+Ruhebewegungen der Figuren und der Schnee hängen an der Filmzeit und laufen nach der Stelle um 10 s versetzt.
 
 Der Film kommt in einem Stück online: Ein erster Teil allein würde Zuckerguss ankündigen, den es noch nicht gibt.
 Einen Termin gibt es nicht (E-7).
 
-Der fertige Film ist mit rund 40 MB (39,4 MB, 165 s) deutlich größer als in Abschnitt 5.2 (Aufbau, Ablage) geschätzt
+Der fertige Film ist mit rund 42 MB (42,1 MB, 175 s) deutlich größer als in Abschnitt 5.2 (Aufbau, Ablage) geschätzt
 (5 bis 15 MB); er bleibt unter den 45 MB, auf die der Bau die Datenrate begrenzt. Untertitel: Ein Satz, der auch in zwei
 Zeilen nicht passt, kommt in zwei Teilen nacheinander (Abschnitt 4.1: höchstens zwei Zeilen).
 
 ## 8 Entscheidungen
 
-Entschieden am 2026-12-22 (Formulare im Chat; E-7 bis E-12 nach dem Review). Offen ist nur E-5; das entscheidet sich beim Anhören der Probeszene.
+Entschieden am 2026-12-22 (Formulare im Chat; E-7 bis E-12 nach dem Review). E-5 und E-13 kamen am 2026-12-23 dazu, E-5 am ganzen Film.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|

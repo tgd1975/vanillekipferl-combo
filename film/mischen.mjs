@@ -94,6 +94,18 @@ export function klangNoten(song, kl) {
   return out;
 }
 
+/* Wo im Drehbuch `ausklingen` steht, wird die Seite leiser und schweigt, bis in der nächsten Szene wieder etwas
+ * angetippt ist (dort hört sie mit dem Lied auf). → Faktor zur Filmzeit */
+export function ausklaenge(film) {
+  const fenster = film.d.szene.flatMap((s, k) => {
+    if (!s.ausklingen) return [];
+    const von = film.starts[k] + s.ausklingen.ab, still = von + s.ausklingen.dauer;
+    const tipp = film.tipps[k + 1]?.[0]?.t;
+    return [{ von, still, bis: tipp === undefined ? Infinity : tipp + 0.25 }];
+  });
+  return (t) => fenster.reduce((f, x) => (t <= x.von || t >= x.bis ? f : f * Math.max(0, 1 - (t - x.von) / (x.still - x.von)) ** 2), 1);
+}
+
 // die elf Stimmen der Takte 9–12: je Stimme [links, rechts] ab Takt 9, im Verhältnis zueinander gemischt
 function comboStimmen(song, { takte = [9, 12], sopran, art }) {
   const von = (takte[0] - 1) * song.barLength, bis = takte[1] * song.barLength;
@@ -182,9 +194,10 @@ export function mischen({ film, saetze, song, art, pfad }) {
   const T0 = hat(5) && film.noten[5] ? film.noten[5][0].t : null;
   const zaehlt = (t) => T0 !== null && film.einzaehlen !== undefined && t > film.einzaehlen - 0.06 && t < T0 - 0.03;
   const lauter = 10 ** (EINZAEHLEN / 20);
+  const ausklingen = ausklaenge(film);
   for (const s of stuecke) {
     lege(bus.seite, [blende(Float32Array.from(s.l), 0.008), blende(Float32Array.from(s.r), 0.008)], s.t, fSeite,
-      (t) => (zaehlt(t) ? lauter : unterSprache(t) * unterGesang(t)));
+      (t) => (zaehlt(t) ? lauter : unterSprache(t) * unterGesang(t)) * ausklingen(t));
   }
 
   // ---------------- Musik und Geräusche aus dem Drehbuch

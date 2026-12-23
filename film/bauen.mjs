@@ -1,18 +1,16 @@
 // Baut den Film: Sprache, Bilder der echten Seite, Ton in zwei Fassungen, film.json für die Bühne und – sobald die
-// Bühne (film/buehne/index.html) alle Szenen zeichnen kann – die MP4 und das Vorschaubild der Probeseite
-// (docs/film/vorschau.jpg) und schreibt, was die Filmseite docs/film/index.html aus dem Drehbuch zeigt (ändert sich
-// eines davon, danach python3 tools/stempel.py).
+// Bühne (film/buehne/index.html) alle Szenen zeichnen kann – die MP4, und schreibt, was die Filmseite
+// docs/film/index.html aus dem Drehbuch zeigt (ändert sie oder das Vorschaubild sich, danach python3 tools/stempel.py).
 //
-//     node film/bauen.mjs [--szene 6] [--probe] [--entwurf] [--parallel 4]
+//     node film/bauen.mjs [--szene 6] [--entwurf] [--parallel 4]
 //                        [--frisch] [--buehne <Seite>] [--vorschau] [--filmseite] [--nur-film]
 //
 // --szene n    nur die Bilder (und die MP4) dieser Szene neu; Ton und film.json gelten immer für alles
-// --probe      nur die Probeszene (Szene 5 und 6), für sich gezählt ab 0:00
 // --entwurf    kleinere Bilder und MP4, schneller
 // --parallel n so viele Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne)
 // --frisch     auch die Schrittliste neu singen (sonst gemerkt unter build/cache)
 // --buehne p   eine andere Bühnenseite als film/buehne/index.html (muss im Repo liegen)
-// --vorschau   nur das Vorschaubild (ohne Sprache, Seite und Ton)
+// --vorschau   nur das Vorschaubild docs/film/vorschau.jpg (ohne Sprache, Seite und Ton)
 // --filmseite  nur die Filmseite aus dem Drehbuch (ohne Chrome, Sprache und Ton)
 // --nur-film   nur Bühne und MP4 aus dem, was unter film/build/ schon liegt (Seitenbilder, film.json, ton-*.wav)
 //
@@ -25,7 +23,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { server, browser, WURZEL } from "./seite.mjs";
-import { laden, pruefen, auswahl, anfaenge, gesamtDauer, gesprochen, satzId, filmDaten } from "./drehbuch.mjs";
+import { laden, pruefen, anfaenge, gesamtDauer, gesprochen, satzId, filmDaten } from "./drehbuch.mjs";
 import { Film } from "./dreh.mjs";
 import { liedLaden } from "./szenen.mjs";
 import { startLauf, hauptLauf, finaleLauf } from "./haupt.mjs";
@@ -34,7 +32,7 @@ import { mischen } from "./mischen.mjs";
 import { buehneBilder, mp4, vorschauBild } from "./video.mjs";
 import { filmSeite } from "./filmseite.mjs";
 
-const { values: a } = parseArgs({ options: { szene: { type: "string" }, probe: { type: "boolean", default: false },
+const { values: a } = parseArgs({ options: { szene: { type: "string" },
   entwurf: { type: "boolean", default: false }, parallel: { type: "string" }, frisch: { type: "boolean", default: false },
   buehne: { type: "string" }, vorschau: { type: "boolean", default: false }, filmseite: { type: "boolean", default: false },
   "nur-film": { type: "boolean", default: false } } });
@@ -84,13 +82,12 @@ async function filmBilder(br, web, dauer) {
   await buehneBilder(br, web.basis, buehne, { fps, von, bis, ordner, parallel: seiten, melde: (n) => sag(`Bühne: ${n}/${bis - von} Bilder`) });
   const zusatz = `${nur === null ? "" : `-szene-${d.szene[nur].nr}`}${a.entwurf ? "-entwurf" : ""}`;
   for (const art of ARTEN) {
-    const ziel = join(BUILD, `${a.probe ? "probe" : "einfuehrung"}-${art}${zusatz}.mp4`);
+    const ziel = join(BUILD, `einfuehrung-${art}${zusatz}.mp4`);
     mp4(ordner, fps, join(BUILD, `ton-${art}.wav`), ziel, { ab: von / fps, bilder: bis - von, entwurf: a.entwurf });
     sag(`  ${ziel}`);
   }
   // die Vorgabe (Gesang als Vokal) trägt den Namen ohne Fassung
-  if (!a.probe && !zusatz) { await copyFile(join(BUILD, `einfuehrung-${ARTEN[0]}.mp4`), join(BUILD, "einfuehrung.mp4")); sag(`  ${join(BUILD, "einfuehrung.mp4")} (= ${ARTEN[0]})`); }
-  if (a.probe && nur === null && !a.entwurf) await vorschau(br, web);
+  if (!zusatz) { await copyFile(join(BUILD, `einfuehrung-${ARTEN[0]}.mp4`), join(BUILD, "einfuehrung.mp4")); sag(`  ${join(BUILD, "einfuehrung.mp4")} (= ${ARTEN[0]})`); }
 }
 
 if (a.filmseite) {
@@ -105,9 +102,8 @@ if (a.vorschau) {
   process.exit(0);
 }
 
-const ganz = laden();
-if (!a.probe) await filmseite(ganz);
-const d = a.probe ? auswahl(ganz, [5, 6]) : ganz;
+const d = laden();
+await filmseite(d);
 const nur = a.szene === undefined ? null : d.szene.findIndex((s) => s.nr === +a.szene);
 if (nur === -1) { console.error(`Szene ${a.szene} steht nicht im Drehbuch (${d.szene.map((s) => s.nr).join(", ")})`); process.exit(1); }
 const parallel = Math.max(1, Math.min(Math.floor(availableParallelism() / 2), 4, +(a.parallel || 4)));
@@ -144,26 +140,20 @@ const web = await server(), br = await browser();
 let ok = false;
 try {
   // Ketten von Läufen; jede Kette hat eine Seite offen, die erste zum Singen der Schrittliste kurz eine zweite
-  const ketten = a.probe
-    ? [async () => {
-        await hauptLauf(film, br, web.basis, { probe: true });
-        await fertig(5, 6);
-        await hauptLauf(probeFloete, br, web.basis, { probe: true, art: "floete", nurTrainer: true });
-      }]
-    : [
-        async () => {
-          await startLauf(film, br, web.basis);
-          const { speicher } = await hauptLauf(film, br, web.basis, { cache });
-          await fertig(2, 3, 4, 5, 6, 7);
-          await finaleLauf(film, br, web.basis, speicher);
-          await fertig(12);
-          // Vokal oder Flöte: der Trainer muss in beiden Fassungen dasselbe sagen
-          await hauptLauf(probeFloete, br, web.basis, { art: "floete", nurTrainer: true });
-          await finaleLauf(probeFloete, br, web.basis, speicher, { art: "floete" });
-        },
-        async () => { await gesangsLauf(film, br, web.basis); await fertig(9); },
-        async () => { await lesenLauf(film, br, web.basis); await fertig(10); await lagenLauf(film, br, web.basis); await fertig(11); },
-      ];
+  const ketten = [
+    async () => {
+      await startLauf(film, br, web.basis);
+      const { speicher } = await hauptLauf(film, br, web.basis, { cache });
+      await fertig(2, 3, 4, 5, 6, 7);
+      await finaleLauf(film, br, web.basis, speicher);
+      await fertig(12);
+      // Vokal oder Flöte: der Trainer muss in beiden Fassungen dasselbe sagen
+      await hauptLauf(probeFloete, br, web.basis, { art: "floete", nurTrainer: true });
+      await finaleLauf(probeFloete, br, web.basis, speicher, { art: "floete" });
+    },
+    async () => { await gesangsLauf(film, br, web.basis); await fertig(9); },
+    async () => { await lesenLauf(film, br, web.basis); await fertig(10); await lagenLauf(film, br, web.basis); await fertig(11); },
+  ];
   const offen = [...ketten];
   await Promise.all(Array.from({ length: Math.min(parallel, offen.length) }, async () => { while (offen.length) await offen.shift()(); }));
   for (const [was, text] of Object.entries(film.ergebnis).sort()) sag(`Seite ${was}: ${[].concat(text).join(" | ")}`);

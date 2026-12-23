@@ -3,7 +3,7 @@
 
 export const STELLEN = {
   2: ["kachelSopran", "kacheln", "schritt"],
-  3: ["abspielen", "knopfleiste", "strich", "schritt"],
+  3: ["abspielen", "knopfleiste", "strich", "schritt", "spuren", "popup", "klavierZeile", "bassZeile"],
   4: ["weiter", "schritt", "aufnehmen", "mikroEin", "hoereDich", "erkannt", "kopfhoererJa", "klatschPunkte", "klatschGehoert"],
   5: ["fertig", "einzaehlen", "streifen", "rotesFeld", "sprechblase", "zusammenfassung", "sterne", "weiter", "nochmal", "strich"],
   6: ["rotesFeld", "streifen", "sprechblase", "zusammenfassung", "sterne", "weiter", "nochmal", "strich"],
@@ -67,6 +67,10 @@ export function stellenImBild({ namen, falschIndex = -1, tonKnopf = -1 }) {
     aufnehmen: () => seite("#recBtn"),
     abspielen: () => seite("#playBtn"),
     knopfleiste: () => seite(".randleiste"),
+    spuren: () => seite("#spurenBtn"),
+    popup: () => seite("#pop"),
+    klavierZeile: () => seite('#pop input[data-k="begleitung"]') && von(q('#pop input[data-k="begleitung"]').closest(".zeile")),
+    bassZeile: () => seite('#pop input[data-k="bass"]') && von(q('#pop input[data-k="bass"]').closest(".zeile")),
     schrittliste: () => seite("#schrittListe"),
     letzterSchritt: () => { const l = q("#schrittListe"); return !l || l.hidden ? null : von(l.querySelector("li:last-child button")); },
     kachelSopran: () => von(q('#stille-nacht a.tile[href*="part=sopran"]')),

@@ -73,6 +73,8 @@ export function pruefen(d, laengen = {}) {
         else if (z.silben.map((x) => x[0]).join("").trim() !== z.text) f.push(`${zw}: die Silben ergeben nicht den Text`);
       }
     }
+    const aus = s.ausklingen;
+    if (aus && !(aus.ab >= 0 && aus.dauer > 0 && aus.ab + aus.dauer <= s.dauer + 1e-6)) f.push(`${wo}: ausklingen reicht über die Szene hinaus`);
     for (const h of s.handlung || []) {
       const ganz = h.schiebe ? h.bis?.length && h.dauer > 0 && h.t + h.dauer <= s.dauer + 1e-6 : h.marke ? true : h.selektor && h.tipp;
       if (!(h.t >= 0 && h.t < s.dauer) || !ganz) f.push(`${wo}: Handlung unvollständig`);

@@ -63,6 +63,15 @@
     p.armL = { w: [B.misch(lang[0], ziel[0] + 30, u), B.misch(lang[1], ziel[1] + 34, u)] }; p.armVorne = [true, p.armVorne?.[1] ?? false]; p.bogenL = ziel[1] < s[1] ? -1 : 1;
     return p;
   }
+  // wie recken, aber bis knapp vor das Ziel und ganz draußen, bevor die Seite wechselt (für weiter entfernte Ziele)
+  function strecken(p, t, T, ziel) {
+    const u = B.fenster(t, T - 0.34, T + 0.1, 0.2, 0.11);
+    if (u <= 0) return p;
+    const von = p.armL.w || B.figur.punkt(B.kekserl.punkte(p).m, p.armL);
+    p.armL = { w: [B.misch(von[0], ziel[0] + 24, u), B.misch(von[1], ziel[1] + 26, u)] };
+    p.armVorne = [true, p.armVorne?.[1] ?? false]; p.bogenL = -1;
+    return p;
+  }
   // Zeigefinger an der Hand und der Ring um den Knopf
   function stups(g, t, T, hand, ziel) {
     if (reckt(t, T) > 0.3) {
@@ -137,5 +146,5 @@
     if (v >= 0 && v < 1) for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.4, r = 62 + v * 60; B.beiwerk.funke(g, zx + Math.cos(a) * r, zy + Math.sin(a) * r * 0.7, 18 * (1 - v), "#f2b92c"); }
   }
 
-  B.t1 = { szene, ereignis, tipp, ansichtAb, stelle, zeile, huepfen, satz, recken, stups, landen, gehen, welt, hin, figurenMisch, hinueber, reihe, flug, PLATZ, wann };
+  B.t1 = { szene, ereignis, tipp, ansichtAb, stelle, zeile, huepfen, satz, recken, strecken, stups, landen, gehen, welt, hin, figurenMisch, hinueber, reihe, flug, PLATZ, wann };
 })();

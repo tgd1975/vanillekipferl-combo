@@ -19,7 +19,6 @@ const SEITEN = {
   "stimmen/index.html": "../handbuch/mikrofon.html#stimmgeraet",
   "abzeichen/index.html": "../handbuch/abzeichen.html",
   "film/index.html": "../handbuch/",
-  "film/probe.html": "../handbuch/",
   ...Object.fromEntries(readdirSync(join(DOCS, "handbuch")).filter((f) => f.endsWith(".html")).map((f) => [`handbuch/${f}`, null])),
 };
 

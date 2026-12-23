@@ -28,6 +28,7 @@
       ein: B.t1.tipp(q, /einschalten|mikro/i, frage - 0.3, "mikroEin", [238, 493]),
       ja: weg - 0.15,
       kopf: B.t1.tipp(q, /kopfh/i, punkte - 0.45, "kopfhoererJa", [139, 333]),
+      fertigTipp: B.t1.tipp(q, /weiterCheck/, ab + 15.2, null, [315, 500]),
       ton: B.t1.ereignis(sz, "ton", 0, ab + 9.8),
       wolke: B.t1.zeile(q, "K", 5, ab + 14.4).t,
       wohin: q.lage("fertig", ab) || { y: 550, h: 45 },
@@ -57,10 +58,13 @@
     { t: Z.kopf.t, x: 546, hoehe: 560, halb: 0.38, von: 690, nach: 690 },
   ];
 
+  // nach dem Klatschen noch „weiter ›“: ein kleiner Satz zum Knopf unten rechts im Dialog
+  const schluss = (Z) => ({ t: Z.fertigTipp.t, x: 968, hoehe: 150, halb: 0.3, von: 690, nach: 690 });
+
   function kekserl(t, Z) {
     const p = B.kekserl.ruhe(t, KEK.x, KEK.y, KEK.s);
     p.kopfhoerer = false; p.blick = [-0.55, -0.75];
-    const alle = spruenge(Z), s3 = alle[alle.length - 1];
+    const alle = [...spruenge(Z), schluss(Z)], s3 = alle[3];
     // wo es gerade steht: der letzte Sprung, der schon begonnen hat, sonst wie am Ende von Szene 3
     const sp = [...alle].reverse().find((x) => t > x.t - x.halb - 0.2);
     p.x = 938;
@@ -231,8 +235,11 @@
     const taster = [Z.weiter, Z.aufn, Z.ein, Z.kopf].map((x) => ({ T: x.t, ziel: m.punkt(x.x, x.y) }));
     const jetzt = taster.find((x) => Math.abs(t - x.T) < 0.3);
     if (jetzt && P) B.t1.recken(kek, t, jetzt.T, jetzt.ziel);
+    const fertig = { T: Z.fertigTipp.t, ziel: m.punkt(Z.fertigTipp.x, Z.fertigTipp.y) };
+    B.t1.strecken(kek, t, fertig.T, fertig.ziel);
     const Pe = B.kekserl.zeichne(g, kek);
     for (const x of taster) B.t1.stups(g, t, x.T, Pe.handL, x.ziel);
+    B.t1.stups(g, t, fertig.T + 0.04, Pe.handL, fertig.ziel);
     // der Finger über dem Erlaubnisfenster
     const bei = B.fenster(t, Z.frage + 0.25, Z.ja + 0.2, 0.35, 0.25);
     if (bei > 0.6) {

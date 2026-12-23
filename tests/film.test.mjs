@@ -31,18 +31,11 @@ test("Drehbuch: in sich stimmig, mit den gemerkten und mit den eingetragenen Lä
   assert.deepEqual(pruefen(d), []);
 });
 
-test("Drehbuch: zwölf Szenen, zusammen 2:45, jede beginnt, wo die Tabelle im Konzept sagt", () => {
+test("Drehbuch: zwölf Szenen, zusammen 2:55, jede beginnt, wo die Tabelle im Konzept sagt", () => {
   assert.deepEqual(d.szene.map((s) => s.nr), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-  assert.equal(gesamtDauer(d), 165);
+  assert.equal(gesamtDauer(d), 175);
   assert.deepEqual(anfaenge(d), d.szene.map((s) => filmSekunden(s.film)));
-  assert.deepEqual(d.szene.map((s) => s.film), ["0:00", "0:15", "0:23", "0:35", "0:51", "1:11", "1:22", "1:34", "1:39", "1:58", "2:09", "2:22"]);
-});
-
-test("Probeszene: Szene 5 und 6, zusammen 31 Sekunden, ab 0 gezählt", () => {
-  const p = auswahl(d, [5, 6]);
-  assert.deepEqual(anfaenge(p), [0, 20]);
-  assert.equal(gesamtDauer(p), 31);
-  assert.deepEqual(pruefen(p, laengen), []);
+  assert.deepEqual(d.szene.map((s) => s.film), ["0:00", "0:15", "0:23", "0:45", "1:01", "1:21", "1:32", "1:44", "1:49", "2:08", "2:19", "2:32"]);
 });
 
 test("Drehbuch: ein zu langer Satz, eine Lücke, falsche Silben und ein unbekannter Klang fallen auf", () => {
@@ -167,7 +160,7 @@ test("Filmseite: Dauer, Ende von Teil 1 und Text zum Nachlesen stimmen mit dem D
   const seite = readFileSync(new URL("../docs/film/index.html", import.meta.url), "utf8");
   assert.equal(filmSeite(seite, d), seite, "die Filmseite ist veraltet: node film/bauen.mjs --filmseite, dann python3 tools/stempel.py");
   assert.equal(teil1Ende(d), filmSekunden(szene(9).film), "Teil 2 beginnt mit dem Gesangstrainer");
-  assert.match(seite, /<meta name="vk-film-teil1" content="99">/);
+  assert.match(seite, /<meta name="vk-film-teil1" content="109">/);
   // jeder gesprochene Satz steht zum Lesen da
   for (const s of d.szene) for (const z of s.zeile) if (gesprochen(z)) assert.ok(seite.includes(`</b> ${z.text}</p>`), `„${z.text}“ fehlt`);
   // „Jetzt deine Stimme wählen“ führt zu den Kacheln des Stücks

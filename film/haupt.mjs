@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { Seite, WURZEL } from "./seite.mjs";
 import { Sitzung } from "./dreh.mjs";
 import { gesang, klatscher } from "./ton.mjs";
-import { liedLaden, uebungsSeite, stimmNoten, singNoten, mikroCheckWeg, tippeMitKlicks } from "./szenen.mjs";
+import { liedLaden, uebungsSeite, stimmNoten, singNoten, tippeMitKlicks } from "./szenen.mjs";
 
 const UEBUNG_DA = "!!document.querySelector('#pages svg') && /Schritt/.test(document.getElementById('schrittName').textContent)";
 const gesungen = (noten, art, dauer) => ({ noten, stimme: gesang(noten, { art, dauer }), dauer });
@@ -71,12 +71,29 @@ async function zuhoerenUndCheck(z, film, art) {
   await z.schnitt();
   await z.bis(film.ende(2));
 
-  // Szene 3: ▶, der Strich läuft
+  // Szene 3: ▶, der Strich läuft; dann „♫ Spuren“, Klavier und E-Bass weg – die Seite spielt dabei weiter
   film.ansicht(3, film.anfang(3), "blatt");
-  let takt3 = null;
+  let takt3 = null, stand = null;
+  // So weit hätte die Seite gescrollt, ginge es gleich nach dem Blick auf den Strich (12 s) mit „weiter“ los: dorthin
+  // kommt sie beim Tipp in Szene 4 zurück, sonst läge ab dort alles eine Zeile tiefer und der rote Fleck außer Sicht
+  const wieVorher = film.bild(3, 12.6);
+  const tippBei3 = Object.fromEntries(["play", "spuren", "klavier", "ebass", "spurenZu"].map((n) => [F(3, n), n]));
+  const spurenErwartet = film.szene(3).erwartet;
   await z.bis(film.ende(3), {
-    vor: async (f) => { if (f === F(3, "play")) await z.tipp(f, film.selektor(3, "play"), "play"); },
+    vor: async (f) => {
+      const was = tippBei3[f];
+      if (!was) return;
+      await z.tipp(f, film.selektor(3, was), was);
+      if (was === "spuren") {
+        await erwarte(seite, "#pop h3", spurenErwartet.spuren, "nach „♫ Spuren“");
+        for (const [k, name] of [["begleitung", spurenErwartet.klavier], ["bass", spurenErwartet.ebass]]) await erwarte(seite, `#pop .zeile:has(input[data-k="${k}"]) label`, name, "Spuren-Fenster");
+      }
+      const k = { klavier: "begleitung", ebass: "bass" }[was];
+      if (k && (await seite.page.evaluate((x) => VKV.spuren[x], k)) !== 0) throw seite.abbruch(`nach dem Häkchen klingt „${was}“ noch`);
+      if (was === "spurenZu" && !(await seite.page.evaluate(() => document.getElementById("pop").hidden))) throw seite.abbruch("das Spuren-Fenster geht nicht zu");
+    },
     nach: async (f) => {
+      if (f === wieVorher) stand = await seite.page.evaluate(() => ({ y: scrollY, x: document.getElementById("pages").scrollLeft }));
       if (takt3 === null && f > F(3, "play") && await seite.page.evaluate(() => VKV.lauf && VKV.pos >= 2 * VKV.song.barLength - 1e-6)) takt3 = f / fps - film.anfang(3);
     },
   });
@@ -94,6 +111,7 @@ async function zuhoerenUndCheck(z, film, art) {
       const was = tippBei[f];
       if (!was) return;
       if (was === "mikroEin") await seite.page.evaluate(() => __film.erlaubnisWarten());
+      if (was === "weiter") await seite.page.evaluate(({ y, x }) => { window.scrollTo({ top: y, behavior: "instant" }); document.getElementById("pages").scrollLeft = x; }, stand);
       await z.tipp(f, film.selektor(4, was), was);
       if (was === "weiter") await erwarte(seite, "#schrittName", film.szene(4).erwartet.schritt, "nach „weiter ▶“");
       if (was === "aufnehmen") film.ansicht(4, f / fps, "mikrocheck");
@@ -179,7 +197,7 @@ function schiebePlan({ sel, boxen }) {
 }
 const weich = (p) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
 
-async function singenUndFleck(z, film, art, erstes) {
+async function singenUndFleck(z, film, art) {
   const d = film.d, seite = z.seite, fps = d.fps, song = liedLaden(d.stueck);
   const s = singNoten(d, song), lied = gesungen(s.noten, art, s.dauer + 0.7);
   const k5 = film.k(5), k6 = film.k(6);
@@ -233,7 +251,6 @@ async function singenUndFleck(z, film, art, erstes) {
     if (gesehen.einzaehlen === undefined && (await seite.page.evaluate(() => { const e = document.getElementById("einzaehlen"); return !e.hidden && e.textContent === "1"; }))) gesehen.einzaehlen = film.einzaehlen = f / fps;
     if (gesehen.zusammenfassung === undefined && lauf && jetzt.zusammenfassung) gesehen.zusammenfassung = f / fps;
   };
-  if (erstes) { z.f = film.bild(5) - 1; await z.schnitt({ vor, nach }); }
   await z.bis(film.ende(6), { vor, nach });
 
   // stimmt die Seite noch mit dem Drehbuch überein?
@@ -394,25 +411,22 @@ async function raffen(z, film, liste) {
   }
 }
 
-// ------------------------------------------------------------------ Szene 2 (Ende) bis 7, bzw. die Probeszene (5, 6)
+// ------------------------------------------------------------------ Szene 2 (Ende) bis 7
 /* nurTrainer: nur so weit, dass die Ergebnisse vergleichbar sind (kein Zeitraffer). → { speicher (nach der Liste) } */
-export async function hauptLauf(film, br, basis, { art = "vokal", probe = false, nurTrainer = false, cache = null } = {}) {
+export async function hauptLauf(film, br, basis, { art = "vokal", nurTrainer = false, cache = null } = {}) {
   const d = film.d, song = liedLaden(d.stueck);
   const s = singNoten(d, song);
   const falschIndex = s.part.notes.indexOf(s.part.notes.filter((n) => n.t < d.gesang.takte * song.barLength - 1e-6)[d.gesang.falsch_ton - 1]);
-  const seite = await uebung(br, basis, film, { szene: probe ? 5 : 2, sekunden: probe ? 90 : 300 });
+  const seite = await uebung(br, basis, film, { szene: 2, sekunden: 300 });
   try {
     const z = new Sitzung(film, seite, { falschIndex });
-    if (probe) { await mikroCheckWeg(seite, { art }); await seite.laufen(1.5); }
-    else await zuhoerenUndCheck(z, film, art);
-    const singen = await singenUndFleck(z, film, art, probe);
-    let takt3 = null, liste = null;
-    if (!probe) {
-      takt3 = await nochmal(z, film, art);
-      if (!nurTrainer) {
-        liste = await listenStand(br, basis, film, await seite.speicher(), { cache });
-        await raffen(z, film, liste);
-      }
+    await zuhoerenUndCheck(z, film, art);
+    const singen = await singenUndFleck(z, film, art);
+    const takt3 = await nochmal(z, film, art);
+    let liste = null;
+    if (!nurTrainer) {
+      liste = await listenStand(br, basis, film, await seite.speicher(), { cache });
+      await raffen(z, film, liste);
     }
     const zeiten = (noten) => noten.map((n) => {
       const t = z.filmZeit(n.tau);
@@ -420,7 +434,7 @@ export async function hauptLauf(film, br, basis, { art = "vokal", probe = false,
       return { t, d: n.d };
     });
     film.noten[5] = zeiten(singen.noten);
-    if (takt3) film.noten[7] = zeiten(takt3.noten);
+    film.noten[7] = zeiten(takt3.noten);
     await z.schluss();
     return { speicher: liste?.speicher };
   } finally { await seite.zu(); }
