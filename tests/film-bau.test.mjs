@@ -123,11 +123,12 @@ test("Vergleich: Szenen finden sich nach Namen, auch verschoben, sonst nach der 
 
 // ein künstliches „Seitenbild“: heller Grund, „Textzeilen“ aus dunklen Strichen, ein Knopf
 const B = 540, H = 1080;
-function seite({ rollen = 0, wort = 0, knopf = true, rauschen = 0, ton = 0 } = {}) {
+function seite({ rollen = 0, wort = 0, knopf = true, rauschen = 0, ton = 0, rand = 0 } = {}) {
   const p = Buffer.alloc(B * H * 3, 245);
   const kasten = (x, y, w, h, f) => { for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) for (let i = x; i < x + w; i++) p.fill(f, (j * B + i) * 3, (j * B + i) * 3 + 3); };
   for (let z = 0; z < 20; z++) for (let c = 0; c < 30; c++) if ((c * 7 + z * 3 + (z === 4 && c < 8 ? wort : 0)) % 4) kasten(30 + c * 14, 100 + z * 40 - rollen, 8, 14, 30);
   if (knopf) kasten(180, 960, 180, 56, 110 + ton);
+  if (rand) kasten(150, 0, rand, 7, 30);   // ein Stück Kante am oberen Bildrand
   for (let i = 0; i < p.length; i += 997) p[i] = Math.max(0, p[i] - rauschen);
   return p;
 }
@@ -140,6 +141,8 @@ test("Vergleich: Rauschen und ein Übergang am Knopf sind gleich; gerollt, ander
   for (const [was, b] of [["drei Zeilen gerollt", seite({ rollen: 6 })], ["anderes Wort", seite({ wort: 1 })], ["Knopf fehlt", seite({ knopf: false })]]) {
     assert.equal(istAnders(abweichung(a, b)), true, was);
   }
+  assert.equal(istAnders(abweichung(a, seite({ rand: 10 }))), true, "70 Pixel (0,012 %): andere Spaltenbreiten am Rand");
+  assert.equal(istAnders(abweichung(a, seite({ rand: 3 }))), false, "21 Pixel");
   assert.equal(abweichung(a, a.subarray(3)), 1, "andere Größe");
 });
 

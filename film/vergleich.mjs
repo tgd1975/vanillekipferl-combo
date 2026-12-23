@@ -13,11 +13,12 @@ const lauf = promisify(execFile);
 const BREIT = 540;   // verglichen wird in halber Auflösung, das glättet das Rauschen der Kanten
 
 /* Ein Pixel ist anders, wenn sich einer seiner drei Farbwerte um mehr als `kanal` unterscheidet; ein Foto ist anders, wenn
- * mehr als `anteil` der Pixel anders sind (ein anderes Wort liegt darüber). Chrome erwischt in Szene 10 und 11 einzelne
+ * mehr als `anteil` der Pixel anders sind. Gemessen: Das Rauschen der JPEG bleibt bei 0, andere Spaltenbreiten in einem
+ * schmalen Streifen der Startseite sind 0,012 %, ein anderes Wort liegt darüber. Chrome erwischt in Szene 10 und 11 einzelne
  * CSS-Übergänge (der Zeitbonus-Balken, eine ausblendende Note) je nach Last in einem anderen Augenblick, bis rund 0,6 %
  * der Pixel. Darum zählt ein Unterschied unter `gross` nur, wenn er bleibt: auch das Foto eine halbe Sekunde davor oder
  * danach ist anders. */
-export const SCHWELLE = { kanal: 32, anteil: 0.0002, gross: 0.01 };
+export const SCHWELLE = { kanal: 32, anteil: 0.00005, gross: 0.01 };
 
 // Anteil der anderen Pixel zweier gleich großer RGB-Puffer
 export function abweichung(a, b, kanal = SCHWELLE.kanal) {
