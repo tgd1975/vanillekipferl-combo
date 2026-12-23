@@ -274,7 +274,7 @@ async function lesenStandAbz(p, alle = false) {
 }
 
 const SEITEN = [
-  { name: "Startseite", url: "/docs/", warte: ".tile", lagentrainerBlock: true },   // dazu: der Block „Lagentrainer“ hat drei Knöpfe (Stufe 5)
+  { name: "Startseite", url: "/docs/", warte: "#filmkarte:not([hidden])", lagentrainerBlock: true },   // dazu: der Block „Lagentrainer“ hat drei Knöpfe (Stufe 5)
   { name: "Startseite ohne Film-Karte", url: "/docs/", warte: ".tile", vorher: async (p) => { await p.evaluate(() => localStorage.setItem("vk.film", "1")); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#filmkarte", { state: "hidden" }); await p.waitForTimeout(300); await p.evaluate(() => localStorage.removeItem("vk.film")); } },
   { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
   { name: "Startseite mit Abzeichen-Reihe und „weiter üben“", url: "/docs/", warte: ".tile", vorher: abzeichenStand },

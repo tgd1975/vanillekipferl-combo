@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=373c1b61"></script>
+<script src="js/thema.js?v=44bd6c1e"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=373c1b61">
-<link rel="stylesheet" href="kopf.css?v=373c1b61">
-<link rel="stylesheet" href="medaille.css?v=373c1b61">
+<link rel="stylesheet" href="style.css?v=44bd6c1e">
+<link rel="stylesheet" href="kopf.css?v=44bd6c1e">
+<link rel="stylesheet" href="medaille.css?v=44bd6c1e">
 </head>
 <body>
 <header class="kopf">
@@ -345,10 +345,10 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=373c1b61";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=373c1b61";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=373c1b61";
-  import { filmGesehen, filmMerken } from "./js/film.js?v=373c1b61";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=44bd6c1e";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=44bd6c1e";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=44bd6c1e";
+  import { filmGesehen, filmMerken } from "./js/film.js?v=44bd6c1e";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
   const inhalt = document.getElementById("inhaltStuecke");
@@ -372,7 +372,11 @@
   const karteZeigen = () => { filmkarte.hidden = filmGesehen(); };
   karteZeigen();
   addEventListener("pageshow", karteZeigen);   // zurück vom Film zeigt der Browser die alte Seite wieder
-  document.getElementById("filmkarteWeg").addEventListener("click", () => { filmMerken(); filmkarte.hidden = true; });
+  document.getElementById("filmkarteWeg").addEventListener("click", (e) => {
+    filmMerken(); filmkarte.hidden = true;
+    // der Fokus geht mit dem ✕ verloren: weiter beim ersten Eintrag der Inhaltsangabe, ohne Sprung; den Rahmen nur nach der Tastatur
+    document.querySelector("nav.inhalt a").focus({ preventScroll: true, focusVisible: e.detail === 0 });
+  });
   // Abzeichen: die Reihe zwischen „weiter üben“ und der Inhaltsangabe und der Eintrag unter „Trainer“, beide erst ab dem ersten Rang
   holeMedaillen("").then((d) => reiheZeigen(document.getElementById("abzReihe"), document.getElementById("inhaltAbzeichen"), d)).catch(() => { /* ohne Abzeichen bleibt die Seite, wie sie war */ });
   // Stimme und Kurztitel kommen aus dem Block des Stücks; gibt es Stück oder Stimme dort nicht, bleibt die Karte weg
