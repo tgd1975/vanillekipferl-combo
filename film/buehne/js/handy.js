@@ -79,27 +79,27 @@
   }
 
   // Vergrößerungsglas: rund um den Punkt mitte (Bild) ist die Seite `mal`-fach zu sehen
-  function lupe(g, bild, m, css, mitte, radius, mal, griff) {
+  function lupe(g, bild, m, css, mitte, radius, mal, griff, k = 1) {
     const F = bild.width / SEITE[0], rq = radius / (m.f * mal);
     // am Seitenrand rückt der Ausschnitt nach innen: im Glas ist nie ein leerer Rand
     css = [B.klemm(css[0], rq, SEITE[0] - rq), B.klemm(css[1], rq, SEITE[1] - rq)];
     // Griff zuerst
     const dx = griff[0] - mitte[0], dy = griff[1] - mitte[1], d = Math.hypot(dx, dy) || 1;
     g.lineCap = "round";
-    g.strokeStyle = "#5e3a1c"; g.lineWidth = 34; g.beginPath(); g.moveTo(mitte[0] + (dx / d) * radius, mitte[1] + (dy / d) * radius); g.lineTo(griff[0], griff[1]); g.stroke();
-    g.strokeStyle = "#8a5a2b"; g.lineWidth = 22; g.beginPath(); g.moveTo(mitte[0] + (dx / d) * (radius + 30), mitte[1] + (dy / d) * (radius + 30)); g.lineTo(griff[0], griff[1]); g.stroke();
+    g.strokeStyle = "#5e3a1c"; g.lineWidth = 34 * k; g.beginPath(); g.moveTo(mitte[0] + (dx / d) * radius, mitte[1] + (dy / d) * radius); g.lineTo(griff[0], griff[1]); g.stroke();
+    g.strokeStyle = "#8a5a2b"; g.lineWidth = 22 * k; g.beginPath(); g.moveTo(mitte[0] + (dx / d) * (radius + 30 * k), mitte[1] + (dy / d) * (radius + 30 * k)); g.lineTo(griff[0], griff[1]); g.stroke();
     g.save();
-    g.shadowColor = "rgba(30,15,5,.45)"; g.shadowBlur = 30; g.shadowOffsetY = 14;
+    g.shadowColor = "rgba(30,15,5,.45)"; g.shadowBlur = 30 * k; g.shadowOffsetY = 14 * k;
     B.kreis(g, mitte[0], mitte[1], radius, "#e9e2d6");
     g.restore();
     g.save(); g.beginPath(); g.arc(mitte[0], mitte[1], radius, 0, 2 * Math.PI); g.clip();
     g.imageSmoothingQuality = "high";
     g.drawImage(bild, (css[0] - rq) * F, (css[1] - rq) * F, 2 * rq * F, 2 * rq * F, mitte[0] - radius, mitte[1] - radius, 2 * radius, 2 * radius);
     g.restore();
-    B.kreis(g, mitte[0], mitte[1], radius, null, "#5e3a1c", 22);
-    B.kreis(g, mitte[0], mitte[1], radius, null, "#c79455", 10);
-    g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 11; g.beginPath(); g.arc(mitte[0], mitte[1], radius - 30, Math.PI * 1.08, Math.PI * 1.36); g.stroke();
-    g.beginPath(); g.arc(mitte[0], mitte[1], radius - 30, Math.PI * 1.43, Math.PI * 1.47); g.stroke();
+    B.kreis(g, mitte[0], mitte[1], radius, null, "#5e3a1c", 22 * k);
+    B.kreis(g, mitte[0], mitte[1], radius, null, "#c79455", 10 * k);
+    g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 11 * k; g.beginPath(); g.arc(mitte[0], mitte[1], radius - 30 * k, Math.PI * 1.08, Math.PI * 1.36); g.stroke();
+    g.beginPath(); g.arc(mitte[0], mitte[1], radius - 30 * k, Math.PI * 1.43, Math.PI * 1.47); g.stroke();
   }
 
   B.handy = { schirm, nah, masse, misch, fahrt, zeichne, flicken, lichtkegel, lupe };

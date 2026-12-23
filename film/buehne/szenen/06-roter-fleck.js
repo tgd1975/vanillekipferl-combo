@@ -3,7 +3,6 @@
 (() => {
   const KIP = { x: 244, y: 1168, s: 0.8 }, KEK = { x: 832, y: 1168, s: 0.85 };
   const H = () => B.handy;
-  const GRIFF = [-0.6, 0.8];   // Richtung vom Glas zur Hand
 
   function zeiten(q) {
     return { ab: q.sz.start, ke: q.zeile("KE", 0).t, k0: q.zeile("K", 0).t, k1: q.zeile("K", 1).t, k2: q.zeile("K", 2).t };
@@ -14,7 +13,7 @@
   const schub = (t, Z) => B.bahn(t, [[Z.k0 + 0.5, 0], [Z.k0 + 0.68, -0.05], [Z.k0 + 1.3, 1, "schwupp"]]);
   const haube = (t, Z) => 80 * zieh(t, Z) * (1 - schub(t, Z) * 0.97);
 
-  function kekserl(t, Z, q, ziel) {
+  function kekserl(t, Z, q, glasSeite) {
     const p = B.kekserl.ruhe(t, KEK.x, KEK.y, KEK.s);
     B.kekserl.sprich(p, B.D.mund("KE", t));
     p.haube = haube(t, Z);
@@ -53,7 +52,7 @@
     // schaut durchs Glas
     const glas = B.fenster(t, Z.k1 - 0.35, Z.k2 - 0.1, 0.45, 0.3);
     if (glas > 0) {
-      p.neig += -9 * glas; p.dx += -18 * glas; p.sy *= 1 + 0.025 * glas;
+      p.neig += -9 * glas; p.dx += (glasSeite > 0 ? -4 : -18) * glas; p.sy *= 1 + 0.025 * glas;
       p.blick = [B.misch(p.blick[0], -0.6, glas), B.misch(p.blick[1], -0.95, glas)];
       p.brauen = { hoch: 10 * glas, schraeg: 0.2, bogen: 0.9 };
       p.augen = t > Z.k1 + 0.7 && t < Z.k1 + 2.0 ? "gross" : "normal";
@@ -80,10 +79,10 @@
 
   // Weg des Kipferls: zwei Hüpfer zum Kekserl, einer zurück fürs Glas, am Ende Platz machen
   const HUEPFER = (Z) => [[Z.k0 - 0.3, 0.34, 50], [Z.k0 + 0.04, 0.34, 40], [Z.k1 - 0.85, 0.44, 56], [Z.k2 - 0.05, 0.46, 44]];
-  const ort = (t, Z) => B.bahn(t, [[Z.k0 - 0.3, KIP.x], [Z.k0 + 0.04, 346], [Z.k0 + 0.38, 436], [Z.k1 - 0.85, 436], [Z.k1 - 0.41, 322], [Z.k2 - 0.05, 322], [Z.k2 + 0.41, 262]]);
+  const ort = (t, Z, glasPlatz) => B.bahn(t, [[Z.k0 - 0.3, KIP.x], [Z.k0 + 0.04, 346], [Z.k0 + 0.38, 436], [Z.k1 - 0.85, 436], [Z.k1 - 0.41, glasPlatz], [Z.k2 - 0.05, glasPlatz], [Z.k2 + 0.41, 262]]);
 
-  function kipferl(t, Z, q, kek, m) {
-    const p = B.kipferl.ruhe(t, ort(t, Z), KIP.y, KIP.s);
+  function kipferl(t, Z, q, kek, m, P6) {
+    const p = B.kipferl.ruhe(t, ort(t, Z, P6.kx), KIP.y, KIP.s);
     B.kipferl.sprich(p, B.D.mund("K", t));
     p.blick = [0.95, 0.05]; p.brauen += 3;
     for (const [ab, d, h] of HUEPFER(Z)) {
@@ -110,24 +109,23 @@
     if (t > Z.k0 + 1.7 && t < Z.k1 - 0.9) { p.blick = [0.9, 0]; p.augen = t < Z.k0 + 2.05 ? "froh" : "normal"; }
     // weg mit dem Stock
     p.stock.l *= 1 - B.auf(t, Z.k1 - 0.8, 0.25);
-    // Vergrößerungsglas
-    const glas = lupenWeg(t, Z);
-    if (glas > 0) {
-      const z = lupenOrt(t, Z, q, m);
-      const h = griff(z);
-      // mit der Hand auf der Seite des Glases, so kreuzt kein Arm das Gesicht
-      // der Arm schnellt hinaus und holt das Glas von außerhalb des Bildes herein
-      const u = B.klemm(glas * 8), zu = (a) => ({ w: [B.misch(a[0], h[0], u), B.misch(a[1], h[1], u)] });
-      p.augen = "normal";
-      if (glasLinks(Z, q)) {
-        const ruht = F(p, [452, 288]);
-        p.armL = zu(F(p, p.armL)); p.armVorne = [u > 0.3, true];
-        p.armR = { w: [B.misch(hand[0], ruht[0], u), B.misch(hand[1], ruht[1], u)] };
-        p.blick = [-0.55, -0.8]; p.neig -= 5 * glas;
-      } else {
-        p.armR = zu(hand); if (u > 0.5) p.bogenR = 1;   // der Ellbogen nach außen, weg vom Gesicht
+    // Vergrößerungsglas: der Arm greift hinter den Rücken, kommt mit dem Glas hervor und geht am Ende leer zurück
+    if (lupeDa(t, Z)) {
+      const glas = lupenWeg(t, Z), z = lupenOrt(t, Z, q, m, P6);
+      const an = B.klemm(lupeRein(t, Z) * 10) * B.klemm((1 - lupeRaus(t, Z)) * 10);
+      const zum = (a) => ({ w: [B.misch(a[0], z.griff[0], an), B.misch(a[1], z.griff[1], an)] });
+      // solange die Hand unten am Körper vorbeigeht, ist sie dahinter
+      const vorne = (sonst) => (an < 0.2 ? sonst : z.griff[1] < 1050);
+      const blick = P6.s > 0 ? [0.75, -0.75] : [-0.55, -0.8];
+      p.augen = "normal"; p.neig += 5 * P6.s * glas;
+      p.blick = [B.misch(p.blick[0], blick[0], glas), B.misch(p.blick[1], blick[1], glas)];
+      if (P6.s > 0) {
+        p.armR = zum(hand); p.armVorne = [false, vorne(true)]; if (an > 0.5) p.bogenR = 1;   // der Ellbogen nach außen, weg vom Gesicht
         p.armL = [B.misch(p.armL[0], 36, glas), B.misch(p.armL[1], 250, glas)];
-        p.blick = [0.75, -0.75]; p.neig += 5 * glas;
+      } else {
+        const ruht = F(p, [452, 288]);
+        p.armL = zum(F(p, p.armL)); p.armVorne = [vorne(false), true]; if (an > 0.5) p.bogenL = -1;
+        p.armR = { w: [B.misch(hand[0], ruht[0], glas), B.misch(hand[1], ruht[1], glas)] };
       }
     }
     // zwei Sterne: beide Arme auf
@@ -144,25 +142,38 @@
   // Punkt in Figurkoordinaten in der Welt
   const F = (p, q) => B.figur.punkt(B.kipferl.punkte(p).m, q);
 
-  // Kommt das Glas von links? Kommt darauf an, wie weit die Seite geschoben ist: liegt der Griff links vom Kipferl,
-  // hält es die linke Hand, sonst die rechte – so zieht nie ein Arm übers Gesicht.
-  function glasLinks(Z, q) {
-    const t = Z.k1 + 0.5, f = q.stelle("rotesFeld", t) || q.lage("rotesFeld", t);
-    return !!f && H().masse(kamera(t, Z, q)).punkt(f.x + f.w / 2, f.y)[0] < ort(t, Z) + 170;
-  }
-  const griff = (z) => [z.mitte[0] + GRIFF[0] * (z.r + 112), z.mitte[1] + GRIFF[1] * (z.r + 112)];
-  const lupenWeg = (t, Z) => B.auf(t, Z.k1 - 0.35, 0.55) * (1 - B.auf(t, Z.k2 - 0.45, 0.4));
-  function lupenOrt(t, Z, q, m) {
+  // Vergrößerungsglas: hinein in 0,6 s mit kleinem Überschwingen, hinaus genau denselben Weg
+  const lupeRein = (t, Z) => B.klemm((t - (Z.k1 - 0.35)) / 0.6), lupeRaus = (t, Z) => B.klemm((t - (Z.k2 - 0.5)) / 0.45);
+  const lupeDa = (t, Z) => lupeRein(t, Z) > 0 && lupeRaus(t, Z) < 1;
+  const lupenWeg = (t, Z) => B.weich(lupeRein(t, Z)) * (1 - B.weich(lupeRaus(t, Z)));
+  const schwingt = (x, c = 1.3) => 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2;
+  const rotesFeld = (t, q) => {
     const f = q.stelle("rotesFeld", t) || q.lage("rotesFeld", t);
     if (!f) throw new Error("Szene 6: rotesFeld fehlt in film.json");
-    const css = [f.x + f.w / 2, f.y + f.h / 2], u = lupenWeg(t, Z), r = 200;
-    const [zx, zy] = m.punkt(css[0], css[1]);
-    // kreist leicht, bis sie über dem Fleck stehen bleibt
-    const such = 1 - B.auf(t, Z.k1 + 0.1, 0.8);
-    const x = B.klemm(zx, r + 10, B.W - r - 10) + Math.sin(t * 5.2) * 34 * such + Math.sin(t * 2) * 4, y = zy + Math.cos(t * 4.1) * 22 * such + Math.cos(t * 1.7) * 3;
-    // herein und wieder hinaus: von außerhalb des Bildes – links von der Seite, sonst von oben, so kreuzt der Arm keine Figur
-    const [ax, ay] = glasLinks(Z, q) ? [-r - 40, zy - 150] : [x + 120, -r - 60];
-    return { css, r, mitte: [B.misch(ax, x, u), B.misch(ay, y, u)] };
+    return [f.x + f.w / 2, f.y + f.h / 2];
+  };
+  // Auf welcher Seite das Kipferl das Glas hält und wo es dafür steht – einmal für die ganze Szene. Es hängt davon ab,
+  // wie weit die Seite geschoben ist: die Seite, die näher am Fleck liegt.
+  function platz(Z, q) {
+    const t = Z.k1 + 0.5, css = rotesFeld(t, q);
+    const x = B.klemm(H().masse(kamera(t, Z, q)).punkt(css[0], css[1])[0], 210, B.W - 210);
+    const s = x >= KIP.x + 78 ? 1 : -1;
+    return { s, kx: B.klemm(x - s * 170, 200, 430) };   // so steht die Schulter unter dem Griff, der Arm geht gerade hinauf
+  }
+  const bogen = (a, b, c, d, u) => [0, 1].map((i) => (1 - u) ** 3 * a[i] + 3 * u * (1 - u) ** 2 * b[i] + 3 * u * u * (1 - u) * c[i] + u ** 3 * d[i]);
+  // Das Glas taucht klein hinter dem Körper auf, schwingt seitlich vorbei nach oben und wächst dabei
+  function lupenOrt(t, Z, q, m, P6) {
+    const css = rotesFeld(t, q), [zx, zy] = m.punkt(css[0], css[1]), { s } = P6, kx = ort(t, Z, P6.kx);
+    // kreist leicht, bis es über dem Fleck stehen bleibt
+    const such = 1 - B.auf(t, Z.k1 + 0.1, 0.8), da = lupenWeg(t, Z);
+    const x = B.klemm(zx, 210, B.W - 210) + (Math.sin(t * 5.2) * 34 * such + Math.sin(t * 2) * 4) * da;
+    const y = zy + (Math.cos(t * 4.1) * 22 * such + Math.cos(t * 1.7) * 3) * da;
+    const raus = lupeRaus(t, Z), h = schwingt((raus > 0 ? 1 - raus : lupeRein(t, Z)) ** 1.5), k = 0.22 + 0.78 * Math.max(0, h) ** 1.5;
+    const mitte = bogen([kx + s * 30, 1040], [kx + s * 190, 1090], [kx + s * 190, 860], [x, y], h);
+    // der Griff zeigt zur Schulter, die Hand bleibt so dicht beim Körper
+    const zu = [kx + s * 150, 1250], d = Math.hypot(zu[0] - mitte[0], zu[1] - mitte[1]);
+    const griff = [0, 1].map((i) => mitte[i] + ((zu[i] - mitte[i]) / d) * 325 * k);
+    return { css, k, r: 200 * k, mitte, griff };
   }
 
   function kamera(t, Z, q) {
@@ -178,23 +189,23 @@
     ]);
   }
 
-  function figuren(t, Z, q, m) {
-    const kek = kekserl(t, Z, q);
-    B.nachschwung(kek, kekserl(t - 0.07, Z, q), kekserl(t - 0.14, Z, q));
-    return { kek, kip: kipferl(t, Z, q, kek, m) };
+  function figuren(t, Z, q, m, P6) {
+    const kek = kekserl(t, Z, q, P6.s);
+    B.nachschwung(kek, kekserl(t - 0.07, Z, q, P6.s), kekserl(t - 0.14, Z, q, P6.s));
+    return { kek, kip: kipferl(t, Z, q, kek, m, P6) };
   }
 
-  function stoesse(Z) {
+  function stoesse(Z, glasPlatz) {
     const s = [];
-    for (const [i, [ab, d]] of HUEPFER(Z).entries()) s.push({ t: ab + d, x: [346, 436, 322, 262][i], y: 1120, n: 16, b: 240, v: 130 }, { t: ab, x: [244, 346, 436, 322][i], y: 990, n: 9, b: 230, v: 90 });
+    for (const [i, [ab, d]] of HUEPFER(Z).entries()) s.push({ t: ab + d, x: [346, 436, glasPlatz, 262][i], y: 1120, n: 16, b: 240, v: 130 }, { t: ab, x: [244, 346, 436, glasPlatz][i], y: 990, n: 9, b: 230, v: 90 });
     s.push({ t: Z.k0 + 0.75, x: 440, y: 985, n: 12, b: 260, v: 100 });
-    s.push({ t: Z.k1 - 0.1, x: 322, y: 985, n: 9, b: 240, v: 80 });
+    s.push({ t: Z.k1 - 0.1, x: glasPlatz, y: 985, n: 9, b: 240, v: 80 });
     s.push({ t: Z.k2 + 0.2, x: 262, y: 980, n: 26, b: 300, v: 190 });
     return s;
   }
 
   function zeichne(g, { t, sz, bild, q }) {
-    const Z = zeiten(q), K = kamera(t, Z, q);
+    const Z = zeiten(q), K = kamera(t, Z, q), P6 = platz(Z, q);
     B.stube.zeichne(g, t, { fenster: [-40, 380, 260, 330] });
     B.stube.lacke(g, KEK.x - 6, KEK.y + 1, 150, 1);
 
@@ -215,17 +226,16 @@
       },
     });
 
-    const { kip, kek } = B.anschluss(t, sz, figuren(t, Z, q, m));
-    B.beiwerk.zucker(g, t, B.liegengeblieben(sz).concat(stoesse(Z)));
+    const { kip, kek } = B.anschluss(t, sz, figuren(t, Z, q, m, P6));
+    B.beiwerk.zucker(g, t, B.liegengeblieben(sz).concat(stoesse(Z, P6.kx)));
     const Pe = B.kekserl.zeichne(g, kek);
-    // Vergrößerungsglas: liegt über der Seite, gehalten vom Kipferl
+    // das Vergrößerungsglas kommt hinter dem Rücken hervor, deshalb vor dem Kipferl gezeichnet
+    if (lupeDa(t, Z)) {
+      const z = lupenOrt(t, Z, q, m, P6);
+      H().lupe(g, bild, m, z.css, z.mitte, z.r, 2.3, z.griff, z.k);
+    }
     const Pk = B.kipferl.zeichne(g, kip);
     B.zimtstange(g, kip, Pk);
-    if (lupenWeg(t, Z) > 0.12) {   // erst wenn die Hand beim Griff ist (draußen, neben dem Bild)
-      const z = lupenOrt(t, Z, q, m), h = griff(z);
-      H().lupe(g, bild, m, z.css, z.mitte, z.r, 2.3, h);
-      B.figur.hand(g, h, 17 * kip.s, Math.atan2(-GRIFF[1], -GRIFF[0]), "#e0ad68", "#a9703a");
-    }
 
     // Ausatmen
     for (let i = 0; i < 3; i++) {
