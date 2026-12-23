@@ -9,8 +9,9 @@
       .scale(lage.s * (lage.sx || 1), lage.s * (lage.sy || 1)).translate(-anker[0], -anker[1]);
   }
   const punkt = (m, p) => { const q = m.transformPoint({ x: p[0], y: p[1] }); return [q.x, q.y]; };
-  const auf = (g, m) => g.setTransform(m);
-  const ab = (g) => g.setTransform(1, 0, 0, 1, 0, 0);
+  // zusätzlich zu dem, was schon gilt (Kamera, Zoom einer Szene); ab stellt genau das wieder her
+  const auf = (g, m) => { g.save(); g.transform(m.a, m.b, m.c, m.d, m.e, m.f); };
+  const ab = (g) => g.restore();
 
   // Ein Glied aus zwei Stücken: Gelenk dort, wo zwei Stücke der Länge l/2 die Strecke schließen; zur Seite `seite` gebogen
   // Gummiglieder: auch ganz gestreckt bleibt ein kleiner Knick, ganz nah wird keine Schlinge daraus
