@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-87
+Nächste Kennung: TD-88
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-87 - **Film: Hand bei 0:24 neu zeichnen?** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ ab 0:23 ansehen – die Hand, mit der das Kipferl dem Kekserl den Mund zuhält, sieht wie ein Schnuller aus (gefunden vom Filmkritiker). Wenn es dich stört: „Film: Hand bei 0:24 neu zeichnen“ in einem Chat hier; nur die Zeichnung, rund 20 Minuten. *(Filmwerkstatt)*
 - [ ] TD-80 - **Schüttelei-Karte am Handy ansehen:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=schuettelei am echten Handy öffnen und beim Abspielen ein Ei antippen – ganz lesbar, ohne seitliches Wischen, springt die Stelle? Bisher nur im Chrome ohne Fenster geprüft. *(Handy-Layout)*
 - [ ] TD-72 - **Abspielen am Handy ausprobieren:** „Stille Nacht“, Alt 1 am vivo V21 abspielen (https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1) – sind Ton und Strich jetzt flüssig, und springt die Zeile rechtzeitig um (schon eine Dreiviertelsekunde vor dem Zeilenende, die neue Zeile oben, die nächste meist schon zu sehen)? Wenn es noch stottert, im Viewer unter ⋯ Mehr „Protokoll kopieren“ und in den Chat: die neue Zeile „Wiedergabe: …“ zeigt Unterläufe der Audio-Ausgabe und lange Bilder. *(Abspielen Handy)*
 - [ ] TD-71 - **Mundharmonika-Takte mit der Combo ausprobieren:** sobald „Stille Nacht“ mit der neuen Kachel „Mundharmonika“ online ist – mit der echten C-Mundharmonika die Lochzeile spielen (zuerst die grauen Takte 1, 2, 6, 8, dann die übrigen), im Mikro-Check „Probe aufnehmen“ für ein paar Töne (Löcher 4 bis 9 gepustet und gezogen) und im Viewer „Aufnehmen“: erkennt der Trainer die Töne richtig (Oktave, gezogene Töne, Loch 8 und 9 in Takt 3 und 9), ist die Lochzeile gut lesbar (Größe der Zahlen, Minus, graue Takte) am Handy und gedruckt, klingt „Abspielen“ (Zungenklang) brauchbar? Was fehlt oder stört, in den Chat; die Probe-Dateien (nur Mundharmonika-Töne) für die Tests gehen ins private Repo. *(Mundharmonika)*

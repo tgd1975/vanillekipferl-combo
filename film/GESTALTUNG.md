@@ -6,11 +6,15 @@ Die Regeln für Bild, Ton und Text an einer Stelle. Nach ihnen arbeitet der `ums
 Stimmen, Combo, Silber …), steht als E-1 bis E-13 im [Konzept](../konzept/erledigt/einfuehrungsfilm.md). Die Website hat
 ihre eigene Richtlinie (`GESTALTUNG.md` an der Wurzel).
 
+Lässt eine Regel etwas offen, ist der Film online der Maßstab; der Besitzer hat ihn am 2026-12-23 am Handy mit Ton
+angesehen („passt alles“).
+
 ## Figuren
 
 1. **Gesicht:** Das Kipferl schaut nie traurig („das kipferl schaut sehr traurig aus“).
 2. **Hände:** Beim Klatschen treffen sie sich genau beim Geräusch. Wirkstriche liegen nie im Gesicht.
-3. **Arme:** Kein langer Gummiarm quer über das Handy oder über Gesichter.
+3. **Arme:** Kein langer Gummiarm quer über das Handy oder über Gesichter; höchstens rund ein Fünftel der Bildbreite, wie
+   beim Häkchen „Klavier“ (0:41).
 4. **Anschluss:** Ein Szenenwechsel hat keinen Sprung in Haltung, Platz und liegen gebliebenem Zucker.
 
 ## Farben
@@ -27,17 +31,21 @@ ihre eigene Richtlinie (`GESTALTUNG.md` an der Wurzel).
 
 8. **Echte Seite:** Alles auf dem Schirm ist die echte Seite; gezeichnet ist nur das Erlaubnisfenster fürs Mikrofon.
 9. **Ganze Zeilen:** Am oberen und unteren Rand steht keine halb abgeschnittene Zeile. Lichtkegel und Lupe fassen ganze
-   Zeilen und kein abgeschnittenes Wort.
-10. **Schwenk:** Beim Kameraschwenk ist der Schirm höchstens rund 0,2 s leer.
+   Zeilen und kein abgeschnittenes Wort. Links und rechts darf die Seite angeschnitten sein, solange sie mit den Noten
+   mitläuft.
+10. **Schwenk:** Beim Kameraschwenk ist der Schirm höchstens rund 0,2 s leer. Leer heißt: nichts zu sehen; eine
+    abgedunkelte Seite mit Knopfleiste ist nicht leer.
 
 ## Finger
 
 11. **Finger:** Jeder Tipp hat einen sichtbaren Finger genau dort, wo die Seite reagiert. Wechselt die Seite, zieht er sich
-    sofort zurück.
+    sofort zurück. Ausnahme, ohne Finger: ein Tipp, der nur aufräumt, während die Kamera schon wegfährt (das Fenster
+    „Spuren“ zumachen, 0:44).
 
 ## Lesbarkeit
 
-12. **Lesezeit:** Sprechblasen und wichtiger Text der Seite sind mindestens 1,5 s zu sehen.
+12. **Lesezeit:** Sprechblasen und wichtiger Text der Seite sind mindestens 1,5 s zu sehen, Ein- und Ausblenden
+    mitgerechnet.
 13. **Gedankenwolke:** mindestens 0,8 s.
 14. **Combo:** Bei der Fahrt durch die Combo ist jede Figur mindestens 0,4 s ganz im Bild.
 
