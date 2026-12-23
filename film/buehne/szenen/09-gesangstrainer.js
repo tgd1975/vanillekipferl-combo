@@ -23,7 +23,8 @@
     // die fünf Töne hinauf und hinunter: aus den hörbaren Tönen, sonst gleichmäßig
     let toene = ev("ton").filter((t) => t >= seq - 0.2 && t < lage);
     if (toene.length < 9) toene = Array.from({ length: 9 }, (_, i) => seq + 0.25 + (i * (lage - seq - 0.45)) / 9);
-    return { a, z1, z2, z3, zielton, handy: z1 - 0.35, getroffen, reihe, seq, lage, brumm, klirr, toene: toene.slice(0, 9) };
+    const antippen = B.t1.tipp(q, /f''/, a + 2, null, [220, 366]);   // der Knopf des f'' in der Tonreihe
+    return { antippen, a, z1, z2, z3, zielton, handy: z1 - 0.35, getroffen, reihe, seq, lage, brumm, klirr, toene: toene.slice(0, 9) };
   }
 
   // wie weit das Handy da ist: 0 = Stube, 1 = Schirm
@@ -139,6 +140,8 @@
       p.blick = [-0.55, -1]; p.brauen = { hoch: 9, schraeg: 0.9, bogen: 0.5 }; p.mund = { art: "o", auf: 0.1 + muehe * 0.25 };
       p.augen = muehe > 0.8 ? "froh" : "gross";
     }
+    // hüpft ans Handy und tippt das f'' an
+    if (Math.abs(t - Z.antippen.t) < 0.6) B.t1.satz(p, t, { t: Z.antippen.t, x: 885, hoehe: 150, halb: 0.28, von: p.x, nach: p.x });
     // hört den Ton, zieht sich hinauf: je näher, desto länger wird es
     const singt = B.fenster(t, Z.zielton + 0.55, Z.getroffen + 0.1, 0.3, 0.2);
     if (singt > 0) {
@@ -337,7 +340,10 @@
 
     if (!sack || A.sackWeg > 0.5) ZG().sackZeichnen(g, t, sack);
     wellen(g, t, Z, [kip.x, 1040]);
+    const knopf = H().masse(kamera(t, Z)).punkt(Z.antippen.x, Z.antippen.y), tippt = Math.abs(t - Z.antippen.t) < 0.3;
+    if (tippt) B.t1.recken(kek, t, Z.antippen.t, knopf);
     const Pe = B.kekserl.zeichne(g, kek);
+    if (tippt) B.t1.stups(g, t, Z.antippen.t, Pe.handL, knopf);
     if (K2.inHand >= 0.5) {
       kugelZeichnen();
       for (const hand of [Pe.handL, Pe.handR]) B.figur.hand(g, hand, 16 * kek.s, hand === Pe.handL ? -0.3 : Math.PI + 0.3, "#f0cf96", "#b98144");

@@ -368,6 +368,10 @@ bleiben, bis E-5 (Klang des Gesangs) entschieden ist, dann kommen sie weg.
 Der Film kommt in einem Stück online: Ein erster Teil allein würde Zuckerguss ankündigen, den es noch nicht gibt.
 Einen Termin gibt es nicht (E-7).
 
+Der fertige Film ist mit rund 40 MB (39,4 MB, 165 s) deutlich größer als in Abschnitt 5.2 (Aufbau, Ablage) geschätzt
+(5 bis 15 MB); er bleibt unter den 45 MB, auf die der Bau die Datenrate begrenzt. Untertitel: Ein Satz, der auch in zwei
+Zeilen nicht passt, kommt in zwei Teilen nacheinander (Abschnitt 4.1: höchstens zwei Zeilen).
+
 ## 8 Entscheidungen
 
 Entschieden am 2026-12-22 (Formulare im Chat; E-7 bis E-12 nach dem Review). Offen ist nur E-5; das entscheidet sich beim Anhören der Probeszene.
