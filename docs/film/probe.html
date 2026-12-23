@@ -7,10 +7,10 @@
 <meta name="color-scheme" content="light dark">
 <!-- Probeszene des Einführungsfilms zum Beurteilen (konzept/offen/einfuehrungsfilm.md): nichts verlinkt hierher -->
 <meta name="robots" content="noindex">
-<script src="../js/thema.js?v=c739b5b5"></script>
+<script src="../js/thema.js?v=1b225d75"></script>
 <title>Probeszene · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=c739b5b5">
-<link rel="stylesheet" href="../kopf.css?v=c739b5b5">
+<link rel="stylesheet" href="../style.css?v=1b225d75">
+<link rel="stylesheet" href="../kopf.css?v=1b225d75">
 <style>
 .filme { display: grid; gap: 22px; }
 @media (min-width: 760px) { .filme { grid-template-columns: 1fr 1fr; } }
@@ -38,13 +38,13 @@
   <div class="filme">
     <figure class="probe">
       <figcaption id="titelA">Fassung A: gesungen (künstliche Stimme)</figcaption>
-      <video controls playsinline preload="none" poster="vorschau.jpg?v=c739b5b5" width="1080" height="1350" aria-labelledby="titelA"
+      <video controls playsinline preload="none" poster="vorschau.jpg?v=1b225d75" width="1080" height="1350" aria-labelledby="titelA"
              src="https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/probe-vokal.mp4"></video>
       <p><a href="https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/probe-vokal.mp4">Film herunterladen</a></p>
     </figure>
     <figure class="probe">
       <figcaption id="titelB">Fassung B: Flötenklang</figcaption>
-      <video controls playsinline preload="none" poster="vorschau.jpg?v=c739b5b5" width="1080" height="1350" aria-labelledby="titelB"
+      <video controls playsinline preload="none" poster="vorschau.jpg?v=1b225d75" width="1080" height="1350" aria-labelledby="titelB"
              src="https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/probe-floete.mp4"></video>
       <p><a href="https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/probe-floete.mp4">Film herunterladen</a></p>
     </figure>
@@ -58,6 +58,10 @@
   filme.forEach(function (v) {
     // Lädt der Film nicht, verschwindet der leere Kasten; der Link darunter rückt an seine Stelle
     v.addEventListener("error", function () { v.hidden = true; v.parentNode.classList.add("fehlt"); });
+    // Antippen irgendwo im Bild startet: solange nichts geladen ist, tun das manche Browser nur auf dem kleinen Knopf
+    v.addEventListener("click", function () {
+      setTimeout(function () { if (v.paused && v.readyState === 0 && !v.error) v.play().catch(function () {}); }, 0);
+    });
     // nur einer spielt
     v.addEventListener("play", function () { filme.forEach(function (w) { if (w !== v) w.pause(); }); });
   });

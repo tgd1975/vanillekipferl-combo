@@ -351,6 +351,14 @@ film/drehbuch.toml   Szenen, Texte, Zeiten – die einzige Stelle für den Wortl
 | Stufe 2 (Film) | Alle zwölf Szenen, Seite `docs/film/`, Karte auf der Startseite, Handbuch-Link, Datenschutz-Text, README. Die Probeseite und ihre Datei kommen weg | Film läuft in Chrome und Firefox und am Handy, ist ohne Ton verständlich; Seite und Startseite in hell und dunkel geprüft, `tools/layout-pruefen.cjs` meldet ohne Karte nichts Neues und mit Karte nur die tieferen Kacheln |
 | Stufe 3 (Kurzclips, nur bei Bedarf) | 15 bis 20 s je Thema fürs Handbuch, etwa Schleife, Fußpedal, Mundharmonika | je Clip im passenden Kapitel eingebunden |
 
+**Stufe 1: Stand und Abweichungen** (2026-12-23). Gebaut sind `film/` (Drehbuch, Werkzeug, Bühne), die Probeseite
+`docs/film/probe.html` samt Vorschaubild und beide Fassungen als MP4 (`film/build/probe-vokal.mp4` und `probe-floete.mp4`,
+1080 × 1350, je rund 10 MB). Offen: die beiden Dateien ins Release `film` legen, E-5, Anschauen auf iPhone, Android und
+in Firefox. Abweichungen vom Drehbuch: Nach dem Singen steht die Seite waagrecht verschoben – das Kekserl wischt sie
+zurück, damit Sprechblase und roter Fleck ganz im Bild sind. Die Einzählklicks sind angehoben und werden nicht abgesenkt,
+solange der Satz davor noch läuft, sonst ginge die „1“ unter. Szene 9 (für Stufe 2): Die Bildspalte folgt jetzt dem, was
+die Seite zeigt.
+
 Der Film kommt in einem Stück online: Ein erster Teil allein würde Zuckerguss ankündigen, den es noch nicht gibt.
 Einen Termin gibt es nicht (E-7).
 

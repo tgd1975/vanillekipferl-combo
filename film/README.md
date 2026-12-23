@@ -51,7 +51,8 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
 - `build/film.json` Szenen, Zeilen, Silben, Tipps, Wische, Orte auf der Seite und Mundbewegungen (Zeiten in Sekunden ab
   Anfang)
 - `build/ton-vokal.wav`, `build/ton-floete.wav` die Mischung in beiden Fassungen des Gesangs (E-5 ist offen)
-- `build/einfuehrung-<Fassung>.mp4`, sobald es die Bühne gibt
+- `build/probe-<Fassung>.mp4` 1080 × 1350, 30 Bilder je Sekunde, H.264 High (yuv420p, BT.709) und AAC 160 kbit/s; die
+  Einzelbilder dazu liegen verlustfrei unter `build/buehne-bilder/`
 
 ## Die Probeseite
 

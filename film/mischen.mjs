@@ -53,11 +53,12 @@ export function mischen({ d, lauf, saetze, song, pfad }) {
   const gesungen = lauf.noten.length ? [[lauf.T0, lauf.T0 + Math.max(...lauf.noten.map((x) => x.t + x.d))]] : [];
   const unterGesang = absenken(gesungen, BEGLEITUNG, { an: 0.3, ab: 0.4 });
 
-  // die Klicks liegen zwischen dem letzten Satz vor Takt 1 und Takt 1
-  const ruhe = Math.max(0, ...gesprochene.filter((g) => g.t < lauf.T0).map((g) => g.t + g.dauer));
+  // die Einzählklicks: von der „1“ der Seite bis Takt 1. Sie sind sehr leise und werden darum angehoben und auch nicht
+  // abgesenkt, wenn der Satz davor noch läuft – sonst geht gerade die „1“ unter
+  const zaehlt = (t) => t > lauf.gesehen.einzaehlen - 0.06 && t < lauf.T0 - 0.03;
   const klicks = 10 ** (EINZAEHLEN / 20);
   const fSeite = aufSpitze(lauf.seitenTon, SPITZE.seite);
-  lege(ziel, lauf.seitenTon, 0, fSeite, (t) => unterSprache(t) * unterGesang(t) * (t > ruhe && t < lauf.T0 - 0.03 ? klicks : 1));
+  lege(ziel, lauf.seitenTon, 0, fSeite, (t) => (zaehlt(t) ? klicks : unterSprache(t) * unterGesang(t)));
 
   const fGesang = aufRms(lauf.stimme, GESANG_RMS);
   lege(ziel, [lauf.stimme], lauf.T0, fGesang);

@@ -8,7 +8,7 @@ import { WURZEL } from "./seite.mjs";
 export const BILD = { width: 1080, height: 1350 };
 
 // Bilder [von, bis) der Bühne nach `ordner`; `parallel` Seiten teilen sich die Arbeit
-// Die Bühnenseite in 1080 × 1350 öffnen; `foto(güte)` gibt das JPEG des Augenblicks
+// Die Bühnenseite in 1080 × 1350 öffnen; `foto()` gibt den Augenblick als PNG, `foto(güte)` als JPEG
 async function oeffnen(br, basis, seitePfad) {
   const ctx = await br.newContext({ viewport: BILD, deviceScaleFactor: 1, colorScheme: "light", locale: "de-AT", serviceWorkers: "block" });
   const page = await ctx.newPage(), fehler = [];
@@ -17,7 +17,7 @@ async function oeffnen(br, basis, seitePfad) {
   await page.waitForFunction(() => typeof window.zeichne === "function", null, { timeout: 30000 })
     .catch(() => { throw new Error(`Bühne: window.zeichne fehlt${fehler.length ? ` (${fehler[0]})` : ""}`); });
   const cdp = await ctx.newCDPSession(page);
-  const foto = async (quality) => Buffer.from((await cdp.send("Page.captureScreenshot", { format: "jpeg", quality })).data, "base64");
+  const foto = async (quality) => Buffer.from((await cdp.send("Page.captureScreenshot", quality ? { format: "jpeg", quality } : { format: "png", optimizeForSpeed: true })).data, "base64");
   return { ctx, page, fehler, foto };
 }
 
@@ -33,7 +33,7 @@ export async function buehneBilder(br, basis, seitePfad, { fps, von, bis, ordner
         if (f >= bis) break;
         await page.evaluate(async (t) => { await window.zeichne(t); }, f / fps);
         if (fehler.length) throw new Error(`Bühne, Bild ${f}: ${fehler[0]}`);
-        await writeFile(join(ordner, `${String(f - von).padStart(5, "0")}.jpg`), await foto(95));
+        await writeFile(join(ordner, `${String(f - von).padStart(5, "0")}.png`), await foto());   // verlustfrei: nur H.264 komprimiert
         if (++fertig % 60 === 0 || fertig === bis - von) melde(fertig);
       }
     } finally { await ctx.close(); }
@@ -55,12 +55,15 @@ export async function vorschauBild(br, basis, seitePfad, { grenze = 250000 } = {
   } finally { await ctx.close(); }
 }
 
-// ab: Sekunde im Ton, bei der das erste Bild liegt
+// ab: Sekunde im Ton, bei der das erste Bild liegt. Die Bilder sind sRGB; das Video trägt BT.709 mit kleinem Wertebereich
+// und sagt das auch, sonst verschieben Browser die Farben. Jede 2 s ein Schlüsselbild, damit das Springen flott ist.
 export function mp4(ordner, fps, ton, ziel, { ab = 0, bilder, entwurf = false }) {
-  const p = spawnSync("ffmpeg", ["-v", "error", "-y", "-framerate", String(fps), "-i", join(ordner, "%05d.jpg"),
+  const p = spawnSync("ffmpeg", ["-v", "error", "-y", "-framerate", String(fps), "-i", join(ordner, "%05d.png"),
     "-ss", String(ab), "-t", String(bilder / fps), "-i", ton,
-    "-vf", `${entwurf ? "scale=540:676:" : "scale="}in_range=pc:out_range=tv,format=yuv420p`,
-    "-c:v", "libx264", "-preset", entwurf ? "veryfast" : "slow", "-crf", entwurf ? "26" : "19", "-pix_fmt", "yuv420p",
+    "-vf", `scale=${entwurf ? "540:676:" : ""}out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv`,
+    "-c:v", "libx264", "-profile:v", "high", "-level:v", "4.0", "-refs", "4",   // Stufe 4.0: auch ältere Handys
+    "-preset", entwurf ? "veryfast" : "slow", "-tune", "animation", "-crf", entwurf ? "26" : "19", "-g", String(2 * fps),
+    "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
     "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", ziel], { encoding: "utf8" });
   if (p.status !== 0) throw new Error(`ffmpeg: ${p.stderr.trim().split("\n").slice(-3).join(" ")}`);
 }

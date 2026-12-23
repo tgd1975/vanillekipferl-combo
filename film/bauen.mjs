@@ -117,7 +117,7 @@ try {
     sag(`Bühne: ${bis - von} Bilder`);
     await buehneBilder(br, web.basis, buehne, { fps: d.fps, von, bis, ordner, parallel, melde: (n) => sag(`Bühne: ${n}/${bis - von} Bilder`) });
     for (const art of ARTEN) {
-      const ziel = join(BUILD, `einfuehrung-${art}${nur === null ? "" : `-szene-${d.szene[nur].nr}`}${a.entwurf ? "-entwurf" : ""}.mp4`);
+      const ziel = join(BUILD, `probe-${art}${nur === null ? "" : `-szene-${d.szene[nur].nr}`}${a.entwurf ? "-entwurf" : ""}.mp4`);
       mp4(ordner, d.fps, join(BUILD, `ton-${art}.wav`), ziel, { ab: von / d.fps, bilder: bis - von, entwurf: a.entwurf });
       sag(`  ${ziel}`);
     }
