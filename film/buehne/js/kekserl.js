@@ -44,7 +44,7 @@
     const armR = () => f.arm(g, P.schulterR, hR, { laenge: 118 * s, seite: p.bogenR ?? -1, breite: 15 * s, hand: 16 * s, farbe: HAND, rand: RAND });
     if (p.ohneArmL) p.armVorne = [false, p.armVorne[1]];   // der linke Arm ist gerade woanders (Finger)
     if (!p.armVorne[0] && !p.ohneArmL) armL();
-    if (!p.armVorne[1]) armR();
+    if (!p.armVorne[1] && !p.ohneArmR) armR();   // ohneArmR: auch der rechte kann der Finger sein
 
     f.auf(g, m);
     B.fuelle(g, KEKS, "#f0cf96", RAND, 7);
@@ -54,7 +54,7 @@
     haube(g, p);
     f.ab(g);
     if (p.armVorne[0]) armL();
-    if (p.armVorne[1]) armR();
+    if (p.armVorne[1] && !p.ohneArmR) armR();
     if (p.telefon) {   // das Handy liegt in der Hand: vor dem Arm, die Finger davor
       const h = p.telefon === "L" ? hL : hR;
       telefon(g, h, s);

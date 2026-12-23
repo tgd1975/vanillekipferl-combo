@@ -152,26 +152,5 @@
     g.restore();
   }
 
-  // ------------------------------------------------------------------ Spritzsack. (x, y) = Spitze (Tülle), w = Neigung
-  // h = Höhe des Sacks
-  function spritzsack(g, x, y, w, h, o = {}) {
-    if (h < 8) return;
-    g.save(); g.translate(x, y); g.rotate(w); const k = h / 480; g.scale(k, k);
-    g.lineJoin = "round"; g.lineCap = "round";
-    const sack = "M-26 -74 C-60 -190 -150 -300 -150 -382 C-150 -430 -70 -446 0 -446 C70 -446 150 -430 150 -382 C150 -300 60 -190 26 -74 Z";
-    B.fuelle(g, "M-44 -430 C-70 -470 -76 -505 -46 -512 C-30 -500 -16 -498 0 -516 C16 -498 34 -502 50 -512 C76 -502 66 -466 44 -430 Z", "#f4ead8", "#b59a72", 7);
-    B.fuelle(g, sack, "#fbf4e6", "#b59a72", 8);
-    g.save(); g.clip(B.pfad(sack));
-    g.strokeStyle = "#c8553f"; g.lineWidth = 26;
-    for (let i = -6; i < 8; i++) { g.beginPath(); g.moveTo(i * 66 - 120, -40); g.lineTo(i * 66 + 90, -480); g.stroke(); }
-    g.fillStyle = "rgba(120,80,40,.16)"; g.beginPath(); g.ellipse(110, -270, 70, 220, 0.3, 0, 2 * Math.PI); g.fill();
-    g.restore();
-    B.fuelle(g, sack, null, "#b59a72", 8);
-    B.fuelle(g, "M-58 -430 Q0 -408 58 -430 L52 -396 Q0 -376 -52 -396 Z", B.AKZENT, "#8f4b10", 4);
-    B.fuelle(g, "M-30 -80 L30 -80 L17 -30 L22 0 L11 -13 L0 2 L-11 -13 L-22 0 L-17 -30 Z", "#cfd4da", "#7c838c", 6);
-    if (o.tropfen > 0) B.fuelle(g, `M-13 0 Q0 ${-16} 13 0 Q${18} ${30 * o.tropfen} 0 ${34 * o.tropfen} Q${-18} ${30 * o.tropfen} -13 0 Z`, "#fff", "#d8c8a8", 4);
-    g.restore();
-  }
-
-  B.requisiten = { eisTitel, sofaHinten, sofaVorn, blase, wolke, ball, erlaubnis, finger, spritzsack };
+  B.requisiten = { eisTitel, sofaHinten, sofaVorn, blase, wolke, ball, erlaubnis, finger };
 })();

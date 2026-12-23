@@ -12,7 +12,7 @@
     const ke = B.t1.zeile(q, "KE", 0, q.sz.start + 7), k = B.t1.zeile(q, "K", 0, q.sz.start + 9.6);
     const l = (q.sz.ereignisse || []).find((e) => e.art === "klappern");
     const p2 = B.t1.ereignis(q.sz, "plopp", 1, t + 1.6), los = l?.t ?? t + 2;
-    return { ab: q.sz.start, p: t, p2, los, lawine: Math.max(1.2, (l?.dauer ?? 2.45) - 0.6), ke: ke.t, keD: ke.dauer, k: k.t, kD: k.dauer };
+    return { ab: q.sz.start, ende: q.sz.ende, p: t, p2, los, lawine: Math.max(1.2, (l?.dauer ?? 2.45) - 0.6), ke: ke.t, keD: ke.dauer, k: k.t, kD: k.dauer };
   }
 
   function kekserl(t, Z) {
@@ -78,7 +78,7 @@
     return p;
   }
 
-  const dreiAb = (t, Z) => B.auf(t, Z.k + Z.kD * 0.74, 0.3);
+  const dreiAb = (t, Z) => B.auf(t, Z.k + Z.kD * 0.74, 0.3) * (1 - B.auf(t, Z.ende - 0.4, 0.33));   // Hand vor dem Schnitt wieder unten
   const stoesse = (Z) => [
     { t: Z.los + 0.45, x: 420, y: 1140, n: 24, b: 300, v: 150 }, { t: Z.los + 0.9, x: 860, y: 1130, n: 24, b: 300, v: 160 }, { t: Z.los + 1.6, x: 640, y: 1100, n: 30, b: 620, v: 170 },
     { t: Z.k - 0.55, x: 310, y: 640, n: 30, b: 220, v: 150, boden: 880 },

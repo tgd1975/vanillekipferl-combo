@@ -122,9 +122,11 @@
     const T = wann()[name], u = (t - (T - dauer)) / dauer;
     const [zx, zy] = PLATZ[name];
     if (u >= 0 && u < 1) {
-      const k = B.weich(u), x = B.misch(von[0], zx, k), y = B.misch(von[1], zy, k) - Math.sin(Math.PI * u) * 130;
+      // der Bogen wird zum Ziel hin flacher: oben ist der Bildrand nah, das Zeichen bleibt ganz im Bild
       const s = 1.05 + Math.sin(Math.PI * u) * 0.55;
-      for (let i = 1; i < 5; i++) { const v = B.klemm(u - i * 0.07), kk = B.weich(v); B.beiwerk.funke(g, B.misch(von[0], zx, kk), B.misch(von[1], zy, kk) - Math.sin(Math.PI * v) * 130, 16 - i * 2.5, B.HELL, 0.9 - i * 0.18); }
+      const bahn = (v) => { const kk = B.weich(v); return [B.misch(von[0], zx, kk), B.misch(von[1], zy, kk) - Math.sin(Math.PI * v) * 130 * (1 - kk)]; };
+      const [x, hoch] = bahn(u), y = Math.max(hoch, 46 * s + 8);
+      for (let i = 1; i < 5; i++) { const [fx, fy] = bahn(B.klemm(u - i * 0.07)); B.beiwerk.funke(g, fx, fy, 16 - i * 2.5, B.HELL, 0.9 - i * 0.18); }
       g.save(); g.translate(x, y); g.rotate(Math.sin(u * 8) * 0.18); g.scale(s, s);
       g.shadowColor = "rgba(60,30,10,.35)"; g.shadowBlur = 18; g.shadowOffsetY = 8;
       B.rund(g, name === "weiter" ? -82 : -54, -46, name === "weiter" ? 164 : 108, 92, 30); g.fillStyle = "#fffdf8"; g.fill(); g.shadowColor = "transparent";
