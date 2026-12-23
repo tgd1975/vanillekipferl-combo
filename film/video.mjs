@@ -1,7 +1,7 @@
 // Der letzte Schritt: die Bühne (film/buehne/index.html mit `await window.zeichne(t)`) Bild für Bild abfotografieren,
 // 1080 × 1350, und mit ffmpeg samt Ton zu MP4 (H.264/AAC, yuv420p, faststart) machen. Dazu das Vorschaubild.
-import { spawnSync } from "node:child_process";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { WURZEL } from "./seite.mjs";
 
@@ -57,14 +57,22 @@ export async function vorschauBild(br, basis, seitePfad, { grenze = 250000 } = {
 
 // ab: Sekunde im Ton, bei der das erste Bild liegt. Die Bilder sind sRGB; das Video trägt BT.709 mit kleinem Wertebereich
 // und sagt das auch, sonst verschieben Browser die Farben. Jede 2 s ein Schlüsselbild, damit das Springen flott ist.
-export function mp4(ordner, fps, ton, ziel, { ab = 0, bilder, entwurf = false }) {
-  const p = spawnSync("ffmpeg", ["-v", "error", "-y", "-framerate", String(fps), "-i", join(ordner, "%05d.png"),
+// Geschrieben wird erst unter anderem Namen: ein abgebrochener Lauf hinterlässt keine halbe MP4 unter `ziel`.
+// `melde(n)`: so viele Bilder sind fertig.
+export async function mp4(ordner, fps, ton, ziel, { ab = 0, bilder, entwurf = false, melde = () => {} }) {
+  const teil = `${ziel}.teil.mp4`;
+  const p = spawn("ffmpeg", ["-v", "error", "-y", "-nostats", "-progress", "pipe:1", "-framerate", String(fps), "-i", join(ordner, "%05d.png"),
     "-ss", String(ab), "-t", String(bilder / fps), "-i", ton,
     "-vf", `scale=${entwurf ? "540:676:" : ""}out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv`,
     "-c:v", "libx264", "-profile:v", "high", "-level:v", "4.0", "-refs", "4",   // Stufe 4.0: auch ältere Handys
     "-preset", entwurf ? "veryfast" : "slow", "-tune", "animation", "-crf", entwurf ? "26" : "19", "-g", String(2 * fps),
     "-maxrate", "1900k", "-bufsize", "3800k",   // der ganze Film (2:55) bleibt damit unter 45 MB
     "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
-    "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", ziel], { encoding: "utf8" });
-  if (p.status !== 0) throw new Error(`ffmpeg: ${p.stderr.trim().split("\n").slice(-3).join(" ")}`);
+    "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", teil], { stdio: ["ignore", "pipe", "pipe"] });
+  let fehler = "";
+  p.stderr.on("data", (x) => { fehler += x; });
+  p.stdout.on("data", (x) => { const n = [...String(x).matchAll(/^frame=(\d+)/gm)].pop(); if (n) melde(+n[1]); });
+  const status = await new Promise((ok, nein) => { p.on("error", nein); p.on("close", ok); });
+  if (status !== 0) throw new Error(`ffmpeg: ${fehler.trim().split("\n").slice(-3).join(" ")}`);
+  await rename(teil, ziel);
 }
