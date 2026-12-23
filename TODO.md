@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-79
+Nächste Kennung: TD-81
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,7 +8,8 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
-- [ ] TD-78 - **Schüttelei-Karte am Handy ansehen:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=schuettelei am echten Handy öffnen und beim Abspielen ein Ei antippen – ganz lesbar, ohne seitliches Wischen, springt die Stelle? Bisher nur im Chrome ohne Fenster geprüft. *(Handy-Layout)*
+- [ ] TD-80 - **Schüttelei-Karte am Handy ansehen:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=schuettelei am echten Handy öffnen und beim Abspielen ein Ei antippen – ganz lesbar, ohne seitliches Wischen, springt die Stelle? Bisher nur im Chrome ohne Fenster geprüft. *(Handy-Layout)*
+- [ ] TD-79 - **Klang des Gesangs wählen (E-5):** https://tgd1975.github.io/vanillekipferl-combo/docs/film/probe.html am Diensthandy (iPhone) und am eigenen Handy öffnen, Fassung A (gesungen) und B (Flöte) anhören – welche gefällt dir, und lässt sich der Film überall abspielen und vorspulen? *(Chat Einführungsfilm)*
 - [ ] TD-72 - **Abspielen am Handy ausprobieren:** „Stille Nacht“, Alt 1 am vivo V21 abspielen (https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1) – sind Ton und Strich jetzt flüssig, und springt die Zeile rechtzeitig um (schon eine Dreiviertelsekunde vor dem Zeilenende, die neue Zeile oben, die nächste meist schon zu sehen)? Wenn es noch stottert, im Viewer unter ⋯ Mehr „Protokoll kopieren“ und in den Chat: die neue Zeile „Wiedergabe: …“ zeigt Unterläufe der Audio-Ausgabe und lange Bilder. *(Abspielen Handy)*
 - [ ] TD-71 - **Mundharmonika-Takte mit der Combo ausprobieren:** sobald „Stille Nacht“ mit der neuen Kachel „Mundharmonika“ online ist – mit der echten C-Mundharmonika die Lochzeile spielen (zuerst die grauen Takte 1, 2, 6, 8, dann die übrigen), im Mikro-Check „Probe aufnehmen“ für ein paar Töne (Löcher 4 bis 9 gepustet und gezogen) und im Viewer „Aufnehmen“: erkennt der Trainer die Töne richtig (Oktave, gezogene Töne, Loch 8 und 9 in Takt 3 und 9), ist die Lochzeile gut lesbar (Größe der Zahlen, Minus, graue Takte) am Handy und gedruckt, klingt „Abspielen“ (Zungenklang) brauchbar? Was fehlt oder stört, in den Chat; die Probe-Dateien (nur Mundharmonika-Töne) für die Tests gehen ins private Repo. *(Mundharmonika)*
 - [ ] TD-66 - **Notenlesetrainer am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/lesen/ – hochkant und quer eine Lernrunde in „ohne · Kern“ und eine in „gemischt · Kern“ (drei Reihen Knöpfe; am Rechner auch # oder - vor dem Buchstaben), dazu eine ⚡ Challenge bis „Fine.“ (fühlt sich das Tempo ab Adagio richtig an, ist ein Fehler mit einem halben Takt zu streng oder zu mild, deckt die Pause die Bahn zu und pausiert das Spiel beim App-Wechsel?); nach einer Runde mit Bronze die Medaille im Rundenende, in „🏅 Übersicht“, auf der Seite Abzeichen und in der Reihe der Startseite ansehen; eine Note ein paar Mal absichtlich falsch benennen und „Meine Noten“ öffnen (steht dort „!“, und kommt die Note in den nächsten Runden öfter? sind die Zeichen in den Marken am Handy zu lesen?); einmal absichtlich falsch tippen (die Bahn hält, bis die richtige Taste kommt), pausieren; mit Bronze öffnet sich „Kern + darüber“; dasselbe kurz im Bassschlüssel (https://tgd1975.github.io/vanillekipferl-combo/docs/lesen/?schluessel=bass) mit Klang: sind die tiefen Töne am Handylautsprecher zu hören? Passen das Tempo der Bahn (eine Note je 4 s) und der Zeitbonus (voll bis 1,5 s)? Ist der Ton hörbar, sind die Texte verständlich? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Notenlesetrainer)*
@@ -26,10 +27,11 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Einführungsfilm
 
-- [ ] TD-76 - **Stufe 1 (Probeszene):** Szene 5 und 6 des Films „Drei Tipps genügen“ (31 s) mit Stimmen, Gesang und echter Seite, dazu eine unverlinkte Probeseite – konzept/offen/einfuehrungsfilm.md. *(Chat Einführungsfilm)*
+- [ ] TD-78 - **Stufe 2 (Film):** alle zwölf Szenen (2:45), Seite `docs/film/`, Karte auf der Startseite, Handbuch-Link, Datenschutz-Text – konzept/offen/einfuehrungsfilm.md. *(Chat Einführungsfilm)*
 
 ## Erledigt
 
+- [x] TD-76 - **Stufe 1 (Probeszene):** Szene 5 und 6 des Films „Drei Tipps genügen“ (31 s) in zwei Fassungen online, unverlinkt: docs/film/probe.html, Dateien im Release `film` (Zweig film-werkzeug, a02dd71). [2026-12-23]
 - [x] TD-75 - **Stufe 3 (Gezielter testen):** die Mikro-Tests mit Wartezeiten in zwei eigenen Dateien, während der Arbeit nur betroffene Tests; ein Zeitgewinn für die ganze Suite ist nicht belegt, weil der Rechner beim Messen belastet war – konzept/erledigt/neues-stueck-schneller.md (Zweig gezielt-testen, 44621eb). [2026-12-23]
 - [x] TD-74 - **Stufe 2 (Foto-Skript):** `tools/bilder.cjs` macht alle Bilder eines Stücks in einem Aufruf, Playwright und Chrome finden die Skripte selbst (Zweig foto-skript, 09dc721). [2026-12-23]
 - [x] TD-69 - **Stufe 6 (Bassschlüssel):** Bassschlüssel im Notenlesetrainer online – vier Bereiche von C bis c'', eigener Stand, eigene Medaillen (`lesen.bass.…`) und Karte, Merksätze „Geh Heim Du Fauler Affe“ und „Alle Cowboys Essen Gras“, zwei Knöpfe auf der Startseite; dazu ♭ und ♯ in Merkhilfe und Karte nicht mehr abgeschnitten – konzept/erledigt/notenlesen.md (Zweig notenlesen-bass, 6420d53). [2026-12-23]
