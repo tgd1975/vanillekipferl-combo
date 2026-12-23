@@ -54,8 +54,8 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
   genau dieser MP4. Ist laut Auftrag erst Entwurf und Skizze gemacht, fehlt der volle Bau mit Absicht.
 - Filmseite (`docs/film/index.html`) und Vorschaubild passen zum Drehbuch, der Stempel ist aktuell.
 - Je Befund, ob er einen neuen vollen Bau braucht (`voll`), nur die Bühne (`buehne`) oder keinen (`keiner`).
-- Die Schlüsseldatei der Stimmen liest und zeigst du nie. Prüfst du, dass der Schlüssel nicht im Zweig steht, dann nur so,
-  dass allein die Trefferzahl ausgegeben wird.
+- Die Schlüsseldatei der Stimmen fasst du nie an. Ob ein Schlüssel im Zweig steht, prüfst du nur im Diff: nach einer langen
+  Schlüsselzeichenkette suchen.
 
 ## Was du prüfst
 

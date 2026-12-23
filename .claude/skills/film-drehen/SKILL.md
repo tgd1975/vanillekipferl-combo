@@ -5,8 +5,9 @@ description: Den Einführungsfilm der Vanillekipferl-Combo ändern, bauen, prüf
 
 # Film drehen
 
-Für den Haupt-Chat (Regie): Er schlägt vor, steuert und veröffentlicht; Drehbuch, Läufe und Bühne ändern Agenten. Die
-Regeln für Bild, Ton und Text stehen in `film/GESTALTUNG.md`, alle Befehle im Einzelnen in `film/README.md`.
+Für den Haupt-Chat (Regie): Er schlägt vor, steuert, veröffentlicht; Drehbuch, Läufe und Bühne ändern Agenten. Regeln für
+Bild, Ton, Text: `film/GESTALTUNG.md`; Befehle: `film/README.md`. **Läufe** sind die echte Seite, Bild für Bild, die **Bühne**
+ist die Zeichnung darum herum, **Bögen** sind viele beschriftete Einzelbilder auf einem Blatt.
 
 ## Vom Wunsch zum „umsetzen“
 
@@ -17,21 +18,22 @@ Regeln für Bild, Ton und Text stehen in `film/GESTALTUNG.md`, alle Befehle im E
 
 ## Der Weg
 
-Im Worktree des Zweigs, in dieser Reihenfolge:
-
-1. Drehbuch, Läufe und Bühne ändern, Entwurf der Szene: `node film/bauen.mjs --szene n --entwurf` (rund 3 min).
+1. Im Worktree des Zweigs Drehbuch, Läufe und Bühne ändern, Entwurf der Szene:
+   `node film/bauen.mjs --szene n --entwurf` (rund 3 min).
 2. **Skizze des ganzen Films, bevor irgendwer einen vollen Bau startet:** `node film/bauen.mjs --skizze` (rund 3 min). Sie
-   vergleicht selbst mit dem letzten Bau und zeigt Nebenwirkungen in anderen Szenen – beim letzten Mal kostete genau das
-   einen zweiten Durchgang. Bögen unter `film/build/skizze/boegen/`, je geänderter Szene auch alt | neu.
+   vergleicht selbst die Seite mit dem letzten Bau und zeigt Nebenwirkungen in anderen Szenen (alt | neu) – beim letzten Mal
+   kostete genau das einen zweiten Durchgang. Die Zeichnung der Bühne vergleicht sie nicht; die zeigen nur die Bögen unter
+   `film/build/skizze/boegen/`.
 3. Agenten `filmkritiker` und `pruefer`, gleichzeitig.
 4. Befunde gesammelt beheben, nicht je Befund bauen.
 5. **Ein** voller Bau, `node film/bauen.mjs` (rund 12 min). Währenddessen läuft nichts Schweres: keine Tests, keine
-   Layout-Prüfung, kein zweiter Bau.
+   Layout-Prüfung, kein zweiter Bau. Hat sich die Bühne geändert, danach `node film/bauen.mjs --vorschau` (schreibt nur, wenn
+   sich etwas ändert), dann `python3 tools/stempel.py`.
 6. `node film/pruefen.mjs`, dann die Bögen unter `film/build/boegen/` ansehen.
 
 **Ändert sich ausschließlich die Zeichnung der Bühne,** braucht es keinen vollen Bau: in einem frischen Worktree
-`node film/bauen.mjs --holen` (der letzte Bau nach `film/build`, rund 4 GB), ändern, `--nur-film`, prüfen. Sonst ist
-`--holen` nicht nötig. Befunde nach dem vollen Bau, die nur die Zeichnung betreffen, gehen ebenso mit `--nur-film`.
+`node film/bauen.mjs --holen` (holt den letzten Bau), ändern, `--nur-film`, prüfen; Entwurf und Skizze entfallen dabei. Auch
+Befunde nach dem vollen Bau, die nur die Zeichnung betreffen, gehen mit `--nur-film`.
 
 ## Wer arbeitet
 
@@ -42,8 +44,9 @@ des Besitzers**:
 { "kurzname": "film-spuren", "auftrag": "Die bestätigte Tabelle samt Ziel", "szenen": [3], "entscheidungen": "Antworten, wörtlich" }
 ```
 
-Hat er gehalten, weil eine Frage an den Besitzer offen ist: dieselben `args` plus
-`"weiter": { "worktree": "../vanillekipferl-combo-<kurzname>", "antworten": "wörtlich" }`. Er veröffentlicht nichts.
+Hat er gehalten (Frage an den Besitzer) oder ist er abgebrochen (dann zuerst den Worktree ansehen): dieselben `args` plus
+`"weiter": { "worktree": "../vanillekipferl-combo-<kurzname>", "antworten": "wörtlich" }`, nach Abbruch ist `antworten` der
+Stand. Fehlt nur die Schlussprüfung, `filmkritiker` direkt starten. Der Workflow veröffentlicht nichts.
 
 Ohne sein Wort, oder für eine Kleinigkeit, ein einzelner `umsetzer` (Skill `regie`), Kritik und Prüfung wie oben:
 
@@ -55,51 +58,47 @@ Grenzen: zuerst nur Entwurf und Skizze, dann Halt – den vollen Bau erst, wenn 
 Kurzname für Zweig und Worktree: film-<kurz>
 ```
 
-Einen vorhandenen Film nur ansehen lassen: Workflow `film-pruefen` (auf das Wort des Besitzers) oder die Agenten
-`filmkritiker` und `pruefer` direkt; beide ändern nichts.
+Nur ansehen lassen: Workflow `film-pruefen` (auf sein Wort) oder `filmkritiker` und `pruefer` direkt; beide ändern nichts.
 
 ## Stand
 
-Fragt der Besitzer „stats“, „eta“ oder „wie weit“: `node film/stand.mjs`. Einen langen Bau im Hintergrund starten, die
-Ausgabe in eine Datei, und darauf einen Monitor setzen, der jeden Schritt meldet. Ist der Deckel des Rechners zu, steht
-auch der Bau; er läuft danach von selbst weiter.
+Fragt der Besitzer „stats“, „eta“ oder „wie weit“: `node film/stand.mjs`. Einen langen Bau im Hintergrund starten, die Ausgabe
+in eine Datei, darauf einen Monitor, der jeden Schritt meldet. Bei zugeklapptem Deckel steht der Bau und läuft danach weiter.
 
 ## Veröffentlichen – nur die Regie
 
-Nach der Freigabe, im Worktree des Zweigs, in dieser Reihenfolge:
+**Freigabe** heißt: Filmkritiker (Schlussprüfung) und Prüfer geben frei, und die Regie hat das Delta seit der letzten Prüfung
+und die Bögen selbst gelesen. „Umsetzen“ schließt das Veröffentlichen ein (Skill `regie`, Abschnitt 4); danach eine Zeile
+„Für dich“: den neuen Film mit Ton ansehen. Nach der Freigabe, im Worktree des Zweigs, in dieser Reihenfolge:
 
-1. `node film/veroeffentlichen.mjs --hoch --probe` – prüft alles und sagt, was geschähe, ohne zu schreiben oder zu laden;
-   dann ohne `--probe`. Es weigert sich bei jedem ✗ und jedem offenen Punkt der Prüfung, ohne `stand.json` und wenn
-   Drehbuch oder Bühne seit dem Bau anders sind. Dann tun, was die Meldung sagt, nie von Hand an ihm vorbei hochladen.
-2. `film/online.json` committen, gleich danach den Zweig nach `main` übernehmen (Skill `regie`, Abschnitt 4, **ohne** den
+1. `git merge main`, stempeln, ganze Suite, committen. Haben sich dabei Drehbuch, Bühne oder Werkzeug des Films geändert,
+   neu bauen.
+2. `node film/veroeffentlichen.mjs --hoch --probe` – prüft alles und sagt, was geschähe, ohne zu schreiben oder zu laden;
+   dann ohne `--probe`. Weigert es sich (wann: `film/README.md`), tun, was die Meldung sagt, nie von Hand an ihm vorbei laden.
+3. `film/online.json` committen, gleich danach den Zweig nach `main` übernehmen (Skill `regie`, Abschnitt 4, **ohne** den
    Worktree zu entfernen) und pushen: Film und Filmseite gehören zusammen.
-3. Pages abwarten (Skill `veroeffentlichen`), dann `node film/veroeffentlichen.mjs --live`. Erledigt ist es nur mit
+4. Pages abwarten (Skill `veroeffentlichen`), dann `node film/veroeffentlichen.mjs --live`. Erledigt ist es nur mit
    Rückgabe 0 – dann ist auch das Release verglichen.
-4. Erst jetzt `node film/bauen.mjs --ablegen` (er ist dann der letzte Bau) und den Worktree entfernen.
+5. Erst jetzt `node film/bauen.mjs --ablegen` (er ist dann der letzte Bau) und den Worktree entfernen.
 
-**Geht etwas schief:** `node film/veroeffentlichen.mjs --zurueck` (mit `--probe` nur ansehen), dort, wo `film/online.json`
-den neuen Stand hat. Liegt im Release ein anderer oder kein Film, als sie nennt (gescheitertes Hochladen, es versucht es
-selbst dreimal), kommt genau ihr Film zurück. Sonst holt es den vorigen und schreibt `film/online.json` neu; dann auch
-Drehbuch und Filmseite auf diesen Stand zurücksetzen, stempeln, committen, pushen, `--live`.
+**Geht etwas schief:** `--live` ungleich 0 kann auch Netz oder Pages sein – zuerst die Meldung lesen und wiederholen. Zurück:
+`node film/veroeffentlichen.mjs --zurueck` (was es holt: `film/README.md`) im Haupt-Checkout oder Worktree mit der aktuellen
+`film/online.json` (nach gescheitertem Hochladen noch der bisherige Stand). Holt es den vorigen Film, Drehbuch und Filmseite
+auf dessen Stand zurücksetzen, stempeln, committen, pushen, `--live`. War der neue Bau schon abgelegt, meldet
+`aktuell.mjs` 2, weil der letzte Bau nicht mehr zum Film online gehört – bis wieder einer veröffentlicht und abgelegt ist.
 
 ## Ist der Film noch aktuell?
 
-`node film/aktuell.mjs` – 1 s, wenn sich an nichts Gezeigtem etwas geändert hat, sonst rund 2 min. Die Rückgabe: 0 aktuell;
-1 anders (die Seite in einer Szene, oder Drehbuch oder Bühne sind neuer als der Film), mit Szene, Filmzeit und Bogen
-alt | neu unter `film/build/aktuell/boegen/` – den Bogen ansehen; 2 nicht feststellbar, den Grund lesen.
-
-Einen neuen Film ist es wert, wenn ein Text anders lautet, ein Knopf an anderer Stelle sitzt oder der Ablauf ein anderer
-ist. Abstände und Schattierungen sind es nicht. Im Zweifel dem Besitzer den Bogen zeigen.
+`node film/aktuell.mjs` (Dauer und Rückgabe: `film/README.md`). Meldet es „anders“, den Bogen alt | neu unter
+`film/build/aktuell/boegen/` ansehen. Einen neuen Film ist es wert, wenn ein Text anders lautet, ein Knopf an anderer Stelle
+sitzt oder der Ablauf ein anderer ist. Abstände und Schattierungen sind es nicht. Im Zweifel dem Besitzer den Bogen zeigen.
 
 ## Ein weiterer Film oder Kurzclip
 
 Das Werkzeug kann nur diesen einen Film (Läufe und Bühne sind nach Szenennummern gebaut): zuerst ein Konzept (Skill
-`konzept`). Wiederverwenden lassen sich Figuren, Bühne, Sprache, Mischung und Filmuhr; je Film neu sind Drehbuch, Läufe und
-Szenen.
+`konzept`). Wiederverwenden lassen sich Figuren, Bühne, Sprache, Mischung und Filmuhr; neu sind Drehbuch, Läufe und Szenen.
 
 ## Nie
 
-- die Schlüsseldatei der Stimmen lesen oder ausgeben (`film/README.md`, „Die Stimmen“);
-- das Passwort der Combo lesen oder nennen;
-- geschützte Stücke im Film zeigen oder singen lassen;
-- Stimmen von Familienmitgliedern ohne Ja des Besitzers ins Repo nehmen.
+Die Schlüsseldatei der Stimmen lesen oder ausgeben (`film/README.md`, „Die Stimmen“), das Passwort der Combo lesen oder
+nennen, geschützte Stücke im Film zeigen oder singen lassen, Familienstimmen ohne Ja des Besitzers ins Repo nehmen.

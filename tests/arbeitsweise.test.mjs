@@ -64,6 +64,21 @@ for (const datei of workflows) {
   });
 }
 
+test("Skripte unter film/ und tools/, die Skills, Agenten und Workflows in Befehlen nennen, gibt es", () => {
+  const dateien = [
+    ...skills.map((s) => join(".claude", "skills", s, "SKILL.md")),
+    ...agenten.map((a) => join(".claude", "agents", a + ".md")),
+    ...workflows.map((w) => join(".claude", "workflows", w)),
+  ];
+  const fehlend = [];
+  for (const d of dateien) {
+    for (const [pfad] of lies(d).matchAll(/(?<![\w\/.-])(?:film|tools)\/[\w./-]*\.(?:mjs|cjs|py)\b/g)) {
+      if (!existsSync(join(WURZEL, pfad))) fehlend.push(`${d}: ${pfad}`);
+    }
+  }
+  assert.deepEqual([...new Set(fehlend)], []);
+});
+
 test("Pfade, die Skills und Agenten in Backticks nennen, gibt es", () => {
   const dateien = [
     ...skills.map((s) => join(".claude", "skills", s, "SKILL.md")),
@@ -261,6 +276,23 @@ test("Workflow film-aendern: höchstens zwei Runden und acht Agenten, Befunde ge
   assert.match(r.auftraege[6].text, /Finger fehlt/);
   assert.equal(r.ergebnis.freigabe, false, "der Prüfer hat nicht freigegeben");
   laedtNieHoch(r);
+});
+
+test("Workflow film-aendern: Fragen von Filmkritiker und Prüfer gehen beim Nachbessern und beim vollen Bau an den Umsetzer", async () => {
+  const fragen = { filmkritiker: "Soll das Kipferl lachen?", pruefer: "Bleibt der Satz in Szene 3?" };
+  const r = await workflowLaufen("film-aendern.js", FILM_ARGS, (a, nr) => {
+    if (a === "umsetzer") return { mp4: nr === 3 ? MP4 : "" };
+    return nr === 1 ? { ...NEIN, fragen: [fragen[a]] } : { fragen: nr === 2 ? [fragen[a]] : [] };
+  });
+  assert.deepEqual(art(r), ["umsetzer", "filmkritiker", "pruefer", "umsetzer", "filmkritiker", "pruefer", "umsetzer", "filmkritiker"]);
+  for (const x of [r.auftraege[3], r.auftraege[6]]) {
+    for (const f of Object.values(fragen)) assert.ok(x.text.includes(f), `Auftrag an den Umsetzer nennt „${f}“`);
+    assert.match(x.text, /Gehört eine davon vor den Bau, nenne sie im Feld „fragen“.*dann hält der Lauf/);
+  }
+  assert.match(r.auftraege[6].text, /und baue nicht/);
+  assert.ok(!r.auftraege[0].text.includes("Gehört eine davon"), "ohne Fragen auch kein Satz dazu");
+  assert.match(r.auftraege[6].text, /--vorschau.*stempel\.py/s);
+  assert.match(r.ergebnis.hinweis, /Delta seit der letzten Prüfung und die Bögen selbst gelesen/);
 });
 
 test("Workflow film-aendern: eine Frage des Umsetzers hält an, mit `weiter` geht es im selben Worktree weiter", async () => {

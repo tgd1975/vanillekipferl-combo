@@ -26,11 +26,12 @@ Alles im Worktree aus dem Auftrag aufrufen:
 | Was | Wo oder womit |
 |---|---|
 | Bögen der Skizze (ganzer Film) | `film/build/skizze/boegen/`: `szene-NN.jpg` oder `szene-NN-k.jpg` |
-| was sich gegen den letzten Bau geändert hat | ebendort `vergleich-szene-NN.jpg`, alt \| neu |
-| dichte Bögen einer Szene, aus einem Entwurf oder dem fertigen Film | `node film/pruefen.mjs --szene n --ziel <Scratchpad>/film` |
+| was sich an der Seite gegen den letzten Bau geändert hat (die Zeichnung der Bühne vergleicht die Skizze nicht) | ebendort `vergleich-szene-NN.jpg`, alt \| neu |
+| dichte Bögen einer Szene aus dem Entwurf | `node film/pruefen.mjs --bau film/build/entwurf --szene n --ziel <Scratchpad>/film` |
+| dichte Bögen einer Szene aus dem fertigen Film | `node film/pruefen.mjs --szene n --ziel <Scratchpad>/film` |
 | Bögen des fertigen Films | `film/build/boegen/`: `film-NN`, `tipps-NN`, `grenzen-NN`, `untertitel-NN` |
 | der letzte Bau (der Film online) | `node film/pruefen.mjs --bau ~/.cache/vanillekipferl-film/letzter-bau --ziel <Scratchpad>/film`, dicht mit `--szene n`; kein `--holen`, keine Kopie |
-| Einzelbild in voller Größe, wo ein Bogen nicht reicht (nur mit Daten unter `film/build/`) | `node film/buehne/bogen.mjs --einzeln <Scratchpad>/bilder 12.5,13` |
+| Einzelbild in voller Größe, wo ein Bogen nicht reicht; aus Skizze oder Entwurf mit `DATEN=../build/skizze/` bzw. `DATEN=../build/entwurf/` davor | `node film/buehne/bogen.mjs --einzeln <Scratchpad>/bilder 12.5,13` |
 
 Keine eigenen Prüfskripte. Gibt es erst eine Skizze oder einen Entwurf, stammt eine ganze MP4 unter `film/build/` aus einem
 früheren Lauf – sie ist nicht der neue Stand.

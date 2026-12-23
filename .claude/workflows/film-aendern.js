@@ -39,7 +39,8 @@ const ANTWORTEN = a.weiter ? `Antworten des Besitzers auf die offenen Fragen und
 const UNTERLAGEN = `Unterlagen: film/GESTALTUNG.md (Regeln für Bild, Ton und Text), Skill film-drehen, film/README.md (Befehle), ` +
   `konzept/erledigt/einfuehrungsfilm.md (Drehbuch und Entscheidungen E-1 bis E-13).`
 const GRENZEN = `Grenzen: Den gesprochenen Wortlaut änderst du nur so, wie er im Auftrag oder in den Entscheidungen steht. Die Seite unter docs/ ` +
-  `änderst du nicht für den Film (nur was der Bau selbst schreibt: Filmseite, Vorschaubild). Nicht mergen, nicht pushen, nichts ins Release laden ` +
+  `änderst du nicht für den Film (nur was die Werkzeuge schreiben: die Filmseite beim Bau, die Vorschaubilder nur mit node film/bauen.mjs --vorschau). ` +
+  `Nicht mergen, nicht pushen, nichts ins Release laden ` +
   `(das macht nur die Regie). Keine eigenen Prüfskripte. Den Worktree mit dem Bau stehen lassen. Was nur der Besitzer beantworten kann (neuer ` +
   `Wortlaut, Aussehen einer Figur), rätst du nicht: nenne es im Feld „fragen“ – dann hält der Workflow.\n`
 
@@ -89,6 +90,12 @@ function einmalig(listen) {
   return [...new Set(listen.flat().filter(Boolean))]
 }
 
+// Fragen von Filmkritiker und Prüfer für den Auftrag an den Umsetzer; `halt` sagt, was er bei einer dringenden tut
+function fragenText(k, p, halt) {
+  const f = einmalig([k ? k.fragen : [], p ? p.fragen : []])
+  return f.length ? `Fragen von Filmkritiker und Prüfer an den Besitzer:\n${f.map((x) => `- ${x}`).join('\n')}\nGehört eine davon vor den Bau, ${halt}\n` : ''
+}
+
 // ---------------------------------------------------------------- Entwurf
 
 phase('Entwurf')
@@ -119,12 +126,12 @@ while (!halt && runde < MAX_RUNDEN) {
   phase('Kritik')
   const kopf = `Zweig ${zweig}, Worktree ${worktree}. Schritt: Änderung am Einführungsfilm, Szenen ${SZENEN} – kein Konzept-Schritt, du prüfst ` +
     `gegen den Auftrag:\n${a.auftrag}\n${ENTSCHIEDEN}${ANTWORTEN}` +
-    `Stand: Entwurf und Skizze, noch kein voller Bau (Absicht). Die Bögen der Skizze liegen unter ${worktree}/film/build/skizze/boegen/, je ` +
+    `Stand: Entwurf (film/build/entwurf/) und Skizze, noch kein voller Bau (Absicht). Die Bögen der Skizze liegen unter ${worktree}/film/build/skizze/boegen/, je ` +
     `geänderter Szene auch vergleich-szene-NN.jpg (alt | neu gegen den letzten Bau). Eine ganze MP4 unter film/build/ stammt, falls vorhanden, ` +
     `aus einem früheren Lauf und ist nicht der neue Stand. Du änderst nichts. Je Befund im Feld „bau“, was die Behebung braucht.\n${UNTERLAGEN}`
   const rs = await parallel([
     () => agent(`${kopf}\nSieh den Film an: zuerst Szene ${SZENEN}, dann die Nachbarn, dann den ganzen Film; dichte Bögen aus dem Entwurf mit ` +
-      `node film/pruefen.mjs --szene n --ziel <Scratchpad>/film im Worktree. Gib dein Urteil.`,
+      `node film/pruefen.mjs --bau film/build/entwurf --szene n --ziel <Scratchpad>/film im Worktree. Gib dein Urteil.`,
       { agentType: 'filmkritiker', phase: 'Kritik', label: `Filmkritiker, Runde ${runde}`, schema: URTEIL }),
     () => agent(`${kopf}\nPrüfe technisch nach deinem Abschnitt „Film“ (Auftrag, Drehbuch und Code, Tests, Filmseite und Vorschaubild, ` +
       `Projektregeln). Das Bild prüft der Filmkritiker, die dichten Bögen macht er. Gib dein Urteil.`,
@@ -142,7 +149,8 @@ while (!halt && runde < MAX_RUNDEN) {
   umsetzer = await agent(
     `Schritt: Einführungsfilm, Runde ${runde + 1} – Zweig ${zweig}, Worktree ${worktree} (existiert; arbeite dort weiter).\n` +
     `Filmkritiker und Prüfer haben Folgendes gefunden. Behebe es gesammelt im selben Zweig, dann Entwurf und Skizze noch einmal, committen ` +
-    `und melden. Noch kein voller Bau.\n${befundeText(kritik, pruefer) || '(keine Befunde)'}\n\n` +
+    `und melden. Noch kein voller Bau.\n${befundeText(kritik, pruefer) || '(keine Befunde)'}\n` +
+    `${fragenText(kritik, pruefer, 'nenne sie im Feld „fragen“ – dann hält der Lauf.')}\n` +
     `Der Auftrag:\n${a.auftrag}\n${ENTSCHIEDEN}${ANTWORTEN}${GRENZEN}${UNTERLAGEN}\nKurzname für Zweig und Worktree: ${a.kurzname}`,
     { agentType: 'umsetzer', phase: 'Nachbessern', label: 'Umsetzer: Nachbessern', schema: UMSETZER })
   agenten += 1
@@ -161,8 +169,10 @@ if (!halt && !abbruch) {
   umsetzer = await agent(
     `Schritt: Einführungsfilm, voller Bau – Zweig ${zweig}, Worktree ${worktree} (existiert). Du bist allein: kein anderer Agent läuft.\n` +
     (rest ? `Offene Befunde der letzten Runde zuerst beheben, soweit ohne Entscheidung des Besitzers, dann die Skizze noch einmal:\n${rest}\n` : 'Keine offenen Befunde.\n') +
+    fragenText(kritik, pruefer, 'nenne sie im Feld „fragen“ und baue nicht (mp4 leer) – dann hält der Lauf.') +
     `Dann der eine volle Bau (node film/bauen.mjs, im Hintergrund – er dauert länger, als ein Befehl im Vordergrund laufen darf; während er ` +
-    `läuft, nichts Schweres), danach node film/pruefen.mjs (jedes ✗ und jeden offenen Punkt beheben oder melden) und die Bögen unter ` +
+    `läuft, nichts Schweres). Hat sich die Bühne geändert, danach node film/bauen.mjs --vorschau (schreibt nur, wenn sich etwas ändert), dann ` +
+    `python3 tools/stempel.py. Dann node film/pruefen.mjs (jedes ✗ und jeden offenen Punkt beheben oder melden) und die Bögen unter ` +
     `film/build/boegen/ ansehen, Filmseite und Stempel, erst dann die Tests; committen und melden. Im Feld „mp4“ der Pfad der fertigen MP4.\n\n` +
     `Der Auftrag:\n${a.auftrag}\n${ENTSCHIEDEN}${ANTWORTEN}${GRENZEN}${UNTERLAGEN}\nKurzname für Zweig und Worktree: ${a.kurzname}`,
     { agentType: 'umsetzer', phase: 'Voller Bau', label: 'Umsetzer: voller Bau', schema: BAU })
@@ -208,10 +218,11 @@ return {
     ? `Der Umsetzer hat eine Frage, die nur der Besitzer beantworten kann (offeneFragen), noch ohne vollen Bau: stellen und den Workflow mit ` +
       `args.weiter { worktree: "${worktree}", antworten } fortsetzen.`
     : abbruch
-    ? `${abbruch} Worktree ${worktree} prüfen.`
+    ? `${abbruch} Worktree ${worktree} prüfen; wie weiter, steht im Skill film-drehen unter „Wer arbeitet“.`
     : freigabe
-    ? 'Freigegeben. Offene Fragen (falls vorhanden) zuerst dem Besitzer stellen; dann selbst an den Bögen gegenlesen und nach Skill film-drehen ' +
-      'veröffentlichen (nur die Regie). Den Worktree erst nach dem Ablegen des Baus entfernen.'
+    ? 'Filmkritiker und Prüfer geben frei. Freigegeben ist der Film erst, wenn du (Regie) auch das Delta seit der letzten Prüfung und die Bögen ' +
+      'selbst gelesen hast. Offene Fragen (falls vorhanden) zuerst dem Besitzer stellen. Dann nach Skill film-drehen veröffentlichen („umsetzen“ ' +
+      'schließt das ein) und eine Zeile „Für dich“: den neuen Film mit Ton ansehen. Den Worktree erst nach dem Ablegen des Baus entfernen.'
     : 'Keine volle Freigabe: Befunde von Schlussprüfung und Prüfer auswerten („bau“ sagt, ob ein neuer Bau nötig ist); hat der Prüfer in der ' +
       'letzten Runde nicht freigegeben, das Delta selbst gegenlesen. Dem Besitzer nur stellen, was er entscheiden muss. Nichts ist veröffentlicht.',
 }

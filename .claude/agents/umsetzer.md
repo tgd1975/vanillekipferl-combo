@@ -155,10 +155,11 @@ des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die 
 - Vor der Arbeit `film/GESTALTUNG.md` und den Skill `film-drehen` lesen.
 - Zuerst der Entwurf der Szene, dann die Skizze des ganzen Films, **erst dann** der volle Bau. Verlangt der Auftrag Halt
   nach der Skizze, baust du nicht voll. Die Befehle stehen in `film/README.md`.
-- `--holen` nur, wenn sich ausschließlich die Zeichnung der Bühne ändert: dann `--holen`, ändern, `--nur-film` statt eines
-  vollen Baus. Entwurf und Skizze brauchen es nicht.
-- Ein voller Bau dauert länger, als ein Befehl im Vordergrund laufen darf: im Hintergrund starten. Während er läuft, nichts
-  Schweres: keine Tests, keine Layout-Prüfung, kein zweiter Bau.
+- Ändert sich ausschließlich die Zeichnung der Bühne, gilt der Weg über `--holen` (Skill `film-drehen`, „Der Weg“); Entwurf
+  und Skizze entfallen dabei.
+- Ein voller Bau dauert länger, als ein Befehl im Vordergrund laufen darf: Er läuft im Hintergrund, gemeldet wird erst nach
+  seinem Ende (in Etappen unter 10 Minuten warten, `node film/stand.mjs` zeigt den Rest). Während er läuft, nichts Schweres:
+  keine Tests, keine Layout-Prüfung, kein zweiter Bau.
 - Keine eigenen Prüfskripte, sondern `pruefen.mjs` und die Bögen, mit Read angesehen. Fotos der Website (Ablauf,
   Schritt 4) braucht es nur, wenn sich unter `docs/` etwas Sichtbares ändert.
 - Den gesprochenen Wortlaut änderst du nicht; neuer Wortlaut steht wörtlich im Auftrag oder ist eine Frage.

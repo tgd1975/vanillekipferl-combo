@@ -17,15 +17,15 @@ zweiter Bau), dauert er ein Mehrfaches – darum davor oder danach.
 - `--skizze` der ganze Film als Bögen, zwei Bilder je Sekunde, in rund 3 min: alle Läufe, Ton und `film.json`, aber nur jedes
   15. Foto und keine MP4. Sie schreibt nur unter `build/skizze/`: Bögen unter `build/skizze/boegen/` (`szene-NN.jpg` oder
   `szene-NN-k.jpg`) und je geänderter Szene `vergleich-szene-NN.jpg` (alt | neu gegen den letzten Bau); der Vergleich steht
-  auch als Zeile je Szene in der Ausgabe. Vor jedem vollen Bau.
+  auch als Zeile je Szene in der Ausgabe. Verglichen werden die Bilder der Seite, nicht die Zeichnung der Bühne. Vor jedem
+  vollen Bau.
 - `--holen` kopiert den letzten Bau (`~/.cache/vanillekipferl-film/letzter-bau`, er gehört zum Film online; rund 4 GB) nach
-  `build/`. Nur sinnvoll, wenn sich ausschließlich die Zeichnung der Bühne ändert: dann `--holen`, ändern, `--nur-film` statt
-  eines vollen Baus. Entwurf und Skizze brauchen es nicht, sie vergleichen selbst. Ein vorhandener Bau wird nicht
-  überschrieben.
+  `build/`. Ein vorhandener Bau wird nicht überschrieben. Wann sich das lohnt: Skill `film-drehen`, „Der Weg“.
 - `--ablegen` legt `build/` geprüft als letzten Bau ab (erst nach dem Veröffentlichen).
 - `--floete` baut zusätzlich die Fassung mit Flöte (`einfuehrung-floete.mp4`, `ton-floete.wav`).
 - `--szene 6` rechnet nur die Bilder (und die MP4) dieser Szene neu; Ton und `film.json` gelten immer für alles.
-- `--entwurf` kleinere Bilder und MP4, zum Beurteilen.
+- `--entwurf` kleinere Bilder und MP4, zum Beurteilen. Er schreibt alles unter `build/entwurf/` und lässt einen vollen Bau in
+  Ruhe (wie die Skizze).
 - `--parallel 4` so viele Chrome-Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne; ohne Angabe 4 für die
   Seitenläufe und 6 für die Bühnenbilder, die Seitenläufe nie mehr als 4).
 - `--frisch` singt auch die Schrittliste für Szene 7 neu (sonst gemerkt unter `build/cache/`, neu, sobald sich die Seite
@@ -62,8 +62,8 @@ node film/durchlauf.mjs
 | `node film/aktuell.mjs` | zeigt der Film noch die Seite, wie sie ist? Rückgabe 0 aktuell, 1 anders (mit Szene, Filmzeit und Bogen alt \| neu unter `build/aktuell/boegen/`), 2 nicht feststellbar | 1 s, wenn sich an nichts Gezeigtem etwas geändert hat, sonst rund 2 min |
 | `node film/pruefen.mjs` | prüft die fertige MP4 (Technik, Ton, Bild, Vergleich mit dem letzten Bau), Ergebnis in `pruefung.json`, Bögen `film-NN`, `tipps-NN`, `grenzen-NN`, `untertitel-NN` unter `boegen/`; Rückgabe 0 in Ordnung, 1 mindestens ein ✗, 2 gar nicht prüfbar | unter 1 min |
 
-Schalter von `pruefen.mjs`: `--bau <Ordner>` (sonst `build/`), `--szene n` (nur dichte Bögen `szene-NN-MM`, keine Prüfung,
-auch aus einem Entwurf), `--gegen <Ordner>` (Vergleich mit einem anderen Bau), `--ziel <Ordner>` (wohin Ergebnis und Bögen
+Schalter von `pruefen.mjs`: `--bau <Ordner>` (sonst `build/`), `--szene n` (nur dichte Bögen `szene-NN-MM`, keine Prüfung;
+aus einem Entwurf mit `--bau film/build/entwurf`), `--gegen <Ordner>` (Vergleich mit einem anderen Bau), `--ziel <Ordner>` (wohin Ergebnis und Bögen
 kommen; nötig beim letzten Bau und bei `release-alt/`, die nur gelesen werden), `--ohne-boegen`.
 
 ## Veröffentlichen
@@ -132,8 +132,8 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
 - `build/film.json` die Übergabe an die Bühne (unten)
 - `build/ton-vokal.wav` die Mischung (E-5: Gesang als Vokal); mit `--floete` dazu `build/ton-floete.wav`
 - `build/stand.json` Prüfsummen von Drehbuch, Bühne, Werkzeug und allem, was die Seite geladen hat, vom Zeitpunkt des Baus
-- `build/skizze/` die Skizze (Fotos, `film.json`, `boegen/`), `build/aktuell/boegen/` von `aktuell.mjs`, `build/boegen/` und
-  `build/pruefung.json` von `pruefen.mjs`
+- `build/skizze/` die Skizze (Fotos, `film.json`, `boegen/`), `build/entwurf/` alles aus einem Entwurf,
+  `build/aktuell/boegen/` von `aktuell.mjs`, `build/boegen/` und `build/pruefung.json` von `pruefen.mjs`
 - `build/pegel.json` je Fassung Lautheit, Spitze, je Szene die Pegel der Spuren und je Zeile der Abstand der Sprache zu
   Musik und Geräusch
 - `build/einfuehrung.mp4` (mit `--floete` dazu `build/einfuehrung-floete.mp4`), sobald die Bühne alle Szenen zeichnen kann.
