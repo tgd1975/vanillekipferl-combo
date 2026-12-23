@@ -169,6 +169,19 @@ export function klatscher(saat = 5) {
   return x;
 }
 
+// Der Finger wischt über die Seite: leises, weiches Rauschen (rund 600 bis 2000 Hz), das an- und abschwillt
+export function wischen(dauer, saat = 11) {
+  const zufall = zufallVon(saat), x = new Float32Array(Math.round(dauer * SR));
+  let hoch = 0, weich = 0, tief = 0;
+  for (let i = 0; i < x.length; i++) {
+    const huelle = Math.sin((Math.PI * i) / x.length) ** 2;
+    const a = 1 - Math.exp((-2 * Math.PI * (900 + 1100 * huelle)) / SR);   // in der Mitte etwas heller
+    hoch += a * (zufall() * 2 - 1 - hoch); weich += a * (hoch - weich); tief += 0.08 * (weich - tief);
+    x[i] = (weich - tief) * huelle;
+  }
+  return x;
+}
+
 // ------------------------------------------------------------------ FluidSynth
 export const KLANGFILE = ["/usr/share/sounds/sf2/FluidR3_GM.sf2", "/usr/share/soundfonts/FluidR3_GM.sf2"];
 const PROGRAMM = { klavier: 0, saite: 24, gitarre: 24, glocke: 9 };

@@ -1,12 +1,12 @@
 // Die Mischung der Probeszene: was die Seite selbst spielt (Anfangston, Einzählklicks, Begleitung – mitgeschrieben,
 // nicht nachgebaut), der Gesang des Kekserls, die gesprochenen Sätze und die Klänge aus dem Drehbuch. Musik ist unter
 // Sprache abgesenkt, die Mischung liegt bei −16 LUFS mit Spitze unter −1 dBFS.
-import { SR, stereo, lege, absenken, meistern, fluid, mund, wavLesen, db } from "./ton.mjs";
+import { SR, stereo, lege, absenken, meistern, fluid, mund, wavLesen, wischen, db } from "./ton.mjs";
 import { anfaenge, gesamtDauer, gesprochen, satzId } from "./drehbuch.mjs";
 
 // Lautstärken: Effektivwert der hörbaren Stellen (dBFS) bzw. Spitze, vor dem Mastern
 const SPRACHE_RMS = -18, GESANG_RMS = -20;
-const SPITZE = { seite: -9, saite: -13, klavier: -17, glocke: -11 };
+const SPITZE = { seite: -9, saite: -13, klavier: -9, glocke: -11, wisch: -26 };
 const BEGLEITUNG = -9;       // die Seite, während gesungen wird (dB)
 const UNTER_SPRACHE = -8;    // Seite und Klavier, während gesprochen wird (dB)
 const GERAEUSCH = -3;        // Saite und Glocken sind kurz und sollen neben dem Satz zu hören sein (dB)
@@ -80,6 +80,9 @@ export function mischen({ d, lauf, saetze, song, pfad }) {
     const klang = fluid(noten, kl.art);
     lege(ziel, klang, starts[k] + kl.t, aufSpitze(klang, SPITZE[kl.art]), kl.art === "klavier" ? unterSprache : neben, kl.dauer);
   }));
+
+  // das Zurückwischen der Seite, genau dort, wo das Bild es zeigt
+  for (const w of (lauf.wische || []).flat()) { const x = wischen(w.dauer); lege(ziel, [x], w.t, aufSpitze([x], SPITZE.wisch)); }
 
   // Ganz am Ende kurz ausblenden
   for (const kanal of ziel) for (let i = 0; i < SR * 0.3; i++) kanal[n - 1 - i] *= i / (SR * 0.3);
