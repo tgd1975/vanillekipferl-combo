@@ -1,7 +1,8 @@
 # Einführungsfilm „Drei Tipps genügen“
 
 Das Werkzeug, das den Film aus dem Drehbuch baut. Konzept: [`konzept/offen/einfuehrungsfilm.md`](../konzept/offen/einfuehrungsfilm.md).
-Stand: die Probeszene (Szene 5 und 6).
+Stand: Bilder der echten Seite, Sprache und Ton für alle zwölf Szenen (2:45); die Bühne (`buehne/`) kommt aus einem eigenen
+Schritt.
 
 ## Bauen
 
@@ -10,8 +11,12 @@ NODE_PATH=<Ordner mit playwright-core> node film/bauen.mjs
 ```
 
 - `--szene 6` rechnet nur die Bilder (und die MP4) dieser Szene neu; Ton und `film.json` gelten immer für alles.
+- `--probe` nur die Probeszene (Szene 5 und 6), für sich gezählt ab 0:00.
 - `--entwurf` kleinere Bilder und MP4, zum Beurteilen.
 - `--parallel 4` so viele Chrome-Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne).
+- `--frisch` singt auch die Schrittliste für Szene 7 neu (sonst gemerkt unter `build/cache/`, neu, sobald sich die Seite
+  oder das Stück ändert).
+- `--buehne <Seite>` eine andere Bühnenseite als `buehne/index.html`.
 
 Es braucht Chrome (`CHROME`, sonst `/usr/bin/google-chrome`), `playwright-core` von außerhalb des Repos (wie
 `tools/layout-pruefen.cjs`), `ffmpeg`, `fluidsynth` mit `FluidR3_GM.sf2` und Python ab 3.11.
@@ -37,8 +42,12 @@ solange alle Sätze gemerkt sind.
 | `drehbuch.mjs` | liest und prüft das Drehbuch, schreibt die Übergabe an die Bühne (Test: `tests/film.test.mjs`) |
 | `sprache.py` | die gesprochenen Sätze |
 | `filmuhr.js` | ersetzt im Browser Zeit, Zufall, Ton-Uhr und Mikrofon: die echte Seite läuft Bild für Bild |
-| `seite.mjs`, `szenen.mjs` | Server, Chrome, was in Szene 5 und 6 auf der Seite passiert |
-| `ton.mjs`, `mischen.mjs` | Gesang (Vokal und Flöte), Klänge, Mischung auf −16 LUFS |
+| `seite.mjs`, `szenen.mjs` | Server, Chrome, Lieddaten und gemeinsame Wege auf der Seite (Mikro-Check) |
+| `dreh.mjs` | Film und Sitzung: Bild für Bild aufnehmen, Zeitraffer und Schnitte, Ton der Seite einsammeln |
+| `haupt.mjs` | Szene 2 bis 7 und 12: Startseite, Übungsseite mit Lernpfad, Schrittliste, Finale |
+| `trainer.mjs` | Szene 9 (Gesangstrainer und Stimmlage), 10 (Notenlesen), 11 (Lagen) |
+| `stellen.mjs` | Orte auf der Seite, auf die Bühne und Zeiger zeigen |
+| `ton.mjs`, `geraeusche.mjs`, `mischen.mjs` | Gesang (Vokal und Flöte), Instrumente, Geräusche, Mischung auf −16 LUFS |
 | `video.mjs` | Bühne abfotografieren und zu MP4 machen |
 | `durchlauf.mjs` | der technische Durchlauf |
 | `buehne/` | Figuren, Stube, Handyrahmen, Untertitel: `index.html` mit `await window.zeichne(t)` |
@@ -46,11 +55,47 @@ solange alle Sätze gemerkt sind.
 Alles Erzeugte liegt unter `build/` (nicht im Repo):
 
 - `build/seite/<Szene>/<Bild>.jpg` die Übungsseite im Handyformat (390 × 780 CSS-Pixel, Faktor 2,77), 30 Bilder je Sekunde
-- `build/film.json` Szenen, Zeilen, Silben, Tipps, Wische, Orte auf der Seite und Mundbewegungen (Zeiten in Sekunden ab
-  Anfang)
-- `build/ton-vokal.wav`, `build/ton-floete.wav` die Mischung in beiden Fassungen des Gesangs (E-5 ist offen)
+- `build/film.json` die Übergabe an die Bühne (unten)
+- `build/ton-vokal.wav`, `build/ton-floete.wav` die Mischung in beiden Fassungen des Gesangs (E-5 ist offen); die Vorgabe
+  ist `vokal`
+- `build/pegel.json` je Fassung Lautheit, Spitze, je Szene die Pegel der Spuren und je Zeile der Abstand der Sprache zu
+  Musik und Geräusch
 - `build/einfuehrung-<Fassung>.mp4`, sobald es die Bühne gibt
 
 Die Seite unter `docs/` wird nie geändert: Zeigt sie etwas anderes, als das Drehbuch erwartet (`[szene.erwartet]`,
 fehlendes Element, andere Zeiten), bricht der Bau mit dem Namen der Szene ab. Zwei Läufe mit denselben Angaben ergeben
 dieselben Bilder und, bis auf das letzte Bit, denselben Ton.
+
+## Übergabe an die Bühne
+
+Zeiten in Sekunden ab Filmbeginn, Orte in CSS-Pixeln der 390 × 780-Seite.
+
+- `build/film.json`: `fps`, `dauer`, `szenen[]` mit `nr`, `start`, `ende`, `bilder`, `zeilen`, `tipps`, `wische`,
+  `stellen`, `ansichten`, `ereignisse`; dazu `mund` über den ganzen Film.
+- `build/seite/<Szene>/<Bild>.jpg`: für Szene 2, 3, 4, 5, 6, 7, 9, 10, 11 und 12 je ein Bild über die ganze Dauer der
+  Szene, Bild n gehört zur Filmzeit `start + n/30`. Zeitraffer (Szene 4 und 7) sind eingerechnet. Szene 1 und 8 haben
+  keine Seitenbilder.
+- `ansichten: [{ ab, id }]`: welche Seite gerade zu sehen ist (`start`, `blatt`, `mikrocheck`, `erlaubnis`,
+  `schrittliste`, `lied`, `sequenz`, `stimmlage`, `bahn`, `lagen`, `meldung`). Bei `erlaubnis` wartet die Seite auf das
+  Mikrofon; das Erlaubnisfenster zeichnet die Bühne.
+- `ereignisse: [{ t, art, … }]`: hörbare Zeitpunkte, an denen das Bild hängt: `glocke` (`zeichen`: `mikro`, `play`,
+  `aufnahme`), `holz`, `klick` (`nr`), `klatsch` (`nr`), `plopp`, `stern` (`nr`), `ton` (`midi`, `wer`), `brumm`,
+  `klirr`, `bremse`, `puste`, dazu die übrigen Geräusche aus dem Drehbuch.
+- `mund`: `K`, `KE`, `gesang` (0 bis 1 je Bild), dazu `brumm` (Kipferl in Szene 9) und `combo` je Stimme aus
+  `docs/songs/stille-nacht.json` (Finale).
+- `stellen` je Szene, Name: `[{ ab, x, y, w, h }]`:
+
+| Szene | Namen |
+|---|---|
+| 2 | `kachelSopran`, `kacheln`, `schritt` |
+| 3 | `abspielen`, `knopfleiste`, `strich`, `schritt` |
+| 4 | `weiter`, `schritt`, `aufnehmen`, `mikroEin`, `hoereDich`, `erkannt`, `kopfhoererJa`, `klatschPunkte`, `klatschGehoert` |
+| 5 | `fertig`, `einzaehlen`, `streifen`, `rotesFeld`, `sprechblase`, `zusammenfassung`, `sterne`, `weiter`, `nochmal`, `strich` |
+| 6 | `rotesFeld`, `streifen`, `sprechblase`, `zusammenfassung`, `sterne`, `weiter`, `nochmal`, `strich` |
+| 7 | `nochmal`, `weiter`, `strich`, `streifen`, `sterne`, `zusammenfassung`, `schrittliste`, `letzterSchritt` |
+| 9 | `tonF5`, `zielton`, `kurve`, `hinweis`, `getroffen`, `tonreihe`, `sequenz`, `ergebnis`, `balken` |
+| 10 | `bahn`, `note` (je Bild), `knoepfe`, `knopfG`, `knopfA`, `knopfE`, `zaehler` |
+| 11 | `frage`, `griffbrett`, `kreise`, `treffer1`, `treffer2`, `treffer3`, `gefunden` |
+| 12 | `sterne`, `medaille` |
+
+Fehlt der Bühne eine Stelle, nimmt sie eine vernünftige Vorgabe und bricht nicht ab.

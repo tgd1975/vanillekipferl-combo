@@ -1,18 +1,23 @@
 # Drehbuch des Einführungsfilms „Drei Tipps genügen“ (Konzept konzept/offen/einfuehrungsfilm.md, Abschnitt 4).
 # Die einzige Stelle für Wortlaut und Zeiten: Sprache, Ton, Seitenbilder, Untertitel und der Test lesen nur hier.
-# Stand: die Probeszene (Szene 5 und 6).
 #
-# Zeiten in Sekunden ab dem Anfang der Szene; `film` nennt, wo die Szene im ganzen Film liegt (nur zur Orientierung).
+# Zeiten in Sekunden ab dem Anfang der Szene; `film` nennt, wo die Szene im ganzen Film liegt.
 # Eine Zeile ([[szene.zeile]]) gilt bis zur nächsten (die letzte bis zum Ende der Szene).
 #   wer     "K" (Kipferl), "KE" (Kekserl), "silben" (Gesang: läuft im Untertitel mit), ohne wer: nur Bild und Ton
 #   laenge  gemessene Länge des gesprochenen Satzes in Sekunden (das Werkzeug meldet, wenn sie nicht mehr stimmt)
+#   klang   bei gesprochenen: "dumpf" (aus dem Kachelhaufen, nur der Klang, nicht der Wortlaut)
 #   dauer   bei "silben": wie lange die Zeile gesungen wird
 #   silben  [Silbe, Zahl der Töne, Vokal]
-# [[szene.handlung]]  was ein Finger auf der Seite tut (CSS-Selektoren; findet der Bau ein Element nicht, bricht er ab):
+# [[szene.handlung]]  was auf der Seite geschieht (CSS-Selektoren; findet der Bau ein Element nicht, bricht er ab):
 #     tipp + selektor            antippen
 #     schiebe + bis + dauer      den Behälter `schiebe` waagrecht weich zurückschieben, bis die Stellen in `bis` (Namen wie
 #                                in film.json) nicht mehr links abgeschnitten sind
-# [[szene.klang]]     Klänge, die nicht aus der Seite kommen (MIDI-Töne)
+#     marke                      ein benannter Zeitpunkt, den der Bau für diese Szene braucht (Zeitraffer, Schnitte)
+# [[szene.klang]]     Klänge, die nicht aus der Seite kommen; jeder steht auch in film.json als Ereignis für die Bühne
+#     art      glocke | holz | saite | klavier | gitarre | plopp | klappern | pusten | rieseln | klatschen | spritzen |
+#              trippeln | strassenbahn | bremse | brumm | klirr
+#     toene    MIDI-Töne (nacheinander im Abstand `abstand`), takte + tempo: die Stimme(n) des Stücks
+#     zeichen  bei der Glocke in der Zeichenreihe: mikro | play | aufnahme
 # [szene.erwartet]    was die Seite zeigen muss – sonst stimmt das Drehbuch nicht mehr mit ihr überein
 
 fps = 30
@@ -27,7 +32,7 @@ pitch = "+0%"
 name = "de-AT-IngridNeural"
 pitch = "+12%"
 
-# Was das Kekserl in den Takten 1–3 singt: bei Tempo `tempo` die Töne seiner Stimme, der Ton Nr. `falsch_ton`
+# Was das Kekserl in Szene 5 in den Takten 1–3 singt: bei Tempo `tempo` die Töne seiner Stimme, der Ton Nr. `falsch_ton`
 # (ab 1 gezählt, „hei-“) um `falsch_halbtoene` daneben.
 [gesang]
 tempo = 35
@@ -35,11 +40,311 @@ takte = 3
 falsch_ton = 5
 falsch_halbtoene = -2
 
+# Szene 12, „Ganzes Stück im Tempo“: diese Töne (ab 1 gezählt, alle in Takt 1–8) singt das Kekserl um so viele Halbtöne
+# daneben – zwischen 3 und 9 von 46, sonst gäbe es kein ★★☆ und kein Silber (E-11).
+[finale]
+falsch = [[5, -2], [12, 2], [17, -2], [24, -2], [29, 2]]
+
 # Feste Zufallszahlen: der Notenlesetrainer beginnt damit mit G–A–G–E, der Lagentrainer fragt nach dem A.
 [saat]
 seite = 1
 lesen = 363
 lagen = 2
+
+# ---------------------------------------------------------------- Teil 1: Drei Tipps
+
+[[szene]]
+nr = 1
+name = "Lawine"
+film = "0:00"
+dauer = 15.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "In den Eisblumen steht der Titel „Drei Tipps genügen“ und taut weg."
+  ton = "gezupfte Gitarre, Anfang von „Stille Nacht“"
+
+  [[szene.zeile]]
+  t = 2.0
+  bild = "Das Kekserl tippt aufs Handy. Eine einzelne Kachel ploppt heraus und fällt ihm in den Schoß. Es schaut neugierig."
+  ton = "Plopp"
+
+  [[szene.zeile]]
+  t = 4.0
+  bild = "Noch eine, dann alle: Kacheln, Medaillen und die Knöpfe quellen heraus und begraben Sofa und Kekserl. Nur die Haubenquaste schaut heraus."
+  ton = "Klappern, die Gitarre stolpert und hört auf"
+
+  [[szene.zeile]]
+  t = 7.0
+  bild = "Stille. Die Quaste zittert."
+  ton = "dumpf aus dem Haufen"
+  wer = "KE"
+  text = "Ich wollte doch nur Stille Nacht singen!"
+  laenge = 1.87
+  klang = "dumpf"
+
+  [[szene.zeile]]
+  t = 9.0
+  bild = "Das Kipferl hebt von hinten eine Kachel hoch wie einen Kanaldeckel, schaut hinein und winkt. Zucker rieselt auf die Quaste."
+  ton = "Gitarre setzt leise wieder ein"
+  wer = "K"
+  text = "Servus! Ich bin das Kipferl. Keine Sorge, du brauchst nur drei Tipps."
+  laenge = 5.49
+
+  [[szene.klang]]
+  t = 0.0
+  art = "gitarre"
+  takte = [1, 4]
+  tempo = 50
+  dauer = 6.4
+  stolpern = 4.3          # ab hier (Sekunden in der Szene) kommt die Gitarre aus dem Tritt
+
+  [[szene.klang]]
+  t = 2.0
+  art = "plopp"
+  dauer = 0.3
+
+  [[szene.klang]]
+  t = 4.0
+  art = "plopp"
+  dauer = 0.3
+
+  [[szene.klang]]
+  t = 4.5
+  art = "klappern"
+  dauer = 2.3
+
+  [[szene.klang]]
+  t = 9.0
+  art = "rieseln"
+  dauer = 1.2
+
+  [[szene.klang]]
+  t = 9.2
+  art = "gitarre"
+  takte = [3, 4]
+  tempo = 44
+  dauer = 5.8
+
+[[szene]]
+nr = 2
+name = "Tipp 1: Stimme"
+film = "0:15"
+dauer = 8.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "Das Kipferl bläst die Backen auf und pustet: Der Haufen rieselt als Zucker davon. Übrig bleibt das Handy mit elf Kacheln."
+  ton = "Pusten, Rieseln"
+
+  [[szene.zeile]]
+  t = 2.0
+  bild = "Lichtkegel auf „🎤 Sopran“. Das Kekserl tippt. Das 🎤 springt in die Zeichenreihe."
+  ton = "Glocke c'"
+  wer = "K"
+  text = "Tipp eins: deine Stimme."
+  laenge = 1.5
+
+  [[szene.zeile]]
+  t = 4.0
+  bild = "Das Notenblatt geht auf: „Schritt 1 von 18 · Anhören“. Das Kekserl zieht den Schal zurecht und räuspert sich."
+  ton = "leises Klavier"
+  wer = "K"
+  text = "Das Kekserl singt Sopran."
+  laenge = 1.24
+
+  [[szene.handlung]]
+  t = 3.4
+  tipp = "sopran"
+  selektor = "#stille-nacht a.tile[href*='part=sopran']"
+
+  [[szene.handlung]]
+  t = 4.0
+  marke = "blatt"
+
+  [[szene.klang]]
+  t = 0.0
+  art = "pusten"
+  dauer = 1.2
+
+  [[szene.klang]]
+  t = 0.6
+  art = "rieseln"
+  dauer = 1.4
+
+  [[szene.klang]]
+  t = 3.4
+  art = "glocke"
+  zeichen = "mikro"
+  toene = [72]            # c'' – die Zeichenreihe klingt eine Lage über dem c' des Drehbuchs, wie die Sterne in Szene 6
+  dauer = 1.6
+
+  [[szene.klang]]
+  t = 4.2
+  art = "klavier"
+  takte = [1, 3]
+  tempo = 50
+  dauer = 3.8
+
+  [szene.erwartet]
+  schritt = "Schritt 1 von 18 · Anhören"
+
+[[szene]]
+nr = 3
+name = "Tipp 2: Zuhören"
+film = "0:23"
+dauer = 12.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "Das Kekserl will schon lossingen, das Kipferl hält ihm sanft den Mund zu und zeigt auf ▶."
+  ton = "Klavier hört auf"
+  wer = "K"
+  text = "Tipp zwei: Abspielen. Einfach zuhören."
+  laenge = 3.31
+
+  [[szene.zeile]]
+  t = 4.0
+  bild = "Tipp auf ▶. Der orange Strich läuft durch Takt 1 und 2. Beide wippen nebeneinander mit. ▶ springt in die Zeichenreihe."
+  ton = "Glocke e', dann spielt die Seite Takt 1–2 im Tempo"
+
+  [[szene.zeile]]
+  t = 9.0
+  bild = "Nah auf den Strich in Takt 3. Das Kipferl läuft unter den Noten mit ihm mit."
+  ton = "die Seite, etwas leiser"
+  wer = "K"
+  text = "Der orange Strich zeigt, wo du bist."
+  laenge = 2.06
+
+  [[szene.handlung]]
+  t = 4.0
+  tipp = "play"
+  selektor = "#playBtn"
+
+  [[szene.klang]]
+  t = 4.0
+  art = "glocke"
+  zeichen = "play"
+  toene = [76]            # e''
+  dauer = 1.4
+
+  [szene.erwartet]
+  takt3 = 8.95            # der Strich erreicht Takt 3
+
+[[szene]]
+nr = 4
+name = "Mikrofon"
+film = "0:35"
+dauer = 16.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "Tipp auf „weiter ▶“, oben steht jetzt „Schritt 2 von 18 · Teil 1 langsam“. Das kleine „weiter“ hüpft in die Zeichenreihe."
+  ton = "Holzklick"
+  wer = "K"
+  text = "Dann weiter zum ersten Teil."
+  laenge = 1.49
+
+  [[szene.zeile]]
+  t = 2.0
+  bild = "Tipp auf ⏺, das dritte Zeichen springt hinauf. Der Mikro-Check geht auf, das Kekserl weicht einen Schritt zurück."
+  ton = "Glocke g'"
+  wer = "K"
+  text = "Tipp drei: Aufnehmen."
+  laenge = 1.39
+
+  [[szene.zeile]]
+  t = 4.0
+  bild = "Tipp auf „Mikrofon einschalten“. Das Handy fragt; der Finger des Kekserls schwebt unschlüssig zwischen „Zulassen“ und „Ablehnen“."
+  wer = "K"
+  text = "Beim ersten Mal fragt dein Handy, ob die Seite zuhören darf."
+  laenge = 3.25
+
+  [[szene.zeile]]
+  t = 8.0
+  bild = "Das Kipferl nickt so heftig, dass es staubt. Tipp auf „Zulassen“."
+  wer = "K"
+  text = "Sag ja!"
+  laenge = 0.52
+
+  [[szene.zeile]]
+  t = 9.0
+  bild = "Zeitraffer durch die Schritte 2 bis 4: „✓ Ich höre dich.“, ein gesungener Ton, „✓ erkannt“, „ja, mit Kopfhörern“. Das Kekserl setzt die Kopfhörer über die Haube."
+  ton = "ein gesungenes g'"
+  wer = "K"
+  text = "Dann stellt sie sich in vier kurzen Schritten auf dich ein."
+  laenge = 2.52
+
+  [[szene.zeile]]
+  t = 12.0
+  bild = "Die letzten vier Klicks in Echtzeit: Das Kekserl klatscht mit, Punkt um Punkt wird grün. Das Kipferl klatscht auch, bis es in der Zuckerwolke verschwindet."
+  ton = "Klicks und Klatschen"
+
+  [[szene.zeile]]
+  t = 14.4
+  bild = "Nur noch die Wolke. Zucker sinkt zu Boden und bleibt als Lacke liegen."
+  ton = "hustend aus der Wolke"
+  wer = "K"
+  text = "Das machst du nur einmal."
+  laenge = 1.11
+
+  [[szene.handlung]]
+  t = 0.6
+  tipp = "weiter"
+  selektor = "#weiterBtn"
+
+  [[szene.handlung]]
+  t = 2.4
+  tipp = "aufnehmen"
+  selektor = "#recBtn"
+
+  [[szene.handlung]]
+  t = 4.8
+  tipp = "mikroEin"
+  selektor = "dialog.mc [data-a=ein]"
+
+  [[szene.handlung]]
+  t = 8.6
+  marke = "zulassen"      # das Erlaubnisfenster zeichnet die Bühne; bis hierher wartet die Seite
+
+  [[szene.handlung]]
+  t = 9.0
+  marke = "hoereDich"     # „✓ Ich höre dich.“
+
+  [[szene.handlung]]
+  t = 9.8
+  marke = "ton"           # das Kekserl singt g'
+
+  [[szene.handlung]]
+  t = 11.0
+  marke = "kopfhoerer"    # „Übst du mit Kopfhörern?“ – Tipp auf „ja“
+
+  [[szene.handlung]]
+  t = 11.6
+  marke = "klicks"        # Zeitraffer durch Einzählen und die ersten vier Klicks
+
+  [[szene.handlung]]
+  t = 12.0
+  marke = "echtzeit"      # die letzten vier Klicks
+
+  [[szene.handlung]]
+  t = 14.4
+  marke = "gemessen"      # „✓ Verzögerung gemessen“, weiter bis „Fertig“
+
+  [[szene.klang]]
+  t = 0.6
+  art = "holz"
+  dauer = 0.2
+
+  [[szene.klang]]
+  t = 2.4
+  art = "glocke"
+  zeichen = "aufnahme"
+  toene = [79]            # g''
+  dauer = 1.4
+
+  [szene.erwartet]
+  schritt = "Schritt 2 von 18 · Teil 1 langsam"
 
 [[szene]]
 nr = 5
@@ -174,3 +479,452 @@ dauer = 11.0
   text = "10 von 11 Tönen getroffen (91 %)"
   stelle = "Takt 2"
   blase = "T2: einen Ganzton zu tief"
+
+# ---------------------------------------------------------------- nach Szene 6
+
+[[szene]]
+nr = 7
+name = "Nochmal"
+film = "1:22"
+dauer = 12.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "Das Kipferl zeigt auf „weiter ▶“, das Kekserl tippt trotzdem auf „nochmal“. Vorher wischt es die Lacke weg."
+  wer = "KE"
+  text = "Nochmal!"
+  laenge = 0.5
+
+  [[szene.zeile]]
+  t = 1.0
+  dauer = 3.43
+  bild = "Schnitt auf Takt 3 (Echtzeit): alles grün."
+  ton = "Gesang"
+  wer = "silben"
+  text = "Al-les schläft,"
+  silben = [["Al-", 1, "a"], ["les ", 1, "e"], ["schläft,", 1, "ä"]]
+
+  [[szene.zeile]]
+  t = 5.0
+  bild = "„★★★ 11 von 11“. Das Kipferl wirft Staubzucker wie Konfetti."
+  ton = "drei Glockentöne"
+  wer = "K"
+  text = "Na bitte!"
+  laenge = 0.5
+
+  [[szene.zeile]]
+  t = 6.0
+  bild = "Zeitraffer: Links gehen am Adventkalender Türchen auf, rechts kommen in der echten Schrittliste Sterne dazu."
+  ton = "je „weiter“ ein Holzklick, Klavier doppelt so schnell"
+  wer = "K"
+  text = "Und dann nur noch: weiter, weiter, weiter."
+  laenge = 2.63
+
+  [[szene.zeile]]
+  t = 9.0
+  bild = "Türchen 23 ist offen, 24 noch zu. In der Liste ist nur der letzte Schritt leer: „Ganzes Stück im Tempo“."
+  ton = "Klavier kommt zur Ruhe"
+  wer = "K"
+  text = "Teil für Teil, bis das Lied sitzt."
+  laenge = 1.86
+
+  [[szene.handlung]]
+  t = 0.8
+  tipp = "nochmal"
+  selektor = "#nochmalBtn"
+
+  [[szene.handlung]]
+  t = 1.0
+  marke = "takt3"
+
+  [[szene.handlung]]
+  t = 5.6
+  tipp = "schrittliste"   # die Liste der Schritte aufklappen
+  selektor = "#schrittName"
+
+  [[szene.handlung]]
+  t = 6.0
+  marke = "raffer"        # Schrittliste füllt sich …
+
+  [[szene.handlung]]
+  t = 9.0
+  marke = "liste"         # … bis nur der letzte Schritt leer ist
+
+  [[szene.klang]]
+  t = 5.0
+  art = "glocke"
+  toene = [72, 76, 79]    # je Stern eine
+  abstand = 0.28
+  dauer = 1.0
+
+  [[szene.klang]]
+  t = 6.0
+  art = "klavier"
+  takte = [1, 3]
+  tempo = 100             # doppelt so schnell wie das Lied
+  dauer = 3.0
+
+  [[szene.klang]]
+  t = 9.0
+  art = "klavier"
+  takte = [11, 12]
+  tempo = 46
+  dauer = 3.0
+
+  [szene.erwartet]
+  sterne = "★★★"
+  text = "11 von 11 Tönen getroffen (100 %)"
+  offen = "Das ganze Stück – im Tempo"
+
+[[szene]]
+nr = 8
+name = "Das war’s"
+film = "1:34"
+dauer = 5.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "Die Zeichenreihe fällt groß in die Mitte: 🎤 ▶ weiter ⏺. Das Kekserl zählt an der Hand mit."
+  ton = "Dreiklang c'–e'–g'"
+  wer = "K"
+  text = "Mehr musst du nicht wissen."
+  laenge = 1.09
+
+  [[szene.zeile]]
+  t = 2.0
+  bild = "Das Kipferl zieht hinter dem Rücken einen Spritzsack hervor, der größer ist als es selbst, und kippt fast um."
+  ton = "Klavier bricht neugierig nach oben auf"
+  wer = "K"
+  text = "Alles andere ist Zuckerguss."
+  laenge = 1.54
+
+  [[szene.klang]]
+  t = 0.0
+  art = "glocke"
+  toene = [72, 76, 79]
+  abstand = 0.05
+  dauer = 1.9
+
+  [[szene.klang]]
+  t = 3.4
+  art = "klavier"
+  toene = [55, 62, 67, 71, 74, 77, 81]   # G-Septakkord, offen nach oben
+  abstand = 0.12
+  dauer = 1.6
+
+# ---------------------------------------------------------------- Teil 2: Zuckerguss
+
+[[szene]]
+nr = 9
+name = "Gesangstrainer"
+film = "1:39"
+dauer = 19.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "Zuckerguss-🎤. Das f'' von „himm-lischer“ hängt als Christbaumkugel an der Decke. Das Kekserl streckt sich, es fehlt eine Handbreit."
+  ton = "Spritzgeräusch"
+  wer = "K"
+  text = "Ein Ton will nicht?"
+  laenge = 0.89
+
+  [[szene.zeile]]
+  t = 2.0
+  bild = "Schirm: „Zielton f''“. Die Kurve kommt von unten: „einen Halbton zu tief – höher singen“, „etwas höher“, „passt – halten …“, „✓ getroffen“."
+  ton = "die Seite gibt f'' vor, das Kekserl zieht hinauf"
+  wer = "K"
+  text = "Im Gesangstrainer hörst du ihn, singst ihn nach und siehst, ob du drüber bist oder drunter."
+  laenge = 4.78
+
+  [[szene.zeile]]
+  t = 7.0
+  bild = "Die Tonreihe des Lieds, Ton für Ton grün. Schnitt auf „Sequenz“, „Stufe 3 · Fünf Töne (Dur)“: Das Kekserl hüpft fünf Lebkuchenstufen hinauf und hinunter."
+  ton = "fünf Töne auf und ab"
+  wer = "K"
+  text = "Ton für Ton durchs Lied, oder mit Tonfolgen zum Einsingen."
+  laenge = 3.18
+
+  [[szene.zeile]]
+  t = 11.0
+  bild = "Das echte Ergebnis der Messung: „Am ehesten Sopran, danach Mezzosopran.“, darunter „Du“ und die sechs Lagen als Balken."
+  ton = "leises Klavier"
+  wer = "K"
+  text = "Und welche Stimmlage du hast, misst die Seite in drei Minuten."
+  laenge = 3.21
+
+  [[szene.zeile]]
+  t = 15.0
+  bild = "Das Kipferl will auch, brummt, und zwar so tief, dass die Christbaumkugeln klirren. Das Kekserl hält sich die Kopfhörer zu."
+  ton = "tiefes Brummen, Klirren"
+
+  [[szene.handlung]]
+  t = 2.0
+  tipp = "f''"
+  selektor = "#reihe button[data-i='{f}']"   # der Knopf des f'' in der Tonreihe
+
+  [[szene.handlung]]
+  t = 7.0
+  marke = "tonreihe"
+
+  [[szene.handlung]]
+  t = 8.6
+  marke = "sequenz"
+
+  [[szene.handlung]]
+  t = 11.0
+  marke = "ergebnis"
+
+  [[szene.klang]]
+  t = 0.0
+  art = "spritzen"
+  dauer = 0.7
+
+  [[szene.klang]]
+  t = 11.0
+  art = "klavier"
+  takte = [5, 6]
+  tempo = 46
+  dauer = 4.0
+
+  [[szene.klang]]
+  t = 15.0
+  art = "brumm"
+  toene = [31]            # G1
+  dauer = 2.4
+
+  [[szene.klang]]
+  t = 15.9
+  art = "klirr"
+  dauer = 1.6
+
+  [szene.erwartet]
+  rat = "✓"
+  ergebnis = "Am ehesten Sopran, danach Mezzosopran."
+
+[[szene]]
+nr = 10
+name = "Notenlesetrainer"
+film = "1:58"
+dauer = 11.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "Zuckerguss-👀. Auf einem Notenblatt krabbeln die Noten wie Ameisen durcheinander, das Kekserl kratzt sich an der Haube."
+  ton = "Trippeln"
+  wer = "K"
+  text = "Lauter Punkte auf Linien?"
+  laenge = 1.38
+
+  [[szene.zeile]]
+  t = 2.0
+  bild = "Die Bahn: Das G kommt, das Kekserl tippt „G“, grün. Das Kipferl läuft auf der Notenzeile daneben her."
+  ton = "g'"
+  wer = "K"
+  text = "Im Notenlesetrainer wandern die Noten vorbei, und du sagst, wie sie heißen."
+  laenge = 4.17
+
+  [[szene.zeile]]
+  t = 7.0
+  bild = "A, G, E – jedes Mal richtig, immer schneller. Beim E stolpert das Kipferl über die eigenen Füße."
+  ton = "a', g', e'"
+
+  [[szene.zeile]]
+  t = 9.6
+  bild = "Beide halten inne und schauen einander an: Das war doch „Stil-le Nacht“!"
+  ton = "kurze Stille"
+
+  [[szene.handlung]]
+  t = 4.0
+  tipp = "G"
+  selektor = "#tasten button[data-name='G']"
+
+  [[szene.handlung]]
+  t = 7.0
+  tipp = "A"
+  selektor = "#tasten button[data-name='A']"
+
+  [[szene.handlung]]
+  t = 7.9
+  tipp = "G"
+  selektor = "#tasten button[data-name='G']"
+
+  [[szene.handlung]]
+  t = 8.6
+  tipp = "E"
+  selektor = "#tasten button[data-name='E']"
+
+  [[szene.klang]]
+  t = 0.0
+  art = "trippeln"
+  dauer = 1.7
+
+[[szene]]
+nr = 11
+name = "Lagentrainer"
+film = "2:09"
+dauer = 13.0
+
+  [[szene.zeile]]
+  t = 0.0
+  bild = "Zuckerguss-🎸. Das Kekserl greift in die Luft, die Gitarre ist daheim. Es nimmt das Handy."
+  ton = "Straßenbahn"
+
+  [[szene.zeile]]
+  t = 1.0
+  bild = "„Wo ist überall ein A?“, darunter drei leere Kreise und das leere Griffbrett."
+  ton = "gezupfte Gitarre, leise"
+  wer = "K"
+  text = "Und auf der Gitarre: Wo ist überall ein A, sagen wir in der fünften Lage?"
+  laenge = 4.17
+
+  [[szene.zeile]]
+  t = 6.0
+  bild = "Drei Tipps, drei grüne Punkte, von tief nach hoch: E-Saite Bund 5, D-Saite Bund 7, hohe e-Saite Bund 5. „✓ Alle 3 gefunden!“"
+  ton = "A – a – a'"
+  wer = "K"
+  text = "Der Lagentrainer fragt, du tippst."
+  laenge = 1.93
+
+  [[szene.zeile]]
+  t = 9.0
+  bild = "Die Straßenbahn bremst, alles schwingt nach vorn, das Kekserl tippt unbeirrt weiter."
+  ton = "Bremsen, Glocke auf a'"
+  wer = "K"
+  text = "Ganz ohne Gitarre, sogar in der Straßenbahn."
+  laenge = 2.49
+
+  [[szene.zeile]]
+  t = 12.0
+  bild = "Die Tür geht auf, dahinter Licht: Es ist das Türchen 24."
+
+  [[szene.handlung]]
+  t = 6.4
+  tipp = "treffer1"
+  selektor = "#brett .stelle[data-saite='6'][data-bund='5']"
+
+  [[szene.handlung]]
+  t = 7.3
+  tipp = "treffer2"
+  selektor = "#brett .stelle[data-saite='4'][data-bund='7']"
+
+  [[szene.handlung]]
+  t = 8.2
+  tipp = "treffer3"
+  selektor = "#brett .stelle[data-saite='1'][data-bund='5']"
+
+  [[szene.klang]]
+  t = 0.0
+  art = "strassenbahn"
+  dauer = 12.0
+
+  [[szene.klang]]
+  t = 1.0
+  art = "gitarre"
+  takte = [9, 10]
+  tempo = 46
+  dauer = 5.0
+
+  [[szene.klang]]
+  t = 9.0
+  art = "bremse"
+  dauer = 1.6
+
+  [[szene.klang]]
+  t = 9.6
+  art = "glocke"
+  toene = [81]            # a''
+  dauer = 1.6
+
+  [szene.erwartet]
+  rat = "✓ Alle 3 gefunden!"
+  frage = "Wo ist überall ein A?"
+
+[[szene]]
+nr = 12
+name = "Finale"
+film = "2:22"
+dauer = 23.0
+
+  [[szene.zeile]]
+  t = 0.0
+  dauer = 4.8
+  bild = "Die Kamera fährt durchs Türchen in die Stube. Takt 9: Das Kekserl streckt sich, das f'' sitzt, diesmal ohne Handbreit."
+  ton = "alle elf Stimmen, Takt 9–12 im Tempo (9,6 s)"
+  wer = "silben"
+  text = "Schlaf in himm-li-scher Ruh,"
+  silben = [["Schlaf ", 1, "a"], ["in ", 1, "i"], ["himm-", 1, "i"], ["li-", 1, "i"], ["scher ", 1, "e"], ["Ruh,", 2, "u"]]
+
+  [[szene.zeile]]
+  t = 5.0
+  dauer = 4.8
+  bild = "Langsam an allen elf vorbei. Das Kokosbusserl schüttelt mit dem ganzen Körper."
+  wer = "silben"
+  text = "schlaf in himm-li-scher Ruh!"
+  silben = [["schlaf ", 2, "a"], ["in ", 1, "i"], ["himm-", 1, "i"], ["li-", 1, "i"], ["scher ", 1, "e"], ["Ruh!", 1, "u"]]
+
+  [[szene.zeile]]
+  t = 10.0
+  bild = "Nah aufs Handy: „★★☆“ und „🏅 Sopran · Stille Nacht ist jetzt Silber: Ganzes Stück“. Das Kekserl jubelt ohne Ton."
+  ton = "der Schlussakkord klingt aus"
+
+  [[szene.zeile]]
+  t = 10.9
+  bild = "Die Zeichenreihe senkt sich als Girlande über den Christbaum: 🎤 ▶ weiter ⏺, darunter die Adresse."
+  ton = "bei „Stimme“, „Abspielen“ und „aufnehmen“ je ein Glockenton"
+  wer = "K"
+  text = "Also: Stimme. Abspielen. Weiter und aufnehmen. Den Rest zeigt dir die Seite."
+  laenge = 7.0
+
+  [[szene.zeile]]
+  t = 18.0
+  bild = "Von oben kommt langsam eine Menschenhand und schwebt suchend über der Combo. Alle Kekse erstarren und ducken sich."
+  ton = "alles still"
+  wer = "KE"
+  text = "Uns nicht!"
+  laenge = 0.62
+
+  [[szene.zeile]]
+  t = 21.0
+  bild = "Die Hand nimmt einen Lebkuchen vom Teller und verschwindet. Aufatmen, Zucker rieselt. Das Schlussbild bleibt stehen."
+  ton = "Dreiklang c'–e'–g'"
+
+  [[szene.handlung]]
+  t = 0.4
+  marke = "takt9"
+
+  [[szene.klang]]
+  t = 11.48               # „Stimme“ (10,9 + 0,58)
+  art = "glocke"
+  zeichen = "mikro"
+  toene = [72]
+  dauer = 1.2
+
+  [[szene.klang]]
+  t = 12.85               # „Abspielen“
+  art = "glocke"
+  zeichen = "play"
+  toene = [76]
+  dauer = 1.2
+
+  [[szene.klang]]
+  t = 14.85               # „aufnehmen“
+  art = "glocke"
+  zeichen = "aufnahme"
+  toene = [79]
+  dauer = 1.4
+
+  [[szene.klang]]
+  t = 21.0
+  art = "glocke"
+  toene = [72, 76, 79]
+  abstand = 0.05
+  dauer = 2.0
+
+  [[szene.klang]]
+  t = 21.2
+  art = "rieseln"
+  dauer = 1.5
+
+  [szene.erwartet]
+  sterne = "★★☆"
+  medaille = "🏅 Sopran · Stille Nacht ist jetzt Silber: Ganzes Stück"

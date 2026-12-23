@@ -75,6 +75,17 @@ export class Seite {
   // n Bilder weiter
   async schritt(n = 1) { await this.page.evaluate(async ([anzahl, ms]) => { for (let i = 0; i < anzahl; i++) await __film.weiter(ms); }, [n, 1000 / this.fps]); }
   async laufen(sek) { await this.schritt(Math.round(sek * this.fps)); }
+  // in größeren Schritten weiter: für Wege, die nicht im Film sind (die Aufnahme wertet am Ende alles)
+  async weiter(ms) { await this.page.evaluate((x) => __film.weiter(x), ms); }
+  // weiter, bis die Ton-Uhr der Seite bei `tau` Sekunden steht
+  async bisZeit(tau) {
+    const ms = (tau - (await this.zeit())) * 1000, bild = 1000 / this.fps;
+    if (ms < -5) throw this.abbruch(`die Seite ist schon ${(-ms / 1000).toFixed(2)} s weiter, als sie sein soll`);
+    const ganze = Math.floor(Math.max(0, ms) / bild);
+    await this.schritt(ganze);
+    if (ms - ganze * bild > 0.5) await this.weiter(ms - ganze * bild);
+  }
+  speicher() { return this.page.evaluate(() => Object.fromEntries(Object.entries(localStorage))); }
 
   // weiter, bis `bedingung` (in der Seite) gilt; höchstens `maxSek` Filmsekunden
   async bis(bedingung, was, maxSek = 20) {

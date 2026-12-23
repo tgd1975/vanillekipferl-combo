@@ -90,10 +90,12 @@
     addEventListener() {}, removeEventListener() {}, stop() {} };
   const strom = { getTracks: () => [spur], getAudioTracks: () => [spur] };
   if (navigator.mediaDevices) {
-    navigator.mediaDevices.getUserMedia = async () => strom;
+    // „Beim ersten Mal fragt dein Handy“: auf Wunsch wartet die Seite hier, bis __film.erlauben() „Zulassen“ sagt
+    navigator.mediaDevices.getUserMedia = async () => { if (sperre) await new Promise((r) => wartende.push(r)); return strom; };
     navigator.mediaDevices.enumerateDevices = async () => [{ kind: "audioinput", deviceId: "film", label: cfg.geraet }];
   }
-  const knoten = [], quellen = [];
+  const knoten = [], quellen = [], wartende = [];
+  let sperre = false;
   window.AudioWorkletNode = function (c) {
     const g = c.createGain();
     g.port = { onmessage: null, postMessage() {}, addEventListener() {}, start() {} };
@@ -136,6 +138,8 @@
     // was das Mikrofon ab der Zeit `ab` (Sekunden der Audio-Uhr der Seite) hört
     hoere(ab, b64) { quellen.push({ frame: Math.round(ab * SR), data: zuFloat(b64) }); },
     saat(n) { s = n >>> 0; },
+    erlaubnisWarten() { sperre = true; },
+    erlauben() { sperre = false; for (const r of wartende.splice(0)) r(); },
     async atmen(n = 5) { for (let i = 0; i < n; i++) await atem(); },
     async weiter(ms) {
       const ziel = T + ms;

@@ -22,6 +22,14 @@ export function anfaenge(d) {
 }
 export const gesamtDauer = (d) => d.szene.reduce((a, s) => a + s.dauer, 0);
 
+// Nur die Szenen `nummern` (die Probeszene: 5 und 6) – ihre Zeiten beginnen dann wieder bei 0
+export const auswahl = (d, nummern) => ({ ...d, szene: d.szene.filter((s) => nummern.includes(s.nr)) });
+
+// Klänge, die auch eine Bewegung tragen: Art im Drehbuch -> Art des Ereignisses für die Bühne (Musik ist keines)
+const EREIGNIS = { glocke: "glocke", holz: "holz", plopp: "plopp", klappern: "klappern", pusten: "puste", rieseln: "rieseln",
+  spritzen: "spritzen", trippeln: "trippeln", strassenbahn: "strassenbahn", bremse: "bremse", brumm: "brumm", klirr: "klirr" };
+export const KLANG_ARTEN = [...Object.keys(EREIGNIS), "saite", "klavier", "gitarre"];
+
 export const filmSekunden = (marke) => { const m = /^(\d+):(\d\d)$/.exec(marke || ""); return m ? +m[1] * 60 + +m[2] : NaN; };
 
 /* Die Zeilen einer Szene mit ihrem Fenster: { z, i, von, bis } (Sekunden ab Szenenanfang) */
@@ -66,21 +74,26 @@ export function pruefen(d, laengen = {}) {
       }
     }
     for (const h of s.handlung || []) {
-      const ganz = h.schiebe ? h.bis?.length && h.dauer > 0 && h.t + h.dauer <= s.dauer + 1e-6 : h.selektor && h.tipp;
+      const ganz = h.schiebe ? h.bis?.length && h.dauer > 0 && h.t + h.dauer <= s.dauer + 1e-6 : h.marke ? true : h.selektor && h.tipp;
       if (!(h.t >= 0 && h.t < s.dauer) || !ganz) f.push(`${wo}: Handlung unvollständig`);
     }
-    for (const kl of s.klang || []) if (!(kl.t >= 0 && kl.t + kl.dauer <= s.dauer + 1e-6)) f.push(`${wo}: Klang „${kl.art}“ reicht über die Szene hinaus`);
+    for (const kl of s.klang || []) {
+      if (!KLANG_ARTEN.includes(kl.art)) f.push(`${wo}: den Klang „${kl.art}“ gibt es nicht`);
+      if (!(kl.t >= 0 && kl.dauer > 0 && kl.t + kl.dauer <= s.dauer + 1e-6)) f.push(`${wo}: Klang „${kl.art}“ reicht über die Szene hinaus`);
+    }
   });
   return f;
 }
 
 /* Die Übergabe an die Bühne (film/build/film.json): alle Zeiten in Sekunden ab dem Anfang dessen, was gebaut wird.
- *   lauf     was der Lauf über die Seite ergeben hat: { T0, stellen, tipps, wische (je Szene), noten (Gesang, ab T0) }
+ *   lauf     was die Läufe über die Seite ergeben haben: { noten (gesungen, für alle „silben“-Zeilen der Reihe nach, ab T0),
+ *            T0, stellen, tipps, wische, ansichten, ereignisse (alle vier je Szene; Zeiten ab dem Anfang) }
  *   laengen  gemessene Längen der Sätze { satzId: Sekunden }
- *   mund     { K, KE, gesang }: Mundöffnung je Bild */
+ *   mund     { K, KE, gesang, brumm?, combo? }: Mundöffnung je Bild */
 export function filmDaten(d, lauf, laengen, mund) {
   const rund = (x) => Math.round(x * 1000) / 1000;
   const starts = anfaenge(d), dauer = gesamtDauer(d);
+  const T0 = lauf.T0 || 0;
   let note = 0;   // die Silben aller Zeilen verbrauchen die gesungenen Töne der Reihe nach
   const szenen = d.szene.map((s, k) => {
     const start = starts[k];
@@ -91,17 +104,24 @@ export function filmDaten(d, lauf, laengen, mund) {
       const silben = z.silben.map(([text, anzahl]) => {
         const erste = lauf.noten[note], letzte = lauf.noten[note + anzahl - 1];
         note += anzahl;
-        return { von: lauf.T0 + erste.t, bis: lauf.T0 + letzte.t + letzte.d, text };
+        return { von: T0 + erste.t, bis: T0 + letzte.t + letzte.d, text };
       });
       // eine Silbe leuchtet, bis die nächste beginnt
       const aus = silben.map((x, j) => ({ t: rund(x.von), dauer: rund((j + 1 < silben.length ? silben[j + 1].von : x.bis) - x.von), text: x.text }));
       zeilen.push({ t: aus[0].t, dauer: rund(silben[silben.length - 1].bis - silben[0].von), wer: "silben", text: z.text, silben: aus });
     });
+    const klaenge = (s.klang || []).filter((kl) => EREIGNIS[kl.art]).map((kl) => {
+      const e = { t: start + kl.t, art: EREIGNIS[kl.art], dauer: kl.dauer };
+      if (kl.zeichen) e.zeichen = kl.zeichen;
+      return e;
+    });
+    const ereignisse = [...klaenge, ...(lauf.ereignisse?.[k] || [])].map((e) => ({ ...e, t: rund(e.t) })).sort((a, b) => a.t - b.t);
     return { nr: s.nr, name: s.name, start: rund(start), ende: rund(start + s.dauer), bilder: Math.round(s.dauer * d.fps), zeilen,
-      tipps: lauf.tipps[k].map((t) => ({ ...t, t: rund(t.t) })),
+      ansichten: (lauf.ansichten?.[k] || []).map((a) => ({ ...a, ab: rund(a.ab) })), ereignisse,
+      tipps: (lauf.tipps?.[k] || []).map((t) => ({ ...t, t: rund(t.t) })),
       // der Finger schiebt: von (x0, y) nach (x1, y), ab t, dauer Sekunden
-      wische: lauf.wische[k].map((w) => ({ ...w, t: rund(w.t) })),
-      stellen: Object.fromEntries(Object.entries(lauf.stellen[k]).map(([n, l]) => [n, l.map((x) => ({ ...x, ab: rund(x.ab) }))])) };
+      wische: (lauf.wische?.[k] || []).map((w) => ({ ...w, t: rund(w.t) })),
+      stellen: Object.fromEntries(Object.entries(lauf.stellen?.[k] || {}).map(([n, l]) => [n, l.map((x) => ({ ...x, ab: rund(x.ab) }))])) };
   });
   return { fps: d.fps, dauer: rund(dauer), szenen, mund };
 }

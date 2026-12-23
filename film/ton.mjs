@@ -58,8 +58,9 @@ const formant = (f, [m, b]) => (m * m) / Math.sqrt((m * m - f * f) ** 2 + (b * f
 
 /* noten: [{ t, d, m, vokal?, silbe?, rutsch? }] in Sekunden ab dem Anfang; `silbe` = hier beginnt eine neue Silbe,
  * `rutsch` = der Ton beginnt so viele Halbtöne höher und gleitet hinunter (das Ausrutschen auf der Zuckerlacke).
- * art: „vokal“ (Formanten) oder „floete“. → Float32Array, Spitze 0,4, mit etwas Raum. */
-export function gesang(noten, { art = "vokal", dauer, saat = 11 } = {}) {
+ * art: „vokal“ (Formanten) oder „floete“; `farbe` < 1: tiefere Formanten (Alt, Bass). → Float32Array, Spitze 0,4, mit
+ * etwas Raum. */
+export function gesang(noten, { art = "vokal", dauer, saat = 11, farbe = 1 } = {}) {
   const n = Math.ceil(dauer * SR), x = new Float32Array(n);
   const zufall = zufallVon(saat);
   const SCHRITT = 192;   // alle 4 ms neue Werte für Tonhöhe, Lautstärke und Vokal
@@ -76,7 +77,7 @@ export function gesang(noten, { art = "vokal", dauer, saat = 11 } = {}) {
     const phasen = new Float64Array(H), amp = new Float64Array(H), ampNeu = new Float64Array(H);
     for (let h = 0; h < H; h++) phasen[h] = zufall() * 2 * Math.PI * (art === "vokal" ? 0.15 : 0);
     let vib = 0, zittern = 0, ziel = 0, f0 = 0, laut = 0, lautNeu = 0;
-    let formanten = VOKALE[bogen[0].vokal || "a"].map((p) => [...p]);
+    let formanten = VOKALE[bogen[0].vokal || "a"].map((p) => [p[0] * farbe, p[1]]);
     let rauschTief = 0, rauschHoch = 0, k = 0;
     for (let i = i0; i < i1; i += SCHRITT) {
       const t = i / SR;
@@ -99,7 +100,7 @@ export function gesang(noten, { art = "vokal", dauer, saat = 11 } = {}) {
       // Obertöne
       if (art === "vokal") {
         const zf = VOKALE[nt.vokal || "a"];
-        for (let q = 0; q < formanten.length; q++) for (let j = 0; j < 2; j++) formanten[q][j] += (zf[q][j] - formanten[q][j]) * 0.12;
+        for (let q = 0; q < formanten.length; q++) for (let j = 0; j < 2; j++) formanten[q][j] += (zf[q][j] * (j ? 1 : farbe) - formanten[q][j]) * 0.12;
         let summe = 0;
         for (let h = 0; h < H; h++) {
           const f = ziel * (h + 1);
@@ -171,15 +172,16 @@ export function klatscher(saat = 5) {
 
 // ------------------------------------------------------------------ FluidSynth
 export const KLANGFILE = ["/usr/share/sounds/sf2/FluidR3_GM.sf2", "/usr/share/soundfonts/FluidR3_GM.sf2"];
-const PROGRAMM = { klavier: 0, saite: 24, gitarre: 24, glocke: 9 };
+const PROGRAMM = { klavier: 0, saite: 24, gitarre: 24, glocke: 9, mundharmonika: 22, ukulele: 24, ebass: 33, ei: 0 };
+const SCHLAGZEUG = new Set(["ei"]);   // Kanal 10: die Note ist der Schlag (82 = Shaker)
 
 const vlq = (n) => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
 /* MIDI-Datei mit einem Instrument: noten [{ t, d, m, v }] in Sekunden (960 Schritte je Sekunde). */
-function midiDatei(noten, programm) {
+function midiDatei(noten, programm, kanal = 0) {
   const ev = [];
-  for (const n of noten) { ev.push([Math.round(n.t * 960), 1, [0x90, n.m, n.v ?? 90]]); ev.push([Math.round((n.t + n.d) * 960), 0, [0x80, n.m, 0]]); }
+  for (const n of noten) { ev.push([Math.round(n.t * 960), 1, [0x90 | kanal, n.m, n.v ?? 90]]); ev.push([Math.round((n.t + n.d) * 960), 0, [0x80 | kanal, n.m, 0]]); }
   ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const spur = [0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20, 0, 0xc0, programm];
+  const spur = [0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20, 0, 0xc0 | kanal, programm];
   let t = 0;
   for (const [zeit, , d] of ev) { spur.push(...vlq(zeit - t), ...d); t = zeit; }
   spur.push(...vlq(1920), 0xff, 0x2f, 0);
@@ -193,7 +195,7 @@ export function fluid(noten, instrument) {
   if (!sf2) throw new Error(`Klangdatei FluidR3_GM.sf2 fehlt (${KLANGFILE.join(", ")})`);
   const ordner = mkdtempSync(join(tmpdir(), "vk-film-"));
   try {
-    writeFileSync(join(ordner, "a.mid"), midiDatei(noten, PROGRAMM[instrument]));
+    writeFileSync(join(ordner, "a.mid"), midiDatei(noten, PROGRAMM[instrument], SCHLAGZEUG.has(instrument) ? 9 : 0));
     execFileSync("fluidsynth", ["-ni", "-q", "-r", String(SR), "-g", "0.6", "-F", join(ordner, "a.wav"), sf2, join(ordner, "a.mid")], { stdio: ["ignore", "ignore", "pipe"] });
     return wavLesen(join(ordner, "a.wav")).kanaele;
   } finally { rmSync(ordner, { recursive: true, force: true }); }
