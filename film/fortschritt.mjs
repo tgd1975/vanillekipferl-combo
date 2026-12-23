@@ -46,8 +46,9 @@ export const lastSatz = (last, kerne) => (last > kerne / 2
 
 const lesen = (pfad) => { try { return JSON.parse(readFileSync(pfad, "utf8")); } catch { return null; } };
 function schreiben(pfad, x) {   // ganz oder gar nicht: stand.mjs liest jederzeit
-  writeFileSync(`${pfad}.neu`, JSON.stringify(x, null, 1) + "\n");
-  renameSync(`${pfad}.neu`, pfad);
+  const neu = `${pfad}.${process.pid}.neu`;   // zwei Bauten zugleich schreiben nie in dieselbe Datei
+  writeFileSync(neu, JSON.stringify(x, null, 1) + "\n");
+  renameSync(neu, pfad);
 }
 
 export const lebt = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };

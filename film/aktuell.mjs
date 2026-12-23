@@ -1,5 +1,7 @@
 // Zeigt der Film, der online ist, noch die Seite, wie sie ist? Vergleicht zuerst die Prüfsummen aus film/online.json;
-// hat sich etwas geändert, macht es die Läufe mit jedem 15. Foto und vergleicht sie mit dem letzten Bau.
+// hat sich etwas geändert, macht es die Läufe mit jedem 15. Foto und vergleicht sie mit dem letzten Bau. Endet das ohne
+// Befund, merkt es sich den geprüften Stand (~/.cache/vanillekipferl-film/geprueft.json): Solange Film und alle Dateien so
+// bleiben, antwortet der nächste Aufruf sofort.
 //
 //     node film/aktuell.mjs [--passt]
 //
@@ -8,24 +10,30 @@
 //          was neu anders ist. Gilt nur für den Film, der jetzt online ist, und nie für Drehbuch oder Bühne.
 //
 // Rückgabe: 0 aktuell, 1 anders (mit Szene, Filmzeit und Bogen alt | neu), 2 nicht feststellbar oder --passt abgelehnt.
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { cp, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { ablageOrt } from "./ablage.mjs";
+import { abgebrochen, ablageOrt } from "./ablage.mjs";
 import { laden, anfaenge, gesamtDauer } from "./drehbuch.mjs";
 import { CACHE, Fortschritt } from "./fortschritt.mjs";
 import { cacheVorfuellen, seitenLaeufe, RASTER } from "./laeufe.mjs";
 import { server, browser, WURZEL } from "./seite.mjs";
-import { filmStand, geaendert, gruppe, pruefsumme } from "./seitenstand.mjs";
+import { beimBau, filmStand, geaendert, gruppe, pruefsumme } from "./seitenstand.mjs";
 import { berichtZeilen, boegenVergleich, sichtbar, vergleichen } from "./vergleich.mjs";
 import { uhr } from "./filmseite.mjs";
 
 export const ONLINE = join(WURZEL, "film", "online.json");
 const LAUF = join(WURZEL, "film", "build", "aktuell");   // was der letzte Lauf gemacht hat: lauf.json und seite/
 export const ANGESEHEN = join(CACHE, "angesehen");
+export const GEPRUEFT = join(CACHE, "geprueft.json");
+const TON = "Die Änderung kann auch den Ton betreffen (Werkzeug, Skript, Lied oder Klang); den vergleicht aktuell.mjs nicht.";
+
+// Kann sich durch diese Änderung der Ton des Films ändern?
+export const kannKlingen = (p) => gruppe(p) === "werkzeug"
+  || (gruppe(p) === "seite" && (/\.(m?js|wav|mp3|ogg|m4a|flac|sf2)$/.test(p) || p.startsWith("docs/songs/")));
 
 const liste = (pfade) => pfade.map((p) => `  ${p}`).join("\n");
 
@@ -47,16 +55,16 @@ export function urteil({ geaendert: pfade, vergleich = null, boegen = [], angese
   if (boegen.length) zeilen.push(`Bögen alt | neu:\n${liste(boegen)}`);
   if (anders.length && !neuer.length) zeilen.push("Den Bogen ansehen; ist kein neuer Film nötig: node film/aktuell.mjs --passt");
   if (neuer.length || anders.length) return { code: 1, zeilen };
-  const werkzeug = pfade.filter((p) => gruppe(p) === "werkzeug");
   const gesehen = angesehen && vergleich?.some((e) => e.gesehen);
   zeilen.push(`${gesehen ? `Aktuell: neu anders ist nichts (${wann(angesehen)}). Geändert gegenüber dem Film online:` : "Aktuell: Dateien geändert, zu sehen ist davon nichts:"}\n${liste(pfade)}`);
-  if (werkzeug.length) zeilen.push("Geändertes Werkzeug kann auch den Ton ändern; den vergleicht aktuell.mjs nicht.");
+  if (pfade.some(kannKlingen)) zeilen.push(TON);
   return { code: 0, zeilen };
 }
 
 const json = (pfad) => { try { return JSON.parse(readFileSync(pfad, "utf8")); } catch { return null; } };
 const docs = (stand) => Object.keys(stand).filter((p) => p.startsWith("docs/"));
 const zwei = (n) => String(n).padStart(2, "0");
+const heute = () => new Date().toLocaleDateString("sv-SE");   // 2026-12-23
 
 // Das Gemerkte gilt nur für den Film, zu dem es gemerkt wurde
 export const gueltig = (angesehen, filmSha) => (angesehen?.film === filmSha && angesehen.stand && angesehen.szenen?.length ? angesehen : null);
@@ -79,7 +87,7 @@ export function weigerung(lauf, { filmSha, onlineStand, jetzt }) {
 /* Den Lauf unter `quelle` als angesehen merken: die Seitenfotos der abweichenden Szenen, alle Prüfsummen, Film und Datum.
  * Ersetzt das bisher Gemerkte im Ganzen; was wieder wie im Film aussieht, fällt so heraus. */
 export async function merken(lauf, { quelle = LAUF, ziel = ANGESEHEN, datum }) {
-  const neu = `${ziel}.neu`;
+  const neu = `${ziel}.${process.pid}.neu`;
   await rm(neu, { recursive: true, force: true });
   await mkdir(neu, { recursive: true });
   for (const s of lauf.szenen) {
@@ -90,6 +98,20 @@ export async function merken(lauf, { quelle = LAUF, ziel = ANGESEHEN, datum }) {
   await writeFile(join(neu, "angesehen.json"), JSON.stringify({ film: lauf.film, datum, szenen: lauf.szenen, stand: lauf.stand }, null, 1) + "\n");
   await rm(ziel, { recursive: true, force: true });
   await rename(neu, ziel);
+}
+
+/* Ein Lauf ohne Befund: Film, Datum und Stand ganz oder gar nicht merken (`ton`: der Hinweis zum Ton gehörte dazu) */
+export function gepruefMerken({ film, datum, stand }, { pfade = [], ziel = GEPRUEFT } = {}) {
+  mkdirSync(dirname(ziel), { recursive: true });
+  const neu = `${ziel}.${process.pid}.neu`;
+  writeFileSync(neu, JSON.stringify({ film, datum, ton: pfade.some(kannKlingen), stand }, null, 1) + "\n");
+  renameSync(neu, ziel);
+}
+
+// Gilt die gemerkte Prüfung noch? jetzt: filmStand() über ihre Pfade. → { code, zeilen } oder null
+export function schonGeprueft(geprueft, filmSha, jetzt) {
+  if (geprueft?.film !== filmSha || !geprueft.stand || geaendert(geprueft.stand, jetzt).length) return null;
+  return { code: 0, zeilen: [`Aktuell: seit der Prüfung am ${geprueft.datum} hat sich nichts geändert.`, ...(geprueft.ton ? [TON] : [])] };
 }
 
 const nicht = (warum) => { console.log(`Nicht feststellbar: ${warum}`); process.exit(2); };
@@ -105,7 +127,7 @@ async function passt() {
   const online = onlineLesen(), lauf = json(join(LAUF, "lauf.json"));
   const nein = weigerung(lauf, { filmSha: online.sha256, onlineStand: online.stand, jetzt: lauf && filmStand(docs(lauf.stand)) });
   if (nein) return { code: 2, zeilen: [`Nicht gemerkt: ${nein}`] };
-  await merken(lauf, { datum: new Date().toLocaleDateString("sv-SE") });
+  await merken(lauf, { datum: heute() });
   return { code: 0, zeilen: [`Gemerkt: ${szenenText(lauf.szenen)} angesehen, der Film bleibt. aktuell.mjs meldet ab jetzt nur, was neu anders ist (${ANGESEHEN}).`] };
 }
 
@@ -128,13 +150,15 @@ async function main() {
   if (unveraendert(angesehen, angesehen && filmStand(docs(angesehen.stand)))) {
     return { code: 0, zeilen: [`Aktuell (${wann(angesehen)}): seither hat sich nichts geändert.`] };
   }
+  const geprueft = json(GEPRUEFT), schon = schonGeprueft(geprueft, online.sha256, geprueft?.stand && filmStand(docs(geprueft.stand)));
+  if (schon) return schon;
   // Nur an der Bühne ist an den Seitenbildern nichts zu vergleichen
   if (pfade.every((p) => gruppe(p) === "buehne")) return laufSchreiben(urteil({ geaendert: pfade }), online.sha256, jetzt, []);
 
   console.log(`Geändert:\n${liste(pfade)}`);
   const ablage = ablageOrt();
   const summe = pruefsumme(join(ablage, "einfuehrung.mp4"));
-  if (summe === "fehlt") nicht(`kein letzter Bau unter ${ablage}`);
+  if (summe === "fehlt") nicht(`kein letzter Bau unter ${ablage}${abgebrochen(ablage)}`);
   if (summe !== online.sha256) nicht(`der letzte Bau unter ${ablage} gehört nicht zum Film online (andere Prüfsumme der MP4)`);
 
   const d = laden(), ordner = LAUF, cache = join(WURZEL, "film", "build", "cache");
@@ -158,9 +182,11 @@ async function main() {
     console.log(berichtZeilen(ergebnis).join("\n"));
     const boegen = await boegenVergleich(br, ergebnis, join(ordner, "boegen"));
     fortschritt.ende(true);
-    const stand = filmStand([...docs(online.stand), ...web.geladen]);   // auch was die Seite neu dazulädt
-    return laufSchreiben(urteil({ geaendert: pfade, vergleich: ergebnis, boegen, angesehen }), online.sha256, stand,
-      ergebnis.filter((e) => e.abweichend).map(({ nr, name }) => ({ nr, name })));
+    // geprüft ist die Fassung vom Anfang und, was die Seite neu dazulädt, so wie ausgeliefert
+    const stand = beimBau(jetzt, web.geladen);
+    const ausgang = urteil({ geaendert: pfade, vergleich: ergebnis, boegen, angesehen });
+    if (ausgang.code === 0) gepruefMerken({ film: online.sha256, datum: heute(), stand }, { pfade });
+    return laufSchreiben(ausgang, online.sha256, stand, ergebnis.filter((e) => e.abweichend).map(({ nr, name }) => ({ nr, name })));
   } finally { await br.close(); await web.zu(); }
 }
 

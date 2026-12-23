@@ -1,5 +1,6 @@
 // Die echte Seite in Chrome ohne Fenster, Bild für Bild mit der Filmuhr (filmuhr.js). Playwright kommt wie bei
 // tools/bilder.cjs von außerhalb (tools/browser.cjs: NODE_PATH, sonst der Zwischenspeicher von npx), Chrome über CHROME.
+import { createHash } from "node:crypto";
 import http from "node:http";
 import { createReadStream, existsSync, statSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -16,17 +17,33 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
   ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
   ".wav": "audio/wav", ".woff2": "font/woff2" };
 
-// Server für das Repo auf einem freien Port; `geladen`: alles, was er ausgeliefert hat (Pfade im Repo)
+// Prüfsumme eines Dateiinhalts; aus Textdateien sind die Versionsstempel ?v=… herausgerechnet
+const TEXT = new Set([".html", ".js", ".mjs", ".css", ".json", ".svg", ".toml", ".py"]);
+export function summe(pfad, inhalt) {
+  const b = TEXT.has(extname(pfad)) ? Buffer.from(inhalt.toString("latin1").replace(/\?v=[0-9a-f]{8}/g, ""), "latin1") : inhalt;
+  return createHash("sha256").update(b).digest("hex");
+}
+
+/* Server für das Repo auf einem freien Port; `geladen`: alles, was er ausgeliefert hat (Pfad im Repo -> bei Dateien unter
+ * docs/ die Prüfsumme dessen, was beim ersten Mal hinausging, sonst null) */
 export function server(wurzel = WURZEL) {
-  const geladen = new Set();
+  const geladen = new Map();
   return new Promise((ok) => {
     const s = http.createServer((req, res) => {
       let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
       if (p.endsWith("/")) p += "index.html";
       const f = join(wurzel, p);
       if (!f.startsWith(wurzel + sep) || !existsSync(f) || statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
-      geladen.add(relative(wurzel, f).split(sep).join("/"));
+      const pfad = relative(wurzel, f).split(sep).join("/");
       res.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+      // gemerkt wird genau, was hinausgeht: eine spätere Änderung an der Datei ändert den Stand dieses Baus nicht
+      if (pfad.startsWith("docs/") && !geladen.has(pfad)) {
+        const inhalt = readFileSync(f);
+        geladen.set(pfad, summe(pfad, inhalt));
+        res.end(inhalt);
+        return;
+      }
+      if (!geladen.has(pfad)) geladen.set(pfad, null);
       createReadStream(f).pipe(res);
     }).listen(0, "127.0.0.1", () => ok({ basis: `http://127.0.0.1:${s.address().port}`, geladen, zu: () => new Promise((r) => { s.closeAllConnections(); s.close(r); }) }));
   });

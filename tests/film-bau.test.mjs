@@ -5,16 +5,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Fortschritt, dauerText, lastSatz, restGesamt, schrittRest, staende, tmpAufraeumen, vorgaben } from "../film/fortschritt.mjs";
 import { standZeilen } from "../film/stand.mjs";
 import { ablegen, holen, jpegBreite, maengel } from "../film/ablage.mjs";
 import { bauOrdner } from "../film/laeufe.mjs";
-import { abweichung, berichtZeilen, bleibend, deutlichste, istAnders, sichtbar, vergleichen, zuordnen } from "../film/vergleich.mjs";
-import { filmStand, geaendert, gruppe, pruefsumme, standErneuern, WERKZEUG } from "../film/seitenstand.mjs";
-import { gueltig, merken, unveraendert, urteil, weigerung } from "../film/aktuell.mjs";
+import { abweichung, berichtZeilen, bleibend, deutlichste, sichtbar, unterschied, vergleichen, zuordnen } from "../film/vergleich.mjs";
+import { beimBau, filmStand, geaendert, gruppe, pruefsumme, standErneuern, standNachFilm, standNachLaeufen, standVerwerfen, WERKZEUG } from "../film/seitenstand.mjs";
+import { gepruefMerken, gueltig, kannKlingen, merken, schonGeprueft, unveraendert, urteil, weigerung } from "../film/aktuell.mjs";
+import { server } from "../film/seite.mjs";
 import { bogenPlan, filmzeit } from "../film/buehne/bogen.mjs";
 
 const weg = [];
@@ -137,14 +138,31 @@ function seite({ rollen = 0, wort = 0, knopf = true, rauschen = 0, ton = 0, rand
 test("Vergleich: Rauschen und ein Übergang am Knopf sind gleich; gerollt, anderes Wort, fehlender Knopf fallen auf", () => {
   const a = seite();
   assert.equal(abweichung(a, seite()), 0);
-  assert.equal(istAnders(abweichung(a, seite({ rauschen: 20 }))), false);
-  assert.equal(istAnders(abweichung(a, seite({ ton: 24 }))), false, "Knopf um eine Spur heller");
+  const istAnders = (x, y) => !!unterschied(x, y);
+  assert.equal(istAnders(a, seite({ rauschen: 20 })), false);
+  assert.equal(istAnders(a, seite({ ton: 6 })), false, "Knopf um eine Spur heller");
   for (const [was, b] of [["drei Zeilen gerollt", seite({ rollen: 6 })], ["anderes Wort", seite({ wort: 1 })], ["Knopf fehlt", seite({ knopf: false })]]) {
-    assert.equal(istAnders(abweichung(a, b)), true, was);
+    assert.equal(istAnders(a, b), true, was);
   }
-  assert.equal(istAnders(abweichung(a, seite({ rand: 10 }))), true, "70 Pixel (0,012 %): andere Spaltenbreiten am Rand");
-  assert.equal(istAnders(abweichung(a, seite({ rand: 3 }))), false, "21 Pixel");
+  assert.equal(istAnders(a, seite({ rand: 10 })), true, "70 Pixel (0,012 %): andere Spaltenbreiten am Rand");
+  assert.equal(istAnders(a, seite({ rand: 3 })), false, "21 Pixel");
   assert.equal(abweichung(a, a.subarray(3)), 1, "andere Größe");
+});
+
+test("Vergleich: eine leichte Farbänderung auf großer Fläche fällt auf, eine kleine Fläche nicht", () => {
+  // Grund in einer Farbe, darauf ein Kasten: 200 x 100 Pixel sind 3,4 % der Seite, 50 x 50 sind 0,4 %
+  const farbe = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const bild = (hex, breit, hoch) => {
+    const p = Buffer.alloc(B * H * 3, 128), f = farbe(hex);
+    for (let y = 0; y < hoch; y++) for (let x = 0; x < breit; x++) p.set(f, (y * B + x) * 3);
+    return p;
+  };
+  for (const [vorher, nachher] of [["#fff6e0", "#e6f0ff"], ["#ffffff", "#ffe0e0"], ["#2e7d32", "#2e7d52"]]) {
+    const u = unterschied(bild(vorher, 200, 100), bild(nachher, 200, 100));
+    assert.ok(u && u.anteil === 0 && u.farbe > 0.03, `${vorher} -> ${nachher}`);
+    assert.equal(unterschied(bild(vorher, 50, 50), bild(nachher, 50, 50)), null, "kleine Fläche");
+  }
+  assert.equal(unterschied(bild("#808080", B, H), bild("#868686", B, H)), null, "6 Stufen auf der ganzen Seite");
 });
 
 test("Vergleich: ein kleiner Unterschied zählt erst, wenn er bleibt; ein großer sofort", () => {
@@ -185,7 +203,7 @@ test("Aktuell: die drei Antworten", () => {
   assert.equal(urteil({ geaendert: [] }).code, 0);
   const nichts = urteil({ geaendert: ["docs/viewer/viewer.js"], vergleich: [{ nr: 5, name: "x", alt: 5, anders: [] }] });
   assert.equal(nichts.code, 0);
-  assert.match(nichts.zeilen.join("\n"), /zu sehen ist davon nichts:\n {2}docs\/viewer\/viewer\.js$/);
+  assert.match(nichts.zeilen.join("\n"), /zu sehen ist davon nichts:\n {2}docs\/viewer\/viewer\.js\n/);
   const seite = urteil({ geaendert: ["docs/style.css"], vergleich: [{ nr: 5, name: "Singen", alt: 5, fotos: 40, ohne: 0, anders: [{ t: 67.5 }] }], boegen: ["b.jpg"] });
   assert.equal(seite.code, 1);
   assert.match(seite.zeilen.join("\n"), /die Seite sieht in Szene 5 ab 1:07 anders aus \(1 von 40 Fotos\)/);
@@ -301,10 +319,73 @@ test("stand.json beim Bau: jeder Schritt erneuert nur, was er neu macht", () => 
   assert.deepEqual(standErneuern(standErneuern({ ...alt, "docs/weg.js": "0" }, neu, { laeufe: true }), neu, { film: true }), neu);
 });
 
+test("stand.json gehört zur ganzen MP4: bis dahin wartet der neue Stand in stand-laeufe.json", () => {
+  const o = ordner(), lies = (n) => (existsSync(join(o, n)) ? JSON.parse(readFileSync(join(o, n), "utf8")) : null);
+  const stand = (wort) => ({ "docs/a.js": wort, "film/drehbuch.toml": wort, "film/video.mjs": wort });
+  assert.equal(standNachLaeufen(o, stand("1"), { teil: true }), false, "--szene ohne früheren Stand");
+  assert.equal(standNachFilm(o, stand("1")), false, "--nur-film ohne früheren Stand");
+  assert.deepEqual(inhalt(o), []);
+  // voller Bau
+  standNachLaeufen(o, stand("1"));
+  assert.equal(lies("stand.json"), null, "nach dem Ton abgebrochen: noch keine MP4");
+  standNachFilm(o, stand("1"));
+  assert.deepEqual([lies("stand.json"), lies("stand-laeufe.json")], [stand("1"), null]);
+  // --szene in voller Größe, Drehbuch geändert: die MP4 ist die alte, stand.json bleibt
+  standNachLaeufen(o, stand("2"), { teil: true });
+  assert.equal(lies("stand.json")["film/drehbuch.toml"], "1");
+  assert.equal(lies("stand-laeufe.json")["film/drehbuch.toml"], "2");
+  // --nur-film nimmt den wartenden Stand mit
+  standNachFilm(o, stand("3"));
+  assert.deepEqual(lies("stand.json"), { "docs/a.js": "1", "film/drehbuch.toml": "2", "film/video.mjs": "3" });
+  assert.equal(lies("stand-laeufe.json"), null);
+  // fremde Bühne: kein stand.json, der Stand der Läufe bleibt für den nächsten Lauf mit der Bühne im Repo
+  standVerwerfen(o);
+  assert.equal(lies("stand.json"), null);
+  standNachFilm(o, stand("4"));
+  assert.equal(lies("stand.json")["film/drehbuch.toml"], "2");
+});
+
+test("Stand vom Anfang: was der Server zuerst ausgeliefert hat, gilt, auch wenn sich die Datei danach ändert", async () => {
+  const o = ordner();
+  schreibe(join(o, "docs", "a.js"), 'import "./x.js?v=0123abcd";');
+  const web = await server(o), holeA = async () => (await fetch(`${web.basis}/docs/a.js`)).text();
+  try {
+    assert.equal(await holeA(), 'import "./x.js?v=0123abcd";');
+    const erste = web.geladen.get("docs/a.js");
+    assert.equal(erste, pruefsumme(join(o, "docs", "a.js")));
+    writeFileSync(join(o, "docs", "a.js"), "geändert");
+    assert.equal(await holeA(), "geändert");
+    assert.equal(web.geladen.get("docs/a.js"), erste);
+    assert.deepEqual(beimBau({ "film/ton.mjs": "t", "docs/songs/x.json": "s" }, web.geladen), { "docs/a.js": erste, "docs/songs/x.json": "s", "film/ton.mjs": "t" });
+  } finally { await web.zu(); }
+});
+
+test("Ohne Befund geprüft: beim nächsten Mal sofort, nur für denselben Film und denselben Stand", () => {
+  const ziel = join(ordner(), "cache", "geprueft.json"), stand = { "docs/a.js": "1" };
+  gepruefMerken({ film: "abc", datum: "2026-12-23", stand }, { pfade: ["docs/style.css"], ziel });
+  const g = JSON.parse(readFileSync(ziel, "utf8"));
+  assert.deepEqual(inhalt(dirname(ziel)), ["geprueft.json"]);
+  assert.deepEqual(schonGeprueft(g, "abc", stand), { code: 0, zeilen: ["Aktuell: seit der Prüfung am 2026-12-23 hat sich nichts geändert."] });
+  assert.equal(schonGeprueft(g, "anderer", stand), null);
+  assert.equal(schonGeprueft(g, "abc", { "docs/a.js": "2" }), null);
+  assert.equal(schonGeprueft(null, "abc", stand), null);
+  gepruefMerken({ film: "abc", datum: "2026-12-23", stand }, { pfade: ["docs/js/film.js"], ziel });
+  assert.match(schonGeprueft(JSON.parse(readFileSync(ziel, "utf8")), "abc", stand).zeilen[1], /auch den Ton/);
+});
+
+test("Hinweis zum Ton: bei Werkzeug, Skripten, Liedern und Klängen der Seite", () => {
+  for (const p of ["film/ton.mjs", "docs/js/synth.js", "docs/songs/stille-nacht.json", "docs/klang/x.wav"]) assert.equal(kannKlingen(p), true, p);
+  for (const p of ["docs/style.css", "docs/index.html", "docs/viewer/svg/a.svg", "film/drehbuch.toml", "film/buehne/js/kern.js"]) assert.equal(kannKlingen(p), false, p);
+  const u = (p) => urteil({ geaendert: [p], vergleich: [] }).zeilen.join("\n");
+  assert.match(u("docs/js/synth.js"), /auch den Ton/);
+  assert.doesNotMatch(u("docs/style.css"), /auch den Ton/);
+});
+
 test("film/online.json: ein Film mit Prüfsumme und Stand", () => {
   const o = JSON.parse(readFileSync(new URL("../film/online.json", import.meta.url), "utf8"));
   assert.deepEqual(Object.keys(o), ["datei", "sha256", "bytes", "dauer", "datum", "commit", "vorher", "stand"]);
   assert.match(o.sha256, /^[0-9a-f]{64}$/);
+  if (o.stand === null) return;   // --zurueck holt einen Film, dessen Stand nirgends mehr steht
   assert.ok(Object.keys(o.stand).some((p) => p.startsWith("docs/")));
   for (const s of Object.values(o.stand)) assert.match(s, /^[0-9a-f]{64}$/);
 });
@@ -339,32 +420,60 @@ function bau() {
   return o;
 }
 const inhalt = (o) => readdirSync(o).sort();
+// eine online.json, die den künstlichen Film nennt
+function onlineFuer(mp4 = "einfuehrung.mp4", stand = { "film/drehbuch.toml": "abc" }) {
+  const datei = join(ordner(), "online.json");
+  writeFileSync(datei, JSON.stringify({ sha256: createHash("sha256").update(mp4).digest("hex"), stand }));
+  return datei;
+}
 const DAZU = ["buehne-bilder", "cache", "einfuehrung.mp4", "film.json", "pegel.json", "seite", "stand.json", "ton-vokal.wav"];
 
 test("Ablegen: prüft, kopiert ohne Entwürfe, Skizze und Bögen und tauscht erst dann", async () => {
-  const quelle = bau(), ziel = join(ordner(), "letzter-bau");
+  const quelle = bau(), ziel = join(ordner(), "letzter-bau"), online = onlineFuer();
   assert.deepEqual(maengel(quelle), []);
-  await ablegen(quelle, { ziel });
+  await ablegen(quelle, { ziel, online });
   assert.deepEqual(inhalt(ziel), DAZU);
   assert.equal(readFileSync(join(ziel, "buehne-bilder", "00002.png"), "utf8"), "buehne 00002");
   // ein zweites Mal ersetzt den ersten; echte Kopie: was danach in der Quelle geschrieben wird, ändert die Ablage nicht
   writeFileSync(join(quelle, "pegel.json"), "neu");
-  await ablegen(quelle, { ziel });
+  await ablegen(quelle, { ziel, online });
   writeFileSync(join(quelle, "pegel.json"), "noch neuer");
   assert.equal(readFileSync(join(ziel, "pegel.json"), "utf8"), "neu");
   assert.deepEqual(inhalt(dirname(ziel)), ["letzter-bau"]);
 });
 
 test("Ablegen: ein unvollständiger Bau oder zu wenig Platz lassen die Ablage, wie sie ist", async () => {
-  const quelle = bau(), ziel = join(ordner(), "letzter-bau");
-  await ablegen(quelle, { ziel });
-  await assert.rejects(ablegen(quelle, { ziel, frei: () => 10 }), /Zu wenig Platz/);
+  const quelle = bau(), ziel = join(ordner(), "letzter-bau"), online = onlineFuer();
+  await ablegen(quelle, { ziel, online });
+  await assert.rejects(ablegen(quelle, { ziel, online, frei: () => 10 }), /Zu wenig Platz/);
   assert.deepEqual(inhalt(dirname(ziel)), ["letzter-bau"]);
   unlinkSync(join(quelle, "buehne-bilder", "00001.png"));
-  await assert.rejects(ablegen(quelle, { ziel }), /buehne-bilder: 1 von 3 Bildern fehlen/);
+  await assert.rejects(ablegen(quelle, { ziel, online }), /buehne-bilder: 1 von 3 Bildern fehlen/);
   unlinkSync(join(quelle, "seite", "02", "00002.jpg"));
   unlinkSync(join(quelle, "einfuehrung.mp4"));
   assert.match(maengel(quelle).join("\n"), /seite\/02: 1 von 3[\s\S]*einfuehrung\.mp4 fehlt/);
+  assert.deepEqual(inhalt(ziel), DAZU);
+});
+
+test("Ablegen: nur der Film online, und nie über einen Ordner, der kein Bau ist", async () => {
+  const quelle = bau(), ziel = join(ordner(), "letzter-bau");
+  await assert.rejects(ablegen(quelle, { ziel, online: onlineFuer("ein anderer Film") }), /nicht der Film online[\s\S]*--hoch/);
+  await assert.rejects(ablegen(quelle, { ziel, online: join(ordner(), "fehlt.json") }), /nicht der Film online/);
+  assert.equal(existsSync(ziel), false);
+  const fremd = ordner();
+  schreibe(join(fremd, "wichtig.txt"));
+  await assert.rejects(ablegen(quelle, { ziel: fremd, online: onlineFuer() }), /kein Bau \(ohne film\.json\)/);
+  assert.deepEqual(inhalt(fremd), ["wichtig.txt"]);
+});
+
+test("Ablegen: nach einem Abbruch kommt der bisherige letzte Bau zurück; Holen nennt, wo er liegt", async () => {
+  const quelle = bau(), ziel = join(ordner(), "letzter-bau"), online = onlineFuer();
+  await ablegen(quelle, { ziel, online });
+  renameSync(ziel, `${ziel}.alt`);   // abgebrochen zwischen den beiden Umbenennungen
+  await assert.rejects(holen(join(ordner(), "build"), { quelle: ziel }), /letzter-bau\.alt: node film\/bauen\.mjs --ablegen stellt ihn wieder her/);
+  const gesagt = [];
+  await assert.rejects(ablegen(join(ordner(), "leer"), { ziel, online, sag: (z) => gesagt.push(z) }), /kein vollständiger Bau/);
+  assert.match(gesagt.join("\n"), /wiederhergestellt/);
   assert.deepEqual(inhalt(ziel), DAZU);
 });
 
@@ -385,7 +494,7 @@ test("Ablegen: Fotos aus einem Entwurf und eine Skizze werden abgelehnt", () => 
 
 test("Holen: kopiert den letzten Bau, überschreibt aber keinen, der schon da ist", async () => {
   const quelle = bau(), ablage = join(ordner(), "letzter-bau"), ziel = join(ordner(), "build");
-  await ablegen(quelle, { ziel: ablage });
+  await ablegen(quelle, { ziel: ablage, online: onlineFuer() });
   schreibe(join(ziel, "skizze", "film.json"));
   schreibe(join(ziel, "cache", "liste-cd.json"));
   await holen(ziel, { quelle: ablage });
@@ -401,7 +510,7 @@ test("Holen: kopiert den letzten Bau, überschreibt aber keinen, der schon da is
 
 test("Holen: fehlt im letzten Bau stand.json, kommt sie aus online.json – nur beim selben Film", async () => {
   const alt = bau(), ablage = join(ordner(), "letzter-bau"), online = join(ordner(), "online.json");
-  await ablegen(alt, { ziel: ablage });
+  await ablegen(alt, { ziel: ablage, online: onlineFuer() });
   unlinkSync(join(ablage, "stand.json"));
   const stand = { "film/drehbuch.toml": "abc" };
   const eintrag = (mp4) => writeFileSync(online, JSON.stringify({ sha256: createHash("sha256").update(mp4).digest("hex"), stand }));
@@ -417,7 +526,9 @@ test("Holen: fehlt im letzten Bau stand.json, kommt sie aus online.json – nur 
   eintrag("ein anderer Film");
   gesagt.length = 0;
   schreibe(join(anderer, "stand.json"), "{}");   // Rest eines anderen Baus
+  schreibe(join(anderer, "stand-laeufe.json"), "{}");
   await holen(anderer, { quelle: ablage, online, sag: (z) => gesagt.push(z) });
   assert.equal(existsSync(join(anderer, "stand.json")), false);
+  assert.equal(existsSync(join(anderer, "stand-laeufe.json")), false);
   assert.match(gesagt.join("\n"), /Hinweis: .*keine stand\.json/);
 });

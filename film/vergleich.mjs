@@ -17,8 +17,11 @@ const BREIT = 540;   // verglichen wird in halber Auflösung, das glättet das R
  * schmalen Streifen der Startseite sind 0,012 %, ein anderes Wort liegt darüber. Chrome erwischt in Szene 10 und 11 einzelne
  * CSS-Übergänge (der Zeitbonus-Balken, eine ausblendende Note) je nach Last in einem anderen Augenblick, bis rund 0,6 %
  * der Pixel. Darum zählt ein Unterschied unter `gross` nur, wenn er bleibt: auch das Foto eine halbe Sekunde davor oder
- * danach ist anders. */
-export const SCHWELLE = { kanal: 32, anteil: 0.00005, gross: 0.01 };
+ * danach ist anders.
+ * `flaeche`: eine leichte Farbänderung auf großer Fläche (mehr als 8 Stufen auf mehr als 1 % der Pixel) – ein anderer
+ * Grundton liegt unter `kanal`. Gemessen an zwei Läufen gegen den letzten Bau bei 8 Stufen: alle Szenen bytegleich außer
+ * den Übergängen in Szene 10 (höchstens 0,25 %) und 11 (höchstens 0,64 %). Sie zählt ebenso erst, wenn sie bleibt. */
+export const SCHWELLE = { kanal: 32, anteil: 0.00005, gross: 0.01, flaeche: { kanal: 8, anteil: 0.01 } };
 
 // Anteil der anderen Pixel zweier gleich großer RGB-Puffer
 export function abweichung(a, b, kanal = SCHWELLE.kanal) {
@@ -29,7 +32,11 @@ export function abweichung(a, b, kanal = SCHWELLE.kanal) {
   }
   return n / (a.length / 3);
 }
-export const istAnders = (anteil, schwelle = SCHWELLE) => anteil > schwelle.anteil;
+// zwei Bilder als Puffer: null, wenn sie als gleich gelten; sonst { anteil (über `kanal`), farbe (über `flaeche.kanal`) }
+export function unterschied(a, b, schwelle = SCHWELLE) {
+  const anteil = abweichung(a, b, schwelle.kanal), farbe = abweichung(a, b, schwelle.flaeche.kanal);
+  return anteil > schwelle.anteil || farbe > schwelle.flaeche.anteil ? { anteil, farbe } : null;
+}
 // von den anderen Fotos einer Szene (`n`: Bildnummer in der Szene) die, die zählen; `abstand`: eine halbe Sekunde in Bildern
 export const bleibend = (anders, abstand, schwelle = SCHWELLE) => anders.filter((x) => x.anteil > schwelle.gross
   || anders.some((y) => Math.abs(y.n - x.n) === abstand));
@@ -64,8 +71,8 @@ async function pruefeFoto(neuDatei, altDatei) {
   const [jetzt, davor] = await Promise.all([readFile(neuDatei), readFile(altDatei).catch(() => null)]);
   if (!davor) return { anteil: 1, altDatei: null };
   if (davor.equals(jetzt)) return null;
-  const anteil = abweichung(await dekodieren(neuDatei), await dekodieren(altDatei));
-  return istAnders(anteil) ? { anteil, altDatei } : null;
+  const u = unterschied(await dekodieren(neuDatei), await dekodieren(altDatei));
+  return u && { ...u, altDatei };
 }
 
 /* neu, alt: Ordner mit film.json und seite/. Je neuer Szene mit Seite:
@@ -123,7 +130,8 @@ export function berichtZeilen(ergebnis) {
 // die deutlichsten Stellen einer Szene: die erste und dann die größten Unterschiede, mindestens eine Sekunde auseinander
 export function deutlichste(anders, zahl = 4) {
   const wahl = anders.slice(0, 1);
-  for (const x of [...anders].sort((a, b) => b.anteil - a.anteil || a.n - b.n)) {
+  const wie = (x) => Math.max(x.anteil, x.farbe || 0);
+  for (const x of [...anders].sort((a, b) => wie(b) - wie(a) || a.n - b.n)) {
     if (wahl.length >= zahl) break;
     if (wahl.every((w) => Math.abs(w.t - x.t) >= 1)) wahl.push(x);
   }
@@ -142,9 +150,10 @@ export async function boegenVergleich(br, ergebnis, ordner) {
     for (const e of geandert) {
       const kacheln = [];
       for (const x of deutlichste(e.anders)) {
-        const prozent = (x.anteil * 100).toFixed(x.anteil < 0.001 ? 2 : 1).replace(".", ",");
+        const nurFarbe = x.anteil <= SCHWELLE.anteil && x.farbe > 0, wert = nurFarbe ? x.farbe : x.anteil;
+        const prozent = (wert * 100).toFixed(wert < 0.001 ? 2 : 1).replace(".", ",");
         kacheln.push({ bild: await url(x.altDatei), text: `${uhr(x.t)} alt` });
-        kacheln.push({ bild: await url(x.neuDatei), text: `${uhr(x.t)} neu (${prozent} % anders)` });
+        kacheln.push({ bild: await url(x.neuDatei), text: `${uhr(x.t)} neu (${prozent} % ${nurFarbe ? "Farbe" : "anders"})` });
       }
       const pfad = join(ordner, `vergleich-szene-${zwei(e.nr)}.jpg`);
       await writeFile(pfad, await zusammensetzen(page, kacheln, { spalten: 4, breit: 380, hoch: 760 }));

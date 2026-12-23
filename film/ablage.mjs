@@ -69,6 +69,15 @@ function dateien(wurzel, p) {
   return statSync(ganz).isDirectory() ? readdirSync(ganz).flatMap((n) => dateien(wurzel, join(p, n))) : [p];
 }
 
+// ein abgebrochenes Ablegen: das Ziel fehlt, der bisherige letzte Bau liegt noch daneben
+const liegtDaneben = (ziel) => !existsSync(ziel) && existsSync(`${ziel}.alt`);
+export const abgebrochen = (ziel = ablageOrt()) => (liegtDaneben(ziel)
+  ? ` – er liegt nach einem abgebrochenen Ablegen unter ${ziel}.alt: node film/bauen.mjs --ablegen stellt ihn wieder her` : "");
+
+const sha256 = async (pfad) => createHash("sha256").update(await readFile(pfad)).digest("hex");
+const onlineLesen = async (pfad) => { try { return JSON.parse(await readFile(pfad, "utf8")); } catch { return null; } };
+const ONLINE = join(WURZEL, "film", "online.json");
+
 const platz = (ordner) => { const s = statfsSync(ordner); return s.bavail * s.bsize; };
 const gb = (x) => `${(x / 1e9).toFixed(1).replace(".", ",")} GB`;
 
@@ -89,10 +98,20 @@ async function kopiere(quelle, ziel, eintraege, frei) {
 }
 
 /* Den Bau unter `quelle` als letzten Bau ablegen: erst prüfen, in einen Nebenordner kopieren, die Kopie prüfen, dann
- * tauschen. Bis dahin bleibt der bisherige letzte Bau, wie er ist. */
-export async function ablegen(quelle, { ziel = ablageOrt(), sag = () => {}, frei = platz } = {}) {
+ * tauschen. Bis dahin bleibt der bisherige letzte Bau, wie er ist. Der letzte Bau gehört immer zum Film online. */
+export async function ablegen(quelle, { ziel = ablageOrt(), sag = () => {}, frei = platz, online = ONLINE } = {}) {
+  if (liegtDaneben(ziel)) {
+    await rename(`${ziel}.alt`, ziel);
+    sag(`Ein abgebrochenes Ablegen: den bisherigen letzten Bau aus ${ziel}.alt wiederhergestellt`);
+  }
   const f = maengel(quelle);
   if (f.length) throw new Error(`${quelle} ist kein vollständiger Bau:\n  ${f.join("\n  ")}`);
+  if ((await onlineLesen(online))?.sha256 !== await sha256(join(quelle, "einfuehrung.mp4"))) {
+    throw new Error(`${join(quelle, "einfuehrung.mp4")} ist nicht der Film online (film/online.json) – abgelegt wird nur, was veröffentlicht ist: zuerst node film/veroeffentlichen.mjs --hoch`);
+  }
+  if (existsSync(ziel) && !existsSync(join(ziel, "film.json"))) {
+    throw new Error(`${ziel} ist da, aber kein Bau (ohne film.json) – nichts geändert. Stimmt FILM_ABLAGE?`);
+  }
   const neu = `${ziel}.neu`, alt = `${ziel}.alt`;
   await rm(neu, { recursive: true, force: true });
   let zahl;
@@ -109,25 +128,24 @@ export async function ablegen(quelle, { ziel = ablageOrt(), sag = () => {}, frei
 /* Ein letzter Bau ohne stand.json (älter als diese Datei): Gehört er zum Film online, steht sein Stand in film/online.json.
  * Sonst bleibt er ohne; er entsteht beim nächsten vollen Bau. In die Ablage wird dabei nichts geschrieben. */
 async function standErgaenzen(ziel, online, sag) {
-  let eintrag = null;
-  try { eintrag = JSON.parse(await readFile(online, "utf8")); } catch { /* ohne online.json kein Stand */ }
-  const sha = createHash("sha256").update(await readFile(join(ziel, "einfuehrung.mp4"))).digest("hex");
-  if (eintrag?.stand && eintrag.sha256 === sha) {
+  const eintrag = await onlineLesen(online);
+  if (eintrag?.stand && eintrag.sha256 === await sha256(join(ziel, "einfuehrung.mp4"))) {
     await writeFile(join(ziel, "stand.json"), JSON.stringify(eintrag.stand, null, 1) + "\n");
     sag("Der letzte Bau hat keine stand.json; sein Film ist der Film online – stand.json aus film/online.json ergänzt");
   } else sag("Hinweis: Der letzte Bau hat keine stand.json und sein Film ist nicht der aus film/online.json – der Stand entsteht erst beim nächsten vollen Bau");
 }
 
 // Den letzten Bau nach `ziel` (film/build) kopieren. Ein dort liegender Bau wird nicht überschrieben.
-export async function holen(ziel, { quelle = ablageOrt(), sag = () => {}, frei = platz, online = join(WURZEL, "film", "online.json") } = {}) {
+export async function holen(ziel, { quelle = ablageOrt(), sag = () => {}, frei = platz, online = ONLINE } = {}) {
   const f = maengel(quelle);
-  if (f.length) throw new Error(`Der letzte Bau (${quelle}) ist nicht vollständig:\n  ${f.join("\n  ")}`);
+  if (f.length) throw new Error(`Der letzte Bau (${quelle}) ist nicht vollständig${abgebrochen(quelle)}:\n  ${f.join("\n  ")}`);
   const liegt = MUSS.filter((e) => existsSync(join(ziel, e)));
   if (liegt.length) throw new Error(`Unter ${ziel} liegt schon ein Bau (${liegt.join(", ")}) – nichts kopiert. Zuerst wegräumen oder umbenennen.`);
   const teil = join(ziel, ".holen");
   await rm(teil, { recursive: true, force: true });
   await mkdir(ziel, { recursive: true });
-  await rm(join(ziel, "stand.json"), { force: true });   // ein übrig gebliebener gehört zu einem anderen Bau
+  // übrig gebliebene Stände gehören zu einem anderen Bau
+  for (const n of ["stand.json", "stand-laeufe.json"]) await rm(join(ziel, n), { force: true });
   try {
     await kopiere(quelle, teil, [...MUSS, ...KANN], frei);
     for (const e of [...MUSS, ...KANN]) {

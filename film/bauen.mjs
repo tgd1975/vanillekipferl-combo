@@ -17,10 +17,14 @@
 // --filmseite  nur die Filmseite aus dem Drehbuch (ohne Chrome, Sprache und Ton)
 // --nur-film   nur Bühne und MP4 aus dem, was unter film/build/ schon liegt (Seitenbilder, film.json, ton-*.wav);
 //              mit --entwurf aus film/build/entwurf/
-// --holen      den letzten Bau nach film/build kopieren; --ablegen: film/build geprüft als letzten Bau ablegen
+// --holen      den letzten Bau nach film/build kopieren; --ablegen: film/build geprüft als letzten Bau ablegen – nur
+//              den Film, der online ist (film/online.json)
+//
+// film/build/stand.json gehört immer zur ganzen MP4 dort (Prüfsummen vom Start des Baus); nach Läufen ohne fertige ganze
+// MP4 wartet der neuere Stand in stand-laeufe.json. Jeder Lauf, der in film/build schreibt, verwirft zuerst pruefung.json.
 //
 // Browser-Profile und Zwischendateien liegen unter ~/.cache/vanillekipferl-film/tmp (/tmp ist dafür oft zu klein).
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -33,7 +37,7 @@ import { bauOrdner, cacheVorfuellen, seitenLaeufe, sprache, vertonen, RASTER, VO
 import { buehneBilder, mp4, vorschauBild } from "./video.mjs";
 import { filmSeite } from "./filmseite.mjs";
 import { filmBoegen } from "./buehne/bogen.mjs";
-import { filmStand, standErneuern } from "./seitenstand.mjs";
+import { beimBau, filmStand, geaendert, imFilm, standNachFilm, standNachLaeufen, standVerwerfen } from "./seitenstand.mjs";
 import { berichtZeilen, boegenVergleich, vergleichen } from "./vergleich.mjs";
 
 const { values: a } = parseArgs({ options: { szene: { type: "string" },
@@ -49,7 +53,8 @@ const ARTEN = a.floete ? [VOKAL, FLOETE] : [VOKAL];
 const start = Date.now();
 const sag = (text) => console.log(`[${String(Math.round((Date.now() - start) / 1000)).padStart(3)} s] ${text}`);
 const ende = (text) => { console.error(text); process.exit(1); };
-const buehne = resolve(a.buehne || join(WURZEL, "film", "buehne", "index.html"));
+const BUEHNE = join(WURZEL, "film", "buehne", "index.html");
+const buehne = resolve(a.buehne || BUEHNE);
 const VORSCHAU = join(WURZEL, "docs", "film", "vorschau.jpg");
 const VORSCHAU_QUER = join(WURZEL, "docs", "film", "vorschau-quer.jpg");   // der Ausschnitt für die Startseite
 const FILMSEITE = join(WURZEL, "docs", "film", "index.html");
@@ -81,14 +86,23 @@ function ohneZeichnung(szenen) {
   return szenen.map((s) => s.nr).filter((nr) => !da.has(nr));
 }
 
-/* stand.json beim Bau: die Prüfsummen dessen, woraus er gerade entstanden ist (seitenstand.mjs). Fehlt der bisherige
- * Stand und erneuert dieser Lauf nur einen Teil, bleibt er weg – ein halber Stand hielte Altes für aktuell. */
-function standSchreiben(geladen, was) {
-  const datei = join(BUILD, "stand.json");
-  let alt = null;
-  try { alt = JSON.parse(readFileSync(datei, "utf8")); } catch { /* noch keiner */ }
-  if (!alt && (was.teil || !was.laeufe)) return sag("Kein stand.json im Bau: der Stand entsteht beim nächsten vollen Bau");
-  writeFileSync(datei, JSON.stringify(standErneuern(alt || {}, filmStand(geladen), was), null, 1) + "\n");
+const OHNE_STAND = "Kein stand.json im Bau: der Stand entsteht beim nächsten vollen Bau";
+// die alte Prüfung gehört nicht mehr zu dem, was gleich in film/build entsteht
+const pruefungVerwerfen = () => rm(join(BUILD, "pruefung.json"), { force: true });
+
+// stand.json zur eben geschriebenen ganzen MP4 (seitenstand.mjs)
+function standZurMp4() {
+  if (buehne !== BUEHNE) {
+    standVerwerfen(BUILD);
+    return sag("--buehne: diese MP4 ist nicht aus der Bühne im Repo – stand.json gelöscht, --hoch lehnt sie ab");
+  }
+  if (!standNachFilm(BUILD, anfang)) sag(OHNE_STAND);
+}
+
+// Was sich während des Baus geändert hat, steht im Stand noch in der Fassung vom Anfang: --hoch merkt es
+function waehrenddessen(stand, nurFilm = false) {
+  const anders = geaendert(stand, filmStand(Object.keys(stand).filter((p) => p.startsWith("docs/")))).filter((p) => !nurFilm || imFilm(p));
+  if (anders.length) sag(`während des Baus geändert: ${anders.join(", ")} – im Stand steht die Fassung vom Anfang; vor dem Veröffentlichen noch einmal bauen`);
 }
 
 // Bühne Bild für Bild und daraus die MP4: der ganze Film (oder mit --szene eine Szene)
@@ -109,9 +123,10 @@ async function filmBilder(br, web, dauer, fortschritt) {
     await mp4(ordner, fps, join(AUS, `ton-${art}.wav`), ziel, { ab: von / fps, bilder: bis - von, entwurf: a.entwurf,
       melde: (n) => fortschritt.melde((i + n / (bis - von)) / ARTEN.length) });
     sag(`  ${ziel}`);
+    // nur die ganze MP4 in voller Größe ist der Film (ein Entwurf oder eine Szene ändert seinen Stand nicht); gleich nach
+    // ihr, damit ein Abbruch danach keine neue MP4 mit altem Stand zurücklässt
+    if (i === 0 && !zusatz) standZurMp4();
   }
-  // nur die ganze MP4 in voller Größe ist der Film; ein Entwurf oder eine Szene ändert seinen Stand nicht
-  if (!zusatz) standSchreiben([], { film: true });
 }
 
 if (a.holen && a.ablegen) ende("--holen oder --ablegen, nicht beides");
@@ -134,6 +149,8 @@ if (a.vorschau) {
 
 if (a.skizze && (a.szene !== undefined || a.entwurf || a["nur-film"] || a.buehne)) ende("--skizze zeigt immer den ganzen Film: ohne --szene, --entwurf, --nur-film und --buehne");
 const d = laden();
+// Drehbuch, Werkzeug und Bühne, wie sie beim Start sind (nur der volle Bau führt einen Stand)
+const anfang = a.skizze || a.entwurf ? null : filmStand();
 if (!a.skizze) await filmseite(d);
 const nur = a.szene === undefined ? null : d.szene.findIndex((s) => s.nr === +a.szene);
 if (nur === -1) ende(`Szene ${a.szene} steht nicht im Drehbuch (${d.szene.map((s) => s.nr).join(", ")})`);
@@ -155,8 +172,10 @@ if (a["nur-film"]) {
   if (da.dauer !== gesamtDauer(d)) ende(`${AUSKURZ}/film.json passt nicht zum Drehbuch: ${ohne}`);
   const fehlt = ARTEN.filter((x) => !existsSync(join(AUS, `ton-${x}.wav`)));
   if (fehlt.length) ende(`${AUSKURZ}/ton-${fehlt[0]}.wav fehlt: ${ohne}`);
+  if (!a.entwurf) await pruefungVerwerfen();
   const web = await server(), br = await browser();
   try { await filmBilder(br, web, da.dauer, fortschritt); } finally { await br.close(); await web.zu(); }
+  if (anfang) waehrenddessen(anfang, true);
   fertig();
   process.exit(0);
 }
@@ -172,18 +191,19 @@ if (a.skizze) {
   if (cache) cacheVorfuellen(cache, join(ablageOrt(), "cache"));
 }
 await mkdir(AUS, { recursive: true });
+if (!a.skizze && !a.entwurf) await pruefungVerwerfen();
 const web = await server(), br = await browser();
 try {
   fortschritt.schritt("seiten");
   sag(`Seite: Läufe, ${parallel} nebeneinander`);
   const { film } = await seitenLaeufe(d, { br, basis: web.basis, ordner: join(AUS, "seite"), cache, parallel, nur,
     raster: a.skizze ? RASTER : 1, entwurf: a.entwurf, floete: a.floete, sag, melde: (p) => fortschritt.melde(p) });
-  const geladen = [...web.geladen];   // was die Läufe von docs/ geladen haben, gehört zum Stand
+  const stand = anfang && beimBau(anfang, web.geladen);   // was die Läufe von docs/ geladen haben, gehört zum Stand
 
   fortschritt.schritt("ton");
   vertonen(d, film, { saetze, laengen, ordner: AUS, floete: a.floete, raster: a.skizze ? RASTER : 1, sag });
   sag("film.json geschrieben");
-  if (!a.skizze && !a.entwurf) standSchreiben(geladen, { laeufe: true, teil: nur !== null });
+  if (stand && !standNachLaeufen(BUILD, stand, { teil: nur !== null })) sag(OHNE_STAND);
 
   if (!a.skizze) await filmBilder(br, web, film.dauer, fortschritt);
   else {
@@ -203,5 +223,6 @@ try {
     sag(`Bögen (${boegen.length + alt.length}):`);
     for (const p of [...boegen, ...alt]) console.log(`  ${p}`);
   }
+  if (stand) waehrenddessen(stand);
   fertig();
 } finally { await br.close(); await web.zu(); }
