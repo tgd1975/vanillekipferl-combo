@@ -91,7 +91,7 @@ export async function tippeMitKlicks(seite, selektor, name, tippen = () => seite
 
 export const probeOeffnen = async (br, basis, d, extra = {}) => {
   const seite = await Seite.oeffnen(br, basis, uebungsSeite(d),
-    { szene: d.szene[0].nr, fps: d.fps, saat: d.saat.seite, speicher: { "vk.film": "1" }, sekunden: gesamtDauer(d) + 60, ...extra });
+    { szene: d.szene[0].nr, fps: d.fps, saat: d.saat.seite, speicher: { "vk.film": "aus" }, sekunden: gesamtDauer(d) + 60, ...extra });
   await seite.geladen("!!document.querySelector('#pages svg') && /Schritt/.test(document.getElementById('schrittName').textContent)", "Notenblatt und Lernpfad");
   await seite.laufen(1);
   return seite;

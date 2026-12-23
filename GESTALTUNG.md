@@ -254,16 +254,21 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   `ul.pages`, jeder Eintrag beisammen, umgebrochen nur nach „·“; am Handy unter dem Knopf). Je Stück derselbe Aufbau,
   nur Kennung, Texte und Kacheln wechseln (`tests/startseite.test.mjs` nennt ihn; `tools/lied.py` schreibt die Blöcke aus `docs/songs/index.json`, frühere Jahre stehen in `details.pdf-liste.fruehere` unter „Frühere Jahre“). Die Kacheln stehen am Handy in zwei Spalten
   (E-10), Raster `repeat(2, 1fr)`, Lücke 8px, Höhe ca. 90px (mit Stand-Pille ca. 105px); die Knöpfe nehmen dort die volle Breite.
-- **Filmkarte** (`.filmkarte`, Startseite): eine einzige Zeile „▶ Zu viele Knöpfe? Drei Tipps genügen.“, die zur Filmseite
-  führt, rechts ✕ (44 × 44px, 8px Abstand). Fläche und Rahmen wie eine Karte, ▶ in Akzent, Text in Schriftfarbe – kein
-  Hauptknopf. Am Handy höchstens .92rem, schmaler mit der Fensterbreite (3.7vw), damit es auch bei 320px eine Zeile bleibt. Ohne Skript versteckt; weg mit ✕ oder sobald
-  Teil 1 des Films gesehen ist (`vk.film`, `docs/js/film.js`), und kommt nicht wieder. Sie darf die erste Kachelreihe am Handy
-  aus dem ersten Bild schieben (Konzept Einführungsfilm, E-4, E-10); `tools/layout-pruefen.cjs` rechnet dafür ihre Höhe heraus,
-  höchstens 60px – also nur, solange sie einzeilig ist.
-- **Startseite, Aufbau**: Titel → „Weiter üben“ (nur nach dem ersten Üben) → Filmkarte → Abzeichen-Reihe → Inhaltsangabe → Gruppen. Die Inhaltsangabe
+- **Film-Block** (`.filmkarte`, Startseite): eine Karte mit dem Vorschaubild `film/vorschau-quer.jpg` (16:9, Ecken 9px)
+  links, rechts Titel „Drei Tipps genügen“, eine gedämpfte Zeile und die Checkbox „Nicht mehr anzeigen“ (Zeile 44px hoch,
+  Häkchen 20px in Akzent). Über dem Bild ein Play-Zeichen als SVG (30 % der Bildbreite, dunkler Kreis, weißer Rand und
+  weißes Dreieck – in beiden Schemata gleich, weil das Bild hell ist), zwischen den Figuren, kein Gesicht verdeckt. Ein
+  einziger Link (Titel samt Zeile), seine Fläche deckt die ganze Karte, die Checkbox liegt darüber; Fokus mit Rahmen um die
+  Karte. Kein Hauptknopf. Bild 240px breit, am Handy 42 % der Karte. Ohne Skript versteckt; weg nur durch die Checkbox
+  (`vk.film` = `aus`, `docs/js/film.js`) und erst beim nächsten Laden bzw. Zurückkommen, solange sie angekreuzt ist, steht
+  darunter „Ab dem nächsten Mal weg – der Film bleibt unter 🔧 Werkzeuge.“ Er darf die erste Kachelreihe am Handy aus dem
+  ersten Bild schieben (Konzept Einführungsfilm, E-4, E-10, geändert 2026-12-23); `tools/layout-pruefen.cjs` rechnet dafür
+  seine Höhe heraus, höchstens 135px.
+- **Startseite, Aufbau**: Titel → „Weiter üben“ (nur nach dem ersten Üben) → Film-Block → Abzeichen-Reihe → Inhaltsangabe → Gruppen. Die Inhaltsangabe
   (`nav.inhalt`) hat drei Kästchen nebeneinander, auch am Handy: Rand oben 4px in der Farbe der Gruppe, Titel als kleine
   Großbuchstaben (keine Tippfläche), darunter die Einträge als Sprunglinks (auf Touch 44px hoch); die Stücke trägt das Skript
-  aus den Stück-Blöcken ein. Jede Gruppe (`div.gruppe.gr-…` mit `h2.gruppe-titel`, Linie bis zum Rand) hält ihre Karten; jede
+  aus den Stück-Blöcken ein. Unter „Werkzeuge“ stehen auch „Einführungsfilm“ und „Hilfe“ (Handbuch). Am Handy richten sich
+  die Spalten nach dem Inhalt, lange Wörter haben weiche Trennstellen (`&shy;`). Jede Gruppe (`div.gruppe.gr-…` mit `h2.gruppe-titel`, Linie bis zum Rand) hält ihre Karten; jede
   Karte darin hat links 5px Rand in der Gruppenfarbe. Reihenfolge: Stücke, Trainer (Gesangstrainer, Lagentrainer, Notenlesetrainer), Werkzeuge
   (Stimmgerät, „Welche Stimmlage habe ich?“). Ein kleines Werkzeug ohne Auswahl ist eine **kompakte Karte** (`.song.kompakt`):
   Titel 1.1rem und Metazeile links, rechts ein schlichter Knopf `.btn` mit Rahmen und Schrift in der Gruppenfarbe (kein Hauptknopf).

@@ -29,7 +29,7 @@ QUELLEN = ["index.html", "viewer/index.html", "gesang/index.html", "lagen/index.
 MUSTER = [
     re.compile(r"""(from\s+["'])(\.{1,2}/[^"'?]+\.js)(\?v=[0-9a-f]{8})?(["'])"""),
     re.compile(r"""(new URL\(["'])(\.{1,2}/[^"'?]+\.js)(\?v=[0-9a-f]{8})?(["'])"""),
-    re.compile(r"""((?:href|src)=")([^":?#]+\.(?:js|css))(\?v=[0-9a-f]{8})?(")"""),
+    re.compile(r"""((?:href|src)=")([^":?#]+\.(?:js|css|jpg))(\?v=[0-9a-f]{8})?(")"""),
     re.compile(r"""(poster=")([^":?#]+\.jpg)(\?v=[0-9a-f]{8})?(")"""),
 ]
 

@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=48d54ea8"></script>
+<script src="js/thema.js?v=3a3be52c"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=48d54ea8">
-<link rel="stylesheet" href="kopf.css?v=48d54ea8">
-<link rel="stylesheet" href="medaille.css?v=48d54ea8">
+<link rel="stylesheet" href="style.css?v=3a3be52c">
+<link rel="stylesheet" href="kopf.css?v=3a3be52c">
+<link rel="stylesheet" href="medaille.css?v=3a3be52c">
 </head>
 <body>
 <header class="kopf">
@@ -29,10 +29,18 @@
     <a class="btn primary gross" id="weiterKnopf" href="viewer/">weiter üben</a>
   </section>
 
-  <!-- Einführungsfilm (Konzept einfuehrungsfilm.md, E-4, E-10): eine Zeile, weg mit ✕ oder sobald Teil 1 gesehen ist (vk.film, Skript unten) -->
+  <!-- Einführungsfilm (Konzept einfuehrungsfilm.md, E-4, E-10, geändert 2026-12-23): Block mit Vorschaubild, weg nur mit „Nicht mehr anzeigen“
+       (vk.film, Skript unten). Ein Link (Titel samt Zeile), seine Fläche deckt auch das Bild; die Checkbox liegt darüber -->
   <section class="filmkarte" id="filmkarte" aria-label="Einführungsfilm" hidden>
-    <a class="filmkarte-link" href="film/"><span aria-hidden="true">▶</span> Zu viele Knöpfe? Drei Tipps genügen.</a>
-    <button class="filmkarte-weg" id="filmkarteWeg" type="button" title="Ausblenden" aria-label="Karte zum Einführungsfilm ausblenden">✕</button>
+    <span class="filmkarte-bild" aria-hidden="true">
+      <img src="film/vorschau-quer.jpg?v=3a3be52c" alt="" width="640" height="360">
+      <svg class="filmkarte-play" viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="29"/><path d="M25 18.5 47 32 25 45.5Z"/></svg>
+    </span>
+    <div class="filmkarte-text">
+      <a class="filmkarte-link" href="film/"><span class="filmkarte-titel">Drei Tipps genügen</span> <span class="filmkarte-zeile">Zu viele Knöpfe? Der Einführungsfilm zeigt in drei Minuten, wie es geht.</span></a>
+      <label class="filmkarte-nicht"><input type="checkbox" id="filmkarteAus" autocomplete="off"> Nicht mehr anzeigen</label>
+      <p class="filmkarte-hinweis" id="filmkarteHinweis" role="status"></p>
+    </div>
   </section>
 
   <!-- Abzeichen (Konzept abzeichen.md 6.1, E-7): eine Reihe Medaillen ohne Text, die zuletzt gestiegene links; bleibt versteckt, bis der erste Rang erreicht ist (Skript unten) -->
@@ -45,8 +53,8 @@
   <!-- Inhaltsangabe: drei Gruppen in ihrer Farbe; die Stücke trägt das Skript unten aus den Stück-Blöcken ein (die schreibt tools/lied.py) -->
   <nav class="inhalt" aria-label="Inhalt">
     <div class="inh-gruppe gr-stuecke"><span class="inh-titel">🎼 Stücke</span><span class="inh-liste" id="inhaltStuecke"></span></div>
-    <div class="inh-gruppe gr-trainer"><span class="inh-titel">🎯 Trainer</span><span class="inh-liste"><a href="#gesangstrainer">Gesangstrainer</a><a href="#lagentrainer">Lagentrainer</a><a href="#notenlesetrainer">Notenlesetrainer</a><a href="abzeichen/" id="inhaltAbzeichen" hidden>🏅 Abzeichen</a></span></div>
-    <div class="inh-gruppe gr-werkzeug"><span class="inh-titel">🔧 Werkzeuge</span><span class="inh-liste"><a href="#stimmgeraet">Stimmgerät</a><a href="#stimmlage">Stimmlage messen</a></span></div>
+    <div class="inh-gruppe gr-trainer"><span class="inh-titel">🎯 Trainer</span><span class="inh-liste"><a href="#gesangstrainer">Gesangs&shy;trainer</a><a href="#lagentrainer">Lagentrainer</a><a href="#notenlesetrainer">Noten&shy;lese&shy;trainer</a><a href="abzeichen/" id="inhaltAbzeichen" hidden>🏅 Abzeichen</a></span></div>
+    <div class="inh-gruppe gr-werkzeug"><span class="inh-titel">🔧 Werkzeuge</span><span class="inh-liste"><a href="#stimmgeraet">Stimmgerät</a><a href="#stimmlage">Stimmlage messen</a><a href="film/">Einführungs&shy;film</a><a href="handbuch/">Hilfe</a></span></div>
   </nav>
 
   <div class="gruppe gr-stuecke" id="stuecke">
@@ -345,10 +353,10 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=48d54ea8";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=48d54ea8";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=48d54ea8";
-  import { filmGesehen, filmMerken } from "./js/film.js?v=48d54ea8";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=3a3be52c";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=3a3be52c";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=3a3be52c";
+  import { filmAusgeblendet, filmAusblenden } from "./js/film.js?v=3a3be52c";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
   const inhalt = document.getElementById("inhaltStuecke");
@@ -367,15 +375,15 @@
     const t = standText({ id: q.get("song") }, { id: q.get("part") });
     if (t) { const s = document.createElement("span"); s.className = "stand"; s.textContent = t; a.appendChild(s); }
   }
-  // Karte zum Einführungsfilm: kommt nach ✕ oder nach Teil 1 nicht wieder
-  const filmkarte = document.getElementById("filmkarte");
-  const karteZeigen = () => { filmkarte.hidden = filmGesehen(); };
-  karteZeigen();
-  addEventListener("pageshow", karteZeigen);   // zurück vom Film zeigt der Browser die alte Seite wieder
-  document.getElementById("filmkarteWeg").addEventListener("click", (e) => {
-    filmMerken(); filmkarte.hidden = true;
-    // der Fokus geht mit dem ✕ verloren: weiter beim ersten Eintrag der Inhaltsangabe, ohne Sprung; den Rahmen nur nach der Tastatur
-    document.querySelector("nav.inhalt a").focus({ preventScroll: true, focusVisible: e.detail === 0 });
+  // Block zum Einführungsfilm: „Nicht mehr anzeigen“ wird sofort gemerkt, der Block bleibt aber bis zum nächsten Laden oder
+  // Zurückkommen stehen, damit man den Haken wieder wegnehmen kann
+  const filmkarte = document.getElementById("filmkarte"), filmAus = document.getElementById("filmkarteAus"), filmHinweis = document.getElementById("filmkarteHinweis");
+  const filmZeigen = () => { filmkarte.hidden = filmAus.checked = filmAusgeblendet(); filmHinweis.textContent = ""; };
+  filmZeigen();
+  addEventListener("pageshow", filmZeigen);   // zurück vom Film zeigt der Browser die alte Seite wieder
+  filmAus.addEventListener("change", () => {
+    const gemerkt = filmAusblenden(filmAus.checked);   // gesperrter Speicher: nichts versprechen, was nicht stimmt
+    filmHinweis.textContent = filmAus.checked && gemerkt ? "Ab dem nächsten Mal weg – der Film bleibt unter 🔧 Werkzeuge." : "";
   });
   // Abzeichen: die Reihe zwischen „weiter üben“ und der Inhaltsangabe und der Eintrag unter „Trainer“, beide erst ab dem ersten Rang
   holeMedaillen("").then((d) => reiheZeigen(document.getElementById("abzReihe"), document.getElementById("inhaltAbzeichen"), d)).catch(() => { /* ohne Abzeichen bleibt die Seite, wie sie war */ });

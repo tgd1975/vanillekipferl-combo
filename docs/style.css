@@ -52,13 +52,27 @@ a { color: var(--accent); }
 .weiter[hidden] { display: none; }
 .weiter-text { flex: 1 1 260px; margin: 0; font-size: 1.05rem; font-weight: 600; }
 .btn.gross { min-height: 52px; padding: 12px 28px; font-size: 1.1rem; justify-content: center; text-align: center; }
-/* Karte zum Einführungsfilm (E-4, E-10): eine Zeile unter der Titelzeile bzw. unter „weiter üben“, kein zweiter Hauptknopf */
-.filmkarte { display: flex; align-items: center; gap: 8px; margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+/* Block zum Einführungsfilm (E-4, E-10): Vorschaubild mit Play-Zeichen links, rechts Titel, Zeile und „Nicht mehr anzeigen“. Die
+   Fläche des Links (::after) deckt die ganze Karte, die Checkbox liegt darüber */
+.filmkarte { position: relative; display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); align-items: center; gap: 16px; margin-top: 14px; padding: 8px 14px 8px 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .filmkarte[hidden] { display: none; }
-.filmkarte-link { flex: 1 1 auto; min-width: 0; padding: 13px 0 13px 14px; color: var(--ink); font-weight: 600; text-decoration: none; }
-.filmkarte-link span { color: var(--accent); }
-.filmkarte-link:hover { text-decoration: underline; }
-.filmkarte-weg { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--muted); font: inherit; font-size: 1.1rem; cursor: pointer; }
+.filmkarte-bild { position: relative; display: block; }
+.filmkarte-bild img { display: block; width: 100%; height: auto; border-radius: 9px; }
+/* Play-Zeichen als SVG (scharf in jeder Größe), mittig zwischen den Figuren; das Bild ist in beiden Schemata hell, darum feste Farben */
+.filmkarte-play { position: absolute; left: 50%; top: 45%; width: 30%; transform: translate(-50%, -50%); }
+.filmkarte-play circle { fill: rgba(43, 33, 24, .8); stroke: #fff; stroke-width: 4; }
+.filmkarte-play path { fill: #fff; }
+.filmkarte-link { display: block; color: var(--muted); text-decoration: none; }
+.filmkarte-link::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.filmkarte-titel { display: block; color: var(--ink); font-size: 1.25rem; font-weight: 700; }
+.filmkarte:hover .filmkarte-titel { text-decoration: underline; }
+.filmkarte-link:focus-visible { outline: none; }
+.filmkarte-link:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 1px; }
+.filmkarte-zeile { display: block; margin-top: 2px; }
+.filmkarte-nicht { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); font-size: .92rem; cursor: pointer; }
+.filmkarte-nicht input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.filmkarte-hinweis { margin: 0; font-size: .85rem; font-weight: 600; }
+.filmkarte-hinweis:not(:empty) { position: relative; z-index: 1; padding-bottom: 4px; }
 /* Abzeichen (E-7): Reihe Medaillen ohne Text zwischen „weiter üben“ und der Inhaltsangabe; Medaille und Sprechblase: medaille.css */
 .abz-reihe { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 6px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .abz-reihe[hidden], .inh-liste a[hidden] { display: none; }
@@ -105,6 +119,7 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 .inh-titel { display: block; color: var(--accent); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; padding: 2px 0 4px; }
 .inh-liste a { display: block; color: var(--ink); font-weight: 600; text-decoration: none; padding: 3px 0; }
 .inh-liste a:hover { text-decoration: underline; }
+#inhaltAbzeichen { white-space: nowrap; }   /* das Zeichen bleibt beim Wort, auch in der schmalen Spalte */
 .gruppe:target .gruppe-titel, .song:target { scroll-margin-top: 10px; }
 /* dunkel: schwarzer Grund, helle Schrift */
 :root[data-thema="dunkel"] { --bg: #000; --card: #15110d; --ink: #fff; --muted: #c4b6a3; --ok-t: #5fd38a; --near-t: #f2a64b; --bad-t: #ff7a6e; --stern: #d99a00; --accent: #c8752a; --auf-akzent: #1a120b; --line: #3d3229;
@@ -136,15 +151,25 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
   .song h4.noten-art { margin: 12px 0 6px; }
   .song.gesangstrainer, .song.lagentrainer, .song.notenlesetrainer, .song.stimmgeraet, .song.kompakt { padding: 12px 14px 14px; }
   .song.kompakt .btn { flex: 1 1 100%; justify-content: center; }
-  .filmkarte { margin-top: 10px; }
-  .filmkarte-link { padding-left: 12px; font-size: min(.92rem, 3.7vw); }   /* eine Zeile auch am schmalen Handy */
+  .filmkarte { grid-template-columns: 42% minmax(0, 1fr); gap: 10px; margin-top: 8px; padding: 6px 8px 0 4px; }
+  .filmkarte-titel { font-size: 1rem; line-height: 1.25; }
+  .filmkarte-zeile { margin-top: 0; font-size: .8rem; line-height: 1.3; }
+  .filmkarte-nicht { font-size: .8rem; }
   .abz-reihe { margin-top: 10px; padding: 4px 10px; gap: 8px; }
   .abz-reihe-liste { gap: 4px 12px; padding: 12px 8px 4px 0; }
-  .inhalt { gap: 6px; margin-top: 10px; }
+  /* Spalten nach Inhalt statt gleich breit: passen die ganzen Wörter nicht nebeneinander, trennt die Zeile an den weichen Trennstellen */
+  .inhalt { grid-template-columns: repeat(3, auto); gap: 6px; margin-top: 10px; }
   .inh-gruppe { padding: 6px 8px 6px; }
   .inh-titel { font-size: .68rem; letter-spacing: .3px; padding: 0; }
   .inh-liste a { font-size: .88rem; line-height: 1.25; }
   .gruppe { margin-top: 26px; }
+}
+/* ganz schmales Handy (320px): die drei Kästchen der Inhaltsangabe bleiben nebeneinander im Bild */
+@media (max-width: 340px) {
+  .inhalt { gap: 4px; }
+  .inh-gruppe { padding: 6px 5px; }
+  .inh-titel { font-size: .62rem; letter-spacing: 0; }
+  .inh-liste a { font-size: .8rem; }
 }
 /* Touch (Leitlinie 3, Konzept Layout): alles Antippbare mindestens 44px hoch; Fließtext-Links ausgenommen */
 @media (pointer: coarse) {

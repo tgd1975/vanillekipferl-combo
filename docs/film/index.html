@@ -5,14 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<!-- drehbuch-teil1:anfang – erzeugt von film/bauen.mjs aus film/drehbuch.toml, nicht von Hand ändern -->
-<meta name="vk-film-teil1" content="109">
-<!-- drehbuch-teil1:ende -->
-<script src="../js/thema.js?v=48d54ea8"></script>
+<script src="../js/thema.js?v=3a3be52c"></script>
 <title>Drei Tipps genügen · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=48d54ea8">
-<link rel="stylesheet" href="../kopf.css?v=48d54ea8">
-<link rel="stylesheet" href="film.css?v=48d54ea8">
+<link rel="stylesheet" href="../style.css?v=3a3be52c">
+<link rel="stylesheet" href="../kopf.css?v=3a3be52c">
+<link rel="stylesheet" href="film.css?v=3a3be52c">
 </head>
 <body>
 <header class="kopf">
@@ -23,7 +20,7 @@
 </header>
 <div class="wrap">
   <figure class="film">
-    <video controls playsinline preload="none" poster="vorschau.jpg?v=48d54ea8" width="1080" height="1350" aria-label="Drei Tipps genügen, Einführungsfilm"
+    <video controls playsinline preload="none" poster="vorschau.jpg?v=3a3be52c" width="1080" height="1350" aria-label="Drei Tipps genügen, Einführungsfilm"
            src="https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/einfuehrung.mp4"></video>
     <figcaption>
       <!-- drehbuch-dauer:anfang – erzeugt von film/bauen.mjs, nicht von Hand ändern -->
@@ -98,14 +95,11 @@
   <footer>Notensatz mit LilyPond · Quellen auf <a href="https://github.com/tgd1975/vanillekipferl-combo">GitHub</a> · <a href="../handbuch/rechtliches.html">Impressum und Datenschutz</a></footer>
 </div>
 <script type="module">
-  import { filmMerken, teil1Gesehen } from "../js/film.js?v=48d54ea8";
   const film = document.querySelector(".film video");
-  const ende = +document.querySelector('meta[name="vk-film-teil1"]').content;
   // Lädt der Film nicht, verschwindet der leere Kasten; der Link darunter rückt an seine Stelle
   film.addEventListener("error", () => { film.hidden = true; film.parentNode.classList.add("fehlt"); });
   // Antippen irgendwo im Bild startet: solange nichts geladen ist, tun das manche Browser nur auf dem kleinen Knopf
   film.addEventListener("click", () => setTimeout(() => { if (film.paused && film.readyState === 0 && !film.error) film.play().catch(() => {}); }, 0));
-  film.addEventListener("timeupdate", () => { if (teil1Gesehen(film.played, ende, film.currentTime)) filmMerken(); });
 </script>
 </body>
 </html>

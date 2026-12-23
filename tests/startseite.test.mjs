@@ -5,10 +5,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { filmGesehen, filmMerken } from "../docs/js/film.js";
+import { filmAusgeblendet, filmAusblenden } from "../docs/js/film.js";
 import { DOCS, WURZEL } from "./stuecke.mjs";   // VK_DOCS lenkt um (probestueck.py: Startseite mit einem geschützten Probestück)
 
-const html = readFileSync(join(DOCS, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+// ohne Kommentare und weiche Trennstellen (&shy;, damit die Inhaltsangabe am schmalen Handy trennen kann)
+const html = readFileSync(join(DOCS, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "").replace(/&shy;/g, "");
 const bloecke = [...html.matchAll(/<section class="song" id="([^"]+)" data-song="([^"]+)" data-kurztitel="([^"]+)"( data-geschuetzt)?>([\s\S]*?)<\/section>/g)];
 
 test("Startseite: mindestens ein Stück-Block mit Kennung und Kurztitel", () => {
@@ -88,6 +89,8 @@ test("Startseite: Inhaltsangabe oben, Gruppen Stücke → Trainer (Gesang, Lagen
   assert.deepEqual(ziele, ["gesangstrainer", "lagentrainer", "notenlesetrainer", "stimmgeraet", "stimmlage"]);
   for (const z of ziele) assert.match(html, new RegExp(`id="${z}"`), `Sprungziel #${z} fehlt`);
   assert.match(nav[1], /id="inhaltStuecke"/, "Platz für die Stücke (füllt das Skript)");
+  // unter „Werkzeuge“ auch Film und Handbuch, immer sichtbar – unabhängig von der Checkbox am Film-Block
+  assert.match(nav[1], /<a href="#stimmgeraet">Stimmgerät<\/a><a href="#stimmlage">Stimmlage messen<\/a><a href="film\/">Einführungsfilm<\/a><a href="handbuch\/">Hilfe<\/a><\/span>/);
   const pos = (s) => { const i = html.indexOf(s); assert.ok(i > 0, s); return i; };
   const reihe = ['id="stuecke"', "data-song=", 'id="trainer"', "song gesangstrainer", "song lagentrainer", "song notenlesetrainer", 'id="werkzeuge"', "song stimmgeraet", 'id="stimmlage"', "<footer"].map(pos);
   assert.deepEqual([...reihe].sort((a, b) => a - b), reihe, "Reihenfolge der Gruppen und Blöcke");
@@ -112,31 +115,49 @@ test("Startseite: Block „👀 Notenlesetrainer“ in der Gruppe Trainer nach d
   assert.ok(existsSync(join(DOCS, "lesen", "index.html")), "die Seite gibt es");
 });
 
-test("Startseite: Karte zum Einführungsfilm – eine Zeile unter „weiter üben“, ohne Skript versteckt, mit ✕ (E-4, E-10)", () => {
-  const karte = /<section class="filmkarte" id="filmkarte" aria-label="Einführungsfilm" hidden>\s*<a class="filmkarte-link" href="film\/">([\s\S]*?)<\/a>\s*<button [^>]*id="filmkarteWeg"[^>]*aria-label="[^"]+">✕<\/button>\s*<\/section>/.exec(html);
-  assert.ok(karte, "Karte fehlt oder ist anders gebaut");
-  assert.equal(karte[1].replace(/<[^>]+>/g, ""), "▶ Zu viele Knöpfe? Drei Tipps genügen.");
-  assert.ok(existsSync(join(DOCS, "film", "index.html")), "die Karte führt ins Leere");
-  assert.ok(html.indexOf('id="weiter"') < html.indexOf('id="filmkarte"') && html.indexOf('id="filmkarte"') < html.indexOf('id="abzReihe"'), "weiter üben → Film-Karte → Abzeichen");
+test("Startseite: Block zum Einführungsfilm – unter „weiter üben“, über den Abzeichen, mit Vorschaubild, einem Link und „Nicht mehr anzeigen“", () => {
+  const b = /<section class="filmkarte" id="filmkarte" aria-label="Einführungsfilm" hidden>([\s\S]*?)<\/section>/.exec(html);
+  assert.ok(b, "Block fehlt oder ist ohne Skript nicht versteckt");
+  assert.deepEqual([...b[1].matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]), ["film/"], "genau ein Link (nicht zwei gleiche für Screenreader)");
+  const link = /<a class="filmkarte-link" href="film\/">([\s\S]*?)<\/a>/.exec(b[1]);
+  assert.equal(link[1].replace(/<[^>]+>/g, ""), "Drei Tipps genügen Zu viele Knöpfe? Der Einführungsfilm zeigt in drei Minuten, wie es geht.");
+  assert.match(b[1], /<span class="filmkarte-bild" aria-hidden="true">\s*<img src="film\/vorschau-quer\.jpg\?v=[0-9a-f]{8}" alt="" width="640" height="360">\s*<svg class="filmkarte-play"/);
+  assert.match(b[1], /<label class="filmkarte-nicht"><input type="checkbox" id="filmkarteAus"[^>]*> Nicht mehr anzeigen<\/label>/);
+  assert.match(b[1], /id="filmkarteHinweis" role="status"><\/p>/);
+  assert.ok(!/<button|✕/.test(b[1]), "kein ✕ mehr");
+  assert.ok(existsSync(join(DOCS, "film", "index.html")), "der Block führt ins Leere");
+  // das Vorschaubild: 640 × 360 (JPEG-Kopf SOF0/SOF2), klein
+  const jpg = readFileSync(join(DOCS, "film", "vorschau-quer.jpg"));
+  const sof = jpg.indexOf(Buffer.from([0xff, 0xc0])) >= 0 ? jpg.indexOf(Buffer.from([0xff, 0xc0])) : jpg.indexOf(Buffer.from([0xff, 0xc2]));
+  assert.deepEqual([jpg.readUInt16BE(sof + 7), jpg.readUInt16BE(sof + 5)], [640, 360]);
+  assert.ok(jpg.length < 60000, `${jpg.length} Bytes`);
+  assert.ok(html.indexOf('id="weiter"') < html.indexOf('id="filmkarte"') && html.indexOf('id="filmkarte"') < html.indexOf('id="abzReihe"'), "weiter üben → Film-Block → Abzeichen");
 });
 
-test("Film: die Filmseite darf in Suchmaschinen, Handbuch verlinkt sie am Anfang von „In fünf Minuten“ und nennt vk.film", () => {
+test("Film: die Filmseite darf in Suchmaschinen, merkt sich nichts; Handbuch verlinkt sie am Anfang von „In fünf Minuten“ und nennt vk.film", () => {
   const lies = (f) => readFileSync(join(DOCS, f), "utf8");
-  assert.doesNotMatch(lies("film/index.html"), /noindex/);
+  assert.doesNotMatch(lies("film/index.html"), /noindex|localStorage|film\.js|vk-film-teil1/);
   assert.match(lies("handbuch/index.html"), /<h2 id="schnellstart">[^<]+<\/h2>\s*<p>[^\n]*href="\.\.\/film\/"/);
   assert.match(lies("handbuch/einstellungen.html"), /<code>vk\.film<\/code>/);
 });
 
-test("Film: die Karte bleibt weg, sobald vk.film gesetzt ist – auch wenn der Speicher gesperrt ist, bricht nichts", () => {
+test("Film: der Block verschwindet nur durch „Nicht mehr anzeigen“ – der alte Wert „1“ zählt nicht, gesperrter Speicher bricht nichts", () => {
   const vorher = globalThis.localStorage, speicher = new Map();
   try {
-    globalThis.localStorage = { getItem: (k) => (speicher.has(k) ? speicher.get(k) : null), setItem: (k, v) => speicher.set(k, String(v)) };
-    assert.equal(filmGesehen(), false);
-    filmMerken();
-    assert.equal(speicher.get("vk.film"), "1");
-    assert.equal(filmGesehen(), true);
-    globalThis.localStorage = { getItem() { throw new Error("gesperrt"); }, setItem() { throw new Error("gesperrt"); } };
-    assert.equal(filmGesehen(), false);
-    filmMerken();
+    globalThis.localStorage = { getItem: (k) => (speicher.has(k) ? speicher.get(k) : null), setItem: (k, v) => speicher.set(k, String(v)), removeItem: (k) => speicher.delete(k) };
+    assert.equal(filmAusgeblendet(), false);
+    speicher.set("vk.film", "1");   // früher: Teil 1 gesehen oder mit ✕ weggetippt
+    assert.equal(filmAusgeblendet(), false);
+    assert.equal(filmAusblenden(true), true);
+    assert.equal(speicher.get("vk.film"), "aus");
+    assert.equal(filmAusgeblendet(), true);
+    assert.equal(filmAusblenden(false), true);
+    assert.equal(speicher.has("vk.film"), false, "Haken weg: Wert gelöscht");
+    assert.equal(filmAusgeblendet(), false);
+    const gesperrt = () => { throw new Error("gesperrt"); };
+    globalThis.localStorage = { getItem: gesperrt, setItem: gesperrt, removeItem: gesperrt };
+    assert.equal(filmAusgeblendet(), false);
+    assert.equal(filmAusblenden(true), false);
+    assert.equal(filmAusblenden(false), false);
   } finally { if (vorher === undefined) delete globalThis.localStorage; else globalThis.localStorage = vorher; }
 });

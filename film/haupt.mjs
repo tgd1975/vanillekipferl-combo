@@ -12,7 +12,7 @@ import { liedLaden, uebungsSeite, stimmNoten, singNoten, tippeMitKlicks } from "
 const UEBUNG_DA = "!!document.querySelector('#pages svg') && /Schritt/.test(document.getElementById('schrittName').textContent)";
 const gesungen = (noten, art, dauer) => ({ noten, stimme: gesang(noten, { art, dauer }), dauer });
 
-async function uebung(br, basis, film, { szene, speicher = { "vk.film": "1" }, sekunden, faktor = film.faktor }) {
+async function uebung(br, basis, film, { szene, speicher = { "vk.film": "aus" }, sekunden, faktor = film.faktor }) {
   const d = film.d;
   const seite = await Seite.oeffnen(br, basis, uebungsSeite(d), { szene, fps: d.fps, saat: d.saat.seite, speicher, sekunden, faktor });
   await seite.geladen(UEBUNG_DA, "Notenblatt und Lernpfad");
@@ -31,7 +31,7 @@ const latenzVon = (seite) => seite.page.evaluate(() => JSON.parse(localStorage.g
 // ------------------------------------------------------------------ Szene 2: Startseite, bis das Notenblatt aufgeht
 export async function startLauf(film, br, basis) {
   const d = film.d, nr = 2, kachel = film.selektor(nr, "sopran");
-  const seite = await Seite.oeffnen(br, basis, "/docs/", { szene: nr, fps: d.fps, speicher: { "vk.film": "1" }, sekunden: 20, faktor: film.faktor });
+  const seite = await Seite.oeffnen(br, basis, "/docs/", { szene: nr, fps: d.fps, speicher: { "vk.film": "aus" }, sekunden: 20, faktor: film.faktor });
   try {
     await seite.geladen(`!!document.querySelector(${JSON.stringify(kachel)})`, "Startseite mit den Kacheln");
     await seite.laufen(1);

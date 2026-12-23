@@ -31,9 +31,11 @@ const MIN_HOEHE = 44, MIN_ABSTAND = 8;
 // Platz, den die Abzeichen-Reihe der Startseite bei der Regel „erste Kachelreihe im ersten Bild“ höchstens ausnimmt: so viel
 // braucht heute die eine Reihe Medaillen samt Abstand bei 390px (abzeichen.md, E-7). Wächst sie oder bricht sie um, fällt das auf.
 const ABZ_REIHE_PLATZ = 80;
-// Ebenso die Karte zum Einführungsfilm (Konzept Einführungsfilm, E-4, E-10): solange sie steht, darf die erste Kachelreihe um
-// ihre Höhe tiefer liegen – höchstens um eine Zeile; die Regel ohne Karte prüft „Startseite ohne Film-Karte“.
-const FILM_KARTE_PLATZ = 60;
+// Ebenso der Block zum Einführungsfilm (Konzept Einführungsfilm, E-4, E-10): solange er steht, darf die erste Kachelreihe um
+// seine Höhe tiefer liegen – höchstens um so viel, wie er am Handy heute braucht (Vorschaubild neben Titel, Zeile und der
+// 44px hohen Checkbox; auf Wunsch des Besitzers seit 2026-12-23 statt einer Zeile). Wächst er, fällt das auf; die Regel ohne
+// Block prüft „Startseite ohne Film-Karte“.
+const FILM_KARTE_PLATZ = 135;
 // ------------------------------------------------------------------ Seiten und Zustände
 const SN = "/docs/viewer/?song=stille-nacht";
 const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout(300); };
@@ -275,7 +277,7 @@ async function lesenStandAbz(p, alle = false) {
 
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: "#filmkarte:not([hidden])", lagentrainerBlock: true },   // dazu: der Block „Lagentrainer“ hat drei Knöpfe (Stufe 5)
-  { name: "Startseite ohne Film-Karte", url: "/docs/", warte: ".tile", vorher: async (p) => { await p.evaluate(() => localStorage.setItem("vk.film", "1")); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#filmkarte", { state: "hidden" }); await p.waitForTimeout(300); await p.evaluate(() => localStorage.removeItem("vk.film")); } },
+  { name: "Startseite ohne Film-Karte", url: "/docs/", warte: ".tile", vorher: async (p) => { await p.evaluate(() => localStorage.setItem("vk.film", "aus")); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#filmkarte", { state: "hidden" }); await p.waitForTimeout(300); await p.evaluate(() => localStorage.removeItem("vk.film")); } },
   { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
   { name: "Startseite mit Abzeichen-Reihe und „weiter üben“", url: "/docs/", warte: ".tile", vorher: abzeichenStand },
   { name: "Startseite mit Abzeichen-Reihe · Sprechblase", url: "/docs/", warte: ".tile", vorher: async (p) => { await abzeichenStand(p); await p.click(".abz-reihe-liste .medaille"); await p.waitForTimeout(250); } },

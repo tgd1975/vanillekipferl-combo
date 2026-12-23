@@ -8,7 +8,7 @@ import { WURZEL } from "./seite.mjs";
 export const BILD = { width: 1080, height: 1350 };
 
 // Bilder [von, bis) der Bühne nach `ordner`; `parallel` Seiten teilen sich die Arbeit
-// Die Bühnenseite in 1080 × 1350 öffnen; `foto()` gibt den Augenblick als PNG, `foto(güte)` als JPEG
+// Die Bühnenseite in 1080 × 1350 öffnen; `foto()` gibt den Augenblick als PNG, `foto(güte)` als JPEG, mit `clip` einen Ausschnitt
 async function oeffnen(br, basis, seitePfad) {
   const ctx = await br.newContext({ viewport: BILD, deviceScaleFactor: 1, colorScheme: "light", locale: "de-AT", serviceWorkers: "block" });
   const page = await ctx.newPage(), fehler = [];
@@ -17,7 +17,7 @@ async function oeffnen(br, basis, seitePfad) {
   await page.waitForFunction(() => typeof window.zeichne === "function", null, { timeout: 30000 })
     .catch(() => { throw new Error(`Bühne: window.zeichne fehlt${fehler.length ? ` (${fehler[0]})` : ""}`); });
   const cdp = await ctx.newCDPSession(page);
-  const foto = async (quality) => Buffer.from((await cdp.send("Page.captureScreenshot", quality ? { format: "jpeg", quality } : { format: "png", optimizeForSpeed: true })).data, "base64");
+  const foto = async (quality, clip) => Buffer.from((await cdp.send("Page.captureScreenshot", quality ? { format: "jpeg", quality, ...(clip && { clip }) } : { format: "png", optimizeForSpeed: true })).data, "base64");
   return { ctx, page, fehler, foto };
 }
 
@@ -41,7 +41,12 @@ export async function buehneBilder(br, basis, seitePfad, { fps, von, bis, ordner
   await Promise.all(Array.from({ length: parallel }, arbeiter));
 }
 
-// Vorschaubild der Filmseite: window.zeichneVorschau() der Bühne (braucht kein film.json) als JPEG unter `grenze` Bytes
+/* Querformat für den Block auf der Startseite: 16:9 aus demselben Bild, unter der Titeltafel – Kipferl und Kekserl mit Platz
+ * fürs Play-Zeichen dazwischen –, 640 × 360 (reicht für doppelte Pixeldichte) */
+export const QUER = { y: 680, width: 1080, height: 607.5, scale: 640 / 1080 };
+
+// Vorschaubild der Filmseite: window.zeichneVorschau() der Bühne (braucht kein film.json) als JPEG unter `grenze` Bytes;
+// dazu `quer`, der Ausschnitt für die Startseite
 export async function vorschauBild(br, basis, seitePfad, { grenze = 250000 } = {}) {
   const { ctx, page, fehler, foto } = await oeffnen(br, basis, seitePfad);
   try {
@@ -49,7 +54,7 @@ export async function vorschauBild(br, basis, seitePfad, { grenze = 250000 } = {
     if (fehler.length) throw new Error(`Bühne, Vorschaubild: ${fehler[0]}`);
     for (let guete = 90; guete >= 50; guete -= 5) {
       const jpg = await foto(guete);
-      if (jpg.length < grenze) return { jpg, guete };
+      if (jpg.length < grenze) return { jpg, guete, quer: await foto(82, { x: 0, ...QUER }) };
     }
     throw new Error(`Bühne: das Vorschaubild bleibt über ${grenze} Bytes`);
   } finally { await ctx.close(); }
