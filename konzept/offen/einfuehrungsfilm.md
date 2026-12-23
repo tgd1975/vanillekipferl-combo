@@ -195,8 +195,8 @@ Jede Szene beginnt gleich: Das Kipferl spritzt ein Zeichen aus Zuckerguss (🎤,
 |---|---|---|---|
 | 1:39 | Zuckerguss-🎤. Das f'' von „himm-lischer“ hängt als Christbaumkugel an der Decke. Das Kekserl streckt sich, es fehlt eine Handbreit. | Spritzgeräusch | **K:** „Ein Ton will nicht?“ |
 | 1:41 | *Schirm:* „Zielton f''“. Die Kurve kommt von unten, darunter „einen Halbton zu tief – höher singen“, „etwas höher“, „passt – halten …“. Bei „✓ getroffen“ hat das Kekserl in der *Stube* die Kugel in der Hand. | die Seite gibt f'' vor, das Kekserl zieht hinauf | **K:** „Im Gesangstrainer hörst du ihn, singst ihn nach und siehst, ob du drüber bist oder drunter.“ |
-| 1:46 | Die Tonreihe des Lieds, Ton für Ton grün. Schnitt auf „Sequenz“, „Stufe 3 · Fünf Töne (Dur)“: Das Kekserl hüpft fünf Lebkuchenstufen hinauf und hinunter. | fünf Töne auf und ab | **K:** „Ton für Ton durchs Lied, oder mit Tonfolgen zum Einsingen.“ |
-| 1:50 | Das echte Ergebnis der Messung: „Am ehesten Sopran.“, darunter „Du“ und die sechs Lagen als Balken. | leises Klavier | **K:** „Und welche Stimmlage du hast, misst die Seite in drei Minuten.“ |
+| 1:46 | Die Tonreihe des Lieds, Ton für Ton grün. Schnitt auf „Sequenz“, zugeklappt „Sequenz · Sopran · Fünf Töne (Dur)“: Das Kekserl hüpft fünf Lebkuchenstufen hinauf und hinunter. | fünf Töne auf und ab | **K:** „Ton für Ton durchs Lied, oder mit Tonfolgen zum Einsingen.“ |
+| 1:50 | Das echte Ergebnis der Messung: „Am ehesten Sopran, danach Mezzosopran.“, darunter „Du“ und die sechs Lagen als Balken; so weit gescrollt, dass die Abzeichen-Zeile nicht im Bild ist. | leises Klavier | **K:** „Und welche Stimmlage du hast, misst die Seite in drei Minuten.“ |
 | 1:54 | Das Kipferl will auch, brummt, und zwar so tief, dass die Christbaumkugeln klirren. Das Kekserl hält sich die Kopfhörer zu. | tiefes Brummen, Klirren | |
 
 #### Szene 10 – Notenlesetrainer (1:58–2:09)
@@ -350,6 +350,14 @@ film/drehbuch.toml   Szenen, Texte, Zeiten – die einzige Stelle für den Wortl
 | Stufe 1 (Probeszene) | Szene 5 und 6 (31 s): Figuren, Stimmen, Gesang, der rote Fleck, dazu das Vorschaubild. Die Datei liegt schon im Release `film`, auf einer Probeseite `docs/film/probe.html`, auf die nichts verlinkt. Nur technisch, ohne Bühne: Mikro-Check (Szene 4), Gesangs-, Noten- und Lagentrainer (Szene 9 bis 11) laufen mit Filmuhr und künstlichem Mikrofon einmal durch | Der Besitzer hat Ja gesagt und E-5 entschieden; der Link spielt und springt auf einem iPhone, einem Android-Handy, in Chrome und Firefox; der technische Durchlauf zeigt die Bildschirme aus dem Drehbuch |
 | Stufe 2 (Film) | Alle zwölf Szenen, Seite `docs/film/`, Karte auf der Startseite, Handbuch-Link, Datenschutz-Text, README. Die Probeseite und ihre Datei kommen weg | Film läuft in Chrome und Firefox und am Handy, ist ohne Ton verständlich; Seite und Startseite in hell und dunkel geprüft, `tools/layout-pruefen.cjs` meldet ohne Karte nichts Neues und mit Karte nur die tieferen Kacheln |
 | Stufe 3 (Kurzclips, nur bei Bedarf) | 15 bis 20 s je Thema fürs Handbuch, etwa Schleife, Fußpedal, Mundharmonika | je Clip im passenden Kapitel eingebunden |
+
+**Stufe 1: Stand und Abweichungen** (2026-12-23). Gebaut sind `film/` (Drehbuch, Werkzeug, Bühne), die Probeseite
+`docs/film/probe.html` samt Vorschaubild und beide Fassungen als MP4 (`film/build/probe-vokal.mp4` und `probe-floete.mp4`,
+1080 × 1350, je rund 10 MB). Offen: die beiden Dateien ins Release `film` legen, E-5, Anschauen auf iPhone, Android und
+in Firefox. Abweichungen vom Drehbuch: Nach dem Singen steht die Seite waagrecht verschoben – das Kekserl wischt sie
+zurück, damit Sprechblase und roter Fleck ganz im Bild sind. Die Einzählklicks sind angehoben und werden nicht abgesenkt,
+solange der Satz davor noch läuft, sonst ginge die „1“ unter. Szene 9 (für Stufe 2): Die Bildspalte folgt jetzt dem, was
+die Seite zeigt.
 
 Der Film kommt in einem Stück online: Ein erster Teil allein würde Zuckerguss ankündigen, den es noch nicht gibt.
 Einen Termin gibt es nicht (E-7).

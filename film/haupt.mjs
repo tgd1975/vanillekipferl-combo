@@ -230,7 +230,7 @@ async function singenUndFleck(z, film, art, erstes) {
   };
   const nach = async (f, stellen) => {
     jetzt = stellen;
-    if (gesehen.einzaehlen === undefined && (await seite.page.evaluate(() => { const e = document.getElementById("einzaehlen"); return !e.hidden && e.textContent === "1"; }))) gesehen.einzaehlen = f / fps;
+    if (gesehen.einzaehlen === undefined && (await seite.page.evaluate(() => { const e = document.getElementById("einzaehlen"); return !e.hidden && e.textContent === "1"; }))) gesehen.einzaehlen = film.einzaehlen = f / fps;
     if (gesehen.zusammenfassung === undefined && lauf && jetzt.zusammenfassung) gesehen.zusammenfassung = f / fps;
   };
   if (erstes) { z.f = film.bild(5) - 1; await z.schnitt({ vor, nach }); }

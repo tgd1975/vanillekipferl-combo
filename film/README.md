@@ -17,6 +17,10 @@ NODE_PATH=<Ordner mit playwright-core> node film/bauen.mjs
 - `--frisch` singt auch die Schrittliste für Szene 7 neu (sonst gemerkt unter `build/cache/`, neu, sobald sich die Seite
   oder das Stück ändert).
 - `--buehne <Seite>` eine andere Bühnenseite als `buehne/index.html`.
+- `--vorschau` nur das Vorschaubild `docs/film/vorschau.jpg` (braucht nur die Bühne); ein voller Lauf mit MP4 macht es
+  mit. Hat es sich geändert: `python3 tools/stempel.py`.
+
+Browser-Profile und Zwischendateien liegen unter `~/.cache/vanillekipferl-film/tmp`, weil `/tmp` dafür oft zu klein ist.
 
 Es braucht Chrome (`CHROME`, sonst `/usr/bin/google-chrome`), `playwright-core` von außerhalb des Repos (wie
 `tools/layout-pruefen.cjs`), `ffmpeg`, `fluidsynth` mit `FluidR3_GM.sf2` und Python ab 3.11.
@@ -60,7 +64,15 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
   ist `vokal`
 - `build/pegel.json` je Fassung Lautheit, Spitze, je Szene die Pegel der Spuren und je Zeile der Abstand der Sprache zu
   Musik und Geräusch
-- `build/einfuehrung-<Fassung>.mp4`, sobald es die Bühne gibt
+- `build/einfuehrung.mp4` (Gesang als Vokal) und `build/einfuehrung-floete.mp4`, sobald die Bühne alle Szenen zeichnen
+  kann; mit `--probe` `build/probe-<Fassung>.mp4`. 1080 × 1350, 30 Bilder je Sekunde, H.264 High (yuv420p, BT.709) und
+  AAC 160 kbit/s; die Einzelbilder dazu liegen verlustfrei unter `build/buehne-bilder/`
+
+## Die Probeseite
+
+`docs/film/probe.html` zeigt beide Fassungen der Probeszene nebeneinander; nichts verlinkt darauf. Die MP4 liegen nicht im
+Repo, sondern im GitHub-Release `film` als `probe-vokal.mp4` und `probe-floete.mp4`; der Browser holt sie erst beim
+Antippen.
 
 Die Seite unter `docs/` wird nie geändert: Zeigt sie etwas anderes, als das Drehbuch erwartet (`[szene.erwartet]`,
 fehlendes Element, andere Zeiten), bricht der Bau mit dem Namen der Szene ab. Zwei Läufe mit denselben Angaben ergeben

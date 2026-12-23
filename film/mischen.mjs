@@ -2,21 +2,24 @@
 // mitgeschrieben, nicht nachgebaut), der Gesang des Kekserls, die gesprochenen Sätze, Musik und Geräusche aus dem
 // Drehbuch und im Finale alle Stimmen des Stücks. Was nicht Sprache ist, wird unter Sprache abgesenkt; die Mischung liegt
 // bei −16 LUFS mit Spitze unter −1 dBFS.
-import { SR, stereo, lege, absenken, meistern, fluid, gesang, raum, mund, wavLesen, db } from "./ton.mjs";
+import { SR, stereo, lege, absenken, meistern, fluid, gesang, raum, mund, wavLesen, wischen, db } from "./ton.mjs";
 import { gesprochen, satzId } from "./drehbuch.mjs";
 import { GERAEUSCHE } from "./geraeusche.mjs";
 import { stimmNoten } from "./szenen.mjs";
 
 // Lautstärken vor dem Mastern: Effektivwert der hörbaren Stellen (dBFS) bzw. Spitze
 const SPRACHE_RMS = -18, GESANG_RMS = -20, SUMMEN_RMS = -23, BRUMM_RMS = -17, COMBO_RMS = -15.5;
+// die Begleitmusik aus dem Drehbuch: in Sprechpausen 10 dB unter der Sprache, während gesprochen wird 18 dB
+const MUSIK_RMS = -28;
 const SPITZE = {
-  seite: -9, saite: -13, klavier: -17, gitarre: -14, glocke: -11,
+  seite: -9, glocke: -11, wisch: -26,
   plopp: -12, holz: -15, klappern: -14, pusten: -18, rieseln: -25, spritzen: -18, trippeln: -23, strassenbahn: -21,
   bremse: -24, klirr: -19, klatschen: -14,
 };
 const BEGLEITUNG = -9;       // die Seite, während gesungen wird (dB)
-const UNTER_SPRACHE = -9;    // Seite, Musik und Gesang, während gesprochen wird (dB)
-const GERAEUSCH = -6;        // Geräusche und Glocken sind kurz und sollen neben dem Satz zu hören sein (dB)
+const UNTER_SPRACHE = -8;    // Seite, Musik und Gesang, während gesprochen wird (dB)
+const GERAEUSCH = -6;        // Geräusche sind kurz und sollen neben dem Satz zu hören sein (dB)
+const GLOCKE = -3;           // die Glocken der Zeichenreihe ebenso, etwas deutlicher (dB)
 const EINZAEHLEN = 7;        // die Einzählklicks der Seite sind sehr leise (dB)
 const MUSIK = new Set(["saite", "klavier", "gitarre"]);
 
@@ -138,6 +141,7 @@ export function mischen({ film, saetze, song, art, pfad }) {
   const fenster = gesprochene.map((g) => [g.t - 0.05, g.t + g.dauer]);
   const unterSprache = absenken(fenster, UNTER_SPRACHE);
   const neben = absenken(fenster, GERAEUSCH);
+  const glockig = absenken(fenster, GLOCKE);
   for (const g of gesprochene) {
     const x = wavLesen(g.datei);
     if (x.sr !== SR) throw new Error(`Sprache nicht mit 48 kHz: ${g.datei}`);
@@ -173,15 +177,14 @@ export function mischen({ film, saetze, song, art, pfad }) {
   // ---------------- die Seite
   const stuecke = film.seitenton.filter((s) => !imFinale(s.t));   // im Finale spielt die Combo
   const fSeite = 10 ** (SPITZE.seite / 20) / (stuecke.reduce((m, s) => Math.max(m, spitzeVon([s.l, s.r])), 0) || 1);
-  let klicks = null;   // die Einzählklicks liegen zwischen dem letzten Satz vor Takt 1 und Takt 1
-  if (hat(5) && film.noten[5]) {
-    const T0 = film.noten[5][0].t;
-    klicks = [Math.max(0, ...gesprochene.filter((g) => g.t < T0).map((g) => g.t + g.dauer)), T0 - 0.03];
-  }
+  // Die Einzählklicks: von der „1“ der Seite bis Takt 1. Sie sind sehr leise und werden darum angehoben und auch nicht
+  // abgesenkt, wenn der Satz davor noch läuft – sonst geht gerade die „1“ unter
+  const T0 = hat(5) && film.noten[5] ? film.noten[5][0].t : null;
+  const zaehlt = (t) => T0 !== null && film.einzaehlen !== undefined && t > film.einzaehlen - 0.06 && t < T0 - 0.03;
   const lauter = 10 ** (EINZAEHLEN / 20);
   for (const s of stuecke) {
     lege(bus.seite, [blende(Float32Array.from(s.l), 0.008), blende(Float32Array.from(s.r), 0.008)], s.t, fSeite,
-      (t) => unterSprache(t) * unterGesang(t) * (klicks && t > klicks[0] && t < klicks[1] ? lauter : 1));
+      (t) => (zaehlt(t) ? lauter : unterSprache(t) * unterGesang(t)));
   }
 
   // ---------------- Musik und Geräusche aus dem Drehbuch
@@ -196,8 +199,9 @@ export function mischen({ film, saetze, song, art, pfad }) {
       const x = GERAEUSCHE[kl.art](kl.dauer);
       lege(bus.geraeusch, x, t, aufSpitze(x, SPITZE[kl.art]), neben);
     } else {
-      const x = fluid(klangNoten(song, kl), kl.art), musik = MUSIK.has(kl.art);
-      lege(musik ? bus.musik : bus.geraeusch, x, t, aufSpitze(x, SPITZE[kl.art]), musik ? unterSprache : neben, kl.dauer);
+      const x = fluid(klangNoten(song, kl), kl.art);
+      if (MUSIK.has(kl.art)) lege(bus.musik, x, t, aufRms(x[0], MUSIK_RMS), unterSprache, kl.dauer);
+      else lege(bus.geraeusch, x, t, aufSpitze(x, SPITZE[kl.art]), glockig, kl.dauer);
     }
   }));
   // Geräusche, die aus dem Lauf über die Seite kommen
@@ -207,6 +211,9 @@ export function mischen({ film, saetze, song, art, pfad }) {
     const x = GERAEUSCHE[welches](0.2);
     lege(bus.geraeusch, x, e.t, aufSpitze(x, SPITZE[welches]), neben);
   }
+
+  // das Zurückwischen der Seite, genau dort, wo das Bild es zeigt
+  for (const w of film.wische.flat()) { const x = wischen(w.dauer); lege(bus.geraeusch, [x], w.t, aufSpitze([x], SPITZE.wisch)); }
 
   // ---------------- das Finale: alle Stimmen des Stücks
   const comboMund = {};

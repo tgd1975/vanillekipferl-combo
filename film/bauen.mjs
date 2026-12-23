@@ -1,8 +1,9 @@
-// Baut den Film: Sprache, Bilder der echten Seite, Ton in zwei Fassungen, film.json für die Bühne und – sobald es
-// film/buehne/index.html gibt – die MP4.
+// Baut den Film: Sprache, Bilder der echten Seite, Ton in zwei Fassungen, film.json für die Bühne und – sobald die
+// Bühne (film/buehne/index.html) alle Szenen zeichnen kann – die MP4 und das Vorschaubild der Probeseite
+// (docs/film/vorschau.jpg; ändert es sich, danach python3 tools/stempel.py).
 //
 //     NODE_PATH=<Ordner mit playwright-core> node film/bauen.mjs [--szene 6] [--probe] [--entwurf] [--parallel 4]
-//                                                               [--frisch] [--buehne <Seite>]
+//                                                               [--frisch] [--buehne <Seite>] [--vorschau]
 //
 // --szene n    nur die Bilder (und die MP4) dieser Szene neu; Ton und film.json gelten immer für alles
 // --probe      nur die Probeszene (Szene 5 und 6), für sich gezählt ab 0:00
@@ -10,11 +11,14 @@
 // --parallel n so viele Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne)
 // --frisch     auch die Schrittliste neu singen (sonst gemerkt unter build/cache)
 // --buehne p   eine andere Bühnenseite als film/buehne/index.html (muss im Repo liegen)
+// --vorschau   nur das Vorschaubild (ohne Sprache, Seite und Ton)
+//
+// Browser-Profile und Zwischendateien liegen unter ~/.cache/vanillekipferl-film/tmp (/tmp ist dafür oft zu klein).
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { rm, writeFile } from "node:fs/promises";
-import { availableParallelism } from "node:os";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { availableParallelism, homedir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { server, browser, WURZEL } from "./seite.mjs";
@@ -24,16 +28,44 @@ import { liedLaden } from "./szenen.mjs";
 import { startLauf, hauptLauf, finaleLauf } from "./haupt.mjs";
 import { gesangsLauf, lesenLauf, lagenLauf } from "./trainer.mjs";
 import { mischen } from "./mischen.mjs";
-import { buehneBilder, mp4 } from "./video.mjs";
+import { buehneBilder, mp4, vorschauBild } from "./video.mjs";
 
 const { values: a } = parseArgs({ options: { szene: { type: "string" }, probe: { type: "boolean", default: false },
   entwurf: { type: "boolean", default: false }, parallel: { type: "string" }, frisch: { type: "boolean", default: false },
-  buehne: { type: "string" } } });
+  buehne: { type: "string" }, vorschau: { type: "boolean", default: false } } });
 
 const BUILD = join(WURZEL, "film", "build");
 const ARTEN = ["vokal", "floete"];   // die erste ist die Vorgabe
 const start = Date.now();
 const sag = (text) => console.log(`[${String(Math.round((Date.now() - start) / 1000)).padStart(3)} s] ${text}`);
+const buehne = resolve(a.buehne || join(WURZEL, "film", "buehne", "index.html"));
+const VORSCHAU = join(WURZEL, "docs", "film", "vorschau.jpg");
+process.env.TMPDIR = join(homedir(), ".cache", "vanillekipferl-film", "tmp");   // Chrome und FluidSynth, auch als Kinder
+mkdirSync(process.env.TMPDIR, { recursive: true });
+
+// nur schreiben, wenn es anders aussieht: sonst bleibt der Versionsstempel gültig
+async function vorschau(br, web) {
+  const { jpg, guete } = await vorschauBild(br, web.basis, buehne);
+  const alt = await readFile(VORSCHAU).catch(() => null);
+  const neu = !alt?.equals(jpg);
+  if (neu) { await mkdir(dirname(VORSCHAU), { recursive: true }); await writeFile(VORSCHAU, jpg); }
+  sag(`${relative(WURZEL, VORSCHAU)}: ${Math.round(jpg.length / 1000)} KB (Güte ${guete}), ${neu ? "neu – python3 tools/stempel.py ausführen" : "unverändert"}`);
+}
+
+// die Szenen, für die die Bühne noch keine Zeichnung hat (szenen/<nr>-….js neben der Seite)
+function ohneZeichnung(szenen) {
+  const ordner = join(dirname(buehne), "szenen");
+  if (!existsSync(ordner)) return [];
+  const da = new Set(readdirSync(ordner).map((f) => parseInt(f, 10)));
+  return szenen.map((s) => s.nr).filter((nr) => !da.has(nr));
+}
+
+if (a.vorschau) {
+  if (!existsSync(buehne)) { console.error(`Keine Bühne: ${buehne} fehlt`); process.exit(1); }
+  const web = await server(), br = await browser();
+  try { await vorschau(br, web); } finally { await br.close(); await web.zu(); }
+  process.exit(0);
+}
 
 const ganz = laden();
 const d = a.probe ? auswahl(ganz, [5, 6]) : ganz;
@@ -111,19 +143,23 @@ try {
     ansichten: film.ansichten, ereignisse: film.ereignisse }, laengen, mund), null, 1) + "\n");
   sag("film.json geschrieben");
 
-  const buehne = resolve(a.buehne || join(WURZEL, "film", "buehne", "index.html"));
-  if (!existsSync(buehne)) sag("Keine Bühne (film/buehne/index.html fehlt): ohne MP4");
+  const fehlt = existsSync(buehne) ? ohneZeichnung(nur === null ? d.szene : [d.szene[nur]]) : null;
+  if (!fehlt) sag("Keine Bühne (film/buehne/index.html fehlt): ohne MP4 und Vorschaubild");
+  else if (fehlt.length) sag(`Bühne ohne Zeichnung für Szene ${fehlt.join(", ")}: ohne MP4 und Vorschaubild`);
   else {
     const fps = d.fps, k = nur;
     const [von, bis] = k === null ? [0, Math.round(film.dauer * fps)] : [film.bild(d.szene[k].nr), film.ende(d.szene[k].nr)];
     const ordner = join(BUILD, "buehne-bilder");
     sag(`Bühne: ${bis - von} Bilder`);
     await buehneBilder(br, web.basis, buehne, { fps, von, bis, ordner, parallel, melde: (n) => sag(`Bühne: ${n}/${bis - von} Bilder`) });
+    // der ganze Film heißt einfuehrung.mp4 (Gesang als Vokal), die Probeszene probe-<Fassung>.mp4
+    const name = (art) => (a.probe ? `probe-${art}` : `einfuehrung${art === ARTEN[0] ? "" : `-${art}`}`);
     for (const art of ARTEN) {
-      const ziel = join(BUILD, `einfuehrung-${art}${k === null ? "" : `-szene-${d.szene[k].nr}`}${a.entwurf ? "-entwurf" : ""}.mp4`);
+      const ziel = join(BUILD, `${name(art)}${k === null ? "" : `-szene-${d.szene[k].nr}`}${a.entwurf ? "-entwurf" : ""}.mp4`);
       mp4(ordner, fps, join(BUILD, `ton-${art}.wav`), ziel, { ab: von / fps, bilder: bis - von, entwurf: a.entwurf });
       sag(`  ${ziel}`);
     }
+    if (k === null && !a.entwurf) await vorschau(br, web);
   }
   ok = true;
 } finally { await br.close(); await web.zu(); }
