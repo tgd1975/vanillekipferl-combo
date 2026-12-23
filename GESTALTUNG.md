@@ -1,6 +1,6 @@
 # Gestaltung – Vanillekipferl-Combo
 
-Stand: 2026-12-23 (Schüttelei-Karte am Handy, Tippfläche des Links in der Metazeile; davor Startseite in drei Gruppen mit Inhaltsangabe, Kopfleiste, Daumengröße, Gesangstrainer und Startseite: Konzept Layout, Stufe 1, 2 und 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
+Stand: 2026-12-23 (Filmkarte und Filmseite; Schüttelei-Karte am Handy, Tippfläche des Links in der Metazeile; davor Startseite in drei Gruppen mit Inhaltsangabe, Kopfleiste, Daumengröße, Gesangstrainer und Startseite: Konzept Layout, Stufe 1, 2 und 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
 
 Diese Richtlinie beschreibt, wie die Seite heute aussieht, und legt fest, wie neue Teile aussehen sollen. Grundlage
 sind die vorhandenen Stylesheets; wo der Bestand von der Richtlinie abweicht, steht das in Abschnitt 13 – dort
@@ -19,6 +19,8 @@ wird nichts stillschweigend als Regel übernommen.
    ohne Zoomen.
 4. **Warm, aber zurückhaltend.** Ein Farbton (Kipferl-Braun/Orange) trägt die Seite; Grün/Orange/Rot sind für
    Rückmeldung reserviert. Keine Verläufe, keine Bilder als Schmuck, keine Animation ohne Zweck.
+   Der Einführungsfilm (`docs/film/`, gebaut aus `film/`) ist Inhalt, kein Schmuck; seine Figuren Kipferl und Kekserl
+   kommen sonst nirgends auf die Seite.
 5. **Ohne Fremdes.** Keine Webfonts, keine CSS- oder Icon-Bibliotheken, keine CDNs. Systemschrift, Emoji und
    Unicode-Zeichen genügen; die Seite läuft so offline und schnell.
    Notenzeichen (Violin- und Bassschlüssel, ganze Note, Kreuz, B) zeichnet der Notenlesetrainer als SVG-Pfade der Schrift Emmentaler aus
@@ -29,7 +31,8 @@ wird nichts stillschweigend als Regel übernommen.
 
 | Datei | Inhalt |
 |---|---|
-| `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite (Stück-Block, Karte „weiter üben“, Kacheln), Knopf `.btn` |
+| `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite (Stück-Block, Karte „weiter üben“, Filmkarte, Kacheln), Knopf `.btn` |
+| `docs/film/film.css` | Filmseite: Film in 4:5 (nie höher als das Fenster), Zeile mit Dauer und Download, Text zum Nachlesen |
 | `docs/kopf.css` | Kopfleiste für **alle** Seiten (`.kopf`, `.kopf-titel`, `.zur`, `.hilfe`, `.thema-kopf`, `.ampel`, `.fertig`), ihre Farben `--kopf-*` und die Höhe der Bedienflächen `--kz` (38px, auf Touch-Geräten 44px) |
 | `docs/pedal.css` | Hinweis beim Fußpedal (`.pedal-hinweis`, unten in der Mitte) in den Farben der Kopfleiste, Ring der Kopfleisten-Knöpfe (`.pedal-an`); Übung und Gesang laden sie nach `kopf.css` |
 | `docs/viewer/viewer.css` | Übungsseite: Farben `--u-*`, Rückmeldung `--st-*`, Kopf, Schritt-Zeile, Randleiste, Notenblatt, Popups |
@@ -251,7 +254,13 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   `ul.pages`, jeder Eintrag beisammen, umgebrochen nur nach „·“; am Handy unter dem Knopf). Je Stück derselbe Aufbau,
   nur Kennung, Texte und Kacheln wechseln (`tests/startseite.test.mjs` nennt ihn; `tools/lied.py` schreibt die Blöcke aus `docs/songs/index.json`, frühere Jahre stehen in `details.pdf-liste.fruehere` unter „Frühere Jahre“). Die Kacheln stehen am Handy in zwei Spalten
   (E-10), Raster `repeat(2, 1fr)`, Lücke 8px, Höhe ca. 90px (mit Stand-Pille ca. 105px); die Knöpfe nehmen dort die volle Breite.
-- **Startseite, Aufbau**: Titel → „Weiter üben“ (nur nach dem ersten Üben) → Inhaltsangabe → Gruppen. Die Inhaltsangabe
+- **Filmkarte** (`.filmkarte`, Startseite): eine einzige Zeile „▶ Zu viele Knöpfe? Drei Tipps genügen.“, die zur Filmseite
+  führt, rechts ✕ (44 × 44px, 8px Abstand). Fläche und Rahmen wie eine Karte, ▶ in Akzent, Text in Schriftfarbe – kein
+  Hauptknopf. Am Handy höchstens .92rem, schmaler mit der Fensterbreite (3.7vw), damit es auch bei 320px eine Zeile bleibt. Ohne Skript versteckt; weg mit ✕ oder sobald
+  Teil 1 des Films gesehen ist (`vk.film`, `docs/js/film.js`), und kommt nicht wieder. Sie darf die erste Kachelreihe am Handy
+  aus dem ersten Bild schieben (Konzept Einführungsfilm, E-4, E-10); `tools/layout-pruefen.cjs` rechnet dafür ihre Höhe heraus,
+  höchstens 60px – also nur, solange sie einzeilig ist.
+- **Startseite, Aufbau**: Titel → „Weiter üben“ (nur nach dem ersten Üben) → Filmkarte → Abzeichen-Reihe → Inhaltsangabe → Gruppen. Die Inhaltsangabe
   (`nav.inhalt`) hat drei Kästchen nebeneinander, auch am Handy: Rand oben 4px in der Farbe der Gruppe, Titel als kleine
   Großbuchstaben (keine Tippfläche), darunter die Einträge als Sprunglinks (auf Touch 44px hoch); die Stücke trägt das Skript
   aus den Stück-Blöcken ein. Jede Gruppe (`div.gruppe.gr-…` mit `h2.gruppe-titel`, Linie bis zum Rand) hält ihre Karten; jede

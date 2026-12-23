@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=c157ca72"></script>
+<script src="js/thema.js?v=a9dab9e2"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=c157ca72">
-<link rel="stylesheet" href="kopf.css?v=c157ca72">
-<link rel="stylesheet" href="medaille.css?v=c157ca72">
+<link rel="stylesheet" href="style.css?v=a9dab9e2">
+<link rel="stylesheet" href="kopf.css?v=a9dab9e2">
+<link rel="stylesheet" href="medaille.css?v=a9dab9e2">
 </head>
 <body>
 <header class="kopf">
@@ -27,6 +27,12 @@
   <section class="weiter" id="weiter" aria-label="Weiter üben" hidden>
     <p class="weiter-text" id="weiterText"></p>
     <a class="btn primary gross" id="weiterKnopf" href="viewer/">weiter üben</a>
+  </section>
+
+  <!-- Einführungsfilm (Konzept einfuehrungsfilm.md, E-4, E-10): eine Zeile, weg mit ✕ oder sobald Teil 1 gesehen ist (vk.film, Skript unten) -->
+  <section class="filmkarte" id="filmkarte" aria-label="Einführungsfilm" hidden>
+    <a class="filmkarte-link" href="film/"><span aria-hidden="true">▶</span> Zu viele Knöpfe? Drei Tipps genügen.</a>
+    <button class="filmkarte-weg" id="filmkarteWeg" type="button" title="Ausblenden" aria-label="Karte zum Einführungsfilm ausblenden">✕</button>
   </section>
 
   <!-- Abzeichen (Konzept abzeichen.md 6.1, E-7): eine Reihe Medaillen ohne Text, die zuletzt gestiegene links; bleibt versteckt, bis der erste Rang erreicht ist (Skript unten) -->
@@ -339,9 +345,10 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=c157ca72";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=c157ca72";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=c157ca72";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=a9dab9e2";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=a9dab9e2";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=a9dab9e2";
+  import { filmGesehen, filmMerken } from "./js/film.js?v=a9dab9e2";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
   const inhalt = document.getElementById("inhaltStuecke");
@@ -360,6 +367,12 @@
     const t = standText({ id: q.get("song") }, { id: q.get("part") });
     if (t) { const s = document.createElement("span"); s.className = "stand"; s.textContent = t; a.appendChild(s); }
   }
+  // Karte zum Einführungsfilm: kommt nach ✕ oder nach Teil 1 nicht wieder
+  const filmkarte = document.getElementById("filmkarte");
+  const karteZeigen = () => { filmkarte.hidden = filmGesehen(); };
+  karteZeigen();
+  addEventListener("pageshow", karteZeigen);   // zurück vom Film zeigt der Browser die alte Seite wieder
+  document.getElementById("filmkarteWeg").addEventListener("click", () => { filmMerken(); filmkarte.hidden = true; });
   // Abzeichen: die Reihe zwischen „weiter üben“ und der Inhaltsangabe und der Eintrag unter „Trainer“, beide erst ab dem ersten Rang
   holeMedaillen("").then((d) => reiheZeigen(document.getElementById("abzReihe"), document.getElementById("inhaltAbzeichen"), d)).catch(() => { /* ohne Abzeichen bleibt die Seite, wie sie war */ });
   // Stimme und Kurztitel kommen aus dem Block des Stücks; gibt es Stück oder Stimme dort nicht, bleibt die Karte weg

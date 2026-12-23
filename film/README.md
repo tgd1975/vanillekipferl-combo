@@ -79,7 +79,7 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
 `docs/film/index.html` zeigt den Film aus dem GitHub-Release `film` (`einfuehrung.mp4`; der Gesang als Vokal – soll er
 Flöte sein, kommt `einfuehrung-floete.mp4` unter demselben Namen hinein, die Seite bleibt, wie sie ist). Darunter der
 Text zum Nachlesen, erzeugt aus dem Drehbuch. Sobald Teil 1 gesehen ist, merkt sich die Seite `vk.film`
-(`docs/js/film.js`). Bis der Film freigegeben ist: `noindex` und nirgends verlinkt.
+(`docs/js/film.js`) – dann verschwindet die Karte auf der Startseite. Verlinkt ist die Seite dort und im Handbuch.
 
 ## Die Probeseite
 

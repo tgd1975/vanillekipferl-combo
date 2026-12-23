@@ -1,6 +1,11 @@
 // Der Einführungsfilm (Konzept einfuehrungsfilm.md, Abschnitt 6): gemerkt wird nur, dass Teil 1 („die drei Tipps“)
-// gesehen ist – unter `vk.film`, je Gerät und Browser.
+// gesehen oder die Karte auf der Startseite weggetippt ist – unter `vk.film`, je Gerät und Browser.
 export const FILM = "vk.film";
+
+/** Karte weg? Teil 1 gesehen oder mit ✕ weggetippt. Ist der Speicher gesperrt, bleibt sie stehen. */
+export function filmGesehen() {
+  try { return localStorage.getItem(FILM) !== null; } catch { return false; }
+}
 
 export function filmMerken() {
   try { localStorage.setItem(FILM, "1"); } catch { /* Speicher gesperrt: dann eben nicht gemerkt */ }

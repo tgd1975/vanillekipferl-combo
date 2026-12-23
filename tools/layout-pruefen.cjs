@@ -11,7 +11,8 @@
  *   - die Werte der Stufen: Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, Titel einzeilig, „Start“ im Bild,
  *     Kacheln im Bild, waagrechtes Überlaufen; Startseite: „weiter üben“ in beiden Hochformaten im ersten Bild; nur bei
  *     390×844 (so legt es das Konzept fest, Stufe 4) die erste Kachelreihe des obersten Stücks im ersten Bild, wenn es kein
- *     „weiter üben“ gibt (die Abzeichen-Reihe zählt dabei mit höchstens 80px nicht mit), dessen Kacheln enden vor zwei
+ *     „weiter üben“ gibt (die Abzeichen-Reihe zählt dabei mit höchstens 80px nicht mit, die Film-Karte mit höchstens
+ *     60px), dessen Kacheln enden vor zwei
  *     Bildschirmhöhen, die jedes weiteren Stücks höchstens eine Bildschirmhöhe unter dem Anfang seines Blocks;
  *     Schüttelei-Karte hochkant: nichts seitlich, kein Scrollen im Rahmen, Ei-Zellen 44px hoch (Meldung, sonst).
  * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb (tools/browser.cjs sucht es).
@@ -30,6 +31,9 @@ const MIN_HOEHE = 44, MIN_ABSTAND = 8;
 // Platz, den die Abzeichen-Reihe der Startseite bei der Regel „erste Kachelreihe im ersten Bild“ höchstens ausnimmt: so viel
 // braucht heute die eine Reihe Medaillen samt Abstand bei 390px (abzeichen.md, E-7). Wächst sie oder bricht sie um, fällt das auf.
 const ABZ_REIHE_PLATZ = 80;
+// Ebenso die Karte zum Einführungsfilm (Konzept Einführungsfilm, E-4, E-10): solange sie steht, darf die erste Kachelreihe um
+// ihre Höhe tiefer liegen – höchstens um eine Zeile; die Regel ohne Karte prüft „Startseite ohne Film-Karte“.
+const FILM_KARTE_PLATZ = 60;
 // ------------------------------------------------------------------ Seiten und Zustände
 const SN = "/docs/viewer/?song=stille-nacht";
 const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout(300); };
@@ -271,6 +275,7 @@ async function lesenStandAbz(p, alle = false) {
 
 const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: ".tile", lagentrainerBlock: true },   // dazu: der Block „Lagentrainer“ hat drei Knöpfe (Stufe 5)
+  { name: "Startseite ohne Film-Karte", url: "/docs/", warte: ".tile", vorher: async (p) => { await p.evaluate(() => localStorage.setItem("vk.film", "1")); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#filmkarte", { state: "hidden" }); await p.waitForTimeout(300); await p.evaluate(() => localStorage.removeItem("vk.film")); } },
   { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
   { name: "Startseite mit Abzeichen-Reihe und „weiter üben“", url: "/docs/", warte: ".tile", vorher: abzeichenStand },
   { name: "Startseite mit Abzeichen-Reihe · Sprechblase", url: "/docs/", warte: ".tile", vorher: async (p) => { await abzeichenStand(p); await p.click(".abz-reihe-liste .medaille"); await p.waitForTimeout(250); } },
@@ -687,7 +692,10 @@ function messen(MIN) {
           let platz = 0;
           const abz = document.getElementById("abzReihe");
           if (abz && sichtbar(abz)) { abz.hidden = true; const braucht = reihe - ersteReihe(ts); abz.hidden = false; m.abzReihePlatz = Math.round(braucht * 10) / 10; platz = Math.min(braucht, MIN.abzReihe); }
-          if (reihe - platz > H) hinweise.push(`erste Kachelreihe nicht ganz im ersten Bild (unten ${Math.round(reihe)}px${platz ? `, davon ${Math.round(platz)}px für die Abzeichen-Reihe abgezogen` : ""})`);
+          let film = 0;
+          const karte = document.getElementById("filmkarte");
+          if (karte && sichtbar(karte)) { karte.hidden = true; const braucht = reihe - ersteReihe(ts); karte.hidden = false; m.filmKartePlatz = Math.round(braucht * 10) / 10; film = Math.min(braucht, MIN.filmKarte); }
+          if (reihe - platz - film > H) hinweise.push(`erste Kachelreihe nicht ganz im ersten Bild (unten ${Math.round(reihe)}px${platz ? `, davon ${Math.round(platz)}px für die Abzeichen-Reihe abgezogen` : ""}${film ? `, ${Math.round(film)}px für die Film-Karte` : ""})`);
         }
         if (unten > 2 * H) hinweise.push(`Kacheln von ${b.dataset.song} enden bei ${Math.round(unten)}px, nach mehr als zwei Bildschirmhöhen (${2 * H}px)`);
       }
@@ -769,7 +777,7 @@ function messen(MIN) {
         await p.waitForTimeout(600);
         if (!await p.evaluate(() => matchMedia("(pointer: coarse)").matches)) console.log("  [Warnung] pointer: coarse trifft nicht zu");
         if (s.vorher) await s.vorher(p);
-        const m = await p.evaluate(messen, { hoehe: MIN_HOEHE, abstand: MIN_ABSTAND, breite: f.w, format: f.name, abzReihe: ABZ_REIHE_PLATZ });
+        const m = await p.evaluate(messen, { hoehe: MIN_HOEHE, abstand: MIN_ABSTAND, breite: f.w, format: f.name, abzReihe: ABZ_REIHE_PLATZ, filmKarte: FILM_KARTE_PLATZ });
         const werte = [];
         if (m.kopf != null) werte.push(`Kopf ${m.kopf}`);
         if (m.kopfbereich != null) werte.push(`Kopf+Schritt-Zeile ${m.kopfbereich}`);
@@ -792,6 +800,7 @@ function messen(MIN) {
         if (m.weiterKarte) werte.push(`weiter üben ${m.weiterKarte}`);
         if (m.stuecke) werte.push(m.stuecke);
         if (m.abzReihePlatz) werte.push(`Abzeichen-Reihe braucht ${m.abzReihePlatz}px`);
+        if (m.filmKartePlatz) werte.push(`Film-Karte braucht ${m.filmKartePlatz}px`);
         if (s.schuettelei) {
           const k = m.schuettelei;
           if (!k) m.sonst.push("Schüttelei: die Karte fehlt");

@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { filmGesehen, filmMerken } from "../docs/js/film.js";
 import { DOCS, WURZEL } from "./stuecke.mjs";   // VK_DOCS lenkt um (probestueck.py: Startseite mit einem geschützten Probestück)
 
 const html = readFileSync(join(DOCS, "index.html"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
@@ -109,4 +110,33 @@ test("Startseite: Block „👀 Notenlesetrainer“ in der Gruppe Trainer nach d
   assert.ok(html.indexOf("song notenlesetrainer") > html.indexOf("song lagentrainer") && html.indexOf("song notenlesetrainer") < html.indexOf('id="werkzeuge"'), "zwischen Lagentrainer und Werkzeugen");
   assert.match(html, /<a href="#lagentrainer">Lagentrainer<\/a><a href="#notenlesetrainer">Notenlesetrainer<\/a>/, "Eintrag in der Inhaltsangabe");
   assert.ok(existsSync(join(DOCS, "lesen", "index.html")), "die Seite gibt es");
+});
+
+test("Startseite: Karte zum Einführungsfilm – eine Zeile unter „weiter üben“, ohne Skript versteckt, mit ✕ (E-4, E-10)", () => {
+  const karte = /<section class="filmkarte" id="filmkarte" aria-label="Einführungsfilm" hidden>\s*<a class="filmkarte-link" href="film\/">([\s\S]*?)<\/a>\s*<button [^>]*id="filmkarteWeg"[^>]*aria-label="[^"]+">✕<\/button>\s*<\/section>/.exec(html);
+  assert.ok(karte, "Karte fehlt oder ist anders gebaut");
+  assert.equal(karte[1].replace(/<[^>]+>/g, ""), "▶ Zu viele Knöpfe? Drei Tipps genügen.");
+  assert.ok(existsSync(join(DOCS, "film", "index.html")), "die Karte führt ins Leere");
+  assert.ok(html.indexOf('id="weiter"') < html.indexOf('id="filmkarte"') && html.indexOf('id="filmkarte"') < html.indexOf('id="abzReihe"'), "weiter üben → Film-Karte → Abzeichen");
+});
+
+test("Film: die Filmseite darf in Suchmaschinen, Handbuch verlinkt sie am Anfang von „In fünf Minuten“ und nennt vk.film", () => {
+  const lies = (f) => readFileSync(join(DOCS, f), "utf8");
+  assert.doesNotMatch(lies("film/index.html"), /noindex/);
+  assert.match(lies("handbuch/index.html"), /<h2 id="schnellstart">[^<]+<\/h2>\s*<p>[^\n]*href="\.\.\/film\/"/);
+  assert.match(lies("handbuch/einstellungen.html"), /<code>vk\.film<\/code>/);
+});
+
+test("Film: die Karte bleibt weg, sobald vk.film gesetzt ist – auch wenn der Speicher gesperrt ist, bricht nichts", () => {
+  const vorher = globalThis.localStorage, speicher = new Map();
+  try {
+    globalThis.localStorage = { getItem: (k) => (speicher.has(k) ? speicher.get(k) : null), setItem: (k, v) => speicher.set(k, String(v)) };
+    assert.equal(filmGesehen(), false);
+    filmMerken();
+    assert.equal(speicher.get("vk.film"), "1");
+    assert.equal(filmGesehen(), true);
+    globalThis.localStorage = { getItem() { throw new Error("gesperrt"); }, setItem() { throw new Error("gesperrt"); } };
+    assert.equal(filmGesehen(), false);
+    filmMerken();
+  } finally { if (vorher === undefined) delete globalThis.localStorage; else globalThis.localStorage = vorher; }
 });

@@ -5,16 +5,14 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<!-- nirgends verlinkt und nicht in Suchmaschinen, bis der Film freigegeben ist -->
-<meta name="robots" content="noindex">
 <!-- drehbuch-teil1:anfang – erzeugt von film/bauen.mjs aus film/drehbuch.toml, nicht von Hand ändern -->
 <meta name="vk-film-teil1" content="99">
 <!-- drehbuch-teil1:ende -->
-<script src="../js/thema.js?v=c157ca72"></script>
+<script src="../js/thema.js?v=a9dab9e2"></script>
 <title>Drei Tipps genügen · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=c157ca72">
-<link rel="stylesheet" href="../kopf.css?v=c157ca72">
-<link rel="stylesheet" href="film.css?v=c157ca72">
+<link rel="stylesheet" href="../style.css?v=a9dab9e2">
+<link rel="stylesheet" href="../kopf.css?v=a9dab9e2">
+<link rel="stylesheet" href="film.css?v=a9dab9e2">
 </head>
 <body>
 <header class="kopf">
@@ -25,7 +23,7 @@
 </header>
 <div class="wrap">
   <figure class="film">
-    <video controls playsinline preload="none" poster="vorschau.jpg?v=c157ca72" width="1080" height="1350" aria-label="Drei Tipps genügen, Einführungsfilm"
+    <video controls playsinline preload="none" poster="vorschau.jpg?v=a9dab9e2" width="1080" height="1350" aria-label="Drei Tipps genügen, Einführungsfilm"
            src="https://github.com/tgd1975/vanillekipferl-combo/releases/download/film/einfuehrung.mp4"></video>
     <figcaption>
       <!-- drehbuch-dauer:anfang – erzeugt von film/bauen.mjs, nicht von Hand ändern -->
@@ -97,7 +95,7 @@
   <footer>Notensatz mit LilyPond · Quellen auf <a href="https://github.com/tgd1975/vanillekipferl-combo">GitHub</a> · <a href="../handbuch/rechtliches.html">Impressum und Datenschutz</a></footer>
 </div>
 <script type="module">
-  import { filmMerken, teil1Gesehen } from "../js/film.js?v=c157ca72";
+  import { filmMerken, teil1Gesehen } from "../js/film.js?v=a9dab9e2";
   const film = document.querySelector(".film video");
   const ende = +document.querySelector('meta[name="vk-film-teil1"]').content;
   // Lädt der Film nicht, verschwindet der leere Kasten; der Link darunter rückt an seine Stelle

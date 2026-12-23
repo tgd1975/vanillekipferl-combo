@@ -52,6 +52,13 @@ a { color: var(--accent); }
 .weiter[hidden] { display: none; }
 .weiter-text { flex: 1 1 260px; margin: 0; font-size: 1.05rem; font-weight: 600; }
 .btn.gross { min-height: 52px; padding: 12px 28px; font-size: 1.1rem; justify-content: center; text-align: center; }
+/* Karte zum Einführungsfilm (E-4, E-10): eine Zeile unter der Titelzeile bzw. unter „weiter üben“, kein zweiter Hauptknopf */
+.filmkarte { display: flex; align-items: center; gap: 8px; margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.filmkarte[hidden] { display: none; }
+.filmkarte-link { flex: 1 1 auto; min-width: 0; padding: 13px 0 13px 14px; color: var(--ink); font-weight: 600; text-decoration: none; }
+.filmkarte-link span { color: var(--accent); }
+.filmkarte-link:hover { text-decoration: underline; }
+.filmkarte-weg { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--muted); font: inherit; font-size: 1.1rem; cursor: pointer; }
 /* Abzeichen (E-7): Reihe Medaillen ohne Text zwischen „weiter üben“ und der Inhaltsangabe; Medaille und Sprechblase: medaille.css */
 .abz-reihe { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 6px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .abz-reihe[hidden], .inh-liste a[hidden] { display: none; }
@@ -129,6 +136,8 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
   .song h4.noten-art { margin: 12px 0 6px; }
   .song.gesangstrainer, .song.lagentrainer, .song.notenlesetrainer, .song.stimmgeraet, .song.kompakt { padding: 12px 14px 14px; }
   .song.kompakt .btn { flex: 1 1 100%; justify-content: center; }
+  .filmkarte { margin-top: 10px; }
+  .filmkarte-link { padding-left: 12px; font-size: min(.92rem, 3.7vw); }   /* eine Zeile auch am schmalen Handy */
   .abz-reihe { margin-top: 10px; padding: 4px 10px; gap: 8px; }
   .abz-reihe-liste { gap: 4px 12px; padding: 12px 8px 4px 0; }
   .inhalt { gap: 6px; margin-top: 10px; }

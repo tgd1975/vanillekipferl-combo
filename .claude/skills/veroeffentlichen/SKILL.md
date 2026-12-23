@@ -37,7 +37,8 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 4. Ansehen in hell und dunkel mit dem Skill `seite-ansehen` – Startseite und die Übungsseite des geänderten Stücks
    (bei einem neuen Stück: der Block auf der Startseite und je eine Stimme jeder Art).
 4a. Ändert sich, was Spielende sehen oder bedienen (Knopf, Einstellung, Ablauf, Bewertung), das Handbuch unter
-   `docs/handbuch/` im selben Commit nachziehen – die Seite zum Bereich und `einstellungen.html`.
+   `docs/handbuch/` im selben Commit nachziehen – die Seite zum Bereich und `einstellungen.html`. Ändert sich etwas,
+   das der Einführungsfilm zeigt oder sagt, wird er neu gebaut (`film/README.md`).
 5. Kommt eine neue Datei unter `docs/` dazu, die andere Dateien laden (neuer Ordner, neue Endung, neue Art von
    Verweis): in `tools/stempel.py` prüfen, ob `INHALT`, `QUELLEN` und `MUSTER` sie erfassen. Probe: im Verweis muss
    nach dem Stempeln `?v=` stehen.
