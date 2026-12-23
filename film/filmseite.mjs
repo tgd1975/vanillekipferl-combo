@@ -1,4 +1,4 @@
-// Die Filmseite docs/film/index.html: Was aus dem Drehbuch kommt – Dauer, Ende von Teil 1 und der Text zum Nachlesen –,
+// Die Filmseite docs/film/index.html: Was aus dem Drehbuch kommt – Dauer und der Text zum Nachlesen –,
 // steht dort zwischen `<!-- drehbuch-…:anfang … -->` und `<!-- drehbuch-…:ende -->`. bauen.mjs schreibt es (auch allein
 // mit --filmseite), tests/film.test.mjs hält Seite und Drehbuch beisammen. Reine Funktion, ohne Chrome und Sprache.
 import { anfaenge, gesamtDauer, gesprochen } from "./drehbuch.mjs";
@@ -7,13 +7,6 @@ const NAMEN = { K: "Kipferl", KE: "Kekserl" };
 const TEILE = ["Teil 1: Drei Tipps", "Teil 2: Zuckerguss"];
 const html = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export const uhr = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-
-// Sekunde, mit der Teil 2 beginnt (die Szene `teil2_ab` im Drehbuch)
-export function teil1Ende(d) {
-  const k = d.szene.findIndex((s) => s.nr === d.teil2_ab);
-  if (k < 1) throw new Error("Drehbuch: teil2_ab nennt keine Szene nach der ersten");
-  return anfaenge(d)[k];
-}
 
 /* Die Zeilen einer Szene zum Lesen: gesprochene je für sich, aufeinanderfolgende gesungene in einer; Silbenstriche fallen weg */
 export function leseZeilen(szene) {
@@ -48,7 +41,6 @@ function fuellen(seite, name, zeilen) {
 }
 
 export function filmSeite(seite, d) {
-  seite = fuellen(seite, "drehbuch-teil1", [`<meta name="vk-film-teil1" content="${teil1Ende(d)}">`]);
   seite = fuellen(seite, "drehbuch-dauer", [`<span>${uhr(gesamtDauer(d))} Minuten</span>`]);
   return fuellen(seite, "drehbuch-text", leseText(d));
 }
