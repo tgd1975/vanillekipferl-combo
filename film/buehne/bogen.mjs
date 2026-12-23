@@ -2,13 +2,17 @@
 //   node film/buehne/bogen.mjs <ziel.jpg> <von> <bis> <schritt> [spalten] [kachelbreite]
 //   node film/buehne/bogen.mjs <ziel.jpg> 1,2.5,7.3 …      (Liste von Zeiten)
 //   node film/buehne/bogen.mjs --einzeln <ordner> 1,2.5,7.3  (volle Größe; „vorschau“ als Zeit geht auch)
-// DATEN=probe/daten/ (Vorgabe, wenn film/build/film.json fehlt)
+// Die Daten kommen aus film/build/ (zuerst `node film/bauen.mjs`); DATEN=<Ordner, von film/buehne/ aus> wählt andere.
 import { existsSync, mkdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { server, WURZEL } from "./server.mjs";
 import { starte } from "./playwright.mjs";
 
-const daten = process.env.DATEN || (existsSync(WURZEL + "film/build/film.json") ? "../build/" : "probe/daten/");
+const daten = process.env.DATEN || "../build/";
+if (!process.env.DATEN && !existsSync(WURZEL + "film/build/film.json")) {
+  console.error("film/build/film.json fehlt: zuerst `node film/bauen.mjs` ausführen (siehe film/README.md).");
+  process.exit(1);
+}
 const s = await server(0);
 const br = await starte();
 try {

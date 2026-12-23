@@ -33,14 +33,7 @@ node film/buehne/bogen.mjs <ziel.jpg> 2.5,7.9,11.8                              
 node film/buehne/bogen.mjs --einzeln <ordner> vorschau,2.4,11.8                        # volle Größe
 ```
 
-Fehlt `film/build/film.json`, nimmt `bogen.mjs` die Probedaten aus `probe/daten/`
-(`node film/buehne/probe/aufnehmen.mjs` nimmt sie von der echten Übungsseite auf); `DATEN=…` wählt einen anderen Ordner.
-`playwright-core` liegt außerhalb des Repos (`PLAYWRIGHT_CORE=…`).
-
-Für die Szenen 9–12 gibt es eigene Probedaten, solange `film/build/` sie nicht hat (Zeiten aus dem Konzept, Seitenbilder
-aus den Fotos des technischen Durchlaufs, Münder aus den Noten von „Stille Nacht“):
-
-```sh
-node film/buehne/probe/zuckerguss.mjs <Ordner mit den Durchlauf-Fotos>   # Vorgabe film/build/durchlauf
-DATEN=probe/daten-zuckerguss/ node film/buehne/bogen.mjs <ziel.jpg> 99 118 0.5
-```
+`bogen.mjs` braucht die Daten aus `film/build/`: vorher einmal `node film/bauen.mjs` (siehe `../README.md`), sonst bricht
+es mit einem Hinweis ab. `DATEN=…` wählt einen anderen Ordner (von `film/buehne/` aus gerechnet). `playwright-core` liegt
+außerhalb des Repos und wird gesucht wie bei `tools/bilder.cjs` (`NODE_PATH`, sonst der Zwischenspeicher von `npx`;
+fehlt es: `npx --yes playwright-core --version`).
