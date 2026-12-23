@@ -38,7 +38,7 @@ async function mikroCheck(br, basis, d) {
 // Szene 9: Gesangstrainer – f'' von unten, Tonreihe des Lieds, Sequenz Stufe 3, Stimmlage
 async function gesangsTrainer(br, basis, d, mikro) {
   console.log("Szene 9 – Gesangstrainer");
-  const speicher = { "vk.mikro": mikro, "vk.film": "1" };
+  const speicher = { "vk.mikro": mikro, "vk.film": "aus" };
   const oeffnen = async (pfad) => {
     const s = await Seite.oeffnen(br, basis, pfad, { szene: 9, speicher, sekunden: 600 });
     await s.geladen("!!document.querySelector('#lied option[value*=\":\"]') && !!document.querySelector('#seq option')", "Gesangstrainer mit Liedern");
@@ -135,7 +135,7 @@ async function gesangsTrainer(br, basis, d, mikro) {
 // Szene 10: Lernrunde, die ersten vier Noten
 async function notenlesen(br, basis, d) {
   console.log("Szene 10 – Notenlesetrainer");
-  const seite = await Seite.oeffnen(br, basis, "/docs/lesen/", { szene: 10, speicher: { "vk.film": "1" }, sekunden: 120 });
+  const seite = await Seite.oeffnen(br, basis, "/docs/lesen/", { szene: 10, speicher: { "vk.film": "aus" }, sekunden: 120 });
   try {
     await seite.geladen("!!document.querySelector('#startBtn') && !!document.querySelector('#bahn svg')", "Notenlesetrainer");
     await seite.laufen(0.5);
@@ -162,7 +162,7 @@ async function notenlesen(br, basis, d) {
 // Szene 11: „Wo ist überall ein A?“ in der V. Lage. Liefert die Saat die Frage nicht, sucht der Durchlauf eine passende
 async function lagen(br, basis, d) {
   console.log("Szene 11 – Lagentrainer");
-  const speicher = { "vk.lagen": JSON.stringify({ v: 1, instrument: "gitarre", lage: 5, aufgabe: "finden", toene: "stamm", klang: true }), "vk.film": "1" };
+  const speicher = { "vk.lagen": JSON.stringify({ v: 1, instrument: "gitarre", lage: 5, aufgabe: "finden", toene: "stamm", klang: true }), "vk.film": "aus" };
   const versuch = async (saat) => {
     const seite = await Seite.oeffnen(br, basis, "/docs/lagen/", { szene: 11, speicher, sekunden: 120 });
     await seite.geladen("!!document.querySelector('#startRundeBtn') && !!document.querySelector('#brett svg')", "Lagentrainer");

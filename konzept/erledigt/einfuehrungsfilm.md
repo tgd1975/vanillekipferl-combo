@@ -349,6 +349,13 @@ film/drehbuch.toml   Szenen, Texte, Zeiten – die einzige Stelle für den Wortl
 - **Handbuch:** Link am Anfang von „In fünf Minuten zum ersten Üben“ – so bleibt der Film auffindbar, wenn die Karte weg ist.
   `vk.film` kommt in „Was sich die Seite merkt“ und „Alle Einstellungen“.
 
+**Geändert am 2026-12-23 (Besitzer, nach dem Veröffentlichen):** Statt der einen Zeile steht an derselben Stelle (unter
+„weiter üben“, über den Abzeichen) ein Block mit Vorschaubild samt Play-Zeichen (`docs/film/vorschau-quer.jpg`, aus
+`bauen.mjs --vorschau`), Titel, einer Zeile und der Checkbox „Nicht mehr anzeigen“ statt „✕“. Er verschwindet nur noch
+durch die Checkbox (ab dem nächsten Laden; `vk.film` = `aus` – das frühere `1` zählt nicht mehr), **nicht** mehr von selbst
+nach Teil 1; „Gesehen“ samt `vk-film-teil1` ist entfernt. Die Inhaltsangabe nennt unter „Werkzeuge“ zusätzlich
+„Einführungsfilm“ und „Hilfe“.
+
 ## 7 Stufen der Umsetzung
 
 | Stufe | Inhalt | Fertig, wenn |
@@ -391,13 +398,13 @@ Entschieden am 2026-12-22 (Formulare im Chat; E-7 bis E-12 nach dem Review). E-5
 | E-1 (Format) | 4:5, 9:16 oder 16:9? | **4:5 hochkant** – gut am Handy und am Rechner, Platz für Figuren und Untertitel (statt 9:16 oder 16:9). |
 | E-2 (Stimme) | Wer spricht das Kipferl? | **Eine österreichische Stimme von Microsoft Azure** (statt der lokalen, bundesdeutsch klingenden Stimme „Thorsten“ oder gar keiner Sprache). Braucht ein Azure-Konto des Besitzers. Nach der Hörprobe: **natürliches Sprechtempo** (statt 12 % flotter). |
 | E-3 (Drehbuch) | Passen Titel, Geschichte, Texte und Figuren? | **„Kipferl und Kekserl“** – das Kekserl ersetzt die Person „Vroni“. Geschichte und Titel bleiben; „Nachspeise“ wurde „Zuckerguss“, der Schlussgag neu, weil jetzt beide Figuren Kekse sind. Das Kipferl lacht: Im ersten Probebild „schaut es sehr traurig aus“ (Besitzer). |
-| E-4 (Ort) | Knopf im Titelbereich, Karte zum Wegtippen oder nur ein Link zum Verschicken? | **Karte zum Wegtippen**, dazu die eigene Seite zum Verschicken (statt eines Knopfs in der Titelzeile; die Kacheln rutschen dafür nach unten). |
+| E-4 (Ort) | Knopf im Titelbereich, Karte zum Wegtippen oder nur ein Link zum Verschicken? | **Karte zum Wegtippen**, dazu die eigene Seite zum Verschicken (statt eines Knopfs in der Titelzeile; die Kacheln rutschen dafür nach unten). **Geändert am 2026-12-23 vom Besitzer:** Block mit Vorschaubild, weg nur mit „Nicht mehr anzeigen“ (Abschnitt 6). |
 | E-5 (Klang des Gesangs) | Künstlicher Vokal oder Flötenklang? | **Der gesungene Vokal**, wie er im Film ist (statt Flöte; entschieden am 2026-12-23 am ganzen Film). |
 | E-6 (Ablage) | Eigene Seite, YouTube oder beides? | **Nur die eigene Seite**, auch nicht zusätzlich YouTube. **Die Filmdatei liegt als Release-Artefakt auf GitHub, nicht im Repo** (Vorschlag des Besitzers). Anders als beim Baum-Video von pytree, das nur auf YouTube liegt: Dieser Film ist eine Anleitung und ändert sich mit der Seite. Auf der eigenen Seite bleibt der Link bei jeder neuen Fassung gleich, und daneben stehen keine fremden Vorschläge. Ein eingebetteter Player lüde außerdem Inhalte von Google, was der Datenschutz-Text heute nicht vorsieht. |
 | E-7 (Termin) | Soll der Film noch vor dem 24. Dezember online sein? | **Kein Termin** – er entsteht in Ruhe und kommt in einem Stück (statt heuer nur Teil 1). |
 | E-8 („weiter“) | Der Film lässt „weiter ▶“ aus, und wer ihm folgt, nimmt gleich das ganze Lied auf. Wie lösen? | **„Drei Tipps“ bleibt, „weiter“ kommt dazu:** gesprochen in Szene 4 und im Finale, klein in der Zeichenreihe (statt „Vier Tipps genügen“ oder einer Änderung an der Übungsseite). |
 | E-9 (Mikrofontext) | Was sagt der Film zum Mikro-Check? | **Er nennt die Erlaubnisfrage und die vier Schritte,** im Bild wird mit Kopfhörern geklatscht (statt eines kürzeren Texts oder des Wegs ohne Kopfhörer). |
-| E-10 (Karte) | Wohin mit der Karte, was steht darauf, wann verschwindet sie? | **Oben, eine Zeile: „▶ Zu viele Knöpfe? Drei Tipps genügen.“ Weg mit ✕ oder sobald Teil 1 gesehen ist** (statt unter der Inhaltsangabe, nur als Link in der Titelzeile, „Neu hier?“ oder nur mit ✕). |
+| E-10 (Karte) | Wohin mit der Karte, was steht darauf, wann verschwindet sie? | **Oben, eine Zeile: „▶ Zu viele Knöpfe? Drei Tipps genügen.“ Weg mit ✕ oder sobald Teil 1 gesehen ist** (statt unter der Inhaltsangabe, nur als Link in der Titelzeile, „Neu hier?“ oder nur mit ✕). **Geändert am 2026-12-23 vom Besitzer:** Block mit Vorschaubild, weg nur mit „Nicht mehr anzeigen“ (Abschnitt 6). |
 | E-11 (Medaille) | Silber oder Gold im Finale? | **Silber** – passt zu „Zwei Sterne reichen schon“ (statt Gold). |
 | E-12 (Combo) | Wer spielt im Finale? | **Alle elf Stimmen des Stücks,** zu sehen und zu hören (statt nur Gitarre, E-Bass, Klavier und Schüttel-Ei). |
 | E-13 (Spuren) | Wo kommt „♫ Spuren“ vor – „das ist auch im Anfang wichtig“ (Besitzer, 2026-12-23)? | **Nach dem Abspielen, noch in Tipp 2 (Szene 3), rund 10 s:** Das Kekserl fragt, was davon es singt; unter ♫ Spuren kommen Klavier und E-Bass weg, übrig bleibt die eigene Stimme. Kein vierter Tipp, kein Zeichen in der Reihe (statt nach dem Aufnehmen: Dort klingt ohne Kopfhörer nichts mit). Der Film wird 2:55 lang. |
