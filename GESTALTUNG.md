@@ -1,6 +1,6 @@
 # Gestaltung – Vanillekipferl-Combo
 
-Stand: 2026-12-22 (Startseite in drei Gruppen mit Inhaltsangabe; davor Kopfleiste, Daumengröße, Gesangstrainer und Startseite: Konzept Layout, Stufe 1, 2 und 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
+Stand: 2026-12-23 (Schüttelei-Karte am Handy, Tippfläche des Links in der Metazeile; davor Startseite in drei Gruppen mit Inhaltsangabe, Kopfleiste, Daumengröße, Gesangstrainer und Startseite: Konzept Layout, Stufe 1, 2 und 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
 
 Diese Richtlinie beschreibt, wie die Seite heute aussieht, und legt fest, wie neue Teile aussehen sollen. Grundlage
 sind die vorhandenen Stylesheets; wo der Bestand von der Richtlinie abweicht, steht das in Abschnitt 13 – dort
@@ -224,7 +224,10 @@ Rahmen: 1px `--line`. Aktiv/ausgewählt: Rahmen in Akzent, bei Kacheln der Randl
 Knöpfe, Links außerhalb von Fließtext, Segmente, Einträge in Popups und Listen, Auswahlfelder, Kästchen samt Beschriftung –
 mindestens 44px hoch, und nebeneinanderliegende Knöpfe mit verschiedener Wirkung haben mindestens 8px Abstand (Segmente einer
 Wahl, `.seg`, zählen als ein Bedienelement). Jedes Stylesheet hat dafür am Ende einen Block `@media (pointer: coarse)`; die
-Kopfleiste nimmt `--kz`. Fließtext-Links im Handbuch sind ausgenommen. Gemessen mit `tools/layout-pruefen.cjs`.
+Kopfleiste nimmt `--kz`. Fließtext-Links im Handbuch sind ausgenommen. Gemessen mit `tools/layout-pruefen.cjs`. Ein Link mitten in
+einer kurzen Zeile (Metazeile eines Stücks, „Satz: …“) bekommt nur senkrechten Innenabstand am inline-Element: die Tippfläche wird
+44px hoch, keine Zeile verschiebt sich. Im Werkzeug zählt bei der ersten Kachelreihe der Startseite der Platz der Abzeichen-Reihe
+mit höchstens 80px nicht mit (sie steht nach E-7 des Konzepts Abzeichen zwischen „Weiter üben“ und Inhaltsangabe).
 
 Auf der Startseite ist `.btn.primary` in beiden Schemata Akzent-Fläche mit `--auf-akzent`; die dunkle Regel für `.btn` gilt nur für
 `.btn:not(.primary)` (sonst schlüge ihre höhere Spezifität die Fläche; geprüft in `tests/kontrast.test.mjs`).
@@ -255,6 +258,16 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   Karte darin hat links 5px Rand in der Gruppenfarbe. Reihenfolge: Stücke, Trainer (Gesangstrainer, Lagentrainer, Notenlesetrainer), Werkzeuge
   (Stimmgerät, „Welche Stimmlage habe ich?“). Ein kleines Werkzeug ohne Auswahl ist eine **kompakte Karte** (`.song.kompakt`):
   Titel 1.1rem und Metazeile links, rechts ein schlichter Knopf `.btn` mit Rahmen und Schrift in der Gruppenfarbe (kein Hauptknopf).
+- **Schüttelei-Karte** (Übungsseite, `.page.html iframe`): die erzeugte Bildkarte im Rahmen. Der Rahmen hat A4-Verhältnis als
+  Untergrenze und wird so hoch wie die Karte (`karteEinpassen` in `viewer.js`): in ihm wird nie gescrollt, nur die Seite. Am Handy
+  (unter 700px Fensterbreite) heißt die Vorgabe-Größe „ganze Breite“, + vergrößert von dort (dann darf man seitlich wischen);
+  schmaler als der Bildschirm wird die Karte nie, auch nicht mit einer kleiner gemerkten Größe (sie gilt für alle Blätter, die
+  Lochzeile folgt ihr). Ist der Rahmen schmaler als 590px, gilt
+  darin ein eigener Stil (`KARTE_SCHMAL_CSS`, Größen in Anteilen der Rahmenbreite): jede Liedzeile bleibt eine Zeile; bei 360px
+  Handybreite sind betonte Silben 16,7px, unbetonte 12,8px, Fuß- und Hinweistext 12,4px groß (Untergrenzen 16/12/12px). Die Eier
+  werden kleiner (21×28px). **Bewusste Ausnahme von der Daumengröße (7.1):** die Ei-Zellen sind am Handy 21–23px breit mit rund
+  3px Abstand statt 8px, weil jede Liedzeile eine Zeile bleibt; dafür ist die ganze Zelle samt Silbe Tippfläche und mindestens
+  44px hoch. Die Karte selbst und ihr PDF bleiben, wie sie sind.
 - **Weiter üben** (`.weiter`): Karte über den Stücken mit 2px Rahmen in Akzent, Text „Stimme · Stück · Stand“ (600) und dem
   großen Hauptknopf `.btn.primary.gross` (52px hoch; am Handy volle Breite). Sie ist ohne Skript versteckt (`hidden`) und erscheint
   nur, wenn `vk.zuletzt` ein Stück und eine Stimme nennt, die es auf der Seite gibt.
@@ -385,6 +398,8 @@ Feste Zuordnung – nicht umdeuten:
 | `max-width: 760px` oder `max-height: 500px` | Übungsseite: Randleiste wird Leiste unten (`env(safe-area-inset-bottom)` beachten), Hinweis in der Schritt-Zeile entfällt |
 | `max-height: 500px` | Handy quer: Kopf und Schritt-Zeile schmaler; Hell/Dunkel nur als Symbol |
 | `max-height: 500px` und `min-width: 600px` | Übungsseite quer: Kopfleiste und Schritt-Zeile sind **eine** Zeile (Raster auf `.kopfbereich`, `display: contents` für Kopf, Schrittzeile, Lernpfad; Name des Schritts schrumpft mit „…“), Leiste unten; Kopf und Leiste zusammen unter 100px (Konzept Layout, Stufe 3) |
+| `max-width: 699px` | Übungsseite: Lochzeile in der schmalen Fassung, Schüttelei-Karte auf ganze Breite |
+| `max-width: 590px` im Rahmen der Schüttelei-Karte | schmaler Stil der Karte (7.2) |
 | `max-width: 599px` | Kopfleiste: Titel nur der Name, Hell/Dunkel nur Symbol, Ampel ohne Wort |
 | `pointer: coarse` | Touch: Bedienflächen 44px, Abstände 8px (Konzept Layout, Leitlinie 3) |
 | `max-width: 600px` | Handbuch: Tabellen als Karten, kleinere Titel |

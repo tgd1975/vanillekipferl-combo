@@ -85,7 +85,7 @@ body.gesperrt .randleiste, body.gesperrt .flaeche, body.gesperrt .nur-stimme { d
 /* LilyPond legt hinter jede Tab-Zahl ein Weiß-Kästchen (whiteout): <g color="rgba(100%, 100%, 100%, 100%)"> mit currentColor-Rechteck.
    Im dunklen Schema bliebe es weiß; es nimmt stattdessen die Seitenfarbe an, die Zahl bleibt in der Notenfarbe. */
 .page svg g[color^="rgba(100.0000%, 100.0000%, 100.0000%"] { color: var(--u-page); }
-.page iframe { display: block; width: 100%; aspect-ratio: 210 / 297; border: 0; background: #fff; }
+.page iframe { display: block; width: 100%; aspect-ratio: 210 / 297; border: 0; background: #fff; }   /* Untergrenze: ist die Karte höher, setzt viewer.js (karteEinpassen) min-height */
 .cursor { position: absolute; width: 3px; margin-left: -1.5px; background: var(--cursor); border-radius: 2px; pointer-events: none;
   box-shadow: 0 0 0 3px rgba(255,176,0,.25); z-index: 3; }
 .band { position: absolute; background: var(--band); border-radius: 6px; pointer-events: none; z-index: 0; }
