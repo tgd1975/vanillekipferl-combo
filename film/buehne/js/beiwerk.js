@@ -227,6 +227,7 @@
   }
 
   B.beiwerk = { untertitel, blase, zeichenreihe, zeichen, finger, fingerDa, wisch, wischDa, zaehl, note, zucker, funke };
+  B.beiwerk.zeigefinger = zeigefinger;   // für Szenen, die mehrmals hintereinander tippen
 })();
 
 // Quaste und Schal hinken der Bewegung nach: aus der Lage kurz davor (p1) und noch etwas davor (p2)

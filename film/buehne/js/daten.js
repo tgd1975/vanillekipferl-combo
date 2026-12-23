@@ -32,6 +32,7 @@
       // Mundbewegung in Abschnitte teilen (an den Tälern): jeder Abschnitt bekommt eine Mundform
       D.formen = {};
       for (const [wer, w] of Object.entries(f.mund || {})) {
+        if (!Array.isArray(w)) continue;   // `combo` ist ein Verzeichnis je Stimme (js/combo.js)
         let form = 0, n = 0;
         D.formen[wer] = w.map((v, i) => { if (v < 0.08 || (i > 0 && i < w.length - 1 && v < w[i - 1] - 0.02 && v <= w[i + 1] - 0.02)) form = Math.floor(B.streu(n++, 5) * 3); return form; });
       }
