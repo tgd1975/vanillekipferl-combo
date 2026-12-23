@@ -33,7 +33,8 @@
   // die Einstellung, mit der Szene 6 aufgehört hat
   const vorher = () => { const s = B.t1.szene(6); return B.szenen[6].kamera(s.ende - 1 / B.D.fps, B.D.frage(s)); };
   function kamera(t, Z, q) {
-    if (t < Z.takt - 0.02) return vorher();
+    // auf den Takt nah heran – aber erst, wenn das Kekserl von „nochmal“ wieder herunter ist
+    if (t < Math.max(Z.takt - 0.02, Z.nochmal.t + 0.27)) return vorher();
     if (t < Z.ende) {
       const streifen = q.stelle("streifen", t) || q.lage("streifen", t) || { x: -96, y: 355, w: 450, h: 30 };
       let summe = 0, n = 0;

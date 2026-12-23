@@ -312,7 +312,9 @@
           const l1 = B.fenster(t, Z.zielton + 0.25, Z.zielton + 1.1, 0.25);
           if (ziel && l1 > 0) H().lichtkegel(g, m, [m.rect(ziel)], l1);
           const l2 = B.fenster(t, Z.lage + 0.45, Z.brumm - 0.8, 0.35);
-          if (erg && bal && l2 > 0) H().lichtkegel(g, m, [m.rect({ x: erg.x, y: 186, w: erg.w, h: 52 }), m.rect({ x: bal.x, y: bal.y + 2, w: bal.w, h: 52 })], l2 * 0.7);
+          // „Am ehesten Sopran, danach Mezzosopran.“ (über den Balken) samt den Zeilen „Du“ und „Sopran“, scharf begrenzt:
+          // darunter beginnt gleich „Mezzosopran“
+          if (erg && bal && l2 > 0) H().lichtkegel(g, m, [m.rect({ x: erg.x, y: bal.y - 55, w: erg.w, h: 108 })], l2 * 0.7, 0.2);
           // getroffen: ein Glitzern auf dem Hinweis
           if (hin && t >= Z.getroffen && t < Z.getroffen + 0.6) {
             const [x, y] = m.punkt(hin.x + hin.w * 0.15, hin.y + 8);

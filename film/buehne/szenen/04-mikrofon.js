@@ -15,7 +15,8 @@
   function zeiten(q) {
     const sz = q.sz, ab = sz.start;
     const holz = B.t1.ereignis(sz, "holz", 0, ab + 0.6), aufn = B.t1.ereignis(sz, "glocke", 0, ab + 2.4, "aufnahme");
-    const frage = B.t1.ansichtAb(sz, "erlaubnis", ab + 4.8);
+    // das Fenster kommt einen Augenblick nach dem Tipp: bis dahin ist das Kekserl vom Knopf herunter und verdeckt es nicht
+    const frage = B.t1.ansichtAb(sz, "erlaubnis", ab + 4.8) + 0.35;
     const weg = (sz.ansichten || []).find((a) => a.id === "mikrocheck" && a.ab > frage)?.ab ?? ab + 8.6;
     const klatsch = (sz.ereignisse || []).filter((e) => e.art === "klatsch").map((e) => e.t);
     while (klatsch.length < 4) klatsch.push(ab + 12 + klatsch.length * 0.6);
@@ -44,7 +45,7 @@
     const s5 = B.t1.szene(5), q5 = s5 && B.D.frage(s5), f = q5?.lage("fertig", s5.start) || { y: 550, h: 45 };
     const dialog = { ...H().schirm(f.y + f.h + 22 - 379), x: 160, w: 760 };
     // im Mikro-Check je Schritt ein anderer Ausschnitt; er wechselt mit der Seite
-    const schritte = [[Z.schritt2, 229], [Z.ton, 265], [Z.kopfFrage, 220], [Z.klatschen, 277], [Z.fertig, 263]].map(([ab, qy]) => [ab, H().schirm(qy), 0.05]);
+    const schritte = [[Z.schritt2, 229], [Z.ton, 265], [Z.kopfFrage, 220], [Z.klatschen, 277], [Z.fertig, 263]].map(([ab, qy]) => [ab - 0.04, H().schirm(qy), 0.03]);
     return H().fahrt(t, [[0, anfang], [Z.ab + 0.02, OBEN(), 0.3], [Z.weiter.t + 0.55, UNTEN(), 0.4], [Z.aufn.t, CHECK(), 0.35], ...schritte, [Z.ende - 0.75, dialog, 0.6]]);
   }
 

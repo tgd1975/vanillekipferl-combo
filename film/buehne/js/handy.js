@@ -88,7 +88,8 @@
 
   // Licht statt Pfeile: alles abgedunkelt bis auf die genannten Flächen, dazu ein warmer Kegel von oben
   let dunkel;
-  function lichtkegel(g, m, flaechen, staerke) {
+  // weich = Breite des Übergangs (1 wie gewohnt, klein = scharf, wenn gleich daneben die nächste Zeile steht)
+  function lichtkegel(g, m, flaechen, staerke, weich = 1) {
     if (staerke <= 0.01 || !flaechen.length) return;
     dunkel ||= new OffscreenCanvas(B.W, B.H);
     const d = dunkel.getContext("2d", { willReadFrequently: true });
@@ -97,14 +98,14 @@
     // weiche Lichtflecken in der Form dessen, worum es geht: ein paar Schichten statt eines teuren Weichzeichners
     d.globalCompositeOperation = "destination-out"; d.fillStyle = "rgba(0,0,0,.19)";
     for (const r of flaechen) for (let i = 0; i < 14; i++) {
-      const px = 46 - i * 2.9, py = 40 - i * 2.6;
+      const px = (46 - i * 2.9) * weich, py = (40 - i * 2.6) * weich;
       d.beginPath(); d.roundRect(r.x - px, r.y - py, r.w + 2 * px, r.h + 2 * py, Math.max(12, Math.min(80, r.h / 2 + py))); d.fill();
     }
     g.save(); g.beginPath(); g.rect(m.x, m.y, m.w, m.h); g.clip();
     g.drawImage(dunkel, m.x, m.y, m.w, m.h, m.x, m.y, m.w, m.h);
     // der Kegel selbst, nur zum ersten Ziel: ein Hauch warmes Licht, das weiße Seiten nicht überstrahlt
     for (const r of flaechen.slice(0, 1)) {
-      const cx = r.x + r.w / 2, unten = r.y + r.h + 18;
+      const cx = r.x + r.w / 2, unten = r.y + r.h + 18 * weich;
       g.fillStyle = B.verlauf(g, 0, m.y, 0, unten, [0, `rgba(255,208,120,${0.22 * staerke})`], [1, `rgba(255,208,120,${0.07 * staerke})`]);
       g.beginPath(); g.moveTo(cx - 24, m.y); g.lineTo(cx + 24, m.y); g.lineTo(cx + r.w / 2 + 34, unten); g.lineTo(cx - r.w / 2 - 34, unten); g.fill();
     }

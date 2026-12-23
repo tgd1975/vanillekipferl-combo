@@ -182,7 +182,7 @@
     const sterne = q.lage("sterne", t) || { y: 169 };
     return H().fahrt(t, [
       [0, H().schirm(58)],
-      [Z.ab + 0.02, H().nah(blase.x + blase.w / 2 - 118, blase.y - 22), 0.7],
+      [Z.ab + 0.02, H().nah(blase.x + blase.w / 2 - 118, blase.y - 19), 0.7],
       [Math.max(Z.k0 + 0.25, Z.ke + 2), H().schirm(58), 0.75],   // so lange ist die Sprechblase der Seite groß zu lesen
       // oben nie durch eine Zeile schneiden: die Oberkante liegt zwischen „Schritt 2 von 18“ und den Knöpfen
       [Z.k1 - 0.55, H().schirm(sterne.y - 68), 0.6],
