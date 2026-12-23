@@ -46,7 +46,9 @@ Das **Mikrofon läuft im Dauerbetrieb** (`docs/js/mikro.js`, `docs/js/wach.js`; 
 sichtbar ist, bleibt der Bildschirm an (Wake Lock), und endet der Track (`ended`), bleibt er länger als eine Sekunde stumm (`mute`, in Firefox
 beim Sperren üblich) oder kommen keine Blöcke mehr, öffnet `Mikro` dasselbe Gerät von selbst neu (3 Versuche mit wachsender Pause, die Abnehmer
 bleiben angemeldet, der eigene Kontext fürs Mikrofon wird neu angelegt); beim Zurückkommen werden die AudioContexts fortgesetzt (ohne Fingertipp
-beim nächsten Tipp). Die Entscheidungen sind reine Funktionen (`mikroDefekt`, `wiederPlan`; Test `tests/mikro-dauer.test.mjs`); der Ablauf mit
+beim nächsten Tipp). Die Entscheidungen sind reine Funktionen (`mikroDefekt`, `wiederPlan`; Test `tests/mikro-dauer.test.mjs`, dort auch der Wake
+Lock); das Wiederverbinden von `Mikro` prüfen `tests/mikro-wiederverbinden.test.mjs` und `tests/mikro-abbruch.test.mjs` mit nachgestelltem Browser
+(`tests/mikro-attrappe.mjs`) – sie warten in echter Zeit und laufen deshalb als zwei Dateien nebeneinander. Der Ablauf mit
 gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs`. Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“. Hat der Eingang keine Kanäle (Firefox, wenn das Gerät Stille liefert), reicht der Worklet (`docs/js/mikro-worklet.js`) Stille
 weiter statt nichts – sonst hielte die Wache das für ein totes Mikrofon –, und beim Schließen sagt `Mikro` ihm, dass er aufhören soll.
 
@@ -178,7 +180,8 @@ in jedem Fall. Bei einem geschützten Stück gegen eine Kopie von `docs/`, die m
 VK_NUR=<kennung> node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
 ```
 
-Vor einem Commit unter `docs/` läuft immer die ganze Suite ohne `VK_NUR`; die Action des privaten Repos setzt es nie.
+Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei einem Stück mit `VK_NUR`); die ganze Suite ohne `VK_NUR` läuft vor einem
+Commit unter `docs/`, nach einem Merge von `main` und spätestens, bevor ein Zweig übernommen wird. Die Action des privaten Repos setzt `VK_NUR` nie.
 
 Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
 Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).
@@ -227,7 +230,7 @@ Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden.
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
 - [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md);
-- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`mundharmonika-stimme.md`](konzept/erledigt/mundharmonika-stimme.md), [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md), [`lagentrainer.md`](konzept/erledigt/lagentrainer.md), [`notenlesen.md`](konzept/erledigt/notenlesen.md), [`abzeichen.md`](konzept/erledigt/abzeichen.md);
+- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`mundharmonika-stimme.md`](konzept/erledigt/mundharmonika-stimme.md), [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md), [`lagentrainer.md`](konzept/erledigt/lagentrainer.md), [`notenlesen.md`](konzept/erledigt/notenlesen.md), [`abzeichen.md`](konzept/erledigt/abzeichen.md), [`neues-stueck-schneller.md`](konzept/erledigt/neues-stueck-schneller.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 
 Arbeitsweise für Claude (`.claude/`): Skill `konzept` (anlegen, führen, Ablage wechseln), Skill `entscheidungsrunde`

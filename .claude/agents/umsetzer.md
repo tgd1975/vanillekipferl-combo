@@ -32,7 +32,11 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
 2. Umsetzen. Erzeugte Dateien (`pdf/`, `docs/songs/`, `docs/viewer/svg/`, `docs/noten/`,
    `docs/viewer/<kennung>-schuettelei.html`, die Stück-Blöcke in `docs/index.html` zwischen `stuecke:anfang` und
    `stuecke:ende`) nie von Hand ändern – Quelle ändern und bauen.
-3. Vor jedem Commit, der `docs/` berührt: `python3 tools/stempel.py`, dann `node --test tests/*.test.mjs`.
+3. **Testläufe:** Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören, bei einem Stück die über alle
+   Stücke mit `VK_NUR` (unten, „Ein neues Stück anlegen“, Schritt 4). Die ganze Suite läuft ohne `VK_NUR` vor jedem Commit,
+   der `docs/` berührt (`python3 tools/stempel.py`, dann `node --test tests/*.test.mjs`), und noch einmal nach einem Merge
+   von `main`. Bleibt `docs/` unberührt (ein Zweig nur mit `tools/`, `tests/` oder `besetzung.toml`), läuft sie trotzdem,
+   spätestens vor dem Bericht.
    Neues Verhalten in `docs/js/erkennung.js` oder `docs/js/bewertung.js` bekommt einen Test mit künstlichen
    Aufnahmen (`tests/klang.mjs`); beide Module bleiben reine Funktionen ohne Browser.
 4. Sichtbares ansehen: `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder` aus deinem Worktree (Skill
@@ -42,9 +46,9 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
 5. Committen auf Deutsch im Stil des Verlaufs (Bereich voran, dann was sich für die Spielenden ändert), mit der
    Zuschreibungszeile, die dir die Umgebung vorgibt. `README.md`, das Konzept („Umgesetzt am …“, Abweichungen) und
    deine Zeile in `TODO.md` gehen im selben Zweig mit.
-6. Ist `main` inzwischen weiter: `git merge main` im Worktree (kein Rebase), danach Stempel und Tests noch einmal –
+6. Ist `main` inzwischen weiter: `git merge main` im Worktree (kein Rebase), danach Stempel und die ganze Suite noch einmal –
    der Stempel hängt am Inhalt und ist nach jedem Merge veraltet.
-7. **Halt – Bericht, dann Ende.** Sobald alles grün ist (oder nach zwei erfolglosen Reparaturen rot), meldest du
+7. **Halt – Bericht, dann Ende.** Sobald alles grün ist, die ganze Suite aus Schritt 3 eingeschlossen (oder nach zwei erfolglosen Reparaturen rot), meldest du
    und hörst auf. Nicht in `main` mergen, nicht pushen, den Worktree stehen lassen.
 8. Die Regie setzt dich mit einer Nachricht fort: Befunde (beheben, committen, wieder Halt) oder das Ende.
 
@@ -81,7 +85,7 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
      node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
    ```
 
-   Die ganze Suite ohne `VK_NUR` läuft weiter vor jedem Commit unter `docs/`. Danach auf der Seite ansehen mit
+   Wann die ganze Suite läuft, steht im Ablauf, Schritt 3. Danach auf der Seite ansehen mit
    `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder` (Startseite mit dem Block, je eine Stimme jeder Art, hell
    und dunkel; geschützt mit `--docs <Scratchpad>/seite/docs`).
 5. **Was Werkzeug oder Trainer nicht können**, meldest du eigens: eine neue Taktart oder Stimmenart, Anschläge dichter als
