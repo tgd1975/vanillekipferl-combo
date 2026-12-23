@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-83
+Nächste Kennung: TD-86
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -23,6 +23,12 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Neues Stück schneller
 
 - [ ] TD-77 - **Ersten echten Lauf der Action ansehen:** Sobald sich im privaten Repo wieder ein geschütztes Stück ändert, prüfen, ob die Action mit den Tests aus Stufe 1 (Neues früh erkennen) grün durchläuft; der letzte Lauf war davor – konzept/erledigt/neues-stueck-schneller.md, Abschnitt 7. *(Chat Zeitaufwand)*
+
+## Filmwerkstatt
+
+- [ ] TD-83 - **Stufe 1 (Bauen):** Bau ohne Flöte, Skizze des ganzen Films in rund 3 Minuten, Restzeit, letzter Bau gesichert, `film/aktuell.mjs` sagt, ob der Film noch zur Seite passt – konzept/offen/filmwerkstatt.md. *(Filmwerkstatt)*
+- [ ] TD-84 - **Stufe 2 (Prüfen und veröffentlichen):** `film/pruefen.mjs` prüft die fertige MP4 und macht Bögen, `film/veroeffentlichen.mjs` lädt hoch, kontrolliert die Filmseite und holt den vorigen Film zurück – konzept/offen/filmwerkstatt.md. *(Filmwerkstatt)*
+- [ ] TD-85 - **Stufe 3 (Arbeitsweise):** Skill `film-drehen`, Agent `filmkritiker`, Workflows `film-aendern` und `film-pruefen`, Bildregeln in `film/GESTALTUNG.md` – konzept/offen/filmwerkstatt.md. *(Filmwerkstatt)*
 
 ## Erledigt
 
