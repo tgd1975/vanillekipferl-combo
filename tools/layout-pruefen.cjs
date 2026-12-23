@@ -9,8 +9,10 @@
  *     Lagentrainer, `.griffbrett`, und der Notenkreis `.tasten.kreis` zählen als ein Bedienelement – beim Kreis wird stattdessen der Abstand der
  *     Kreisränder gemessen: mindestens 4px, bei Bildschirmen über 700px Höhe 8px),
  *   - die Werte der Stufen: Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, Titel einzeilig, „Start“ im Bild,
- *     Kacheln im Bild, waagrechtes Überlaufen; Startseite hochkant: „weiter üben“ bzw. erste Kachelreihe im ersten Bild und
- *     alle Kacheln eines Stücks nach höchstens einer Bildschirmhöhe (Meldung, sonst).
+ *     Kacheln im Bild, waagrechtes Überlaufen; Startseite bei 390×844 (so legt es das Konzept fest, Stufe 4): „weiter üben“
+ *     bzw. die erste Kachelreihe des obersten Stücks im ersten Bild (die Abzeichen-Reihe zählt dabei nicht mit), dessen Kacheln
+ *     enden vor zwei Bildschirmhöhen, die jedes weiteren Stücks höchstens eine Bildschirmhöhe unter dem Anfang seines Blocks;
+ *     Schüttelei-Karte hochkant: nichts seitlich, kein Scrollen im Rahmen, Ei-Zellen 44px hoch (Meldung, sonst).
  * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb (tools/browser.cjs sucht es).
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
@@ -283,7 +285,7 @@ const SEITEN = [
   { name: "Übung sopran · Mikro-Check Schritt 2", url: `${SN}&part=sopran`, warte: "#pages svg",
     vorher: async (p) => { await p.click("#ampel"); await p.click("dialog.mc [data-a=ein]"); await p.waitForSelector("dialog.mc [data-a=weiter]"); await p.waitForTimeout(500); } },
   { name: "Übung gitarre", url: `${SN}&part=gitarre`, warte: "#pages svg" },
-  { name: "Übung schuettelei", url: `${SN}&part=schuettelei`, warte: "#pages iframe" },
+  { name: "Übung schuettelei", url: `${SN}&part=schuettelei`, warte: "#pages iframe", schuettelei: true },
   { name: "Übung ohne Stimme", url: SN, warte: "#pages svg" },
   { name: "Übung ohne Stimme · Popup Mehr", url: SN, warte: "#pages svg", vorher: klick("#mehrBtn") },
   { name: "Gesang Zufall", url: "/docs/gesang/", warte: "#startBtn", gesang: true },
@@ -654,29 +656,50 @@ function messen(MIN) {
     const rs = tiles.map((x) => x.getBoundingClientRect());
     m.kacheln = `${rs.filter((r) => r.bottom <= H).length} von ${tiles.length} ganz im Bild, Höhe ${Math.round(rs[0].height)}px, erste Reihe ab ${Math.round(rs[0].top)}px`;
   }
-  // Startseite hochkant (Stufe 4 des Layout-Konzepts): „weiter üben“ bzw. die erste Kachelreihe im ersten Bild, alle Kacheln
-  // eines Stücks nach höchstens einer Bildschirmhöhe, d. h. ihr Ende liegt vor 2 × Bildschirmhöhe
-  const hoch = W < H, hinweise = [];
+  // Startseite (Stufe 4 des Layout-Konzepts: „Bei 390×844 ist ‚weiter üben‘ bzw. die erste Kachelreihe ohne Scrollen sichtbar und alle
+  // Kacheln eines Stücks nach höchstens einer Bildschirmhöhe“) – nur in diesem Format:
+  // – Das erste Bild gibt es nur einmal: „weiter üben“ bzw. die erste Kachelreihe zählt nur beim obersten sichtbaren Stück, und
+  //   dessen Kacheln enden vor 2 × Bildschirmhöhe ab Seitenanfang.
+  // – Jedes weitere Stück kann nicht ab Seitenanfang gemessen werden (es stehen Stücke darüber): vom oberen Rand seines Blocks bis
+  //   zum Ende seiner Kacheln höchstens eine Bildschirmhöhe.
+  // – Ausnahme Abzeichen-Reihe: sie steht nach Entscheidung des Besitzers zwischen „Weiter üben“ und Inhaltsangabe
+  //   (konzept/erledigt/abzeichen.md, E-7). Ohne „weiter üben“ wird für die erste Kachelreihe genau der Platz abgezogen, den sie im
+  //   Fluss braucht (gemessen: Lage der Reihe mit und ohne sie). Ohne Abzeichen-Reihe und für „weiter üben“ gilt die Grenze unverändert.
+  const hinweise = [];
   const weiter = rect("#weiter");
   if (weiter) m.weiterKarte = `${Math.round(weiter.top)}–${Math.round(weiter.bottom)}px${weiter.bottom <= H ? " im Bild" : " NICHT im Bild"}`;
-  const stuecke = [...document.querySelectorAll(".song[data-song]")];
+  const stuecke = [...document.querySelectorAll(".song[data-song]")].map((b) => ({ b, ts: [...b.querySelectorAll(".tile")].filter(sichtbar) })).filter((x) => x.ts.length);
   if (stuecke.length) {
-    m.stuecke = stuecke.map((b) => {
-      const ts = [...b.querySelectorAll(".tile")].map((x) => x.getBoundingClientRect());
-      if (!ts.length) return null;
-      const unten = Math.max(...ts.map((r) => r.bottom)) + scrollY;
-      const reihe = Math.max(...ts.filter((r) => Math.abs(r.top - ts[0].top) < 2).map((r) => r.bottom));
-      const hoeheMax = Math.max(...ts.map((r) => r.height));
-      if (hoch) {
-        if (weiter ? weiter.bottom > H : reihe > H) hinweise.push(`${weiter ? "„weiter üben“" : "erste Kachelreihe"} nicht ganz im ersten Bild`);
-        if (unten > 2 * H) hinweise.push(`Kacheln von ${b.dataset.song} enden bei ${Math.round(unten)}px, nach mehr als einer Bildschirmhöhe (${2 * H}px)`);
+    const ersteReihe = (ts) => { const rs = ts.map((x) => x.getBoundingClientRect()); return Math.max(...rs.filter((r) => Math.abs(r.top - rs[0].top) < 2).map((r) => r.bottom)); };
+    m.stuecke = stuecke.map(({ b, ts }, i) => {
+      const rs = ts.map((x) => x.getBoundingClientRect());
+      const unten = Math.max(...rs.map((r) => r.bottom)) + scrollY, block = unten - (b.getBoundingClientRect().top + scrollY);
+      const reihe = ersteReihe(ts), hoeheMax = Math.max(...rs.map((r) => r.height));
+      if (MIN.format === "hochkant" && i === 0) {
+        if (weiter) { if (weiter.bottom > H) hinweise.push("„weiter üben“ nicht ganz im ersten Bild"); }
+        else {
+          let platz = 0;
+          const abz = document.getElementById("abzReihe");
+          if (abz && sichtbar(abz)) { abz.hidden = true; platz = reihe - ersteReihe(ts); abz.hidden = false; m.abzReihePlatz = Math.round(platz * 10) / 10; }
+          if (reihe - platz > H) hinweise.push(`erste Kachelreihe nicht ganz im ersten Bild (unten ${Math.round(reihe)}px${platz ? `, davon ${Math.round(platz)}px Abzeichen-Reihe` : ""})`);
+        }
+        if (unten > 2 * H) hinweise.push(`Kacheln von ${b.dataset.song} enden bei ${Math.round(unten)}px, nach mehr als zwei Bildschirmhöhen (${2 * H}px)`);
       }
-      return `${b.dataset.song}: Kacheln enden bei ${Math.round(unten)}px (${(unten / H).toFixed(2)} Bildschirmhöhen), erste Reihe unten bei ${Math.round(reihe)}px, höchste Kachel ${Math.round(hoeheMax)}px`;
-    }).filter(Boolean).join("; ");
+      if (MIN.format === "hochkant" && i > 0 && block > H) hinweise.push(`Kacheln von ${b.dataset.song} enden ${Math.round(block)}px unter dem Anfang des Blocks, mehr als eine Bildschirmhöhe (${H}px)`);
+      return `${b.dataset.song}: Kacheln enden bei ${Math.round(unten)}px (${(unten / H).toFixed(2)} Bildschirmhöhen, Block bis dahin ${Math.round(block)}px), erste Reihe unten bei ${Math.round(reihe)}px, höchste Kachel ${Math.round(hoeheMax)}px`;
+    }).join("; ");
   }
   m.hinweise = hinweise;
   const streifen = [...document.querySelectorAll("canvas.streifen")].filter(sichtbar);
   if (streifen.length) m.streifenHoehe = Math.round(streifen[0].getBoundingClientRect().height);
+  // Schüttelei-Karte: eine eigene Seite im Rahmen – deren Dokument mitmessen (seitlich, Scrollen im Rahmen, Tippfläche der Ei-Zellen)
+  const rahmen = document.querySelector("#pages iframe");
+  if (rahmen && rahmen.contentDocument) {
+    const d = rahmen.contentDocument.documentElement, blatt = document.getElementById("pages");
+    const zellen = [...d.querySelectorAll(".cell.vk-tipp")].map((z) => z.getBoundingClientRect().height);
+    m.schuettelei = { seitlich: Math.max(blatt.scrollWidth - blatt.clientWidth, d.scrollWidth - d.clientWidth), innen: d.scrollHeight - d.clientHeight,
+      zellen: zellen.length, zelleMin: zellen.length ? Math.round(Math.min(...zellen) * 10) / 10 : null };
+  }
   // Ist etwas breiter als der Bildschirm, zoomt mobiles Chrome heraus: innerWidth wird größer als das Gerät
   const breiter = Math.max(W, document.documentElement.scrollWidth);
   if (breiter > MIN.breite + 1) m.ueberlauf = `Seite ${breiter}px breit bei ${MIN.breite}px Gerätebreite`;
@@ -738,7 +761,7 @@ function messen(MIN) {
         await p.waitForTimeout(600);
         if (!await p.evaluate(() => matchMedia("(pointer: coarse)").matches)) console.log("  [Warnung] pointer: coarse trifft nicht zu");
         if (s.vorher) await s.vorher(p);
-        const m = await p.evaluate(messen, { hoehe: MIN_HOEHE, abstand: MIN_ABSTAND, breite: f.w });
+        const m = await p.evaluate(messen, { hoehe: MIN_HOEHE, abstand: MIN_ABSTAND, breite: f.w, format: f.name });
         const werte = [];
         if (m.kopf != null) werte.push(`Kopf ${m.kopf}`);
         if (m.kopfbereich != null) werte.push(`Kopf+Schritt-Zeile ${m.kopfbereich}`);
@@ -760,6 +783,17 @@ function messen(MIN) {
         if (m.kacheln) werte.push(`Kacheln: ${m.kacheln}`);
         if (m.weiterKarte) werte.push(`weiter üben ${m.weiterKarte}`);
         if (m.stuecke) werte.push(m.stuecke);
+        if (m.abzReihePlatz) werte.push(`Abzeichen-Reihe braucht ${m.abzReihePlatz}px`);
+        if (s.schuettelei) {
+          const k = m.schuettelei;
+          if (!k) m.sonst.push("Schüttelei: die Karte fehlt");
+          else {
+            werte.push(`Karte seitlich ${k.seitlich}px, im Rahmen ${k.innen}px, ${k.zellen} Ei-Zellen ab ${k.zelleMin}px`);
+            if (f.w < f.h && k.seitlich > 1) m.sonst.push(`Schüttelei: die Karte steht seitlich über (${k.seitlich}px)`);
+            if (f.w < f.h && k.innen > 1) m.sonst.push(`Schüttelei: der Rahmen der Karte scrollt in sich (${k.innen}px)`);
+            if (!k.zellen || k.zelleMin < MIN_HOEHE - 0.01) m.sonst.push(`Schüttelei: Tippfläche der Eier unter ${MIN_HOEHE}px (${k.zellen} Zellen, kleinste ${k.zelleMin}px)`);
+          }
+        }
         if (m.streifenHoehe != null) werte.push(`Streifen-Tippfläche ${m.streifenHoehe}`);
         // Gesangstrainer hochkant mit eingeklappten Einstellungen (E-1, E-7): Anzeige, Knöpfe und ganze Kurve im Bild, in der Reihenfolge
         if (s.gesang && f.name === "hochkant" && m.wahlZeile && m.wahlZeile.zu) {

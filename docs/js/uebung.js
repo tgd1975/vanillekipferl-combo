@@ -108,6 +108,11 @@ export function einrasten(song, t) {
   return Math.max(0, o + Math.floor((t - o) / sub + EPS) * sub);
 }
 
+// Größe des Blatts auf der Übungsseite: die Lochzeile (`pagesNarrow`) und die Schüttelei-Karte (`html`) haben eine schmale
+// Ansicht. Dort heißt die Vorgabe am Handy (160 %) „ganze Breite“, ± ändert von dort.
+export const schmaleAnsicht = (blatt) => !!(blatt?.pagesNarrow?.length || blatt?.html);
+export const blattZoom = (zoom, schmal) => (schmal ? zoom / 1.6 : zoom);
+
 // ------------------------------------------------------------------ gemerkte Einstellungen
 // Je Stück und Stimme: Tempo, Schleife, freies Üben, Spuren, Metronom beim Aufnehmen, Anfangston (auch für den
 // Noten-Viewer ohne Stimme: Stimme „-“). Je Stück: das gewählte Blatt. Für alle Stücke gleich: Zoom, „Strich folgen“.

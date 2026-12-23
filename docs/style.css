@@ -141,6 +141,7 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 @media (pointer: coarse) {
   .btn { min-height: 44px; display: inline-flex; align-items: center; }
   .hero p a, footer a { padding: 13px 6px; }
+  .song .meta a { padding: 13px 0; }   /* Link in der Metazeile (Satz: …): senkrechter Innenabstand am inline-Link vergrößert nur die Tippfläche, keine Zeile verschiebt sich */
   .inh-liste a { min-height: 44px; display: flex; align-items: center; padding: 0; }
   .inh-liste a[hidden] { display: none; }
   .abz-alle { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; }
