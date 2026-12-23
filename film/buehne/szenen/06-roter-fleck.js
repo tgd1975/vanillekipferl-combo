@@ -254,5 +254,8 @@
     B.beiwerk.untertitel(g, t, sz.zeilen);
   }
 
-  B.szenen[6] = { zeichne };
+  // für den Anschluss der nächsten Szene
+  const haltung = (t, q) => { const Z = zeiten(q); return figuren(t, Z, q, H().masse(kamera(t, Z, q)), platz(Z, q)); };
+  const liegt = (q) => { const Z = zeiten(q); return B.liegengeblieben(q.sz).concat(stoesse(Z, platz(Z, q).kx)); };
+  B.szenen[6] = { zeichne, figuren: haltung, stoesse: liegt, kamera: (t, q) => kamera(t, zeiten(q), q) };
 })();

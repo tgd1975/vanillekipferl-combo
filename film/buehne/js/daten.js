@@ -44,6 +44,7 @@
       return { o: B.misch(a, b, B.klemm(k)), form: D.formen[wer][B.klemm(i, 0, w.length - 1)] };
     },
     async seitenbild(sz, t) {
+      if (!sz.bilder || sz.nr === 1 || sz.nr === 8) return null;   // Szene ohne Handy: nur gezeichnet
       const n = B.klemm(Math.floor((t - sz.start) * D.fps + 1e-6), 0, Math.max(0, sz.bilder - 1));
       const url = (i) => `${ordner}seite/${zwei(sz.nr)}/${String(i).padStart(5, "0")}.jpg`;
       if (!ersterIndex.has(sz.nr)) ersterIndex.set(sz.nr, (await bild(url(0))) ? 0 : 1);

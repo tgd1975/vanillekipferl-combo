@@ -63,22 +63,24 @@
   // Was stillsteht, wird nur einmal gemalt und gemerkt; Schnee und Kerzen kommen je Bild dazu.
   const gemerkt = new Map();
   function zeichne(g, t, o = {}) {
-    const ort = o.fenster || [700, 300, 300, 360], schluessel = ort.join();
+    const ort = o.fenster === false ? null : o.fenster || [700, 300, 300, 360], schluessel = ort ? ort.join() : "leer";
     let grund = gemerkt.get(schluessel);
     if (!grund) { grund = new OffscreenCanvas(B.W, B.H); fest(grund.getContext("2d", { willReadFrequently: true }), ort); gemerkt.set(schluessel, grund); }
     g.drawImage(grund, 0, 0);
-    fenster(g, t, ...ort, o.eis);
+    if (ort) fenster(g, t, ...ort, o.eis);
     if (o.kranz) { const [kx, ky] = o.kranz; B.rund(g, kx - 150, ky + 26, 300, 26, 10); g.fillStyle = "#8d5f3a"; g.fill(); g.fillRect(kx - 118, ky + 50, 18, BODEN - ky - 60); g.fillRect(kx + 100, ky + 50, 18, BODEN - ky - 60); kranz(g, t, kx, ky); }
   }
-  function fest(g, [fx, fy, fw, fh]) {
+  function fest(g, ort) {
     g.fillStyle = B.verlauf(g, 0, 0, 0, BODEN, [0, "#f3e6cf"], [1, "#e9d5b3"]); g.fillRect(0, 0, B.W, BODEN);
     g.fillStyle = "rgba(168,91,23,.07)";   // Tapete: feine Streifen und Sterne
     for (let x = 30; x < B.W; x += 108) g.fillRect(x, 0, 34, BODEN);
     for (let j = 0; j < 9; j++) for (let i = 0; i < 10; i++) B.kreis(g, i * 108 + 101 + (j % 2) * 4, j * 128 + 60 + (i % 2) * 40, 5, "rgba(168,91,23,.13)");
+    for (const [fx, fy, fw, fh] of ort ? [ort] : []) {
     aussicht(g, fx, fy, fw, fh);
     g.fillStyle = "#8f4b4b";   // Vorhang
     for (const [x, k] of [[fx - 40, 1], [fx + fw + 40, -1]]) B.fuelle(g, `M${x - 26 * k} ${fy - 40} Q${x + 56 * k} ${fy + fh * 0.4} ${x} ${fy + fh * 0.72} Q${x + 26 * k} ${fy + fh * 0.9} ${x + 4 * k} ${fy + fh + 66} L${x - 40 * k} ${fy + fh + 66} Z`, "#9b4f4a");
     B.rund(g, fx - 80, fy - 56, fw + 160, 22, 11); g.fillStyle = "#7a5133"; g.fill();
+    }
     // Sockelleiste und Dielen
     g.fillStyle = "#a9764a"; g.fillRect(0, BODEN - 26, B.W, 26);
     g.fillStyle = B.verlauf(g, 0, BODEN, 0, B.H, [0, "#b98a5a"], [1, "#a97a4b"]); g.fillRect(0, BODEN, B.W, B.H - BODEN);
