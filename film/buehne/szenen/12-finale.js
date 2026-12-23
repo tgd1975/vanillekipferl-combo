@@ -8,14 +8,27 @@
   // wer wo steht: [x, Füße, Größe]
   const PLATZ = {
     alt1: [104, 806, 0.92], alt2: [272, 806, 0.92], bass: [812, 806, 0.92], mundharmonika: [980, 806, 0.92],
-    "uke-high": [108, 992, 0.98], "uke-low": [270, 992, 0.98], gitarre: [704, 992, 1.02], "e-bass": [1008, 992, 0.96],
-    klavier: [100, 1170, 0.92], schuettelei: [934, 1170, 1.08],
+    "uke-high": [108, 992, 0.98], "uke-low": [270, 992, 0.98], gitarre: [660, 992, 1.02], "e-bass": [1008, 992, 0.96],
+    klavier: [90, 1170, 0.92], schuettelei: [948, 1170, 1.06],
   };
-  const KIP = { x: 322, y: 1176, s: 0.62 }, KEK = { x: 566, y: 1168, s: 0.7 }, PULT = 756;
+  const KIP = { x: 256, y: 1176, s: 0.6 }, KEK = { x: 758, y: 1168, s: 0.68 }, PULT = 504;
+  // der Christbaum steht ein Stück weiter hinten: kleiner, der Fuß höher
+  const BAUM = { x: 540, y: 926, s: 0.8 };
   const HOCKER = [856, 908];
-  // das Handy am Notenständer und groß
-  const KLEIN = { x: PULT - 50, y: 948, w: 100, h: 166, rand: 6, r: 15, qx: 0, qy: 0, qw: 390 };
-  const NAH = { x: 40, y: 320, w: 1000, h: 488, rand: 18, r: 42, qx: 0, qy: 54, qw: 390 };
+  // das Handy am Notenständer (zeigt die Noten) und groß davor (zeigt Sterne und Silber)
+  // am Notenständer, quer: beim Singen die letzte Notenzeile, danach die Meldung in ganzer Breite
+  const KLEIN = { x: PULT - 125, y: 964, w: 250, h: 150, rand: 8, r: 20, qx: 60, qy: 174, qw: 270 };
+  const DANACH = { ...KLEIN, qx: 0, qy: 217, qw: 390 };
+  // groß davor zeigt es genau das, worum es geht: von den Sternen bis zum Abzeichen (aus den Stellen der Seite)
+  const nahe = new Map();
+  function nahKamera(q, ab) {
+    const da = ["sterne", "medaille"].map((n) => q.lage(n, ab)).filter(Boolean);
+    const qy = da.length ? Math.min(...da.map((r) => r.y)) - 12 : 219, unten = da.length === 2 ? Math.max(...da.map((r) => r.y + r.h)) + 10 : qy + 152;
+    const w = 1000, rand = 18, h = Math.min(900, Math.round((unten - qy) * (w - 2 * rand) / 390 + 2 * rand));
+    const k = qy + "," + h;
+    if (!nahe.has(k)) nahe.set(k, { x: 40, y: Math.round(560 - h / 2), w, h, rand, r: 42, qx: 0, qy, qw: 390 });
+    return nahe.get(k);
+  }
 
   function zeiten(q) {
     const a = q.sz.start, ende = q.sz.ende, ev = q.sz.ereignisse || [];
@@ -24,8 +37,12 @@
     const mikro = glocke("mikro", satz + 0.4), play = glocke("play", satz + 1.6), auf = glocke("aufnahme", satz + 3.4);
     const hand = ke - 0.45;   // die Hand kommt, gleich darauf ruft das Kekserl
     const nehmen = Math.min(ke + 2.45, ende - 1.9);
+    const singt = Math.max(a + 6, ...(q.sz.zeilen || []).flatMap((z) => z.silben || []).map((x) => x.t + x.dauer));
+    // das Handy wird groß, sobald die Seite die Meldung zeigt, und geht zurück, wenn die Girlande erklärt ist
+    const meldung = (q.sz.ansichten || []).find((x) => x.id === "meldung")?.ab;
+    const nah = meldung > a + 5 ? meldung : satz - 1.2, nahWeg = Math.max(satz + 1.1, nah + 2.2);
     return { a, ende, satz, ke, mikro, play, auf, weiter: B.misch(play, auf, 0.55), hand, nehmen, froh: nehmen + 0.75,
-      fahrt: Math.min(a + 5, satz - 5), nah: satz - 1.6, girlande: satz - 0.15 };
+      singt, nah, nahWeg, fahrt: Math.min(a + 5, satz - 5), girlande: satz - 0.15 };
   }
   // Mund je Stimme aus film.combo
   function stimme(id, t) {
@@ -35,7 +52,7 @@
   }
   // der Takt läuft, solange gesungen wird; danach bleibt er beim Atmen
   const taktBei = (t, Z) => (t - Z.a) / 1.2;
-  const musik = (t, Z) => 1 - B.auf(t, Z.a + 9.5, 0.5);
+  const musik = (t, Z) => 1 - B.auf(t, Z.singt - 0.4, 0.45);
   // beim Schreck steht alles still; danach geht es weiter
   const still = (t, Z) => (t > Z.hand + 0.2 && t < Z.nehmen + 0.55 ? Z.hand + 0.2 : t);
   const duck = (t, Z) => B.bahn(t, [[Z.hand + 0.12, 0], [Z.hand + 0.42, 1, "aus"], [Z.nehmen + 0.35, 1], [Z.nehmen + 0.95, 0, "schwupp"]]);
@@ -61,7 +78,7 @@
       : mu > 0.5 ? [(KIP.x - x) / 420, (KIP.y - 100 - (y - 120)) / 700] : [Math.sin(t * 0.7 + i * 2) * 0.35, 0.05];
     const augen = schreck(t, Z) ? "gross" : (froh > 0.5 || (mu > 0.5 && B.wander(t * 0.9, i * 3) > 0.45)) ? "froh" : "normal";
     // das Kokosbusserl schüttelt mit dem ganzen Körper
-    const wild = id === "schuettelei" && !schreck(t, Z) ? Math.max(B.klemm(m * 1.4) * 0.75, B.fenster(t, Z.fahrt + 3.1, Z.nah + 0.7, 0.3), B.fenster(t, Z.froh, Z.ende - 0.7, 0.2, 0.4)) : 0;
+    const wild = id === "schuettelei" && !schreck(t, Z) ? Math.max(B.klemm(m * 1.4) * 0.75, B.fenster(t, Z.fahrt + 3.2, Z.nah + 0.7, 0.3), B.fenster(t, Z.froh, Z.ende - 0.7, 0.2, 0.4)) : 0;
     C().keks(g, id, { x: x + wiegt * 4 * mu, y, s, t: tf, m, takt, blick, augen, duck: d, hoch, neig: wiegt * 3.2 * mu + Math.sin(tf * 1.3 + i) * 1.1, saat: i + 11, schuettelt: wild });
   }
 
@@ -98,7 +115,7 @@
     const s = schreck(t, Z) ? 0 : Math.max(stimme("sopran", t), B.D.mund("gesang", t).o);
     const ruft = B.D.mund("KE", t);
     const hoch = B.bahn(t, [[f2 - 0.75, 0], [f2 - 0.05, 1], [f2 + 0.75, 1], [f2 + 1.35, 0]]);
-    const jubel = B.fenster(t, Z.nah + 0.35, Z.girlande, 0.2, 0.3);
+    const jubel = B.fenster(t, Z.nah + 0.3, Z.nahWeg - 0.1, 0.2, 0.3);
     const froh = B.auf(t, Z.froh, 0.3);
     p.neig = B.misch(p.neig, Math.sin(takt * Math.PI) * 4, mu * (1 - hoch));
     p.hoch += Math.abs(Math.sin(takt * Math.PI)) * 7 * mu + hoch * 34 + B.buckel((t - Z.nah - 0.35) % 0.5, 0, 0.42) * 46 * jubel + B.buckel(t, Z.froh + 0.18, 0.42) * 44;
@@ -117,26 +134,35 @@
     return p;
   }
 
-  // Das Handy klein am Pult und groß davor je einmal malen und merken: das Seitenfoto je Bild neu zu verkleinern ist teuer
-  const gemalt = new Map();
-  function ruhendesHandy(g, bild, k, fein) {
-    const rand = 40, schluessel = `${k.w}|${bild.src}`;
-    let c = gemalt.get(schluessel);
+  // Das Handy, wenn es ruht: Gehäuse und Schatten einmal gemalt und gemerkt (mit leerem Schirm), je Bild nur noch der
+  // Ausschnitt der Seite hinein
+  const gehaeuse = new Map();
+  function ruhendesHandy(g, bild, k, fein, sauber) {
+    const rand = 40;
+    let c = gehaeuse.get(k);
     if (!c) {
+      const leer = new OffscreenCanvas(390, 780);
+      leer.getContext("2d").fillRect(0, 0, 0, 0);
       c = new OffscreenCanvas((k.w + 2 * rand) * fein, (k.h + 2 * rand) * fein);
       const cg = c.getContext("2d", { willReadFrequently: true });
       cg.scale(fein, fein); cg.translate(rand - k.x, rand - k.y);
-      H().zeichne(cg, bild, k); gemalt.set(schluessel, c);
+      H().zeichne(cg, leer, k); gehaeuse.set(k, c);
     }
     g.drawImage(c, k.x - rand, k.y - rand, k.w + 2 * rand, k.h + 2 * rand);
+    const m = H().masse(k), f = bild.width / 390;
+    g.save(); B.rund(g, m.x, m.y, m.w, m.h, Math.max(0, k.r - k.rand)); g.clip();
+    g.drawImage(bild, m.qx * f, m.qy * f, m.qw * f, m.qh * f, m.x, m.y, m.w, m.h);
+    H().raender(g, bild, m, sauber);
+    g.restore();
+    return m;
   }
 
   // ------------------------------------------------------------------ Möbel
   function pult(g) {
     g.fillStyle = "rgba(60,30,10,.2)"; g.beginPath(); g.ellipse(PULT, 1178, 76, 12, 0, 0, 2 * Math.PI); g.fill();
     g.strokeStyle = "#2b2118"; g.lineWidth = 10; g.lineCap = "round";
-    g.beginPath(); g.moveTo(PULT, 1118); g.lineTo(PULT, 1148); g.moveTo(PULT - 54, 1174); g.lineTo(PULT, 1138); g.lineTo(PULT + 54, 1174); g.moveTo(PULT, 1140); g.lineTo(PULT + 4, 1166); g.stroke();
-    B.rund(g, PULT - 64, 1112, 128, 17, 7); g.fillStyle = "#3d3128"; g.fill();
+    g.beginPath(); g.moveTo(PULT, 1118); g.lineTo(PULT, 1150); g.moveTo(PULT - 54, 1174); g.lineTo(PULT, 1138); g.lineTo(PULT + 54, 1174); g.moveTo(PULT, 1140); g.lineTo(PULT + 4, 1166); g.stroke();
+    B.rund(g, PULT - 96, 1110, 192, 19, 8); g.fillStyle = "#3d3128"; g.fill();
   }
   function hocker(g) {
     const [x, y] = HOCKER;
@@ -148,18 +174,20 @@
   function kamera(t, Z) {
     return B.bahn(t, [
       [Z.a, [540, 940, 1.55]], [Z.a + 2.2, [540, 675, 1], "aus"], [Z.fahrt - 0.5, [540, 675, 1]],
-      [Z.fahrt + 0.35, [322, 900, 1.68]], [Z.fahrt + 1.1, [340, 896, 1.7]], [Z.fahrt + 3.4, [756, 896, 1.7]], [Z.nah - 0.45, [760, 896, 1.7]], [Z.nah + 0.15, [540, 675, 1]],
+      [Z.fahrt + 0.35, [320, 896, 1.7]], [Z.fahrt + 1.05, [322, 896, 1.7]], [Z.fahrt + 3.55, [758, 896, 1.7]], [Z.nah - 0.55, [760, 896, 1.7]], [Z.nah, [540, 675, 1]],
     ]);
   }
 
   function welt(g, t, Z, f2, hand) {
     B.stube.zeichne(g, t, { fenster: [72, 372, 200, 232] });
+    g.save(); g.translate(BAUM.x, BAUM.y); g.scale(BAUM.s, BAUM.s); g.translate(-540, -1010);
     O().christbaum(g, t);
     // die Kugel mit dem f'' am Baum leuchtet auf, wenn das Kekserl sie trifft
     const trifft = B.fenster(t, f2 - 0.05, f2 + 0.9, 0.12, 0.6);
     if (trifft > 0) B.leuchten(g, 556, 694, 150, `rgba(255,224,140,${0.95 * trifft})`, "rgba(255,224,140,0)");
     O().kugel(g, 556, 694, 44 * (1 + trifft * 0.16), "gold", { band: false, text: "f''", schwung: B.wander(t, 3) * 0.05 + Math.sin((t - f2) * 9) * 0.25 * trifft });
     if (trifft > 0) for (let i = 0; i < 7; i++) { const a = i * 0.9 + t * 0.6, r = 66 + (t - f2) * 46; B.beiwerk.funke(g, 556 + Math.cos(a) * r, 694 + Math.sin(a) * r, 22 * trifft, "#fff3c4"); }
+    g.restore();
     O().bank(g, 30, 322, 808, 1000); O().bank(g, 730, 330, 808, 1000);
     for (const id of ["alt1", "alt2", "bass", "mundharmonika"]) combo(g, t, Z, id, hand);
     hocker(g);
@@ -212,10 +240,7 @@
     g.restore();
   }
 
-  // das Seitenfoto am Handy ist ein Standbild: eines, auf dem die Silber-Meldung sicher da ist
-  const zweitesBild = (t, q) => Math.min(q.sz.ende - 0.1, Math.max(zeiten(q).nah + 0.5, (q.seit("medaille") ?? q.sz.start) + 0.3));
-
-  function zeichne(g, { t, sz, zweites: bild, q }) {
+  function zeichne(g, { t, sz, bild, q }) {
     const Z = zeiten(q), hand = handLage(t, Z);
     const himm = sz.zeilen.flatMap((z) => z.silben || []).find((x) => x.text.startsWith("himm"));
     const f2 = himm ? himm.t : Z.a + 1.2;
@@ -224,12 +249,10 @@
     const { E } = welt(g, t, Z, f2, hand);
 
     // Handy: am Notenständer, dann groß davor
-    const nah = B.weich((t - Z.nah) / 0.45) * (1 - B.weich((t - (Z.girlande + 0.05)) / 0.4));
-    let m;
-    if (nah <= 0.001) ruhendesHandy(g, bild, KLEIN, 2);
-    else if (nah >= 0.999) { ruhendesHandy(g, bild, NAH, 1); m = H().masse(NAH); }
-    else m = H().zeichne(g, bild, H().misch(KLEIN, NAH, nah));
-    if (nah > 0.95 && m) for (const [name, ab] of [["sterne", Z.nah + 0.45], ["medaille", Z.nah + 0.95]]) {
+    const nah = B.weich((t - Z.nah) / 0.45) * (1 - B.weich((t - Z.nahWeg) / 0.4)), NAH = nahKamera(q, Z.nah + 0.5);
+    const klein = t < Z.nah ? KLEIN : DANACH;
+    const m = nah <= 0.001 ? ruhendesHandy(g, bild, klein, 2, 70) : nah >= 0.999 ? ruhendesHandy(g, bild, NAH, 1, 30) : H().zeichne(g, bild, H().misch(klein, NAH, nah), { sauber: 30 });
+    if (nah > 0.95) for (const [name, ab] of [["sterne", Z.nah + 0.45], ["medaille", Z.nah + 0.95]]) {
       const st = q.lage(name, t); if (!st) continue;
       const r = m.rect(st), u = B.federn(t - ab, 2.2, 6); if (t < ab) continue;
       g.strokeStyle = B.AKZENT; g.lineWidth = 7;
@@ -259,7 +282,7 @@
       });
       adresse(g, t, Z.auf + 0.7);
     }
-    ruf(g, "Uns nicht!", 500, 846, [E.mund[0], E.mund[1] - 74], B.federn(t - Z.ke, 2.4, 8) * (1 - B.auf(t, Z.ke + 1.5, 0.2)));
+    ruf(g, "Uns nicht!", 610, 846, [E.mund[0], E.mund[1] - 74], B.federn(t - Z.ke, 2.4, 8) * (1 - B.auf(t, Z.ke + 1.5, 0.2)));
 
     B.beiwerk.untertitel(g, t, sz.zeilen);
     // aus dem Licht hinter der Tür
@@ -267,5 +290,5 @@
     if (licht > 0) { g.globalAlpha = licht; g.fillStyle = "#fff6d8"; g.fillRect(0, 0, B.W, B.H); g.globalAlpha = 1; }
   }
 
-  B.szenen[12] = { zeichne, zweitesBild };
+  B.szenen[12] = { zeichne, kamera: (t, q) => kamera(t, zeiten(q)), PLATZ: { ...PLATZ, sopran: [KEK.x, KEK.y, KEK.s] } };
 })();

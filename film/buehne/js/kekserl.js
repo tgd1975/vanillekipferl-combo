@@ -36,7 +36,7 @@
 
   function zeichne(g, p) {
     const f = F(), P = punkte(p), m = P.m, s = p.s;
-    g.fillStyle = "rgba(60,30,10,.18)"; g.beginPath(); g.ellipse(p.x + (p.dx || 0), p.y + 2, (112 - Math.min(40, (p.hoch || 0) * 0.5)) * s, 14 * s, 0, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = "rgba(60,30,10,.18)"; g.beginPath(); g.ellipse(p.x + (p.dx || 0), (p.schatten ?? p.y) + 2, (112 - Math.min(40, (p.hoch || 0) * 0.5)) * s, 14 * s, 0, 0, 2 * Math.PI); g.fill();
     for (const [i, huefte, fuss, seite] of [[0, P.huefteL, p.fussL, 1], [1, P.huefteR, p.fussR, -1]])
       f.bein(g, huefte, fuss.welt ? fuss.welt : boden(p, fuss), { laenge: 72 * s, seite, breite: 15 * s, fuss: 26 * s, richtung: i ? 1 : -1, fussWinkel: fuss[2] || 0 });
     const hL = ziel(m, p.armL), hR = ziel(m, p.armR);

@@ -31,6 +31,38 @@
     return k;
   }
 
+  // Am oberen und unteren Rand bleibt keine halbe Zeile stehen: geht Schrift über den Rand, wird bis zur nächsten
+  // ruhigen Pixelzeile der Seitengrund weitergezogen. Was höher ist als `bis` (CSS-Pixel), ist keine Zeile und bleibt.
+  let probe;
+  function raender(g, bild, m, bis) {
+    const F = bild.width / SEITE[0], breit = Math.round(m.qw), hoch = Math.ceil(bis) + 19;
+    probe ||= new OffscreenCanvas(SEITE[0], 120);
+    const p = probe.getContext("2d", { willReadFrequently: true });
+    for (const unten of [false, true]) {
+      // Zeile 0 liegt 2 CSS-Pixel außerhalb des Ausschnitts, von dort nach innen
+      const kante = unten ? m.qy + m.qh : m.qy, von = unten ? kante + 2 - hoch : kante - 2;
+      if (von < 0 || von + hoch > bild.height / F) continue;
+      p.clearRect(0, 0, breit, hoch); p.drawImage(bild, m.qx * F, von * F, m.qw * F, hoch * F, 0, 0, breit, hoch);
+      const d = p.getImageData(0, 0, breit, hoch).data;
+      // ruhig: entlang der Pixelzeile kaum Wechsel zwischen hell und dunkel (Rahmen ja, Buchstaben nein)
+      const wechsel = (i) => {
+        const z = unten ? hoch - 1 - i : i;
+        let n = 0, alt = null;
+        for (let x = 0; x < breit; x++) { const j = 4 * (z * breit + x), l = 0.3 * d[j] + 0.6 * d[j + 1] + 0.1 * d[j + 2]; if (alt !== null && Math.abs(l - alt) > 22) n++; alt = l; }
+        return n;
+      };
+      const ruhig = (i) => wechsel(i) <= 6;
+      if (ruhig(1) || ruhig(2)) continue;
+      let i = 3; while (i < hoch - 1 && !(ruhig(i) && ruhig(i + 1))) i++;
+      if (i >= hoch - 1) continue;
+      // von dort noch ein paar Zeilen weiter bis zur leersten: sonst würden einzelne Notenhälse in die Länge gezogen
+      for (let j = i + 1, bester = wechsel(i); j < Math.min(hoch - 1, i + 14) && bester > 0; j++) { const n = wechsel(j); if (n < bester) { bester = n; i = j; } }
+      const weg = i - 1;   // CSS-Pixel im Ausschnitt, die überdeckt werden
+      const q = unten ? kante - weg - 1 : kante + weg;
+      g.drawImage(bild, m.qx * F, q * F, m.qw * F, F, m.x, unten ? m.y + m.h - weg * m.f - 0.5 : m.y - 0.5, m.w, weg * m.f + 1);
+    }
+  }
+
   function zeichne(g, bild, k, o = {}) {
     const m = masse(k), F = bild.width / SEITE[0];
     // Schatten aus wenigen durchscheinenden Flächen (ein Weichzeichner kostet je Bild zu viel)
@@ -42,6 +74,7 @@
     g.fillStyle = "#e9e2d6"; g.fillRect(m.x, m.y, m.w, m.h);
     g.imageSmoothingQuality = "low";
     g.drawImage(bild, m.qx * F, m.qy * F, m.qw * F, m.qh * F, m.x, m.y, m.w, m.h);
+    if (o.sauber) raender(g, bild, m, o.sauber);
     if (o.innen) o.innen(g, m);
     g.restore();
     return m;
@@ -102,5 +135,5 @@
     g.beginPath(); g.arc(mitte[0], mitte[1], radius - 30 * k, Math.PI * 1.43, Math.PI * 1.47); g.stroke();
   }
 
-  B.handy = { schirm, nah, masse, misch, fahrt, zeichne, flicken, lichtkegel, lupe };
+  B.handy = { schirm, nah, masse, misch, fahrt, zeichne, raender, flicken, lichtkegel, lupe };
 })();

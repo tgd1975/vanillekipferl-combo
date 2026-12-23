@@ -47,7 +47,7 @@ const box = (x, y, w, h) => ({ x, y, w, h });
 // Gesang im Finale aus den Noten: Takt 9–12 im Tempo (9,6 s ab 142)
 const lied = JSON.parse(readFileSync(WURZEL + "docs/songs/stille-nacht.json", "utf8"));
 const taktS = 2.4, sp = lied.parts.find((x) => x.id === "sopran");
-const zeit = (t) => 142 + ((t - 6) / lied.barLength) * taktS;
+const zeit = (t) => 142.4 + ((t - 6) / lied.barLength) * taktS;
 const silbenZeile = (von, bis) => {
   const silben = [];
   for (const n of sp.notes.filter((n) => n.t >= von - 1e-6 && n.t < bis - 1e-6)) {
@@ -85,11 +85,11 @@ const szenen = [
     ereignisse: [{ t: 138, art: "bremse" }],
     stellen: { frage: [bei(131, box(90, 183, 210, 30))], griffbrett: [bei(131, box(30, 268, 340, 345))], gefunden: [bei(136.9, box(115, 627, 160, 26))] } },
   { nr: 12, name: "Finale", start: 142, ende: ENDE,
-    zeilen: [silbenZeile(6, 7.5), silbenZeile(7.5, 9), zeile(153, 6.2, "K", "Also: Stimme. Abspielen. Weiter und aufnehmen. Den Rest zeigt dir die Seite."),
-      zeile(160.4, 1.2, "KE", "Uns nicht!")],
+    zeilen: [silbenZeile(6, 7.5), silbenZeile(7.5, 9), zeile(152.9, 7, "K", "Also: Stimme. Abspielen. Weiter und aufnehmen. Den Rest zeigt dir die Seite."),
+      zeile(160, 0.62, "KE", "Uns nicht!")],
     bilder_: [[142, "meldung"]],
-    ansichten: [{ ab: 142, id: "meldung" }],
-    ereignisse: [{ t: 153.4, art: "glocke", zeichen: "mikro" }, { t: 154.6, art: "glocke", zeichen: "play" }, { t: 156.4, art: "glocke", zeichen: "aufnahme" }],
+    ansichten: [{ ab: 142, id: "blatt" }, { ab: 152, id: "meldung" }],
+    ereignisse: [{ t: 153.48, art: "glocke", zeichen: "mikro" }, { t: 154.85, art: "glocke", zeichen: "play" }, { t: 156.85, art: "glocke", zeichen: "aufnahme" }],
     stellen: { sterne: [bei(142, stellen12.sterne)], medaille: [bei(142, stellen12.medaille)] } },
 ];
 

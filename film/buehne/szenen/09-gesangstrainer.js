@@ -11,13 +11,15 @@
     const ansicht = (id) => (q.sz.ansichten || []).find((x) => x.id === id)?.ab;
     const k = (i, f) => q.zeilen("K")[i]?.t ?? a + f;
     const z1 = k(1, 2), z2 = k(2, 7), z3 = k(3, 11);
-    const zielton = ansicht("lied") ?? q.seit("zielton") ?? z1;
+    const zielton = Math.max(z1, ansicht("lied") ?? q.seit("zielton") ?? z1);   // die Seite zeigt das Lied schon früher
     const getroffen = q.seit("getroffen") ?? z2 - 1;
     const reihe = Math.max(z2 + 0.4, getroffen + 1.9);
     const seq = Math.max(ansicht("sequenz") ?? q.seit("sequenz") ?? z2 + 1.8, reihe + 0.3);
     const lage = ansicht("stimmlage") ?? q.seit("ergebnis") ?? z3;
     const brumm = ev("brumm")[0] ?? a + 15;
-    const klirr = ev("klirr").length ? ev("klirr") : [brumm + 0.7, brumm + 1.4, brumm + 2.1];
+    // ein Klirren mit Dauer sind mehrere Anschläge hintereinander
+    const anschlaege = (q.sz.ereignisse || []).filter((e) => e.art === "klirr").flatMap((e) => Array.from({ length: Math.round((e.dauer || 0) / 0.65) + 1 }, (_, i) => e.t + i * 0.65));
+    const klirr = anschlaege.length ? anschlaege : [brumm + 0.7, brumm + 1.4, brumm + 2.1];
     // die fünf Töne hinauf und hinunter: aus den hörbaren Tönen, sonst gleichmäßig
     let toene = ev("ton").filter((t) => t >= seq - 0.2 && t < lage);
     if (toene.length < 9) toene = Array.from({ length: 9 }, (_, i) => seq + 0.25 + (i * (lage - seq - 0.45)) / 9);
@@ -304,6 +306,7 @@
     if (h > 0.02) {
       const K = kamera(t, Z);
       H().zeichne(g, bild, K, {
+        sauber: 30,
         innen: (g, m) => {
           const ziel = q.stelle("zielton", t), hin = q.stelle("hinweis", t), erg = q.stelle("ergebnis", t), bal = q.stelle("balken", t);
           const l1 = B.fenster(t, Z.zielton + 0.25, Z.zielton + 1.1, 0.25);

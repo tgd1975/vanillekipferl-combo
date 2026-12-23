@@ -192,7 +192,10 @@
     g.translate(410 - x, -300);
     g.fillStyle = "rgba(60,30,10,.18)"; g.beginPath(); g.ellipse(x, 1012, 190, 24, 0, 0, 2 * Math.PI); g.fill();
     B.rund(g, x - 30, 860, 60, 130, 8); g.fillStyle = "#6b4020"; g.fill();
-    B.rund(g, x - 92, 964, 184, 48, 14); g.fillStyle = "#7b3f61"; g.fill(); g.strokeStyle = "#4f2540"; g.lineWidth = 5; g.stroke();
+    // Holzkübel mit zwei Eisenreifen
+    g.beginPath(); g.moveTo(x - 92, 956); g.lineTo(x + 92, 956); g.lineTo(x + 72, 1012); g.lineTo(x - 72, 1012); g.closePath(); g.fillStyle = "#a9764a"; g.fill(); g.strokeStyle = "#5e3a1c"; g.lineWidth = 5; g.lineJoin = "round"; g.stroke();
+    for (const [y, b] of [[968, 87], [998, 76]]) { g.strokeStyle = "#4f4336"; g.lineWidth = 9; g.beginPath(); g.moveTo(x - b, y); g.lineTo(x + b, y); g.stroke(); }
+    g.strokeStyle = "rgba(94,58,28,.55)"; g.lineWidth = 3; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(x + i * 33, 958); g.lineTo(x + i * 27, 1010); g.stroke(); }
     for (let i = STUFEN.length - 1; i >= 0; i--) {
       const [u, b] = STUFEN[i], o = i ? STUFEN[i - 1][0] - 82 : 326;
       const p = new Path2D(); p.moveTo(x, o);

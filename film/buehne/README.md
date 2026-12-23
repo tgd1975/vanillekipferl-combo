@@ -11,8 +11,8 @@ beliebiger Reihenfolge kommen. Die Seitenbilder liegen unter `../build/seite/<Sz
 | `js/daten.js` | `film.json` und Seitenbilder; die Fragen, die eine Szene stellt (Zeilen, Tipps, Stellen; `wische` liest Szene 5 direkt) |
 | `js/figur.js`, `js/kipferl.js`, `js/kekserl.js` | Figuren: Haltungen, Gesichter, Münder, Glieder |
 | `js/stube.js` | Zimmer, Fenster, Adventkranz, Zuckerlacke |
-| `js/handy.js` | Handy mit Seitenbild, Einstellungen *Schirm* und *Nah*, Kamerafahrt, Lichtkegel, Vergrößerungsglas |
-| `js/beiwerk.js` | Untertitel und Silben, Sprechblase, Zeichenreihe, Finger (tippt und wischt), Zählzahlen, Staubzucker, Zimtstange |
+| `js/handy.js` | Handy mit Seitenbild, Einstellungen *Schirm* und *Nah*, Kamerafahrt, Lichtkegel, Vergrößerungsglas; mit `sauber` bleibt am oberen und unteren Rand keine halbe Zeile stehen (Szenen 9–12) |
+| `js/beiwerk.js` | Untertitel (ein Satz, der auch zweizeilig zu breit ist, kommt in zwei Teilen nacheinander) und Silben, Sprechblase, Zeichenreihe, Finger (tippt und wischt; zwischen den Tipps zieht er sich zurück), Zählzahlen, Staubzucker, Zimtstange |
 | `js/zuckerguss.js` | Teil 2: die Zeichen aus Zuckerguss, Spritzsack, der Wechsel zur neuen Szene, das Lebkuchen-Plättchen oben links |
 | `js/orte.js` | Teil 2 und Finale: Christbaumkugeln, Notenblatt mit krabbelnden Noten, Straßenbahn am Abend, Christbaum und Bänke |
 | `js/combo.js` | Finale: die zehn Kekse neben dem Kekserl (Mund bzw. Bewegung nach `mund.combo`), Lebkuchenteller, Menschenhand, Girlande |
