@@ -9,11 +9,11 @@ export const BILD = { width: 1080, height: 1350 };
 
 // Bilder [von, bis) der Bühne nach `ordner`; `parallel` Seiten teilen sich die Arbeit
 // Die Bühnenseite in 1080 × 1350 öffnen; `foto()` gibt den Augenblick als PNG, `foto(güte)` als JPEG, mit `clip` einen Ausschnitt
-async function oeffnen(br, basis, seitePfad) {
+async function oeffnen(br, basis, seitePfad, abfrage = "") {
   const ctx = await br.newContext({ viewport: BILD, deviceScaleFactor: 1, colorScheme: "light", locale: "de-AT", serviceWorkers: "block" });
   const page = await ctx.newPage(), fehler = [];
   page.on("pageerror", (e) => fehler.push(e.message));
-  await page.goto(`${basis}/${relative(WURZEL, seitePfad).split(sep).join("/")}`);
+  await page.goto(`${basis}/${relative(WURZEL, seitePfad).split(sep).join("/")}${abfrage}`);
   await page.waitForFunction(() => typeof window.zeichne === "function", null, { timeout: 30000 })
     .catch(() => { throw new Error(`Bühne: window.zeichne fehlt${fehler.length ? ` (${fehler[0]})` : ""}`); });
   const cdp = await ctx.newCDPSession(page);
@@ -21,12 +21,12 @@ async function oeffnen(br, basis, seitePfad) {
   return { ctx, page, fehler, foto };
 }
 
-export async function buehneBilder(br, basis, seitePfad, { fps, von, bis, ordner, parallel = 4, melde = () => {} }) {
+export async function buehneBilder(br, basis, seitePfad, { fps, von, bis, ordner, abfrage = "", parallel = 4, melde = () => {} }) {
   await rm(ordner, { recursive: true, force: true });
   await mkdir(ordner, { recursive: true });
   let fertig = 0, naechstes = von;
   const arbeiter = async () => {
-    const { ctx, page, fehler, foto } = await oeffnen(br, basis, seitePfad);
+    const { ctx, page, fehler, foto } = await oeffnen(br, basis, seitePfad, abfrage);
     try {
       for (;;) {
         const f = naechstes++;

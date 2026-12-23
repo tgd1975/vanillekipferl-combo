@@ -4,8 +4,8 @@
 //
 // --bau     der Ordner mit einfuehrung.mp4, film.json, pegel.json, ton-vokal.wav, seite/ und buehne-bilder/
 //           (sonst film/build)
-// --szene n nur dichte Bögen dieser Szene (vier Bilder je Sekunde), keine Prüfung; aus einem Entwurf der Szene, wenn
-//           er neuer ist als der ganze Film
+// --szene n nur dichte Bögen dieser Szene (vier Bilder je Sekunde), keine Prüfung; aus einem Entwurf der Szene (unter
+//           entwurf/ im Bau, samt dessen film.json), wenn er neuer ist als der ganze Film
 // --gegen   mit diesem Bau vergleichen (sonst der letzte Bau, wenn dort ein anderer Film liegt)
 // --ziel    wohin pruefung.json und boegen/ kommen (sonst in den Bau; nötig beim letzten Bau, der nur gelesen wird)
 //
@@ -140,22 +140,23 @@ export async function pruefeFilm(bau, soll, plan = null) {
   return { punkte, film, dauer, kacheln: bild.kacheln };
 }
 
-// die neueste MP4 nur dieser Szene, wenn sie neuer ist als der ganze Film
+// die neueste MP4 nur dieser Szene (Entwurf unter entwurf/ oder in voller Größe), wenn sie neuer ist als der ganze Film
 export function entwurf(bau, nr) {
   const zeit = (f) => { try { return statSync(join(bau, f)).mtimeMs; } catch { return null; } };
   const ganz = zeit("einfuehrung.mp4") ?? -Infinity;
-  const da = [`einfuehrung-szene-${nr}-entwurf.mp4`, `einfuehrung-vokal-szene-${nr}-entwurf.mp4`, `einfuehrung-szene-${nr}.mp4`, `einfuehrung-vokal-szene-${nr}.mp4`]
+  const da = [join("entwurf", `einfuehrung-szene-${nr}-entwurf.mp4`), `einfuehrung-szene-${nr}.mp4`]
     .map((f) => [f, zeit(f)]).filter(([, t]) => t !== null && t > ganz).sort((a, b) => b[1] - a[1]);
   return da.length ? join(bau, da[0][0]) : null;
 }
 
 async function szenenBoegen(bau, ziel, nr, tmp, sag) {
-  const { wert: film, fehler } = await filmLesen(bau);
-  if (!film) throw new Error(`${kurz(join(bau, "film.json"))} ${fehler ? `ist nicht lesbar (${fehler})` : "fehlt"}: zuerst node film/bauen.mjs --szene ${nr} --entwurf`);
   const aus = entwurf(bau, nr), mp4 = aus ?? join(bau, "einfuehrung.mp4");
   if (!existsSync(mp4)) throw new Error(`Weder ein Entwurf der Szene ${nr} noch ${kurz(mp4)}: zuerst node film/bauen.mjs --szene ${nr} --entwurf`);
+  // film.json aus demselben Ordner: ein Entwurf kann andere Zeiten haben als der volle Bau
+  const angaben = dirname(mp4), { wert: film, fehler } = await filmLesen(angaben);
+  if (!film) throw new Error(`${kurz(join(angaben, "film.json"))} ${fehler ? `ist nicht lesbar (${fehler})` : "fehlt"}: zuerst node film/bauen.mjs --szene ${nr} --entwurf`);
   const plan = szenenPlan(film, nr, { entwurf: !!aus });
-  sag(`Szene ${nr} aus ${basename(mp4)}, vier Bilder je Sekunde (nur Bögen, keine Prüfung)`);
+  sag(`Szene ${nr} aus ${relative(bau, mp4)}, vier Bilder je Sekunde (nur Bögen, keine Prüfung)`);
   return boegenSchreiben({ mp4, plan, ordner: join(ziel, "boegen"), tmp, alt: new RegExp(`^szene-${String(nr).padStart(2, "0")}-\\d+\\.jpg$`) });
 }
 

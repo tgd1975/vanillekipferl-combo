@@ -40,6 +40,13 @@ export function cacheVorfuellen(cache, vorlage) {
   for (const n of readdirSync(vorlage).filter((x) => /^liste-\w+\.json$/.test(x))) if (!existsSync(join(cache, n))) copyFileSync(join(vorlage, n), join(cache, n));
 }
 
+/* Wohin ein Lauf unter film/build/ schreibt: Skizze und Entwurf haben einen eigenen Ordner und lassen den vollen Bau in
+ * Ruhe. `abfrage` sagt der Bühnenseite, wo sie film.json und die Seitenbilder findet. */
+export function bauOrdner(build, { skizze = false, entwurf = false } = {}) {
+  const unter = skizze ? "skizze" : entwurf ? "entwurf" : "";
+  return { ordner: join(build, unter), abfrage: unter ? `?daten=../build/${unter}/` : "" };
+}
+
 /* Alle Läufe über die Seite. `ordner`: dorthin die Seitenbilder (<ordner>/<Szene>/<Bild>.jpg), nur Bilder im `raster`
  * und, mit `nur` (Index der Szene), nur die dieser Szene. `floete`: zusätzlich ein Lauf ohne Bilder, in dem die Flöte
  * singt – der Trainer muss dasselbe sagen. `melde(anteil)` alle paar Sekunden. → { film, floeteFilm } */

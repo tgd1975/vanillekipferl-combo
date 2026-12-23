@@ -6,7 +6,7 @@
 //     node film/bauen.mjs --skizze | --vorschau | --filmseite | --nur-film | --holen | --ablegen
 //
 // --szene n    nur die Bilder (und die MP4) dieser Szene neu; Ton und film.json gelten immer für alles
-// --entwurf    kleinere Bilder und MP4, schneller
+// --entwurf    kleinere Bilder und MP4, schneller; alles unter film/build/entwurf/, der volle Bau bleibt unberührt
 // --floete     zusätzlich die Fassung, in der die Flöte singt (ton-floete.wav, einfuehrung-floete.mp4)
 // --skizze     der ganze Film als Bögen, zwei Bilder je Sekunde, alles unter film/build/skizze/ (ohne MP4), und der
 //              Vergleich der Seite mit dem letzten Bau
@@ -15,7 +15,8 @@
 // --buehne p   eine andere Bühnenseite als film/buehne/index.html (muss im Repo liegen)
 // --vorschau   nur die Vorschaubilder docs/film/vorschau.jpg und vorschau-quer.jpg (ohne Sprache, Seite und Ton)
 // --filmseite  nur die Filmseite aus dem Drehbuch (ohne Chrome, Sprache und Ton)
-// --nur-film   nur Bühne und MP4 aus dem, was unter film/build/ schon liegt (Seitenbilder, film.json, ton-*.wav)
+// --nur-film   nur Bühne und MP4 aus dem, was unter film/build/ schon liegt (Seitenbilder, film.json, ton-*.wav);
+//              mit --entwurf aus film/build/entwurf/
 // --holen      den letzten Bau nach film/build kopieren; --ablegen: film/build geprüft als letzten Bau ablegen
 //
 // Browser-Profile und Zwischendateien liegen unter ~/.cache/vanillekipferl-film/tmp (/tmp ist dafür oft zu klein).
@@ -28,7 +29,7 @@ import { ablageOrt, ablegen, holen } from "./ablage.mjs";
 import { server, browser, WURZEL } from "./seite.mjs";
 import { laden, anfaenge, gesamtDauer } from "./drehbuch.mjs";
 import { CACHE, Fortschritt, dauerText } from "./fortschritt.mjs";
-import { cacheVorfuellen, seitenLaeufe, sprache, vertonen, RASTER, VOKAL, FLOETE } from "./laeufe.mjs";
+import { bauOrdner, cacheVorfuellen, seitenLaeufe, sprache, vertonen, RASTER, VOKAL, FLOETE } from "./laeufe.mjs";
 import { buehneBilder, mp4, vorschauBild } from "./video.mjs";
 import { filmSeite } from "./filmseite.mjs";
 import { filmBoegen } from "./buehne/bogen.mjs";
@@ -42,7 +43,8 @@ const { values: a } = parseArgs({ options: { szene: { type: "string" },
   "nur-film": { type: "boolean", default: false }, holen: { type: "boolean", default: false }, ablegen: { type: "boolean", default: false } } });
 
 const BUILD = join(WURZEL, "film", "build");
-const AUS = a.skizze ? join(BUILD, "skizze") : BUILD;   // die Skizze lässt einen vollen Bau in Ruhe
+const { ordner: AUS, abfrage } = bauOrdner(BUILD, a);   // Skizze und Entwurf lassen den vollen Bau in Ruhe
+const AUSKURZ = relative(WURZEL, AUS);
 const ARTEN = a.floete ? [VOKAL, FLOETE] : [VOKAL];
 const start = Date.now();
 const sag = (text) => console.log(`[${String(Math.round((Date.now() - start) / 1000)).padStart(3)} s] ${text}`);
@@ -96,15 +98,15 @@ async function filmBilder(br, web, dauer, fortschritt) {
   if (fehlt.length) return sag(`Bühne ohne Zeichnung für Szene ${fehlt.join(", ")}: ohne MP4`);
   const fps = d.fps, von0 = nur === null ? 0 : anfaenge(d)[nur];
   const [von, bis] = [Math.round(von0 * fps), Math.round((nur === null ? dauer : von0 + d.szene[nur].dauer) * fps)];
-  const ordner = join(BUILD, "buehne-bilder"), seiten = Math.max(1, Math.min(Math.floor(availableParallelism() / 2), +(a.parallel || 6)));
+  const ordner = join(AUS, "buehne-bilder"), seiten = Math.max(1, Math.min(Math.floor(availableParallelism() / 2), +(a.parallel || 6)));
   fortschritt.schritt("buehne");
   sag(`Bühne: ${bis - von} Bilder, ${seiten} Seiten nebeneinander`);
-  await buehneBilder(br, web.basis, buehne, { fps, von, bis, ordner, parallel: seiten, melde: (n) => fortschritt.melde(n / (bis - von)) });
+  await buehneBilder(br, web.basis, buehne, { fps, von, bis, ordner, abfrage, parallel: seiten, melde: (n) => fortschritt.melde(n / (bis - von)) });
   const zusatz = `${nur === null ? "" : `-szene-${d.szene[nur].nr}`}${a.entwurf ? "-entwurf" : ""}`;
   fortschritt.schritt("mp4");
   for (const [i, art] of ARTEN.entries()) {
-    const ziel = join(BUILD, `einfuehrung${art === VOKAL ? "" : `-${art}`}${zusatz}.mp4`);
-    await mp4(ordner, fps, join(BUILD, `ton-${art}.wav`), ziel, { ab: von / fps, bilder: bis - von, entwurf: a.entwurf,
+    const ziel = join(AUS, `einfuehrung${art === VOKAL ? "" : `-${art}`}${zusatz}.mp4`);
+    await mp4(ordner, fps, join(AUS, `ton-${art}.wav`), ziel, { ab: von / fps, bilder: bis - von, entwurf: a.entwurf,
       melde: (n) => fortschritt.melde((i + n / (bis - von)) / ARTEN.length) });
     sag(`  ${ziel}`);
   }
@@ -147,10 +149,12 @@ const fortschritt = new Fortschritt({ art: art + zusatz, sag,
 const fertig = () => { fortschritt.ende(true); sag(`fertig nach ${dauerText((Date.now() - start - fortschritt.geschlafen) / 1000)}`); };
 
 if (a["nur-film"]) {
-  const da = JSON.parse(await readFile(join(BUILD, "film.json"), "utf8"));
-  if (da.dauer !== gesamtDauer(d)) ende("film/build/film.json passt nicht zum Drehbuch: zuerst ohne --nur-film bauen");
-  const fehlt = ARTEN.filter((x) => !existsSync(join(BUILD, `ton-${x}.wav`)));
-  if (fehlt.length) ende(`film/build/ton-${fehlt[0]}.wav fehlt: zuerst ohne --nur-film bauen`);
+  const ohne = `zuerst ohne --nur-film bauen${a.entwurf ? " (mit --entwurf)" : ""}`;
+  if (!existsSync(join(AUS, "film.json"))) ende(`${AUSKURZ}/film.json fehlt: ${ohne}`);
+  const da = JSON.parse(await readFile(join(AUS, "film.json"), "utf8"));
+  if (da.dauer !== gesamtDauer(d)) ende(`${AUSKURZ}/film.json passt nicht zum Drehbuch: ${ohne}`);
+  const fehlt = ARTEN.filter((x) => !existsSync(join(AUS, `ton-${x}.wav`)));
+  if (fehlt.length) ende(`${AUSKURZ}/ton-${fehlt[0]}.wav fehlt: ${ohne}`);
   const web = await server(), br = await browser();
   try { await filmBilder(br, web, da.dauer, fortschritt); } finally { await br.close(); await web.zu(); }
   fertig();
@@ -179,13 +183,13 @@ try {
   fortschritt.schritt("ton");
   vertonen(d, film, { saetze, laengen, ordner: AUS, floete: a.floete, raster: a.skizze ? RASTER : 1, sag });
   sag("film.json geschrieben");
-  if (!a.skizze) standSchreiben(geladen, { laeufe: true, teil: nur !== null });
+  if (!a.skizze && !a.entwurf) standSchreiben(geladen, { laeufe: true, teil: nur !== null });
 
   if (!a.skizze) await filmBilder(br, web, film.dauer, fortschritt);
   else {
     fortschritt.schritt("boegen");
     const daten = JSON.parse(await readFile(join(AUS, "film.json"), "utf8"));
-    const boegen = await filmBoegen(br, `${web.basis}/film/buehne/index.html?daten=../build/skizze/`, daten,
+    const boegen = await filmBoegen(br, `${web.basis}/film/buehne/index.html${abfrage}`, daten,
       { raster: RASTER, ordner: join(AUS, "boegen"), parallel: Math.max(1, Math.min(Math.floor(availableParallelism() / 2), +(a.parallel || 6))), melde: (p) => fortschritt.melde(p) });
     fortschritt.schritt("vergleich");
     const ablage = ablageOrt();

@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { Fortschritt, dauerText, lastSatz, restGesamt, schrittRest, staende, tmpAufraeumen, vorgaben } from "../film/fortschritt.mjs";
 import { standZeilen } from "../film/stand.mjs";
 import { ablegen, holen, jpegBreite, maengel } from "../film/ablage.mjs";
+import { bauOrdner } from "../film/laeufe.mjs";
 import { abweichung, berichtZeilen, bleibend, deutlichste, istAnders, sichtbar, vergleichen, zuordnen } from "../film/vergleich.mjs";
 import { filmStand, geaendert, gruppe, pruefsumme, standErneuern, WERKZEUG } from "../film/seitenstand.mjs";
 import { urteil } from "../film/aktuell.mjs";
@@ -263,6 +264,17 @@ test("Bögen der Skizze: zwei Bilder je Sekunde, je Szene mehrere Bögen zu höc
   assert.equal(filmzeit(67.5), "1:07,5");
 });
 
+// ------------------------------------------------------------------ Entwurf und Skizze
+test("Entwurf und Skizze schreiben in eigene Ordner: film.json, Ton und Fotos des vollen Baus bleiben unberührt", () => {
+  const voll = bauOrdner("/b"), entwurf = bauOrdner("/b", { entwurf: true }), skizze = bauOrdner("/b", { skizze: true });
+  assert.deepEqual(voll, { ordner: "/b", abfrage: "" });
+  assert.deepEqual(entwurf, { ordner: join("/b", "entwurf"), abfrage: "?daten=../build/entwurf/" });
+  assert.deepEqual(skizze, { ordner: join("/b", "skizze"), abfrage: "?daten=../build/skizze/" });
+  for (const datei of ["film.json", "pegel.json", "ton-vokal.wav", "seite", "buehne-bilder", "einfuehrung.mp4"]) {
+    assert.notEqual(join(entwurf.ordner, datei), join(voll.ordner, datei));
+  }
+});
+
 // ------------------------------------------------------------------ Ablegen und Holen
 // ein winziger Bau: eine Szene mit drei Seitenbildern und drei Bühnenbildern
 function bau() {
@@ -270,7 +282,7 @@ function bau() {
   schreibe(join(o, "film.json"), JSON.stringify({ fps: 30, dauer: 0.1, szenen: [{ nr: 1, bilder: 0 }, { nr: 2, bilder: 3 }] }));
   for (const n of ["00000", "00001", "00002"]) { schreibe(join(o, "seite", "02", `${n}.jpg`), `seite ${n}`); schreibe(join(o, "buehne-bilder", `${n}.png`), `buehne ${n}`); }
   for (const n of ["ton-vokal.wav", "einfuehrung.mp4", "pegel.json", "stand.json", "cache/liste-ab.json"]) schreibe(join(o, n), n);
-  for (const n of ["einfuehrung-szene-3-entwurf.mp4", "skizze/film.json", "boegen/x.jpg", "seite-neu/02/00000.jpg", "aktuell/film.json"]) schreibe(join(o, n), n);
+  for (const n of ["entwurf/einfuehrung-szene-3-entwurf.mp4", "entwurf/film.json", "skizze/film.json", "boegen/x.jpg", "seite-neu/02/00000.jpg", "aktuell/film.json"]) schreibe(join(o, n), n);
   return o;
 }
 const inhalt = (o) => readdirSync(o).sort();
