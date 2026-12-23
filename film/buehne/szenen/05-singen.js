@@ -11,7 +11,7 @@
     const [s1, s2, s3] = silben.map((z) => z.silben[0].t);
     const takt = s2 - s1, hei = silben[1].silben.find((x) => /^hei/i.test(x.text)) || silben[1].silben[0];
     const ende = s3 + takt;
-    return { tp: q.tipp("fertig").t, s1, s2, s3, takt, schlag: takt / 2, zaehl: s1 - takt, hei: hei.t, ende, zus: q.seit("zusammenfassung") ?? ende + 0.2 };
+    return { ab: q.sz.start, tp: q.tipp("fertig").t, s1, s2, s3, takt, schlag: takt / 2, zaehl: s1 - takt, hei: hei.t, ende, zus: q.seit("zusammenfassung") ?? ende + 0.2 };
   }
 
   // Taktstock: Spitze unten genau auf dem Schlag, der erste im Takt größer
@@ -31,7 +31,7 @@
     B.kipferl.sprich(p, B.D.mund("K", t));
     p.blick = [0.7, -0.35];
     // vor dem Tipp: erklärt mit der rechten Hand
-    const rede = B.fenster(t, 0.3, Z.tp - 0.5, 0.35);
+    const rede = B.fenster(t, Z.ab + 0.3, Z.tp - 0.5, 0.35);
     p.armR = [B.misch(p.armR[0], 486 + Math.sin(t * 5) * 8, rede), B.misch(p.armR[1], 168 + Math.sin(t * 7) * 12, rede)];
     if (rede > 0.5) p.blick = [0.3, 0.05];
     // Nicken zum Tipp
@@ -193,7 +193,7 @@
     let qx = strich - 236 * 0.66;
     const feld = q.stelle("rotesFeld", t), seit = q.seit("rotesFeld");
     if (feld && feld.x > 0) qx = B.misch(qx, Math.max(Math.min(qx, feld.x - 14), strich - 214), B.auf(t, seit + 0.3, 0.6));
-    const nah = H().nah(qx, streifen.y - 12);
+    const nah = H().nah(qx, streifen.y - 6);   // knapp über dem Streifen: die Zeile darüber bleibt ganz draußen
     // etwas weiter weg, damit „Fertig – das Mikrofon ist eingerichtet“ und der Knopf „Fertig“ zugleich zu sehen sind
     const fertig = q.lage("fertig", q.sz.start) || { y: 550, h: 45 };
     const dialog = { ...H().schirm(fertig.y + fertig.h + 22 - 379), x: 160, w: 760 };
@@ -227,7 +227,7 @@
     B.stube.lacke(g, KEK.x - 6, KEK.y + 1, 150, B.auf(t, Z.hei, 0.25));
 
     // Handy: Licht auf „Fertig“
-    const licht = B.fenster(t, 0.55, Z.tp + 0.12, 0.5, 0.22);
+    const licht = B.fenster(t, Z.ab + 0.55, Z.tp + 0.12, 0.5, 0.22);
     const m = H().zeichne(g, bild, K, {
       innen: (g, m) => {
         const r = q.stelle("fertig", t) || (t < Z.tp ? q.lage("fertig", t) : null);   // nach dem Tipp ist der Knopf weg

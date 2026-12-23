@@ -1,4 +1,4 @@
-// Kleiner Dateiserver für Kontaktbögen und Probedaten (ohne Fremdes).
+// Kleiner Dateiserver für die Kontaktbögen (ohne Fremdes).
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
