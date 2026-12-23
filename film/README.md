@@ -2,7 +2,8 @@
 
 Das Werkzeug, das den Film aus dem Drehbuch baut. Konzept: [`konzept/erledigt/einfuehrungsfilm.md`](../konzept/erledigt/einfuehrungsfilm.md).
 Stand: der ganze Film, alle zwölf Szenen (2:55): Bilder der echten Seite, Sprache, Ton und die gezeichnete Bühne
-(`buehne/`).
+(`buehne/`). Die Regeln für Bild, Ton und Text stehen in [`GESTALTUNG.md`](GESTALTUNG.md); wie ein Änderungswunsch bis zum
+Film online läuft, im Skill `film-drehen`.
 
 ## Bauen
 
@@ -10,21 +11,39 @@ Stand: der ganze Film, alle zwölf Szenen (2:55): Bilder der echten Seite, Sprac
 node film/bauen.mjs
 ```
 
-- `--szene 6` rechnet nur die Bilder (und die MP4) dieser Szene neu; Ton und `film.json` gelten immer für alles.
-- `--entwurf` kleinere Bilder und MP4, zum Beurteilen.
+Ein voller Bau dauert auf einem ruhigen Rechner rund 12 min, rund 16 min, wenn daneben etwas läuft – Schweres (Tests,
+Layout-Prüfung, ein zweiter Bau) darum davor oder danach.
+
+- `--skizze` der ganze Film als Bögen, zwei Bilder je Sekunde, in rund 3½ min: alle Läufe, Ton und `film.json`, aber nur jedes
+  15. Foto und keine MP4. Sie schreibt nur unter `build/skizze/`: Bögen unter `build/skizze/boegen/` (`szene-NN.jpg` oder
+  `szene-NN-k.jpg`) und je geänderter Szene `vergleich-szene-NN.jpg` (alt | neu gegen den letzten Bau); der Vergleich steht
+  auch als Zeile je Szene in der Ausgabe. Verglichen werden die Bilder der Seite, nicht die Zeichnung der Bühne. Vor jedem
+  vollen Bau.
+- `--holen` kopiert den letzten Bau (`~/.cache/vanillekipferl-film/letzter-bau`, er gehört zum Film online; rund 4 GB) nach
+  `build/`. Ein vorhandener Bau wird nicht überschrieben. Fehlt dem letzten Bau `stand.json`, wird sie aus `film/online.json`
+  ergänzt, wenn er der Film online ist. Wann sich `--holen` lohnt: Skill `film-drehen`, „Der Weg“.
+- `--ablegen` legt `build/` geprüft als letzten Bau ab. Es nimmt nur den Film, der online ist (Prüfsumme wie in
+  `film/online.json`), also erst nach `--hoch`; vorher weigert es sich.
+- `--floete` baut zusätzlich die Fassung mit Flöte (`einfuehrung-floete.mp4`, `ton-floete.wav`).
+- `--szene 6` rechnet nur die Bilder (und die MP4) dieser Szene neu; Ton und `film.json` gelten immer für alles. Ohne
+  `--entwurf` folgt darauf immer `--nur-film`, erst dann wird geprüft und hochgeladen.
+- `--entwurf` kleinere Bilder und MP4, zum Beurteilen; eine Szene dauert knapp 3 min. Er schreibt alles unter
+  `build/entwurf/` und lässt einen vollen Bau in Ruhe (wie die Skizze).
 - `--parallel 4` so viele Chrome-Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne; ohne Angabe 4 für die
   Seitenläufe und 6 für die Bühnenbilder, die Seitenläufe nie mehr als 4).
 - `--frisch` singt auch die Schrittliste für Szene 7 neu (sonst gemerkt unter `build/cache/`, neu, sobald sich die Seite
   oder das Stück ändert).
 - `--buehne <Seite>` eine andere Bühnenseite als `buehne/index.html`.
-- `--nur-film` nur Bühne und MP4 aus dem, was unter `build/` schon liegt (Seitenbilder, `film.json`, `ton-*.wav`), etwa
-  nach einer Änderung an der Bühne. Passt die Länge in `film.json` nicht zum Drehbuch, bricht es ab; geänderter Wortlaut
-  oder Ton braucht den vollen Bau.
+- `--nur-film` nur Bühne und MP4 aus dem, was unter `build/` schon liegt (Seitenbilder, `film.json`, `ton-*.wav`; nach
+  `--holen` auch in einem frischen Worktree), etwa nach einer Änderung an der Bühne. Passt die Länge in `film.json` nicht
+  zum Drehbuch, bricht es ab; geänderter Wortlaut oder Ton braucht den vollen Bau.
 - `--vorschau` nur die Vorschaubilder (brauchen nur die Bühne): `docs/film/vorschau.jpg` für die Filmseite und
   `docs/film/vorschau-quer.jpg` (640 × 360, derselbe Entwurf ohne die Titeltafel) für den Block auf der Startseite; kein
   anderer Lauf schreibt sie. Nach einer Änderung am Bild also `--vorschau` aufrufen, danach `python3 tools/stempel.py`.
 - `--filmseite` nur, was die Filmseite aus dem Drehbuch zeigt (ohne Chrome, Sprache und Ton); jeder volle Lauf macht es
   mit (außer `--vorschau`). Nach einer Änderung am Wortlaut oder an den Zeiten nötig – `tests/film.test.mjs` erinnert daran.
+
+Jeder Lauf, der am vollen Bau in `build/` schreibt, löscht zu Beginn `pruefung.json`: nach jedem Bau neu prüfen.
 
 Ein voller Bau braucht rund 4 GB unter `build/` (Bilder der Seite rund 1 GB, Bilder der Bühne rund 3 GB; Ton und
 MP4 sind dagegen klein). `build/` darf man jederzeit löschen. Browser-Profile und Zwischendateien liegen unter
@@ -40,18 +59,42 @@ Der technische Durchlauf der anderen Stationen (Mikro-Check, Gesangs-, Noten- un
 node film/durchlauf.mjs
 ```
 
+## Stand, Aktuell und Prüfen
+
+| Befehl | Was er tut | Dauer |
+|---|---|---|
+| `node film/stand.mjs` | welche Bauten laufen: Schritt n von m, seit wann, noch rund wie lange | sofort |
+| `node film/aktuell.mjs` | zeigt der Film noch die Seite, wie sie ist? Rückgabe 0 aktuell, 1 anders (mit Szene, Filmzeit und Bogen alt \| neu unter `build/aktuell/boegen/`), 2 nicht feststellbar | unter 1 s, wenn sich an nichts Gezeigtem etwas geändert hat, sonst 1½ bis 3 min |
+| `node film/aktuell.mjs --passt` | nach „anders“, wenn der Bogen angesehen und kein neuer Film nötig ist: merkt Fotos und Prüfsummen dieses Laufs (`~/.cache/vanillekipferl-film/angesehen/`), danach wird nur gemeldet, was neu anders ist | sofort |
+| `node film/pruefen.mjs` | prüft die fertige MP4 (Technik, Ton, Bild, Vergleich mit dem letzten Bau), Ergebnis in `pruefung.json`, Bögen `film-NN`, `tipps-NN`, `grenzen-NN`, `untertitel-NN` unter `boegen/`; Rückgabe 0 in Ordnung, 1 mindestens ein ✗, 2 gar nicht prüfbar | rund ½ min |
+
+`aktuell.mjs` sieht auch neue Farben großer Flächen; ob sich der Ton der Seite geändert hat, vergleicht es nicht und sagt
+das dazu. `--passt` weigert sich (Rückgabe 2) ohne einen Lauf mit „anders“, bei einem anderen Film online, wenn sich seither
+wieder etwas geändert hat und wenn Drehbuch oder Bühne neuer sind; es gilt für den letzten Lauf im selben Worktree.
+
+Schalter von `pruefen.mjs`: `--bau <Ordner>` (sonst `build/`), `--szene n` (nur dichte Bögen `szene-NN-MM`, keine Prüfung;
+aus dem Entwurf der Szene unter `<bau>/entwurf/`, wenn er neuer ist als der ganze Film), `--gegen <Ordner>` (Vergleich mit
+einem anderen Bau), `--ziel <Ordner>` (wohin Ergebnis und Bögen kommen; nötig beim letzten Bau und bei `release-alt/`, die nur gelesen werden), `--ohne-boegen`.
+
 ## Veröffentlichen
 
-Der Film liegt nicht im Repo, sondern im GitHub-Release `film` (als Vorabversion markiert). Hochladen oder ersetzen –
-der Link bleibt gleich:
+Der Film liegt nicht im Repo, sondern im GitHub-Release `film` (als Vorabversion markiert), der Link bleibt gleich.
+Hochladen darf nur die Regie, nie ein Agent; die Reihenfolge steht im Skill `film-drehen`.
 
-```sh
-gh release upload film film/build/einfuehrung.mp4 --clobber
-```
+| Befehl | Was er tut |
+|---|---|
+| `node film/veroeffentlichen.mjs --hoch` | lädt den Film ins Release (bei einem Fehlschlag bis zu dreimal), sichert vorher den bisherigen unter `release-alt/`, vergleicht die Prüfsumme bei GitHub und schreibt `film/online.json`. Es weigert sich ohne fehlerfreie, vollständige Prüfung genau dieser MP4 (jedes ✗, jeder offene Punkt), ohne `stand.json`, wenn Drehbuch oder Bühne seit dem Bau anders sind und wenn die Filmseite nicht zum Drehbuch passt. `--bau <Ordner>` nimmt einen anderen Bau |
+| `node film/veroeffentlichen.mjs --zurueck` | liegt im Release ein anderer oder kein Film, als `online.json` nennt, stellt es diesen wieder her; sonst holt es den vorigen |
+| `node film/veroeffentlichen.mjs --live` | öffnet die Filmseite (Handy hell, Rechner dunkel): kein fremder Abruf vor dem Antippen, Film startet, Dauer stimmt, Springen geht; dazu der Vergleich des Release mit `online.json`. Rückgabe 0 nur, wenn auch der gelungen ist |
 
-Im Release liegt nur `einfuehrung.mp4`, die Fassung mit dem gesungenen Vokal (E-5). Die Flöten-Fassung
-`einfuehrung-floete.mp4` baut das Werkzeug weiter mit, sie wird nicht hochgeladen.
-Ändern sich Wortlaut oder Zeiten, gehören Film und Filmseite (`--filmseite`) zusammen veröffentlicht.
+`--probe` (bei `--hoch` und `--zurueck`) prüft und sagt, was geschähe; es schreibt und lädt nichts.
+
+`film/online.json` hält fest, welcher Film online ist (Prüfsumme, Größe, Dauer, Datum, Commit und die Prüfsummen von
+Drehbuch, Werkzeug und den geladenen Dateien unter `docs/`); daran misst `aktuell.mjs`.
+
+Im Release liegt nur `einfuehrung.mp4`, die Fassung mit dem gesungenen Vokal (E-5). Die Flöten-Fassung entsteht nur noch
+mit `--floete` und wird nicht hochgeladen. Ändern sich Wortlaut oder Zeiten, gehören Film und Filmseite (`--filmseite`)
+zusammen veröffentlicht.
 
 ## Die Stimmen
 
@@ -65,6 +108,20 @@ solange alle Sätze gemerkt sind.
 | Datei | Was |
 |---|---|
 | `drehbuch.toml` | Szenen, Wortlaut, Zeiten, Handlungen auf der Seite – die einzige Stelle dafür |
+| `GESTALTUNG.md` | die Regeln für Bild, Ton und Text |
+| `bauen.mjs` | baut den Film, die Skizze, einen Entwurf; holt und legt den letzten Bau ab (oben) |
+| `stand.mjs` | welche Bauten laufen und wie weit sie sind |
+| `aktuell.mjs` | vergleicht den Film online mit der Seite, wie sie ist |
+| `pruefen.mjs` | prüft die fertige MP4 und macht Bögen |
+| `veroeffentlichen.mjs` | Release, Kontrolle der Filmseite, voriger Film zurück |
+| `pruef-mess.mjs`, `pruef-boegen.mjs`, `pruef-vergleich.mjs` | Messungen, Bögen und Vergleich für `pruefen.mjs` |
+| `live-seite.mjs` | die Filmseite online ansehen (`--live`) |
+| `ablage.mjs` | der letzte Bau: `--holen` und `--ablegen` |
+| `fortschritt.mjs` | Restzeit und Stand der Bauten |
+| `laeufe.mjs` | Sprache, Seitenläufe und Ton für Bau, Skizze und `aktuell.mjs` |
+| `seitenstand.mjs` | Prüfsummen dessen, woraus ein Film entstanden ist |
+| `vergleich.mjs` | Seitenbilder eines neuen Laufs gegen den letzten Bau |
+| `online.json` | welcher Film online ist |
 | `drehbuch.mjs` | liest und prüft das Drehbuch, schreibt die Übergabe an die Bühne (Test: `tests/film.test.mjs`) |
 | `sprache.py` | die gesprochenen Sätze |
 | `filmuhr.js` | ersetzt im Browser Zeit, Zufall, Ton-Uhr und Mikrofon: die echte Seite läuft Bild für Bild |
@@ -83,12 +140,16 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
 
 - `build/seite/<Szene>/<Bild>.jpg` die Übungsseite im Handyformat (390 × 780 CSS-Pixel, Faktor 2,77), 30 Bilder je Sekunde
 - `build/film.json` die Übergabe an die Bühne (unten)
-- `build/ton-vokal.wav`, `build/ton-floete.wav` die Mischung in beiden Fassungen des Gesangs (E-5: der Film zeigt `vokal`, die
-  Flöte bleibt baubar)
+- `build/ton-vokal.wav` die Mischung (E-5: Gesang als Vokal); mit `--floete` dazu `build/ton-floete.wav`
+- `build/stand.json` Prüfsummen von Drehbuch, Bühne, Werkzeug und allem, was die Seite geladen hat, zur ganzen MP4. Läufe
+  ohne neue ganze MP4 (`--szene n` in voller Größe, ein abgebrochener Bau) schreiben nach `build/stand-laeufe.json`; die
+  nächste ganze MP4 (`--nur-film` oder voller Bau) übernimmt sie
+- `build/skizze/` die Skizze (Fotos, `film.json`, `boegen/`), `build/entwurf/` alles aus einem Entwurf,
+  `build/aktuell/boegen/` von `aktuell.mjs`, `build/boegen/` und `build/pruefung.json` von `pruefen.mjs`
 - `build/pegel.json` je Fassung Lautheit, Spitze, je Szene die Pegel der Spuren und je Zeile der Abstand der Sprache zu
   Musik und Geräusch
-- `build/einfuehrung-vokal.mp4` und `build/einfuehrung-floete.mp4`, dazu `build/einfuehrung.mp4` (die Vorgabe, gleich
-  `vokal`), sobald die Bühne alle Szenen zeichnen kann. 1080 × 1350, 30 Bilder
+- `build/einfuehrung.mp4` (mit `--floete` dazu `build/einfuehrung-floete.mp4`), sobald die Bühne alle Szenen zeichnen kann.
+  1080 × 1350, 30 Bilder
   je Sekunde, H.264 High Stufe 4.0 (yuv420p, BT.709, höchstens 1,9 Mbit/s) und AAC 160 kbit/s; die Einzelbilder dazu
   liegen verlustfrei unter `build/buehne-bilder/` (mehrere GB)
 
@@ -101,10 +162,9 @@ Vorschaubild und Inhaltsangabe) und im Handbuch; den Block dort blendet nur „N
 
 Die Seite unter `docs/` wird nie geändert: Zeigt sie etwas anderes, als das Drehbuch erwartet (`[szene.erwartet]`,
 fehlendes Element, andere Zeiten), bricht der Bau mit dem Namen der Szene ab. Zwei Läufe mit denselben Angaben ergeben
-dieselben Bilder und, bis auf das letzte Bit, denselben Ton – mit einer Ausnahme: Beim Notenlesetrainer (Szene 10) und
-beim Lagentrainer (Szene 11) erwischen einzelne Bilder die CSS-Übergänge der Seite in einem etwas anderen Augenblick
-(im Vergleich zweier Läufe bei der Fassung mit 2:45 waren es 41 von 4950 Bildern, beim Abspielen
-nicht zu sehen).
+dieselben Bilder und, bis auf das letzte Bit, denselben Ton – mit einer Ausnahme: Gemessen sind zwei volle Bauten
+desselben Films in 10 von 12 Szenen Byte für Byte gleich; nur in Szene 10 (47 von 330 Fotos) und Szene 11 (6 von 390) fallen
+einzelne Übergänge der Seite je nach Last anders aus (Skizze und `aktuell.mjs` rechnen das heraus).
 
 ## Übergabe an die Bühne
 

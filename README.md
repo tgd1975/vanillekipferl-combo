@@ -219,7 +219,8 @@ sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/er
 
 ## Einführungsfilm
 
-`film/` baut den Film „Drei Tipps genügen“ aus einem Drehbuch und der echten Übungsseite ([`film/README.md`](film/README.md)).
+`film/` baut den Film „Drei Tipps genügen“ aus einem Drehbuch und der echten Übungsseite ([`film/README.md`](film/README.md));
+die Regeln für Bild, Ton und Text stehen in [`film/GESTALTUNG.md`](film/GESTALTUNG.md).
 Gezeigt wird er auf `docs/film/`: Film aus dem GitHub-Release `film`, darunter der Text zum Nachlesen aus dem Drehbuch.
 Verlinkt ist sie auf der Startseite (ein Block mit Vorschaubild unter „weiter üben“, weg nur mit „Nicht mehr anzeigen“,
 und immer in der Inhaltsangabe unter „Werkzeuge“) und im Handbuch.
@@ -251,3 +252,9 @@ Workflow `neues-stueck` unter `.claude/workflows/` – der Umsetzer legt Ordner 
 höchstens drei Runden, höchstens zehn Agenten. `stueck-pruefen` macht dasselbe über ein vorhandenes Stück, ohne etwas
 zu ändern. Workflows laufen nur auf das Wort des Besitzers; `tests/arbeitsweise.test.mjs` prüft ihre Gestalt und
 die Verweise der Skills und Agenten statisch.
+
+Der Einführungsfilm: Skill `film-drehen` (Vorschlag als Tabelle, Entwurf und Skizze, ein voller Bau, Prüfung,
+Veröffentlichen nur durch die Regie) und der Workflow `film-aendern` – der Umsetzer macht Entwurf und Skizze, der Agent
+`filmkritiker` (Bild, Lesbarkeit, Zusammenhang) und der Agent `pruefer` (Technik) sehen sie gleichzeitig an, höchstens
+zwei Runden, dann ein Bau und die Schlussprüfung, höchstens acht Agenten. `film-pruefen` sieht einen fertigen Film an,
+ohne etwas zu ändern.

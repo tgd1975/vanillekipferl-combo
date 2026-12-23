@@ -22,6 +22,11 @@ Haupt-Chat auf Fable oder Opus läuft: Stempeln, Testen und die Kontrolle nach d
 das Wort des Besitzers. Danach geht es wie hier weiter: gegenlesen, übernehmen, veröffentlichen (Abschnitte 3 und 4). Für
 eine größere Notenänderung an einem vorhandenen Stück prüft der Workflow `stueck-pruefen` mit Notenlektor und Prüfer.
 
+**Ein Auftrag zum Einführungsfilm** (ändern, neue Szene, „ist er noch aktuell“) geht nach Skill `film-drehen`: zuerst ein
+Vorschlag als Tabelle, gebaut wird nach „umsetzen“, und neben dem `pruefer` prüft der Agent `filmkritiker`. Die Workflows
+`film-aendern` und `film-pruefen` laufen nur auf das Wort des Besitzers. Ins Release lädt nur die Regie; der Worktree mit
+dem Bau bleibt, bis dieser abgelegt ist (anders als in Abschnitt 4).
+
 ## 1. Planen
 
 - Schritte aus dem Konzept unter `konzept/offen/<name>.md` (Abschnitt „Stufen der Umsetzung“; Konzepte entstehen und

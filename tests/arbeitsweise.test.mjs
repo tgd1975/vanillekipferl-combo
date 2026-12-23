@@ -64,17 +64,32 @@ for (const datei of workflows) {
   });
 }
 
+test("Skripte unter film/ und tools/, die Skills, Agenten und Workflows in Befehlen nennen, gibt es", () => {
+  const dateien = [
+    ...skills.map((s) => join(".claude", "skills", s, "SKILL.md")),
+    ...agenten.map((a) => join(".claude", "agents", a + ".md")),
+    ...workflows.map((w) => join(".claude", "workflows", w)),
+  ];
+  const fehlend = [];
+  for (const d of dateien) {
+    for (const [pfad] of lies(d).matchAll(/(?<![\w\/.-])(?:film|tools)\/[\w./-]*\.(?:mjs|cjs|py)\b/g)) {
+      if (!existsSync(join(WURZEL, pfad))) fehlend.push(`${d}: ${pfad}`);
+    }
+  }
+  assert.deepEqual([...new Set(fehlend)], []);
+});
+
 test("Pfade, die Skills und Agenten in Backticks nennen, gibt es", () => {
   const dateien = [
     ...skills.map((s) => join(".claude", "skills", s, "SKILL.md")),
     ...agenten.map((a) => join(".claude", "agents", a + ".md")),
   ];
-  const WURZELN = /^(tools|tests|docs\/(?:js|css|handbuch|gesang)|konzept\/|besetzung\.toml|README\.md|TODO\.md|GESTALTUNG\.md|\.claude)/;
+  const WURZELN = /^(tools|tests|docs\/(?:js|css|handbuch|gesang)|film\/|konzept\/|besetzung\.toml|README\.md|TODO\.md|GESTALTUNG\.md|\.claude)/;
   const ZIELE = ["tests/proben/"];   // Ablage für künftige echte Proben, noch ohne Datei im Repo
   const fehlend = [];
   for (const d of dateien) {
     for (const [, pfad] of lies(d).matchAll(/`([^`\s]+)`/g)) {
-      if (!WURZELN.test(pfad) || /[<>*…{}$]/.test(pfad) || /^\.\.\//.test(pfad) || ZIELE.includes(pfad)) continue;
+      if (!WURZELN.test(pfad) || /[<>*…{}$]/.test(pfad) || /^\.\.\//.test(pfad) || ZIELE.includes(pfad) || pfad.startsWith("film/build")) continue;   // film/build/ ist erzeugt, nicht im Repo
       if (!existsSync(join(WURZEL, pfad))) fehlend.push(`${d}: ${pfad}`);
     }
   }
@@ -206,4 +221,132 @@ test("Agenten und Skills kennen Stück-Ordner im privaten Repo und das Passwort-
     assert.match(lies(".claude", "skills", s, "SKILL.md"), /geschütz|geschuetzt/i, `Skill ${s}`);
   }
   assert.match(lies(".claude", "skills", "neues-stueck", "SKILL.md"), /"geschuetzt": true/);
+});
+
+// ---------------------------------------------------------------- Film (Konzept filmwerkstatt.md, Stufe 3)
+
+const FILM_ARGS = { kurzname: "film-spuren", auftrag: "0:23 bis 0:45: Spuren zeigen (Tabelle)", szenen: [3], entscheidungen: "Wortlaut wie im Vorschlag" };
+const NEIN = { urteil: "keine Freigabe", befunde: [{ gewicht: "blockiert", stelle: "Szene 3, 0:41", text: "Finger fehlt", bau: "buehne" }] };
+const MP4 = "../vanillekipferl-combo-film-spuren/film/build/einfuehrung.mp4";
+const art = (r) => r.auftraege.map((x) => x.art);
+/** Kein Auftrag verlangt das Hochladen: kein Befehl dafür, und jeder Umsetzer hört, dass es die Regie macht. */
+function laedtNieHoch(r) {
+  for (const x of r.auftraege) {
+    assert.ok(!/--hoch|veroeffentlichen\.mjs|gh release/.test(x.text), `${x.art}: Auftrag zum Hochladen`);
+    if (x.art === "umsetzer") assert.match(x.text, /nichts ins Release laden \(das macht nur die Regie\)/);
+  }
+}
+
+test("Film: Skill, Agent, Gestaltung und Workflows sind da und verweisen auf film/GESTALTUNG.md", () => {
+  assert.ok(skills.includes("film-drehen"), "Skill film-drehen");
+  assert.ok(agenten.includes("filmkritiker"), "Agent filmkritiker");
+  assert.ok(workflows.includes("film-aendern.js") && workflows.includes("film-pruefen.js"), "Workflows film-aendern und film-pruefen");
+  assert.ok(existsSync(join(WURZEL, "film", "GESTALTUNG.md")), "film/GESTALTUNG.md");
+  for (const f of [["skills", "film-drehen", "SKILL.md"], ["agents", "umsetzer.md"], ["agents", "pruefer.md"], ["agents", "filmkritiker.md"]]) {
+    assert.match(lies(".claude", ...f), /film\/GESTALTUNG\.md/, f.join("/"));
+  }
+});
+
+test("Workflow film-aendern: Entwurf, Kritik und Prüfer, ein voller Bau, Schlussprüfung", async () => {
+  const r = await workflowLaufen("film-aendern.js", FILM_ARGS, (a) => (a === "umsetzer" ? { mp4: MP4 } : {}));
+  assert.deepEqual(art(r), ["umsetzer", "filmkritiker", "pruefer", "umsetzer", "filmkritiker"]);
+  assert.match(r.auftraege[0].text, /Noch kein voller Bau/);
+  for (const x of r.auftraege) assert.ok(!x.text.includes("--holen"), `${x.art}: --holen ist kein Schritt des Workflows`);
+  assert.match(r.auftraege[3].text, /der eine volle Bau/);
+  assert.ok(r.auftraege[4].text.includes(MP4), "Schlussprüfung bekommt die MP4");
+  assert.ok(r.auftraege[1].schema.properties.befunde.items.required.includes("bau"));
+  assert.equal(r.ergebnis.freigabe, true);
+  assert.equal(r.ergebnis.mp4, MP4);
+  assert.equal(r.ergebnis.worktree, "../vanillekipferl-combo-film-spuren");
+  assert.equal(r.ergebnis.agenten, 5);
+  laedtNieHoch(r);
+  await assert.rejects(workflowLaufen("film-aendern.js", { ...FILM_ARGS, szenen: [] }), /args\.szenen/);
+  await assert.rejects(workflowLaufen("film-aendern.js", { ...FILM_ARGS, auftrag: undefined }), /args\.auftrag/);
+});
+
+test("Workflow film-aendern: höchstens zwei Runden und acht Agenten, Befunde gehen an den Umsetzer und in den vollen Bau", async () => {
+  const r = await workflowLaufen("film-aendern.js", FILM_ARGS, (a, nr) => {
+    if (a === "umsetzer") return { mp4: nr === 3 ? MP4 : "" };
+    return nr <= 2 ? NEIN : {};   // beide Runden ohne Freigabe, die Schlussprüfung gibt frei
+  });
+  assert.deepEqual(art(r), ["umsetzer", "filmkritiker", "pruefer", "umsetzer", "filmkritiker", "pruefer", "umsetzer", "filmkritiker"]);
+  assert.equal(r.ergebnis.agenten, 8);
+  assert.equal(r.ergebnis.runden, 2);
+  assert.match(r.auftraege[3].text, /Finger fehlt/);
+  assert.match(r.auftraege[6].text, /Finger fehlt/);
+  assert.equal(r.ergebnis.freigabe, false, "der Prüfer hat nicht freigegeben");
+  laedtNieHoch(r);
+});
+
+test("Workflow film-aendern: Fragen von Filmkritiker und Prüfer gehen beim Nachbessern und beim vollen Bau an den Umsetzer", async () => {
+  const fragen = { filmkritiker: "Soll das Kipferl lachen?", pruefer: "Bleibt der Satz in Szene 3?" };
+  const r = await workflowLaufen("film-aendern.js", FILM_ARGS, (a, nr) => {
+    if (a === "umsetzer") return { mp4: nr === 3 ? MP4 : "" };
+    return nr === 1 ? { ...NEIN, fragen: [fragen[a]] } : { fragen: nr === 2 ? [fragen[a]] : [] };
+  });
+  assert.deepEqual(art(r), ["umsetzer", "filmkritiker", "pruefer", "umsetzer", "filmkritiker", "pruefer", "umsetzer", "filmkritiker"]);
+  for (const x of [r.auftraege[3], r.auftraege[6]]) {
+    for (const f of Object.values(fragen)) assert.ok(x.text.includes(f), `Auftrag an den Umsetzer nennt „${f}“`);
+    assert.match(x.text, /Gehört eine davon vor den Bau, nenne sie im Feld „fragen“.*dann hält der Lauf/);
+  }
+  assert.match(r.auftraege[6].text, /und baue nicht/);
+  assert.ok(!r.auftraege[0].text.includes("Gehört eine davon"), "ohne Fragen auch kein Satz dazu");
+  assert.match(r.auftraege[6].text, /--vorschau.*stempel\.py/s);
+  assert.match(r.ergebnis.hinweis, /Delta seit der letzten Prüfung und die Bögen selbst gelesen/);
+});
+
+test("Workflow film-aendern: eine Frage des Umsetzers hält an, mit `weiter` geht es im selben Worktree weiter", async () => {
+  const frage = ["Neuer Satz in Szene 3?"];
+  const halt = (r, arten) => {
+    assert.deepEqual(art(r), arten);
+    assert.deepEqual(r.ergebnis.offeneFragen, frage);
+    assert.equal(r.ergebnis.freigabe, false);
+    assert.equal(r.ergebnis.mp4, null);
+    assert.match(r.ergebnis.hinweis, /args\.weiter/);
+    laedtNieHoch(r);
+  };
+  halt(await workflowLaufen("film-aendern.js", FILM_ARGS, (a) => (a === "umsetzer" ? { fragen: frage } : {})), ["umsetzer"]);
+  // erst beim Nachbessern, und erst beim vollen Bau (dann ohne MP4 und ohne Schlussprüfung)
+  halt(await workflowLaufen("film-aendern.js", FILM_ARGS, (a, nr) => (a === "umsetzer" ? (nr === 2 ? { fragen: frage } : {}) : NEIN)),
+    ["umsetzer", "filmkritiker", "pruefer", "umsetzer"]);
+  halt(await workflowLaufen("film-aendern.js", FILM_ARGS, (a, nr) => (a === "umsetzer" && nr === 2 ? { fragen: frage, mp4: "" } : {})),
+    ["umsetzer", "filmkritiker", "pruefer", "umsetzer"]);
+  const weiter = { ...FILM_ARGS, weiter: { worktree: "../anderswo", antworten: "Der Satz bleibt" } };
+  const r = await workflowLaufen("film-aendern.js", weiter, (a) => (a === "umsetzer" ? { mp4: MP4, worktree: "../anderswo" } : {}));
+  assert.match(r.auftraege[0].text, /\.\.\/anderswo \(existiert schon; nicht neu anlegen\)/);
+  for (const x of r.auftraege) assert.ok(x.text.includes("Der Satz bleibt"), `${x.art}: Antworten des Besitzers`);
+  assert.equal(r.ergebnis.freigabe, true);
+});
+
+test("Workflow film-aendern: ohne Ergebnis eines Prüfers oder ohne MP4 wird nicht weitergemacht", async () => {
+  const quelle = lies(".claude", "workflows", "film-aendern.js").replace(/^export const meta/m, "const meta");
+  const gerufen = [];
+  const agent = async (text, opt) => {
+    gerufen.push(opt.agentType);
+    return opt.agentType === "umsetzer" ? { zweig: "x", worktree: "../x", bericht: "ok", fragen: [] } : null;
+  };
+  const lauf = new AsyncFunction("agent", "parallel", "pipeline", "log", "phase", "args", "budget", "workflow", quelle);
+  const ergebnis = await lauf(agent, (fs) => Promise.all(fs.map((f) => f())), null, () => {}, () => {}, FILM_ARGS, null, null);
+  assert.deepEqual(gerufen, ["umsetzer", "filmkritiker", "pruefer"]);
+  assert.equal(ergebnis.freigabe, false);
+  const ohne = await workflowLaufen("film-aendern.js", FILM_ARGS);
+  assert.deepEqual(art(ohne), ["umsetzer", "filmkritiker", "pruefer", "umsetzer"]);
+  assert.match(ohne.ergebnis.hinweis, /keine MP4/);
+});
+
+test("Workflow film-pruefen: Filmkritiker und Prüfer sehen denselben Bau an und ändern nichts", async () => {
+  const r = await workflowLaufen("film-pruefen.js", {});
+  assert.deepEqual(art(r).sort(), ["filmkritiker", "pruefer"]);
+  assert.equal(r.ergebnis.freigabe, true);
+  assert.equal(r.ergebnis.bau, "~/.cache/vanillekipferl-film/letzter-bau");
+  for (const x of r.auftraege) {
+    assert.match(x.text, /keine Änderung/);
+    assert.match(x.text, /pruefen\.mjs --bau ~\/\.cache\/vanillekipferl-film\/letzter-bau --ziel <Scratchpad>/, `${x.art}: der letzte Bau wird nur gelesen`);
+    assert.match(x.text, /Kein --holen/);
+  }
+  laedtNieHoch(r);
+  const zweig = await workflowLaufen("film-pruefen.js", { worktree: "../w", zweig: "film-x", schwerpunkt: "Szene 3" });
+  assert.equal(zweig.ergebnis.bau, "../w/film/build");
+  for (const x of zweig.auftraege) assert.ok(x.text.includes("film-x") && x.text.includes("Szene 3"));
+  assert.equal((await workflowLaufen("film-pruefen.js", { bau: "/b" })).ergebnis.bau, "/b");
 });
