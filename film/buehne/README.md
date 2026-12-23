@@ -8,11 +8,11 @@ beliebiger Reihenfolge kommen. Die Seitenbilder liegen unter `../build/seite/<Sz
 | Datei | Inhalt |
 |---|---|
 | `js/kern.js` | Rechnen (Schlüsselbilder, Federn, fester Zufall) und Zeichenhilfen |
-| `js/daten.js` | `film.json` und Seitenbilder; die Fragen, die eine Szene stellt (Zeilen, Tipps, Stellen) |
+| `js/daten.js` | `film.json` und Seitenbilder; die Fragen, die eine Szene stellt (Zeilen, Tipps, Stellen; `wische` liest Szene 5 direkt) |
 | `js/figur.js`, `js/kipferl.js`, `js/kekserl.js` | Figuren: Haltungen, Gesichter, Münder, Glieder |
 | `js/stube.js` | Zimmer, Fenster, Adventkranz, Zuckerlacke |
 | `js/handy.js` | Handy mit Seitenbild, Einstellungen *Schirm* und *Nah*, Kamerafahrt, Lichtkegel, Vergrößerungsglas |
-| `js/beiwerk.js` | Untertitel und Silben, Sprechblase, Zeichenreihe, Finger, Zählzahlen, Staubzucker, Zimtstange |
+| `js/beiwerk.js` | Untertitel und Silben, Sprechblase, Zeichenreihe, Finger (tippt und wischt), Zählzahlen, Staubzucker, Zimtstange |
 | `js/buehne.js` | Einstieg; Anschluss zwischen zwei Szenen (Haltung und Zucker gehen weiter) |
 | `szenen/<nr>-<name>.js` | je Szene eine Datei: `B.szenen[nr] = { zeichne, figuren, stoesse, zweitesBild }` (die letzten drei nur, wo nötig) |
 

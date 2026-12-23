@@ -15,11 +15,11 @@
 
   // Zeiten einer Szene dürfen ab Filmbeginn oder ab Szenenbeginn gezählt sein; hier immer ab Filmbeginn.
   function einordnen(sz) {
-    const zeiten = [...(sz.zeilen || []).map((z) => z.t), ...(sz.tipps || []).map((z) => z.t), ...Object.values(sz.stellen || {}).flat().map((s) => s.ab)];
+    const zeiten = [...(sz.zeilen || []).map((z) => z.t), ...(sz.tipps || []).map((z) => z.t), ...(sz.wische || []).map((z) => z.t), ...Object.values(sz.stellen || {}).flat().map((s) => s.ab)];
     const relativ = sz.start > 0 && zeiten.length && Math.min(...zeiten) < sz.start - 0.5 && Math.max(...zeiten) <= sz.ende - sz.start + 0.5;
     if (!relativ) return;
     for (const z of sz.zeilen || []) { z.t += sz.start; for (const s of z.silben || []) s.t += sz.start; }
-    for (const z of sz.tipps || []) z.t += sz.start;
+    for (const z of [...(sz.tipps || []), ...(sz.wische || [])]) z.t += sz.start;
     for (const s of Object.values(sz.stellen || {}).flat()) s.ab += sz.start;
   }
 

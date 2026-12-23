@@ -130,6 +130,10 @@
     }
     const ruhe = [schulter[0] - 66, schulter[1] + 10];
     const x = B.misch(ruhe[0], ziel[0] + 4, hin), y = B.misch(ruhe[1], ziel[1] + 4, hin) - Math.sin(Math.PI * hin) * 46;
+    zeigefinger(g, x, y, hin, druck, schulter);
+  }
+  // die große Hand mit dem Zeigefinger, Spitze bei (x, y); hin 0 = noch klein beim Kekserl, 1 = am Ziel
+  function zeigefinger(g, x, y, hin, druck, schulter) {
     const s = (0.3 + 0.7 * hin) * (1 - druck * 0.08), dreh = B.misch(-1.35, -0.62, hin);
     const hand0 = [x + (Math.cos(dreh) * 16 - Math.sin(dreh) * 138) * s, y + (Math.sin(dreh) * 16 + Math.cos(dreh) * 138) * s];   // Handgelenk
     g.strokeStyle = B.figur.GLIED; g.lineWidth = 15 + 9 * hin; g.lineCap = "round";
@@ -141,6 +145,28 @@
     g.strokeStyle = "#b98144"; g.lineWidth = 4;
     for (const fx of [24, 43]) { g.beginPath(); g.moveTo(fx, 74); g.lineTo(fx, 94); g.stroke(); }
     g.restore();
+  }
+
+  // Wischen: der Finger legt sich auf, zieht von `von` nach `nach` und hebt wieder ab
+  const WISCH_VOR = 0.4, WISCH_NACH = 0.28;
+  const wischDa = (t, w) => !!w && t > w.t - WISCH_VOR && t < w.t + w.dauer + WISCH_NACH;
+  function wisch(g, t, w, von, nach, schulter) {
+    if (!wischDa(t, w)) return;
+    const u = t - w.t, zug = B.weich(u / w.dauer);
+    const hin = u < w.dauer ? B.weich((u + WISCH_VOR) / (WISCH_VOR - 0.04)) : 1 - B.weich((u - w.dauer) / WISCH_NACH);
+    const druck = B.fenster(u, -0.04, w.dauer, 0.06);
+    const spitze = [B.misch(von[0], nach[0], zug), B.misch(von[1], nach[1], zug)];
+    // die Spur hinter der Fingerspitze zeigt, wohin es geht
+    if (druck > 0) {
+      g.lineCap = "round";
+      for (let i = 0; i < 3; i++) {
+        const lang = (spitze[0] - von[0]) * (1 - i * 0.22), y = spitze[1] - 12 + i * 13;
+        g.strokeStyle = `rgba(168,91,23,${(0.55 - i * 0.13) * druck})`; g.lineWidth = 9 - i * 2;
+        g.beginPath(); g.moveTo(spitze[0] - lang, y); g.lineTo(spitze[0] - 24, y); g.stroke();
+      }
+    }
+    const ruhe = [schulter[0] - 66, schulter[1] + 10];
+    zeigefinger(g, B.misch(ruhe[0], spitze[0], hin), B.misch(ruhe[1], spitze[1], hin) - Math.sin(Math.PI * hin) * 40, hin, druck, schulter);
   }
 
   // ------------------------------------------------------------------ große Zählzahl oder Note, springt auf
@@ -200,7 +226,7 @@
     g.restore();
   }
 
-  B.beiwerk = { untertitel, blase, zeichenreihe, zeichen, finger, fingerDa, zaehl, note, zucker, funke };
+  B.beiwerk = { untertitel, blase, zeichenreihe, zeichen, finger, fingerDa, wisch, wischDa, zaehl, note, zucker, funke };
 })();
 
 // Quaste und Schal hinken der Bewegung nach: aus der Lage kurz davor (p1) und noch etwas davor (p2)

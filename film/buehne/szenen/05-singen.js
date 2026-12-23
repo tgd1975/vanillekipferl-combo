@@ -157,6 +157,18 @@
       p.armL = [B.misch(p.armL[0], 160, fertig), B.misch(p.armL[1], 270, fertig)]; p.armR = [B.misch(p.armR[0], 262, fertig), B.misch(p.armR[1], 272, fertig)];
       p.armVorne = [true, true];
     }
+    // schiebt die Seite zurück: hüpft ein Stück zur Mitte, damit der Arm kurz bleibt, und wieder heim
+    const w = (q.sz.wische || [])[0];
+    if (w && t > w.t - 0.5 && t < w.t + w.dauer + 0.36) {
+      const da = B.auf(t, w.t - 0.48, 0.34), heim = B.auf(t, w.t + w.dauer + 0.06, 0.3), zug = B.weich((t - w.t) / w.dauer);
+      p.x -= (175 - 95 * zug) * da * (1 - heim);
+      const hopp = B.buckel(t, w.t - 0.48, 0.34) + B.buckel(t, w.t + w.dauer + 0.04, 0.32);
+      p.hoch += hopp * 42; p.fussL[1] -= hopp * 34; p.fussR[1] -= hopp * 34;
+      const bei = da * (1 - heim);
+      p.neig += (-7 + 12 * zug) * bei;
+      p.blick = [B.misch(p.blick[0], -0.9, bei), B.misch(p.blick[1], -0.45, bei)];
+      if (bei > 0.5) p.mund = { art: "lach" };
+    }
     return p;
   }
 
@@ -237,7 +249,8 @@
     B.beiwerk.zucker(g, t, stoesse(Z));
     const Pk = B.kipferl.zeichne(g, kip);
     B.zimtstange(g, kip, Pk);
-    kek.ohneArmL = B.beiwerk.fingerDa(t, Z.tp);
+    const w = (sz.wische || [])[0];
+    kek.ohneArmL = B.beiwerk.fingerDa(t, Z.tp) || B.beiwerk.wischDa(t, w);
     const Pe = B.kekserl.zeichne(g, kek);
 
     // die Luft, die hineingeht: drei Zuglinien zum Mund
@@ -269,6 +282,10 @@
     }
 
     B.beiwerk.finger(g, t, Z.tp, m.punkt(q.tipp("fertig").x, q.tipp("fertig").y), Pe.schulterL);
+    if (w) {   // der Finger bleibt im Handy, unter dem Streifen
+      const an = (x) => { const [px, py] = m.punkt(x, w.y); return [px, Math.min(py, m.y + m.h - 16)]; };
+      B.beiwerk.wisch(g, t, w, an(w.x0), an(w.x1), Pe.schulterL);
+    }
     const takt = t >= Z.s1 - Z.takt && t < Z.ende ? schlag(t, Z) : null;
     B.beiwerk.zeichenreihe(g, t, { aktiv: t >= Z.tp && t < Z.ende ? "aufnehmen" : null, puls: takt ? Math.pow(1 - takt.k, 3) : 0 });
     B.beiwerk.untertitel(g, t, sz.zeilen);
