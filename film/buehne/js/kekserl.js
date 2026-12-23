@@ -36,7 +36,7 @@
 
   function zeichne(g, p) {
     const f = F(), P = punkte(p), m = P.m, s = p.s;
-    g.fillStyle = "rgba(60,30,10,.18)"; g.beginPath(); g.ellipse(p.x + (p.dx || 0), p.y + 2, (112 - Math.min(40, (p.hoch || 0) * 0.5)) * s, 14 * s, 0, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = "rgba(60,30,10,.18)"; g.beginPath(); g.ellipse(p.x + (p.dx || 0), (p.schatten ?? p.y) + 2, (112 - Math.min(40, (p.hoch || 0) * 0.5)) * s, 14 * s, 0, 0, 2 * Math.PI); g.fill();
     for (const [i, huefte, fuss, seite] of [[0, P.huefteL, p.fussL, 1], [1, P.huefteR, p.fussR, -1]])
       f.bein(g, huefte, fuss.welt ? fuss.welt : boden(p, fuss), { laenge: 72 * s, seite, breite: 15 * s, fuss: 26 * s, richtung: i ? 1 : -1, fussWinkel: fuss[2] || 0 });
     const hL = ziel(m, p.armL), hR = ziel(m, p.armR);
@@ -44,7 +44,7 @@
     const armR = () => f.arm(g, P.schulterR, hR, { laenge: 118 * s, seite: p.bogenR ?? -1, breite: 15 * s, hand: 16 * s, farbe: HAND, rand: RAND });
     if (p.ohneArmL) p.armVorne = [false, p.armVorne[1]];   // der linke Arm ist gerade woanders (Finger)
     if (!p.armVorne[0] && !p.ohneArmL) armL();
-    if (!p.armVorne[1]) armR();
+    if (!p.armVorne[1] && !p.ohneArmR) armR();   // ohneArmR: auch der rechte kann der Finger sein
 
     f.auf(g, m);
     B.fuelle(g, KEKS, "#f0cf96", RAND, 7);
@@ -54,7 +54,7 @@
     haube(g, p);
     f.ab(g);
     if (p.armVorne[0]) armL();
-    if (p.armVorne[1]) armR();
+    if (p.armVorne[1] && !p.ohneArmR) armR();
     if (p.telefon) {   // das Handy liegt in der Hand: vor dem Arm, die Finger davor
       const h = p.telefon === "L" ? hL : hR;
       telefon(g, h, s);
@@ -91,9 +91,12 @@
 
   function haube(g, p) {
     g.save(); g.translate(210, 132 + p.haube); g.rotate(p.haubeSchief); g.translate(-210, -132);
+    const kh = p.kopfhoererHoch || 0;   // so weit sind sie noch über dem Kopf (beim Aufsetzen)
     if (p.kopfhoerer) {   // Bügel hinter der Quaste, Muscheln an den Seiten
+      g.save(); g.translate(0, -kh);
       g.strokeStyle = B.TINTE; g.lineWidth = 13; g.lineCap = "round";
       g.beginPath(); g.moveTo(92, 168 - p.haube * 0.7); g.bezierCurveTo(76, -6, 344, -6, 328, 168 - p.haube * 0.7); g.stroke();
+      g.restore();
     }
     B.fuelle(g, HAUBE, "#7b3f61", "#5e2c49", 4);
     B.fuelle(g, KREMPE, "#f2e6d5", "#cdb99e", 3);
@@ -105,7 +108,7 @@
     g.restore();
     if (p.kopfhoerer) {   // die Muscheln bleiben am Keks, auch wenn die Haube rutscht
       for (const [x, k] of [[92, -1], [328, 1]]) {
-        g.save(); g.translate(x, 176); g.rotate(-k * 0.08);
+        g.save(); g.translate(x, 176 - kh); g.rotate(-k * 0.08);
         B.rund(g, -20, -34, 40, 68, 18); g.fillStyle = B.TINTE; g.fill();
         B.rund(g, -9 - k * 3, -23, 18, 46, 9); g.fillStyle = "#6c5d4c"; g.fill();
         g.restore();

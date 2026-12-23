@@ -31,6 +31,38 @@
     return k;
   }
 
+  // Am oberen und unteren Rand bleibt keine halbe Zeile stehen: geht Schrift über den Rand, wird bis zur nächsten
+  // ruhigen Pixelzeile der Seitengrund weitergezogen. Was höher ist als `bis` (CSS-Pixel), ist keine Zeile und bleibt.
+  let probe;
+  function raender(g, bild, m, bis) {
+    const F = bild.width / SEITE[0], breit = Math.round(m.qw), hoch = Math.ceil(bis) + 19;
+    probe ||= new OffscreenCanvas(SEITE[0], 120);
+    const p = probe.getContext("2d", { willReadFrequently: true });
+    for (const unten of [false, true]) {
+      // Zeile 0 liegt 2 CSS-Pixel außerhalb des Ausschnitts, von dort nach innen
+      const kante = unten ? m.qy + m.qh : m.qy, von = unten ? kante + 2 - hoch : kante - 2;
+      if (von < 0 || von + hoch > bild.height / F) continue;
+      p.clearRect(0, 0, breit, hoch); p.drawImage(bild, m.qx * F, von * F, m.qw * F, hoch * F, 0, 0, breit, hoch);
+      const d = p.getImageData(0, 0, breit, hoch).data;
+      // ruhig: entlang der Pixelzeile kaum Wechsel zwischen hell und dunkel (Rahmen ja, Buchstaben nein)
+      const wechsel = (i) => {
+        const z = unten ? hoch - 1 - i : i;
+        let n = 0, alt = null;
+        for (let x = 0; x < breit; x++) { const j = 4 * (z * breit + x), l = 0.3 * d[j] + 0.6 * d[j + 1] + 0.1 * d[j + 2]; if (alt !== null && Math.abs(l - alt) > 22) n++; alt = l; }
+        return n;
+      };
+      const ruhig = (i) => wechsel(i) <= 6;
+      if (ruhig(1) || ruhig(2)) continue;
+      let i = 3; while (i < hoch - 1 && !(ruhig(i) && ruhig(i + 1))) i++;
+      if (i >= hoch - 1) continue;
+      // von dort noch ein paar Zeilen weiter bis zur leersten: sonst würden einzelne Notenhälse in die Länge gezogen
+      for (let j = i + 1, bester = wechsel(i); j < Math.min(hoch - 1, i + 14) && bester > 0; j++) { const n = wechsel(j); if (n < bester) { bester = n; i = j; } }
+      const weg = i - 1;   // CSS-Pixel im Ausschnitt, die überdeckt werden
+      const q = unten ? kante - weg - 1 : kante + weg;
+      g.drawImage(bild, m.qx * F, q * F, m.qw * F, F, m.x, unten ? m.y + m.h - weg * m.f - 0.5 : m.y - 0.5, m.w, weg * m.f + 1);
+    }
+  }
+
   function zeichne(g, bild, k, o = {}) {
     const m = masse(k), F = bild.width / SEITE[0];
     // Schatten aus wenigen durchscheinenden Flächen (ein Weichzeichner kostet je Bild zu viel)
@@ -42,6 +74,7 @@
     g.fillStyle = "#e9e2d6"; g.fillRect(m.x, m.y, m.w, m.h);
     g.imageSmoothingQuality = "low";
     g.drawImage(bild, m.qx * F, m.qy * F, m.qw * F, m.qh * F, m.x, m.y, m.w, m.h);
+    if (o.sauber) raender(g, bild, m, o.sauber);
     if (o.innen) o.innen(g, m);
     g.restore();
     return m;
@@ -55,7 +88,8 @@
 
   // Licht statt Pfeile: alles abgedunkelt bis auf die genannten Flächen, dazu ein warmer Kegel von oben
   let dunkel;
-  function lichtkegel(g, m, flaechen, staerke) {
+  // weich = Breite des Übergangs (1 wie gewohnt, klein = scharf, wenn gleich daneben die nächste Zeile steht)
+  function lichtkegel(g, m, flaechen, staerke, weich = 1) {
     if (staerke <= 0.01 || !flaechen.length) return;
     dunkel ||= new OffscreenCanvas(B.W, B.H);
     const d = dunkel.getContext("2d", { willReadFrequently: true });
@@ -64,14 +98,14 @@
     // weiche Lichtflecken in der Form dessen, worum es geht: ein paar Schichten statt eines teuren Weichzeichners
     d.globalCompositeOperation = "destination-out"; d.fillStyle = "rgba(0,0,0,.19)";
     for (const r of flaechen) for (let i = 0; i < 14; i++) {
-      const px = 46 - i * 2.9, py = 40 - i * 2.6;
+      const px = (46 - i * 2.9) * weich, py = (40 - i * 2.6) * weich;
       d.beginPath(); d.roundRect(r.x - px, r.y - py, r.w + 2 * px, r.h + 2 * py, Math.max(12, Math.min(80, r.h / 2 + py))); d.fill();
     }
     g.save(); g.beginPath(); g.rect(m.x, m.y, m.w, m.h); g.clip();
     g.drawImage(dunkel, m.x, m.y, m.w, m.h, m.x, m.y, m.w, m.h);
     // der Kegel selbst, nur zum ersten Ziel: ein Hauch warmes Licht, das weiße Seiten nicht überstrahlt
     for (const r of flaechen.slice(0, 1)) {
-      const cx = r.x + r.w / 2, unten = r.y + r.h + 18;
+      const cx = r.x + r.w / 2, unten = r.y + r.h + 18 * weich;
       g.fillStyle = B.verlauf(g, 0, m.y, 0, unten, [0, `rgba(255,208,120,${0.22 * staerke})`], [1, `rgba(255,208,120,${0.07 * staerke})`]);
       g.beginPath(); g.moveTo(cx - 24, m.y); g.lineTo(cx + 24, m.y); g.lineTo(cx + r.w / 2 + 34, unten); g.lineTo(cx - r.w / 2 - 34, unten); g.fill();
     }
@@ -79,7 +113,9 @@
   }
 
   // Vergrößerungsglas: rund um den Punkt mitte (Bild) ist die Seite `mal`-fach zu sehen
-  function lupe(g, bild, m, css, mitte, radius, mal, griff, k = 1) {
+  // decke = { baender: [[von, bis], …] (Seite, y), farbe: [x, y] }: in diesen Streifen zeigt das Glas nur die Farbe, die die
+  // Seite am Punkt `farbe` hat – so bleibt draußen, was dort liegt (Sprechblase, halbe Zeile)
+  function lupe(g, bild, m, css, mitte, radius, mal, griff, k = 1, decke = null) {
     const F = bild.width / SEITE[0], rq = radius / (m.f * mal);
     // am Seitenrand rückt der Ausschnitt nach innen: im Glas ist nie ein leerer Rand
     css = [B.klemm(css[0], rq, SEITE[0] - rq), B.klemm(css[1], rq, SEITE[1] - rq)];
@@ -95,6 +131,12 @@
     g.save(); g.beginPath(); g.arc(mitte[0], mitte[1], radius, 0, 2 * Math.PI); g.clip();
     g.imageSmoothingQuality = "high";
     g.drawImage(bild, (css[0] - rq) * F, (css[1] - rq) * F, 2 * rq * F, 2 * rq * F, mitte[0] - radius, mitte[1] - radius, 2 * radius, 2 * radius);
+    if (decke) {
+      const im = (cy) => mitte[1] + B.klemm((cy - css[1]) / rq, -1, 1) * radius;
+      g.imageSmoothingEnabled = false;
+      for (const [von, bis] of decke.baender) if (im(bis) > im(von)) g.drawImage(bild, decke.farbe[0] * F, decke.farbe[1] * F, 1, 1, mitte[0] - radius, im(von), 2 * radius, im(bis) - im(von));
+      g.imageSmoothingEnabled = true;
+    }
     g.restore();
     B.kreis(g, mitte[0], mitte[1], radius, null, "#5e3a1c", 22 * k);
     B.kreis(g, mitte[0], mitte[1], radius, null, "#c79455", 10 * k);
@@ -102,5 +144,5 @@
     g.beginPath(); g.arc(mitte[0], mitte[1], radius - 30 * k, Math.PI * 1.43, Math.PI * 1.47); g.stroke();
   }
 
-  B.handy = { schirm, nah, masse, misch, fahrt, zeichne, flicken, lichtkegel, lupe };
+  B.handy = { schirm, nah, masse, misch, fahrt, zeichne, raender, flicken, lichtkegel, lupe };
 })();

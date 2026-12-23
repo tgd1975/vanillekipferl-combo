@@ -1,8 +1,8 @@
 # Einführungsfilm „Drei Tipps genügen“
 
 Das Werkzeug, das den Film aus dem Drehbuch baut. Konzept: [`konzept/offen/einfuehrungsfilm.md`](../konzept/offen/einfuehrungsfilm.md).
-Stand: Bilder der echten Seite, Sprache und Ton für alle zwölf Szenen (2:45); die Bühne (`buehne/`) kommt aus einem eigenen
-Schritt.
+Stand: der ganze Film, alle zwölf Szenen (2:45): Bilder der echten Seite, Sprache, Ton und die gezeichnete Bühne
+(`buehne/`).
 
 ## Bauen
 
@@ -11,16 +11,22 @@ node film/bauen.mjs
 ```
 
 - `--szene 6` rechnet nur die Bilder (und die MP4) dieser Szene neu; Ton und `film.json` gelten immer für alles.
-- `--probe` nur die Probeszene (Szene 5 und 6), für sich gezählt ab 0:00.
+- `--probe` nur die Probeszene (Szene 5 und 6), für sich gezählt ab 0:00. Schreibt Seitenbilder, `film.json` und
+  `ton-*.wav` unter `build/` neu – vor einem `--nur-film` des ganzen Films dann wieder voll bauen.
 - `--entwurf` kleinere Bilder und MP4, zum Beurteilen.
-- `--parallel 4` so viele Chrome-Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne).
+- `--parallel 4` so viele Chrome-Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne; ohne Angabe 4 für die
+  Seitenläufe und 6 für die Bühnenbilder, die Seitenläufe nie mehr als 4).
 - `--frisch` singt auch die Schrittliste für Szene 7 neu (sonst gemerkt unter `build/cache/`, neu, sobald sich die Seite
   oder das Stück ändert).
 - `--buehne <Seite>` eine andere Bühnenseite als `buehne/index.html`.
-- `--vorschau` nur das Vorschaubild `docs/film/vorschau.jpg` (braucht nur die Bühne); ein voller Lauf mit MP4 macht es
-  mit. Hat es sich geändert: `python3 tools/stempel.py`.
+- `--nur-film` nur Bühne und MP4 aus dem, was unter `build/` schon liegt (Seitenbilder, `film.json`, `ton-*.wav`), etwa
+  nach einer Änderung an der Bühne. Passt die Länge in `film.json` nicht zum Drehbuch, bricht es ab; geänderter Wortlaut
+  oder Ton braucht den vollen Bau.
+- `--vorschau` nur das Vorschaubild `docs/film/vorschau.jpg` (braucht nur die Bühne); sonst schreibt es nur ein
+  `--probe`-Lauf mit MP4 (ohne `--szene` und `--entwurf`). Nach einer Änderung an seinem Bild also `--vorschau`
+  aufrufen, danach `python3 tools/stempel.py`.
 - `--filmseite` nur, was die Filmseite aus dem Drehbuch zeigt (ohne Chrome, Sprache und Ton); jeder volle Lauf macht es
-  mit. Nach einer Änderung am Wortlaut oder an den Zeiten nötig – `tests/film.test.mjs` erinnert daran.
+  mit (außer `--probe` und `--vorschau`). Nach einer Änderung am Wortlaut oder an den Zeiten nötig – `tests/film.test.mjs` erinnert daran.
 
 Ein voller Bau braucht rund 4 GB unter `build/` (Bilder der Seite rund 1 GB, Bilder der Bühne rund 3 GB; Ton und
 MP4 sind dagegen klein). `build/` darf man jederzeit löschen. Browser-Profile und Zwischendateien liegen unter
@@ -34,6 +40,23 @@ Der technische Durchlauf der anderen Stationen (Mikro-Check, Gesangs-, Noten- un
 
 ```sh
 node film/durchlauf.mjs
+```
+
+## Veröffentlichen
+
+Der Film liegt nicht im Repo, sondern im GitHub-Release `film` (als Vorabversion markiert). Hochladen oder ersetzen –
+der Link bleibt gleich:
+
+```sh
+gh release upload film film/build/einfuehrung.mp4 --clobber
+```
+
+`einfuehrung.mp4` ist die Vorgabe (Gesang als Vokal). Soll es die Flöte sein, vorher
+`cp film/build/einfuehrung-floete.mp4 film/build/einfuehrung.mp4` (der Name im Release muss `einfuehrung.mp4` bleiben).
+Ändern sich Wortlaut oder Zeiten, gehören Film und Filmseite (`--filmseite`) zusammen veröffentlicht. Die Probeszene:
+
+```sh
+gh release upload film film/build/probe-vokal.mp4 film/build/probe-floete.mp4 --clobber
 ```
 
 ## Die Stimmen
@@ -70,9 +93,10 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
   ist `vokal`
 - `build/pegel.json` je Fassung Lautheit, Spitze, je Szene die Pegel der Spuren und je Zeile der Abstand der Sprache zu
   Musik und Geräusch
-- `build/einfuehrung.mp4` (Gesang als Vokal) und `build/einfuehrung-floete.mp4`, sobald die Bühne alle Szenen zeichnen
-  kann; mit `--probe` `build/probe-<Fassung>.mp4`. 1080 × 1350, 30 Bilder je Sekunde, H.264 High (yuv420p, BT.709) und
-  AAC 160 kbit/s; die Einzelbilder dazu liegen verlustfrei unter `build/buehne-bilder/`
+- `build/einfuehrung-vokal.mp4` und `build/einfuehrung-floete.mp4`, dazu `build/einfuehrung.mp4` (die Vorgabe, gleich
+  `vokal`), sobald die Bühne alle Szenen zeichnen kann; mit `--probe` `build/probe-<Fassung>.mp4`. 1080 × 1350, 30 Bilder
+  je Sekunde, H.264 High Stufe 4.0 (yuv420p, BT.709, höchstens 1,9 Mbit/s) und AAC 160 kbit/s; die Einzelbilder dazu
+  liegen verlustfrei unter `build/buehne-bilder/` (mehrere GB)
 
 ## Die Filmseite
 
@@ -83,7 +107,8 @@ Text zum Nachlesen, erzeugt aus dem Drehbuch. Sobald Teil 1 gesehen ist, merkt s
 
 ## Die Probeseite
 
-`docs/film/probe.html` zeigt beide Fassungen der Probeszene nebeneinander; nichts verlinkt darauf. Die MP4 liegen nicht im
+`docs/film/probe.html` zeigt beide Fassungen der Probeszene nebeneinander; nichts verlinkt darauf. Sie bleibt, bis E-5
+(Klang des Gesangs) entschieden ist, dann kommt sie samt ihren Dateien im Release weg. Die MP4 liegen nicht im
 Repo, sondern im GitHub-Release `film` als `probe-vokal.mp4` und `probe-floete.mp4`; der Browser holt sie erst beim
 Antippen.
 

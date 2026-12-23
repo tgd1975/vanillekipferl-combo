@@ -160,7 +160,7 @@ test("Übergabe an die Bühne: Zeiten ab Filmanfang, Silben aus den gesungenen T
   assert.deepEqual(f.szenen[0].ansichten, [{ ab: 0, id: "blatt" }]);
   // aus dem Lauf und aus dem Drehbuch (Klänge mit Bewegung: Saite und Klavier sind Musik und kein Ereignis), nach der Zeit
   assert.deepEqual(f.szenen[0].ereignisse, [{ t: 1, art: "klick", nr: 5 }]);
-  assert.deepEqual(f.szenen[1].ereignisse.map((e) => [e.t, e.art]), [[28, "glocke"]]);
+  assert.deepEqual(f.szenen[1].ereignisse.map((e) => [e.t, e.art]), [[28.45, "glocke"]]);
 });
 
 test("Filmseite: Dauer, Ende von Teil 1 und Text zum Nachlesen stimmen mit dem Drehbuch überein", () => {

@@ -2,7 +2,7 @@
 "use strict";
 (() => {
   // ------------------------------------------------------------------ Untertitel
-  const BREIT = 940, PX = 44, ZH = 54, LUFT = 13;
+  const BREIT = 842, PX = 44, ZH = 54, LUFT = 13;   // Zeile + Rand höchstens 85 % der Bildbreite
   // Wörter auf höchstens zwei möglichst gleich lange Zeilen verteilen; liefert die Umbruchstelle
   function umbruch(g, woerter, text) {
     const w = (a, b) => g.measureText(text(a, b)).width;
@@ -25,6 +25,25 @@
     g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
     zeilen.forEach((z, i) => g.fillText(z, B.W / 2, y + LUFT + ZH * (i + 0.5)));
     g.restore();
+  }
+  // Was auch zweizeilig breiter wäre, kommt in zwei Teilen nacheinander: getrennt nach einem Satzzeichen (oder vor „und“,
+  // „oder“), möglichst in der Mitte; der zweite Teil ab dort, wo er gesprochen wird (anteilig nach Zeichen).
+  function teile(g, z) {
+    g.save(); g.font = B.schrift(PX, 600);
+    const worte = z.text.split(" "), teil = (a, b) => worte.slice(a, b).join(" ");
+    const enden = umbruch(g, worte, teil), zuBreit = enden.some((e, i) => g.measureText(teil(i ? enden[i - 1] : 0, e)).width > BREIT);
+    g.restore();
+    if (!zuBreit) return [z];
+    let best = null;
+    for (let i = 1; i < worte.length; i++) {
+      const zeichen = /[,.:;!?–]$/.test(worte[i - 1]), wort = /^(und|oder)$/.test(worte[i]);
+      if (!zeichen && !wort) continue;
+      const wert = Math.abs(teil(0, i).length - z.text.length / 2) + (zeichen ? 0 : 10);
+      if (!best || wert < best[0]) best = [wert, i];
+    }
+    if (!best) return [z];
+    const a = teil(0, best[1]), b = teil(best[1]), wechsel = z.dauer * (a.length / z.text.length);
+    return [{ ...z, text: a, dauer: wechsel }, { ...z, text: b, t: z.t + wechsel, dauer: z.dauer - wechsel }];
   }
   // Mitlaufende Silben: die aktuelle hell hinterlegt und gehoben, die kommenden gedämpft
   function silben(g, zeile, t, u) {
@@ -50,7 +69,7 @@
   }
   // Was das Kipferl sagt oder gesungen wird, steht unten
   function untertitel(g, t, zeilen) {
-    const unten = zeilen.filter((z) => z.wer === "K" || z.wer === "silben").sort((a, b) => a.t - b.t);
+    const unten = zeilen.filter((z) => z.wer === "K" || z.wer === "silben").sort((a, b) => a.t - b.t).flatMap((z) => (z.wer === "K" ? teile(g, z) : [z]));
     for (let i = 0; i < unten.length; i++) {
       const z = unten[i], vor = z.wer === "silben" ? 0.2 : 0;
       const naechste = unten[i + 1], ende = Math.min(z.t + z.dauer + 0.5, naechste ? naechste.t - (naechste.wer === "silben" ? 0.2 : 0) : Infinity);
@@ -117,16 +136,19 @@
 
   // ------------------------------------------------------------------ Finger: der Arm des Kekserls streckt sich bis zum
   // Knopf, tippt bei t = tipp und schnappt zurück. `schulter` = wo der Arm herkommt (Bild).
-  const FINGER_VOR = 0.72, FINGER_NACH = 0.62;
+  // Zum Zeitpunkt des Tipps wechselt die Seite: der Finger drückt darum schon VOR Sekunden früher und ist gleich wieder weg,
+  // sonst liegt er samt Ring auf der neuen Seite und sieht wie ein zweiter Tipp aus
+  const FINGER_VOR = 0.72, FINGER_NACH = 0.16, VOR = 0.09;
   const fingerDa = (t, tipp) => t > tipp - FINGER_VOR && t < tipp + FINGER_NACH;
   function finger(g, t, tipp, ziel, schulter) {
-    const u = t - tipp;
+    const u = t - tipp + VOR;
     if (!fingerDa(t, tipp)) return;
-    const hin = u < 0 ? B.weich((u + FINGER_VOR) / (FINGER_VOR - 0.08)) : 1 - B.weich((u - 0.16) / (FINGER_NACH - 0.16));
-    const druck = B.fenster(u, -0.09, 0.14, 0.09);
-    if (u > 0 && u < 0.45) {
-      g.strokeStyle = `rgba(168,91,23,${0.85 * (1 - u / 0.45)})`; g.lineWidth = 9;
-      g.beginPath(); g.arc(ziel[0], ziel[1], 24 + u * 190, 0, 2 * Math.PI); g.stroke();
+    const hin = u < 0 ? B.weich((u + FINGER_VOR) / (FINGER_VOR - 0.08)) : 1 - B.weich((u - 0.04) / 0.2);
+    const druck = B.fenster(u, -0.09, 0.05, 0.07);
+    if (u > -0.06 && u < 0.14) {   // der Ring gehört zum Druck: er ist vorbei, wenn die neue Seite steht
+      const v = (u + 0.06) / 0.2;
+      g.strokeStyle = `rgba(168,91,23,${0.85 * (1 - v)})`; g.lineWidth = 9;
+      g.beginPath(); g.arc(ziel[0], ziel[1], 24 + v * 70, 0, 2 * Math.PI); g.stroke();
     }
     const ruhe = [schulter[0] - 66, schulter[1] + 10];
     const x = B.misch(ruhe[0], ziel[0] + 4, hin), y = B.misch(ruhe[1], ziel[1] + 4, hin) - Math.sin(Math.PI * hin) * 46;
@@ -167,6 +189,19 @@
     }
     const ruhe = [schulter[0] - 66, schulter[1] + 10];
     zeigefinger(g, B.misch(ruhe[0], spitze[0], hin), B.misch(ruhe[1], spitze[1], hin) - Math.sin(Math.PI * hin) * 40, hin, druck, schulter);
+  }
+
+  // ein Finger für mehrere Tipps: nach jedem zieht er sich zurück (die Seite ändert sich), vor dem nächsten kommt er
+  // wieder. `orte` sind die Zielpunkte im Bild; folgen zwei Tipps dicht, gleitet das Ziel stetig vom einen zum andern.
+  function tippen(t, tipps, orte) {
+    let hin = 0, summe = 0, x = 0, y = 0, druck = 0;
+    tipps.forEach((tp, i) => {
+      const u = t - tp.t, w = Math.min(B.weich((u + 0.45) / 0.39), 1 - B.weich((u - 0.14) / 0.3));
+      druck = Math.max(druck, B.fenster(u, -0.09, 0.14, 0.09));
+      if (w <= 0) return;
+      hin = Math.max(hin, w); summe += w * w; x += orte[i][0] * w * w; y += orte[i][1] * w * w;
+    });
+    return hin > 0.02 ? { hin, x: x / summe, y: y / summe, druck } : null;
   }
 
   // ------------------------------------------------------------------ große Zählzahl oder Note, springt auf
@@ -227,6 +262,7 @@
   }
 
   B.beiwerk = { untertitel, blase, zeichenreihe, zeichen, finger, fingerDa, wisch, wischDa, zaehl, note, zucker, funke };
+  B.beiwerk.zeigefinger = zeigefinger; B.beiwerk.tippen = tippen;   // für Szenen, die mehrmals hintereinander tippen
 })();
 
 // Quaste und Schal hinken der Bewegung nach: aus der Lage kurz davor (p1) und noch etwas davor (p2)

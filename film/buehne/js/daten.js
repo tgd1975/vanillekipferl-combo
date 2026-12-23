@@ -32,6 +32,7 @@
       // Mundbewegung in Abschnitte teilen (an den Tälern): jeder Abschnitt bekommt eine Mundform
       D.formen = {};
       for (const [wer, w] of Object.entries(f.mund || {})) {
+        if (!Array.isArray(w)) continue;   // `combo` ist ein Verzeichnis je Stimme (js/combo.js)
         let form = 0, n = 0;
         D.formen[wer] = w.map((v, i) => { if (v < 0.08 || (i > 0 && i < w.length - 1 && v < w[i - 1] - 0.02 && v <= w[i + 1] - 0.02)) form = Math.floor(B.streu(n++, 5) * 3); return form; });
       }
@@ -44,6 +45,7 @@
       return { o: B.misch(a, b, B.klemm(k)), form: D.formen[wer][B.klemm(i, 0, w.length - 1)] };
     },
     async seitenbild(sz, t) {
+      if (!sz.bilder || sz.nr === 1 || sz.nr === 8) return null;   // Szene ohne Handy: nur gezeichnet
       const n = B.klemm(Math.floor((t - sz.start) * D.fps + 1e-6), 0, Math.max(0, sz.bilder - 1));
       const url = (i) => `${ordner}seite/${zwei(sz.nr)}/${String(i).padStart(5, "0")}.jpg`;
       if (!ersterIndex.has(sz.nr)) ersterIndex.set(sz.nr, (await bild(url(0))) ? 0 : 1);
