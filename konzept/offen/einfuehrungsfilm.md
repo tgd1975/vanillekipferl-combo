@@ -367,7 +367,7 @@ die Seite zeigt.
 
 **Stufe 2: Abweichungen** (2026-12-23). Als „gesehen“ zählt Teil 1, sobald die Stelle 1:49 erreicht ist und mindestens
 die halbe Zeit davor wirklich lief (Abschnitt 6). Mit E-5 sind die Probeseite `docs/film/probe.html` und der Lauf
-`--probe`, der ihre Dateien baute, entfernt; die beiden Dateien im Release `film` löscht der Besitzer.
+`--probe`, der ihre Dateien baute, entfernt; ihre beiden Dateien im Release `film` sind gelöscht.
 
 **Umgesetzt am 2026-12-23: die Spuren-Stelle (E-13)** in Szene 3, dazu der fehlende Finger beim letzten „weiter ›“ im
 Mikro-Check. Abweichungen: Die Seite spielt durch die ganze Stelle weiter; am Ende der Szene klingt die Melodie aus, bis

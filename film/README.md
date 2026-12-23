@@ -48,8 +48,8 @@ der Link bleibt gleich:
 gh release upload film film/build/einfuehrung.mp4 --clobber
 ```
 
-`einfuehrung.mp4` ist die Vorgabe (Gesang als Vokal). Soll es die Flöte sein, vorher
-`cp film/build/einfuehrung-floete.mp4 film/build/einfuehrung.mp4` (der Name im Release muss `einfuehrung.mp4` bleiben).
+Im Release liegt nur `einfuehrung.mp4`, die Fassung mit dem gesungenen Vokal (E-5). Die Flöten-Fassung
+`einfuehrung-floete.mp4` baut das Werkzeug weiter mit, sie wird nicht hochgeladen.
 Ändern sich Wortlaut oder Zeiten, gehören Film und Filmseite (`--filmseite`) zusammen veröffentlicht.
 
 ## Die Stimmen
@@ -93,8 +93,7 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
 
 ## Die Filmseite
 
-`docs/film/index.html` zeigt den Film aus dem GitHub-Release `film` (`einfuehrung.mp4`; der Gesang als Vokal – soll er
-Flöte sein, kommt `einfuehrung-floete.mp4` unter demselben Namen hinein, die Seite bleibt, wie sie ist). Darunter der
+`docs/film/index.html` zeigt den Film aus dem GitHub-Release `film` (`einfuehrung.mp4`, Gesang als Vokal, E-5). Darunter der
 Text zum Nachlesen, erzeugt aus dem Drehbuch. Sobald Teil 1 gesehen ist, merkt sich die Seite `vk.film`
 (`docs/js/film.js`) – dann verschwindet die Karte auf der Startseite. Verlinkt ist die Seite dort und im Handbuch.
 

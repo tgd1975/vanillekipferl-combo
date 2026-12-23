@@ -22,7 +22,7 @@ export function anfaenge(d) {
 }
 export const gesamtDauer = (d) => d.szene.reduce((a, s) => a + s.dauer, 0);
 
-// Nur die Szenen `nummern` (die Probeszene: 5 und 6) – ihre Zeiten beginnen dann wieder bei 0
+// Nur die Szenen `nummern` (im Test der Übergabe: 5 und 6) – ihre Zeiten beginnen dann wieder bei 0
 export const auswahl = (d, nummern) => ({ ...d, szene: d.szene.filter((s) => nummern.includes(s.nr)) });
 
 // Klänge, die auch eine Bewegung tragen: Art im Drehbuch -> Art des Ereignisses für die Bühne (Musik ist keines)

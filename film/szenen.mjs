@@ -42,7 +42,7 @@ export function singNoten(d, song) {
   return s;
 }
 
-// Der Weg bis „Fertig – das Mikrofon ist eingerichtet.“ in Kürze (Probeszene, Durchlauf). `halt(name)` an jeder Station.
+// Der Weg bis „Fertig – das Mikrofon ist eingerichtet.“ in Kürze (Durchlauf, Prüfung der Trainer). `halt(name)` an jeder Station.
 export async function mikroCheckWeg(seite, { art, halt = async () => {} }) {
   const g = gesang([{ t: 0, d: 3.2, m: 67, vokal: "a", silbe: true }], { art, dauer: 3.3 });
   const offen = (sel) => `!!document.querySelector(${JSON.stringify(sel)}) && !document.querySelector(${JSON.stringify(sel)}).disabled`;

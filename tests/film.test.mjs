@@ -1,5 +1,5 @@
 // Einführungsfilm (Konzept einfuehrungsfilm.md): das Drehbuch film/drehbuch.toml stimmt in sich und mit dem Stück – zwölf
-// Szenen lückenlos in 2:45, kein Satz länger als seine Zeile, gesungen wird nur, was in den Noten steht – und die Übergabe
+// Szenen lückenlos in 2:55, kein Satz länger als seine Zeile, gesungen wird nur, was in den Noten steht – und die Übergabe
 // an die Bühne nimmt die Zeiten von dort. Ohne Chrome, Netz und Schlüssel; braucht python3 (tomllib).
 import test from "node:test";
 import assert from "node:assert/strict";
