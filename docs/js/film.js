@@ -1,22 +1,18 @@
-// Der Einführungsfilm (Konzept einfuehrungsfilm.md, Abschnitt 6): gemerkt wird nur, dass Teil 1 („die drei Tipps“)
-// gesehen oder die Karte auf der Startseite weggetippt ist – unter `vk.film`, je Gerät und Browser.
+// Der Block zum Einführungsfilm auf der Startseite (Konzept einfuehrungsfilm.md, Abschnitt 6): gemerkt wird nur, dass
+// jemand „Nicht mehr anzeigen“ angekreuzt hat – unter `vk.film`, je Gerät und Browser. Der frühere Wert „1“ (Film gesehen
+// oder mit ✕ weggetippt) zählt nicht mehr: damit erscheint der Block wieder.
 export const FILM = "vk.film";
+const AUS = "aus";
 
-/** Karte weg? Teil 1 gesehen oder mit ✕ weggetippt. Ist der Speicher gesperrt, bleibt sie stehen. */
-export function filmGesehen() {
-  try { return localStorage.getItem(FILM) !== null; } catch { return false; }
+/** Block ausgeblendet? Ist der Speicher gesperrt, bleibt er stehen. */
+export function filmAusgeblendet() {
+  try { return localStorage.getItem(FILM) === AUS; } catch { return false; }
 }
 
-export function filmMerken() {
-  try { localStorage.setItem(FILM, "1"); } catch { /* Speicher gesperrt: dann eben nicht gemerkt */ }
-}
-
-/* Ist Teil 1 gesehen? `gespielt` sind die wirklich abgespielten Abschnitte (video.played), `ende` das Ende von Teil 1 und
- * `jetzt` die Stelle im Film (alles in Sekunden). Ja, sobald der Film dort angekommen ist und davor mindestens die Hälfte
- * lief – wer nur nach hinten spult, hat ihn nicht gesehen. */
-export function teil1Gesehen(gespielt, ende, jetzt) {
-  if (!(ende > 0) || jetzt < ende) return false;
-  let sekunden = 0;
-  for (let i = 0; i < gespielt.length; i++) sekunden += Math.max(0, Math.min(gespielt.end(i), ende) - gespielt.start(i));
-  return sekunden >= ende / 2;
+/** `aus`: merken bzw. vergessen. Gibt zurück, ob es geklappt hat (false bei gesperrtem Speicher). */
+export function filmAusblenden(aus) {
+  try {
+    if (aus) localStorage.setItem(FILM, AUS); else localStorage.removeItem(FILM);
+    return true;
+  } catch { return false; }
 }

@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-86
+Nächste Kennung: TD-87
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -32,6 +32,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-86 - **Einführungsfilm als eigener Block auf der Startseite:** Vorschaubild mit Play-Zeichen, „Nicht mehr anzeigen“ statt ✕, Film und Hilfe in der Inhaltsangabe unter „Werkzeuge“. [2026-12-23]
 - [x] TD-82 - **Neue Filmfassung am Handy mit Ton ansehen:** passt alles; die Spuren-Stelle bleibt, wie sie ist (Pause und Lautstärke von Klavier und Bass). [2026-12-23]
 - [x] TD-78 - **Stufe 2 (Film):** Film mit der Spuren-Stelle (2:55) online, dazu die Karte auf der Startseite und der Handbuch-Link; die Probeseite ist weg – konzept/erledigt/einfuehrungsfilm.md (2ae1c38). [2026-12-23]
 - [x] TD-81 - **Einführungsfilm ansehen und freigeben:** freigegeben („großartig geworden“); Karte und Handbuch-Link gehen mit der neuen Fassung samt Spuren-Stelle online. [2026-12-23]

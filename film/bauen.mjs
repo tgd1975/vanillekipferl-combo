@@ -1,6 +1,6 @@
 // Baut den Film: Sprache, Bilder der echten Seite, Ton in zwei Fassungen, film.json für die Bühne und – sobald die
 // Bühne (film/buehne/index.html) alle Szenen zeichnen kann – die MP4, und schreibt, was die Filmseite
-// docs/film/index.html aus dem Drehbuch zeigt (ändert sie oder das Vorschaubild sich, danach python3 tools/stempel.py).
+// docs/film/index.html aus dem Drehbuch zeigt (ändert sie oder ein Vorschaubild sich, danach python3 tools/stempel.py).
 //
 //     node film/bauen.mjs [--szene 6] [--entwurf] [--parallel 4]
 //                        [--frisch] [--buehne <Seite>] [--vorschau] [--filmseite] [--nur-film]
@@ -10,7 +10,7 @@
 // --parallel n so viele Seiten rechnen nebeneinander (höchstens die halbe Zahl der Kerne)
 // --frisch     auch die Schrittliste neu singen (sonst gemerkt unter build/cache)
 // --buehne p   eine andere Bühnenseite als film/buehne/index.html (muss im Repo liegen)
-// --vorschau   nur das Vorschaubild docs/film/vorschau.jpg (ohne Sprache, Seite und Ton)
+// --vorschau   nur die Vorschaubilder docs/film/vorschau.jpg und vorschau-quer.jpg (ohne Sprache, Seite und Ton)
 // --filmseite  nur die Filmseite aus dem Drehbuch (ohne Chrome, Sprache und Ton)
 // --nur-film   nur Bühne und MP4 aus dem, was unter film/build/ schon liegt (Seitenbilder, film.json, ton-*.wav)
 //
@@ -43,17 +43,20 @@ const start = Date.now();
 const sag = (text) => console.log(`[${String(Math.round((Date.now() - start) / 1000)).padStart(3)} s] ${text}`);
 const buehne = resolve(a.buehne || join(WURZEL, "film", "buehne", "index.html"));
 const VORSCHAU = join(WURZEL, "docs", "film", "vorschau.jpg");
+const VORSCHAU_QUER = join(WURZEL, "docs", "film", "vorschau-quer.jpg");   // der Ausschnitt für die Startseite
 const FILMSEITE = join(WURZEL, "docs", "film", "index.html");
 process.env.TMPDIR = join(homedir(), ".cache", "vanillekipferl-film", "tmp");   // Chrome und FluidSynth, auch als Kinder
 mkdirSync(process.env.TMPDIR, { recursive: true });
 
 // nur schreiben, wenn es anders aussieht: sonst bleibt der Versionsstempel gültig
 async function vorschau(br, web) {
-  const { jpg, guete } = await vorschauBild(br, web.basis, buehne);
-  const alt = await readFile(VORSCHAU).catch(() => null);
-  const neu = !alt?.equals(jpg);
-  if (neu) { await mkdir(dirname(VORSCHAU), { recursive: true }); await writeFile(VORSCHAU, jpg); }
-  sag(`${relative(WURZEL, VORSCHAU)}: ${Math.round(jpg.length / 1000)} KB (Güte ${guete}), ${neu ? "neu – python3 tools/stempel.py ausführen" : "unverändert"}`);
+  const { jpg, guete, quer } = await vorschauBild(br, web.basis, buehne);
+  for (const [ziel, bild] of [[VORSCHAU, jpg], [VORSCHAU_QUER, quer]]) {
+    const alt = await readFile(ziel).catch(() => null);
+    const neu = !alt?.equals(bild);
+    if (neu) { await mkdir(dirname(ziel), { recursive: true }); await writeFile(ziel, bild); }
+    sag(`${relative(WURZEL, ziel)}: ${Math.round(bild.length / 1000)} KB${ziel === VORSCHAU ? ` (Güte ${guete})` : ""}, ${neu ? "neu – python3 tools/stempel.py ausführen" : "unverändert"}`);
+  }
 }
 
 async function filmseite(d) {

@@ -222,7 +222,8 @@ sie werden dann mitgeprüft. Konzept: [`konzept/erledigt/trainer.md`](konzept/er
 `film/` baut den Film „Drei Tipps genügen“ aus einem Drehbuch und der echten Übungsseite ([`film/README.md`](film/README.md));
 die Regeln für Bild, Ton und Text stehen in [`film/GESTALTUNG.md`](film/GESTALTUNG.md).
 Gezeigt wird er auf `docs/film/`: Film aus dem GitHub-Release `film`, darunter der Text zum Nachlesen aus dem Drehbuch.
-Verlinkt ist sie auf der Startseite (eine Karte, weg mit ✕ oder nach den ersten drei Tipps) und im Handbuch.
+Verlinkt ist sie auf der Startseite (ein Block mit Vorschaubild unter „weiter üben“, weg nur mit „Nicht mehr anzeigen“,
+und immer in der Inhaltsangabe unter „Werkzeuge“) und im Handbuch.
 
 ## Gestaltung
 

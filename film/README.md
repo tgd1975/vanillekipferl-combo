@@ -31,8 +31,9 @@ zweiter Bau), dauert er ein Mehrfaches – darum davor oder danach.
 - `--nur-film` nur Bühne und MP4 aus dem, was unter `build/` schon liegt (Seitenbilder, `film.json`, `ton-*.wav`; nach
   `--holen` auch in einem frischen Worktree), etwa nach einer Änderung an der Bühne. Passt die Länge in `film.json` nicht
   zum Drehbuch, bricht es ab; geänderter Wortlaut oder Ton braucht den vollen Bau.
-- `--vorschau` nur das Vorschaubild `docs/film/vorschau.jpg` (braucht nur die Bühne); kein anderer Lauf schreibt es. Nach
-  einer Änderung an seinem Bild also `--vorschau` aufrufen, danach `python3 tools/stempel.py`.
+- `--vorschau` nur die Vorschaubilder (brauchen nur die Bühne): `docs/film/vorschau.jpg` für die Filmseite und
+  `docs/film/vorschau-quer.jpg` (640 × 360, derselbe Entwurf ohne die Titeltafel) für den Block auf der Startseite; kein
+  anderer Lauf schreibt sie. Nach einer Änderung am Bild also `--vorschau` aufrufen, danach `python3 tools/stempel.py`.
 - `--filmseite` nur, was die Filmseite aus dem Drehbuch zeigt (ohne Chrome, Sprache und Ton); jeder volle Lauf macht es
   mit (außer `--vorschau`). Nach einer Änderung am Wortlaut oder an den Zeiten nötig – `tests/film.test.mjs` erinnert daran.
 
@@ -105,7 +106,7 @@ solange alle Sätze gemerkt sind.
 | `stellen.mjs` | Orte auf der Seite, auf die Bühne und Zeiger zeigen |
 | `ton.mjs`, `geraeusche.mjs`, `mischen.mjs` | Gesang (Vokal und Flöte), Instrumente, Geräusche, Mischung auf −16 LUFS |
 | `video.mjs` | Bühne abfotografieren und zu MP4 machen |
-| `filmseite.mjs` | Dauer, Ende von Teil 1 und Text zum Nachlesen in `docs/film/index.html` |
+| `filmseite.mjs` | Dauer und Text zum Nachlesen in `docs/film/index.html` |
 | `durchlauf.mjs` | der technische Durchlauf |
 | `buehne/` | Figuren, Stube, Handyrahmen, Untertitel: `index.html` mit `await window.zeichne(t)` |
 
@@ -125,8 +126,9 @@ Alles Erzeugte liegt unter `build/` (nicht im Repo):
 ## Die Filmseite
 
 `docs/film/index.html` zeigt den Film aus dem GitHub-Release `film` (`einfuehrung.mp4`, Gesang als Vokal, E-5). Darunter der
-Text zum Nachlesen, erzeugt aus dem Drehbuch. Sobald Teil 1 gesehen ist, merkt sich die Seite `vk.film`
-(`docs/js/film.js`) – dann verschwindet die Karte auf der Startseite. Verlinkt ist die Seite dort und im Handbuch.
+Text zum Nachlesen, erzeugt aus dem Drehbuch. Die Seite merkt sich nichts. Verlinkt ist sie auf der Startseite (Block mit
+Vorschaubild und Inhaltsangabe) und im Handbuch; den Block dort blendet nur „Nicht mehr anzeigen“ aus (`vk.film` =
+`aus`, `docs/js/film.js`). Die Läufe des Baus setzen den Wert, damit der Block nicht im Film steht.
 
 Die Seite unter `docs/` wird nie geändert: Zeigt sie etwas anderes, als das Drehbuch erwartet (`[szene.erwartet]`,
 fehlendes Element, andere Zeiten), bricht der Bau mit dem Namen der Szene ab. Zwei Läufe mit denselben Angaben ergeben

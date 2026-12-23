@@ -13,8 +13,7 @@ import { STELLEN } from "../film/stellen.mjs";
 import { GERAEUSCHE } from "../film/geraeusche.mjs";
 import { COMBO, klangNoten } from "../film/mischen.mjs";
 import { SR } from "../film/ton.mjs";
-import { filmSeite, teil1Ende, leseZeilen, uhr } from "../film/filmseite.mjs";
-import { teil1Gesehen } from "../docs/js/film.js";
+import { filmSeite, leseZeilen, uhr } from "../film/filmseite.mjs";
 
 const d = laden();
 const kopie = () => structuredClone(d);
@@ -156,11 +155,10 @@ test("Übergabe an die Bühne: Zeiten ab Filmanfang, Silben aus den gesungenen T
   assert.deepEqual(f.szenen[1].ereignisse.map((e) => [e.t, e.art]), [[28.45, "glocke"]]);
 });
 
-test("Filmseite: Dauer, Ende von Teil 1 und Text zum Nachlesen stimmen mit dem Drehbuch überein", () => {
+test("Filmseite: Dauer und Text zum Nachlesen stimmen mit dem Drehbuch überein", () => {
   const seite = readFileSync(new URL("../docs/film/index.html", import.meta.url), "utf8");
   assert.equal(filmSeite(seite, d), seite, "die Filmseite ist veraltet: node film/bauen.mjs --filmseite, dann python3 tools/stempel.py");
-  assert.equal(teil1Ende(d), filmSekunden(szene(9).film), "Teil 2 beginnt mit dem Gesangstrainer");
-  assert.match(seite, /<meta name="vk-film-teil1" content="109">/);
+  assert.match(seite, /<h3>Teil 2: Zuckerguss<\/h3>\s*<h4>Gesangstrainer /, "Teil 2 beginnt mit dem Gesangstrainer");
   // jeder gesprochene Satz steht zum Lesen da
   for (const s of d.szene) for (const z of s.zeile) if (gesprochen(z)) assert.ok(seite.includes(`</b> ${z.text}</p>`), `„${z.text}“ fehlt`);
   // „Jetzt deine Stimme wählen“ führt zu den Kacheln des Stücks
@@ -171,13 +169,4 @@ test("Filmseite: Dauer, Ende von Teil 1 und Text zum Nachlesen stimmen mit dem D
 test("Filmseite: gesungene Zeilen werden zu lesbarem Text, ohne Silbenstriche", () => {
   assert.deepEqual(leseZeilen(szene(12)).slice(0, 1), [{ wer: "Gesang", text: "Schlaf in himmlischer Ruh, schlaf in himmlischer Ruh!" }]);
   assert.equal(uhr(99), "1:39");
-});
-
-test("Film gesehen: erst am Ende von Teil 1, und Vorspulen allein zählt nicht", () => {
-  const gespielt = (...a) => ({ length: a.length, start: (i) => a[i][0], end: (i) => a[i][1] });
-  assert.equal(teil1Gesehen(gespielt([0, 98]), 99, 98), false, "noch nicht dort");
-  assert.equal(teil1Gesehen(gespielt([0, 99.2]), 99, 99.2), true);
-  assert.equal(teil1Gesehen(gespielt([150, 160]), 99, 160), false, "gleich nach hinten gespult");
-  assert.equal(teil1Gesehen(gespielt([0, 30], [90, 100]), 99, 100), false, "weniger als die Hälfte davor");
-  assert.equal(teil1Gesehen(gespielt([0, 45], [90, 100]), 99, 100), true);
 });

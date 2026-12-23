@@ -18,7 +18,7 @@ async function mikroEinstellungen(br, basis, film) {
 
 export async function gesangsLauf(film, br, basis, { art = "vokal" } = {}) {
   const d = film.d, nr = 9, fps = d.fps;
-  const speicher = { "vk.mikro": await mikroEinstellungen(br, basis, film), "vk.film": "1" };
+  const speicher = { "vk.mikro": await mikroEinstellungen(br, basis, film), "vk.film": "aus" };
   const oeffnen = async (pfad, sekunden) => {
     const s = await Seite.oeffnen(br, basis, pfad, { szene: nr, fps, speicher, sekunden, faktor: film.faktor });
     await s.geladen("!!document.querySelector('#lied option[value*=\":\"]') && !!document.querySelector('#seq option')", "Gesangstrainer mit Liedern");
@@ -159,7 +159,7 @@ export async function gesangsLauf(film, br, basis, { art = "vokal" } = {}) {
 
 export async function lesenLauf(film, br, basis) {
   const d = film.d, nr = 10, fps = d.fps;
-  const seite = await Seite.oeffnen(br, basis, "/docs/lesen/", { szene: nr, fps, speicher: { "vk.film": "1" }, sekunden: 60, faktor: film.faktor });
+  const seite = await Seite.oeffnen(br, basis, "/docs/lesen/", { szene: nr, fps, speicher: { "vk.film": "aus" }, sekunden: 60, faktor: film.faktor });
   try {
     await seite.geladen("!!document.querySelector('#startBtn') && !!document.querySelector('#bahn svg')", "Notenlesetrainer");
     await seite.laufen(0.5);
@@ -198,7 +198,7 @@ export async function lesenLauf(film, br, basis) {
 
 export async function lagenLauf(film, br, basis) {
   const d = film.d, nr = 11, fps = d.fps, e = film.szene(nr).erwartet;
-  const speicher = { "vk.lagen": JSON.stringify({ v: 1, instrument: "gitarre", lage: 5, aufgabe: "finden", toene: "stamm", klang: true }), "vk.film": "1" };
+  const speicher = { "vk.lagen": JSON.stringify({ v: 1, instrument: "gitarre", lage: 5, aufgabe: "finden", toene: "stamm", klang: true }), "vk.film": "aus" };
   const seite = await Seite.oeffnen(br, basis, "/docs/lagen/", { szene: nr, fps, speicher, sekunden: 60, faktor: film.faktor });
   try {
     await seite.geladen("!!document.querySelector('#startRundeBtn') && !!document.querySelector('#brett svg')", "Lagentrainer");

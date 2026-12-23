@@ -23,7 +23,7 @@
 fps = 30
 stueck = "stille-nacht"
 stimme = "sopran"
-# Teil 2 („Zuckerguss“) beginnt mit dieser Szene: Wer bis dorthin gesehen hat, dem zeigt die Startseite den Film nicht mehr an
+# Teil 2 („Zuckerguss“) beginnt mit dieser Szene (der Text zum Nachlesen auf der Filmseite teilt dort)
 teil2_ab = 9
 
 [stimmen.K]
