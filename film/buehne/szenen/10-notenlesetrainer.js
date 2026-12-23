@@ -3,8 +3,8 @@
 "use strict";
 (() => {
   const H = () => B.handy, O = () => B.orte, ZG = () => B.zuckerguss;
-  const KIP = { x: 330, y: 1168, s: 1.0 }, KEK = { x: 800, y: 1168, s: 1.05 }, KEKS = { x: 900, y: 1168, s: 0.85 };
-  const NAH = { x: 70, y: 126, w: 940, h: 790, rand: 16, r: 40, qx: 0, qy: 80, qw: 390 };
+  const KIP = { x: 330, y: 1168, s: 1.0 }, KEK = { x: 800, y: 1168, s: 1.05 }, KEKS = { x: 940, y: 1168, s: 0.78 };
+  const NAH = { x: 100, y: 150, w: 880, h: 763, rand: 16, r: 40, qx: 0, qy: 70, qw: 390 };
   const TASTEN = { C: 41, D: 92, E: 143, F: 195, G: 246, A: 298, H: 349 };
   const STEG = [150, 181];   // wo das Kipferl in der Bahn läuft: auf der obersten Notenlinie (CSS)
 
@@ -20,7 +20,8 @@
       const name = /[CDEFGAH]$/.exec(x.ziel || "")?.[0] || "GAGE"[i];
       return { t: x.t, name, x: x.x ?? TASTEN[name], y: x.y ?? 382 };
     });
-    const schau = B.klemm(tipps[3].t + 0.75, ende - 1.7, ende - 0.9);
+    // früh genug, dass die Wolke mit allen vier Noten danach noch fast eine Sekunde steht
+    const schau = B.klemm(tipps[3].t + 0.5, ende - 1.8, ende - 1.45);
     return { a, ende, bahn: Math.max(a + 1.6, bahn), tipps, schau };
   }
 
@@ -145,7 +146,7 @@
 
   // die Sprechwolke mit den vier Noten
   function aha(g, t, Z) {
-    const u = B.federn(t - (Z.schau + 0.45), 2, 8) * (1 - B.auf(t, Z.ende - 0.2, 0.18));
+    const u = B.federn(t - (Z.schau + 0.05), 2.4, 9) * (1 - B.auf(t, Z.ende - 0.14, 0.13));
     if (u <= 0.01) return;
     g.save(); g.translate(560, 590); g.scale(u, u);
     const wolke = new Path2D();
@@ -156,7 +157,7 @@
     for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(-270, -46 + i * 30); g.lineTo(270, -46 + i * 30); g.stroke(); }
     // G A G E: Höhen auf der Zeile (G = zweite Linie von unten)
     for (const [i, h] of [1, 0.5, 1, 2].entries()) {
-      const da = B.federn(t - (Z.schau + 0.6 + i * 0.13), 2.6, 9);
+      const da = B.federn(t - (Z.schau + 0.1 + i * 0.07), 2.6, 9);
       if (da <= 0.01) continue;
       const x = -180 + i * 120, y = -46 + h * 30 - 0;
       g.save(); g.translate(x, y); g.scale(da, da); g.fillStyle = "#111";
@@ -171,31 +172,17 @@
   // was am Ende stehen bleibt (Szene 11 spritzt davor weiter)
   function ende(g, t) { O().stubeMitFenster(g, t); }
 
-  // ein Finger für alle Tipps: folgen sie dicht aufeinander, bleibt er in der Luft, sonst geht er dazwischen zurück
-  const gruppe = (t, T) => {
-    const l = [];
-    for (const x of T) { const zuletzt = l.at(-1); if (zuletzt && x.t - zuletzt.at(-1).t < 1.5) zuletzt.push(x); else l.push([x]); }
-    return l.find((x) => t > x[0].t - 0.72 && t < x.at(-1).t + 0.55);
-  };
-  function finger(g, t, Z, m, schulter) {
-    const T = Z.tipps;
-    for (const [k, x] of T.entries()) {
+  // der Finger tippt und zieht sich zurück, sobald die nächste Note kommt
+  const finger = (t, Z) => B.beiwerk.tippen(t, Z.tipps, Z.tipps.map((x) => punkt([x.x, x.y])));
+  function fingerZeichnen(g, t, Z, m, schulter) {
+    for (const x of Z.tipps) {
       const u = t - x.t;
       if (u > 0 && u < 0.45) { const z = m.punkt(x.x, x.y); g.strokeStyle = `rgba(168,91,23,${0.85 * (1 - u / 0.45)})`; g.lineWidth = 9; g.beginPath(); g.arc(z[0], z[1], 24 + u * 190, 0, 2 * Math.PI); g.stroke(); }
     }
-    const G = gruppe(t, T);
-    if (!G) return;
-    let i = 0; while (i < G.length - 1 && t > G[i].t + 0.12) i++;
-    let ziel = m.punkt(G[i].x, G[i].y), lift = 0;
-    if (i > 0) {
-      const von = G[i - 1].t + 0.14, u = B.weich((t - von) / Math.max(0.15, Math.min(0.6, G[i].t - von - 0.08))), a = m.punkt(G[i - 1].x, G[i - 1].y);
-      ziel = [B.misch(a[0], ziel[0], u), B.misch(a[1], ziel[1], u)]; lift = Math.sin(Math.PI * u) * 60;
-    }
-    const erst = G[0].t, letzt = G.at(-1).t;
-    const hin = t < erst ? B.weich((t - erst + 0.72) / 0.64) : 1 - B.weich((t - letzt - 0.16) / 0.39);
-    const druck = G.reduce((a, x) => Math.max(a, B.fenster(t - x.t, -0.09, 0.14, 0.09)), 0);
+    const F = finger(t, Z);
+    if (!F) return;
     const ruhe = [schulter[0] - 66, schulter[1] + 10];
-    B.beiwerk.zeigefinger(g, B.misch(ruhe[0], ziel[0] + 4, hin), B.misch(ruhe[1], ziel[1] + 4, hin) - Math.sin(Math.PI * hin) * 46 - lift, hin, druck, schulter);
+    B.beiwerk.zeigefinger(g, B.misch(ruhe[0], F.x + 4, F.hin), B.misch(ruhe[1], F.y + 4, F.hin) - Math.sin(Math.PI * F.hin) * 46, F.hin, F.druck, schulter);
   }
   function zeichne(g, { t, sz, bild, q }) {
     const Z = zeiten(q), A = ZG().zeiten(t - sz.start), h = handyDa(t, Z);
@@ -204,9 +191,9 @@
 
     ZG().blende(g, t, A.u, () => B.szenen[9].ende(g, t), () => (t < Z.bahn + 0.3 ? O().notenblatt(g, t) : ende(g, t)));
     if (h > 0.02) {
-      const klein = t < Z.schau - 0.2 ? { x: 330, y: 330, w: 420, h: 360, rand: 8, r: 20, qx: 0, qy: 80, qw: 390 } : { x: 800, y: 940, w: 84, h: 156, rand: 6, r: 14, qx: 0, qy: 0, qw: 390 };
+      const klein = t < Z.schau - 0.2 ? { x: 330, y: 330, w: 420, h: 360, rand: 8, r: 20, qx: 0, qy: 70, qw: 390 } : { x: 800, y: 940, w: 84, h: 156, rand: 6, r: 14, qx: 0, qy: 0, qw: 390 };
       const K = h >= 0.999 ? NAH : H().misch(klein, NAH, B.weich(h));
-      H().zeichne(g, bild, K);
+      H().zeichne(g, bild, K, { sauber: 30 });
     }
     B.beiwerk.zucker(g, t, B.liegengeblieben(sz).concat(stoesse(Z)));
     const m = H().masse(NAH);
@@ -214,7 +201,7 @@
 
     if (!sack || A.sackWeg > 0.5) ZG().sackZeichnen(g, t, sack);
     const w = stolper(t, Z);
-    kek.ohneArmL = !!gruppe(t, Z.tipps);
+    kek.ohneArmL = !!finger(t, Z);
     const Pe = B.kekserl.zeichne(g, kek);
     // die Ameisennote, die aufs Kekserl gekrabbelt ist
     if (t > Z.a + 1.0 && t < Z.bahn - 0.05) {
@@ -235,7 +222,7 @@
     // Sterne ums Kipferl nach dem Stolpern
     if (w > 0.15 && w < 1.0 && o > 0.9) for (let i = 0; i < 3; i++) B.beiwerk.funke(g, Pk.mitte[0] + Math.cos(t * 12 + i * 2.1) * 100, Pk.mitte[1] - 80 + Math.sin(t * 12 + i * 2.1) * 30, 20, "#c8962e", 1 - Math.max(0, w - 0.7) / 0.3);
 
-    finger(g, t, Z, m, Pe.schulterL);
+    fingerZeichnen(g, t, Z, m, Pe.schulterL);
     // was das Kekserl sagt, während es tippt
     for (const [i, x] of Z.tipps.entries()) {
       const u = (t - x.t) / 0.8;

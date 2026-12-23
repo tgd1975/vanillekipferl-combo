@@ -4,9 +4,14 @@
 (() => {
   const H = () => B.handy, O = () => B.orte, ZG = () => B.zuckerguss;
   const STUBE = { kip: { x: 330, y: 1168, s: 1.0 }, kek: { x: 800, y: 1168, s: 1.05 } };
-  const STANGE = 892;
-  const HANG = { x: 200, s: 0.66 }, KEK = { x: 500, y: 1168, s: 0.84 };
-  const HANDY = { x: 232, y: 48, w: 660, h: 816, rand: 16, r: 46, qx: 0, qy: 178, qw: 390 };
+  const STANGE = 846;
+  const HANG = { x: 162, s: 0.62 }, KEK = { x: 370, y: 1168, s: 0.84 };
+  const GRIFF = 220;   // so weit neben der Mitte greifen die Hände an die Stange (Figurmaß)
+  // durch die Tür ins Licht: wohin die beiden hüpfen
+  const DURCH = { kip: { x: 604, y: 1046, s: 0.32 }, kek: { x: 494, y: 1042, s: 0.36 } };
+  const hinein = (t, Z) => B.weich((t - Z.tuer - 0.1) / 0.66);
+  // tief und rechts: so steht das Kekserl daneben und hüpft zu jeder Saite hinauf, der Arm bleibt kurz
+  const HANDY = { x: 470, y: 455, w: 590, h: 721, rand: 16, r: 44, qx: 0, qy: 178, qw: 390 };
 
   function zeiten(q) {
     const a = q.sz.start, ende = q.sz.ende;
@@ -19,6 +24,19 @@
     const bremse = (q.sz.ereignisse || []).find((e) => e.art === "bremse")?.t ?? k(2, 9);
     const tuer = Math.max(bremse + 2.2, ende - 1.35);
     return { a, ende, lagen: Math.max(a + 1.6, lagen), tipps, bremse, tuer };
+  }
+
+  // Hüpfen zu den Tipps: wo das Kekserl für jeden steht (neben dem Ziel)
+  function huepft(t, Z) {
+    const m = H().masse(HANDY), T = Z.tipps;
+    const orte = T.map((tp) => { const [zx, zy] = m.punkt(tp.x, tp.y); return [B.klemm(zx - 280, KEK.x, KEK.x + 80), Math.min(KEK.y, zy + 140)]; });
+    const stationen = [[KEK.x, KEK.y], ...orte, [KEK.x, KEK.y]], ab = [T[0].t - 0.45, ...T.slice(1).map((tp, i) => Math.max(T[i].t + 0.18, tp.t - 0.45)), T.at(-1).t + 0.3];
+    let px = KEK.x, py = KEK.y, bogen = 0;
+    for (let i = 0; i < ab.length; i++) {
+      const dauer = i < T.length ? Math.max(0.2, Math.min(0.34, T[i].t - ab[i] - 0.05)) : 0.4, u = B.klemm((t - ab[i]) / dauer);
+      px = B.misch(px, stationen[i + 1][0], B.weich(u)); py = B.misch(py, stationen[i + 1][1], B.weich(u)); bogen += Math.sin(Math.PI * u) * 70;
+    }
+    return { dx: px - KEK.x, hoch: KEK.y - py + bogen };
   }
 
   // gefahrene Strecke: gleichmäßig, ab der Bremsung in 1,7 s zum Stehen
@@ -36,27 +54,28 @@
 
   function kipferl(t, Z) {
     const u = haengt(t, Z), r = ruck(t, Z);
-    // der Aufhängepunkt liegt an der Stange; darunter pendelt es
+    // der Aufhängepunkt sind die Hände an der Stange; darunter pendelt es, beim Bremsen weit nach vorn
     const s = B.misch(STUBE.kip.s, HANG.s, u);
-    const pendel = (Math.sin(t * 2.6) * 7 * fahrt(t, Z) + Math.sin(t * 9.4) * 1.2 * fahrt(t, Z) - r * 36) * u;
-    const hx = HANG.x, arm = (402 - 182) * HANG.s;   // von der Stange bis zu den Füßen
+    const pendel = (Math.sin(t * 2.6) * 7 * fahrt(t, Z) + Math.sin(t * 9.4) * 1.2 * fahrt(t, Z) - r * 50) * u;
+    const hx = HANG.x, lang = (402 - 10) * HANG.s;   // von der Stange bis zum Fußpunkt
     const w = (pendel * Math.PI) / 180;
-    const x = B.misch(STUBE.kip.x, hx - Math.sin(w) * arm, u), y = B.misch(STUBE.kip.y, STANGE + Math.cos(w) * arm, u);
+    const x = B.misch(STUBE.kip.x, hx - Math.sin(w) * lang, u), y = B.misch(STUBE.kip.y, STANGE + Math.cos(w) * lang, u);
     const p = B.kipferl.ruhe(t, x, y, s);
     B.kipferl.sprich(p, B.D.mund("K", t));
-    p.hoch = B.misch(p.hoch, 0, u) + Math.sin(Math.PI * u) * 150;
+    p.hoch = B.misch(p.hoch, 0, u) + Math.sin(Math.PI * u) * 110;
     p.dx *= 1 - u; p.neig = B.misch(p.neig, pendel, u);
     p.blick = [0.8, -0.5];
     if (u > 0.5) p.schatten = 1166;
     if (u > 0) {
       p.sy = 1; p.sx = 1;
-      // beide Hände an die Stange
-      p.armL = [B.misch(p.armL[0], 8, u), B.misch(p.armL[1], 182, u)]; p.armR = [B.misch(p.armR[0], 472, u), B.misch(p.armR[1], 182, u)];
       p.armVorne = [false, false];
       // die Füße baumeln und schlenkern nach
-      const nach = Math.sin(t * 2.6 - 0.9) * 26 * fahrt(t, Z) - ruck(t - 0.12, Z) * 70;
-      p.fussL = [B.misch(170, 178 + nach, u), B.misch(399, 410 + Math.sin(t * 5.3) * 6, u), 0.5 * u];
-      p.fussR = [B.misch(310, 304 + nach, u), B.misch(399, 414 - Math.sin(t * 5.3) * 6, u), -0.3 * u];
+      const nach = Math.sin(t * 2.6 - 0.9) * 30 * fahrt(t, Z) - ruck(t - 0.12, Z) * 70;
+      p.fussL = [B.misch(170, 180 + nach, u), B.misch(399, 410 + Math.sin(t * 5.3) * 8, u), 0.6 * u];
+      p.fussR = [B.misch(310, 302 + nach, u), B.misch(399, 414 - Math.sin(t * 5.3) * 8, u), -0.4 * u];
+      // beide Hände fest an der Stange, egal wie es schwingt
+      const m = B.kipferl.punkte(p).m;
+      for (const [arm, seite] of [["armL", -1], ["armR", 1]]) { const frei = B.figur.punkt(m, p[arm]); p[arm] = { w: [B.misch(frei[0], hx + seite * GRIFF * HANG.s, u), B.misch(frei[1], STANGE, u)] }; }
     }
     // erklärt und schaut zum Handy, beim Treffer freut es sich
     for (const x of Z.tipps) { const v = t - x.t; if (v > 0 && v < 0.5) { p.augen = "froh"; p.mund = { art: "breit", auf: 0.4 }; } }
@@ -66,6 +85,15 @@
     // das Türchen: schaut hin und staunt
     const tuer = B.auf(t, Z.tuer, 0.25);
     if (tuer > 0) { p.blick = [B.misch(p.blick[0], 1, tuer), B.misch(p.blick[1], -0.2, tuer)]; p.augen = "gross"; p.blink = 0; p.brauen = 12 * tuer; p.mund = { art: "offen", auf: 0.6 }; }
+    // lässt los und schwingt sich durch die Tür
+    const e = hinein(t, Z);
+    if (e > 0) {
+      const alt = B.kipferl.punkte(p).m, vorher = ["armL", "armR"].map((arm) => p[arm].w || B.figur.punkt(alt, p[arm]));
+      p.x = B.misch(p.x, DURCH.kip.x, e); p.y = B.misch(p.y, DURCH.kip.y, e) - Math.sin(Math.PI * e) * 190; p.s = B.misch(p.s, DURCH.kip.s, e); p.neig *= 1 - e;
+      p.schatten = B.misch(1166, DURCH.kip.y, e); p.augen = "froh"; p.mund = { art: "breit", auf: 0.6 };
+      const neu = B.kipferl.punkte(p).m, los = B.weich(e * 3);
+      for (const [i, arm] of ["armL", "armR"].entries()) { const zu = B.figur.punkt(neu, i ? [466, 110] : [14, 110]); p[arm] = { w: [B.misch(vorher[i][0], zu[0], los), B.misch(vorher[i][1], zu[1], los)] }; }
+    }
     return p;
   }
 
@@ -90,10 +118,16 @@
       p.armL = [B.misch(p.armL[0], 70, leer), B.misch(p.armL[1], 240, leer)]; p.armR = [B.misch(p.armR[0], 350, leer), B.misch(p.armR[1], 240, leer)];
     }
     if (t > Z.lagen - 0.55 && h < 0.5) { p.augen = "froh"; p.mund = { art: "breit", auf: 0.6 }; }
+    const sprung = huepft(t, Z);
+    // die ganze Figur springt (Füße mit), der Schatten bleibt am Boden
+    p.x += sprung.dx; p.y -= sprung.hoch; if (sprung.hoch > 0) p.schatten = KEK.y;
     // hält sich am Kipferl fest und schaut aufs Handy
-    const halt = B.auf(t, Z.a + 1.5, 0.35) * (1 - B.auf(t, Z.tuer + 0.25, 0.3));
+    const halt = B.auf(t, Z.a + 1.5, 0.35) * (1 - B.auf(t, Z.tuer - 0.1, 0.2));
     if (halt > 0 && leer <= 0) {
-      const K = kipferl(t, Z), fuss = B.figur.punkt(B.kipferl.punkte(K).m, [K.fussR[0], K.fussR[1] - 8]);
+      // unten an seinem Fuß, beim Hüpfen an seiner Hand an der Stange
+      const K = kipferl(t, Z), bein = B.figur.punkt(B.kipferl.punkte(K).m, [K.fussR[0], K.fussR[1] - 8]);
+      const oben = B.klemm((sprung.hoch - 40) / 200), hand = [HANG.x + GRIFF * HANG.s, STANGE];
+      const fuss = [B.misch(bein[0], hand[0], oben), B.misch(bein[1], hand[1], oben)];
       const eigen = B.figur.punkt(B.kekserl.punkte(p).m, p.armL);
       p.armL = { w: [B.misch(eigen[0], fuss[0], halt), B.misch(eigen[1], fuss[1], halt)] };
     }
@@ -110,6 +144,12 @@
     if (t > Z.bremse && t < Z.tuer - 0.2) { p.augen = "froh"; p.mund = { art: "lach" }; p.brauen = { hoch: 10, schraeg: 0, bogen: 1 }; }
     const tuer = B.auf(t, Z.tuer, 0.25);
     if (tuer > 0) { p.augen = "gross"; p.blink = 0; p.blick = [B.misch(0, 1, tuer), -0.3]; p.brauen = { hoch: 12, schraeg: 0.3, bogen: 1 }; p.mund = { art: "o", auf: 0.45 }; p.armR = [352, 240]; }
+    // hüpft durch die Tür
+    const e = hinein(t, Z);
+    if (e > 0) {
+      p.x = B.misch(p.x, DURCH.kek.x, e); p.y = B.misch(p.y, DURCH.kek.y, e) - Math.sin(Math.PI * e) * 150; p.s = B.misch(p.s, DURCH.kek.s, e); p.hoch *= 1 - e; p.dx *= 1 - e; p.neig = B.misch(p.neig, 6, e);
+      p.augen = "froh"; p.mund = { art: "breit", auf: 0.7 }; p.armL = [44, 110]; p.armR = [376, 110]; p.armVorne = [false, false];
+    }
     return p;
   }
 
@@ -133,6 +173,13 @@
     O().haltestange(g, STANGE);
   }
   const auf = (t, Z) => B.weich((t - Z.tuer) / 0.55);
+  // die zwei gehen im Licht hinter der Tür auf
+  function lichtschein(g, a) {
+    const x = (DURCH.kip.x + DURCH.kek.x) / 2, y = DURCH.kek.y - 60, v = g.createRadialGradient(x, y, 0, x, y, 210);
+    v.addColorStop(0, `rgba(255,246,216,${a})`); v.addColorStop(0.55, `rgba(255,246,216,${a})`); v.addColorStop(1, "rgba(255,246,216,0)");
+    const T = O().TUER;   // nur in der Türöffnung
+    g.save(); g.beginPath(); g.rect(T.x, T.y, T.w, T.h); g.clip(); g.fillStyle = v; g.fillRect(x - 210, y - 210, 420, 420); g.restore();
+  }
   // Kamera: am Ende fährt sie durchs Türchen ins Licht
   const insLicht = (t, Z) => B.weich((t - (Z.ende - 0.62)) / 0.58);
 
@@ -148,13 +195,14 @@
     // Handy mit dem Lagentrainer
     let m = null;
     if (h > 0.02) {
-      const gross = H().fahrt(t, [[0, HANDY], [Z.tipps[0].t - 0.95, { ...HANDY, qy: 206 }, 0.6]]);
-      const klein = { x: 560, y: 930, w: 84, h: 156, rand: 6, r: 14, qx: 0, qy: 0, qw: 390 };
+      const gross = HANDY;
+      const klein = { x: 500, y: 930, w: 84, h: 156, rand: 6, r: 14, qx: 0, qy: 0, qw: 390 };
       const K = h >= 0.999 ? gross : H().misch(klein, gross, B.weich(h));
       // beim Bremsen kippt auch das Handy nach vorn
       const r = ruck(t, Z);
       g.save(); g.translate(B.W / 2 + r * 26, 430); g.rotate(r * 0.045); g.translate(-B.W / 2, -430);
       m = H().zeichne(g, bild, K, {
+        sauber: 30,
         innen: (g, m) => {
           const f = q.stelle("frage", t), l = B.fenster(t, Z.lagen + 0.2, Z.lagen + 1.35, 0.3) * 0.7;
           if (f && l > 0) H().lichtkegel(g, m, [m.rect(f)], l);
@@ -166,16 +214,22 @@
     }
     B.beiwerk.zucker(g, t, stoesse(Z));
 
-    if (!sack || A.sackWeg > 0.5) ZG().sackZeichnen(g, t, sack);
-    const tippt = h > 0.9 && t > Z.tipps[0].t - 0.72 && t < Z.tipps[2].t + 0.55;
-    const Pk = B.kipferl.zeichne(g, kip);
-    // das hängende Kipferl: seine Zipfel sind hinter der Stange eingehakt, die Hände greifen darüber
-    if (haengt(t, Z) > 0.95) {
-      O().haltestange(g, STANGE);
-      for (const hand of [Pk.handL, Pk.handR]) B.figur.hand(g, hand, 19 * kip.s, -Math.PI / 2, "#e0ad68", "#a9703a");
+    // Fahrtwind beim Bremsen, hinter den zweien: kein Strich über einem Gesicht
+    const br = B.fenster(t, Z.bremse, Z.bremse + 0.9, 0.1, 0.3);
+    if (br > 0) {
+      g.strokeStyle = `rgba(108,93,76,${br})`; g.lineWidth = 9; g.lineCap = "round";
+      for (const [x, y] of [[60, 930], [70, 1040], [300, 1130], [330, 940]]) { g.beginPath(); g.moveTo(x - 60 * br, y); g.lineTo(x + 20, y); g.stroke(); }
     }
+    if (!sack || A.sackWeg > 0.5) ZG().sackZeichnen(g, t, sack);
+    const F = h > 0.9 ? B.beiwerk.tippen(t, Z.tipps, Z.tipps.map((x) => H().masse(HANDY).punkt(x.x, x.y))) : null;
+    const tippt = !!F;
+    const drin = hinein(t, Z);
+    const Pk = drin < 1 ? B.kipferl.zeichne(g, kip) : B.kipferl.punkte(kip);
+    // das hängende Kipferl greift mit beiden Händen über die Stange
+    if (haengt(t, Z) > 0.95 && t < Z.tuer + 0.1) for (const hand of [Pk.handL, Pk.handR]) B.figur.hand(g, hand, 21 * kip.s, -Math.PI / 2, "#e0ad68", "#a9703a");
     // das Kekserl greift mit der linken Hand zum Kipferl, mit der rechten tippt es
-    const Pe = B.kekserl.zeichne(g, { ...kek, ohneArmR: tippt });
+    const Pe = drin < 1 ? B.kekserl.zeichne(g, { ...kek, ohneArmR: tippt }) : B.kekserl.punkte(kek);
+    if (drin > 0.55) lichtschein(g, B.weich((drin - 0.55) / 0.45));
     if (sack && A.sackWeg <= 0.5) {
       ZG().sackZeichnen(g, t, sack);
       for (const hand of [Pk.handL, Pk.handR]) B.figur.hand(g, hand, 19 * kip.s, -0.4, "#e0ad68", "#a9703a");
@@ -189,22 +243,12 @@
       g.restore();
       if (t > Z.a + 1.55) { g.fillStyle = B.TINTE; g.strokeStyle = "#fffaf0"; g.lineWidth = 12; g.lineJoin = "round"; g.font = B.schrift(96, 800); g.textAlign = "center"; g.globalAlpha = luft; g.strokeText("?", Pe.oben[0] + 140, Pe.oben[1] + 40); g.fillText("?", Pe.oben[0] + 140, Pe.oben[1] + 40); g.globalAlpha = 1; }
     }
-    if (m && tippt) {
-      const T = Z.tipps;
-      let i = 0; while (i < 2 && t > T[i].t + 0.14) i++;
-      let ziel = m.punkt(T[i].x, T[i].y), lift = 0;
-      if (i > 0) { const von = T[i - 1].t + 0.16, v = B.weich((t - von) / Math.max(0.15, T[i].t - von - 0.1)), a = m.punkt(T[i - 1].x, T[i - 1].y); ziel = [B.misch(a[0], ziel[0], v), B.misch(a[1], ziel[1], v)]; lift = Math.sin(Math.PI * v) * 60; }
-      const hin = t < T[0].t ? B.weich((t - T[0].t + 0.72) / 0.64) : 1 - B.weich((t - T[2].t - 0.16) / 0.39);
-      const druck = T.reduce((a, x) => Math.max(a, B.fenster(t - x.t, -0.09, 0.14, 0.09)), 0);
-      for (const x of T) { const v = t - x.t; if (v > 0 && v < 0.45) { const c = m.punkt(x.x, x.y); g.strokeStyle = `rgba(168,91,23,${0.85 * (1 - v / 0.45)})`; g.lineWidth = 9; g.beginPath(); g.arc(c[0], c[1], 30 + v * 190, 0, 2 * Math.PI); g.stroke(); } }
-      const sch = Pe.schulterR, ruhe = [sch[0] + 30, sch[1] + 10];
-      B.beiwerk.zeigefinger(g, B.misch(ruhe[0], ziel[0] + 4, hin), B.misch(ruhe[1], ziel[1] + 4, hin) - Math.sin(Math.PI * hin) * 46 - lift, hin, druck, sch);
-    }
-    // Fahrtwind beim Bremsen
-    const br = B.fenster(t, Z.bremse, Z.bremse + 0.9, 0.1, 0.3);
-    if (br > 0) {
-      g.strokeStyle = `rgba(108,93,76,${br})`; g.lineWidth = 9; g.lineCap = "round";
-      for (const [x, y] of [[40, 930], [70, 1040], [330, 920], [320, 1100], [640, 940], [660, 1060]]) { g.beginPath(); g.moveTo(x - 60 * br, y); g.lineTo(x + 20, y); g.stroke(); }
+    if (m) {
+      for (const x of Z.tipps) { const v = t - x.t; if (v > 0 && v < 0.45) { const c = m.punkt(x.x, x.y); g.strokeStyle = `rgba(168,91,23,${0.85 * (1 - v / 0.45)})`; g.lineWidth = 9; g.beginPath(); g.arc(c[0], c[1], 30 + v * 190, 0, 2 * Math.PI); g.stroke(); } }
+      if (F) {
+        const sch = Pe.schulterR, ruhe = [sch[0] + 30, sch[1] + 10];
+        B.beiwerk.zeigefinger(g, B.misch(ruhe[0], F.x + 4, F.hin), B.misch(ruhe[1], F.y + 4, F.hin) - Math.sin(Math.PI * F.hin) * 36, F.hin, F.druck, sch);
+      }
     }
     g.restore();
     // ins Licht

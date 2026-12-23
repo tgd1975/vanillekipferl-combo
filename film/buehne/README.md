@@ -12,8 +12,8 @@ die Szenen 1 und 8 zeigen kein Handy und brauchen keine.
 | `js/daten.js` | `film.json` und Seitenbilder; die Fragen, die eine Szene stellt (Zeilen, Tipps, Stellen; `wische` liest Szene 5 direkt) |
 | `js/figur.js`, `js/kipferl.js`, `js/kekserl.js` | Figuren: Haltungen, Gesichter, Münder, Glieder |
 | `js/stube.js` | Zimmer, Fenster, Adventkranz, Zuckerlacke |
-| `js/handy.js` | Handy mit Seitenbild, Einstellungen *Schirm* und *Nah*, Kamerafahrt, Lichtkegel, Vergrößerungsglas |
-| `js/beiwerk.js` | Untertitel und Silben, Sprechblase, Zeichenreihe, Finger (tippt und wischt), Zählzahlen, Staubzucker, Zimtstange |
+| `js/handy.js` | Handy mit Seitenbild, Einstellungen *Schirm* und *Nah*, Kamerafahrt, Lichtkegel, Vergrößerungsglas; mit `sauber` bleibt am oberen und unteren Rand keine halbe Zeile stehen (Szenen 9–12) |
+| `js/beiwerk.js` | Untertitel (ein Satz, der auch zweizeilig zu breit ist, kommt in zwei Teilen nacheinander) und Silben, Sprechblase, Zeichenreihe, Finger (tippt und wischt; zwischen den Tipps zieht er sich zurück), Zählzahlen, Staubzucker, Zimtstange |
 | `js/teil1.js` | gemeinsam für die Szenen 1–4, 7, 8: Zeiten aus `film.json` mit Vorgaben aus dem Drehbuch, Hüpfen und der große Satz zum Knopf, Übergang in die nächste Szene, Zeichen, die in die Reihe fliegen |
 | `js/kacheln.js` | die Lawine (Kacheln, Medaillen, Knöpfe) mit vorberechneten Fallbahnen |
 | `js/requisiten.js`, `js/kalender.js` | Titel in den Eisblumen, Sofa, Zuckerwolke, Erlaubnisfenster; Adventkalender mit den drei Bildern |
