@@ -333,6 +333,26 @@ test("Stille Nacht: das Lied-JSON trägt Taktart, Schlag, Unterteilung und Läng
   assert.equal(song.sheets.find((s) => s.id === "schuettelei").html, "stille-nacht-schuettelei.html");
 });
 
+// ------------------------------------------------------------------ vorgewähltes Blatt
+test("Vorgewähltes Blatt: das Übungsblatt, auch wenn ein Druckblatt derselben Stimme davor steht", () => {
+  const blaetter = [
+    { id: "partitur" }, { id: "gesang", parts: ["sopran", "alt1"] }, { id: "sopran", parts: ["sopran"] },
+    { id: "uke-high", parts: ["uke-high"] }, { id: "gitarre", parts: ["gitarre", "bass"] }, { id: "ueb-sopran", parts: ["sopran"] },
+  ];
+  assert.equal(U.eigenesBlatt(blaetter, "sopran").id, "ueb-sopran");
+  assert.equal(U.eigenesBlatt(blaetter, "uke-high").id, "uke-high", "ohne Übungsblatt das eigene Blatt");
+  assert.equal(U.eigenesBlatt(blaetter, "alt1").id, "gesang", "sonst das erste, auf dem die Stimme steht");
+  assert.equal(U.eigenesBlatt(blaetter, "klavier"), null);
+});
+
+test("Vorgewähltes Blatt in Stille Nacht: jede Gesangsstimme übt auf ihrem Übungsblatt", () => {
+  const song = JSON.parse(readFileSync(new URL("../docs/songs/stille-nacht.json", import.meta.url), "utf8"));
+  for (const stimme of ["sopran", "alt1", "alt2", "bass"]) {
+    assert.ok(song.sheets.some((b) => b.id === stimme), `${stimme}: Blatt zum Ausdrucken`);
+    assert.equal(U.eigenesBlatt(song.sheets, stimme).id, `ueb-${stimme}`);
+  }
+});
+
 // ------------------------------------------------------------------ Blatt am Handy: Größe, Schüttelei-Karte
 test("Blatt am Handy: bei Lochzeile und Schüttelei-Karte heißt die Vorgabe 160 % „ganze Breite“", () => {
   assert.equal(U.schmaleAnsicht({ pages: ["a.svg"], pagesNarrow: ["b.svg"] }), true);

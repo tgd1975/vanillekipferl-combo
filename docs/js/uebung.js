@@ -114,6 +114,13 @@ export function einrasten(song, t) {
 export const schmaleAnsicht = (blatt) => !!(blatt?.pagesNarrow?.length || blatt?.html);
 export const blattZoom = (zoom, schmal, karte = false) => (!schmal ? zoom : karte ? Math.max(1, zoom / 1.6) : zoom / 1.6);
 
+// Welches Blatt die Übungsseite einer Stimme öffnet: ihr Übungsblatt (`ueb-…`), sonst ein Blatt nur für sie (auch wenn davor
+// eines zum Ausdrucken steht), sonst das erste, auf dem sie vorkommt
+export function eigenesBlatt(blaetter, stimme) {
+  const nur = blaetter.filter((b) => b.parts?.length === 1 && b.parts[0] === stimme);
+  return nur.find((b) => b.id.startsWith("ueb-")) || nur[0] || blaetter.find((b) => b.parts?.includes(stimme)) || null;
+}
+
 // ------------------------------------------------------------------ gemerkte Einstellungen
 // Je Stück und Stimme: Tempo, Schleife, freies Üben, Spuren, Metronom beim Aufnehmen, Anfangston (auch für den
 // Noten-Viewer ohne Stimme: Stimme „-“). Je Stück: das gewählte Blatt. Für alle Stücke gleich: Zoom, „Strich folgen“.

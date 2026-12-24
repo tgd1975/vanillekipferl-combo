@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=a6109d3c";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=a6109d3c";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=a6109d3c";
-import { mikroCheck } from "../js/mikrocheck.js?v=a6109d3c";
-import { wachHalter } from "../js/wach.js?v=a6109d3c";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=a6109d3c";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=a6109d3c";
-import * as A from "../js/abzeichen.js?v=a6109d3c";
-import * as K from "../js/kurs.js?v=a6109d3c";
-import * as WD from "../js/wiedergabe.js?v=a6109d3c";
-import * as ST from "./streifen.js?v=a6109d3c";
-import * as U from "../js/uebung.js?v=a6109d3c";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=a6109d3c";
-import * as L from "../js/liste.js?v=a6109d3c";
-import * as S from "../js/schutz.js?v=a6109d3c";
-import { abfrage } from "../js/schutzabfrage.js?v=a6109d3c";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=d72d8025";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=d72d8025";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=d72d8025";
+import { mikroCheck } from "../js/mikrocheck.js?v=d72d8025";
+import { wachHalter } from "../js/wach.js?v=d72d8025";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=d72d8025";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=d72d8025";
+import * as A from "../js/abzeichen.js?v=d72d8025";
+import * as K from "../js/kurs.js?v=d72d8025";
+import * as WD from "../js/wiedergabe.js?v=d72d8025";
+import * as ST from "./streifen.js?v=d72d8025";
+import * as U from "../js/uebung.js?v=d72d8025";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=d72d8025";
+import * as L from "../js/liste.js?v=d72d8025";
+import * as S from "../js/schutz.js?v=d72d8025";
+import { abfrage } from "../js/schutzabfrage.js?v=d72d8025";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -88,8 +88,7 @@ async function init() {
   // Blatt: das eigene der Stimme (nur sie), sonst das erste, auf dem sie steht
   const sel = $("sheetSelect");
   for (const s of V.song.sheets) { const o = document.createElement("option"); o.value = s.id; o.textContent = s.title; sel.appendChild(o); }
-  const eigen = V.part && (V.song.sheets.find((s) => s.parts && s.parts.length === 1 && s.parts[0] === V.part.id) ||
-    V.song.sheets.find((s) => s.parts && s.parts.includes(V.part.id)));
+  const eigen = V.part && U.eigenesBlatt(V.song.sheets, V.part.id);
   sel.value = q.get("sheet") || (eigen ? eigen.id : store.get("sheet", "partitur"));
   if (!V.song.sheets.some((s) => s.id === sel.value)) sel.value = V.song.sheets[0].id;
 

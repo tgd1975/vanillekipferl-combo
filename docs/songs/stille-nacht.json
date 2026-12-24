@@ -3968,10 +3968,54 @@
    "print": true
   },
   {
+   "id": "sopran",
+   "title": "Sopran",
+   "pages": [
+    "svg/stille-nacht-8.svg"
+   ],
+   "parts": [
+    "sopran"
+   ],
+   "print": true
+  },
+  {
+   "id": "alt1",
+   "title": "Alt 1",
+   "pages": [
+    "svg/stille-nacht-9.svg"
+   ],
+   "parts": [
+    "alt1"
+   ],
+   "print": true
+  },
+  {
+   "id": "alt2",
+   "title": "Alt 2",
+   "pages": [
+    "svg/stille-nacht-10.svg"
+   ],
+   "parts": [
+    "alt2"
+   ],
+   "print": true
+  },
+  {
+   "id": "bass",
+   "title": "Bass",
+   "pages": [
+    "svg/stille-nacht-11.svg"
+   ],
+   "parts": [
+    "bass"
+   ],
+   "print": true
+  },
+  {
    "id": "gitarre",
    "title": "Gitarre",
    "pages": [
-    "svg/stille-nacht-8.svg"
+    "svg/stille-nacht-12.svg"
    ],
    "parts": [
     "gitarre",
@@ -3983,7 +4027,7 @@
    "id": "uke-high",
    "title": "Ukulele (hohes g)",
    "pages": [
-    "svg/stille-nacht-9.svg"
+    "svg/stille-nacht-13.svg"
    ],
    "parts": [
     "uke-high"
@@ -3994,7 +4038,7 @@
    "id": "uke-low",
    "title": "Ukulele (low G)",
    "pages": [
-    "svg/stille-nacht-10.svg"
+    "svg/stille-nacht-14.svg"
    ],
    "parts": [
     "uke-low"
@@ -4005,7 +4049,7 @@
    "id": "e-bass",
    "title": "E-Bass",
    "pages": [
-    "svg/stille-nacht-11.svg"
+    "svg/stille-nacht-15.svg"
    ],
    "parts": [
     "e-bass"
@@ -4016,7 +4060,7 @@
    "id": "klavier",
    "title": "Klavier",
    "pages": [
-    "svg/stille-nacht-12.svg"
+    "svg/stille-nacht-16.svg"
    ],
    "parts": [
     "klavier",
@@ -4028,7 +4072,7 @@
    "id": "ueb-sopran",
    "title": "Sopran (Übungsblatt)",
    "pages": [
-    "svg/stille-nacht-13.svg"
+    "svg/stille-nacht-17.svg"
    ],
    "parts": [
     "sopran"
@@ -4038,7 +4082,7 @@
    "id": "ueb-alt1",
    "title": "Alt 1 (Übungsblatt)",
    "pages": [
-    "svg/stille-nacht-14.svg"
+    "svg/stille-nacht-18.svg"
    ],
    "parts": [
     "alt1"
@@ -4048,7 +4092,7 @@
    "id": "ueb-alt2",
    "title": "Alt 2 (Übungsblatt)",
    "pages": [
-    "svg/stille-nacht-15.svg"
+    "svg/stille-nacht-19.svg"
    ],
    "parts": [
     "alt2"
@@ -4058,7 +4102,7 @@
    "id": "ueb-bass",
    "title": "Bass (Übungsblatt)",
    "pages": [
-    "svg/stille-nacht-16.svg"
+    "svg/stille-nacht-20.svg"
    ],
    "parts": [
     "bass"
@@ -4068,7 +4112,7 @@
    "id": "ueb-gitarre",
    "title": "Gitarre (Übungsblatt)",
    "pages": [
-    "svg/stille-nacht-17.svg"
+    "svg/stille-nacht-21.svg"
    ],
    "parts": [
     "gitarre"
@@ -4078,7 +4122,7 @@
    "id": "ueb-klavier",
    "title": "Klavier (Übungsblatt)",
    "pages": [
-    "svg/stille-nacht-18.svg"
+    "svg/stille-nacht-22.svg"
    ],
    "parts": [
     "klavier"
@@ -4088,10 +4132,10 @@
    "id": "mundharmonika",
    "title": "Mundharmonika",
    "pages": [
-    "svg/stille-nacht-19.svg"
+    "svg/stille-nacht-23.svg"
    ],
    "pagesNarrow": [
-    "svg/stille-nacht-20.svg"
+    "svg/stille-nacht-24.svg"
    ],
    "lines": [
     [

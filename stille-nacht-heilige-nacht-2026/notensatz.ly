@@ -6,8 +6,8 @@
 %  Jedes \bookpart trägt im \header die Kennung seines Blatts (vkblatt = "…"); sie steht in lied.toml. Im Druck
 %  bleibt das Feld unsichtbar, für den Web-Viewer macht tools/lilypond/zeitmarken.ily eine Marke daraus.
 %
-%  \bookpart je Ausgabe: Partitur, Partitur (reduziert: Sopran, Gitarre, E-Bass, Klavier), Gesang, Gitarre, Ukulele (hohes g / low G),
-%  E-Bass, Klavier
+%  \bookpart je Ausgabe: Partitur, Partitur (reduziert: Sopran, Gitarre, E-Bass, Klavier), Gesang, je ein Blatt für Sopran, Alt 1, Alt 2 und Bass,
+%  Gitarre, Ukulele (hohes g / low G), E-Bass, Klavier
 % ============================================================================
 
 \version "2.24.0"
@@ -28,6 +28,34 @@
   poet = "Text: Joseph Mohr (1816)"
   tagline = ##f
 }
+
+% Strophe 2 und 3, unter den Gesangsblättern und den Partituren
+strophen = \markup \fill-line { \null
+  \column { \line { \bold "2." "Stille Nacht, heilige Nacht!" }
+            \line { \hspace #2 "Hirten erst kundgemacht," }
+            \line { \hspace #2 "durch der Engel Halleluja" }
+            \line { \hspace #2 "tönt es laut von fern und nah:" }
+            \line { \hspace #2 "Christ, der Retter, ist da!" }
+            \line { \hspace #2 "Christ, der Retter, ist da!" } }
+  \null
+  \column { \line { \bold "3." "Stille Nacht, heilige Nacht!" }
+            \line { \hspace #2 "Gottes Sohn, o wie lacht" }
+            \line { \hspace #2 "Lieb' aus deinem göttlichen Mund," }
+            \line { \hspace #2 "da uns schlägt die rettende Stund'," }
+            \line { \hspace #2 "Christ, in deiner Geburt!" }
+            \line { \hspace #2 "Christ, in deiner Geburt!" } }
+  \null }
+
+% Einzelblatt je Gesangsstimme zum Ausdrucken: nur die eigene Stimme mit Text, vier Takte pro Zeile
+einzelblatt = #(define-music-function (voice music) (string? ly:music?)
+  #{
+    <<
+      \new ChordNames \chordNames
+      \new Devnull { s2.*4 \break s2.*4 \break s2.*4 }
+      \new Staff { \global \new Voice = #voice $music }
+      \new Lyrics \lyricsto #voice \verseOne
+    >>
+  #})
 
 \bookpart {
   \header { subtitle = "Partitur" vkblatt = "partitur" }
@@ -70,21 +98,7 @@
   \layout { #(layout-set-staff-size 15) indent = 20\mm short-indent = 9\mm }
 }
 
-\markup \fill-line { \null
-  \column { \line { \bold "2." "Stille Nacht, heilige Nacht!" }
-            \line { \hspace #2 "Hirten erst kundgemacht," }
-            \line { \hspace #2 "durch der Engel Halleluja" }
-            \line { \hspace #2 "tönt es laut von fern und nah:" }
-            \line { \hspace #2 "Christ, der Retter, ist da!" }
-            \line { \hspace #2 "Christ, der Retter, ist da!" } }
-  \null
-  \column { \line { \bold "3." "Stille Nacht, heilige Nacht!" }
-            \line { \hspace #2 "Gottes Sohn, o wie lacht" }
-            \line { \hspace #2 "Lieb' aus deinem göttlichen Mund," }
-            \line { \hspace #2 "da uns schlägt die rettende Stund'," }
-            \line { \hspace #2 "Christ, in deiner Geburt!" }
-            \line { \hspace #2 "Christ, in deiner Geburt!" } }
-  \null }
+\markup \strophen
 }
 
 \bookpart {
@@ -119,21 +133,7 @@
   }
 }
 
-\markup \fill-line { \null
-  \column { \line { \bold "2." "Stille Nacht, heilige Nacht!" }
-            \line { \hspace #2 "Hirten erst kundgemacht," }
-            \line { \hspace #2 "durch der Engel Halleluja" }
-            \line { \hspace #2 "tönt es laut von fern und nah:" }
-            \line { \hspace #2 "Christ, der Retter, ist da!" }
-            \line { \hspace #2 "Christ, der Retter, ist da!" } }
-  \null
-  \column { \line { \bold "3." "Stille Nacht, heilige Nacht!" }
-            \line { \hspace #2 "Gottes Sohn, o wie lacht" }
-            \line { \hspace #2 "Lieb' aus deinem göttlichen Mund," }
-            \line { \hspace #2 "da uns schlägt die rettende Stund'," }
-            \line { \hspace #2 "Christ, in deiner Geburt!" }
-            \line { \hspace #2 "Christ, in deiner Geburt!" } }
-  \null }
+\markup \strophen
 }
 
 \bookpart {
@@ -159,21 +159,47 @@
   \layout { #(layout-set-staff-size 15.5) }
 }
 
-\markup \fill-line { \null
-  \column { \line { \bold "2." "Stille Nacht, heilige Nacht!" }
-            \line { \hspace #2 "Hirten erst kundgemacht," }
-            \line { \hspace #2 "durch der Engel Halleluja" }
-            \line { \hspace #2 "tönt es laut von fern und nah:" }
-            \line { \hspace #2 "Christ, der Retter, ist da!" }
-            \line { \hspace #2 "Christ, der Retter, ist da!" } }
-  \null
-  \column { \line { \bold "3." "Stille Nacht, heilige Nacht!" }
-            \line { \hspace #2 "Gottes Sohn, o wie lacht" }
-            \line { \hspace #2 "Lieb' aus deinem göttlichen Mund," }
-            \line { \hspace #2 "da uns schlägt die rettende Stund'," }
-            \line { \hspace #2 "Christ, in deiner Geburt!" }
-            \line { \hspace #2 "Christ, in deiner Geburt!" } }
-  \null }
+\markup \strophen
+}
+
+\bookpart {
+  \header { subtitle = \markup \fontsize #5 "Sopran (Melodie)" vkblatt = "sopran" }
+  \paper {
+    system-system-spacing = #'((basic-distance . 22) (minimum-distance . 18) (padding . 9) (stretchability . 0))
+    score-markup-spacing = #'((basic-distance . 18) (padding . 8) (stretchability . 0))
+  }
+  \score { \einzelblatt "mel" \melody \layout { #(layout-set-staff-size 23) indent = 0 short-indent = 0 } }
+  \markup \fontsize #2 \strophen
+}
+
+\bookpart {
+  \header { subtitle = \markup \fontsize #5 "Alt 1" vkblatt = "alt1" }
+  \paper {
+    system-system-spacing = #'((basic-distance . 22) (minimum-distance . 18) (padding . 9) (stretchability . 0))
+    score-markup-spacing = #'((basic-distance . 18) (padding . 8) (stretchability . 0))
+  }
+  \score { \einzelblatt "alt" \alto \layout { #(layout-set-staff-size 23) indent = 0 short-indent = 0 } }
+  \markup \fontsize #2 \strophen
+}
+
+\bookpart {
+  \header { subtitle = \markup \fontsize #5 "Alt 2" vkblatt = "alt2" }
+  \paper {
+    system-system-spacing = #'((basic-distance . 22) (minimum-distance . 18) (padding . 9) (stretchability . 0))
+    score-markup-spacing = #'((basic-distance . 18) (padding . 8) (stretchability . 0))
+  }
+  \score { \einzelblatt "altzwei" \altoTwo \layout { #(layout-set-staff-size 23) indent = 0 short-indent = 0 } }
+  \markup \fontsize #2 \strophen
+}
+
+\bookpart {
+  \header { subtitle = \markup \fontsize #5 "Bass" vkblatt = "bass" }
+  \paper {
+    system-system-spacing = #'((basic-distance . 22) (minimum-distance . 18) (padding . 9) (stretchability . 0))
+    score-markup-spacing = #'((basic-distance . 18) (padding . 8) (stretchability . 0))
+  }
+  \score { \einzelblatt "maenner" \mvoice \layout { #(layout-set-staff-size 23) indent = 0 short-indent = 0 } }
+  \markup \fontsize #2 \strophen
 }
 
 \bookpart {

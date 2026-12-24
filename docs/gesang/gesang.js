@@ -4,22 +4,22 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=a6109d3c";
-import { mikroCheck } from "../js/mikrocheck.js?v=a6109d3c";
-import { wachHalter } from "../js/wach.js?v=a6109d3c";
-import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=a6109d3c";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=a6109d3c";
-import { noteName } from "../js/bewertung.js?v=a6109d3c";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=a6109d3c";
-import * as A from "../js/abzeichen.js?v=a6109d3c";
-import { mitKopfhoerern } from "../js/kurs.js?v=a6109d3c";
-import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, gesungenerTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=a6109d3c";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=a6109d3c";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=a6109d3c";
-import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=a6109d3c";
-import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=a6109d3c";
-import { abfrage, meldung } from "../js/schutzabfrage.js?v=a6109d3c";
-import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=a6109d3c";
+import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=d72d8025";
+import { mikroCheck } from "../js/mikrocheck.js?v=d72d8025";
+import { wachHalter } from "../js/wach.js?v=d72d8025";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=d72d8025";
+import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=d72d8025";
+import { noteName } from "../js/bewertung.js?v=d72d8025";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=d72d8025";
+import * as A from "../js/abzeichen.js?v=d72d8025";
+import { mitKopfhoerern } from "../js/kurs.js?v=d72d8025";
+import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, gesungenerTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=d72d8025";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=d72d8025";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=d72d8025";
+import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=d72d8025";
+import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=d72d8025";
+import { abfrage, meldung } from "../js/schutzabfrage.js?v=d72d8025";
+import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=d72d8025";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";

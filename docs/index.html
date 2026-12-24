@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=a6109d3c"></script>
+<script src="js/thema.js?v=d72d8025"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=a6109d3c">
-<link rel="stylesheet" href="kopf.css?v=a6109d3c">
-<link rel="stylesheet" href="medaille.css?v=a6109d3c">
+<link rel="stylesheet" href="style.css?v=d72d8025">
+<link rel="stylesheet" href="kopf.css?v=d72d8025">
+<link rel="stylesheet" href="medaille.css?v=d72d8025">
 </head>
 <body>
 <header class="kopf">
@@ -33,7 +33,7 @@
        (vk.film, Skript unten). Ein Link (Titel samt Zeile), seine Fläche deckt auch das Bild; die Checkbox liegt darüber -->
   <section class="filmkarte" id="filmkarte" aria-label="Einführungsfilm" hidden>
     <span class="filmkarte-bild" aria-hidden="true">
-      <img src="film/vorschau-quer.jpg?v=a6109d3c" alt="" width="640" height="360">
+      <img src="film/vorschau-quer.jpg?v=d72d8025" alt="" width="640" height="360">
       <svg class="filmkarte-play" viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="29"/><path d="M25 18.5 47 32 25 45.5Z"/></svg>
     </span>
     <div class="filmkarte-text">
@@ -86,6 +86,10 @@
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=partitur">Partitur</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=partitur-reduziert">Partitur (reduziert)</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=gesang">Gesang</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=sopran">Sopran</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=alt1">Alt 1</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=alt2">Alt 2</a>
+      <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=bass">Bass</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=gitarre">Gitarre</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=uke-high">Ukulele (hohes g)</a>
       <a class="btn" href="viewer/?song=stille-nacht&amp;sheet=uke-low">Ukulele (low G)</a>
@@ -96,10 +100,10 @@
     </div>
     <h4 class="noten-art">Zum Ausdrucken</h4>
     <div class="links druck">
-      <a class="btn" href="noten/stille-nacht-notensatz.pdf">🖨️ PDF, 12 Seiten</a>
+      <a class="btn" href="noten/stille-nacht-notensatz.pdf">🖨️ PDF, 16 Seiten</a>
       <ul class="pages">
-        <li><span>Seiten 1–3 Partitur</span>&nbsp;· <span>4 Partitur reduziert (Sopran, Gitarre, E-Bass, Klavier)</span>&nbsp;· <span>5 Gesang (Sopran, Alt 1, Alt 2, Bass)</span></li>
-        <li><span>6 Gitarre</span>&nbsp;· <span>7 Ukulele (hohes g)</span>&nbsp;· <span>8 Ukulele (low G)</span>&nbsp;· <span>9 E-Bass</span>&nbsp;· <span>10 Klavier</span>&nbsp;· <span>11 Mundharmonika (Lochzeile)</span>&nbsp;· <span>12 Schüttelei-Bildkarte</span></li>
+        <li><span>Seiten 1–3 Partitur</span>&nbsp;· <span>4 Partitur reduziert (Sopran, Gitarre, E-Bass, Klavier)</span>&nbsp;· <span>5 Gesang (Sopran, Alt 1, Alt 2, Bass)</span>&nbsp;· <span>6 Sopran</span>&nbsp;· <span>7 Alt 1</span>&nbsp;· <span>8 Alt 2</span>&nbsp;· <span>9 Bass</span></li>
+        <li><span>10 Gitarre</span>&nbsp;· <span>11 Ukulele (hohes g)</span>&nbsp;· <span>12 Ukulele (low G)</span>&nbsp;· <span>13 E-Bass</span>&nbsp;· <span>14 Klavier</span>&nbsp;· <span>15 Mundharmonika (Lochzeile)</span>&nbsp;· <span>16 Schüttelei-Bildkarte</span></li>
       </ul>
     </div>
   </section>
@@ -353,10 +357,10 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=a6109d3c";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=a6109d3c";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=a6109d3c";
-  import { filmAusgeblendet, filmAusblenden } from "./js/film.js?v=a6109d3c";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=d72d8025";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=d72d8025";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=d72d8025";
+  import { filmAusgeblendet, filmAusblenden } from "./js/film.js?v=d72d8025";
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
   const inhalt = document.getElementById("inhaltStuecke");

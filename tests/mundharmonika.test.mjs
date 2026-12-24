@@ -138,8 +138,8 @@ test("Lochzeile: schwarzweiß – Tinte ist currentColor, keine Farbwerte", () =
 
 test("Lochzeile: das PDF hat die Seite dazu (Seitenzahl der Liste)", async () => {
   const liste = JSON.parse(readFileSync(new URL("songs/index.json", DOCS), "utf8")).stuecke.find((e) => e.id === "stille-nacht");
-  assert.equal(liste.pdf.pages, 12);
-  assert.ok(liste.pages.join(" ").includes("11 Mundharmonika"));
+  assert.equal(liste.pdf.pages, 16);
+  assert.ok(liste.pages.join(" ").includes("15 Mundharmonika"));
   assert.ok(existsSync(new URL("noten/stille-nacht-notensatz.pdf", DOCS)));
 });
 
