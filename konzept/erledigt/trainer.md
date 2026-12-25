@@ -162,9 +162,10 @@ Schrittzeile zu („frei üben“) und stellt alles selbst ein.
 |---|---|---|---|---|
 | Kennenlernen | Anhören (ohne Aufnahme) | ganzes Stück | Original | eigene Stimme laut, Begleitung leise |
 | Langsam | je Teil | die Takte des Teils | 70 % | Leitstimme + Klavier |
+| Langsam | je Gruppe aus drei Teilen (Zusammensetzen) | die Takte der Gruppe | 70 % | Leitstimme + Klavier |
 | Langsam | das ganze Stück | alles | 70 % | Leitstimme + Klavier |
 | Im Tempo | je Teil | die Takte des Teils | Original | Klavier + E-Bass, keine Leitstimme |
-| Im Tempo | je Notenzeile des Blatts (Zusammensetzen) | die Zeile | Original | Klavier + E-Bass |
+| Im Tempo | je Gruppe aus drei Teilen (Zusammensetzen) | die Takte der Gruppe | Original | Klavier + E-Bass, keine Leitstimme |
 | Im Tempo | das ganze Stück | alles | Original | Klavier + E-Bass, keine Leitstimme |
 | ~~Auftritt~~ | ~~ganzes Stück~~ | ~~alles~~ | ~~Original~~ | ~~alle anderen Stimmen~~ |
 
@@ -172,6 +173,15 @@ Schrittzeile zu („frei üben“) und stellt alles selbst ein.
 „zuerst muss das ganze stück in langsam sitzen, bevor wir es auf schneller probieren können“. Vorher je Teil langsam und
 gleich im Tempo, danach die Zeilen, dann das ganze Stück langsam und im Tempo. Kennungen der Schritte und gespeicherte
 Sterne bleiben.)*
+
+*(Geändert am 2026-12-25 – beide Durchgänge haben denselben Aufbau, und zusammengesetzt wird in Gruppen aus je drei Teilen
+des Lieds statt je Notenzeile des Blatts (1–3, 3–5, …; bleibt ein Rest, zuletzt die letzten drei; bei höchstens drei Teilen
+keine; notengleiche Gruppen einer Stimme zusammengelegt; eine Gruppe über das ganze Stück entfällt); Grund: Wunsch des
+Besitzers, „zusammensetzen sollte vielleicht ein bischen mehr auf einmal zusammen setzen … so ist fast weniger als in einem
+schritte geübt wird … das ist ein wiederholen“ und „wir brauchen alles im gleichen tempo … also auch zusammensetzen“.
+Kennungen `zusammen<k>-langsam` und `zusammen<k>-tempo`; Ergebnisse der alten `zeile<n>` verfallen. Sind Teile einer Stimme
+zusammengelegt, heißen die Gruppen nach ihren Takten („Takt 1–7“) statt nach Teil-Nummern. Die Zahl der Schritte für die
+Kachel trägt die Übungsseite beim nächsten Öffnen neu ein; bis dahin steht dort keine.)*
 
 *(Geändert am 2026-12-21 – „Auftritt“ wird zu „Ganzes Stück“ langsam und im Tempo, ohne die übrigen Stimmen; Grund: „Schritt 17 von 17
 Auftritt – das ist sinnlos … Auftritt ist hier nicht das Thema … der Block [Kacheln] ist das Üben, und drunter sollten

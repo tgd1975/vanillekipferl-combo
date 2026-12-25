@@ -145,7 +145,7 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .randleiste button { padding: 2px; }
   .pages { padding-bottom: 64px; }
 }
-/* Quer, breit genug (Konzept Layout, 4.3, E-5): Kopfleiste und Schritt-Zeile sind eine Zeile – „← Sopran · Schritt 3 von 18 ·
+/* Quer, breit genug (Konzept Layout, 4.3, E-5): Kopfleiste und Schritt-Zeile sind eine Zeile – „← Sopran · Schritt 3 von 21 ·
    Teil 2 langsam ▾ ★★☆ … weiter ▶ ? ☾ 🎙 fertig“ –, die Leiste bleibt unten. Der Wrapper .kopfbereich wird ein Raster; Kopf,
    Schritt-Zeile und Lernpfad-Zeilen lösen ihre Kästen auf (display: contents), ihre Bedienelemente stehen als Raster-Zellen
    nebeneinander. Name und Titel dürfen schrumpfen (… am Ende), alles Antippbare behält seine Größe. Schrittliste und

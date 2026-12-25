@@ -238,8 +238,7 @@ def kopf(titel: str, name: str, hat_leichte: bool, breite: float, hat_atem: bool
 
 
 def zeilen_zeiten(noten: list, takt: dict, laenge: float) -> list:
-    """[(Anfang, Ende)] der Zeilen der breiten Fassung – danach richten sich die Schritte „Zeile n“ des Lernpfads, auch wenn
-    das Handy die schmale Fassung mit einem Takt je Zeile zeigt."""
+    """[(Anfang, Ende)] der Zeilen der breiten Fassung – auch wenn das Handy die schmale Fassung mit einem Takt je Zeile zeigt."""
     noten = sorted(noten, key=lambda n: n["t"])
     zeilen = zeilen_packen([takt_layout(nr, a, b, noten) for nr, a, b in takte_von(takt, laenge)])
     return [(z[0]["t0"], min(z[-1]["t1"], laenge)) for z in zeilen]

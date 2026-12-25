@@ -210,9 +210,9 @@ test("Nachträglich (7.3): Silber, Gold und Lied aus dem vorhandenen Stand beim 
 test("kurs.js: `nTeile` neben `n` in vk.kurs.<stück>.<stimme> (merkeAnzahl), nur bei Änderung geschrieben; Zahl der Teile = Schritte `teil<k>-tempo`", () => {
   const song = JSON.parse(readFileSync(join(WURZEL, "docs/songs/stille-nacht.json"), "utf8"));
   const part = song.parts.find((p) => p.id === "sopran");
-  const liste = K.schritte(song, part, []);
+  const liste = K.schritte(song, part);
   assert.equal(K.anzahlTeile(liste), 6);
-  assert.equal(K.anzahlTeile(K.schritte(song, song.parts.find((p) => p.id === "klavier"), [])) > 0, true);
+  assert.equal(K.anzahlTeile(K.schritte(song, song.parts.find((p) => p.id === "klavier"))) > 0, true);
   globalThis.localStorage = speicher();
   try {
     K.merkeAnzahl(song, part, liste.length, K.anzahlTeile(liste));

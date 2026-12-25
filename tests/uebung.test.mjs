@@ -185,7 +185,7 @@ const stueck = (s, takte) => {
 test("Lernpfad: Teil 1 beginnt mit dem Auftakt und heißt weiter T1–3, spätere am Taktstrich", () => {
   const song = stueck(VIERVIERTEL, 8);
   const p = song.parts[0];
-  const teile = schritte(song, p, []).filter((x) => /^teil\d+-langsam$/.test(x.id));
+  const teile = schritte(song, p).filter((x) => /^teil\d+-langsam$/.test(x.id));
   assert.equal(teile[0].from, 0);
   assert.match(teile[0].titel, /\(T1–3\)/);
   nah(teile[0].to, U.taktGrenze(song, 4));
@@ -193,14 +193,14 @@ test("Lernpfad: Teil 1 beginnt mit dem Auftakt und heißt weiter T1–3, später
   assert.match(teile[1].titel, /\(T3–5\)/);
   // ohne Auftakt wie bisher
   const alt = stueck(SECHSACHTEL, 8);
-  const a = schritte(alt, alt.parts[0], []).filter((x) => /^teil\d+-langsam$/.test(x.id));
+  const a = schritte(alt, alt.parts[0]).filter((x) => /^teil\d+-langsam$/.test(x.id));
   assert.equal(a[0].from, 0);
   nah(a[1].from, 1.5);
-  // Zeilen des Blatts: Zeile 1 beginnt im Auftakt, heißt aber T1–…
-  const z = schritte(song, p, [{ t0: 0, t1: U.taktGrenze(song, 5) }, { t0: U.taktGrenze(song, 5), t1: song.length }])
-    .filter((x) => /^zeile/.test(x.id));
-  assert.match(z[0].titel, /Zeile 1 \(T1–4\)/);
-  assert.match(z[1].titel, /Zeile 2 \(T5–8\)/);
+  // Zusammensetzen: die erste Gruppe beginnt im Auftakt und heißt T1–…, die zweite am Taktstrich
+  const z = schritte(song, p).filter((x) => /^zusammen\d+-langsam$/.test(x.id));
+  assert.equal(z[0].from, 0);
+  assert.match(z[0].titel, /T1–7/);
+  nah(z[1].from, U.taktGrenze(song, 3));
 });
 
 test("Bewertung: schwierigste Stelle zählt ab dem Ende des Auftakts, im Auftakt heißt sie Auftakt (0)", () => {

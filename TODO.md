@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-95
+Nächste Kennung: TD-97
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,7 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
-- [ ] TD-94 - **Film: Schrittliste neu bauen oder so lassen?** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ ab 1:38 ansehen – rund 4 Sekunden lang zeigt Szene 7 die Schrittliste noch in der alten Reihenfolge (je Teil langsam, dann gleich im Tempo). Sag in einem Chat hier „Film: Schrittliste neu bauen“ oder „Film bleibt“. *(Lernpfad)*
+- [ ] TD-94 - **Film: Schrittliste neu bauen oder so lassen?** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ ab 1:38 ansehen – rund 4 Sekunden lang zeigt Szene 7 die Schrittliste noch in der alten Reihenfolge (je Teil langsam, dann gleich im Tempo). Sag in einem Chat hier „Film: Schrittliste neu bauen“ oder „Film bleibt“. Dazu kommt: Die Übungsseite zählt seit dem neuen Zusammensetzen 21 statt 18 Schritte; „von 18“ ist laut Drehbuch von 0:19 bis 1:44 in der Schrittzeile zu lesen (Szenen 2 bis 7, je nach Ausschnitt), die alte Liste ab 1:38. *(Lernpfad)*
 - [ ] TD-92 - **Einstellungsseite und Stimmgerät mit den echten Mikrofonen ausprobieren:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ und https://tgd1975.github.io/vanillekipferl-combo/docs/stimmen/ am Rechner und am Handy – steht nach „🎤 Mikrofon an“ das richtige Mikrofon da, klappt der Wechsel aus der Liste, kommt nach dem Abstecken „ist nicht da – es läuft …“, ist unter „Technik“ ein Filter rot? Was stört, mit „Kopieren“ in den Chat. Bisher nur mit gefälschtem Mikrofon im Chrome ohne Fenster geprüft. *(Einstellungsseite)*
 - [ ] TD-89 - **Aufnahme zu den falschen Tönen im Canon schicken:** Seite mit der Aufnahme (Canon in D, Gitarre 1, Teil 1 langsam) nicht neu laden, unter ⋯ Mehr zuerst „Aufnahme speichern (WAV)“, dann „Protokoll kopieren“ und in den Chat einfügen – Takt 5 wird falsch bewertet, die echte Aufnahme zeigt, ob es am Versatz oder an der Tonhöhe liegt. *(Tonerkennung Canon)*
 - [ ] TD-90 - **„Zu spät“ statt falscher Ton:** richtig, aber zu spät gespielte Töne heißen „zu spät“; ist der Versatz über die Aufnahme gleichmäßig, weist der Trainer auf die eingestellte Verzögerung hin; der Mikro-Check misst eine lange Verzögerung (560 bis 600 ms) nicht mehr als 0 ms – in Arbeit, Zweig zu-spaet. *(Tonerkennung Canon)*
@@ -31,6 +31,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-96 - **Lernpfad: Zusammensetzen mit mehr auf einmal:** statt „Zeile n“ werden je drei Teile zusammengesetzt (1–3, 3–5, 4–6), langsam und im Tempo; beide Durchgänge sind gleich aufgebaut; Sterne der Teile und des ganzen Stücks bleiben (konzept/erledigt/trainer.md, 4.5). [2026-12-25]
 - [x] TD-93 - **Lernpfad: zuerst alles langsam:** nach „Anhören“ kommen alle Teile und das ganze Stück langsam, erst dann alles im Tempo; „weiter ▶“ bleibt bei den langsamen, bis sie sitzen; Sterne bleiben (konzept/erledigt/trainer.md, 4.5). [2026-12-25]
 - [x] TD-91 - **Seite „Einstellungen“ und sichtbares Mikrofon im Stimmgerät:** neue Seite `docs/einstellungen/` (Mikrofon, gemessene Werte, Kopfhörer, Kammerton, Technik); das Stimmgerät nennt unter „Mikrofon an“ das Mikrofon und hat die Geräteliste unter „ändern“; Links von Startseite, Übungsseite und Gesangstrainer (e6e829a). [2026-12-25]
 - [x] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** per Bluetooth vom Laptop aufgespielt, Pedal meldet „OK“ – A Bild auf, B Bild ab, C Pos1, D Ende; die Probe mit dem Fuß ist TD-88. [2026-12-25]

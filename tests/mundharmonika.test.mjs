@@ -263,7 +263,7 @@ test("Handy: dieselbe Lochzeile mit einem Takt je Zeile (pagesNarrow), schmaler 
   assert.ok(!/#[0-9a-fA-F]{3,6}\b|rgb\(|fill="(?!currentColor|none)/.test(schmal.replace(/<svg[^>]*>/, "")), "auch schwarzweiß");
 });
 
-test("Handy: die Zeilen des Lernpfads (lines) sind die der breiten Fassung, auf jedem Gerät dieselben", () => {
+test("Handy: `lines` sind die Zeilen der breiten Fassung", () => {
   assert.deepEqual(blatt.lines, [[0, 1.5], [1.5, 3], [3, 4.5], [4.5, 6], [6, 7.5], [7.5, 9]]);
   const sys = [...new Set([...svg.matchAll(/data-sys="([\d.]+)"/g)].map((m) => +m[1]))].sort((a, b) => a - b);
   assert.deepEqual(sys, blatt.lines.map((z) => z[0]));
@@ -280,8 +280,8 @@ test("Kachel: Symbol 🎵 (besetzung.toml), und nur diese Stimme trägt es", () 
   assert.deepEqual(liste.parts.filter((p) => p.tile.icon === "🎵").map((p) => p.id), ["mundharmonika"]);
 });
 
-test("Lernpfad: Schritte „Zeile n“ aus den Zeilen der breiten Fassung – sechs, auch wenn das Handy zwölf Zeilen zeigt", async () => {
+test("Lernpfad: die Mundharmonika hat dieselben Zusammensetz-Gruppen wie die anderen – unabhängig von den Zeilen des Blatts", async () => {
   const { schritte } = await import("../docs/js/kurs.js");
-  const ids = schritte(song, harp, blatt.lines.map(([t0, t1]) => ({ t0, t1 }))).filter((s) => s.id.startsWith("zeile")).map((s) => s.id);
-  assert.deepEqual(ids, ["zeile1", "zeile2", "zeile3", "zeile4", "zeile5", "zeile6"]);
+  const ids = schritte(song, harp).filter((s) => s.id.startsWith("zusammen")).map((s) => s.id);
+  assert.deepEqual(ids, ["zusammen1-langsam", "zusammen2-langsam", "zusammen3-langsam", "zusammen1-tempo", "zusammen2-tempo", "zusammen3-tempo"]);
 });
