@@ -163,6 +163,8 @@ test("ein schon gespeicherter „gemessener“ Wert von 0 ms zählt nicht: es gi
     const { einstellungen } = await import("../docs/js/mikro.js");
     text = JSON.stringify({ latency: 0, latencyGemessen: true, headphones: true });
     assert.deepEqual(einstellungen.laden(), { latencyGemessen: false, headphones: true });
+    text = JSON.stringify({ latency: 0.004, latencyGemessen: true, headphones: true });   // unter dem Messbaren
+    assert.deepEqual(einstellungen.laden(), { latencyGemessen: false, headphones: true });
     for (const e of [{ latency: 0.085, latencyGemessen: true }, { latency: 0.06, latencyGemessen: false }, { noise: 0.001 }]) {
       text = JSON.stringify(e);
       assert.deepEqual(einstellungen.laden(), e);

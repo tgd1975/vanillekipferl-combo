@@ -1,15 +1,15 @@
 // Mikrofon: Gerät öffnen (Rohsignal, gewähltes Gerät), Abtastwerte per Audio-Worklet mit Zeitstempel,
 // Fehler in Worten, gemerkte Einstellungen aus dem Mikro-Check. Konzept Abschnitt 6.2.
-import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=9f9c8975";
-import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=9f9c8975";
+import { rms, peak, isDigitalSilence, Uhrabgleich, KLICK } from "./erkennung.js?v=c1c0000d";
+import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=c1c0000d";
 
 const KEY = "vk.mikro";
 export const einstellungen = {
-  // Ein „gemessener“ Wert von 0 ms (oder darunter) ist keine Messung: er zählt nicht, es gilt die Schätzung
+  // Ein „gemessener“ Wert unter der kleinsten messbaren Verzögerung (0 ms) ist keine Messung: er zählt nicht, es gilt die Schätzung
   laden() {
     try {
       const e = JSON.parse(localStorage.getItem(KEY)) || {};
-      if (e.latencyGemessen && !(e.latency > 0)) { delete e.latency; e.latencyGemessen = false; }
+      if (e.latencyGemessen && !(e.latency >= KLICK.kleinste)) { delete e.latency; e.latencyGemessen = false; }
       return e;
     } catch { return {}; }
   },
@@ -371,7 +371,7 @@ export class Mikro {
       for (const fn of this.hoerer) fn(data, t);
     };
     if (ctx.audioWorklet && window.AudioWorkletNode) {
-      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=9f9c8975", import.meta.url)); ctx._vkWorklet = true; }
+      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=c1c0000d", import.meta.url)); ctx._vkWorklet = true; }
       const node = new AudioWorkletNode(ctx, "vk-abgriff", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: "explicit" });
       node.port.onmessage = (ev) => {
         const m = ev.data;

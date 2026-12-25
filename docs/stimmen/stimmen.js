@@ -1,16 +1,16 @@
 // Stimmgerät als eigene Seite: Gitarre, Ukulele (hohes g / low G) und E-Bass, ohne Stück.
 // Instrumente, Saitenwahl, Urteil und Texte stehen ohne Browser in ../js/stimmgeraet.js (Test tests/stimmen.test.mjs);
 // hier nur Mikrofon, Erkennung und Anzeige. Die Wahl liegt unter „vk.stimmen“, der Kammerton gilt wie überall für alle Seiten.
-import { Mikro, oeffner, einstellungen, fehlerText, geraete } from "../js/mikro.js?v=9f9c8975";
-import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=9f9c8975";
-import { wachHalter } from "../js/wach.js?v=9f9c8975";
-import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=9f9c8975";
-import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=9f9c8975";
-import { noteName } from "../js/bewertung.js?v=9f9c8975";
+import { Mikro, oeffner, einstellungen, fehlerText, geraete } from "../js/mikro.js?v=c1c0000d";
+import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=c1c0000d";
+import { wachHalter } from "../js/wach.js?v=c1c0000d";
+import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=c1c0000d";
+import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=c1c0000d";
+import { noteName } from "../js/bewertung.js?v=c1c0000d";
 import { STIMM_INSTRUMENTE, STIMM_TOL, STIMM_HALTEN, stimmInstrument, stimmPart, saitenReihe, stimmBereich, stimmUrteil,
-  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=9f9c8975";
-import * as A from "../js/abzeichen.js?v=9f9c8975";
-import { mikroName, mikroHinweis, geraeteAuswahl, oeffnenKennung } from "../js/mikroinfo.js?v=9f9c8975";
+  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=c1c0000d";
+import * as A from "../js/abzeichen.js?v=c1c0000d";
+import { mikroName, mikroHinweis, geraeteAuswahl, oeffnenKennung } from "../js/mikroinfo.js?v=c1c0000d";
 
 const $ = (id) => document.getElementById(id);
 const STILLE_FRAMES = 75;   // 1,5 s ohne Ton: Anzeige zurück auf „–“

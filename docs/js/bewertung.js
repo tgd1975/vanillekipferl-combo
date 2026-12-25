@@ -4,9 +4,9 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median } from "./erkennung.js?v=9f9c8975";
-import { taktNr } from "./uebung.js?v=9f9c8975";
-import { gespielteToene, versatzSuche, nachholen } from "./zuordnung.js?v=9f9c8975";
+import { median } from "./erkennung.js?v=c1c0000d";
+import { taktNr } from "./uebung.js?v=c1c0000d";
+import { gespielteToene, versatzSuche, nachholen } from "./zuordnung.js?v=c1c0000d";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -211,7 +211,8 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
   });
   // einzelne verspätete Töne: statt „fehlt“ oder „falsch“ heißt es „zu spät“, wenn der richtige Ton daneben liegt
   // (Gesang: nur der genaue Ton – dort liegt die Nachbarnote oft nur einen Halbton daneben)
-  for (const { i, e, dt } of nachholen(part, noten, toene, { ...hilfen, passt: singt ? hilfen.genau : passt, onsetArt: !singt })) {
+  const gehoert = frames.length ? frames[frames.length - 1].st : 0;
+  for (const { i, e, dt } of nachholen(part, noten, toene, { ...hilfen, passt: singt ? hilfen.genau : passt, onsetArt: !singt, gehoert })) {
     const r = noten[i], n = r.n, ton = toene[e], echt = dt + versch;
     const hoerbar = ton.m !== null && !nurEinsatz(n) && part.kind !== "shaker" && part.kind !== "keys";
     const nah = hoerbar ? nearest(ton.m, n, R.octaveFree) : null;
@@ -252,8 +253,12 @@ export function versatzMass(noten, R) {
   const n = dts.length;
   if (!n) return { n, median: null, streuung: null, gleichmaessig: false };
   const m = median(dts), streuung = median(dts.map((d) => Math.abs(d - m)));
+  // und zwar von Anfang an: Anfang, Mitte und Ende liegen gleich weit daneben (sonst ist nur ein Teil verschoben oder es
+  // wird allmählich später, und die Verzögerung ist nicht schuld)
+  const gleich = (teil) => Math.abs(median(teil) - m) <= VERSATZ.nahe;
   const gleichmaessig = n >= VERSATZ.mindestens && n >= richtig.length / 2 && Math.abs(m) > R.inTime &&
-    dts.filter((d) => Math.abs(d - m) <= VERSATZ.nahe).length >= VERSATZ.anteil * n;
+    dts.filter((d) => Math.abs(d - m) <= VERSATZ.nahe).length >= VERSATZ.anteil * n &&
+    [0, 1, 2].every((k) => gleich(dts.slice(Math.floor(k * n / 3), Math.floor((k + 1) * n / 3))));
   return { n, median: m, streuung, gleichmaessig };
 }
 
