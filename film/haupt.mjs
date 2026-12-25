@@ -316,7 +316,7 @@ const quellDateien = () => ["docs/viewer/viewer.js", "docs/viewer/streifen.js", 
   "docs/style.css", "docs/kopf.css", "docs/songs/stille-nacht.json", "film/filmuhr.js", "film/haupt.mjs", "film/szenen.mjs", "film/ton.mjs",
   ...readdirSync(join(WURZEL, "docs", "js")).filter((n) => n.endsWith(".js")).sort().map((n) => `docs/js/${n}`)];
 
-/* Von „Anhören“ bis „Ganzes Stück – langsam“, jeden Schritt wirklich gesungen und von der Seite bewertet. Gibt je Stand
+/* Von „Anhören“ bis vor den letzten Schritt „Ganzes Stück – im Tempo“, jeden Schritt wirklich gesungen und von der Seite bewertet. Gibt je Stand
  * das Aussehen der Schrittzeile zurück und den Speicher danach. Dauert Minuten, darum gemerkt (cache). */
 export async function listenStand(br, basis, film, speicher, { cache = null } = {}) {
   const d = film.d;

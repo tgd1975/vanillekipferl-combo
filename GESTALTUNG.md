@@ -270,7 +270,7 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   aus den Stück-Blöcken ein. Unter „Werkzeuge“ stehen auch „Einführungsfilm“ und „Hilfe“ (Handbuch). Am Handy richten sich
   die Spalten nach dem Inhalt, lange Wörter haben weiche Trennstellen (`&shy;`). Jede Gruppe (`div.gruppe.gr-…` mit `h2.gruppe-titel`, Linie bis zum Rand) hält ihre Karten; jede
   Karte darin hat links 5px Rand in der Gruppenfarbe. Reihenfolge: Stücke, Trainer (Gesangstrainer, Lagentrainer, Notenlesetrainer), Werkzeuge
-  (Stimmgerät, „Welche Stimmlage habe ich?“). Ein kleines Werkzeug ohne Auswahl ist eine **kompakte Karte** (`.song.kompakt`):
+  (Stimmgerät, „Welche Stimmlage habe ich?“, Einstellungen). Ein kleines Werkzeug ohne Auswahl ist eine **kompakte Karte** (`.song.kompakt`):
   Titel 1.1rem und Metazeile links, rechts ein schlichter Knopf `.btn` mit Rahmen und Schrift in der Gruppenfarbe (kein Hauptknopf).
 - **Schüttelei-Karte** (Übungsseite, `.page.html iframe`): die erzeugte Bildkarte im Rahmen. Der Rahmen hat A4-Verhältnis als
   Untergrenze und wird so hoch wie die Karte (`karteEinpassen` in `viewer.js`): in ihm wird nie gescrollt, nur die Seite. Am Handy

@@ -161,13 +161,17 @@ Schrittzeile zu („frei üben“) und stellt alles selbst ein.
 | Abschnitt | Schritt | Bereich | Tempo | Spuren |
 |---|---|---|---|---|
 | Kennenlernen | Anhören (ohne Aufnahme) | ganzes Stück | Original | eigene Stimme laut, Begleitung leise |
-| je Teil | langsam | die Takte des Teils | 70 % | Leitstimme + Klavier |
-| je Teil | im Tempo | die Takte des Teils | Original | Klavier + E-Bass, keine Leitstimme |
-| Zusammensetzen | je Notenzeile des Blatts | die Zeile | Original | Klavier + E-Bass |
+| Langsam | je Teil | die Takte des Teils | 70 % | Leitstimme + Klavier |
+| Langsam | das ganze Stück | alles | 70 % | Leitstimme + Klavier |
+| Im Tempo | je Teil | die Takte des Teils | Original | Klavier + E-Bass, keine Leitstimme |
+| Im Tempo | je Notenzeile des Blatts (Zusammensetzen) | die Zeile | Original | Klavier + E-Bass |
+| Im Tempo | das ganze Stück | alles | Original | Klavier + E-Bass, keine Leitstimme |
 | ~~Auftritt~~ | ~~ganzes Stück~~ | ~~alles~~ | ~~Original~~ | ~~alle anderen Stimmen~~ |
 
-| Ganzes Stück | langsam | alles | 70 % | Leitstimme + Klavier |
-| Ganzes Stück | im Tempo | alles | Original | Klavier + E-Bass, keine Leitstimme |
+*(Geändert am 2026-12-25 – erst alles langsam (Teile und ganzes Stück), dann alles im Tempo; Grund: Wunsch des Besitzers,
+„zuerst muss das ganze stück in langsam sitzen, bevor wir es auf schneller probieren können“. Vorher je Teil langsam und
+gleich im Tempo, danach die Zeilen, dann das ganze Stück langsam und im Tempo. Kennungen der Schritte und gespeicherte
+Sterne bleiben.)*
 
 *(Geändert am 2026-12-21 – „Auftritt“ wird zu „Ganzes Stück“ langsam und im Tempo, ohne die übrigen Stimmen; Grund: „Schritt 17 von 17
 Auftritt – das ist sinnlos … Auftritt ist hier nicht das Thema … der Block [Kacheln] ist das Üben, und drunter sollten
@@ -194,7 +198,9 @@ verfallen.)*
   es zählt das beste Ergebnis. Mit ★★ gilt der Schritt als geschafft, „weiter“ wird dann der hervorgehobene Knopf,
   sonst „nochmal“. Ohne Mikrofon gibt es statt Sternen ein Häkchen „geübt“.
 - Kein Schritt ist gesperrt; „weiter“ führt zum ersten Schritt ohne ★★. (Annahme von mir – sag es, wenn du
-  Sperren willst.)
+  Sperren willst.) *(Geändert am 2026-12-25, Wunsch des Besitzers: „weiter“ führt zum nächsten offenen Schritt nach dem
+  aktuellen; solange ein langsamer Schritt offen ist, nur zu langsamen (sonst zum ersten offenen davor), im einzigen
+  noch offenen langsamen bleibt man mit einem Hinweis. In der Liste bleibt jeder Schritt wählbar.)*
 - Die Startseite zeigt auf jeder Kachel den Stand der Stimme („7 von 17 Schritten“, bzw. ✓ bei „fertig“).
 - Das Ergebnis eines Schritts ist die Zusammenfassung aus 4.3 mit den Sternen davor; der Streifen bleibt stehen.
 

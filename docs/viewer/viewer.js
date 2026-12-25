@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=250346fd";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=250346fd";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=250346fd";
-import { mikroCheck } from "../js/mikrocheck.js?v=250346fd";
-import { wachHalter } from "../js/wach.js?v=250346fd";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=250346fd";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=250346fd";
-import * as A from "../js/abzeichen.js?v=250346fd";
-import * as K from "../js/kurs.js?v=250346fd";
-import * as WD from "../js/wiedergabe.js?v=250346fd";
-import * as ST from "./streifen.js?v=250346fd";
-import * as U from "../js/uebung.js?v=250346fd";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=250346fd";
-import * as L from "../js/liste.js?v=250346fd";
-import * as S from "../js/schutz.js?v=250346fd";
-import { abfrage } from "../js/schutzabfrage.js?v=250346fd";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=9f9c8975";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=9f9c8975";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=9f9c8975";
+import { mikroCheck } from "../js/mikrocheck.js?v=9f9c8975";
+import { wachHalter } from "../js/wach.js?v=9f9c8975";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=9f9c8975";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=9f9c8975";
+import * as A from "../js/abzeichen.js?v=9f9c8975";
+import * as K from "../js/kurs.js?v=9f9c8975";
+import * as WD from "../js/wiedergabe.js?v=9f9c8975";
+import * as ST from "./streifen.js?v=9f9c8975";
+import * as U from "../js/uebung.js?v=9f9c8975";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=9f9c8975";
+import * as L from "../js/liste.js?v=9f9c8975";
+import * as S from "../js/schutz.js?v=9f9c8975";
+import { abfrage } from "../js/schutzabfrage.js?v=9f9c8975";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -119,7 +119,7 @@ async function init() {
   }
   $("fertigBtn").addEventListener("click", () => { const st = K.stand(V.song, V.part); K.setzeFertig(V.song, V.part, !st.fertig); kopf(); });
   $("schrittName").addEventListener("click", () => { $("schrittListe").hidden = !$("schrittListe").hidden; });
-  $("weiterBtn").addEventListener("click", () => waehleSchritt(nachSchritt()));
+  $("weiterBtn").addEventListener("click", () => weiterGehen());
   $("nochmalBtn").addEventListener("click", () => { waehleSchritt(V.schritt); starten("rec"); });
   $("zumPfad").addEventListener("click", () => { V.frei = false; store.set("frei", false, pk); waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part))); });
   // Tasten: r = aufnehmen/stopp, Esc = Popup zu. Die Leertaste und die übrigen Tasten des Fußpedals (Bild auf/ab, Pos1, Ende)
@@ -187,10 +187,15 @@ async function loadSheet() {
     V.schritte = K.schritte(V.song, V.part, V.sheet.lines ? V.sheet.lines.map(([t0, t1]) => ({ t0, t1 })) : V.systems.map((s) => ({ t0: s.t0, t1: s.t1 })));
     K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
     abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
-    if (!V.schritt || !V.schritte.some((s) => s.id === V.schritt.id)) {
-      if (V.frei) { V.bereich = store.get("bereich", null, V.part.id); zeichneBereich(); }
-      else waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part)), true);
-    }
+    // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben.
+    // Nur eine „Zeile n“ kann auf einem anderen Blatt andere Takte haben – dann gilt deren Bereich, sonst zählte die Aufnahme nicht
+    const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
+    if (gleich) {
+      const andereTakte = Math.abs(gleich.from - V.schritt.from) > 1e-6 || Math.abs(gleich.to - V.schritt.to) > 1e-6;
+      V.schritt = gleich;
+      if (andereTakte && !V.frei) { V.bereich = { from: gleich.from, to: gleich.to }; V.pos = gleich.from; zeichneBereich(); }
+    } else if (V.frei) { V.bereich = store.get("bereich", null, V.part.id); zeichneBereich(); }
+    else waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part)), true);
   }
   kopf();
 }
@@ -473,10 +478,22 @@ function waehleSchritt(s, still) {
   if (!still) { drawCursor(true); $("zusammenfassung").hidden = true; }
 }
 
-function nachSchritt() {
-  const i = V.schritte.indexOf(V.schritt);
-  const st = K.stand(V.song, V.part);
-  return V.schritte.slice(i + 1).find((s) => !K.geschafft(s, st)) || V.schritte[i + 1] || V.schritte[0];
+// „weiter ▶“ und Pedal B; wohin, sagt K.nachSchritt. false: man bleibt im Schritt, weil zuerst noch langsam gilt
+function weiterGehen() {
+  const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt);
+  if (s !== V.schritt) { waehleSchritt(s); return true; }
+  zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen)));
+  return false;
+}
+
+// Der Hinweis „Zuerst langsam“ ersetzt kein Aufnahme-Ergebnis: steht eines da, kommt er (nur einmal) darunter und bleibt
+function zuerstLangsam(text) {
+  const z = $("zusammenfassung");
+  if (z.hidden || !("ergebnis" in z.dataset)) { hinweis(text); return; }
+  clearTimeout(hinweis.t);   // der Zeitgeber eines früheren Hinweises darf das Ergebnis nicht leeren
+  if (z.querySelector(".zuerst-langsam")) return;
+  const p = document.createElement("p"); p.className = "zuerst-langsam"; p.textContent = text; z.append(p);
+  P.schreibe("uebung", `Hinweis: ${text}`);
 }
 
 function kopf() {
@@ -555,12 +572,13 @@ function pedalSeite() {
       waehleSchritt(V.schritte[i - 1]);
       return { knopf: "schrittName" };
     },
-    // nächster Schritt wie der Knopf „weiter ▶“, aber im letzten Schritt gibt es keinen (der Knopf finge von vorn an)
+    // nächster Schritt wie der Knopf „weiter ▶“, aber nie von vorn: im letzten Schritt gibt es nur noch einen, solange ein
+    // langsamer offen ist. Im letzten offenen langsamen geht es auch nicht (Hinweis wie beim Knopf)
     weiter() {
       const i = V.schritte.indexOf(V.schritt);
-      if (V.frei || i < 0 || i + 1 >= V.schritte.length) return false;
-      waehleSchritt(nachSchritt());
-      return { knopf: "weiterBtn" };
+      if (V.frei || i < 0) return false;
+      if (i + 1 >= V.schritte.length && K.nachSchritt(V.schritte, K.stand(V.song, V.part), V.schritt) === V.schritte[0]) return false;
+      return weiterGehen() && { knopf: "weiterBtn" };
     },
     fertig() {
       const neu = !K.stand(V.song, V.part).fertig;
@@ -1003,6 +1021,7 @@ function tippStreifen(s, e) {
 
 function zusammenfassung(r, L) {
   const z = $("zusammenfassung"); z.innerHTML = ""; z.className = "zusammenfassung"; z.hidden = false;
+  z.dataset.ergebnis = ""; clearTimeout(hinweis.t);
   const sm = r.summary;
   if (!sm.total) { z.hidden = true; return; }
   const istSchritt = V.schritt && !V.frei && Math.abs(L.from - V.schritt.from) < 1e-6 && L.to >= V.schritt.to - 1e-6;
@@ -1273,6 +1292,7 @@ function mehrPop(p) {
     ${V.roh ? `<button class="breit" data-a="wav">Aufnahme speichern (WAV)</button>` : ""}
     <button class="breit" data-a="loeschen">Streifen löschen</button>` : `<p class="leise">Zum Üben mit Rückmeldung auf der Startseite deine Stimme wählen.</p>`}
     <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> getroffen · <span class="leg near">⏱</span> zu früh oder zu spät · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Einen Streifen antippen zeigt den Hinweis zu dieser Note. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details>
+    <a class="breit" href="../einstellungen/">Einstellungen</a>
     <a class="breit" href="../handbuch/ueben.html" target="_blank" rel="noopener">📖 Handbuch (neuer Tab)</a></div>`);
   const sel = $("sheetSelect"); sel.hidden = false; box.querySelector("[data-a=sel]").appendChild(sel);
   const zb = box.querySelector(".zeile b");
@@ -1313,6 +1333,7 @@ function aufnahmeSpeichern() {
 function hinweis(text, art = "") {
   P.schreibe("uebung", `Hinweis${art ? ` (${art})` : ""}: ${text}`);
   const z = $("zusammenfassung"); z.hidden = false; z.className = `zusammenfassung ${art}`; z.textContent = text;
+  delete z.dataset.ergebnis;
   clearTimeout(hinweis.t);
   hinweis.t = setTimeout(() => { if (z.textContent === text) { z.hidden = true; z.className = "zusammenfassung"; } }, 6000);
 }

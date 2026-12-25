@@ -42,6 +42,13 @@ vor und legt die Saite fest, sonst wird die nächste Saite erkannt; grün ab ±6
 Saitenwahl, Urteil und Rat stehen ohne Browser in `docs/js/stimmgeraet.js` (Test `tests/stimmen.test.mjs`, auch mit künstlich gezupften
 Saiten bei 440 und 443 Hz); die Wahl liegt unter `vk.stimmen`, Handbuch `docs/handbuch/mikrofon.html#stimmgeraet`.
 
+Die Seite **Einstellungen** (`docs/einstellungen/`, Handbuch `docs/handbuch/einstellungen.html#seite`; Links von der
+Startseite unter „Werkzeuge“, der Übungsseite, dem Gesangstrainer und dem Stimmgerät) zeigt, welches Mikrofon gemerkt ist
+und welches wirklich läuft, die Werte aus dem Mikro-Check, Kopfhörer und Kammerton und unter „Technik“ die
+Track-Einstellungen des Browsers (samt Warnung, wenn ein Filter trotz Bitte an ist). Texte und Werte-Aufbereitung, die auch
+das Stimmgerät und die Diagnosezeile im Mikro-Check benutzen, stehen ohne Browser in `docs/js/mikroinfo.js` (Test
+`tests/mikroinfo.test.mjs`). Die Seite schreibt nichts Neues: alles liegt wie bisher unter `vk.mikro` und `vk.kammerton`.
+
 Das **Mikrofon läuft im Dauerbetrieb** (`docs/js/mikro.js`, `docs/js/wach.js`; Übungsseite und Gesangstrainer): solange es offen und die Seite
 sichtbar ist, bleibt der Bildschirm an (Wake Lock), und endet der Track (`ended`), bleibt er länger als eine Sekunde stumm (`mute`, in Firefox
 beim Sperren üblich) oder kommen keine Blöcke mehr, öffnet `Mikro` dasselbe Gerät von selbst neu (3 Versuche mit wachsender Pause, die Abnehmer
@@ -49,7 +56,8 @@ bleiben angemeldet, der eigene Kontext fürs Mikrofon wird neu angelegt); beim Z
 beim nächsten Tipp). Die Entscheidungen sind reine Funktionen (`mikroDefekt`, `wiederPlan`; Test `tests/mikro-dauer.test.mjs`, dort auch der Wake
 Lock); das Wiederverbinden von `Mikro` prüfen `tests/mikro-wiederverbinden.test.mjs` und `tests/mikro-abbruch.test.mjs` mit nachgestelltem Browser
 (`tests/mikro-attrappe.mjs`) – sie warten in echter Zeit und laufen deshalb als zwei Dateien nebeneinander. Der Ablauf mit
-gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs`. Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“. Hat der Eingang keine Kanäle (Firefox, wenn das Gerät Stille liefert), reicht der Worklet (`docs/js/mikro-worklet.js`) Stille
+gefälschtem Mikrofon im Browser (Chrome und Firefox) steht in `tools/mikro-pruefen.cjs` (dort auch: gemerktes Gerät fehlt, Gerätewechsel auf
+Einstellungsseite und Stimmgerät). Eine Aufnahme auf der Übungsseite endet beim Ausfall wie „Stopp“. Hat der Eingang keine Kanäle (Firefox, wenn das Gerät Stille liefert), reicht der Worklet (`docs/js/mikro-worklet.js`) Stille
 weiter statt nichts – sonst hielte die Wache das für ein totes Mikrofon –, und beim Schließen sagt `Mikro` ihm, dass er aufhören soll.
 
 Das **Protokoll** (`docs/js/protokoll.js`, Test `tests/protokoll.test.mjs`) schreibt auf allen Seiten mit, was geschieht: Seite (sichtbar/versteckt,

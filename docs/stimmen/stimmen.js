@@ -1,15 +1,16 @@
 // Stimmgerät als eigene Seite: Gitarre, Ukulele (hohes g / low G) und E-Bass, ohne Stück.
 // Instrumente, Saitenwahl, Urteil und Texte stehen ohne Browser in ../js/stimmgeraet.js (Test tests/stimmen.test.mjs);
 // hier nur Mikrofon, Erkennung und Anzeige. Die Wahl liegt unter „vk.stimmen“, der Kammerton gilt wie überall für alle Seiten.
-import { Mikro, einstellungen, fehlerText } from "../js/mikro.js?v=250346fd";
-import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=250346fd";
-import { wachHalter } from "../js/wach.js?v=250346fd";
-import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=250346fd";
-import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=250346fd";
-import { noteName } from "../js/bewertung.js?v=250346fd";
+import { Mikro, oeffner, einstellungen, fehlerText, geraete } from "../js/mikro.js?v=9f9c8975";
+import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=9f9c8975";
+import { wachHalter } from "../js/wach.js?v=9f9c8975";
+import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=9f9c8975";
+import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=9f9c8975";
+import { noteName } from "../js/bewertung.js?v=9f9c8975";
 import { STIMM_INSTRUMENTE, STIMM_TOL, STIMM_HALTEN, stimmInstrument, stimmPart, saitenReihe, stimmBereich, stimmUrteil,
-  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=250346fd";
-import * as A from "../js/abzeichen.js?v=250346fd";
+  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=9f9c8975";
+import * as A from "../js/abzeichen.js?v=9f9c8975";
+import { mikroName, mikroHinweis, geraeteAuswahl, oeffnenKennung } from "../js/mikroinfo.js?v=9f9c8975";
 
 const $ = (id) => document.getElementById(id);
 const STILLE_FRAMES = 75;   // 1,5 s ohne Ton: Anzeige zurück auf „–“
@@ -20,7 +21,8 @@ try { gespeichert = localStorage.getItem(STIMMEN_KEY); } catch { /* ohne Speiche
 const G = {
   instrument: stimmWahlLesen(gespeichert, new URLSearchParams(location.search).get("instrument")).instrument,
   part: null, saiten: [], wahl: null, gestimmt: new Set(), kammer: null,
-  mik: null, ana: null, off: null, last: [], stabil: 0, stille: 0, taubBis: 0,
+  mik: null, oeffnung: null, ana: null, off: null, last: [], stabil: 0, stille: 0, taubBis: 0,
+  liste: [], gewaehlt: einstellungen.laden().label || "",   // das gewählte Gerät vor dem Öffnen merken: open() überschreibt `vk.mikro`
 };
 const wach = wachHalter();
 
@@ -106,11 +108,17 @@ function saiteTippen(n) {
 }
 
 // ------------------------------------------------------------------ Mikrofon
+// Während open() läuft, ist `offen` false: beim Wechsel bleibt der Knopf auf „aus“, und ein Tipp schaltet ab
+const wechselt = () => !!(G.oeffnung && G.oeffnung.wechselt);
+const unterwegs = () => !!(G.oeffnung && G.oeffnung.laeuft);
+
 function mikroAnlegen() {
   if (G.mik) return;
   G.mik = new Mikro(SY.ctx);
+  G.oeffnung = oeffner(G.mik);
   G.mik.onEreignis(({ art }) => {
     wach.setze("mikro", G.mik.offen);
+    if (art === "offen" || art === "wieder") listeLaden();
     if (art === "wieder") { fehler(""); verbinden(); rat("Mikrofon wieder da – zupf eine Saite an."); }
     else if (art === "verloren") rat("Mikrofon verbindet sich neu …");
     else if (art === "aufgegeben") fehler("Das Mikrofon ist weg und lässt sich nicht wieder öffnen. „🎤 Mikrofon an“ versucht es noch einmal, der Mikro-Check (oben unter „ändern“) wählt ein anderes.");
@@ -119,10 +127,42 @@ function mikroAnlegen() {
 }
 
 function knopf() {
-  const an = !!(G.mik && G.mik.offen);
+  const an = !!(G.mik && G.mik.offen) || wechselt();
   $("startBtn").textContent = an ? "■ Mikrofon aus" : "🎤 Mikrofon an";
   $("startBtn").classList.toggle("an", an);
   if (!an) { $("pegel").style.width = "0"; }
+  mikroAnzeige();
+}
+
+// Welches Mikrofon läuft oder genommen wird, der Hinweis, wenn das gewählte fehlt, und die Auswahlliste unter „ändern“
+function mikroAnzeige() {
+  const an = !!(G.mik && G.mik.offen), e = einstellungen.laden();
+  $("mikName").textContent = mikroName({ an, laufend: an ? G.mik.label : "", gemerkt: e.label });
+  const hinweis = an ? mikroHinweis({ gewaehlt: G.gewaehlt, laufend: G.mik.label, liste: G.liste }) : "";
+  $("mikHinweis").textContent = hinweis; $("mikHinweis").hidden = !hinweis;
+  const a = geraeteAuswahl({ liste: G.liste, an, deviceId: an ? G.mik.deviceId : "", label: an ? G.mik.label : "", gemerkt: e });
+  $("geraet").hidden = !a;
+  if (!a) return;
+  $("geraet").replaceChildren(...a.optionen.map((o) => { const x = new Option(o.text, o.wert); x.disabled = !!o.gesperrt; return x; }));
+  $("geraet").value = a.gewaehlt;
+}
+
+async function listeLaden() {
+  G.liste = await geraete();
+  mikroAnzeige();
+}
+
+// Anderes Gerät aus der Liste: läuft das Mikrofon, gleich öffnen und die Erkennung neu verbinden; sonst nur merken
+async function geraetWaehlen() {
+  const o = $("geraet").selectedOptions[0];
+  if (!o || !o.value) return;
+  fehler("");
+  G.gewaehlt = o.textContent;
+  if (G.mik && (G.mik.offen || unterwegs())) {
+    try { if (await G.oeffnung.oeffne(o.value)) verbinden(); } catch (e) { const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); }
+    knopf();
+  } else einstellungen.speichern({ deviceId: o.value, label: o.textContent });
+  await listeLaden();
 }
 
 function fehler(text) { $("fehler").textContent = text; $("fehler").hidden = !text; }
@@ -130,20 +170,24 @@ function fehler(text) { $("fehler").textContent = text; $("fehler").hidden = !te
 async function mikEin() {
   fehler("");
   SY.ensure();
-  if (SY.ctx.state === "suspended") await SY.ctx.resume();
   mikroAnlegen();
-  if (!G.mik.offen) {
-    try { await G.mik.open(einstellungen.laden().deviceId); } catch (e) {
-      const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); knopf(); return;
-    }
+  let laeuft = false;
+  try {
+    laeuft = await G.oeffnung.oeffne(async () => {
+      if (SY.ctx.state === "suspended") await SY.ctx.resume();
+      return oeffnenKennung(await geraete(), einstellungen.laden());
+    });
+  } catch (e) {
+    const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); knopf(); return;
   }
+  if (!laeuft) { knopf(); return; }   // inzwischen wieder ausgeschaltet
   P.schreibe("stimmen", `Start: ${stimmInstrument(G.instrument).name}, a' = ${kammerton} Hz, Mikrofon ${G.mik.label}`);
   verbinden(); knopf();
 }
 
 function mikAus() {
   if (G.off) { G.off(); G.off = null; }
-  if (G.mik) G.mik.close();
+  if (G.oeffnung) G.oeffnung.aus();
   wach.setze("mikro", false);
   anzeigeLeer(); knopf();
   rat("Mikrofon ist aus. Saiten antippen spielt ihren Ton trotzdem vor.");
@@ -154,7 +198,9 @@ async function pruefen() {
   mikroAnlegen();
   await mikroCheck({ mikro: G.mik, part: G.part, synth: SY, start: G.mik.offen ? 2 : 1 });
   if (G.mik.offen) { fehler(""); verbinden(); }
+  G.gewaehlt = einstellungen.laden().label || "";   // im Mikro-Check hast du gesehen, welches läuft
   knopf();
+  await listeLaden();
 }
 
 // Erkennung an das (neu) geöffnete Mikrofon hängen – auch nach Instrumentwechsel und Neuverbinden
@@ -206,6 +252,25 @@ instrumentKnoepfe();
 $("kammer").querySelectorAll("button").forEach((b) => { if (KAMMERTOENE.includes(+b.dataset.v)) b.onclick = () => kammertonWaehlen(+b.dataset.v); });
 kammertonWaehlen(kammerton);
 instrumentWaehlen(G.instrument, { merken: false });
-$("startBtn").onclick = () => (G.mik && G.mik.offen ? mikAus() : mikEin());
+$("startBtn").onclick = () => ((G.mik && G.mik.offen) || unterwegs() ? mikAus() : mikEin());
 $("pruefBtn").onclick = () => pruefen();
+$("geraet").onchange = () => geraetWaehlen();
+$("mikAendern").onclick = () => {
+  $("wahl").open = true;
+  $("wahl").scrollIntoView({ block: "nearest" });
+  ($("geraet").hidden ? $("pruefBtn") : $("geraet")).focus({ preventScroll: true });
+};
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", () => listeLaden());
+// Auf der Einstellungsseite oder in einem anderen Tab geändert: neu lesen
+const neuLesen = () => {
+  if (!(G.mik && G.mik.offen)) G.gewaehlt = einstellungen.laden().label || "";
+  let hz = null; try { hz = localStorage.getItem("vk.kammerton"); } catch { /* ohne Speicher bleibt er */ }
+  if (hz && +hz !== kammerton) kammertonWaehlen(hz);   // nur bei Änderung: sonst leert jedes „storage“ die Anzeige
+  listeLaden();
+};
+addEventListener("storage", neuLesen);
+addEventListener("pageshow", (e) => { if (e.persisted) neuLesen(); });
+addEventListener("pagehide", () => { if (G.mik) mikAus(); });   // auch, was erst geöffnet wird
+mikroAnzeige();
+listeLaden();
 P.anbinden({ stempel: seitenStempel() });

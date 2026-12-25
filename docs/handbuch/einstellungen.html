@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=250346fd"></script>
+<script src="../js/thema.js?v=9f9c8975"></script>
 <title>Alle Einstellungen · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=250346fd">
-<link rel="stylesheet" href="../kopf.css?v=250346fd">
-<link rel="stylesheet" href="handbuch.css?v=250346fd">
+<link rel="stylesheet" href="../style.css?v=9f9c8975">
+<link rel="stylesheet" href="../kopf.css?v=9f9c8975">
+<link rel="stylesheet" href="handbuch.css?v=9f9c8975">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -37,12 +37,31 @@
     <p class="lead">Jede Einstellung auf einen Blick: wo sie steckt, was sie tut, wofür sie gilt und ob die Seite sie
       sich merkt. Gemerkt heißt immer: auf diesem Gerät, in diesem Browser.</p>
 
+    <h2 id="seite">Die Seite „Einstellungen“</h2>
+    <p>Die Seite <a href="../einstellungen/">Einstellungen</a> zeigt an einem Ort, was die Seite über dein Mikrofon
+      weiß. Du kommst dorthin über die Startseite (🔧 Werkzeuge), die Übungsseite (<span class="k">⋯ Mehr</span>), den
+      Gesangstrainer (unter „ändern ▾“) und das Stimmgerät (unter „ändern“: <span class="k">alle Einstellungen</span>).
+      Das Mikrofon geht auch dort nur an, wenn du darauf tippst.</p>
+    <ul>
+      <li><b>Mikrofon:</b> schon vor dem Einschalten, welches gemerkt ist. <span class="k voll">🎤 Mikrofon an</span>
+        zeigt das wirklich laufende Gerät, seinen Zustand (hört, leise, stumm, getrennt), den Pegel und die Liste aller
+        Mikrofone; wählst du ein anderes, wird es gleich geöffnet und gemerkt. Fehlt das gewählte Gerät, etwa weil es
+        abgesteckt ist, steht das da. <span class="k">🎙️ Mikro-Check</span> misst alles neu.</li>
+      <li><b>Gemessen:</b> Grundrauschen, ab welchem Pegel „Ich höre dich“ gilt, Verzögerung (gemessen oder geschätzt)
+        und wann du zuletzt geprüft hast. Was fehlt, steht als „noch nicht gemessen“ da.</li>
+      <li><b>Kopfhörer und Kammerton:</b> hier umschalten.</li>
+      <li><b>Technik</b> (zum Aufklappen): was der Browser wirklich eingestellt hat – Abtastraten, Kanäle,
+        Echounterdrückung, Rauschunterdrückung, automatische Verstärkung. Die drei Filter bittet die Seite wegzulassen;
+        ist einer trotzdem an, ist er rot hervorgehoben, weil er die Tonerkennung stört. <span class="k">Kopieren</span>
+        legt alles als eine Zeile in die Zwischenablage, <span class="k">Protokoll kopieren</span> das Protokoll.</li>
+    </ul>
+
     <h2 id="alle-seiten">Für alle Seiten</h2>
     <div class="tab"><table>
       <tr><th>Einstellung</th><th>Wo</th><th>Was sie tut</th><th>Gemerkt</th></tr>
       <tr><td>Hell / Dunkel</td><td class="lang">Knopf oben rechts in der Kopfleiste, jede Seite (am Handy nur ☾ / ☀)</td><td class="lang">Noten schwarz auf
           weiß oder weiß auf schwarz. Ohne eigene Wahl folgt die Seite dem Gerät.</td><td>ja</td></tr>
-      <tr><td>Kammerton a'</td><td class="lang">Übungsseite: <span class="k">⋯ Mehr</span>; Gesangstrainer: unter „ändern ▾“, zuunterst; Stimmgerät: unter „ändern ▾“</td>
+      <tr><td>Kammerton a'</td><td class="lang">Übungsseite: <span class="k">⋯ Mehr</span>; Gesangstrainer: unter „ändern ▾“, zuunterst; Stimmgerät: unter „ändern ▾“; Einstellungen</td>
         <td class="lang">440 oder 443 Hz – Stimmton für Klang, Stimmgerät und Erkennung
           (<a href="mikrofon.html#kammerton">mehr</a>)</td><td>ja</td></tr>
       <tr><td>Block zum Einführungsfilm</td><td class="lang">Startseite: <span class="k">Nicht mehr anzeigen</span> im Block</td><td class="lang">blendet den
@@ -51,16 +70,16 @@
     </table></div>
 
     <h2 id="mikrofon">Mikrofon</h2>
-    <p>Alle aus dem <a href="mikrofon.html#check">Mikro-Check</a>; sie gelten für die Übungsseite aller Stimmen und
-      für den Gesangstrainer.</p>
+    <p>Alle aus dem <a href="mikrofon.html#check">Mikro-Check</a>; sie gelten für die Übungsseite aller Stimmen,
+      den Gesangstrainer und das Stimmgerät und sind auf der Seite <a href="../einstellungen/">Einstellungen</a> zu sehen.</p>
     <div class="tab"><table>
       <tr><th>Einstellung</th><th>Wo</th><th>Was sie tut</th><th>Gemerkt</th></tr>
-      <tr><td>Mikrofon (Gerät)</td><td class="lang">Mikro-Check, Schritt 2</td><td class="lang">welches Mikrofon der
+      <tr><td>Mikrofon (Gerät)</td><td class="lang">Mikro-Check, Schritt 2; Einstellungen; Stimmgerät (unter „ändern“)</td><td class="lang">welches Mikrofon der
           Trainer benutzt</td><td>ja</td></tr>
       <tr><td>Grundrauschen</td><td class="lang">Mikro-Check, Schritt 2 (gemessen)</td><td class="lang">was leiser ist,
           gilt als Stille</td><td>ja</td></tr>
       <tr><td>Kopfhörer ja/nein</td><td class="lang">Mikro-Check, Schritt 4; Übungsseite:
-          <span class="k">♫ Spuren</span></td><td class="lang">mit Kopfhörern klingt beim Aufnehmen die Begleitung mit,
+          <span class="k">♫ Spuren</span>; Einstellungen</td><td class="lang">mit Kopfhörern klingt beim Aufnehmen die Begleitung mit,
           ohne nicht; im Gesangstrainer nur mit Kopfhörern Hilfston. Ohne Angabe gilt „ohne Kopfhörer“</td><td>ja</td></tr>
       <tr><td>Verzögerung</td><td class="lang">Mikro-Check, Schritt 4 (gemessen oder geschätzt)</td>
         <td class="lang">wird beim Bewerten des Timings abgezogen</td><td>ja</td></tr>
@@ -205,6 +224,6 @@
     <a href="rechtliches.html">Impressum und Datenschutz →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=250346fd"></script>
+<script src="handbuch.js?v=9f9c8975"></script>
 </body>
 </html>

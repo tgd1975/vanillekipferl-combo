@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-91
+Nächste Kennung: TD-95
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,8 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-94 - **Film: Schrittliste neu bauen oder so lassen?** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ ab 1:38 ansehen – rund 4 Sekunden lang zeigt Szene 7 die Schrittliste noch in der alten Reihenfolge (je Teil langsam, dann gleich im Tempo). Sag in einem Chat hier „Film: Schrittliste neu bauen“ oder „Film bleibt“. *(Lernpfad)*
+- [ ] TD-92 - **Einstellungsseite und Stimmgerät mit den echten Mikrofonen ausprobieren:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ und https://tgd1975.github.io/vanillekipferl-combo/docs/stimmen/ am Rechner und am Handy – steht nach „🎤 Mikrofon an“ das richtige Mikrofon da, klappt der Wechsel aus der Liste, kommt nach dem Abstecken „ist nicht da – es läuft …“, ist unter „Technik“ ein Filter rot? Was stört, mit „Kopieren“ in den Chat. Bisher nur mit gefälschtem Mikrofon im Chrome ohne Fenster geprüft. *(Einstellungsseite)*
 - [ ] TD-89 - **Verzögerung neu messen, dann Canon noch einmal aufnehmen:** sobald online, im Mikro-Check Schritt 4 neu messen (Kopfhörer ans Mikrofon halten geht), dann Canon in D, Gitarre 1, Teil 1 langsam aufnehmen; ist noch etwas falsch (vor allem „fis“ statt fis'), gleich danach unter ⋯ Mehr „Aufnahme speichern (WAV)“, dann „Protokoll kopieren“ in den Chat – bisher nur mit künstlichen Aufnahmen geprüft. *(Tonerkennung Canon)*
 - [ ] TD-87 - **Film: Hand bei 0:24 neu zeichnen?** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ ab 0:23 ansehen – die Hand, mit der das Kipferl dem Kekserl den Mund zuhält, sieht wie ein Schnuller aus (gefunden vom Filmkritiker). Wenn es dich stört: „Film: Hand bei 0:24 neu zeichnen“ in einem Chat hier; nur die Zeichnung, rund 20 Minuten. *(Filmwerkstatt)*
 - [ ] TD-80 - **Schüttelei-Karte am Handy ansehen:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=schuettelei am echten Handy öffnen und beim Abspielen ein Ei antippen – ganz lesbar, ohne seitliches Wischen, springt die Stelle? Bisher nur im Chrome ohne Fenster geprüft. *(Handy-Layout)*
@@ -29,6 +31,8 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Erledigt
 
 - [x] TD-90 - **„Zu spät“ statt falscher Ton:** richtig, aber zu spät gespielte Töne heißen „zu spät“, bei gleichmäßigem Versatz weist der Trainer auf die eingestellte Verzögerung hin, der Mikro-Check misst 20 bis 900 ms ohne Verschiebung um einen Klick; die Probe mit dem echten Gerät ist TD-89 (Zweig zu-spaet). [2026-12-25]
+- [x] TD-93 - **Lernpfad: zuerst alles langsam:** nach „Anhören“ kommen alle Teile und das ganze Stück langsam, erst dann alles im Tempo; „weiter ▶“ bleibt bei den langsamen, bis sie sitzen; Sterne bleiben (konzept/erledigt/trainer.md, 4.5). [2026-12-25]
+- [x] TD-91 - **Seite „Einstellungen“ und sichtbares Mikrofon im Stimmgerät:** neue Seite `docs/einstellungen/` (Mikrofon, gemessene Werte, Kopfhörer, Kammerton, Technik); das Stimmgerät nennt unter „Mikrofon an“ das Mikrofon und hat die Geräteliste unter „ändern“; Links von Startseite, Übungsseite und Gesangstrainer (e6e829a). [2026-12-25]
 - [x] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** per Bluetooth vom Laptop aufgespielt, Pedal meldet „OK“ – A Bild auf, B Bild ab, C Pos1, D Ende; die Probe mit dem Fuß ist TD-88. [2026-12-25]
 - [x] TD-85 - **Stufe 3 (Arbeitsweise):** Skill `film-drehen`, Agent `filmkritiker`, Workflows `film-aendern` und `film-pruefen`, Bildregeln in `film/GESTALTUNG.md` – konzept/erledigt/filmwerkstatt.md (e4f28a1). [2026-12-23]
 - [x] TD-84 - **Stufe 2 (Prüfen und veröffentlichen):** `film/pruefen.mjs` prüft die fertige MP4 und macht Bögen, `film/veroeffentlichen.mjs` lädt hoch, kontrolliert die Filmseite und holt den vorigen Film zurück – konzept/erledigt/filmwerkstatt.md (169e4ba). [2026-12-23]

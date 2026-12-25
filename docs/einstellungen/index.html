@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script src="../js/thema.js?v=9f9c8975"></script>
+<title>Einstellungen · Die Vanillekipferl-Combo</title>
+<link rel="stylesheet" href="../kopf.css?v=9f9c8975">
+<link rel="stylesheet" href="../stimmen/stimmen.css?v=9f9c8975">
+<link rel="stylesheet" href="einstellungen.css?v=9f9c8975">
+</head>
+<body>
+<header class="kopf">
+  <a href="../" class="zur" title="zur Startseite" aria-label="zur Startseite">←</a>
+  <h1 class="kopf-titel" title="Einstellungen · Mikrofon und mehr">Einstellungen<small>Mikrofon und mehr</small></h1>
+  <a href="../handbuch/einstellungen.html" class="hilfe" target="_blank" rel="noopener" title="Hilfe: Handbuch (öffnet in neuem Tab)" aria-label="Hilfe – Handbuch, öffnet in neuem Tab">?</a>
+  <button class="thema-kopf" data-thema-knopf type="button"></button>
+</header>
+
+<main class="wrap">
+  <section class="karte" aria-labelledby="hMikro">
+    <h2 id="hMikro">Mikrofon</h2>
+    <p class="mik-name" id="mikName"></p>
+    <p class="mik-hinweis" id="mikHinweis" role="status" hidden></p>
+    <div id="mikLauf" hidden>
+      <p class="zustand">Zustand: <b id="zustand" role="status"></b> <span id="zustandWas"></span></p>
+      <div class="pegel" aria-hidden="true"><i id="pegel"></i></div>
+      <label class="geraet-feld"><span>Mikrofon</span><select id="geraet"></select></label>
+    </div>
+    <p class="fehler" id="fehler" role="alert" hidden></p>
+    <div class="knoepfe">
+      <button class="gross" id="startBtn" type="button">🎤 Mikrofon an</button>
+      <button class="knopf" id="pruefBtn" type="button" title="Alles neu messen: Gerät, Grundrauschen, Kopfhörer, Verzögerung">🎙️ Mikro-Check</button>
+    </div>
+  </section>
+
+  <section class="karte" aria-labelledby="hMess">
+    <h2 id="hMess">Gemessen</h2>
+    <p class="karte-unter">aus dem Mikro-Check – neu messen mit dem Knopf oben</p>
+    <dl id="messwerte" class="werte"></dl>
+  </section>
+
+  <section class="karte" aria-labelledby="hWahl">
+    <h2 id="hWahl">Kopfhörer und Kammerton</h2>
+    <div class="feld"><span>Kopfhörer</span><div class="seg" id="kopfhoerer" role="group" aria-label="Kopfhörer">
+      <button data-v="ja" type="button" aria-pressed="false">ja</button><button data-v="nein" type="button" aria-pressed="false">nein</button></div></div>
+    <p class="erklaerung" id="kopfhoererText"></p>
+    <div class="feld"><span>Kammerton a'</span><div class="seg" id="kammer" role="group" aria-label="Kammerton">
+      <button data-v="440" type="button">440 Hz</button><button data-v="443" type="button">443 Hz</button></div></div>
+    <p class="erklaerung">Nach diesem Stimmton richten sich Klang, Stimmgerät und Erkennung auf allen Seiten.</p>
+    <p class="erklaerung">Hell oder dunkel stellst du mit dem Knopf oben rechts ein.</p>
+  </section>
+
+  <details class="karte technik" id="technik">
+    <summary>Technik</summary>
+    <p class="erklaerung" id="technikHinweis">Mikrofon einschalten, dann steht es hier</p>
+    <p class="fehler" id="filterWarnung" role="alert" hidden></p>
+    <dl id="technikWerte" class="werte kurz"></dl>
+    <div class="knoepfe">
+      <button class="knopf" id="kopierBtn" type="button">Kopieren</button>
+      <button class="knopf" id="protBtn" type="button">Protokoll kopieren</button>
+    </div>
+  </details>
+</main>
+<script src="../js/synth.js?v=9f9c8975"></script>
+<script type="module" src="einstellungen.js?v=9f9c8975"></script>
+</body>
+</html>

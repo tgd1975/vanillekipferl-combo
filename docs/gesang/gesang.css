@@ -46,6 +46,7 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe, body.
 .seg button.an { background: var(--acc); color: var(--auf-akzent); font-weight: 600; }
 .feld select { min-width: 0; font: inherit; font-size: .92rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--panel); color: var(--ink); max-width: min(100%, 420px); }
+.einst-link { display: inline-flex; align-items: center; color: var(--acc); font-size: .92rem; font-weight: 600; }
 .chk { display: flex; align-items: center; gap: 6px; font-size: .92rem; flex-wrap: wrap; }
 .chk small { color: var(--muted); }
 .chk small.warn { color: var(--bad-t); }
@@ -163,7 +164,7 @@ details.leise summary { cursor: pointer; }
    Rand an Rand; getrennte Knöpfe (Start, Tonfolge) haben mindestens 8px Abstand. */
 @media (pointer: coarse) {
   .seg button { min-height: 44px; }
-  .feld select { min-height: 44px; }
+  .feld select, .einst-link { min-height: 44px; }
   .chk { display: grid; grid-template-columns: 22px 1fr; column-gap: 10px; align-items: center; min-height: 44px; }
   .chk small { grid-column: 2; }
   .chk input[type=checkbox] { width: 22px; height: 22px; margin: 0; }

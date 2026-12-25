@@ -86,13 +86,13 @@ test("Startseite: Inhaltsangabe oben, Gruppen Stücke → Trainer (Gesang, Lagen
   assert.ok(html.indexOf('id="weiter"') < html.indexOf('class="inhalt"') && html.indexOf('class="inhalt"') < html.indexOf('id="stuecke"'), "weiter üben → Inhalt → Stücke");
   assert.deepEqual([...nav[1].matchAll(/<span class="inh-titel">[^ ]+ ([^<]+)<\/span>/g)].map((m) => m[1]), ["Stücke", "Trainer", "Werkzeuge"]);
   const ziele = [...nav[1].matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ziele, ["gesangstrainer", "lagentrainer", "notenlesetrainer", "stimmgeraet", "stimmlage"]);
+  assert.deepEqual(ziele, ["gesangstrainer", "lagentrainer", "notenlesetrainer", "stimmgeraet", "stimmlage", "einstellungen"]);
   for (const z of ziele) assert.match(html, new RegExp(`id="${z}"`), `Sprungziel #${z} fehlt`);
   assert.match(nav[1], /id="inhaltStuecke"/, "Platz für die Stücke (füllt das Skript)");
   // unter „Werkzeuge“ auch Film und Handbuch, immer sichtbar – unabhängig von der Checkbox am Film-Block
-  assert.match(nav[1], /<a href="#stimmgeraet">Stimmgerät<\/a><a href="#stimmlage">Stimmlage messen<\/a><a href="film\/">Einführungsfilm<\/a><a href="handbuch\/">Hilfe<\/a><\/span>/);
+  assert.match(nav[1], /<a href="#stimmgeraet">Stimmgerät<\/a><a href="#stimmlage">Stimmlage messen<\/a><a href="#einstellungen">Einstellungen<\/a><a href="film\/">Einführungsfilm<\/a><a href="handbuch\/">Hilfe<\/a><\/span>/);
   const pos = (s) => { const i = html.indexOf(s); assert.ok(i > 0, s); return i; };
-  const reihe = ['id="stuecke"', "data-song=", 'id="trainer"', "song gesangstrainer", "song lagentrainer", "song notenlesetrainer", 'id="werkzeuge"', "song stimmgeraet", 'id="stimmlage"', "<footer"].map(pos);
+  const reihe = ['id="stuecke"', "data-song=", 'id="trainer"', "song gesangstrainer", "song lagentrainer", "song notenlesetrainer", 'id="werkzeuge"', "song stimmgeraet", 'id="stimmlage"', 'id="einstellungen"', "<footer"].map(pos);
   assert.deepEqual([...reihe].sort((a, b) => a - b), reihe, "Reihenfolge der Gruppen und Blöcke");
   assert.ok(html.lastIndexOf("data-song=") < pos('id="trainer"'), "alle Stücke in der Gruppe Stücke");
   for (const g of ["stuecke", "trainer", "werkzeug"]) assert.match(html, new RegExp(`<div class="gruppe gr-${g}" id="${g === "werkzeug" ? "werkzeuge" : g}">\\s*<h2 class="gruppe-titel">`));

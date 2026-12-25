@@ -502,6 +502,11 @@ const SEITEN = [
   { name: "Stimmgerät E-Bass", url: "/docs/stimmen/?instrument=e-bass", warte: "#saiten button" },
   { name: "Stimmgerät · Einstellungen offen", url: "/docs/stimmen/", warte: "#saiten button", vorher: klick("#wahlKopf") },
   { name: "Stimmgerät · Saite festgelegt", url: "/docs/stimmen/", warte: "#saiten button", vorher: klick("#saiten button[data-n='5']") },
+  { name: "Stimmgerät · Mikrofon an, Einstellungen offen", url: "/docs/stimmen/", warte: "#saiten button", vorher: async (p) => { await p.click("#startBtn"); await p.waitForSelector("#startBtn.an"); await p.click("#mikAendern"); await p.waitForTimeout(400); } },
+  { name: "Stimmgerät · gemerktes Gerät fehlt", url: "/docs/stimmen/", warte: "#saiten button", vorher: async (p) => { await p.evaluate(() => localStorage.setItem("vk.mikro", JSON.stringify({ deviceId: "weg", label: "Abgestecktes USB-Mikrofon" }))); await p.reload({ waitUntil: "load" }); await p.click("#startBtn"); await p.waitForSelector("#mikHinweis:not([hidden])"); await p.waitForTimeout(400); await p.evaluate(() => localStorage.removeItem("vk.mikro")); } },
+  // Einstellungsseite: Mikrofon aus und an (gefälschtes Gerät), „Technik“ offen
+  { name: "Einstellungen", url: "/docs/einstellungen/", warte: "#messwerte dt" },
+  { name: "Einstellungen · Mikrofon an, Technik offen", url: "/docs/einstellungen/", warte: "#messwerte dt", vorher: async (p) => { await p.click("#startBtn"); await p.waitForSelector("#geraet option", { state: "attached" }); await p.click("#technik > summary"); await p.waitForTimeout(400); } },
   // Notenlesetrainer
   { name: "Lesen Startbild", url: "/docs/lesen/", warte: "#startBtn", lesen: true },
   { name: "Lesen Startbild · Einstellungen offen (gesperrte Bereiche)", url: "/docs/lesen/", warte: "#startBtn", lesen: true, vorher: klick("#wahlKopf") },
