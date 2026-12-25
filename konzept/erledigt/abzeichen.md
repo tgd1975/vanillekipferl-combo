@@ -1,6 +1,6 @@
 # Konzept: Abzeichen für alles Üben
 
-Stand: 2026-12-22 · Status: **umgesetzt** (Stufe 1–2, TD-54, TD-55, 2026-12-22) · betrifft `docs/index.html` (Startseite), neue Seite `docs/abzeichen/`,
+Stand: 2026-12-25 · Status: **umgesetzt** (Stufe 1–2, TD-54, TD-55, 2026-12-22) · betrifft `docs/index.html` (Startseite), neue Seite `docs/abzeichen/`,
 neues Modul `docs/js/abzeichen.js`, `docs/js/kurs.js`, `docs/viewer/` (Übungsseite), `docs/gesang/`, `docs/lagen/`
 (Ansicht „Abzeichen“), `docs/handbuch/`, `tools/lied.py` und `tools/vorlage/` (Motiv je Stück), Skill `neues-stueck`,
 `tests/`
