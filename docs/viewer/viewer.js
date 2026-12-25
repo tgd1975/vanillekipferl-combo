@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=fb257b69";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=fb257b69";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=fb257b69";
-import { mikroCheck } from "../js/mikrocheck.js?v=fb257b69";
-import { wachHalter } from "../js/wach.js?v=fb257b69";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=fb257b69";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=fb257b69";
-import * as A from "../js/abzeichen.js?v=fb257b69";
-import * as K from "../js/kurs.js?v=fb257b69";
-import * as WD from "../js/wiedergabe.js?v=fb257b69";
-import * as ST from "./streifen.js?v=fb257b69";
-import * as U from "../js/uebung.js?v=fb257b69";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=fb257b69";
-import * as L from "../js/liste.js?v=fb257b69";
-import * as S from "../js/schutz.js?v=fb257b69";
-import { abfrage } from "../js/schutzabfrage.js?v=fb257b69";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=fb842167";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=fb842167";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=fb842167";
+import { mikroCheck } from "../js/mikrocheck.js?v=fb842167";
+import { wachHalter } from "../js/wach.js?v=fb842167";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=fb842167";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=fb842167";
+import * as A from "../js/abzeichen.js?v=fb842167";
+import * as K from "../js/kurs.js?v=fb842167";
+import * as WD from "../js/wiedergabe.js?v=fb842167";
+import * as ST from "./streifen.js?v=fb842167";
+import * as U from "../js/uebung.js?v=fb842167";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=fb842167";
+import * as L from "../js/liste.js?v=fb842167";
+import * as S from "../js/schutz.js?v=fb842167";
+import { abfrage } from "../js/schutzabfrage.js?v=fb842167";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -119,7 +119,7 @@ async function init() {
   }
   $("fertigBtn").addEventListener("click", () => { const st = K.stand(V.song, V.part); K.setzeFertig(V.song, V.part, !st.fertig); kopf(); });
   $("schrittName").addEventListener("click", () => { $("schrittListe").hidden = !$("schrittListe").hidden; });
-  $("weiterBtn").addEventListener("click", () => waehleSchritt(nachSchritt()));
+  $("weiterBtn").addEventListener("click", () => weiterGehen());
   $("nochmalBtn").addEventListener("click", () => { waehleSchritt(V.schritt); starten("rec"); });
   $("zumPfad").addEventListener("click", () => { V.frei = false; store.set("frei", false, pk); waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part))); });
   // Tasten: r = aufnehmen/stopp, Esc = Popup zu. Die Leertaste und die übrigen Tasten des Fußpedals (Bild auf/ab, Pos1, Ende)
@@ -473,10 +473,12 @@ function waehleSchritt(s, still) {
   if (!still) { drawCursor(true); $("zusammenfassung").hidden = true; }
 }
 
-function nachSchritt() {
-  const i = V.schritte.indexOf(V.schritt);
-  const st = K.stand(V.song, V.part);
-  return V.schritte.slice(i + 1).find((s) => !K.geschafft(s, st)) || V.schritte[i + 1] || V.schritte[0];
+// „weiter ▶“ und Pedal B; wohin, sagt K.nachSchritt. false: man bleibt im Schritt, weil zuerst noch langsam gilt
+function weiterGehen() {
+  const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt);
+  if (s !== V.schritt) { waehleSchritt(s); return true; }
+  hinweis(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen)));
+  return false;
 }
 
 function kopf() {
@@ -555,12 +557,13 @@ function pedalSeite() {
       waehleSchritt(V.schritte[i - 1]);
       return { knopf: "schrittName" };
     },
-    // nächster Schritt wie der Knopf „weiter ▶“, aber im letzten Schritt gibt es keinen (der Knopf finge von vorn an)
+    // nächster Schritt wie der Knopf „weiter ▶“, aber nie von vorn: im letzten Schritt gibt es nur noch einen, solange ein
+    // langsamer offen ist. Im letzten offenen langsamen geht es auch nicht (Hinweis wie beim Knopf)
     weiter() {
       const i = V.schritte.indexOf(V.schritt);
-      if (V.frei || i < 0 || i + 1 >= V.schritte.length) return false;
-      waehleSchritt(nachSchritt());
-      return { knopf: "weiterBtn" };
+      if (V.frei || i < 0) return false;
+      if (i + 1 >= V.schritte.length && K.nachSchritt(V.schritte, K.stand(V.song, V.part), V.schritt) === V.schritte[0]) return false;
+      return weiterGehen() && { knopf: "weiterBtn" };
     },
     fertig() {
       const neu = !K.stand(V.song, V.part).fertig;

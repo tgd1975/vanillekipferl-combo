@@ -31,7 +31,7 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
   Blatt „Partitur (reduziert)“ (`partitur-reduziert`, für alle Stimmen sichtbar wie die volle Partitur).
 - **Üben an Gitarre und Klavier: nur das eigene Instrument** (2026-12-21) – die Übungsseite zeigt ein Übungsblatt ohne
   die Gesangsstimme zum Mitsingen (Gitarre ohne Bass, Klavier ohne Alt 2), und es klingt nur die eigene Stimme; wo sie
-  schweigt („im Tempo“, „Zusammensetzen“), gibt das Metronom den Takt. Im Druck bleiben die Mitsing-Stimmen.
+  schweigt (alle Schritte im Tempo, auch Zeile für Zeile), gibt das Metronom den Takt. Im Druck bleiben die Mitsing-Stimmen.
 - **Tonart C-Dur** – der E-Bass spielt die Basszeile aus dem Klavierheft unverändert (so wurde sie einstudiert).
   Vorher war A-Dur (passend zur Aufnahme der Sopranstimme); C-Dur liegt eine kleine Terz höher, die Melodie geht bis f''.
 - **Sopran:** Melodie (c'–f''). **Alt 1:** meist Terz darunter (h–d''). **Alt 2:** liegender Ton c', in C-Dur neu gesetzt,

@@ -1,12 +1,12 @@
 // Einstellungsseite: welches Mikrofon, was gemessen ist, Kopfhörer, Kammerton und was der Browser wirklich eingestellt hat.
 // Texte und Werte-Aufbereitung stehen ohne Browser in ../js/mikroinfo.js (Test tests/mikroinfo.test.mjs); hier nur Mikrofon
 // und Anzeige. Das Mikrofon geht nur auf einen Tipp an und beim Verlassen der Seite zu.
-import { Mikro, oeffner, einstellungen, fehlerText, geraete } from "../js/mikro.js?v=fb257b69";
-import { mikroCheck } from "../js/mikrocheck.js?v=fb257b69";
-import { wachHalter } from "../js/wach.js?v=fb257b69";
-import { protokoll as P, seitenStempel, knopfAnbinden } from "../js/protokoll.js?v=fb257b69";
-import { kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=fb257b69";
-import * as I from "../js/mikroinfo.js?v=fb257b69";
+import { Mikro, oeffner, einstellungen, fehlerText, geraete } from "../js/mikro.js?v=fb842167";
+import { mikroCheck } from "../js/mikrocheck.js?v=fb842167";
+import { wachHalter } from "../js/wach.js?v=fb842167";
+import { protokoll as P, seitenStempel, knopfAnbinden } from "../js/protokoll.js?v=fb842167";
+import { kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=fb842167";
+import * as I from "../js/mikroinfo.js?v=fb842167";
 
 const $ = (id) => document.getElementById(id);
 const wach = wachHalter();
