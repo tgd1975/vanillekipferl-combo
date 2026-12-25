@@ -1,12 +1,12 @@
 // Einstellungsseite: welches Mikrofon, was gemessen ist, Kopfhörer, Kammerton und was der Browser wirklich eingestellt hat.
 // Texte und Werte-Aufbereitung stehen ohne Browser in ../js/mikroinfo.js (Test tests/mikroinfo.test.mjs); hier nur Mikrofon
 // und Anzeige. Das Mikrofon geht nur auf einen Tipp an und beim Verlassen der Seite zu.
-import { Mikro, oeffner, einstellungen, fehlerText, geraete, gemerkteKennung } from "../js/mikro.js?v=e45da40d";
-import { mikroCheck } from "../js/mikrocheck.js?v=e45da40d";
-import { wachHalter } from "../js/wach.js?v=e45da40d";
-import { protokoll as P, seitenStempel, knopfAnbinden } from "../js/protokoll.js?v=e45da40d";
-import { kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=e45da40d";
-import * as I from "../js/mikroinfo.js?v=e45da40d";
+import { Mikro, oeffner, einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl } from "../js/mikro.js?v=73e55040";
+import { mikroCheck } from "../js/mikrocheck.js?v=73e55040";
+import { wachHalter } from "../js/wach.js?v=73e55040";
+import { protokoll as P, seitenStempel, knopfAnbinden } from "../js/protokoll.js?v=73e55040";
+import { kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=73e55040";
+import * as I from "../js/mikroinfo.js?v=73e55040";
 
 const $ = (id) => document.getElementById(id);
 const wach = wachHalter();
@@ -50,7 +50,7 @@ function zeichne() {
   $("startBtn").textContent = an() || wechselt() ? "■ Mikrofon aus" : "🎤 Mikrofon an";
   $("startBtn").classList.toggle("an", an() || wechselt());
   $("mikName").textContent = I.mikroName({ an: an(), laufend: an() ? G.mik.label : "", gemerkt: e.label });
-  const hinweis = an() ? I.mikroHinweis({ gewaehlt: e.label, laufend: G.mik.label, liste: G.liste }) : "";
+  const hinweis = an() ? I.mikroHinweis({ gewaehlt: e.label, gewaehltId: e.deviceId, laufend: G.mik.label, laufendId: G.mik.deviceId, liste: G.liste }) : "";
   $("mikHinweis").textContent = hinweis; $("mikHinweis").hidden = !hinweis;
   $("mikLauf").hidden = !an();
   auswahlZeichnen(e);
@@ -124,12 +124,14 @@ function mikAus() {
   zeichne();
 }
 
-// Anderes Gerät aus der Liste: sofort öffnen und merken
+// Anderes Gerät aus der Liste: sofort merken und öffnen
 async function wechseln() {
   const o = $("geraet").selectedOptions[0];
-  if (!o || !(an() || unterwegs())) return;
+  if (!o) return;
+  merkeWahl(o.value, o.textContent);
+  if (!(an() || unterwegs())) return;
   fehler("");
-  try { await G.oeffnung.oeffne(o.value, { merken: true }); } catch (e) { const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); }
+  try { await G.oeffnung.oeffne(o.value); } catch (e) { const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); }
   await listeLaden();
 }
 

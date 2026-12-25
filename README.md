@@ -51,10 +51,12 @@ das Stimmgerät und die Diagnosezeile im Mikro-Check benutzen, stehen ohne Brows
 
 **Welches Mikrofon gemerkt wird** (`vk.mikro`, `Mikro.open` in `docs/js/mikro.js`): Ein Öffnen von selbst schreibt Gerät und
 Name nur, wenn noch keines gemerkt ist oder das gemerkte läuft (`darfMerken` in `mikroinfo.js`: gleiche Kennung oder gleicher
-Name, nie Chromes „default“). Fehlt das gewählte und läuft das Standardgerät, bleibt die Wahl stehen; „Mikrofon an“ verlangt es
-beim nächsten Mal wieder (`gemerkteKennung`, auch über den Namen bei neuer Kennung). Ausdrücklich gemerkt (`merken: true`) wird
-die Wahl aus einer Liste und „nehmen“ im Mikro-Check; ein bis zum Ende gemachter Check merkt das laufende Gerät. Test
-`tests/mikro-merken.test.mjs`.
+Name). Fehlt das gewählte und läuft das Standardgerät, bleibt die Wahl stehen; „Mikrofon an“ verlangt es beim nächsten Mal
+wieder (`gemerkteKennung`, auch über den Namen bei neuer Kennung). Nennt der Browser die Namen erst mit offenem Mikrofon
+(Firefox, Safari), sucht `open` nach dem Ausweichen einmal danach und nimmt es im selben Einschalten. Die Wahl aus einer Liste
+und „nehmen“ im Mikro-Check werden sofort beim Tippen gemerkt (`merkeWahl`), ein bis zum Ende gemachter Check merkt das
+laufende Gerät. Chromes „default“ ist der Standard des Systems: ist er gemerkt, folgt die Seite ihm; die Kennung eines
+bestimmten Geräts ersetzt er nie. Test `tests/mikro-merken.test.mjs`.
 
 Das **Mikrofon läuft im Dauerbetrieb** (`docs/js/mikro.js`, `docs/js/wach.js`; Übungsseite und Gesangstrainer): solange es offen und die Seite
 sichtbar ist, bleibt der Bildschirm an (Wake Lock), und endet der Track (`ended`), bleibt er länger als eine Sekunde stumm (`mute`, in Firefox

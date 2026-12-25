@@ -26,17 +26,20 @@ export function mikroName({ an, laufend, gemerkt }) {
 
 // Darf ein Öffnen ohne ausdrückliche Wahl `vk.mikro` schreiben? Nur, wenn noch nie etwas gemerkt war oder das geöffnete
 // (`offen`) das gemerkte ist – gleiche Kennung oder, vom Browser neu vergeben, gleicher Name. Ein Ersatzgerät nicht.
-// „default“ ist keine Kennung eines Geräts (Chrome gibt sie dem jeweiligen Standard) und ersetzt die gemerkte nie.
+// „default“ (Chrome, Edge) ist kein bestimmtes Gerät, sondern der Standard des Systems: ist er gemerkt, darf sich der Name
+// dahinter ändern; die gemerkte Kennung eines bestimmten Geräts ersetzt er nie.
 export function darfMerken(gemerkt = {}, offen) {
   if (!gemerkt.deviceId && !gemerkt.label) return true;
-  if (offen.deviceId === "default") return false;
-  return offen.deviceId === gemerkt.deviceId || (!!gemerkt.label && gleichesMikro(gemerkt.label, offen.label));
+  if (offen.deviceId === "default") return gemerkt.deviceId === "default";
+  return (!!offen.deviceId && offen.deviceId === gemerkt.deviceId) || (!!gemerkt.label && gleichesMikro(gemerkt.label, offen.label));
 }
 
-// Läuft ein anderes als das gewählte? `gewaehlt` = der gemerkte Name aus `vk.mikro`, `liste` = die Geräte jetzt. Leer,
-// wenn alles passt.
-export function mikroHinweis({ gewaehlt, laufend, liste = [] }) {
+// Läuft ein anderes als das gewählte? `gewaehlt` und `gewaehltId` = Name und Kennung aus `vk.mikro`, `laufend` und
+// `laufendId` = das offene Gerät, `liste` = die Geräte jetzt. Leer, wenn alles passt – auch, wenn der Standard des Systems
+// gemerkt ist und läuft: wie er heißt, hat niemand gewählt.
+export function mikroHinweis({ gewaehlt, gewaehltId, laufend, laufendId, liste = [] }) {
   if (!gewaehlt || !laufend || gleichesMikro(gewaehlt, laufend)) return "";
+  if (gewaehltId === "default" && laufendId === "default") return "";
   const da = liste.some((d) => gleichesMikro(d.label, gewaehlt));
   return da ? `Gewählt war „${gewaehlt}“ – es läuft „${laufend}“` : `„${gewaehlt}“ ist nicht da – es läuft „${laufend}“`;
 }
@@ -52,7 +55,8 @@ export function geraeteAuswahl({ liste = [], an, deviceId, label, gemerkt = {} }
     return { optionen, gewaehlt: deviceId || "" };
   }
   if (!namen.length) return null;
-  const treffer = namen.find((d) => d.deviceId === gemerkt.deviceId && (!gemerkt.label || gleichesMikro(d.label, gemerkt.label)))
+  const treffer = (gemerkt.deviceId === "default" && namen.find((d) => d.deviceId === "default"))   // der Standard, wie er auch heißt
+    || namen.find((d) => d.deviceId === gemerkt.deviceId && (!gemerkt.label || gleichesMikro(d.label, gemerkt.label)))
     || (gemerkt.label && (namen.find((d) => d.label === gemerkt.label) || namen.find((d) => gleichesMikro(d.label, gemerkt.label))));
   if (treffer) return { optionen, gewaehlt: treffer.deviceId };
   optionen.unshift({ wert: "", text: gemerkt.label ? `„${gemerkt.label}“ – gerade nicht da` : "Standardmikrofon des Browsers", gesperrt: true });

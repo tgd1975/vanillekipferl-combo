@@ -1,7 +1,7 @@
 // Lagentrainer: das Griffbrett als SVG zeichnen – für das Spielbrett (lagen.js) und das beschriftete Brett der Merkhilfe (merkhilfe-kasten.js, E-33).
 // Reine Zeichenfunktionen ohne Zustand der Seite: Stimmung, Lage, Maße und Markierungen kommen als Parameter; heraus kommt eine SVG-Zeichenfolge.
 // Die Farben stehen in lagen.css (Klassen unter `.griffbrett`), damit Hell und Dunkel ohne Neuzeichnen wechseln.
-import * as G from "../js/griffbrett.js?v=e45da40d";
+import * as G from "../js/griffbrett.js?v=73e55040";
 
 export const OBEN = 6, UNTEN = 22, LINKS = 48, RAND = 6;
 export const html = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

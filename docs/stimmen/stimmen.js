@@ -1,16 +1,16 @@
 // Stimmgerät als eigene Seite: Gitarre, Ukulele (hohes g / low G) und E-Bass, ohne Stück.
 // Instrumente, Saitenwahl, Urteil und Texte stehen ohne Browser in ../js/stimmgeraet.js (Test tests/stimmen.test.mjs);
 // hier nur Mikrofon, Erkennung und Anzeige. Die Wahl liegt unter „vk.stimmen“, der Kammerton gilt wie überall für alle Seiten.
-import { Mikro, oeffner, einstellungen, fehlerText, geraete, gemerkteKennung } from "../js/mikro.js?v=e45da40d";
-import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=e45da40d";
-import { wachHalter } from "../js/wach.js?v=e45da40d";
-import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=e45da40d";
-import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=e45da40d";
-import { noteName } from "../js/bewertung.js?v=e45da40d";
+import { Mikro, oeffner, einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl } from "../js/mikro.js?v=73e55040";
+import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=73e55040";
+import { wachHalter } from "../js/wach.js?v=73e55040";
+import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=73e55040";
+import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=73e55040";
+import { noteName } from "../js/bewertung.js?v=73e55040";
 import { STIMM_INSTRUMENTE, STIMM_TOL, STIMM_HALTEN, stimmInstrument, stimmPart, saitenReihe, stimmBereich, stimmUrteil,
-  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=e45da40d";
-import * as A from "../js/abzeichen.js?v=e45da40d";
-import { mikroName, mikroHinweis, geraeteAuswahl } from "../js/mikroinfo.js?v=e45da40d";
+  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=73e55040";
+import * as A from "../js/abzeichen.js?v=73e55040";
+import { mikroName, mikroHinweis, geraeteAuswahl } from "../js/mikroinfo.js?v=73e55040";
 
 const $ = (id) => document.getElementById(id);
 const STILLE_FRAMES = 75;   // 1,5 s ohne Ton: Anzeige zurück auf „–“
@@ -138,7 +138,7 @@ function knopf() {
 function mikroAnzeige() {
   const an = !!(G.mik && G.mik.offen), e = einstellungen.laden();
   $("mikName").textContent = mikroName({ an, laufend: an ? G.mik.label : "", gemerkt: e.label });
-  const hinweis = an ? mikroHinweis({ gewaehlt: e.label, laufend: G.mik.label, liste: G.liste }) : "";
+  const hinweis = an ? mikroHinweis({ gewaehlt: e.label, gewaehltId: e.deviceId, laufend: G.mik.label, laufendId: G.mik.deviceId, liste: G.liste }) : "";
   $("mikHinweis").textContent = hinweis; $("mikHinweis").hidden = !hinweis;
   const a = geraeteAuswahl({ liste: G.liste, an, deviceId: an ? G.mik.deviceId : "", label: an ? G.mik.label : "", gemerkt: e });
   $("geraet").hidden = !a;
@@ -152,15 +152,16 @@ async function listeLaden() {
   mikroAnzeige();
 }
 
-// Anderes Gerät aus der Liste: läuft das Mikrofon, gleich öffnen und die Erkennung neu verbinden; sonst nur merken
+// Anderes Gerät aus der Liste: sofort merken; läuft das Mikrofon, gleich öffnen und die Erkennung neu verbinden
 async function geraetWaehlen() {
   const o = $("geraet").selectedOptions[0];
   if (!o || !o.value) return;
   fehler("");
+  merkeWahl(o.value, o.textContent);
   if (G.mik && (G.mik.offen || unterwegs())) {
-    try { if (await G.oeffnung.oeffne(o.value, { merken: true })) verbinden(); } catch (e) { const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); }
+    try { if (await G.oeffnung.oeffne(o.value)) verbinden(); } catch (e) { const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); }
     knopf();
-  } else einstellungen.speichern({ deviceId: o.value, label: o.textContent });
+  }
   await listeLaden();
 }
 

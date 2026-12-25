@@ -36,7 +36,8 @@ export function umgebung() {
   return u;
 }
 /* Wie umgebung(), aber mit benannten Geräten (`u.geraete`, das erste ist der Standard; die Liste darf sich im Test ändern) und
- * einem Speicher, der bleibt (`u.speicher`): ein gefragtes Gerät, das fehlt, gibt es nicht (OverconstrainedError). */
+ * einem Speicher, der bleibt (`u.speicher`): ein gefragtes Gerät, das fehlt, gibt es nicht (OverconstrainedError).
+ * `u.verborgen = true`: wie Firefox und Safari nennt der Browser Namen und Kennungen nur, solange ein Mikrofon offen ist. */
 export function mitGeraeten(geraete, gemerkt) {
   const u = umgebung();
   u.geraete = geraete;
@@ -52,7 +53,8 @@ export function mitGeraeten(geraete, gemerkt) {
     t.label = g.label; t.getSettings = () => ({ deviceId: g.deviceId, sampleRate: 48000 });
     return s;
   };
-  md.enumerateDevices = async () => u.geraete.map((g) => ({ kind: "audioinput", ...g }));
+  md.enumerateDevices = async () => (u.verborgen && !u.tracks.some((t) => t.readyState === "live")
+    ? [{ kind: "audioinput", deviceId: "", label: "" }] : u.geraete.map((g) => ({ kind: "audioinput", ...g })));
   return u;
 }
 
