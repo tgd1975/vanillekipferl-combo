@@ -1,6 +1,6 @@
 # Konzept: Trainer neu – Notenblatt mit Aufnahme und Rückmeldung
 
-Stand: 2026-12-21 · Status: **umgesetzt** (Stufe 1–4, TD-4, 2026-12-20; Branch `trainer-neu`), Stufe 5 nur bei Bedarf – kommt sie, wandert die Datei zurück nach `offen/` · betrifft `docs/trainer/` und `docs/viewer/`
+Stand: 2026-12-25 · Status: **umgesetzt** (Stufe 1–4, TD-4, 2026-12-20; Branch `trainer-neu`), Stufe 5 nur bei Bedarf – kommt sie, wandert die Datei zurück nach `offen/` · betrifft `docs/trainer/` und `docs/viewer/`
 
 ## 1 Ziel
 
@@ -239,11 +239,17 @@ Regler; die Werte kommen aus dem Mikro-Check und aus der Stimme (Abschnitt 6.3).
 3. **Ton erkennen.** Der Trainer zeigt einen Ton der eigenen Stimme („Zupf die leere A-Saite“ / „sing diesen Ton
    nach“), und man sieht, dass er erkannt wird. Bei der Schüttelei: dreimal schütteln.
 4. **Kopfhörer und Verzögerung.** Frage „Übst du mit Kopfhörern?“.
-   - Mit Kopfhörern: achtmal zum Klick klatschen; daraus ergibt sich die Verzögerung (wichtig bei Bluetooth).
+   - Mit Kopfhörern: achtmal zum Klick klatschen; daraus ergibt sich die Verzögerung (wichtig bei Bluetooth). Die
+     Kopfhörer ans Mikrofon zu halten geht auch und ist genauer.
    - Ohne Kopfhörer: der Trainer spielt Klicks über den Lautsprecher und misst sie selbst. Voreinstellung beim
      Aufnehmen sind dann nur Einzählen und Metronom. Begleitung und Leitstimme lassen sich unter „Spuren“ trotzdem
      einschalten (entschieden, E-3); solange sie laufen, steht an der Ampel „Begleitung wird mit aufgenommen –
      Rückmeldung ungenauer“.
+
+   Gemessen werden 20 bis 900 ms (Klicks alle 1,2 s, zugeordnet von 0,15 s davor bis 1,0 s danach, mindestens fünf von
+   acht, die Abstände bis auf 80 ms – Klatschen: 150 ms – beieinander). Was nicht sein kann oder nicht eindeutig ist
+   (unter 10 ms, um einen Klickabstand verschoben, zu ungleichmäßig), wird nicht angenommen; ein früher gespeicherter
+   „gemessener“ Wert von 0 ms zählt nicht, es gilt die Schätzung.
 
 Der Mikro-Check zeigt am Ende eine Zeile Diagnose (Browser, Gerät, Abtastraten, gemessene Verzögerung, Rauschpegel)
 mit „Kopieren“ – damit lässt sich ein Problem melden, ohne zu raten.
@@ -316,6 +322,36 @@ Urteile: **getroffen**, **zu früh/zu spät** (Ton richtig), **zu hoch/zu tief**
 **nicht gehört**. „Knapp daneben“ (orange) ist ein Ton bis zum Doppelten der Toleranz. Gezupfte Töne müssen nicht
 bis zum Notenende klingen (M-8). Die Fenster sind Startwerte; sie werden an den Aufnahmen aus 6.1 nachgestellt.
 
+**Zu spät bleibt zu spät** (`js/zuordnung.js`). Ein richtiger Ton heißt „zu spät“ bzw. „zu früh“, auch wenn er nicht
+mehr im Fenster seiner Note liegt:
+
+- **Ganze Aufnahme verschoben:** Gesucht wird ein Versatz (−0,9 bis +1,2 s, größer als „im Takt“). Er gilt nur, wenn er
+  wirklich für die ganze Aufnahme gilt:
+  - Jeder richtige Ton, der „im Takt“ **begonnen** hat (eigener Anschlag bzw. neuer Ton – dass der vorige gleiche Ton
+    noch hereinklingt, zählt nicht), wird auch verschoben von einer Note erklärt. Wandert er dabei zu einer anderen Note,
+    braucht seine eigene an der verschobenen Stelle einen eigenen Ton (höchstens einmal je acht erklärte Noten darf sie
+    leer ausgehen: Versatz von ungefähr einem Notenabstand neben einer ausgelassenen Note).
+  - Er trifft Anfang, Mitte und Ende (je ein Drittel der Noten, die schon zu hören sein müssten).
+  - Er erklärt mindestens drei Noten, 60 % des Gespielten und zwei Noten mehr als die Aufnahme, wie sie ist (bei lauter
+    gleichen Tönen reicht eine, wenn zur ersten Note nichts gespielt wurde). Verglichen wird nur über die Noten, die um
+    den Versatz verschoben schon zu hören sein müssten, damit sich die Bewertung während der Aufnahme nicht umentscheidet.
+  - Saiten, Klavier, Schüttelei: je Note ein Anschlag. Gesang, Mundharmonika: zuerst, wo die Töne beginnen; sonst
+    mindestens 70 % der gehaltenen Zeit, dann müssen drei Viertel der Tonwechsel auf 0,12 s übereinstimmen.
+
+  Dann wird an der verschobenen Stelle bewertet; „zu spät“ und der gemessene Abstand bleiben – falsche und ausgelassene
+  Töne bleiben, was sie sind.
+- **Einzelne Töne** (auch wenn nur ein Teil der Aufnahme verspätet ist oder sie allmählich später wird): Was „fehlt“ oder
+  „falsch“ wäre, sucht seinen Ton unter den Tönen, die keine andere Note braucht, zwischen den Nachbarnoten, bis 0,45 s
+  früher (Schüttelei, Klavier: nur später) und 0,95 s später. Ein zweiter Anschlag desselben Tons innerhalb von 0,15 s
+  ist kein weiterer Ton. Nur Eindeutiges zählt, sonst bleibt das Urteil.
+- **Gleichmäßiger Versatz** (mindestens sechs richtige Töne mit Einsatz, Median außerhalb „im Takt“, drei Viertel
+  höchstens 0,12 s daneben, Anfang, Mitte und Ende ebenso): Unter dem Ergebnis steht das Maß, die wahrscheinliche Ursache
+  (die eingestellte Verzögerung) und ein Knopf zum Mikro-Check. Umgerechnet oder verstellt wird nichts. Versatz und
+  Streuung stehen im Protokoll.
+- **Nachlauf:** Ist am Ende der Aufnahme noch etwas offen (verschoben bewertet, oder eine Note der letzten Sekunde ohne
+  ihren Ton), hört das Mikrofon bis zu 1 s weiter; sonst endet sie sofort. Der Knopf zeigt dabei schon „Aufnehmen“;
+  er, „weiter ▶“ und die Pedaltasten werten sofort und tun dann das Ihre.
+
 ### 6.4 Aufnahme und Merken
 
 Die Aufnahme liegt nur im Arbeitsspeicher des Browsers (Stille Nacht im Originaltempo: rund 30 Sekunden) und ist
@@ -374,6 +410,25 @@ können; auch das Tonhöhen-Fenster einer freien Note lässt dort die letzten 30
 dessen Anschlag). Alle anderen Stimmen (Stille Nacht, Canon, Gesang, Klavier, Schüttelei) bleiben bei jedem Tempo bei ±120 ms bzw.
 ±200 ms Gesang. Gemessen nur mit künstlichen Aufnahmen; mit echter Gitarre
 steht es aus.
+
+Umgesetzt am 2026-12-25 (Nachschärfung zu 5.2 und 6.3, TD-90): Wer richtig, aber um 0,35 bis 0,6 s zu spät spielte,
+las falsche Töne – jede Note wurde mit dem Ton davor verglichen. Der Mikro-Check nahm eine Verzögerung von 560 bis
+600 ms als „0 ms“ an (dem nächsten Klick zugeordnet). Jetzt wie oben beschrieben; beim Aufnehmen läuft das Mikrofon
+höchstens eine Sekunde über das Ende hinaus, solange etwas offen ist, damit auch der letzte verspätete Ton noch ankommt.
+Mit künstlichen Aufnahmen aller Stimmen von „Stille Nacht“ gegen die vorige Fassung verglichen (Tempo 35, je 30
+Zufallsläufe): Im Takt gespielt, auch mit ausgelassenen und falschen Tönen, bekommt jede Stimme Note für Note dieselben
+Urteile wie vorher; während der Aufnahme springt kein Urteil einer beendeten Note mehr um. Grenzen:
+
+- Ist nur ein Teil verspätet oder wird es allmählich später, heißt nicht jede späte Note „zu spät“: in kurzen oder
+  gleichen Tönen und bei Achteln im Abstand etwa des Versatzes bleibt das Urteil wie vorher.
+- Schüttelei und Klavier haben keine Tonhöhe: ein einzelner verspäteter Anschlag dicht (unter 0,15 s) vor dem nächsten
+  bleibt „fehlt“, und einzelne verfrühte werden nicht gesucht.
+- Selten wird bei allmählichem Nachhinken mit vielen ausgelassenen und falschen Tönen doch ein Gesamtversatz genommen
+  (Bass 4 von 150 Läufen); dann können einzelne ausgelassene oder falsche Töne anders heißen.
+- Liegen lauter gleiche Töne im Abstand genau eines Versatzes, lässt sich „eine Note zu spät“ nicht von „erste
+  ausgelassen“ unterscheiden.
+
+Mit echter Gitarre und echtem Gerät steht die Probe aus.
 
 Reihenfolge-Begründung: Zuerst muss das Mikrofon stimmen, sonst färbt der schönste Streifen falsch. Stufe 1
 bringt mit Gerätewahl und Diagnosezeile auch die Abhilfe für die am 2026-12-20 gefundene Ursache (stummes Standardgerät).

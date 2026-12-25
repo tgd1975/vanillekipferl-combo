@@ -5,10 +5,10 @@
 // steckt im Set (`R.satz.schluessel`, nur beim Bass). Gemerkt wird alles unter `vk.lesen`: die Wahl (Schlüssel, Bereich, Klang), je Set der Stand mit den Rängen und dem Bestwert der
 // Challenge und der Stand je Note, beides je Schlüssel getrennt; ist der Speicher gesperrt, gilt der Stand bis zum Neuladen.
 /* global SY */
-import * as N from "../js/notenlesen.js?v=777d3e21";
-import * as A from "../js/abzeichen.js?v=777d3e21";
-import { medailleEl } from "../js/medaille.js?v=777d3e21";
-import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=777d3e21";
+import * as N from "../js/notenlesen.js?v=ebf94c5a";
+import * as A from "../js/abzeichen.js?v=ebf94c5a";
+import { medailleEl } from "../js/medaille.js?v=ebf94c5a";
+import { bahnSvg, platzSvg, zeilenSvg, rueckSvg, karteGruppenSvg, MARKEN_ZEICHEN, ZIEL_X, TAKT } from "./zeile.js?v=ebf94c5a";
 
 const $ = (id) => document.getElementById(id);
 const el = (name, klasse, text) => { const e = document.createElement(name); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };

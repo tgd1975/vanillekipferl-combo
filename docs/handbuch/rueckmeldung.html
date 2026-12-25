@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=777d3e21"></script>
+<script src="../js/thema.js?v=ebf94c5a"></script>
 <title>Die Rückmeldung · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=777d3e21">
-<link rel="stylesheet" href="../kopf.css?v=777d3e21">
-<link rel="stylesheet" href="handbuch.css?v=777d3e21">
+<link rel="stylesheet" href="../style.css?v=ebf94c5a">
+<link rel="stylesheet" href="../kopf.css?v=ebf94c5a">
+<link rel="stylesheet" href="handbuch.css?v=ebf94c5a">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -55,7 +55,8 @@
     <div class="tab"><table>
       <tr><th>Zeichen</th><th>Bedeutung</th></tr>
       <tr><td><span class="ok">✓</span></td><td class="lang">getroffen – richtiger Ton zur rechten Zeit</td></tr>
-      <tr><td><span class="near">⏱</span></td><td class="lang">richtiger Ton, aber zu früh oder zu spät</td></tr>
+      <tr><td><span class="near">⏱</span></td><td class="lang">richtiger Ton, aber zu früh oder zu spät – auch dann, wenn er so spät kommt, dass schon
+        die nächste Note dran ist</td></tr>
       <tr><td><span class="near">↑</span> <span class="near">↓</span></td><td class="lang">knapp zu hoch bzw. zu tief</td></tr>
       <tr><td><span class="bad">↑</span> <span class="bad">↓</span></td><td class="lang">falscher Ton, zu hoch bzw. zu tief</td></tr>
       <tr><td><span class="bad">–</span></td><td class="lang">nicht gehört</td></tr>
@@ -94,6 +95,17 @@
         <span class="k">üben</span> stellt genau diesen Takt als Schleife ein, auf 70 % Tempo und „immer wieder von
         vorn“ – zum Ausbessern im <a href="lernpfad.html#frei">freien Üben</a>.</li>
     </ul>
+
+    <h3 id="versatz">Alles gleich viel zu spät?</h3>
+    <p>Kommen die Töne einer Aufnahme alle ungefähr gleich viel zu spät (oder zu früh), steht unter dem Ergebnis ein
+      Satz dazu, etwa:</p>
+    <p class="tipp">Deine Töne kamen fast alle rund 450 ms zu spät – wahrscheinlich stimmt die eingestellte Verzögerung
+      nicht (60 ms, geschätzt). <span class="k">Mikro-Check</span></p>
+    <p>Meistens liegt es dann nicht an dir, sondern an der Zeit, die der Ton vom Gerät zum Ohr und zurück braucht.
+      <span class="k">Mikro-Check</span> öffnet Schritt 4, dort neu messen und noch einmal aufnehmen. Der Trainer rechnet
+      nichts von selbst um – die Töne bleiben „zu spät“. Der Satz kommt erst ab sechs richtigen Tönen und nur, wenn sie
+      von Anfang bis Ende ähnlich weit daneben liegen. Ist nur ein Stück verspätet oder wird es allmählich später, heißen
+      diese Töne „zu spät“, der Satz bleibt weg.</p>
 
     <h2 id="instrumente">Was je Instrument bewertet wird</h2>
     <div class="tab"><table>
@@ -136,8 +148,10 @@
       Fünfteln des Abstands zur Nachbarnote – im Tempo 100 (Viertel = 100, 0,15 s Abstand) also bis 0,06 s daneben. Alle anderen
       Stimmen bleiben bei jedem Tempo bei den Werten der Tabelle.</p>
     <p>Die Verzögerung zwischen Lautsprecher und Mikrofon zieht der Trainer ab – gemessen im
-      <a href="mikrofon.html#check">Mikro-Check</a>, Schritt 4. Stimmt das Timing dauernd in dieselbe Richtung nicht
-      (alles „zu spät“), lohnt es sich, den Mikro-Check zu wiederholen.</p>
+      <a href="mikrofon.html#check">Mikro-Check</a>, Schritt 4. Stimmt sie nicht, sagt er es (siehe
+      <a href="#versatz">Alles gleich viel zu spät?</a>). Fehlt am Ende der Aufnahme noch ein Ton,
+      hört er bis zu eine Sekunde weiter zu, damit auch ein später letzter Ton ankommt. Wer nicht warten will, tippt
+      gleich auf <span class="k">⏺ Aufnehmen</span> oder <span class="k">weiter ▶</span>.</p>
 
     <h2 id="merken">Was bleibt</h2>
     <ul>
@@ -159,6 +173,6 @@
     <a href="mikrofon.html">Mikrofon und Stimmgerät →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=777d3e21"></script>
+<script src="handbuch.js?v=ebf94c5a"></script>
 </body>
 </html>

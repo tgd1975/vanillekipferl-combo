@@ -210,6 +210,10 @@ Anschläge, deshalb nimmt der `Analysator` für Saitenstimmen mit solchen Noten 
 zusätzlich den spektralen Fluss (`fluss`), und „im Takt“ gilt für genau diese Stimmen höchstens bis 0,4 × Abstand (`TAKT_ANTEIL`; alle anderen unverändert); Tests mit einem
 erfundenen Stück in `tests/schnelle-noten.test.mjs`, Konzept [`konzept/erledigt/trainer.md`](konzept/erledigt/trainer.md) (Nachschärfung 2026-12-22).
 
+Richtig, aber zu spät gespielte Töne heißen „zu spät“, nicht „falsch“: `docs/js/zuordnung.js` findet den Versatz einer ganzen Aufnahme und
+einzelne verspätete Töne (Tests in `tests/zu-spaet.test.mjs`), die Verzögerung misst `verzoegerungMessen` in `docs/js/erkennung.js`
+(`tests/mikrocheck.test.mjs`); Regeln im Konzept, Abschnitte 5.2 und 6.3.
+
 Die Rechnungen um Takt und Zeit der Übungsseite (Takt 1 = erster voller Takt, „Auftakt“, Einzählen, Metronom-Betonung,
 Einrasten, Tempo-Bereich) und die Schlüssel der gemerkten Einstellungen je Stück und Stimme samt einmaliger Übernahme
 der alten stehen in `docs/js/uebung.js` (ohne Browser, Tests in `tests/uebung.test.mjs`).
