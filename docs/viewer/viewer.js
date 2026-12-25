@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=6a15ee22";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=6a15ee22";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=6a15ee22";
-import { mikroCheck } from "../js/mikrocheck.js?v=6a15ee22";
-import { wachHalter } from "../js/wach.js?v=6a15ee22";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=6a15ee22";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=6a15ee22";
-import * as A from "../js/abzeichen.js?v=6a15ee22";
-import * as K from "../js/kurs.js?v=6a15ee22";
-import * as WD from "../js/wiedergabe.js?v=6a15ee22";
-import * as ST from "./streifen.js?v=6a15ee22";
-import * as U from "../js/uebung.js?v=6a15ee22";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=6a15ee22";
-import * as L from "../js/liste.js?v=6a15ee22";
-import * as S from "../js/schutz.js?v=6a15ee22";
-import { abfrage } from "../js/schutzabfrage.js?v=6a15ee22";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=423f104a";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=423f104a";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=423f104a";
+import { mikroCheck } from "../js/mikrocheck.js?v=423f104a";
+import { wachHalter } from "../js/wach.js?v=423f104a";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=423f104a";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=423f104a";
+import * as A from "../js/abzeichen.js?v=423f104a";
+import * as K from "../js/kurs.js?v=423f104a";
+import * as WD from "../js/wiedergabe.js?v=423f104a";
+import * as ST from "./streifen.js?v=423f104a";
+import * as U from "../js/uebung.js?v=423f104a";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=423f104a";
+import * as L from "../js/liste.js?v=423f104a";
+import * as S from "../js/schutz.js?v=423f104a";
+import { abfrage } from "../js/schutzabfrage.js?v=423f104a";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -184,17 +184,13 @@ async function loadSheet() {
   if (!V.sheet.html) inner.appendChild(ende);   // Platz unten (platzUnten)
   neuMessen();
   if (V.part) {
-    // die Zeilen des Lernpfads (Schritte „Zeile n“) kommen, wo das Blatt sie nennt, aus der breiten Fassung – auf jedem Gerät dieselben
-    V.schritte = K.schritte(V.song, V.part, V.sheet.lines ? V.sheet.lines.map(([t0, t1]) => ({ t0, t1 })) : V.systems.map((s) => ({ t0: s.t0, t1: s.t1 })));
+    V.schritte = K.schritte(V.song, V.part);
     K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
     abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
-    // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben.
-    // Nur eine „Zeile n“ kann auf einem anderen Blatt andere Takte haben – dann gilt deren Bereich, sonst zählte die Aufnahme nicht
+    // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben
     const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
     if (gleich) {
-      const andereTakte = Math.abs(gleich.from - V.schritt.from) > 1e-6 || Math.abs(gleich.to - V.schritt.to) > 1e-6;
       V.schritt = gleich;
-      if (andereTakte && !V.frei) { V.bereich = { from: gleich.from, to: gleich.to }; V.pos = gleich.from; zeichneBereich(); }
     } else if (V.frei) { V.bereich = store.get("bereich", null, V.part.id); zeichneBereich(); }
     else waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part)), true);
   }
@@ -465,8 +461,8 @@ function taktGewaehlt(t) {
 
 // ------------------------------------------------------------------ Lernpfad
 // `stelle`: der Schritt wird dort geübt, wo ein Verweis steht (notengleicher Teil); ohne Angabe bleibt die Stelle beim selben
-// Schritt („nochmal“, nach dem Mikro-Check) und fällt bei einem anderen weg. V.schritt bleibt der Eintrag der Liste – „weiter“,
-// „zurück“ und das Pedal zählen von ihm aus.
+// Schritt („nochmal“, nach dem Mikro-Check) und fällt bei einem anderen weg. V.schritt bleibt der Eintrag der Liste; „weiter“,
+// „zurück“ und das Pedal zählen von der Stelle im Stück aus (K.platz).
 const amOrt = () => (V.stelle ? K.anStelle(V.schritt, V.stelle) : V.schritt);   // Bereich und Name, wie gerade geübt
 
 function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
@@ -488,7 +484,7 @@ function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
 
 // „weiter ▶“ und Pedal B; wohin, sagt K.nachSchritt. false: man bleibt im Schritt, weil zuerst noch langsam gilt
 function weiterGehen() {
-  const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt);
+  const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt, V.stelle);
   if (s !== V.schritt) { waehleSchritt(s); return true; }
   zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen)));
   return false;
@@ -529,7 +525,7 @@ function kopf() {
     $("schrittHinweis").classList.toggle("abz", !!V.abzMeldung);
     $("schrittHinweis").textContent = V.abzMeldung || (V.schritt.aufnahme ? `${jetzt.titel} · ⏺ Aufnehmen drücken` : "▶ Abspielen drücken und zuhören");
     const davor = V.stelle ? "" : K.davorText(V.schritt.davor);
-    $("schrittDavor").textContent = davor; $("schrittDavor").hidden = !davor;
+    $("schrittDavor").textContent = davor; $("schrittDavor").title = davor; $("schrittDavor").hidden = !davor;
   } else $("schrittDavor").hidden = true;
   const ul = $("schrittListe"); ul.innerHTML = "";
   let abs = null;
@@ -611,9 +607,9 @@ function pedalSeite() {
     startstopp, neustart,
     // voriger Schritt (beendet, was läuft); im ersten Schritt und beim freien Üben gibt es keinen
     zurueck() {
-      const i = V.schritte.indexOf(V.schritt);
-      if (V.frei || i < 1) return false;
-      waehleSchritt(V.schritte[i - 1]);
+      const davor = !V.frei && K.vorSchritt(V.schritte, V.schritt, V.stelle);
+      if (!davor) return false;
+      waehleSchritt(davor, false, null);
       return { knopf: "schrittName" };
     },
     // nächster Schritt wie der Knopf „weiter ▶“, aber nie von vorn: im letzten Schritt gibt es nur noch einen, solange ein
@@ -621,7 +617,7 @@ function pedalSeite() {
     weiter() {
       const i = V.schritte.indexOf(V.schritt);
       if (V.frei || i < 0) return false;
-      if (i + 1 >= V.schritte.length && K.nachSchritt(V.schritte, K.stand(V.song, V.part), V.schritt) === V.schritte[0]) return false;
+      if (i + 1 >= V.schritte.length && K.nachSchritt(V.schritte, K.stand(V.song, V.part), V.schritt, V.stelle) === V.schritte[0]) return false;
       return weiterGehen() && { knopf: "weiterBtn" };
     },
     fertig() {
@@ -1092,7 +1088,7 @@ function zusammenfassung(r, L) {
 // Ohne `melden` nur abgleichen (beim Öffnen: Nachträgliches, 7.3). → die Meldungen dieses Ereignisses
 function abzeichenPruefen(melden) {
   try {
-    const neu = A.abgleichen(localStorage, new Date(), V.stuecke).neu.filter((n) => n.id.startsWith("stueck."));
+    const neu = A.abgleichen(localStorage, new Date(), V.stuecke).neu.filter((n) => /^(stueck|langsam)\./.test(n.id));
     if (!melden) return [];
     V.abzMeldung = A.meldungBehalten(V.abzMeldung, neu, V.stuecke);
     return A.meldungen(neu, V.stuecke);

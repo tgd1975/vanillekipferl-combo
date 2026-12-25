@@ -976,7 +976,7 @@ MARKE = re.compile(r'<g transform="[^"]*">\s*<a xlink:href="vkblatt:([^"]*)">.*?
 def lochzeilen_bauen(s: dict, parts: list, takt: dict, laenge: float, kopf: dict, fuer_druck: bool) -> list:
     """[{"stimme", "seiten", "schmal", "zeilen"}] – das Blatt jeder Mundharmonika-Stimme (tools/lochzeile.py) aus ihren Notenereignissen:
     die breite Fassung (zwei Takte je Zeile; Browser und Druck), die schmale für das Handy (ein Takt je Zeile; nur ohne `fuer_druck`)
-    und die Zeilen der breiten Fassung (Anfang, Ende) für die Schritte „Zeile n“ des Lernpfads."""
+    und die Zeilen der breiten Fassung (Anfang, Ende)."""
     out = []
     for st in s["stimme"]:
         if st["art"] != "mundharmonika":
@@ -1046,8 +1046,8 @@ def export_viewer(lilypond: str, s: dict, tmp: pathlib.Path, aus: Ausgabe, loch_
         st = lz["stimme"]
         if st["kennung"] in soll:
             abbruch(f"Blatt „{st['kennung']}“ ist die Lochzeile und kommt nicht aus dem Notensatz")
-        # pagesNarrow: dieselbe Lochzeile mit einem Takt je Zeile für schmale Bildschirme; zeilen: die Zeilen der breiten Fassung,
-        # nach denen die Schritte „Zeile n“ des Lernpfads zählen (auf jedem Gerät dieselben)
+        # pagesNarrow: dieselbe Lochzeile mit einem Takt je Zeile für schmale Bildschirme; lines: die Zeilen der breiten Fassung
+        # (die Seite liest sie seit 2026-12-25 nicht mehr: der Lernpfad hängt nicht mehr an den Notenzeilen)
         blatt = {"id": st["kennung"], "title": st["name"], "pages": [], "pagesNarrow": [], "lines": lz["zeilen"],
                  "parts": [st["kennung"]], "print": True}
         for schluessel, svgs in (("pages", lz["seiten"]), ("pagesNarrow", lz["schmal"])):

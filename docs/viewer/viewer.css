@@ -155,7 +155,7 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .randleiste button { padding: 2px; }
   .pages { padding-bottom: 64px; }
 }
-/* Quer, breit genug (Konzept Layout, 4.3, E-5): Kopfleiste und Schritt-Zeile sind eine Zeile – „← Sopran · Schritt 3 von 18 ·
+/* Quer, breit genug (Konzept Layout, 4.3, E-5): Kopfleiste und Schritt-Zeile sind eine Zeile – „← Sopran · Schritt 3 von 21 ·
    Teil 2 langsam ▾ ★★☆ … weiter ▶ ? ☾ 🎙 fertig“ –, die Leiste bleibt unten. Der Wrapper .kopfbereich wird ein Raster; Kopf,
    Schritt-Zeile und Lernpfad-Zeilen lösen ihre Kästen auf (display: contents), ihre Bedienelemente stehen als Raster-Zellen
    nebeneinander. Name und Titel dürfen schrumpfen (… am Ende), alles Antippbare behält seine Größe. Schrittliste und
@@ -173,8 +173,10 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
     padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--kopf-ink); font-size: .95rem; font-weight: 700; }
   .kopfbereich #schrittName::before, .kopfbereich #freiText::before { content: "·"; margin-right: 8px; opacity: .7; }
   .kopfbereich #schrittSterne { grid-column: 4; white-space: nowrap; color: var(--kopf-akz); }
-  /* zweite Zeile nur in Schritten nach übersprungenen Takten: rückt in den Freiraum unter dem Namen (Antippen geht durch) */
-  .kopfbereich #schrittDavor { grid-column: 3 / -1; grid-row: 2; margin: -15px 0 -1px 8px; color: var(--kopf-ink); font-size: .8rem; line-height: 1.1; pointer-events: none; }
+  /* zweite Zeile nur in Schritten nach übersprungenen Takten: rückt in den Freiraum unter Titel und Name (Antippen geht durch),
+     endet vor „nochmal“ (Spalte 6) und kürzt sich auf schmalen Geräten mit … */
+  .kopfbereich #schrittDavor { grid-column: 2 / 6; grid-row: 2; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    margin: -15px 0 -1px 4px; color: var(--kopf-ink); font-size: .8rem; line-height: 1.1; pointer-events: none; }
   .kopfbereich .sp { grid-column: 5; margin: 0; }
   .kopfbereich #nochmalBtn { grid-column: 6; }
   .kopfbereich #weiterBtn, .kopfbereich #zumPfad { grid-column: 7; }

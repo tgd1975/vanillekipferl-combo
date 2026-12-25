@@ -162,9 +162,10 @@ Schrittzeile zu („frei üben“) und stellt alles selbst ein.
 |---|---|---|---|---|
 | Kennenlernen | Anhören (ohne Aufnahme) | ganzes Stück | Original | eigene Stimme laut, Begleitung leise |
 | Langsam | je Teil | die Takte des Teils | 70 % | Leitstimme + Klavier |
+| Langsam | je Gruppe aus drei Teilen (Zusammensetzen) | die Takte der Gruppe | 70 % | Leitstimme + Klavier |
 | Langsam | das ganze Stück | alles | 70 % | Leitstimme + Klavier |
 | Im Tempo | je Teil | die Takte des Teils | Original | Klavier + E-Bass, keine Leitstimme |
-| Im Tempo | je Notenzeile des Blatts (Zusammensetzen) | die Zeile | Original | Klavier + E-Bass |
+| Im Tempo | je Gruppe aus drei Teilen (Zusammensetzen) | die Takte der Gruppe | Original | Klavier + E-Bass, keine Leitstimme |
 | Im Tempo | das ganze Stück | alles | Original | Klavier + E-Bass, keine Leitstimme |
 | ~~Auftritt~~ | ~~ganzes Stück~~ | ~~alles~~ | ~~Original~~ | ~~alle anderen Stimmen~~ |
 
@@ -172,6 +173,15 @@ Schrittzeile zu („frei üben“) und stellt alles selbst ein.
 „zuerst muss das ganze stück in langsam sitzen, bevor wir es auf schneller probieren können“. Vorher je Teil langsam und
 gleich im Tempo, danach die Zeilen, dann das ganze Stück langsam und im Tempo. Kennungen der Schritte und gespeicherte
 Sterne bleiben.)*
+
+*(Geändert am 2026-12-25 – beide Durchgänge haben denselben Aufbau, und zusammengesetzt wird in Gruppen aus je drei Teilen
+des Lieds statt je Notenzeile des Blatts (1–3, 3–5, …; bleibt ein Rest, zuletzt die letzten drei; bei höchstens drei Teilen
+keine; notengleiche Gruppen einer Stimme zusammengelegt; eine Gruppe über das ganze Stück entfällt); Grund: Wunsch des
+Besitzers, „zusammensetzen sollte vielleicht ein bischen mehr auf einmal zusammen setzen … so ist fast weniger als in einem
+schritte geübt wird … das ist ein wiederholen“ und „wir brauchen alles im gleichen tempo … also auch zusammensetzen“.
+Kennungen `zusammen<k>-langsam` und `zusammen<k>-tempo`; Ergebnisse der alten `zeile<n>` verfallen. Sind Teile einer Stimme
+zusammengelegt, heißen die Gruppen nach ihren Takten („Takt 1–7“) statt nach Teil-Nummern. Die Zahl der Schritte für die
+Kachel trägt die Übungsseite beim nächsten Öffnen neu ein; bis dahin steht dort keine.)*
 
 *(Geändert am 2026-12-21 – „Auftritt“ wird zu „Ganzes Stück“ langsam und im Tempo, ohne die übrigen Stimmen; Grund: „Schritt 17 von 17
 Auftritt – das ist sinnlos … Auftritt ist hier nicht das Thema … der Block [Kacheln] ist das Üben, und drunter sollten
@@ -184,12 +194,14 @@ verfallen.)*
   „Stille Nacht“ sechs Teile: „Stille Nacht, heilige Nacht“ T1–3, „Alles schläft, einsam wacht“ T3–5, …, zuletzt T11–12
   bis zum Schluss). Der Name ist der Text der Zeile, die im Teil beginnt (die ersten zwei Takte). Sie stehen im
   Lied-JSON (`phrases`: Name, Takt von–bis), eingetragen einmal je Stück in `build.py`. Teile, die für eine Stimme
-  notengleich sind, werden zu einem Schritt zusammengelegt; an ihrer Stelle im Stück steht in der Schrittliste ein
-  Verweis ohne Nummer und ohne eigene Kennung („T49–53: dieselben Noten wie Teil 2 (T5–9)“, aufeinanderfolgende mit
-  demselben Vorbild in einer Zeile mit je einem Knopf), der den gemeinsamen Schritt dort üben lässt, und der Schritt
-  danach nennt die übersprungenen Takte. *(Geändert am 2026-12-25 – vorher standen die zusammengelegten Takte nur im
-  Namen des ersten Teils („gilt auch für …“); Grund: Meldung des Besitzers, „es fehlen zwischen teil 12 und teil 13
-  noch die takte 50, 51, 52“. Zahl der Schritte, Kennungen und gespeicherte Sterne bleiben.)* *(Geändert am 2026-12-21 – vorher: sechs Zweitakter, T1–2,
+  notengleich sind, werden zu einem Schritt zusammengelegt (ebenso notengleiche Zusammensetz-Gruppen); an ihrer Stelle im
+  Stück steht in der Schrittliste ein Verweis ohne Nummer und ohne eigene Kennung („T49–53: dieselben Noten wie Teil 2
+  (T5–9)“, aufeinanderfolgende mit demselben Vorbild in einer Zeile mit je einem Knopf), der den gemeinsamen Schritt dort
+  üben lässt, und der Schritt danach nennt die übersprungenen Takte und das Vorbild. „weiter“ und am Pedal „zurück“ zählen
+  von der Stelle im Stück aus; „gilt auch für …“ im Namen fasst zusammenhängende Bereiche zusammen („T5–53“).
+  *(Geändert am 2026-12-25 – vorher standen die zusammengelegten Takte nur im Namen des ersten Teils („gilt auch für …“,
+  jeder Bereich einzeln); Grund: Meldung des Besitzers, „es fehlen zwischen teil 12 und teil 13 noch die takte 50, 51,
+  52“. Zahl der Schritte, Kennungen und gespeicherte Sterne bleiben.)* *(Geändert am 2026-12-21 – vorher: sechs Zweitakter, T1–2,
   T3–4, …, ohne Überlappung; Grund: „sind die nicht ein bisschen kurz? T1-3, T3-5, T5-7, T7-9, … wäre besser – auch
   wegen der Überlappung“. Gespeicherte Sterne der alten Teile verfallen; Zeilen, „Anhören“ und „Auftritt“ bleiben.)*
 - Die Spuren der Tabelle gelten fürs Abspielen und, mit Kopfhörern, fürs Aufnehmen. Ohne Kopfhörer klingt beim

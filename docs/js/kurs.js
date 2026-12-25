@@ -1,8 +1,8 @@
-// Lernpfad: Schritte aus den Teilen des Lieds und den Notenzeilen des Blatts, Sterne und Stand je Gerät.
+// Lernpfad: Schritte aus den Teilen des Lieds, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=6a15ee22";
-import { bereichAnfang, taktGrenze, taktNr, letzterTakt } from "./uebung.js?v=6a15ee22";
+import { sterne } from "./bewertung.js?v=423f104a";
+import { bereichAnfang, taktGrenze } from "./uebung.js?v=423f104a";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
 // Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
@@ -21,7 +21,7 @@ export const SPUREN = {
 export const mitKopfhoerern = (einst) => !!einst && einst.headphones === true;
 
 // Instrumente, die für sich üben (`alone` im JSON): es klingt nur die eigene Stimme (kein Gesang, kein Bass, keine übrigen
-// Instrumente). Wo die eigene Stimme schweigt („im Tempo“, auch „Zeile n“), gibt das Metronom den Takt – ebenso in einem
+// Instrumente). Wo die eigene Stimme schweigt („im Tempo“, auch beim Zusammensetzen), gibt das Metronom den Takt – ebenso in einem
 // Stück ohne Begleitung und Bass (`song` angeben), wo sonst gar nichts klänge.
 //
 // Stück mit Gegenstimme (`duet` im JSON, `gegenstimme = true` in lied.toml, etwa Canon in D mit zwei Gitarren): geübt
@@ -44,16 +44,29 @@ export function spurenFuer(part, name, song) {
 const sameNotes = (a, b, offA, offB) => a.length === b.length &&
   a.every((n, i) => n.m === b[i].m && Math.abs(n.d - b[i].d) < 1e-6 && Math.abs(n.t - offA - (b[i].t - offB)) < 1e-6);
 
-// Verweise auf zusammengelegte Teile (siehe schritte): keine Schritte, haben keine Kennung und keinen eigenen Stand. Sie üben
-// den gemeinsamen Schritt `ziel` an ihrer Stelle im Stück.
+// Zusammensetzen (Wunsch des Besitzers, 2026-12-25: „ein bisschen mehr auf einmal“): je GRUPPE aufeinanderfolgende Teile des
+// Lieds, die nächste Gruppe beginnt mit dem letzten Teil der vorigen (1–3, 3–5, …). Bleibt am Ende ein Rest, sind es zuletzt
+// die letzten GRUPPE Teile. Bei höchstens GRUPPE Teilen keine: das wäre schon das ganze Stück. Ergebnis: [erster, letzter], ab 0.
+export const GRUPPE = 3;
+export function gruppen(anzahl) {
+  if (anzahl <= GRUPPE) return [];
+  const anfaenge = [];
+  for (let i = 0; i + GRUPPE <= anzahl; i += GRUPPE - 1) anfaenge.push(i);
+  if (anfaenge.at(-1) + GRUPPE < anzahl) anfaenge.push(anzahl - GRUPPE);
+  return anfaenge.map((a) => [a, a + GRUPPE - 1]);
+}
+
+// Verweise auf zusammengelegte Teile und Gruppen (siehe schritte): keine Schritte, sie haben keine Kennung und keinen eigenen
+// Stand. Sie üben den gemeinsamen Schritt `ziel` an ihrer Stelle im Stück.
 const takte = (s) => `T${s.von}–${s.bis}`;
 const spanne = (v) => takte({ von: v.stellen[0].von, bis: v.stellen.at(-1).bis });
+export const stellenName = takte;
 // Zeile der Schrittliste: „T49–53: dieselben Noten wie Teil 2 (T5–9)“
-export const verweisText = (v) => `${spanne(v)}: dieselben Noten wie Teil ${v.nr} (${takte(v)})`;
+export const verweisText = (v) => `${spanne(v)}: dieselben Noten wie ${v.wie}`;
 // Hinweis im Schritt nach der übersprungenen Stelle
 export function davorText(davor = []) {
-  if (davor.length === 1) return `${spanne(davor[0])} davor: dieselben Noten wie Teil ${davor[0].nr}`;
-  return davor.length ? `Davor: ${davor.map((v) => `${spanne(v)} wie Teil ${v.nr}`).join(", ")}` : "";
+  if (davor.length === 1) return `${spanne(davor[0])} davor: dieselben Noten wie ${davor[0].wie}`;
+  return davor.length ? `Davor: ${davor.map((v) => `${spanne(v)} wie ${v.wie}`).join(", ")}` : "";
 }
 // Die Schrittliste in der Reihenfolge des Stücks: je Eintrag { abschnitt, schritt } oder { abschnitt, verweis }
 export const eintraege = (liste) => liste.flatMap((schritt) => {
@@ -62,59 +75,91 @@ export const eintraege = (liste) => liste.flatMap((schritt) => {
 });
 // Der gemeinsame Schritt an der Stelle eines Verweises: gleiche Kennung (also gleicher Stand), Bereich und Name von dort
 export function anStelle(schritt, stelle) {
-  const langsam = schritt.abschnitt === "Langsam";
   return { ...schritt, from: stelle.from, to: stelle.to, kurz: `${schritt.kurz} · ${takte(stelle)}`,
-    titel: `${stelle.name} (${takte(stelle)}, dieselben Noten wie Teil ${stelle.nr}) – ${langsam ? "langsam" : "im Tempo"}` };
+    titel: `${stelle.titel} – ${schritt.abschnitt === "Langsam" ? "langsam" : "im Tempo"}` };
 }
-export const stellenName = takte;
+// Wo in der Liste man gerade steht: beim Schritt `aktuell` selbst, oder – an der Stelle eines Verweises geübt – zwischen den
+// Schritten dort, wo der Verweis steht (halbe Zahl). Davon zählen „weiter“ und „zurück“ (Knopf und Pedal).
+export function platz(liste, aktuell, stelle = null) {
+  if (stelle) {
+    const hier = (v) => v.ziel === aktuell.id && v.stellen.some((s) => Math.abs(s.from - stelle.from) < 1e-6);
+    for (let i = 0; i < liste.length; i++) {
+      if ((liste[i].davor || []).some(hier)) return i - 0.5;
+      if ((liste[i].danach || []).some(hier)) return i + 0.5;
+    }
+  }
+  return liste.indexOf(aktuell);
+}
+// „zurück“ (Pedal): der Schritt davor, oder null
+export const vorSchritt = (liste, aktuell, stelle = null) => liste[Math.ceil(platz(liste, aktuell, stelle)) - 1] || null;
 
 // Reihenfolge (geändert 2026-12-25, Wunsch des Besitzers): zuerst muss das ganze Stück langsam sitzen. Nach „Anhören“ alle
-// Teile und „Das ganze Stück“ langsam (Abschnitt „Langsam“), dann alle Teile, die Notenzeilen und „Das ganze Stück“ im Tempo
-// („Im Tempo“). Die Kennungen der Schritte hängen nicht an der Reihenfolge – gespeicherte Sterne gelten weiter.
-// „Das ganze Stück“ hat die Spuren wie „Teil – langsam“ bzw. „Zeile n“. Bis 2026-12-21 stand am Ende ein einzelner
-// Schritt „Auftritt“ mit allen übrigen Stimmen; seine Ergebnisse verfallen (stand()).
-/* schritte(song, part, zeilen) – zeilen: Notenzeilen des Blatts [{t0, t1}] (für „Zeile n“, das Zusammensetzen) */
-export function schritte(song, part, zeilen = []) {
-  const len = song.length, out = [];
-  out.push({ id: "anhoeren", abschnitt: "Kennenlernen", titel: "Anhören", from: 0, to: len, tempo: 1, spuren: "anhoeren", aufnahme: false });
-  // Teile – notengleiche Teile (für diese Stimme) werden zusammengelegt. Wo ein zusammengelegter Teil im Stück steht, merkt
-  // sich der eigene Schritt davor (`davor`) bzw. nach dem letzten dieser (`danach`) einen Verweis (geändert 2026-12-25,
-  // Meldung „es fehlen die Takte 50–52“); aufeinanderfolgende mit demselben Vorbild bilden einen Verweis.
-  const teile = [];
-  let offen = [];   // Verweise seit dem letzten eigenen Teil
-  for (const ph of song.phrases || []) {
-    const from = bereichAnfang(song, ph.from), to = taktGrenze(song, ph.to + 1);   // Teil 1 beginnt mit dem Auftakt
-    const notes = part.notes.filter((n) => n.t >= from - 1e-6 && n.t < to - 1e-6);
-    const gleich = teile.find((t) => sameNotes(t.notes, notes, t.from, from));
-    if (gleich) {
-      gleich.auch.push(`T${ph.from}–${ph.to}`);
-      const nr = teile.indexOf(gleich) + 1, stelle = { nr, von: ph.from, bis: ph.to, from, to, name: ph.name };
-      if (offen.at(-1)?.nr === nr) offen.at(-1).stellen.push(stelle);
-      else offen.push({ nr, von: gleich.von, bis: gleich.bis, stellen: [stelle] });
-      continue;
-    }
-    teile.push({ ...ph, von: ph.from, bis: ph.to, from, to, notes, auch: [], davor: offen, danach: [] });   // von/bis: Taktnummern, from/to: Zeiten
-    offen = [];
-  }
-  if (offen.length) teile.at(-1).danach = offen;
-  const teil = (t, i, art) => {
-    const name = `${t.name} (T${t.von}–${t.bis}${t.auch.length ? `, gilt auch für ${t.auch.join(", ")}` : ""})`;
-    const langsam = art === "langsam";
-    const ziel = (liste) => liste.map((v) => ({ ...v, ziel: `teil${v.nr}-${art}` }));
-    return { davor: ziel(t.davor), danach: ziel(t.danach), id: `teil${i + 1}-${art}`, abschnitt: langsam ? "Langsam" : "Im Tempo", titel: `${name} – ${langsam ? "langsam" : "im Tempo"}`,
-      kurz: `Teil ${i + 1} ${langsam ? "langsam" : "im Tempo"}`, from: t.from, to: t.to, tempo: langsam ? 0.7 : 1, spuren: langsam ? "langsam" : "imTempo", aufnahme: true };
+// Teile, die Zusammensetz-Gruppen und „Das ganze Stück“ langsam (Abschnitt „Langsam“), dann dasselbe im Tempo („Im Tempo“).
+// Die Kennungen der Schritte hängen nicht an der Reihenfolge – gespeicherte Sterne gelten weiter. Die Schritte hängen nur am
+// Lied und an der Stimme, nicht am Blatt: auf jedem Gerät dieselben. „Das ganze Stück“ hat die Spuren wie die Gruppen.
+// Frühere Schritte „Zeile n“ (je Notenzeile, bis 2026-12-25) und „Auftritt“ (bis 2026-12-21) verfallen (stand()).
+export function schritte(song, part) {
+  const len = song.length, phrasen = song.phrases || [];
+  // ein Bereich aus den Teilen von…bis (Taktnummern); der erste beginnt mit dem Auftakt
+  const bereich = (von, bis) => {
+    const from = bereichAnfang(song, von), to = taktGrenze(song, bis + 1);
+    return { von, bis, from, to, notes: part.notes.filter((n) => n.t >= from - 1e-6 && n.t < to - 1e-6) };
   };
-  teile.forEach((t, i) => out.push(teil(t, i, "langsam")));
-  out.push({ id: "ganz-langsam", abschnitt: "Langsam", titel: "Das ganze Stück – langsam", kurz: "Ganzes Stück langsam", from: 0, to: len, tempo: 0.7, spuren: "langsam", aufnahme: true });
-  teile.forEach((t, i) => out.push(teil(t, i, "tempo")));
-  // Zusammensetzen: je Notenzeile des Blatts (nur wenn es mehr als eine gibt)
-  if (zeilen.length > 1) {
-    zeilen.forEach((z, i) => {
-      const a = Math.max(1, taktNr(song, z.t0)), b = Math.max(1, letzterTakt(song, z.t1));
-      out.push({ id: `zeile${i + 1}`, abschnitt: "Im Tempo", titel: `Zeile ${i + 1} (T${a}–${b})`, kurz: `Zeile ${i + 1}`, from: z.t0, to: z.t1, tempo: 1, spuren: "zusammen", aufnahme: true });
+  // für diese Stimme notengleiche Bereiche werden zusammengelegt. Wo ein zusammengelegter im Stück steht, merkt sich der
+  // eigene davor (`davor`) bzw. der letzte eigene (`danach`, was nach ihm kommt) einen Verweis; aufeinanderfolgende mit
+  // demselben Vorbild bilden einen (geändert 2026-12-25, Meldung „es fehlen die Takte 50–52“).
+  const zusammenlegen = (liste) => {
+    const out = [];
+    let offen = [];   // Verweise seit dem letzten eigenen
+    for (const b of liste) {
+      const gleich = out.find((t) => sameNotes(t.notes, b.notes, t.from, b.from));
+      if (!gleich) { out.push({ ...b, davor: offen, danach: [] }); offen = []; continue; }
+      if (offen.at(-1)?.vorbild === gleich) offen.at(-1).stellen.push(b);
+      else offen.push({ vorbild: gleich, stellen: [b] });
+    }
+    if (offen.length) out.at(-1).danach = offen;
+    const verweise = out.flatMap((t) => [...t.davor, ...t.danach]);
+    for (const t of out) t.auch = verweise.filter((v) => v.vorbild === t).map(spanne);   // zusammenhängende Bereiche als einer
+    return out;
+  };
+  const auch = (t) => (t.auch.length ? `, gilt auch für ${t.auch.join(", ")}` : "");
+  const teile = zusammenlegen(phrasen.map((ph) => ({ ...ph, ...bereich(ph.from, ph.to) })));
+  // Gruppen aus den Teilen des Lieds (nicht aus den zusammengelegten: die liegen im Stück nicht nebeneinander); eine Gruppe
+  // über das ganze Stück entfällt
+  const gruppiert = zusammenlegen(gruppen(phrasen.length)
+    .map(([a, b]) => ({ erster: a + 1, letzter: b + 1, ...bereich(phrasen[a].from, phrasen[b].to) }))
+    .filter((g) => g.from > 1e-6 || g.to < len - 1e-6));
+  // Teil-Nummern nur, solange kein Teil dieser Stimme zusammengelegt ist (sonst zählte „Teil n“ anders als im Lied): dann die Takte
+  const nummern = teile.length === phrasen.length;
+
+  const out = [{ id: "anhoeren", abschnitt: "Kennenlernen", titel: "Anhören", from: 0, to: len, tempo: 1, spuren: "anhoeren", aufnahme: false }];
+  for (const art of ["langsam", "tempo"]) {
+    const langsam = art === "langsam", wort = langsam ? "langsam" : "im Tempo";
+    const schritt = (id, titel, kurz, from, to, spuren) => ({ id: `${id}-${art}`, abschnitt: langsam ? "Langsam" : "Im Tempo",
+      titel: `${titel} – ${wort}`, kurz: `${kurz} ${wort}`, from, to, tempo: langsam ? 0.7 : 1, spuren: langsam ? "langsam" : spuren, aufnahme: true });
+    // die Verweise eines Eintrags für diesen Abschnitt: `ziel` ist der gemeinsame Schritt, `wie` sein Name in der Verweis-Zeile,
+    // `titel` je Stelle der Name, unter dem er dort geübt wird
+    const verweise = (liste, eigene, kennung, wie, titel) => liste.map((v) => {
+      const i = eigene.indexOf(v.vorbild);
+      return { ziel: `${kennung}${i + 1}-${art}`, wie: wie(v.vorbild, i),
+        stellen: v.stellen.map((s) => ({ von: s.von, bis: s.bis, from: s.from, to: s.to, titel: titel(s, v.vorbild, i) })) };
     });
+    const teilVerweise = (liste) => verweise(liste, teile, "teil", (t, i) => `Teil ${i + 1} (${takte(t)})`,
+      (s, _, i) => `${s.name} (${takte(s)}, dieselben Noten wie Teil ${i + 1})`);
+    const werVon = (g) => (nummern ? `Teile ${g.erster}–${g.letzter}` : `Takt ${g.von}–${g.bis}`);
+    const gruppenVerweise = (liste) => verweise(liste, gruppiert, "zusammen", (g) => (nummern ? `${werVon(g)} (${takte(g)})` : werVon(g)),
+      (s, g) => `Zusammensetzen: ${werVon(s)} (${nummern ? `${takte(s)}, ` : ""}dieselben Noten wie ${werVon(g)})`);
+
+    teile.forEach((t, i) => out.push({ ...schritt(`teil${i + 1}`, `${t.name} (T${t.von}–${t.bis}${auch(t)})`, `Teil ${i + 1}`, t.from, t.to, "imTempo"),
+      davor: teilVerweise(t.davor), danach: teilVerweise(t.danach) }));
+    gruppiert.forEach((g, i) => {
+      const zusatz = !g.auch.length ? "" : nummern ? auch(g) : ` (gilt auch für ${g.auch.join(", ")})`;
+      const titel = nummern ? `${werVon(g)} (${takte(g)}${zusatz})` : `${werVon(g)}${zusatz}`;
+      out.push({ ...schritt(`zusammen${i + 1}`, `Zusammensetzen: ${titel}`, werVon(g), g.from, g.to, "zusammen"),
+        davor: gruppenVerweise(g.davor), danach: gruppenVerweise(g.danach) });
+    });
+    out.push(schritt("ganz", "Das ganze Stück", "Ganzes Stück", 0, len, "zusammen"));
   }
-  out.push({ id: "ganz-tempo", abschnitt: "Im Tempo", titel: "Das ganze Stück – im Tempo", kurz: "Ganzes Stück im Tempo", from: 0, to: len, tempo: 1, spuren: "zusammen", aufnahme: true });
   return out;
 }
 
@@ -122,6 +167,9 @@ const key = (song, part) => `vk.kurs.${song.id}.${part.id}`;
 // teile: 2 = Teile von drei Takten mit Überlappung (T1–3, T3–5, …). Ergebnisse der alten Zweitakter-Teile
 // (`teil<n>-…`) gelten für die neuen nicht und werden beim Lesen verworfen; alles andere bleibt.
 export const TEILE_STAND = 2;
+// aufbau: zu welcher Liste der Schritte die gemerkte Zahl `n` gehört (2 = mit Zusammensetz-Gruppen). Eine ältere Zahl wird
+// beim Lesen verworfen, sonst stünde auf der Kachel „von n“ der alten Liste; die Übungsseite trägt die neue beim Öffnen ein.
+export const AUFBAU = 2;
 export function stand(song, part) {
   let st;
   try { st = JSON.parse(localStorage.getItem(key(song, part))); } catch { st = null; }
@@ -133,6 +181,8 @@ export function stand(song, part) {
     st.teile = TEILE_STAND;
   }
   delete st.schritte.auftritt;   // ersetzt durch „Ganzes Stück“ (2026-12-21): zählt nicht mehr im Stand der Kachel
+  for (const id of Object.keys(st.schritte)) if (/^zeile\d+$/.test(id)) delete st.schritte[id];   // „Zeile n“ gibt es nicht mehr (2026-12-25)
+  if (st.aufbau !== AUFBAU) delete st.n;
   return st;
 }
 function speichern(song, part, st) { try { localStorage.setItem(key(song, part), JSON.stringify(st)); } catch { /* egal */ } }
@@ -155,7 +205,7 @@ export function eintragen(song, part, schritt, pct, gesamt) {
     neu.sterne = sterne(neu.best);
   }
   st.schritte[schritt.id] = neu;
-  if (gesamt) st.n = gesamt;
+  if (gesamt) { st.n = gesamt; st.aufbau = AUFBAU; }
   speichern(song, part, st);
   return neu;
 }
@@ -168,13 +218,15 @@ export function naechster(liste, st) {
 // langsamen: zum nächsten offenen danach, sonst zum ersten offenen davor – auch von einem Tempo-Schritt aus. Ist `aktuell`
 // der einzige noch offene langsame, kommt er selbst zurück: man bleibt, und die Seite sagt warum (zuerstLangsamText).
 // Sind alle langsamen geschafft: der nächste offene danach, sonst der folgende, nach dem letzten wieder der erste.
-// Ein offenes „Anhören“ sperrt nichts; in der Schrittliste bleibt jeder Schritt frei wählbar.
-export function nachSchritt(liste, st, aktuell) {
-  const i = liste.indexOf(aktuell);
+// Ein offenes „Anhören“ sperrt nichts; in der Schrittliste bleibt jeder Schritt frei wählbar. Wird `aktuell` an der Stelle
+// eines Verweises geübt (`stelle`), zählt „danach“ und „davor“ von dieser Stelle im Stück (platz).
+export function nachSchritt(liste, st, aktuell, stelle = null) {
+  const p = platz(liste, aktuell, stelle);
+  const danach = liste.slice(Math.floor(p) + 1), davor = liste.slice(0, Math.max(0, Math.ceil(p)));
   const offen = (s) => !geschafft(s, st);
-  const langsam = (s) => s.abschnitt === "Langsam" && offen(s);
-  if (liste.some(langsam)) return liste.slice(i + 1).find(langsam) || liste.slice(0, Math.max(0, i)).find(langsam) || aktuell;
-  return liste.slice(i + 1).find(offen) || liste[i + 1] || liste[0];
+  const langsam = (s) => s.abschnitt === "Langsam" && s !== aktuell && offen(s);
+  if (liste.some((s) => s.abschnitt === "Langsam" && offen(s))) return danach.find(langsam) || davor.find(langsam) || aktuell;
+  return danach.find(offen) || danach[0] || liste[0];
 }
 // Der Hinweis dazu. `mitSternen`: der Schritt braucht ★★ (Mikrofon an oder schon einmal damit aufgenommen), sonst reicht „geübt“
 export const zuerstLangsamText = (mitSternen) => (mitSternen
@@ -186,12 +238,13 @@ export function setzeFertig(song, part, an) {
 }
 
 // `nTeile`: die Zahl der Teile im Tempo (Schritte `teil<k>-tempo`) – nur die Übungsseite kennt sie (sie hängt an den Notendaten); die Seite „Abzeichen“
-// braucht sie für „Alle Teile“ (Konzept abzeichen.md 7.2). `n` ist 3 + 2 × Teile + Notenzeilen und nicht eindeutig umkehrbar.
+// braucht sie für „Alle Teile“ (Konzept abzeichen.md 7.2). `n` ist 3 + 2 × (Teile + Gruppen) und nicht eindeutig umkehrbar.
 export const anzahlTeile = (liste) => liste.filter((s) => /^teil\d+-tempo$/.test(s.id)).length;
 export function merkeAnzahl(song, part, n, nTeile) {
   const st = stand(song, part);
   if (st.n === n && (nTeile === undefined || st.nTeile === nTeile)) return;
   st.n = n;
+  st.aufbau = AUFBAU;
   if (nTeile !== undefined) st.nTeile = nTeile;
   speichern(song, part, st);
 }

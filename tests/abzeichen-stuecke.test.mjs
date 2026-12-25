@@ -1,5 +1,5 @@
 // Abzeichen Stufe 2 (Konzept konzept/erledigt/abzeichen.md 4.1, 4.2, 5.3, 6.2, 6.3, 7.2, 7.3, E-2, E-3, E-9, E-10, E-12): die Stücke – Medaille je Stück und Stimme
-// (Alle Teile, Ganzes Stück, Auftrittsreif), „Lied gesungen“, „Zweite Stimme“, das Motiv je Stück, `nTeile` im Lernpfad und der Aufbau der Seiten aus den Quelltexten.
+// (Alle Teile, Ganzes Stück, Auftrittsreif) und daneben die für „langsam“ (Alle Teile, Ganzes Stück, Sitzt sicher), „Lied gesungen“, „Zweite Stimme“, das Motiv je Stück, `nTeile` im Lernpfad und der Aufbau der Seiten aus den Quelltexten.
 // Alles Rechnen steht in docs/js/abzeichen.js ohne Browser; der Stand der Übungsseite kommt über kurs.js (mit einem Speicher als `localStorage`).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -36,12 +36,13 @@ const LISTE = { stuecke: [
 ] };
 const ST = A.stueckeVon(LISTE);
 const SN = (id) => `stueck.stille-nacht.${id}`;
+const LN = (id) => `langsam.stille-nacht.${id}`;
 
 // Stand der Übungsseite: Teile (alle im Tempo), „Ganzes Stück im Tempo“ mit best %, aufgebaut über kurs.js-Format
 const R = (best) => ({ geuebt: true, mitMikro: true, best, sterne: sterne(best), letzt: best });
 const OHNE = { geuebt: true };   // ohne Mikrofon bis zum Ende gelaufen
 function kurs(schritte, extra = {}) { return { teile: K.TEILE_STAND, schritte, n: 15, ...extra }; }
-const teileAlle = (n, wert) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`teil${i + 1}-tempo`, wert]));
+const teileAlle = (n, wert, art = "tempo") => Object.fromEntries(Array.from({ length: n }, (_, i) => [`teil${i + 1}-${art}`, wert]));
 const kursKey = (s, p) => `vk.kurs.${s}.${p}`;
 const ctxVon = (sp, liste = LISTE) => A.lies(sp, A.leseStand(sp), liste);
 const medaillen = (sp, liste = LISTE) => A.medaillen(ctxVon(sp, liste));
@@ -71,8 +72,8 @@ test("Eine Medaille je Stimme mit Stand, offen mit Fortschritt – nur für Stim
   assert.deepEqual(medaillen(speicher()).filter((m) => m.bereich === "stuecke"), [], "nichts geübt: keine Medaille");
   const sp = speicher({ [kursKey("stille-nacht", "sopran")]: kurs({}, { nTeile: 6 }) });
   const ms = medaillen(sp).filter((m) => m.bereich === "stuecke");
-  assert.deepEqual(ms.map((m) => m.id), [SN("sopran")], "die Gitarre wurde nie geöffnet: keine offene Medaille");
-  const m = ms[0];
+  assert.deepEqual(ms.map((m) => m.id), [LN("sopran"), SN("sopran")], "die Gitarre wurde nie geöffnet: keine offene Medaille; „langsam“ steht vor „im Tempo“");
+  const m = ms[1];
   assert.equal(m.rang, null);
   assert.equal(m.motiv, "⭐");
   assert.equal(m.zeichen, "🎤");
@@ -164,11 +165,13 @@ test("TEILE_STAND alt: Ergebnisse der Teile und nTeile gelten nicht (wie der Ler
 });
 
 test("Kaputter Stand der Übungsseite: Müll, falsche Typen – keine Medaille, kein Fehler", () => {
-  for (const roh of ["{kaputt", "null", "[1]", '"x"', "5", '{"schritte":5}', '{"teile":2,"schritte":{"ganz-tempo":5,"teil1-tempo":null},"nTeile":"6"}', '{"teile":2,"schritte":{"ganz-tempo":{"mitMikro":true,"best":"viel"}},"nTeile":-3}']) {
+  for (const roh of ["{kaputt", "null", "[1]", '"x"', "5", '{"schritte":5}', '{"teile":2,"schritte":{"ganz-tempo":5,"teil1-tempo":null},"nTeile":"6"}', '{"teile":2,"schritte":{"ganz-tempo":{"mitMikro":true,"best":"viel"},"ganz-langsam":{"mitMikro":true,"best":"viel"},"teil1-langsam":7},"nTeile":-3}']) {
     const sp = speicher({ [kursKey("stille-nacht", "sopran")]: roh });
     assert.doesNotThrow(() => medaillen(sp), roh);
-    const m = finde(sp, SN("sopran"));
-    assert.ok(!m || m.rang === null, roh);
+    for (const id of [SN("sopran"), LN("sopran")]) {
+      const m = finde(sp, id);
+      assert.ok(!m || m.rang === null, roh);
+    }
   }
   assert.doesNotThrow(() => A.lies({ getItem: () => { throw new Error("gesperrt"); } }, A.leseStand({ getItem: () => null }), LISTE));
   assert.deepEqual(medaillen(speicher(), { stuecke: "kaputt" }), []);
@@ -210,9 +213,9 @@ test("Nachträglich (7.3): Silber, Gold und Lied aus dem vorhandenen Stand beim 
 test("kurs.js: `nTeile` neben `n` in vk.kurs.<stück>.<stimme> (merkeAnzahl), nur bei Änderung geschrieben; Zahl der Teile = Schritte `teil<k>-tempo`", () => {
   const song = JSON.parse(readFileSync(join(WURZEL, "docs/songs/stille-nacht.json"), "utf8"));
   const part = song.parts.find((p) => p.id === "sopran");
-  const liste = K.schritte(song, part, []);
+  const liste = K.schritte(song, part);
   assert.equal(K.anzahlTeile(liste), 6);
-  assert.equal(K.anzahlTeile(K.schritte(song, song.parts.find((p) => p.id === "klavier"), [])) > 0, true);
+  assert.equal(K.anzahlTeile(K.schritte(song, song.parts.find((p) => p.id === "klavier"))) > 0, true);
   globalThis.localStorage = speicher();
   try {
     K.merkeAnzahl(song, part, liste.length, K.anzahlTeile(liste));
@@ -332,6 +335,150 @@ test("Zweite Stimme: zwei Stimmen verschiedener Art auf Silber; Alt 1 + Alt 2 od
   assert.equal(finde(sp, "stueck.stille-nacht.zweite").rang, "silber");
 });
 
+// ---------------------------------------------------------------- Die Medaille „langsam“ (4.1)
+const L = (schritte, extra = { nTeile: 6 }, stimme = "sopran") => speicher({ [kursKey("stille-nacht", stimme)]: kurs(schritte, extra) });
+
+test("Langsam: eigene Medaille je Stimme mit 🐢, Motiv des Stücks, Link zur Übungsseite; offen mit Fortschritt", () => {
+  const m = finde(L({ ...teileAlle(4, OHNE, "langsam") }), LN("sopran"));
+  assert.equal(m.rang, null);
+  assert.equal(m.titel, "Sopran · Stille Nacht (2026) · langsam");
+  assert.equal(m.kurz, "Sopran · langsam", "der Name unter der Medaille unterscheidet sie von der Tempo-Medaille");
+  assert.equal(finde(L({}), SN("sopran")).kurz, "Sopran");
+  assert.equal(m.motiv, "⭐");
+  assert.equal(m.zeichen, "🐢");
+  assert.deepEqual(m.raenge, [{ rang: "bronze", name: "Alle Teile" }, { rang: "silber", name: "Ganzes Stück" }, { rang: "gold", name: "Sitzt sicher" }]);
+  assert.equal(m.blase.zeilen[0], "Bronze „Alle Teile“: 4 von 6 Teilen langsam");
+  assert.equal(m.unter, "Bronze: 4 von 6");
+  assert.deepEqual(m.blase.link, { text: "Zur Übungsseite", href: "viewer/?song=stille-nacht&part=sopran" });
+  assert.equal(finde(L({}, { nTeile: 6 }, "uke-low"), LN("uke-low")).kurz, "Ukulele · low G · langsam");
+});
+
+test("Langsam, Bronze: jeder Teil langsam geschafft (★★ mit Mikrofon oder „geübt“ ohne); Silber und Gold brauchen „Das ganze Stück – langsam“ mit Mikrofon", () => {
+  assert.equal(finde(L({ ...teileAlle(6, OHNE, "langsam"), "teil3-langsam": R(79) }), LN("sopran")).rang, null);
+  const m = finde(L({ ...teileAlle(6, OHNE, "langsam"), "teil3-langsam": R(80), "ganz-langsam": OHNE }), LN("sopran"));
+  assert.equal(m.rang, "bronze");
+  assert.equal(m.rangName, "Alle Teile");
+  assert.equal(m.naechster.text, "Silber „Ganzes Stück“: braucht eine Aufnahme mit Mikrofon („Das ganze Stück – langsam“)");
+  assert.equal(m.naechster.kurz, "Silber: Aufnahme nötig");
+});
+
+test("Langsam, Silber ab 80 %, Gold „Sitzt sicher“ ab 95 %; höher schließt niedriger ein", () => {
+  const nur = (best) => finde(L({ "ganz-langsam": R(best) }), LN("sopran"));
+  assert.equal(nur(79).rang, null);
+  assert.equal(finde(L({ ...teileAlle(6, OHNE, "langsam"), "ganz-langsam": R(79) }), LN("sopran")).blase.zeilen.at(-1), "Silber „Ganzes Stück“: bisher 79 %, gebraucht 80 %");
+  const s = nur(80);
+  assert.equal(s.rang, "silber");
+  assert.equal(s.rangName, "Ganzes Stück");
+  assert.deepEqual(s.erreicht.map((e) => e.rang), ["bronze", "silber"]);
+  assert.equal(s.naechster.text, "Gold „Sitzt sicher“: bisher 80 %, gebraucht 95 %");
+  assert.equal(nur(94).rang, "silber");
+  const g = nur(95);
+  assert.equal(g.rang, "gold");
+  assert.equal(g.rangName, "Sitzt sicher");
+  assert.deepEqual(g.erreicht.map((e) => e.rang), ["bronze", "silber", "gold"]);
+  assert.equal(g.naechster, null);
+});
+
+test("Langsam und im Tempo sind unabhängig: ein Rang im einen gibt keinen im anderen, weder gerechnet noch gespeichert", () => {
+  const tempo = L({ ...teileAlle(6, OHNE), "ganz-tempo": R(99) });
+  assert.equal(finde(tempo, LN("sopran")).rang, null);
+  assert.equal(finde(tempo, LN("sopran")).unter, "Bronze: 0 von 6");
+  assert.deepEqual([...new Set(A.abgleichen(tempo, T0, LISTE).neu.map((n) => n.id))], [SN("sopran")]);
+  const langsam = L({ ...teileAlle(6, OHNE, "langsam"), "ganz-langsam": R(99) });
+  assert.equal(finde(langsam, SN("sopran")).rang, null);
+  assert.equal(finde(langsam, SN("sopran")).unter, "Bronze: 0 von 6");
+  assert.deepEqual([...new Set(A.abgleichen(langsam, T0, LISTE).neu.map((n) => n.id))], [LN("sopran")]);
+});
+
+test("Langsam zählt nicht für „Zweite Stimme“: nur die Tempo-Medaille", () => {
+  const stand = (schritte) => speicher(Object.fromEntries(["sopran", "gitarre"].map((p) => [kursKey("stille-nacht", p), kurs(schritte, { nTeile: 6 })])));
+  const sp = stand({ "ganz-langsam": R(99) });
+  A.abgleichen(sp, T0, LISTE);
+  const z = finde(sp, "stueck.stille-nacht.zweite");
+  assert.equal(z.rang, null);
+  assert.equal(z.unter, "Silber: 0 von 2");
+  assert.equal(abz(sp).erreicht["stueck.stille-nacht.zweite"], undefined);
+  assert.equal(finde(sp, "langsam.stille-nacht.zweite"), undefined, "eine zweite „Zweite Stimme“ gibt es nicht");
+  assert.equal(finde(stand({ "ganz-tempo": R(85) }), "stueck.stille-nacht.zweite").rang, "silber");
+});
+
+test("Langsam nachträglich aus dem vorhandenen Stand, einmal, mit dem Zeitpunkt des Erkennens; der Rang bleibt, gespeicherte Tempo-Ränge bleiben unangetastet", () => {
+  const sp = speicher({
+    [kursKey("stille-nacht", "sopran")]: kurs({ ...teileAlle(6, OHNE, "langsam"), "ganz-langsam": R(83) }, { nTeile: 6 }),
+    [A.KEY]: { v: 1, erreicht: { [SN("sopran")]: { bronze: "2026-12-20T10:00:00" } } },
+  });
+  assert.deepEqual(A.abgleichen(sp, T0, LISTE).neu, [{ id: LN("sopran"), rang: "bronze" }, { id: LN("sopran"), rang: "silber" }]);
+  assert.deepEqual(abz(sp).erreicht, { [SN("sopran")]: { bronze: "2026-12-20T10:00:00" }, [LN("sopran")]: { bronze: Z0, silber: Z0 } });
+  assert.deepEqual(A.abgleichen(sp, T1, LISTE).neu, []);
+  sp.removeItem(kursKey("stille-nacht", "sopran"));
+  const m = finde(sp, LN("sopran"));
+  assert.equal(m.rang, "silber");
+  assert.equal(m.blase.zeilen[0], "Silber „Ganzes Stück“ seit 22.12.2026");
+  assert.equal(m.unter, "Silber 22.12.");
+});
+
+test("Langsam ohne `nTeile` und mit altem TEILE_STAND: Teile zählen nicht, „Ganzes Stück“ schon", () => {
+  const ohne = speicher({ [kursKey("stille-nacht", "sopran")]: kurs(teileAlle(6, OHNE, "langsam")) });
+  assert.equal(finde(ohne, LN("sopran")).rang, null);
+  assert.equal(finde(ohne, LN("sopran")).blase.zeilen[0], "Teile: Übungsseite einmal öffnen");
+  assert.equal(finde(ohne, LN("sopran")).unter, "Bronze: Seite öffnen");
+  const alt = { teile: K.TEILE_STAND - 1, schritte: { ...teileAlle(6, OHNE, "langsam"), "ganz-langsam": R(96) }, nTeile: 6 };
+  const sp = speicher({ [kursKey("stille-nacht", "sopran")]: alt });
+  assert.equal(finde(sp, LN("sopran")).rang, "gold", "Das ganze Stück bleibt, wie im Lernpfad");
+  const nurTeile = speicher({ [kursKey("stille-nacht", "sopran")]: { ...alt, schritte: teileAlle(6, OHNE, "langsam") } });
+  assert.equal(finde(nurTeile, LN("sopran")).rang, null);
+});
+
+test("Langsam mit den Schritten aus kurs.js: Teile und ganzes Stück langsam geben Bronze und Silber, die Meldung nennt „langsam“", () => {
+  const song = JSON.parse(readFileSync(join(WURZEL, "docs/songs/stille-nacht.json"), "utf8"));
+  const part = song.parts.find((p) => p.id === "sopran"), liste = K.schritte(song, part);
+  assert.equal(liste.find((s) => s.id === "ganz-langsam").titel, "Das ganze Stück – langsam", "der Name in der Sprechblase ist der des Schritts");
+  globalThis.localStorage = speicher();
+  try {
+    K.merkeAnzahl(song, part, liste.length, K.anzahlTeile(liste));
+    for (let i = 1; i <= K.anzahlTeile(liste); i++) K.eintragen(song, part, liste.find((s) => s.id === `teil${i}-langsam`), null, liste.length);
+    assert.deepEqual(A.abgleichen(localStorage, T0, LISTE).neu, [{ id: LN("sopran"), rang: "bronze" }]);
+    K.eintragen(song, part, liste.find((s) => s.id === "ganz-langsam"), 97, liste.length);
+    assert.deepEqual(A.abgleichen(localStorage, T1, LISTE).neu, [{ id: LN("sopran"), rang: "silber" }, { id: LN("sopran"), rang: "gold" }]);
+  } finally { delete globalThis.localStorage; }
+});
+
+test("Abzeichen und Zusammensetzen: nur `teil<k>-…` zählt für „Alle Teile“, Gruppen und alte „Zeile n“ nicht; das Verwerfen von `n` und `zeile<n>` ändert keine Medaille", () => {
+  const song = JSON.parse(readFileSync(join(WURZEL, "docs/songs/stille-nacht.json"), "utf8"));
+  const part = song.parts.find((p) => p.id === "sopran"), liste = K.schritte(song, part);
+  assert.equal(K.anzahlTeile(liste), 6, "die Gruppen zählen nicht als Teile");
+  assert.equal(liste.filter((s) => /^teil\d+-langsam$/.test(s.id)).length, K.anzahlTeile(liste), "langsam so viele Teile wie im Tempo");
+  // alles außer den Teilen geschafft (ohne Mikrofon): keine Medaille, 0 von 6
+  const ohneTeile = Object.fromEntries([...liste.filter((s) => /^zusammen\d+-/.test(s.id)).map((s) => s.id), "zeile1", "zeile2"].map((id) => [id, OHNE]));
+  assert.equal(Object.keys(ohneTeile).length, 8);
+  const sp = speicher({ [kursKey("stille-nacht", "sopran")]: kurs(ohneTeile, { n: 18, nTeile: 6 }) });
+  for (const id of [LN("sopran"), SN("sopran")]) {
+    assert.equal(finde(sp, id).rang, null, id);
+    assert.equal(finde(sp, id).unter, "Bronze: 0 von 6", id);
+  }
+  // ein alter Stand mit „Zeile n“ und Teilen: Übungsseite öffnen (stand() verwirft `n` und `zeile<n>`), die Medaillen bleiben gleich
+  const alt = speicher({ [kursKey("stille-nacht", "sopran")]: kurs({ ...teileAlle(6, OHNE, "langsam"), "ganz-langsam": R(83), zeile1: R(99) }, { n: 18, nTeile: 6 }) });
+  const bild = () => [LN("sopran"), SN("sopran")].map((id) => [finde(alt, id).rang, finde(alt, id).unter]);
+  const vorher = bild();
+  assert.deepEqual(vorher.map(([rang]) => rang), ["silber", null]);
+  assert.equal(vorher[1][1], "Bronze: 0 von 6");
+  globalThis.localStorage = alt;
+  try { K.merkeAnzahl(song, part, liste.length, K.anzahlTeile(liste)); } finally { delete globalThis.localStorage; }
+  const gemerkt = JSON.parse(alt.getItem(kursKey("stille-nacht", "sopran")));
+  assert.deepEqual([gemerkt.n, gemerkt.nTeile, gemerkt.schritte.zeile1], [21, 6, undefined]);
+  assert.deepEqual(bild(), vorher);
+});
+
+test("Langsam, Meldungen: „🏅 Sopran · Stille Nacht · langsam ist jetzt Silber: Ganzes Stück“", () => {
+  const st = ST.filter((s) => s.id !== "stille-nacht-2025");
+  assert.equal(A.meldungText(LN("sopran"), "bronze", st), "🏅 Sopran · Stille Nacht · langsam ist jetzt Bronze: Alle Teile");
+  assert.equal(A.meldungText(LN("sopran"), "silber", st), "🏅 Sopran · Stille Nacht · langsam ist jetzt Silber: Ganzes Stück");
+  assert.equal(A.meldungText(LN("sopran"), "gold", st), "🏅 Sopran · Stille Nacht · langsam ist jetzt Gold: Sitzt sicher");
+  assert.equal(A.meldungText("langsam.stille-nacht.zweite", "silber", st), "");
+  assert.equal(A.meldungText("langsam.gibts.nicht", "silber", st), "");
+  assert.deepEqual(A.meldungen([{ id: LN("sopran"), rang: "bronze" }, { id: LN("sopran"), rang: "silber" }], st), ["🏅 Sopran · Stille Nacht · langsam ist jetzt Silber: Ganzes Stück"]);
+});
+
 // ---------------------------------------------------------------- Meldungen (6.3)
 test("Meldungen: „🏅 Sopran · Stille Nacht ist jetzt Silber: Ganzes Stück“ – je Medaille nur der höchste neue Rang", () => {
   const st = ST.map((s) => (s.id === "stille-nacht" ? { ...s, year: 2026 } : s)).filter((s) => s.id !== "stille-nacht-2025");   // ohne den Namensvetter aus 2025
@@ -368,11 +515,11 @@ test("Gruppen: die Stücke des aktuellen Jahres zuerst, je Stück ein Block, die
   assert.equal(g[0].gruppe.titel, "Stücke 2026");
   assert.equal(g.at(-1).gruppe.titel, "Frühere Jahre");
   assert.deepEqual(g[0].untergruppen.map((u) => u.titel), ["Stille Nacht (2026)", "Canon in D"]);
-  assert.deepEqual(g[0].untergruppen[0].medaillen.map((m) => m.id), [SN("sopran"), SN("gitarre"), "lied.stille-nacht.sopran", "stueck.stille-nacht.zweite"], "Stimmen, dann Lieder, dann Zweite Stimme");
+  assert.deepEqual(g[0].untergruppen[0].medaillen.map((m) => m.id), [LN("sopran"), SN("sopran"), LN("gitarre"), SN("gitarre"), "lied.stille-nacht.sopran", "stueck.stille-nacht.zweite"], "Stimmen (je langsam, dann im Tempo), dann Lieder, dann Zweite Stimme");
   assert.equal(g[0].untergruppen[0].stueck, "stille-nacht");
-  assert.deepEqual(A.zaehlen(g[0].medaillen), { n: 2, von: 5 }, "Sopran (Silber) und Lied (Bronze); Gitarre, Zweite Stimme und die Gitarre im Canon sind offen");
+  assert.deepEqual(A.zaehlen(g[0].medaillen), { n: 2, von: 8 }, "Sopran im Tempo (Silber) und Lied (Bronze); Sopran langsam, Gitarre, Zweite Stimme und die Gitarre im Canon sind offen");
   assert.deepEqual(g.at(-1).untergruppen.map((u) => u.titel), ["Stille Nacht (2025)"]);
-  assert.deepEqual(A.zaehlen(g.at(-1).medaillen), { n: 1, von: 1 });
+  assert.deepEqual(A.zaehlen(g.at(-1).medaillen), { n: 1, von: 2 });
 });
 
 test("Die Reihe der Startseite zeigt die Stück-Medaillen mit, die zuletzt gestiegene zuerst", () => {
@@ -413,6 +560,7 @@ test("Übungsseite: prüft nach jeder bewerteten Aufnahme und nach einem Durchga
   assert.match(v, /A\.meldungBehalten\(V\.abzMeldung, neu, V\.stuecke\)/, "ein Ereignis ohne Neues leert die Meldung nicht");
   assert.match(v, /V\.stuecke = A\.stueckeVon\(liste\)/);
   assert.match(v, /a\.href = "\.\.\/abzeichen\/"/, "Link zur Liste in der Zusammenfassung");
+  assert.match(v, /\.neu\.filter\(\(n\) => \/\^\(stueck\|langsam\)\\\.\/\.test\(n\.id\)\)/, "meldet beide Medaillen der Stimme: im Tempo und langsam");
   // der Link steht nur in der Zusammenfassung (nach der Aufnahme), nicht in der Schrittzeile
   assert.ok(!/schrittHinweis[^\n]*abzeichen\//.test(v));
   // die Meldung wird bei einem anderen Schritt und bei einem neuen Lauf geleert

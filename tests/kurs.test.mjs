@@ -3,9 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { stuecke } from "./stuecke.mjs";
-import { mitKopfhoerern, schritte, stand, standText, eintragen, geschafft, naechster, nachSchritt, zuerstLangsamText, TEILE_STAND,
-  eintraege, verweisText, davorText, anStelle, anzahlTeile } from "../docs/js/kurs.js";
 import { bereichAnfang, taktGrenze } from "../docs/js/uebung.js";
+import { mitKopfhoerern, schritte, stand, standText, eintragen, geschafft, naechster, nachSchritt, zuerstLangsamText, gruppen, TEILE_STAND, AUFBAU, merkeAnzahl,
+  eintraege, verweisText, davorText, anStelle, anzahlTeile, platz, vorSchritt } from "../docs/js/kurs.js";
 
 const song = JSON.parse(readFileSync(new URL("../docs/songs/stille-nacht.json", import.meta.url)));
 const part = (id) => song.parts.find((p) => p.id === id);
@@ -23,7 +23,7 @@ test("Kopfhörer: nur ein ausdrückliches Ja zählt, unbekannt heißt ohne", () 
 for (const s of stuecke) {
   test(`${s.id}: Lernpfad – jede Stimme hat Teile mit Aufnahme, Bereiche liegen im Stück`, () => {
     for (const p of s.parts) {
-      const teile = schritte(s, p, []).filter((x) => /^teil\d+-langsam$/.test(x.id));
+      const teile = schritte(s, p).filter((x) => /^teil\d+-langsam$/.test(x.id));
       assert.ok(teile.length >= 1, p.id);
       for (const t of teile) {
         assert.ok(t.from >= 0 && t.to <= s.length + 1e-6 && t.to > t.from, `${p.id} ${t.id}`);
@@ -35,17 +35,17 @@ for (const s of stuecke) {
 
 test("Stille Nacht: Teile überlappen um einen Takt und schließen lückenlos aneinander", () => {
   // ohne zusammengelegte Teile (Sopran) schließen die Teile lückenlos aneinander und überlappen um einen Takt
-  const t = schritte(song, part("sopran"), []).filter((x) => /^teil\d+-langsam$/.test(x.id));
+  const t = schritte(song, part("sopran")).filter((x) => /^teil\d+-langsam$/.test(x.id));
   assert.equal(t.length, 6);
   for (let i = 1; i < t.length; i++) assert.ok(Math.abs(t[i].from - (t[i - 1].to - song.barLength)) < 1e-6, t[i].id);
-  const sop = schritte(song, part("sopran"), []).find((x) => x.id === "teil1-langsam");
+  const sop = schritte(song, part("sopran")).find((x) => x.id === "teil1-langsam");
   assert.match(sop.titel, /\(T1–3\)/);
   assert.equal(sop.to - sop.from, 3 * song.barLength);
 });
 
 test("Lernpfad: „Ganzes Stück“ langsam (letzter langsamer Schritt) und im Tempo (letzter Schritt), mit Aufnahme über das ganze Stück; kein „Auftritt“", () => {
   for (const p of song.parts) {
-    const liste = schritte(song, p, [{ t0: 0, t1: 2 }, { t0: 2, t1: song.length }]);
+    const liste = schritte(song, p);
     assert.ok(!liste.some((x) => x.id === "auftritt" || x.abschnitt === "Auftritt"), p.id);
     const a = liste.filter((x) => x.abschnitt === "Langsam").at(-1), b = liste.at(-1);
     assert.deepEqual([a.id, b.id], ["ganz-langsam", "ganz-tempo"], p.id);
@@ -57,37 +57,144 @@ test("Lernpfad: „Ganzes Stück“ langsam (letzter langsamer Schritt) und im T
   }
 });
 
-// Reihenfolge (2026-12-25): „zuerst muss das ganze Stück in langsam sitzen, bevor wir es auf schneller probieren“
-const drei = (s) => [0, 1, 2].map((i) => ({ t0: i * s.length / 3, t1: (i + 1) * s.length / 3 }));
+// Reihenfolge (2026-12-25): „zuerst muss das ganze Stück in langsam sitzen, bevor wir es auf schneller probieren“ –
+// beide Durchgänge haben denselben Aufbau: Teile, Zusammensetz-Gruppen, ganzes Stück
+const nummern = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
 for (const s of stuecke) {
-  test(`${s.id}: Lernpfad – erst alles langsam, dann alles im Tempo; Kennungen und Anzahl wie bisher`, () => {
-    for (const p of s.parts) for (const zeilen of [[], drei(s)]) {
-      const liste = schritte(s, p, zeilen), ids = liste.map((x) => x.id);
-      const n = liste.filter((x) => /^teil\d+-langsam$/.test(x.id)).length, nr = Array.from({ length: n }, (_, i) => i + 1);
-      assert.deepEqual(ids, ["anhoeren", ...nr.map((i) => `teil${i}-langsam`), "ganz-langsam",
-        ...nr.map((i) => `teil${i}-tempo`), ...zeilen.map((_, i) => `zeile${i + 1}`), "ganz-tempo"], p.id);
-      assert.equal(ids.length, 3 + 2 * n + zeilen.length, p.id);
-      assert.deepEqual(liste.map((x) => x.abschnitt), ["Kennenlernen", ...Array(n + 1).fill("Langsam"), ...Array(n + zeilen.length + 1).fill("Im Tempo")], p.id);
-      for (const x of liste.slice(1)) assert.equal(x.tempo, x.abschnitt === "Langsam" ? 0.7 : 1, `${p.id} ${x.id}`);
+  test(`${s.id}: Lernpfad – erst alles langsam, dann alles im Tempo, beide Male Teile, Gruppen, ganzes Stück`, () => {
+    for (const p of s.parts) {
+      const liste = schritte(s, p), ids = liste.map((x) => x.id);
+      const n = ids.filter((x) => /^teil\d+-langsam$/.test(x)).length, g = ids.filter((x) => /^zusammen\d+-langsam$/.test(x)).length;
+      const durchgang = (art) => [...nummern(n).map((i) => `teil${i}-${art}`), ...nummern(g).map((i) => `zusammen${i}-${art}`), `ganz-${art}`];
+      assert.deepEqual(ids, ["anhoeren", ...durchgang("langsam"), ...durchgang("tempo")], p.id);
+      assert.deepEqual(liste.map((x) => x.abschnitt), ["Kennenlernen", ...Array(n + g + 1).fill("Langsam"), ...Array(n + g + 1).fill("Im Tempo")], p.id);
+      for (const x of liste.slice(1)) {
+        assert.equal(x.tempo, x.abschnitt === "Langsam" ? 0.7 : 1, `${p.id} ${x.id}`);
+        assert.ok(x.aufnahme, `${p.id} ${x.id}`);
+      }
+      // beide Durchgänge: dieselben Bereiche in derselben Reihenfolge
+      const bereiche = (art) => liste.filter((x) => x.id.endsWith(`-${art}`)).map((x) => [x.from, x.to]);
+      assert.deepEqual(bereiche("tempo"), bereiche("langsam"), p.id);
+      assert.equal(g > 0, s.phrases.length > 3, `${p.id}: Gruppen ab vier Teilen`);
+    }
+  });
+
+  test(`${s.id}: Lernpfad – jede Zusammensetz-Gruppe liegt im Stück, ist länger als jeder ihrer Teile und nicht das ganze Stück`, () => {
+    for (const p of s.parts) {
+      const liste = schritte(s, p), teile = liste.filter((x) => /^teil\d+-langsam$/.test(x.id));
+      for (const g of liste.filter((x) => /^zusammen\d+-/.test(x.id))) {
+        assert.ok(g.from >= 0 && g.to <= s.length + 1e-6, `${p.id} ${g.id}`);
+        assert.ok(g.from > 1e-6 || g.to < s.length - 1e-6, `${p.id} ${g.id}: ganzes Stück`);
+        // ihre Teile: die aus der Liste, die ganz in der Gruppe liegen; dazu alle Teile des Lieds in ihrem Bereich
+        const innen = s.phrases.filter((ph) => bereichAnfang(s, ph.from) >= g.from - 1e-6 && taktGrenze(s, ph.to + 1) <= g.to + 1e-6);
+        assert.equal(innen.length, 3, `${p.id} ${g.id}: drei Teile`);
+        for (const ph of innen) assert.ok(g.to - g.from > taktGrenze(s, ph.to + 1) - bereichAnfang(s, ph.from) + 1e-6, `${p.id} ${g.id} länger als T${ph.from}–${ph.to}`);
+        for (const t of teile.filter((t) => t.from >= g.from - 1e-6 && t.to <= g.to + 1e-6)) assert.ok(g.to - g.from > t.to - t.from, `${p.id} ${g.id} > ${t.id}`);
+      }
     }
   });
 }
 
-const sopran = () => schritte(song, part("sopran"), drei(song));
+test("Zusammensetzen: je drei Teile, die nächste Gruppe beginnt mit dem letzten der vorigen; ein Rest ergibt die letzten drei", () => {
+  const eins = (n) => gruppen(n).map(([a, b]) => `${a + 1}–${b + 1}`);
+  assert.deepEqual([1, 2, 3].map(eins), [[], [], []]);
+  assert.deepEqual(eins(4), ["1–3", "2–4"]);
+  assert.deepEqual(eins(5), ["1–3", "3–5"]);
+  assert.deepEqual(eins(6), ["1–3", "3–5", "4–6"]);
+  assert.deepEqual(eins(7), ["1–3", "3–5", "5–7"]);
+  assert.deepEqual(eins(8), ["1–3", "3–5", "5–7", "6–8"]);
+  for (let n = 4; n <= 12; n++) {
+    const g = gruppen(n);
+    assert.ok(g.every(([a, b]) => b - a === 2 && a >= 0 && b < n), String(n));
+    assert.equal(g.at(-1)[1], n - 1, `${n}: endet beim letzten Teil`);
+    for (let i = 1; i < g.length; i++) assert.ok(g[i][0] > g[i - 1][0] && g[i][0] <= g[i - 1][1], `${n}: ohne Lücke`);
+  }
+});
+
+// Ein künstliches Lied aus `n` Teilen zu drei Takten (Überlappung ein Takt); `ton(takt)` ist die Note am Taktanfang
+const kunst = (n, ton = (takt) => 60 + takt) => {
+  const takte = 2 * n + 1;
+  return {
+    song: { id: "kunst", barLength: 1, beatLength: 0.25, pickup: 0, length: takte, parts: [],
+      phrases: Array.from({ length: n }, (_, i) => ({ from: 2 * i + 1, to: 2 * i + 3, name: `Phrase ${i + 1}` })) },
+    part: { id: "p", notes: Array.from({ length: takte }, (_, i) => ({ t: i, d: 1, m: ton(i + 1) })) },
+  };
+};
+
+test("Zusammensetzen für 1 bis 8 Teile: Kennungen, Namen und Takte; bis drei Teile keine Gruppen", () => {
+  const erwartet = { 1: [], 2: [], 3: [], 4: ["T1–7", "T3–9"], 5: ["T1–7", "T5–11"], 6: ["T1–7", "T5–11", "T7–13"],
+    7: ["T1–7", "T5–11", "T9–15"], 8: ["T1–7", "T5–11", "T9–15", "T11–17"] };
+  for (const [n, takte] of Object.entries(erwartet)) {
+    const { song: k, part: p } = kunst(Number(n));
+    const g = schritte(k, p).filter((x) => /^zusammen\d+-langsam$/.test(x.id));
+    assert.deepEqual(g.map((x) => x.titel.match(/\((T\d+–\d+)\)/)[1]), takte, `${n} Teile`);
+    assert.deepEqual(g.map((x) => x.id), takte.map((_, i) => `zusammen${i + 1}-langsam`), `${n} Teile`);
+    assert.equal(schritte(k, p).length, 1 + 2 * (Number(n) + takte.length + 1), `${n} Teile`);
+  }
+  const { song: k, part: p } = kunst(5), l = schritte(k, p);
+  const a = l.find((x) => x.id === "zusammen1-langsam"), b = l.find((x) => x.id === "zusammen2-tempo");
+  assert.deepEqual([a.titel, a.kurz, a.tempo, a.spuren, a.from, a.to], ["Zusammensetzen: Teile 1–3 (T1–7) – langsam", "Teile 1–3 langsam", 0.7, "langsam", 0, 7]);
+  assert.deepEqual([b.titel, b.kurz, b.tempo, b.spuren, b.from, b.to], ["Zusammensetzen: Teile 3–5 (T5–11) – im Tempo", "Teile 3–5 im Tempo", 1, "zusammen", 4, 11]);
+});
+
+test("Zusammensetzen: eine Gruppe, die das ganze Stück abdeckt, entfällt", () => {
+  const { song: k, part: p } = kunst(4);
+  k.phrases[2] = { ...k.phrases[2], to: k.length };   // künstlich: Teil 3 reicht bis zum Schluss, die Gruppe 1–3 wäre alles
+  const g = schritte(k, p).filter((x) => /^zusammen\d+-langsam$/.test(x.id));
+  assert.deepEqual(g.map((x) => [x.id, x.kurz, x.from, x.to]), [["zusammen1-langsam", "Teile 2–4 langsam", 2, 9]]);
+});
+
+test("Zusammensetzen: notengleiche Gruppen werden zusammengelegt („gilt auch für“); sind Teile zusammengelegt, stehen die Takte da", () => {
+  // Takte 1–7 und 5–11 gleich, die einzelnen Teile verschieden
+  const { song: k, part: p } = kunst(5, (takt) => [60, 61, 62, 63, 60, 61, 62, 63, 60, 61, 62][takt - 1]);
+  const l = schritte(k, p);
+  const g = l.filter((x) => /^zusammen\d+-langsam$/.test(x.id));
+  assert.equal(l.filter((x) => /^teil\d+-langsam$/.test(x.id)).length, 2, "hier sind auch Teile gleich");
+  assert.deepEqual(g.map((x) => x.kurz), ["Takt 1–7 langsam"]);
+  assert.equal(g[0].titel, "Zusammensetzen: Takt 1–7 (gilt auch für T5–11) – langsam");
+  // verschiedene Gruppen, aber gleiche Teile (T1–3 und T5–7): trotzdem Takte, denn „Teil 3“ der Liste ist nicht der dritte im Lied
+  const toene = [60, 61, 62, 63, 60, 61, 62, 63, 60, 61, 70];
+  const x = kunst(5, (takt) => toene[takt - 1]);
+  const gx = schritte(x.song, x.part).filter((s) => /^zusammen\d+-langsam$/.test(s.id));
+  assert.deepEqual(gx.map((s) => s.kurz), ["Takt 1–7 langsam", "Takt 5–11 langsam"], "Takte statt Nummern");
+});
+
+test("Stille Nacht: Sopran 21 Schritte, zusammengesetzt wird T1–7, T5–11, T7–12", () => {
+  const l = schritte(song, part("sopran"));
+  assert.equal(l.length, 21);
+  assert.deepEqual(l.filter((x) => /^zusammen\d+-langsam$/.test(x.id)).map((x) => x.titel), [
+    "Zusammensetzen: Teile 1–3 (T1–7) – langsam", "Zusammensetzen: Teile 3–5 (T5–11) – langsam", "Zusammensetzen: Teile 4–6 (T7–12) – langsam"]);
+  assert.deepEqual(l.filter((x) => /^zusammen\d+-tempo$/.test(x.id)).map((x) => [x.from, x.to]),
+    [[0, taktGrenze(song, 8)], [taktGrenze(song, 5), taktGrenze(song, 12)], [taktGrenze(song, 7), song.length]]);
+});
+
+test("Zusammengelegte Teile (Schüttelei): Takte statt falscher Teil-Nummern; Teile von Klavier und Sopran tragen Nummern", () => {
+  const egg = schritte(song, part("schuettelei"));
+  assert.deepEqual(egg.filter((x) => /^zusammen\d+-langsam$/.test(x.id)).map((x) => x.titel), [
+    "Zusammensetzen: Takt 1–7 (gilt auch für T5–11) – langsam", "Zusammensetzen: Takt 7–12 – langsam"]);
+  assert.deepEqual(egg.filter((x) => /^zusammen\d+-tempo$/.test(x.id)).map((x) => x.kurz), ["Takt 1–7 im Tempo", "Takt 7–12 im Tempo"]);
+  assert.ok(egg.every((x) => !/Teile \d/.test(`${x.titel} ${x.kurz}`)));
+  for (const id of ["klavier", "sopran"]) assert.equal(schritte(song, part(id)).find((x) => x.id === "zusammen1-langsam").kurz, "Teile 1–3 langsam", id);
+});
+
+const sopran = () => schritte(song, part("sopran"));
 const OK = { geuebt: true, mitMikro: true, best: 85, sterne: 2 }, SCHWACH = { geuebt: true, mitMikro: true, best: 70, sterne: 1 };
 const fertig = (...ids) => ({ schritte: Object.fromEntries(ids.map((id) => [id, OK])) });
-const LANGSAM = ["teil1-langsam", "teil2-langsam", "teil3-langsam", "teil4-langsam", "teil5-langsam", "teil6-langsam", "ganz-langsam"];
+const LANGSAM = ["teil1-langsam", "teil2-langsam", "teil3-langsam", "teil4-langsam", "teil5-langsam", "teil6-langsam",
+  "zusammen1-langsam", "zusammen2-langsam", "zusammen3-langsam", "ganz-langsam"];
 const weiter = (st, von) => { const l = sopran(); return nachSchritt(l, st, l.find((x) => x.id === von)).id; };
 
 test("weiter ▶: solange ein langsamer Schritt offen ist, nur zu langsamen – danach, sonst davor, auch aus dem Tempo", () => {
-  assert.equal(sopran().length, 18);
+  assert.equal(sopran().length, 21);
   assert.equal(weiter(fertig(), "anhoeren"), "teil1-langsam");
   assert.equal(weiter(fertig(), "teil1-langsam"), "teil2-langsam", "auch ohne den aktuellen geschafft zu haben");
   assert.equal(weiter(fertig("teil3-langsam", "teil4-langsam"), "teil2-langsam"), "teil5-langsam", "geschaffte werden übersprungen");
   assert.equal(weiter(fertig("teil3-langsam"), "ganz-langsam"), "teil1-langsam", "nach dem letzten: der erste offene davor");
   assert.equal(weiter(fertig("teil1-langsam"), "teil1-tempo"), "teil2-langsam", "aus einem Tempo-Schritt");
-  assert.equal(weiter(fertig("teil1-langsam"), "zeile2"), "teil2-langsam");
+  assert.equal(weiter(fertig("teil1-langsam"), "zusammen2-tempo"), "teil2-langsam");
+  assert.equal(weiter(fertig(...LANGSAM.slice(0, 6)), "teil6-langsam"), "zusammen1-langsam", "die Gruppen gehören zu „Langsam“");
+  assert.equal(weiter(fertig(...LANGSAM.filter((x) => x !== "zusammen2-langsam")), "teil1-tempo"), "zusammen2-langsam");
   assert.equal(weiter(fertig(...LANGSAM.filter((x) => x !== "teil2-langsam")), "ganz-tempo"), "teil2-langsam", "auch vom letzten Schritt");
   // zu wenig Sterne: nicht geschafft
   assert.equal(weiter({ schritte: { ...fertig(...LANGSAM.slice(1)).schritte, "teil1-langsam": SCHWACH } }, "ganz-langsam"), "teil1-langsam");
@@ -116,19 +223,30 @@ test("weiter ▶: sind alle langsamen geschafft, wie bisher – nächster offene
   assert.equal(weiter(alle, "ganz-tempo"), "anhoeren", "nach dem letzten von vorn (nur der Knopf, nicht das Pedal)");
   assert.equal(weiter(fertig(...LANGSAM), "ganz-tempo"), "anhoeren");
   // ein offenes „Anhören“ sperrt nichts
-  assert.equal(weiter(fertig(...LANGSAM), "teil6-tempo"), "zeile1");
+  assert.equal(weiter(fertig(...LANGSAM), "teil6-tempo"), "zusammen1-tempo");
 });
 
-test("Vorhandener Stand in der alten Reihenfolge: Einstieg beim ersten offenen langsamen, die Sterne im Tempo bleiben", () => {
+test("Vorhandener Stand mit „Zeile n“: Sterne bleiben, Zeilen verfallen, die alte Zahl der Schritte steht nicht mehr da", () => {
   const speicher = new Map();
   globalThis.localStorage = { getItem: (k) => speicher.get(k) ?? null, setItem: (k, v) => speicher.set(k, v) };
-  const p = part("sopran"), l = sopran();
-  speicher.set(`vk.kurs.${song.id}.sopran`, JSON.stringify({ n: 18, nTeile: 6, teile: TEILE_STAND,
-    schritte: { anhoeren: { geuebt: true }, "teil1-langsam": OK, "teil1-tempo": OK } }));
+  const p = part("sopran"), l = sopran(), key = `vk.kurs.${song.id}.sopran`;
+  speicher.set(key, JSON.stringify({ n: 18, nTeile: 6, teile: TEILE_STAND,
+    schritte: { anhoeren: { geuebt: true }, "teil1-langsam": OK, "teil1-tempo": OK, zeile1: OK, zeile2: OK, zeile12: OK, "ganz-tempo": OK } }));
   const st = stand(song, p);
   assert.equal(naechster(l, st).id, "teil2-langsam");
   assert.equal(st.schritte["teil1-tempo"].sterne, 2);
-  assert.equal(standText(song, p), "3 von 18 Schritten");
+  assert.deepEqual(Object.keys(st.schritte).sort(), ["anhoeren", "ganz-tempo", "teil1-langsam", "teil1-tempo"]);
+  assert.equal(st.nTeile, 6, "Abzeichen: die Zahl der Teile bleibt");
+  // auf der Startseite kein „von 18“: die Zahl kommt wieder, sobald die Übungsseite offen war
+  assert.equal(standText(song, p), "");
+  merkeAnzahl(song, p, l.length, 6);
+  assert.equal(JSON.parse(speicher.get(key)).n, 21);
+  assert.equal(JSON.parse(speicher.get(key)).aufbau, AUFBAU);
+  assert.equal(standText(song, p), "4 von 21 Schritten");
+  // auch ein Eintrag aus einer Aufnahme schreibt Zahl und Stand mit
+  speicher.set(key, JSON.stringify({ n: 18, teile: TEILE_STAND, schritte: { zeile1: OK } }));
+  eintragen(song, p, l[1], 90, l.length);
+  assert.equal(standText(song, p), "1 von 21 Schritten");
   delete globalThis.localStorage;
 });
 
@@ -207,7 +325,7 @@ test("Karte „weiter üben“: Text aus Stimme, Stück und Stand wie auf den Ka
   assert.equal(k.text, "Sopran · Stille Nacht");
   assert.equal(k.href, "viewer/?song=stille-nacht&part=sopran");
   // sieben von fünfzehn Schritten
-  const st = { n: 15, teile: TEILE_STAND, schritte: {} };
+  const st = { n: 15, aufbau: AUFBAU, teile: TEILE_STAND, schritte: {} };
   for (let i = 0; i < 7; i++) st.schritte["x" + i] = { geuebt: true };
   sp.setItem(`vk.kurs.stille-nacht.sopran`, JSON.stringify(st));
   assert.equal(weiterKarte(z, suche).text, "Sopran · Stille Nacht · 7 von 15 Schritten");
@@ -223,21 +341,27 @@ test("Karte „weiter üben“: Text aus Stimme, Stück und Stand wie auf den Ka
   delete globalThis.localStorage;
 });
 
-// ---------------------------------------------------------------- Verweise auf zusammengelegte Teile (2026-12-25)
-// Meldung: „es fehlen zwischen teil 12 und teil 13 noch die takte 50, 51, 52“ – wo ein notengleicher Teil zusammengelegt ist,
-// muss in der Schrittliste an seiner Stelle ein Verweis stehen.
+// ---------------------------------------------------------------- Verweise auf zusammengelegte Teile und Gruppen (2026-12-25)
+// Meldung: „es fehlen zwischen teil 12 und teil 13 noch die takte 50, 51, 52“ – wo ein notengleicher Teil (oder eine
+// notengleiche Zusammensetz-Gruppe) zusammengelegt ist, muss in der Schrittliste an seiner Stelle ein Verweis stehen.
 const ART = { Langsam: "langsam", "Im Tempo": "tempo" };
 const stelleDerTeile = (s) => s.phrases.map((ph) => [bereichAnfang(s, ph.from), taktGrenze(s, ph.to + 1)]);
-// Was in einem Abschnitt der Liste an Teilen steht, in deren Reihenfolge: { from, to, ziel, stelle: true bei einem Verweis }
-const teileDerListe = (liste, abschnitt) => eintraege(liste).filter((e) => e.abschnitt === abschnitt).flatMap((e) =>
-  e.verweis ? e.verweis.stellen.map((x) => ({ from: x.from, to: x.to, ziel: e.verweis.ziel, verweis: true }))
-    : /^teil\d+-/.test(e.schritt.id) ? [{ from: e.schritt.from, to: e.schritt.to, ziel: e.schritt.id }] : []);
+// die Zusammensetz-Gruppen des Lieds (ohne eine über das ganze Stück)
+const stelleDerGruppen = (s) => gruppen(s.phrases.length).map(([a, b]) => [bereichAnfang(s, s.phrases[a].from), taktGrenze(s, s.phrases[b].to + 1)])
+  .filter(([from, to]) => from > 1e-6 || to < s.length - 1e-6);
+// Was in einem Abschnitt der Liste an Teilen bzw. Gruppen (`kennung`) steht, in deren Reihenfolge: { from, to, ziel, verweis }
+const inDerListe = (liste, abschnitt, kennung) => {
+  const passt = new RegExp(`^${kennung}\\d+-`);
+  return eintraege(liste).filter((e) => e.abschnitt === abschnitt && passt.test(e.verweis ? e.verweis.ziel : e.schritt.id)).flatMap((e) =>
+    e.verweis ? e.verweis.stellen.map((x) => ({ from: x.from, to: x.to, ziel: e.verweis.ziel, verweis: true }))
+      : [{ from: e.schritt.from, to: e.schritt.to, ziel: e.schritt.id }]);
+};
 // Tonhöhe, Dauer und Lage im Bereich
 const tonfolge = (p, x) => p.notes.filter((n) => n.t >= x.from - 1e-6 && n.t < x.to - 1e-6)
   .map((n) => [n.m, +n.d.toFixed(5), +(n.t - x.from).toFixed(5)]);
 
 for (const s of stuecke) {
-  test(`${s.id}: Teile decken jeden Takt ab; jede Stimme hat jeden Teil in „Langsam“ und „Im Tempo“ genau einmal – als Schritt oder Verweis`, () => {
+  test(`${s.id}: Teile decken jeden Takt ab; jede Stimme hat jeden Teil und jede Gruppe in „Langsam“ und „Im Tempo“ genau einmal – als Schritt oder Verweis`, () => {
     const takte = Math.ceil((s.length - s.pickup) / s.barLength - 1e-6);
     let bis = 0, von = 0;
     for (const ph of s.phrases) {
@@ -248,26 +372,32 @@ for (const s of stuecke) {
     assert.equal(s.phrases[0].from, 1);
     assert.equal(bis, takte, "der letzte Teil reicht bis zum letzten Takt");
     for (const p of s.parts) {
-      const liste = schritte(s, p, []);
+      const liste = schritte(s, p);
       for (const [abschnitt, art] of Object.entries(ART)) {
-        const teile = teileDerListe(liste, abschnitt);
-        assert.deepEqual(teile.map((x) => [x.from, x.to]), stelleDerTeile(s), `${p.id} ${abschnitt}: jeder Teil genau einmal an seiner Stelle`);
-        for (const x of teile.filter((x) => x.verweis)) {
-          const ziel = liste.find((l) => l.id === x.ziel);
-          assert.ok(ziel && ziel.id.endsWith(`-${art}`), `${p.id}: ${x.ziel}`);
-          assert.deepEqual(tonfolge(p, x), tonfolge(p, ziel), `${p.id} ${abschnitt}: Verweis bei ${x.from} zeigt auf andere Noten (${x.ziel})`);
+        for (const [kennung, erwartet] of [["teil", stelleDerTeile(s)], ["zusammen", stelleDerGruppen(s)]]) {
+          const da = inDerListe(liste, abschnitt, kennung);
+          assert.deepEqual(da.map((x) => [x.from, x.to]), erwartet, `${p.id} ${abschnitt}: ${kennung} genau einmal an seiner Stelle`);
+          for (const x of da.filter((x) => x.verweis)) {
+            const ziel = liste.find((l) => l.id === x.ziel);
+            assert.ok(ziel && ziel.id.endsWith(`-${art}`), `${p.id}: ${x.ziel}`);
+            assert.deepEqual(tonfolge(p, x), tonfolge(p, ziel), `${p.id} ${abschnitt}: Verweis bei ${x.from} zeigt auf andere Noten (${x.ziel})`);
+          }
         }
+        // erst alle Teile (samt Verweisen nach dem letzten), dann die Gruppen, dann das ganze Stück
+        const reihe = eintraege(liste).filter((e) => e.abschnitt === abschnitt).map((e) => (e.verweis ? e.verweis.ziel : e.schritt.id).replace(/\d*-.*/, ""));
+        assert.deepEqual(reihe, [...reihe].sort((a, b) => ["teil", "zusammen", "ganz"].indexOf(a) - ["teil", "zusammen", "ganz"].indexOf(b)), `${p.id} ${abschnitt}`);
       }
     }
   });
 }
 
-// Künstliches Stück nach dem Muster des Canon, 13 Takte zu je einer ganzen Note, sechs Teile zu drei Takten mit Überlappung.
-// „eins“: T9–11 = T3–5 (ein gleicher Teil mittendrin); „zwei“: Ostinato, T3–5 bis T9–11 = T1–3 (eine Reihe);
-// „drei“: Ostinato bis zum Schluss (die Reihe steht nach dem letzten eigenen Teil).
-const kunst = (() => {
+// Künstliches Stück nach dem Muster des Canon, 13 Takte zu je einer ganzen Note, sechs Teile zu drei Takten mit Überlappung
+// (Gruppen: Teile 1–3 = T1–7, 3–5 = T5–11, 4–6 = T7–13).
+// „eins“: T9–11 = T3–5 (ein gleicher Teil mittendrin); „zwei“: Ostinato bis T11, T3–5 bis T9–11 = T1–3 (eine Reihe) und die
+// Gruppe T5–11 = T1–7; „drei“: Ostinato bis zum Schluss (die Reihen stehen nach dem letzten eigenen Teil bzw. der letzten Gruppe).
+const canonartig = (() => {
   const stimme = (id, toene) => ({ id, name: id, kind: "fretted", notes: toene.map((m, i) => ({ t: i, d: 1, m })) });
-  return { id: "kunst", length: 13, barLength: 1, beatLength: 0.25, pickup: 0, tempo: 60,
+  return { id: "canonartig", length: 13, barLength: 1, beatLength: 0.25, pickup: 0, tempo: 60,
     phrases: [1, 3, 5, 7, 9, 11].map((a) => ({ from: a, to: a + 2, name: `Takt ${a}–${a + 2}` })),
     parts: [
       stimme("eins", [60, 61, 62, 63, 64, 65, 66, 67, 62, 63, 64, 70, 71]),
@@ -275,45 +405,105 @@ const kunst = (() => {
       stimme("drei", [40, 43, 40, 43, 40, 43, 40, 43, 40, 43, 40, 43, 40]),
     ] };
 })();
+const stimmen = () => canonartig.parts.map((p) => schritte(canonartig, p));
 const kurzfassung = (liste, abschnitt) => eintraege(liste).filter((e) => e.abschnitt === abschnitt)
-  .map((e) => (e.verweis ? verweisText(e.verweis) : e.schritt.id));
+  .map((e) => (e.verweis ? verweisText(e.verweis) : e.schritt.id.replace(/-(langsam|tempo)$/, "")));
 
-test("Notengleiche Teile: Verweis an ihrer Stelle, eine Reihe in einer Zeile; Kennungen und Anzahl der Schritte wie bisher", () => {
-  const [eins, zwei, drei] = kunst.parts.map((p) => schritte(kunst, p, []));
-  assert.deepEqual(kurzfassung(eins, "Langsam"), ["teil1-langsam", "teil2-langsam", "teil3-langsam", "teil4-langsam",
-    "T9–11: dieselben Noten wie Teil 2 (T3–5)", "teil5-langsam", "ganz-langsam"]);
-  assert.deepEqual(kurzfassung(zwei, "Im Tempo"), ["teil1-tempo", "T3–11: dieselben Noten wie Teil 1 (T1–3)", "teil2-tempo", "ganz-tempo"]);
-  assert.deepEqual(kurzfassung(drei, "Langsam"), ["teil1-langsam", "T3–13: dieselben Noten wie Teil 1 (T1–3)", "ganz-langsam"]);
-  assert.equal(eins.length, 3 + 2 * 5); assert.equal(zwei.length, 3 + 2 * 2); assert.equal(drei.length, 3 + 2 * 1);
+test("Notengleiche Teile und Gruppen: Verweis an ihrer Stelle, eine Reihe in einer Zeile; Kennungen und Anzahl der Schritte wie bisher", () => {
+  const [eins, zwei, drei] = stimmen();
+  assert.deepEqual(kurzfassung(eins, "Langsam"), ["teil1", "teil2", "teil3", "teil4", "T9–11: dieselben Noten wie Teil 2 (T3–5)",
+    "teil5", "zusammen1", "zusammen2", "zusammen3", "ganz"]);
+  for (const abschnitt of ["Langsam", "Im Tempo"]) {
+    assert.deepEqual(kurzfassung(zwei, abschnitt), ["teil1", "T3–11: dieselben Noten wie Teil 1 (T1–3)", "teil2",
+      "zusammen1", "T5–11: dieselben Noten wie Takt 1–7", "zusammen2", "ganz"]);
+    assert.deepEqual(kurzfassung(drei, abschnitt), ["teil1", "T3–13: dieselben Noten wie Teil 1 (T1–3)",
+      "zusammen1", "T5–13: dieselben Noten wie Takt 1–7", "ganz"]);
+  }
+  assert.deepEqual([eins.length, zwei.length, drei.length], [1 + 2 * (5 + 3 + 1), 1 + 2 * (2 + 2 + 1), 1 + 2 * (1 + 1 + 1)]);
   assert.deepEqual([eins, zwei, drei].map(anzahlTeile), [5, 2, 1]);
   const v = eintraege(zwei).filter((e) => e.verweis);
-  assert.deepEqual(v.map((e) => e.verweis.ziel), ["teil1-langsam", "teil1-tempo"]);
+  assert.deepEqual(v.map((e) => e.verweis.ziel), ["teil1-langsam", "zusammen1-langsam", "teil1-tempo", "zusammen1-tempo"]);
   assert.deepEqual(v[0].verweis.stellen.map((x) => x.von), [3, 5, 7, 9]);
+  assert.deepEqual(v[1].verweis.stellen.map((x) => [x.von, x.bis]), [[5, 11]]);
 });
 
-test("Notengleiche Teile: der Schritt danach sagt, was davor übersprungen ist", () => {
-  const [eins, zwei, drei] = kunst.parts.map((p) => schritte(kunst, p, []));
+test("„gilt auch für …“: zusammenhängende Bereiche stehen als einer da, getrennte einzeln", () => {
+  const [eins, zwei, drei] = stimmen();
+  const titel = (l, id) => l.find((x) => x.id === id).titel;
+  assert.equal(titel(zwei, "teil1-langsam"), "Takt 1–3 (T1–3, gilt auch für T3–11) – langsam");
+  assert.equal(titel(eins, "teil2-tempo"), "Takt 3–5 (T3–5, gilt auch für T9–11) – im Tempo");
+  assert.equal(titel(drei, "zusammen1-langsam"), "Zusammensetzen: Takt 1–7 (gilt auch für T5–13) – langsam");
+  // zwei Reihen mit anderen Teilen dazwischen: T1–3 = T5–7 = T9–11
+  const toene = [60, 61, 62, 63, 60, 61, 62, 64, 60, 61, 62, 65, 66];
+  const { song: k, part: p } = kunst(6, (takt) => toene[takt - 1]);
+  assert.match(schritte(k, p).find((x) => x.id === "teil1-langsam").titel, /\(T1–3, gilt auch für T5–7, T9–11\)/);
+});
+
+test("Notengleiche Teile und Gruppen: der Schritt danach sagt, was davor übersprungen ist und was dieselben Noten hat", () => {
+  const [eins, zwei, drei] = stimmen();
   const davor = (l, id) => davorText(l.find((x) => x.id === id).davor);
   for (const art of ["langsam", "tempo"]) {
-    assert.equal(davor(eins, `teil5-${art}`), "T9–11 davor: dieselben Noten wie Teil 2");
+    assert.equal(davor(eins, `teil5-${art}`), "T9–11 davor: dieselben Noten wie Teil 2 (T3–5)");
     assert.equal(davor(eins, `teil4-${art}`), "");
-    assert.equal(davor(zwei, `teil2-${art}`), "T3–11 davor: dieselben Noten wie Teil 1");
+    assert.equal(davor(zwei, `teil2-${art}`), "T3–11 davor: dieselben Noten wie Teil 1 (T1–3)");
+    assert.equal(davor(zwei, `zusammen2-${art}`), "T5–11 davor: dieselben Noten wie Takt 1–7");
     assert.equal(davor(drei, `teil1-${art}`), "");   // nach der Reihe kommt das ganze Stück: nichts übersprungen
   }
-  assert.equal(davorText([{ nr: 1, stellen: [{ von: 5, bis: 7 }] }, { nr: 2, stellen: [{ von: 7, bis: 9 }] }]),
-    "Davor: T5–7 wie Teil 1, T7–9 wie Teil 2");
+  assert.equal(davorText([{ wie: "Teil 1 (T1–3)", stellen: [{ von: 5, bis: 7 }] }, { wie: "Teil 2 (T3–5)", stellen: [{ von: 7, bis: 9 }] }]),
+    "Davor: T5–7 wie Teil 1 (T1–3), T7–9 wie Teil 2 (T3–5)");
 });
 
-test("Notengleiche Teile: an der Stelle geübt bleibt es derselbe Schritt (Kennung, Stand), mit Bereich und Name von dort", () => {
-  const liste = schritte(kunst, kunst.parts[0], []);
-  const v = eintraege(liste).find((e) => e.verweis && e.abschnitt === "Langsam").verweis;
-  const ziel = liste.find((x) => x.id === v.ziel), dort = anStelle(ziel, v.stellen[0]);
+// der Schritt `id` der Liste, an der n-ten Stelle seines Verweises
+const amVerweis = (liste, id, n = 0) => {
+  const v = eintraege(liste).find((e) => e.verweis && e.verweis.ziel === id).verweis;
+  return { schritt: liste.find((x) => x.id === id), stelle: v.stellen[n] };
+};
+
+test("Notengleiche Teile und Gruppen: an der Stelle geübt bleibt es derselbe Schritt (Kennung, Stand), mit Bereich und Name von dort", () => {
+  const [eins, zwei] = stimmen();
+  const a = amVerweis(eins, "teil2-langsam"), dort = anStelle(a.schritt, a.stelle);
   assert.equal(dort.id, "teil2-langsam");
   assert.deepEqual([dort.from, dort.to], [8, 11]);
-  assert.deepEqual([ziel.from, ziel.to], [2, 5], "der Eintrag der Liste bleibt, wie er ist");
+  assert.deepEqual([a.schritt.from, a.schritt.to], [2, 5], "der Eintrag der Liste bleibt, wie er ist");
   assert.equal(dort.kurz, "Teil 2 langsam · T9–11");
   assert.equal(dort.titel, "Takt 9–11 (T9–11, dieselben Noten wie Teil 2) – langsam");
-  assert.deepEqual([dort.tempo, dort.spuren, dort.aufnahme], [ziel.tempo, ziel.spuren, ziel.aufnahme]);
-  // „weiter ▶“ zählt vom Eintrag der Liste aus
-  assert.equal(nachSchritt(liste, fertig(), ziel).id, "teil3-langsam");
+  assert.deepEqual([dort.tempo, dort.spuren, dort.aufnahme], [a.schritt.tempo, a.schritt.spuren, a.schritt.aufnahme]);
+  const g = amVerweis(zwei, "zusammen1-tempo"), gruppe = anStelle(g.schritt, g.stelle);
+  assert.deepEqual([gruppe.id, gruppe.from, gruppe.to], ["zusammen1-tempo", 4, 11]);
+  assert.equal(gruppe.kurz, "Takt 1–7 im Tempo · T5–11");
+  assert.equal(gruppe.titel, "Zusammensetzen: Takt 5–11 (dieselben Noten wie Takt 1–7) – im Tempo");
+});
+
+test("„weiter ▶“ und „zurück“ an einer Verweis-Stelle zählen von der Stelle im Stück, nicht vom gemeinsamen Schritt", () => {
+  const [eins, zwei, drei] = stimmen();
+  const ab = (liste, a, st = fertig()) => nachSchritt(liste, st, a.schritt, a.stelle).id;
+  const zur = (liste, a) => vorSchritt(liste, a.schritt, a.stelle).id;
+  const langsam = eins.filter((x) => x.abschnitt === "Langsam").map((x) => x.id);
+  // T9–11 (wie Teil 2) steht zwischen Teil 4 und Teil 5 der Liste
+  const a = amVerweis(eins, "teil2-langsam");
+  assert.equal(ab(eins, a), "teil5-langsam", "nicht Teil 3");
+  assert.equal(zur(eins, a), "teil4-langsam");
+  assert.equal(nachSchritt(eins, fertig(), a.schritt).id, "teil3-langsam", "ohne Stelle: vom Schritt selbst");
+  assert.equal(vorSchritt(eins, a.schritt).id, "teil1-langsam");
+  assert.equal(platz(eins, a.schritt, a.stelle), platz(eins, eins.find((x) => x.id === "teil5-langsam")) - 0.5);
+  assert.equal(ab(eins, a, fertig("teil5-langsam")), "zusammen1-langsam");
+  // „zuerst alles langsam“: danach nichts mehr offen → der erste offene davor; ist nur der gemeinsame Schritt offen, bleibt man
+  assert.equal(ab(eins, a, fertig(...langsam.filter((x) => x !== "teil1-langsam" && x !== "teil2-langsam"))), "teil1-langsam");
+  assert.equal(ab(eins, a, fertig(...langsam.filter((x) => x !== "teil2-langsam"))), "teil2-langsam");
+  assert.equal(nachSchritt(eins, fertig(...langsam.filter((x) => x !== "teil2-langsam")), a.schritt, a.stelle), a.schritt);
+  // im Tempo, alles Langsame geschafft: der nächste nach der Stelle
+  assert.equal(ab(eins, amVerweis(eins, "teil2-tempo"), fertig(...langsam)), "teil5-tempo");
+  // Verweis nach dem letzten eigenen Teil bzw. der letzten Gruppe (`danach`): weiter dahinter, zurück zum Schritt davor
+  const d = amVerweis(drei, "teil1-langsam", 2);
+  assert.equal(ab(drei, d), "zusammen1-langsam");
+  assert.equal(zur(drei, d), "teil1-langsam");
+  const g = amVerweis(drei, "zusammen1-langsam");
+  assert.equal(ab(drei, g), "ganz-langsam");
+  assert.equal(zur(drei, g), "zusammen1-langsam");
+  // Gruppe mittendrin
+  const m = amVerweis(zwei, "zusammen1-langsam");
+  assert.equal(ab(zwei, m), "zusammen2-langsam");
+  assert.equal(zur(zwei, m), "zusammen1-langsam");
+  // ganz vorn gibt es kein Zurück
+  assert.equal(vorSchritt(eins, eins[0]), null);
 });
