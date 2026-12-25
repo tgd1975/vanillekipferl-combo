@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-96
+Nächste Kennung: TD-97
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -31,7 +31,8 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
-- [x] TD-95 - **Gewähltes Mikrofon bleibt gemerkt:** fehlt es beim Einschalten, läuft das Standardmikrofon, die Wahl bleibt; wieder angesteckt, nimmt es das nächste „Mikrofon an“ (`docs/js/mikro.js`). [2026-12-25]
+- [x] TD-96 - **Gewähltes Mikrofon bleibt gemerkt:** fehlt es beim Einschalten, läuft das Standardmikrofon, die Wahl bleibt; wieder angesteckt, nimmt es das nächste „Mikrofon an“ (`docs/js/mikro.js`). [2026-12-25]
+- [x] TD-95 - **Medaille auch für „langsam“:** je Stück und Stimme gibt es neben der Medaille im Tempo eine eigene mit 🐢 (Bronze alle Teile langsam, Silber und Gold „Das ganze Stück – langsam“ mit Mikrofon); vorhandene Ergebnisse zählen nachträglich (konzept/erledigt/abzeichen.md, 4.1). [2026-12-25]
 - [x] TD-93 - **Lernpfad: zuerst alles langsam:** nach „Anhören“ kommen alle Teile und das ganze Stück langsam, erst dann alles im Tempo; „weiter ▶“ bleibt bei den langsamen, bis sie sitzen; Sterne bleiben (konzept/erledigt/trainer.md, 4.5). [2026-12-25]
 - [x] TD-91 - **Seite „Einstellungen“ und sichtbares Mikrofon im Stimmgerät:** neue Seite `docs/einstellungen/` (Mikrofon, gemessene Werte, Kopfhörer, Kammerton, Technik); das Stimmgerät nennt unter „Mikrofon an“ das Mikrofon und hat die Geräteliste unter „ändern“; Links von Startseite, Übungsseite und Gesangstrainer (e6e829a). [2026-12-25]
 - [x] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** per Bluetooth vom Laptop aufgespielt, Pedal meldet „OK“ – A Bild auf, B Bild ab, C Pos1, D Ende; die Probe mit dem Fuß ist TD-88. [2026-12-25]

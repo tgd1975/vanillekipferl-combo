@@ -378,6 +378,14 @@ test("Katalog ist erweiterbar: Stufe 2 trägt eine Funktion in KATALOG ein", () 
   assert.deepEqual(A.RAENGE, ["bronze", "silber", "gold"]);
 });
 
+test("Sprechblase: Platz nach der Breite und Höhe des Dokuments – `innerWidth` wächst am Handy mit der überstehenden Blase, dann schöbe sich nichts", () => {
+  const code = lies("docs/js/medaille.js").replace(/\/\/.*$/gm, "");
+  const zeige = code.slice(code.indexOf("function zeige("), code.indexOf("function bassZeichen("));
+  assert.match(zeige, /document\.documentElement\.clientWidth/);
+  assert.match(zeige, /document\.documentElement\.clientHeight/);
+  assert.doesNotMatch(zeige, /\binner(Width|Height)\b/);
+});
+
 test("Texte für Vorleser: Titel, Rang oder „noch offen“", () => {
   const sp = speicher({ "vk.gesang.punkte": punkteFuer(seqIds("Anfänger")) });
   A.abgleichen(sp, T0);

@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=73e55040";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=73e55040";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=73e55040";
-import { mikroCheck } from "../js/mikrocheck.js?v=73e55040";
-import { wachHalter } from "../js/wach.js?v=73e55040";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=73e55040";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=73e55040";
-import * as A from "../js/abzeichen.js?v=73e55040";
-import * as K from "../js/kurs.js?v=73e55040";
-import * as WD from "../js/wiedergabe.js?v=73e55040";
-import * as ST from "./streifen.js?v=73e55040";
-import * as U from "../js/uebung.js?v=73e55040";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=73e55040";
-import * as L from "../js/liste.js?v=73e55040";
-import * as S from "../js/schutz.js?v=73e55040";
-import { abfrage } from "../js/schutzabfrage.js?v=73e55040";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=01b7952d";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=01b7952d";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=01b7952d";
+import { mikroCheck } from "../js/mikrocheck.js?v=01b7952d";
+import { wachHalter } from "../js/wach.js?v=01b7952d";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=01b7952d";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=01b7952d";
+import * as A from "../js/abzeichen.js?v=01b7952d";
+import * as K from "../js/kurs.js?v=01b7952d";
+import * as WD from "../js/wiedergabe.js?v=01b7952d";
+import * as ST from "./streifen.js?v=01b7952d";
+import * as U from "../js/uebung.js?v=01b7952d";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=01b7952d";
+import * as L from "../js/liste.js?v=01b7952d";
+import * as S from "../js/schutz.js?v=01b7952d";
+import { abfrage } from "../js/schutzabfrage.js?v=01b7952d";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1048,7 +1048,7 @@ function zusammenfassung(r, L) {
 // Ohne `melden` nur abgleichen (beim Öffnen: Nachträgliches, 7.3). → die Meldungen dieses Ereignisses
 function abzeichenPruefen(melden) {
   try {
-    const neu = A.abgleichen(localStorage, new Date(), V.stuecke).neu.filter((n) => n.id.startsWith("stueck."));
+    const neu = A.abgleichen(localStorage, new Date(), V.stuecke).neu.filter((n) => /^(stueck|langsam)\./.test(n.id));
     if (!melden) return [];
     V.abzMeldung = A.meldungBehalten(V.abzMeldung, neu, V.stuecke);
     return A.meldungen(neu, V.stuecke);
