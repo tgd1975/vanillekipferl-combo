@@ -184,7 +184,12 @@ verfallen.)*
   „Stille Nacht“ sechs Teile: „Stille Nacht, heilige Nacht“ T1–3, „Alles schläft, einsam wacht“ T3–5, …, zuletzt T11–12
   bis zum Schluss). Der Name ist der Text der Zeile, die im Teil beginnt (die ersten zwei Takte). Sie stehen im
   Lied-JSON (`phrases`: Name, Takt von–bis), eingetragen einmal je Stück in `build.py`. Teile, die für eine Stimme
-  notengleich sind, werden zu einem Schritt zusammengelegt. *(Geändert am 2026-12-21 – vorher: sechs Zweitakter, T1–2,
+  notengleich sind, werden zu einem Schritt zusammengelegt; an ihrer Stelle im Stück steht in der Schrittliste ein
+  Verweis ohne Nummer und ohne eigene Kennung („T49–53: dieselben Noten wie Teil 2 (T5–9)“, aufeinanderfolgende mit
+  demselben Vorbild in einer Zeile mit je einem Knopf), der den gemeinsamen Schritt dort üben lässt, und der Schritt
+  danach nennt die übersprungenen Takte. *(Geändert am 2026-12-25 – vorher standen die zusammengelegten Takte nur im
+  Namen des ersten Teils („gilt auch für …“); Grund: Meldung des Besitzers, „es fehlen zwischen teil 12 und teil 13
+  noch die takte 50, 51, 52“. Zahl der Schritte, Kennungen und gespeicherte Sterne bleiben.)* *(Geändert am 2026-12-21 – vorher: sechs Zweitakter, T1–2,
   T3–4, …, ohne Überlappung; Grund: „sind die nicht ein bisschen kurz? T1-3, T3-5, T5-7, T7-9, … wäre besser – auch
   wegen der Überlappung“. Gespeicherte Sterne der alten Teile verfallen; Zeilen, „Anhören“ und „Auftritt“ bleiben.)*
 - Die Spuren der Tabelle gelten fürs Abspielen und, mit Kopfhörern, fürs Aufnehmen. Ohne Kopfhörer klingt beim

@@ -865,6 +865,9 @@ console.log(JSON.stringify(out));
         geschuetzt(tmp, docs, mit_seite, bauen_schreibend)
 
         print("Abbrüche (Konzept 4.1)")
+        bricht_ab(tmp, "teile-luecke", {"lied.toml": ("teile = [[1, 2], [2, 4]]", "teile = [[1, 1], [4, 4]]")}, "`teile` lässt Takt 2–3 aus")
+        bricht_ab(tmp, "teile-ende-fehlt", {"lied.toml": ("teile = [[1, 2], [2, 4]]", "teile = [[1, 2]]")}, "`teile` lässt Takt 3–4 aus")
+        bricht_ab(tmp, "teile-verkehrt", {"lied.toml": ("teile = [[1, 2], [2, 4]]", "teile = [[2, 4], [1, 2]]")}, "nicht in der Reihenfolge des Stücks")
         bricht_ab(tmp, "ohne-tempo", {"noten.ly": ('\\tempo "Munter" 4 = 96', '\\tempo "Munter"')}, "kein Tempo gefunden")
         bricht_ab(tmp, "tempowechsel", {"noten.ly": ("g'4 g'4 a'4 b'4 |", "g'4 \\tempo 4 = 80 g'4 a'4 b'4 |")}, "Tempo wechselt")
         bricht_ab(tmp, "taktwechsel", {"noten.ly": ("g'4 g'4 a'4 b'4 |", "\\time 3/4 g'4 g'4 a'4 |")}, "Taktartwechsel")

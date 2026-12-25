@@ -1,9 +1,9 @@
 // Lagentrainer: der aufklappbare Kasten „💡 Merkhilfe“ (Konzept konzept/erledigt/lagentrainer.md, Abschnitt 5a, E-16/E-17).
 // Was gezeigt wird und wann, entscheidet ../js/merkhilfe.js (`kasten`); hier nur das Zeichnen. Der Kasten ist zugeklappt, wenn er
 // erscheint, und während einer Frage nicht da (`hidden`: nicht sichtbar, nicht mit Tab oder Tippen erreichbar).
-import * as M from "../js/merkhilfe.js?v=692f972e";
-import * as G from "../js/griffbrett.js?v=692f972e";
-import { brettSvg, key } from "./brett.js?v=692f972e";
+import * as M from "../js/merkhilfe.js?v=6a15ee22";
+import * as G from "../js/griffbrett.js?v=6a15ee22";
+import { brettSvg, key } from "./brett.js?v=6a15ee22";
 
 // Das beschriftete Griffbrett der Lage (E-33): dieselbe Zeichenfunktion wie das Spielbrett (brett.js), an jeder Stelle der Tonname – alle zwölf Töne,
 // die Stammtöne kräftig, die Töne mit Vorzeichen blass (mit dem Namen, den die Seite sonst zuerst zeigt: Kreuz und B). Das Brett steht nur im Kasten, und der

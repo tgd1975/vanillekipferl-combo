@@ -849,6 +849,29 @@ def teile_mit_namen(melody, teile, bar_len, pickup=0.0):
     return out
 
 
+def takte_text(nummern: list) -> str:
+    """[5, 6, 7, 12] -> „Takt 5–7, 12“."""
+    reihen = []
+    for n in nummern:
+        if reihen and n == reihen[-1][1] + 1:
+            reihen[-1][1] = n
+        else:
+            reihen.append([n, n])
+    return "Takt " + ", ".join(str(a) if a == b else f"{a}–{b}" for a, b in reihen)
+
+
+def pruefe_teile(teile: list, takte: int):
+    """Die Teile des Lernpfads lassen keinen Takt aus und stehen in der Reihenfolge des Stücks (sonst fehlte beim Üben
+    eine Stelle)."""
+    fehlt = sorted(set(range(1, takte + 1)) - {t for a, b in teile for t in range(a, b + 1)})
+    if fehlt:
+        abbruch(f"lied.toml: `teile` lässt {takte_text(fehlt)} aus – das Stück hat Takt 1–{takte}, jeder Takt muss in "
+                "einem Teil liegen")
+    for (a, b), (c, d) in zip(teile, teile[1:]):
+        if c <= a:
+            abbruch(f"lied.toml: `teile` steht nicht in der Reihenfolge des Stücks – [{c}, {d}] kommt nach [{a}, {b}]")
+
+
 def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
     """Notenereignisse aller Stimmen -> (Stimmen fürs JSON, Taktdaten samt Tempo). Fehlende Bundangaben trägt der
     Bau in noten.ly ein (`schreiben`) oder meldet sie als Fehler."""
@@ -1261,6 +1284,7 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         parts, takt = export_trainer(lilypond, s, tmp, schreiben)
         melodie = next(p for p in parts if p["id"] == s["melodie"])
         laenge = max(n["t"] + n["d"] for n in melodie["notes"])
+        pruefe_teile(s["teile"], sum(1 for nr, _, _ in lochzeile.takte_von(takt, laenge) if nr))
         sheets = export_viewer(lilypond, s, tmp, aus, lochzeilen_bauen(s, parts, takt, laenge, kopf, False))
         karte = f"{kennung}-schuettelei.html"        # je Stück, damit ein zweites Stück die Karte nicht ersetzt
         schuettler = next((p for p in parts if p["kind"] == "shaker"), None)

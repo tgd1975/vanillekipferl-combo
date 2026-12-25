@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=692f972e";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=692f972e";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=692f972e";
-import { mikroCheck } from "../js/mikrocheck.js?v=692f972e";
-import { wachHalter } from "../js/wach.js?v=692f972e";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=692f972e";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=692f972e";
-import * as A from "../js/abzeichen.js?v=692f972e";
-import * as K from "../js/kurs.js?v=692f972e";
-import * as WD from "../js/wiedergabe.js?v=692f972e";
-import * as ST from "./streifen.js?v=692f972e";
-import * as U from "../js/uebung.js?v=692f972e";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=692f972e";
-import * as L from "../js/liste.js?v=692f972e";
-import * as S from "../js/schutz.js?v=692f972e";
-import { abfrage } from "../js/schutzabfrage.js?v=692f972e";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=6a15ee22";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=6a15ee22";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=6a15ee22";
+import { mikroCheck } from "../js/mikrocheck.js?v=6a15ee22";
+import { wachHalter } from "../js/wach.js?v=6a15ee22";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=6a15ee22";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=6a15ee22";
+import * as A from "../js/abzeichen.js?v=6a15ee22";
+import * as K from "../js/kurs.js?v=6a15ee22";
+import * as WD from "../js/wiedergabe.js?v=6a15ee22";
+import * as ST from "./streifen.js?v=6a15ee22";
+import * as U from "../js/uebung.js?v=6a15ee22";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=6a15ee22";
+import * as L from "../js/liste.js?v=6a15ee22";
+import * as S from "../js/schutz.js?v=6a15ee22";
+import { abfrage } from "../js/schutzabfrage.js?v=6a15ee22";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -45,6 +45,7 @@ const V = {
   aufnMetro: false,        // Metronom beim Aufnehmen ohne Kopfhörer
   anfangston: false,       // vor dem Einzählen den ersten eigenen Ton vorspielen
   schritte: [], schritt: null, frei: false,
+  stelle: null,            // Schritt an der Stelle eines Verweises geübt (notengleicher Teil): sonst null
   lauf: null,              // laufendes Abspielen/Aufnehmen
   mik: null, ana: null, offBlock: null,
   aufn: { urteile: new Map(), env: [], linie: [], bereiche: [] },
@@ -463,16 +464,23 @@ function taktGewaehlt(t) {
 }
 
 // ------------------------------------------------------------------ Lernpfad
-function waehleSchritt(s, still) {
+// `stelle`: der Schritt wird dort geübt, wo ein Verweis steht (notengleicher Teil); ohne Angabe bleibt die Stelle beim selben
+// Schritt („nochmal“, nach dem Mikro-Check) und fällt bei einem anderen weg. V.schritt bleibt der Eintrag der Liste – „weiter“,
+// „zurück“ und das Pedal zählen von ihm aus.
+const amOrt = () => (V.stelle ? K.anStelle(V.schritt, V.stelle) : V.schritt);   // Bereich und Name, wie gerade geübt
+
+function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
   if (!s || !V.part) return;
   stop("Stopp (anderer Schritt gewählt)");
+  V.stelle = stelle;
   V.schritt = s; V.frei = false; store.set("frei", false, V.part.id);
   V.abzMeldung = "";
   V.tempo = Math.round(V.song.tempo * s.tempo);
   V.spuren = K.spurenFuer(V.part, s.spuren, V.song);
-  V.bereich = { from: s.from, to: s.to };
+  const b = amOrt();
+  V.bereich = { from: b.from, to: b.to };
   V.wiederholen = false;
-  V.pos = s.from;
+  V.pos = b.from;
   $("schrittListe").hidden = true;
   zeichneBereich(); kopf();
   if (!still) { drawCursor(true); $("zusammenfassung").hidden = true; }
@@ -511,29 +519,65 @@ function kopf() {
     $("freiText").textContent = V.bereich ? `Frei üben · ${U.bereichText(V.song, V.bereich.from, V.bereich.to)}` : "Frei üben · ganzes Stück";
   } else if (V.schritt) {
     const i = V.schritte.indexOf(V.schritt), r = st.schritte[V.schritt.id] || {};
-    $("schrittName").textContent = `Schritt ${i + 1} von ${V.schritte.length} · ${V.schritt.kurz || V.schritt.titel} ▾`;
-    $("schrittName").title = V.schritt.titel;
+    const jetzt = amOrt();
+    $("schrittName").textContent = `Schritt ${i + 1} von ${V.schritte.length} · ${jetzt.kurz || jetzt.titel} ▾`;
+    $("schrittName").title = jetzt.titel;
     $("schrittSterne").textContent = V.schritt.aufnahme ? (r.mitMikro ? K.sternText(r.sterne || 0) : r.geuebt ? "✓ geübt" : K.sternText(0)) : r.geuebt ? "✓" : "";
     const ok = K.geschafft(V.schritt, st);
     $("weiterBtn").classList.toggle("prim", ok); $("nochmalBtn").classList.toggle("prim", !ok && !!r.geuebt);
     $("nochmalBtn").hidden = !V.schritt.aufnahme || !r.geuebt;
     $("schrittHinweis").classList.toggle("abz", !!V.abzMeldung);
-    $("schrittHinweis").textContent = V.abzMeldung || (V.schritt.aufnahme ? `${V.schritt.titel} · ⏺ Aufnehmen drücken` : "▶ Abspielen drücken und zuhören");
-  }
+    $("schrittHinweis").textContent = V.abzMeldung || (V.schritt.aufnahme ? `${jetzt.titel} · ⏺ Aufnehmen drücken` : "▶ Abspielen drücken und zuhören");
+    const davor = V.stelle ? "" : K.davorText(V.schritt.davor);
+    $("schrittDavor").textContent = davor; $("schrittDavor").hidden = !davor;
+  } else $("schrittDavor").hidden = true;
   const ul = $("schrittListe"); ul.innerHTML = "";
   let abs = null;
-  V.schritte.forEach((s, i) => {
-    if (s.abschnitt !== abs) { abs = s.abschnitt; const hd = document.createElement("li"); hd.className = "abs"; hd.textContent = abs; ul.appendChild(hd); }
-    const r = st.schritte[s.id] || {};
+  for (const { abschnitt, schritt: s, verweis } of K.eintraege(V.schritte)) {
+    if (abschnitt !== abs) { abs = abschnitt; const hd = document.createElement("li"); hd.className = "abs"; hd.textContent = abs; ul.appendChild(hd); }
+    if (verweis) { ul.appendChild(verweisZeile(verweis, st)); continue; }
     const li = document.createElement("li");
-    const b = document.createElement("button");
-    const a = document.createElement("span"); a.textContent = `${i + 1}. ${s.titel}`;
-    const z = document.createElement("b"); z.textContent = s.aufnahme ? (r.mitMikro ? K.sternText(r.sterne || 0) : r.geuebt ? "✓" : "") : r.geuebt ? "✓" : "";
-    b.append(a, z);
-    if (s === V.schritt && !V.frei) b.classList.add("akt");
-    b.onclick = () => waehleSchritt(s);
+    const b = listenKnopf(`${V.schritte.indexOf(s) + 1}. ${s.titel}`, standZeichen(s, st));
+    if (s === V.schritt && !V.stelle && !V.frei) b.classList.add("akt");
+    b.onclick = () => waehleSchritt(s, false, null);
     li.appendChild(b); ul.appendChild(li);
-  });
+  }
+}
+
+const standZeichen = (s, st) => {
+  const r = st.schritte[s.id] || {};
+  return s.aufnahme ? (r.mitMikro ? K.sternText(r.sterne || 0) : r.geuebt ? "✓" : "") : r.geuebt ? "✓" : "";
+};
+function listenKnopf(text, zeichen) {
+  const b = document.createElement("button");
+  const a = document.createElement("span"); a.textContent = text;
+  const z = document.createElement("b"); z.textContent = zeichen;
+  b.append(a, z);
+  return b;
+}
+
+// Zeile für zusammengelegte Teile an ihrer Stelle im Stück: ohne Nummer, mit dem Stand des gemeinsamen Schritts. Ein Teil: die
+// Zeile ist der Knopf. Mehrere: die Zeile nennt sie, darunter je ein Knopf.
+function verweisZeile(verweis, st) {
+  const ziel = V.schritte.find((s) => s.id === verweis.ziel);
+  const li = document.createElement("li"); li.className = "verweis";
+  const knopf = (b, stelle) => {
+    if (V.schritt === ziel && V.stelle?.von === stelle.von && !V.frei) b.classList.add("akt");
+    b.onclick = () => waehleSchritt(ziel, false, stelle);
+    return b;
+  };
+  const text = K.verweisText(verweis), zeichen = standZeichen(ziel, st);
+  if (verweis.stellen.length === 1) { li.appendChild(knopf(listenKnopf(text, zeichen), verweis.stellen[0])); return li; }
+  const kopfZeile = listenKnopf(text, zeichen), oben = document.createElement("div");
+  oben.className = "vkopf"; oben.append(...kopfZeile.childNodes);
+  const unten = document.createElement("div"); unten.className = "stellen";
+  for (const stelle of verweis.stellen) {
+    const b = document.createElement("button"); b.textContent = K.stellenName(stelle);
+    b.setAttribute("aria-label", `${K.stellenName(stelle)} üben (wie Teil ${verweis.nr})`);
+    unten.appendChild(knopf(b, stelle));
+  }
+  li.append(oben, unten);
+  return li;
 }
 
 // ------------------------------------------------------------------ Fußpedal
@@ -807,7 +851,7 @@ function frame() {
   if (p >= L.to + 0.01) {
     endeLog(L, "regulär zu Ende");
     if (L.art === "rec") { L.ende = "regulär zu Ende"; abschliessen(L); }
-    else if (V.schritt && !V.frei && L.from <= V.schritt.from + 1e-6 && L.to >= V.schritt.to - 1e-6 &&
+    else if (V.schritt && !V.frei && L.from <= amOrt().from + 1e-6 && L.to >= amOrt().to - 1e-6 &&
       (!V.schritt.aufnahme || !(V.mik && V.mik.offen))) { K.eintragen(V.song, V.part, V.schritt, null, V.schritte.length); abzeichenPruefen(true); kopf(); }
     if (V.wiederholen && V.bereich) {
       stopAudio(L);
@@ -945,7 +989,7 @@ function protokollStart2(L, mitTon) {
   if (L.art === "rec" && a) L.ana0 = { noise: a.noise, tonGate: a.tonGate };
   const bez = (t) => taktText(taktNr(Math.max(0, t)));
   P.schreibe("uebung", `Start ${L.art === "rec" ? "Aufnehmen" : "Abspielen"}: Stück ${V.song.id}, Stimme ${V.part ? V.part.id : "–"}, ` +
-    `${V.schritt && !V.frei ? `Schritt „${V.schritt.kurz || V.schritt.titel}“` : "frei"}, Bereich ${bez(L.from)}–${bez(L.to - 1e-3)}, Tempo ${V.tempo}, ` +
+    `${V.schritt && !V.frei ? `Schritt „${amOrt().kurz || amOrt().titel}“` : "frei"}, Bereich ${bez(L.from)}–${bez(L.to - 1e-3)}, Tempo ${V.tempo}, ` +
     `Kopfhörer ${e.headphones === true ? "ja" : e.headphones === false ? "nein" : "?"}, Anfangston ${mitTon ? "ja" : "nein"}, ` +
     `Verzögerung ${ms} ms (${e.latencyGemessen ? "gemessen" : "geschätzt"}), Schleife ${V.wiederholen ? "ja" : "nein"}`);
 }
@@ -1018,7 +1062,7 @@ function zusammenfassung(r, L) {
   z.dataset.ergebnis = ""; clearTimeout(hinweis.t);
   const sm = r.summary;
   if (!sm.total) { z.hidden = true; return; }
-  const istSchritt = V.schritt && !V.frei && Math.abs(L.from - V.schritt.from) < 1e-6 && L.to >= V.schritt.to - 1e-6;
+  const istSchritt = V.schritt && !V.frei && Math.abs(L.from - amOrt().from) < 1e-6 && L.to >= amOrt().to - 1e-6;
   let abz = [];
   if (istSchritt) {
     K.eintragen(V.song, V.part, V.schritt, sm.pct, V.schritte.length);
