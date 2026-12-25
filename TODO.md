@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-96
+Nächste Kennung: TD-97
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,7 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
-- [ ] TD-94 - **Film: Schrittliste neu bauen oder so lassen?** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ ab 1:38 ansehen – rund 4 Sekunden lang zeigt Szene 7 die Schrittliste noch in der alten Reihenfolge (je Teil langsam, dann gleich im Tempo). Sag in einem Chat hier „Film: Schrittliste neu bauen“ oder „Film bleibt“. *(Lernpfad)*
+- [ ] TD-94 - **Film: Schrittliste neu bauen oder so lassen?** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ ab 1:38 ansehen – rund 4 Sekunden lang zeigt Szene 7 die Schrittliste noch in der alten Reihenfolge (je Teil langsam, dann gleich im Tempo). Sag in einem Chat hier „Film: Schrittliste neu bauen“ oder „Film bleibt“. Dazu kommt: Die Übungsseite zählt seit dem neuen Zusammensetzen 21 statt 18 Schritte; „von 18“ ist laut Drehbuch von 0:19 bis 1:44 in der Schrittzeile zu lesen (Szenen 2 bis 7, je nach Ausschnitt), die alte Liste ab 1:38. Ein Neubau bricht ab, solange film/drehbuch.toml (Zeilen 152, 192, 299, 404) und film/haupt.mjs:454 nicht von 18 auf 21 Schritte umgestellt sind – das macht der Chat, der neu baut, zuerst selbst; du musst dafür nichts tun. *(Lernpfad)*
 - [ ] TD-92 - **Einstellungsseite und Stimmgerät mit den echten Mikrofonen ausprobieren:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ und https://tgd1975.github.io/vanillekipferl-combo/docs/stimmen/ am Rechner und am Handy – steht nach „🎤 Mikrofon an“ das richtige Mikrofon da, klappt der Wechsel aus der Liste, kommt nach dem Abstecken „ist nicht da – es läuft …“, ist unter „Technik“ ein Filter rot? Was stört, mit „Kopieren“ in den Chat. Bisher nur mit gefälschtem Mikrofon im Chrome ohne Fenster geprüft. *(Einstellungsseite)*
 - [ ] TD-89 - **Verzögerung neu messen, dann Canon noch einmal aufnehmen:** sobald online, im Mikro-Check Schritt 4 neu messen (Kopfhörer ans Mikrofon halten geht), dann Canon in D, Gitarre 1, Teil 1 langsam aufnehmen; ist noch etwas falsch (vor allem „fis“ statt fis'), gleich danach unter ⋯ Mehr „Aufnahme speichern (WAV)“, dann „Protokoll kopieren“ in den Chat – bisher nur mit künstlichen Aufnahmen geprüft. *(Tonerkennung Canon)*
 - [ ] TD-87 - **Film: Hand bei 0:24 neu zeichnen?** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ ab 0:23 ansehen – die Hand, mit der das Kipferl dem Kekserl den Mund zuhält, sieht wie ein Schnuller aus (gefunden vom Filmkritiker). Wenn es dich stört: „Film: Hand bei 0:24 neu zeichnen“ in einem Chat hier; nur die Zeichnung, rund 20 Minuten. *(Filmwerkstatt)*
@@ -30,6 +30,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-96 - **Lernpfad: Zusammensetzen mit mehr auf einmal:** statt „Zeile n“ werden je drei Teile zusammengesetzt (1–3, 3–5, 4–6), langsam und im Tempo; beide Durchgänge sind gleich aufgebaut; Sterne der Teile und des ganzen Stücks bleiben (konzept/erledigt/trainer.md, 4.5). [2026-12-25]
 - [x] TD-90 - **„Zu spät“ statt falscher Ton:** richtig, aber zu spät gespielte Töne heißen „zu spät“, bei gleichmäßigem Versatz weist der Trainer auf die eingestellte Verzögerung hin, der Mikro-Check misst 20 bis 900 ms ohne Verschiebung um einen Klick; die Probe mit dem echten Gerät ist TD-89 (Zweig zu-spaet). [2026-12-25]
 - [x] TD-95 - **Medaille auch für „langsam“:** je Stück und Stimme gibt es neben der Medaille im Tempo eine eigene mit 🐢 (Bronze alle Teile langsam, Silber und Gold „Das ganze Stück – langsam“ mit Mikrofon); vorhandene Ergebnisse zählen nachträglich (konzept/erledigt/abzeichen.md, 4.1). [2026-12-25]
 - [x] TD-93 - **Lernpfad: zuerst alles langsam:** nach „Anhören“ kommen alle Teile und das ganze Stück langsam, erst dann alles im Tempo; „weiter ▶“ bleibt bei den langsamen, bis sie sitzen; Sterne bleiben (konzept/erledigt/trainer.md, 4.5). [2026-12-25]

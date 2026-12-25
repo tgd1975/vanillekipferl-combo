@@ -42,7 +42,7 @@ const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout
 // Startseite mit gemerktem Stand: `vk.zuletzt` und sieben von fünfzehn Schritten der Sopran-Stimme (Stand-Pille auf der Kachel)
 async function startseiteMitZuletzt(p) {
   await p.evaluate(() => {
-    const st = { schritte: {}, teile: 2, n: 15 };
+    const st = { schritte: {}, teile: 2, n: 15, aufbau: 2 };
     for (let i = 0; i < 7; i++) st.schritte["x" + i] = { geuebt: true };
     localStorage.setItem("vk.kurs.stille-nacht.sopran", JSON.stringify(st));
     localStorage.setItem("vk.zuletzt", JSON.stringify({ song: "stille-nacht", part: "sopran", t: Date.now() }));
