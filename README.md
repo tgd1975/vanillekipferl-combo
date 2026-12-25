@@ -55,7 +55,7 @@ Name). Fehlt das gewählte und läuft das Standardgerät, bleibt die Wahl stehen
 wieder (`gemerkteKennung`, auch über den Namen bei neuer Kennung). Nennt der Browser die Namen erst mit offenem Mikrofon
 (Firefox, Safari), sucht `open` nach dem Ausweichen einmal danach und nimmt es im selben Einschalten. Die Wahl aus einer Liste
 und „nehmen“ im Mikro-Check werden sofort beim Tippen gemerkt (`merkeWahl`), ein bis zum Ende gemachter Check merkt das
-laufende Gerät. Chromes „default“ ist der Standard des Systems: ist er gemerkt, folgt die Seite ihm; die Kennung eines
+laufende Gerät – außer beim Einstieg nur zur Verzögerung (Schritt 4), solange man nicht zu Schritt 2 zurückgeht. Chromes „default“ ist der Standard des Systems: ist er gemerkt, folgt die Seite ihm; die Kennung eines
 bestimmten Geräts ersetzt er nie. Test `tests/mikro-merken.test.mjs`.
 
 Das **Mikrofon läuft im Dauerbetrieb** (`docs/js/mikro.js`, `docs/js/wach.js`; Übungsseite und Gesangstrainer): solange es offen und die Seite

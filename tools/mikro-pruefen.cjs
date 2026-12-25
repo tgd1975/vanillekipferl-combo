@@ -24,7 +24,8 @@
  * Gemerktes Mikrofon (Einstellungsseite, Stimmgerät, Übungsseite, Gesangstrainer): fehlt es, bleibt `vk.mikro` auch nach dem
  * Neuladen und dem zweiten Einschalten; gleicher Name unter neuer Kennung läuft und merkt die Kennung – auch in Firefox, das
  * die Namen erst mit offenem Mikrofon nennt. Chrome: gemerkter Standard („default“) folgt dem System, ohne Hinweis.
- * Einstellungsseite: Mikro-Check vorzeitig geschlossen ändert nichts, bis zum Ende gemacht merkt er das laufende Gerät.
+ * Einstellungsseite: Mikro-Check vorzeitig geschlossen ändert nichts, bis zum Ende gemacht merkt er das laufende Gerät; der
+ * Einstieg nur bei Schritt 4 (Verzögerung) ändert die Wahl nicht, außer man geht von dort bis zu Schritt 2 zurück.
  * Eine Wahl aus der Liste ist gemerkt, noch während das Gerät öffnet (Einstellungsseite, Stimmgerät, Mikro-Check).
  * Rückgabewert 1, wenn eine Prüfung fehlschlägt. `--nur-stille` führt nur die Prüfung „Stiller Eingang“ aus (rund 15 s).
  *
@@ -271,6 +272,28 @@ async function gemerktBleibt(B, basis) {
       const e = JSON.parse(await roh(p));
       pruefe("Einstellungen: Mikro-Check bis zum Ende – das laufende Gerät ist gemerkt, der Hinweis ist weg",
         e.label !== fehlt.label && await p.evaluate((l) => document.getElementById("mikName").textContent === `Läuft: ${l}` && document.getElementById("mikHinweis").hidden, e.label), await roh(p));
+      // Einstieg nur zur Verzögerung (Schritt 4, wie der Knopf „Mikro-Check“ unter einem Ergebnis), während das Ersatzgerät läuft
+      await p.click("#startBtn");   // aus
+      await setze(p, fehlt);
+      const abSchritt4 = () => p.evaluate(async () => {
+        const js = new URL("../js/", location.href).href;
+        const [{ Mikro, gemerkteKennung }, { mikroCheck }] = await Promise.all([import(`${js}mikro.js`), import(`${js}mikrocheck.js`)]);
+        SY.ensure(); await SY.ctx.resume();
+        const mikro = new Mikro(SY.ctx); await mikro.open(await gemerkteKennung());
+        mikroCheck({ mikro, part: { id: "einstellungen", kind: "clap" }, synth: SY, start: 4 });
+        return { schritt: document.querySelector("dialog.mc small").textContent, laeuft: mikro.label };
+      });
+      const bisEnde = async () => { await p.click("dialog.mc [data-a=skip]"); await p.click("dialog.mc [data-a=ok]"); await warte(300); return JSON.parse(await roh(p)); };
+      const vier = await abSchritt4();
+      const nur4 = await bisEnde();
+      pruefe("Einstellungen: nur Schritt 4 bis zum Ende, Ersatzgerät läuft – gemerkt bleibt das gewählte",
+        vier.schritt === "Schritt 4 von 4" && vier.laeuft !== fehlt.label && nur4.geprueft !== fehlt.geprueft && nur4.deviceId === fehlt.deviceId && nur4.label === fehlt.label, `${JSON.stringify(vier)} ${JSON.stringify(nur4)}`);
+      const zwei = await abSchritt4();
+      await p.click("dialog.mc [data-a=zur]"); await p.click("dialog.mc [data-a=zur]");
+      await bis(p, () => { const w = document.querySelector("dialog.mc [data-a=weiter]"); return w && !w.disabled; }, null, 15000);
+      await p.click("dialog.mc [data-a=weiter]"); await p.click("dialog.mc [data-a=skip]");
+      const zurueck = await bisEnde();
+      pruefe("Einstellungen: von Schritt 4 zurück bis Schritt 2 und zu Ende – das laufende Gerät ist gemerkt", zurueck.label === zwei.laeuft, `${JSON.stringify(zwei)} ${JSON.stringify(zurueck)}`);
     }
     await p.close();
   }

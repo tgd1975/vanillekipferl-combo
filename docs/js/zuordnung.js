@@ -8,7 +8,7 @@
 //
 // Zeiten: Noten und Messpunkte in ganzen Noten (wie in bewertung.js), Schranken und Ergebnisse in Sekunden.
 
-import { median } from "./erkennung.js?v=ebf94c5a";
+import { median } from "./erkennung.js?v=3683f560";
 
 const HOP = 0.02;                     // Sekunden zwischen zwei Messpunkten (Analysator)
 // Gesamtversatz: in diesem Bereich wird gesucht (spät mindestens bis 0,9 s), in diesen Schritten

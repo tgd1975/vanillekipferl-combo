@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=ebf94c5a";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=ebf94c5a";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=ebf94c5a";
-import { mikroCheck } from "../js/mikrocheck.js?v=ebf94c5a";
-import { wachHalter } from "../js/wach.js?v=ebf94c5a";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=ebf94c5a";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=ebf94c5a";
-import * as A from "../js/abzeichen.js?v=ebf94c5a";
-import * as K from "../js/kurs.js?v=ebf94c5a";
-import * as WD from "../js/wiedergabe.js?v=ebf94c5a";
-import * as ST from "./streifen.js?v=ebf94c5a";
-import * as U from "../js/uebung.js?v=ebf94c5a";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=ebf94c5a";
-import * as L from "../js/liste.js?v=ebf94c5a";
-import * as S from "../js/schutz.js?v=ebf94c5a";
-import { abfrage } from "../js/schutzabfrage.js?v=ebf94c5a";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=3683f560";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=3683f560";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=3683f560";
+import { mikroCheck } from "../js/mikrocheck.js?v=3683f560";
+import { wachHalter } from "../js/wach.js?v=3683f560";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=3683f560";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=3683f560";
+import * as A from "../js/abzeichen.js?v=3683f560";
+import * as K from "../js/kurs.js?v=3683f560";
+import * as WD from "../js/wiedergabe.js?v=3683f560";
+import * as ST from "./streifen.js?v=3683f560";
+import * as U from "../js/uebung.js?v=3683f560";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=3683f560";
+import * as L from "../js/liste.js?v=3683f560";
+import * as S from "../js/schutz.js?v=3683f560";
+import { abfrage } from "../js/schutzabfrage.js?v=3683f560";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
