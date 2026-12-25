@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { stuecke } from "./stuecke.mjs";
 import { bereichAnfang, taktGrenze } from "../docs/js/uebung.js";
 import { mitKopfhoerern, schritte, stand, standText, eintragen, geschafft, naechster, nachSchritt, zuerstLangsamText, gruppen, TEILE_STAND, AUFBAU, merkeAnzahl,
-  eintraege, verweisText, davorText, anStelle, anzahlTeile, platz, vorSchritt } from "../docs/js/kurs.js";
+  eintraege, verweisText, stelleLabel, stellenName, davorText, anStelle, anzahlTeile, platz, vorSchritt } from "../docs/js/kurs.js";
 
 const song = JSON.parse(readFileSync(new URL("../docs/songs/stille-nacht.json", import.meta.url)));
 const part = (id) => song.parts.find((p) => p.id === id);
@@ -437,6 +437,24 @@ test("„gilt auch für …“: zusammenhängende Bereiche stehen als einer da, 
   const toene = [60, 61, 62, 63, 60, 61, 62, 64, 60, 61, 62, 65, 66];
   const { song: k, part: p } = kunst(6, (takt) => toene[takt - 1]);
   assert.match(schritte(k, p).find((x) => x.id === "teil1-langsam").titel, /\(T1–3, gilt auch für T5–7, T9–11\)/);
+});
+
+test("Verweiszeilen: Text der Zeile und Namen der Knöpfe nennen Takte und Vorbild, nirgends „undefined“", () => {
+  for (const s of [...stuecke, canonartig]) {
+    for (const p of s.parts) {
+      const liste = schritte(s, p);
+      const texte = [...liste.flatMap((x) => [x.titel, x.kurz || x.titel, davorText(x.davor)]),   // „Anhören“ hat kein kurz
+        ...eintraege(liste).filter((e) => e.verweis).flatMap((e) => [verweisText(e.verweis), ...e.verweis.stellen.flatMap((x) => {
+          const dort = anStelle(liste.find((l) => l.id === e.verweis.ziel), x);
+          return [stellenName(x), stelleLabel(e.verweis, x), dort.titel, dort.kurz];
+        })])];
+      for (const t of texte) assert.doesNotMatch(String(t), /undefined|NaN|null|\[object/, `${s.id} ${p.id}: ${t}`);
+    }
+  }
+  const zwei = schritte(canonartig, canonartig.parts[1]);
+  const [teile, gruppe] = eintraege(zwei).filter((e) => e.verweis).map((e) => e.verweis);
+  assert.equal(stelleLabel(teile, teile.stellen[0]), "T3–5 üben: dieselben Noten wie Teil 1 (T1–3)");
+  assert.equal(stelleLabel(gruppe, gruppe.stellen[0]), "T5–11 üben: dieselben Noten wie Takt 1–7");
 });
 
 test("Notengleiche Teile und Gruppen: der Schritt danach sagt, was davor übersprungen ist und was dieselben Noten hat", () => {

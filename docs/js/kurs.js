@@ -1,8 +1,8 @@
 // Lernpfad: Schritte aus den Teilen des Lieds, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=4412ba7b";
-import { bereichAnfang, taktGrenze } from "./uebung.js?v=4412ba7b";
+import { sterne } from "./bewertung.js?v=4e88c5fc";
+import { bereichAnfang, taktGrenze } from "./uebung.js?v=4e88c5fc";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
 // Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
@@ -63,6 +63,8 @@ const spanne = (v) => takte({ von: v.stellen[0].von, bis: v.stellen.at(-1).bis }
 export const stellenName = takte;
 // Zeile der Schrittliste: „T49–53: dieselben Noten wie Teil 2 (T5–9)“
 export const verweisText = (v) => `${spanne(v)}: dieselben Noten wie ${v.wie}`;
+// Name eines Knopfs in der Verweiszeile (für Vorleseprogramme; sichtbar steht dort nur `stellenName`)
+export const stelleLabel = (v, stelle) => `${stellenName(stelle)} üben: dieselben Noten wie ${v.wie}`;
 // Hinweis im Schritt nach der übersprungenen Stelle
 export function davorText(davor = []) {
   if (davor.length === 1) return `${spanne(davor[0])} davor: dieselben Noten wie ${davor[0].wie}`;

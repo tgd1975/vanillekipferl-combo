@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=4412ba7b";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=4412ba7b";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=4412ba7b";
-import { mikroCheck } from "../js/mikrocheck.js?v=4412ba7b";
-import { wachHalter } from "../js/wach.js?v=4412ba7b";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=4412ba7b";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=4412ba7b";
-import * as A from "../js/abzeichen.js?v=4412ba7b";
-import * as K from "../js/kurs.js?v=4412ba7b";
-import * as WD from "../js/wiedergabe.js?v=4412ba7b";
-import * as ST from "./streifen.js?v=4412ba7b";
-import * as U from "../js/uebung.js?v=4412ba7b";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=4412ba7b";
-import * as L from "../js/liste.js?v=4412ba7b";
-import * as S from "../js/schutz.js?v=4412ba7b";
-import { abfrage } from "../js/schutzabfrage.js?v=4412ba7b";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=4e88c5fc";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=4e88c5fc";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=4e88c5fc";
+import { mikroCheck } from "../js/mikrocheck.js?v=4e88c5fc";
+import { wachHalter } from "../js/wach.js?v=4e88c5fc";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=4e88c5fc";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=4e88c5fc";
+import * as A from "../js/abzeichen.js?v=4e88c5fc";
+import * as K from "../js/kurs.js?v=4e88c5fc";
+import * as WD from "../js/wiedergabe.js?v=4e88c5fc";
+import * as ST from "./streifen.js?v=4e88c5fc";
+import * as U from "../js/uebung.js?v=4e88c5fc";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=4e88c5fc";
+import * as L from "../js/liste.js?v=4e88c5fc";
+import * as S from "../js/schutz.js?v=4e88c5fc";
+import { abfrage } from "../js/schutzabfrage.js?v=4e88c5fc";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -570,7 +570,7 @@ function verweisZeile(verweis, st) {
   const unten = document.createElement("div"); unten.className = "stellen";
   for (const stelle of verweis.stellen) {
     const b = document.createElement("button"); b.textContent = K.stellenName(stelle);
-    b.setAttribute("aria-label", `${K.stellenName(stelle)} üben (wie Teil ${verweis.nr})`);
+    b.setAttribute("aria-label", K.stelleLabel(verweis, stelle));
     unten.appendChild(knopf(b, stelle));
   }
   li.append(oben, unten);
