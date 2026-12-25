@@ -1,9 +1,10 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=d72d8025";
-import { noteName, lochText } from "./bewertung.js?v=d72d8025";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=d72d8025";
-import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=d72d8025";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak } from "./erkennung.js?v=54d98e24";
+import { noteName, lochText } from "./bewertung.js?v=54d98e24";
+import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=54d98e24";
+import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=54d98e24";
+import { hoerSchwelle, diagnoseZeile } from "./mikroinfo.js?v=54d98e24";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -98,10 +99,7 @@ const pct = (x) => Math.max(0, Math.min(100, (Math.log10(Math.max(x, 1e-5)) + 4)
 /* mikroCheck({ mikro, part, synth }) – mikro: Mikro-Objekt der Seite, part: gewählte Stimme, synth: SY
  * Liefert ein Promise, das beim Schließen mit den gespeicherten Einstellungen erfüllt wird.
  */
-/* Ab welchem Pegel (RMS) der Mikro-Check in Schritt 2 „✓ Ich höre dich.“ sagt: dreimal das gemessene Grundrauschen, mindestens
- * 0,0015 – passend zur Erkennung, die ab 1,6-fachem Rauschen nach einer Tonhöhe sucht (Analysator.tonGate). Wer nur wenige dB
- * über dem Rauschen singt (Handy-Mikrofon, aus der Nähe), soll hier nicht scheitern, während der Trainer ihn längst hört. */
-export const hoerSchwelle = (noise) => Math.max(noise * 3, 0.0015);
+export { hoerSchwelle };   // die Schwelle für „✓ Ich höre dich.“ steht bei den übrigen Werten (mikroinfo.js)
 
 export function mikroCheck({ mikro, part, synth, start = 1 }) {
   mcStil();
@@ -244,6 +242,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
         timbre: "reed", jetzt: "Jetzt du – spiel den Ton nach." };
     }
     if (part.kind === "shaker") return { onsets: 3, text: "Schüttel dreimal." };
+    if (part.kind === "clap") return { onsets: 3, text: "Klatsch dreimal in die Hände." };   // Einstellungsseite: keine Stimme gewählt
     return { onsets: 3, text: "Schlag dreimal eine Taste an." };
   }
 
@@ -403,12 +402,9 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
   function fertig() {
     const e = einstellungen.laden();
     einstellungen.speichern({ geprueft: new Date().toISOString().slice(0, 10) });
-    const ua = navigator.userAgent;
-    const br = (ua.match(/(Firefox|Edg|OPR|Chrome|Safari)\/(\d+)/) || [, "Browser", ""]).slice(1).join(" ").replace("Edg", "Edge");
-    const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux|CrOS/.test(ua) ? "Linux" : "?";
-    const db = (x) => (x ? `${Math.round(20 * Math.log10(x))} dBFS` : "–");
-    const text = `${br} · ${os} · Gerät: ${mikro.label} · Mikro ${mikro.micRate || "?"} Hz, Ausgabe ${mikro.ctx.sampleRate} Hz${mikro.eigenerKontext ? " (eigener Kontext)" : ""} · ` +
-      `Verzögerung ${Math.round((e.latency ?? standardVerzoegerung(mikro.ctx)) * 1000)} ms (${e.latencyGemessen ? "gemessen" : "geschätzt"}) · Rauschen ${db(e.noise)} · Kopfhörer: ${e.headphones ? "ja" : e.headphones === false ? "nein" : "?"}${diag.klicks !== undefined ? ` · Klicks gehört ${diag.klicks}/8` : ""}`;
+    const text = diagnoseZeile({ ua: navigator.userAgent, geraet: mikro.label, micRate: mikro.micRate, ausgabeRate: mikro.ctx.sampleRate,
+      eigenerKontext: !!mikro.eigenerKontext, latenzS: e.latency ?? standardVerzoegerung(mikro.ctx), latenzGemessen: e.latencyGemessen,
+      noise: e.noise, headphones: e.headphones, klicks: diag.klicks });
     const b = show(4, `
       <div class="mc-box ok"><b>Fertig – das Mikrofon ist eingerichtet.</b></div>
       <p class="mc-muted">Falls später etwas nicht passt, diese Zeile kopieren und schicken:</p>

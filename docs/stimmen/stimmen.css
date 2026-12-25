@@ -69,18 +69,27 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
   border: 1px solid var(--acc); background: var(--acc); color: var(--auf-akzent); cursor: pointer; }
 .gross.an { background: transparent; color: var(--ink); border-color: var(--line); }
 .gestimmt { color: var(--ok-t); font-weight: 700; }
+/* Welches Mikrofon läuft oder genommen wird, „ändern“ daneben */
+.mikzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; margin: 8px 0 0; color: var(--muted); font-size: .88rem; text-align: center; }
+.mikzeile span { min-width: 0; overflow-wrap: anywhere; }
+.mik-aendern { font: inherit; font-weight: 600; min-height: 40px; padding: 4px 8px; border: 0; background: transparent; color: var(--acc); cursor: pointer; }
+.mik-hinweis { margin: 4px 0 0; padding: 6px 10px; border: 1px solid var(--near-t); border-radius: 10px; color: var(--near-t); font-size: .88rem; text-align: center; overflow-wrap: anywhere; }
+.feld-mikro { flex: 1 1 100%; }
+.feld-mikro select { flex: 1 1 200px; min-width: 0; font: inherit; font-size: .92rem; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--panel); color: var(--ink); }
+.alle { display: inline-flex; align-items: center; min-height: 44px; color: var(--acc); font-size: .92rem; font-weight: 600; }
 /* neues Abzeichen (Konzept Abzeichen 4.3a, 6.3): einmal, wenn alle Saiten grün waren */
 .abz-meldung { margin: 8px 0 0; padding: 4px 10px; text-align: center; border: 1px solid var(--acc); border-radius: 10px; font-weight: 700; }
 .abz-meldung[hidden] { display: none; }
 .fehler { margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--bad-t); color: var(--bad-t); font-size: .92rem; }
-@media (pointer: coarse) { .seg button { min-height: 44px; } }
+@media (pointer: coarse) { .seg button, .mik-aendern { min-height: 44px; } }
 /* Handy quer: zwei Spalten – links Saiten und Knopf, rechts Ton, Nadel und Rat –, damit alles ohne Scrollen im Bild steht */
 @media (orientation: landscape) and (max-height: 500px) {
   .wrap { max-width: 860px; padding: 8px 14px 12px; }
   .buehne { margin-top: 8px; padding: 10px 14px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: center;
-    grid-template-areas: "saiten ton" "hinweis skala" "knoepfe rat" "knoepfe pegel" "fehler fehler"; }
+    grid-template-areas: "saiten ton" "hinweis skala" "knoepfe rat" "mik pegel" "fehler fehler"; }
   .saiten { grid-area: saiten; } .saiten-hinweis { grid-area: hinweis; } .ton { grid-area: ton; font-size: 2.4rem; margin: 0; }
   #skala { grid-area: skala; } .rat { grid-area: rat; min-height: 2.6em; margin: 2px 0; } .pegel { grid-area: pegel; margin: 2px 0 0; }
-  .knoepfe { grid-area: knoepfe; } .fehler, .abz-meldung { grid-area: fehler; }
+  .knoepfe { grid-area: knoepfe; } .mikblock { grid-area: mik; } .mikzeile { margin: 0; } .fehler, .abz-meldung { grid-area: fehler; }
   .sg-skala { margin-top: 0; }
 }

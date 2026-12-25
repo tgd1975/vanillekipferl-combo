@@ -5,10 +5,10 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=d72d8025"></script>
+<script src="../js/thema.js?v=54d98e24"></script>
 <title>Stimmgerät · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=d72d8025">
-<link rel="stylesheet" href="stimmen.css?v=d72d8025">
+<link rel="stylesheet" href="../kopf.css?v=54d98e24">
+<link rel="stylesheet" href="stimmen.css?v=54d98e24">
 </head>
 <body>
 <header class="kopf">
@@ -26,7 +26,10 @@
         <div class="seg seg-instrument" id="instrument" role="group" aria-label="Instrument"></div></div>
       <div class="feld"><span>Kammerton a'</span><div class="seg" id="kammer" role="group" aria-label="Kammerton">
         <button data-v="440" type="button">440 Hz</button><button data-v="443" type="button">443 Hz</button></div></div>
-      <div class="feld"><span>Mikrofon</span><button class="knopf" id="pruefBtn" type="button" title="Mikrofon wählen, Pegel und Erkennung prüfen">🎙️ Mikro-Check</button></div>
+      <div class="feld feld-mikro"><span>Mikrofon</span>
+        <select id="geraet" aria-label="Mikrofon" hidden></select>
+        <button class="knopf" id="pruefBtn" type="button" title="Mikrofon wählen, Pegel und Erkennung prüfen">🎙️ Mikro-Check</button>
+        <a class="alle" href="../einstellungen/">alle Einstellungen</a></div>
     </div>
   </details>
 
@@ -41,11 +44,15 @@
       <button class="gross" id="startBtn" type="button">🎤 Mikrofon an</button>
       <span class="gestimmt" id="gestimmt"></span>
     </div>
+    <div class="mikblock">
+      <p class="mikzeile"><span id="mikName"></span> <button class="mik-aendern" id="mikAendern" type="button" aria-label="Mikrofon ändern">ändern</button></p>
+      <p class="mik-hinweis" id="mikHinweis" role="status" hidden></p>
+    </div>
     <p class="abz-meldung" id="abzMeldung" role="status" aria-live="polite" hidden></p>
     <p class="fehler" id="fehler" role="alert" hidden></p>
   </section>
 </main>
-<script src="../js/synth.js?v=d72d8025"></script>
-<script type="module" src="stimmen.js?v=d72d8025"></script>
+<script src="../js/synth.js?v=54d98e24"></script>
+<script type="module" src="stimmen.js?v=54d98e24"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-89
+Nächste Kennung: TD-91
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-90 - **Einstellungsseite und Stimmgerät mit den echten Mikrofonen ausprobieren:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ und https://tgd1975.github.io/vanillekipferl-combo/docs/stimmen/ am Rechner und am Handy – steht nach „🎤 Mikrofon an“ das richtige Mikrofon da, klappt der Wechsel aus der Liste, kommt nach dem Abstecken „ist nicht da – es läuft …“, ist unter „Technik“ ein Filter rot? Was stört, mit „Kopieren“ in den Chat. Bisher nur mit gefälschtem Mikrofon im Chrome ohne Fenster geprüft. *(Einstellungsseite)*
 - [ ] TD-87 - **Film: Hand bei 0:24 neu zeichnen?** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ ab 0:23 ansehen – die Hand, mit der das Kipferl dem Kekserl den Mund zuhält, sieht wie ein Schnuller aus (gefunden vom Filmkritiker). Wenn es dich stört: „Film: Hand bei 0:24 neu zeichnen“ in einem Chat hier; nur die Zeichnung, rund 20 Minuten. *(Filmwerkstatt)*
 - [ ] TD-80 - **Schüttelei-Karte am Handy ansehen:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=schuettelei am echten Handy öffnen und beim Abspielen ein Ei antippen – ganz lesbar, ohne seitliches Wischen, springt die Stelle? Bisher nur im Chrome ohne Fenster geprüft. *(Handy-Layout)*
 - [ ] TD-72 - **Abspielen am Handy ausprobieren:** „Stille Nacht“, Alt 1 am vivo V21 abspielen (https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1) – sind Ton und Strich jetzt flüssig, und springt die Zeile rechtzeitig um (schon eine Dreiviertelsekunde vor dem Zeilenende, die neue Zeile oben, die nächste meist schon zu sehen)? Wenn es noch stottert, im Viewer unter ⋯ Mehr „Protokoll kopieren“ und in den Chat: die neue Zeile „Wiedergabe: …“ zeigt Unterläufe der Audio-Ausgabe und lange Bilder. *(Abspielen Handy)*
@@ -27,6 +28,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-89 - **Seite „Einstellungen“ und sichtbares Mikrofon im Stimmgerät:** neue Seite `docs/einstellungen/` (Mikrofon, gemessene Werte, Kopfhörer, Kammerton, Technik); das Stimmgerät nennt unter „Mikrofon an“ das Mikrofon und hat die Geräteliste unter „ändern“; Links von Startseite, Übungsseite und Gesangstrainer. [2026-12-25]
 - [x] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** per Bluetooth vom Laptop aufgespielt, Pedal meldet „OK“ – A Bild auf, B Bild ab, C Pos1, D Ende; die Probe mit dem Fuß ist TD-88. [2026-12-25]
 - [x] TD-85 - **Stufe 3 (Arbeitsweise):** Skill `film-drehen`, Agent `filmkritiker`, Workflows `film-aendern` und `film-pruefen`, Bildregeln in `film/GESTALTUNG.md` – konzept/erledigt/filmwerkstatt.md (e4f28a1). [2026-12-23]
 - [x] TD-84 - **Stufe 2 (Prüfen und veröffentlichen):** `film/pruefen.mjs` prüft die fertige MP4 und macht Bögen, `film/veroeffentlichen.mjs` lädt hoch, kontrolliert die Filmseite und holt den vorigen Film zurück – konzept/erledigt/filmwerkstatt.md (169e4ba). [2026-12-23]

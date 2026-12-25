@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=d72d8025";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=d72d8025";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=d72d8025";
-import { mikroCheck } from "../js/mikrocheck.js?v=d72d8025";
-import { wachHalter } from "../js/wach.js?v=d72d8025";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=d72d8025";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=d72d8025";
-import * as A from "../js/abzeichen.js?v=d72d8025";
-import * as K from "../js/kurs.js?v=d72d8025";
-import * as WD from "../js/wiedergabe.js?v=d72d8025";
-import * as ST from "./streifen.js?v=d72d8025";
-import * as U from "../js/uebung.js?v=d72d8025";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=d72d8025";
-import * as L from "../js/liste.js?v=d72d8025";
-import * as S from "../js/schutz.js?v=d72d8025";
-import { abfrage } from "../js/schutzabfrage.js?v=d72d8025";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=54d98e24";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=54d98e24";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=54d98e24";
+import { mikroCheck } from "../js/mikrocheck.js?v=54d98e24";
+import { wachHalter } from "../js/wach.js?v=54d98e24";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=54d98e24";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=54d98e24";
+import * as A from "../js/abzeichen.js?v=54d98e24";
+import * as K from "../js/kurs.js?v=54d98e24";
+import * as WD from "../js/wiedergabe.js?v=54d98e24";
+import * as ST from "./streifen.js?v=54d98e24";
+import * as U from "../js/uebung.js?v=54d98e24";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=54d98e24";
+import * as L from "../js/liste.js?v=54d98e24";
+import * as S from "../js/schutz.js?v=54d98e24";
+import { abfrage } from "../js/schutzabfrage.js?v=54d98e24";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1259,6 +1259,7 @@ function mehrPop(p) {
     ${V.roh ? `<button class="breit" data-a="wav">Aufnahme speichern (WAV)</button>` : ""}
     <button class="breit" data-a="loeschen">Streifen löschen</button>` : `<p class="leise">Zum Üben mit Rückmeldung auf der Startseite deine Stimme wählen.</p>`}
     <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> getroffen · <span class="leg near">⏱</span> zu früh oder zu spät · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Einen Streifen antippen zeigt den Hinweis zu dieser Note. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details>
+    <a class="breit" href="../einstellungen/">Einstellungen</a>
     <a class="breit" href="../handbuch/ueben.html" target="_blank" rel="noopener">📖 Handbuch (neuer Tab)</a></div>`);
   const sel = $("sheetSelect"); sel.hidden = false; box.querySelector("[data-a=sel]").appendChild(sel);
   const zb = box.querySelector(".zeile b");
