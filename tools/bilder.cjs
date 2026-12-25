@@ -10,6 +10,9 @@
  *   --stimmen a,b          diese Stimmen statt je einer pro Art; `keine` = keine Übungsseite
  *   --blatt [<Blatt>]      dazu das Notenblatt ohne Stimme (z. B. partitur)
  *   --seite <Pfad>         dazu eine Seite, Pfad ab docs/ (mehrfach möglich; samt ?…&… in Anführungszeichen)
+ *   --klick <Auswahl>      auf den --seite-Seiten vor dem Foto antippen (CSS-Auswahl, mehrfach möglich, der Reihe nach)
+ *   --mikro                mit gefälschtem Mikrofon und erteilter Erlaubnis (Chrome), etwa mit --klick "#startBtn"
+ *   --speicher <Schlüssel>=<Wert>  gemerkter Stand (localStorage) vor dem Laden (mehrfach möglich), etwa vk.mikro={"label":"X"}
  *   --nur hell,handy       nur diese Schemata (hell, dunkel) und Größen (gross, handy)
  *
  * Geschützte Stücke: den Passwortdialog füllt das Werkzeug mit dem Probe-Passwort aus – nur damit (die Kopie also mit
@@ -25,12 +28,12 @@ const FORMATE = { gross: { viewport: { width: 1280, height: 900 } }, handy: { vi
 const SCHEMATA = { hell: "light", dunkel: "dark" };
 const GLEICHZEITIG = Math.max(2, Math.min(6, Math.floor(os.cpus().length / 2)));
 const WARTEN = 30000;   // nur im Fehlerfall ausgeschöpft; der Rechner darf dabei ausgelastet sein
-const AUFRUF = "node tools/bilder.cjs <kennung> [--docs <Ordner>] [--ziel <Ordner>] [--stimmen a,b|keine] [--blatt [<Blatt>]] [--seite <Pfad ab docs/>] [--nur hell,dunkel,gross,handy]";
+const AUFRUF = "node tools/bilder.cjs <kennung> [--docs <Ordner>] [--ziel <Ordner>] [--stimmen a,b|keine] [--blatt [<Blatt>]] [--seite <Pfad ab docs/>] [--klick <Auswahl>] [--mikro] [--speicher <Schlüssel>=<Wert>] [--nur hell,dunkel,gross,handy]";
 
 class Aufruf extends Error {}
 
 function lies(argv) {
-  const a = { kennung: null, docs: path.resolve(__dirname, "..", "docs"), ziel: null, stimmen: null, blatt: null, seiten: [], formate: Object.keys(FORMATE), schemata: Object.keys(SCHEMATA) };
+  const a = { kennung: null, docs: path.resolve(__dirname, "..", "docs"), ziel: null, stimmen: null, blatt: null, seiten: [], klicks: [], mikro: false, speicher: [], formate: Object.keys(FORMATE), schemata: Object.keys(SCHEMATA) };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     const wert = () => { const w = argv[++i]; if (w === undefined || w.startsWith("--")) throw new Aufruf(`${x} braucht eine Angabe`); return w; };
@@ -39,6 +42,13 @@ function lies(argv) {
     else if (x === "--stimmen") a.stimmen = wert().split(",").filter((s) => s && s !== "keine");
     else if (x === "--blatt") a.blatt = argv[i + 1] !== undefined && !argv[i + 1].startsWith("--") ? argv[++i] : "";
     else if (x === "--seite") a.seiten.push(wert().replace(/^\/?(docs\/)?/, ""));
+    else if (x === "--klick") a.klicks.push(wert());
+    else if (x === "--mikro") a.mikro = true;
+    else if (x === "--speicher") {
+      const w = wert(), i = w.indexOf("=");
+      if (i < 1) throw new Aufruf("--speicher braucht <Schlüssel>=<Wert>");
+      a.speicher.push([w.slice(0, i), w.slice(i + 1)]);
+    }
     else if (x === "--nur") {
       const w = wert().split(",");
       const fremd = w.find((n) => !(n in FORMATE) && !(n in SCHEMATA));
@@ -50,6 +60,7 @@ function lies(argv) {
   }
   if (!a.kennung && !a.seiten.length) throw new Aufruf("Kennung des Stücks oder --seite fehlt");
   if (!a.kennung && (a.stimmen || a.blatt !== null)) throw new Aufruf("--stimmen und --blatt brauchen die Kennung des Stücks");
+  if (a.klicks.length && !a.seiten.length) throw new Aufruf("--klick braucht --seite");
   if (!fs.existsSync(path.join(a.docs, "index.html"))) throw new Aufruf(`${a.docs} hat keine index.html – --docs zeigt auf eine Fassung von docs/`);
   return a;
 }
@@ -78,7 +89,7 @@ function seitenListe(a) {
   for (const url of a.seiten) {
     let name = "seite-" + (url.replace(/\.html/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "start");
     while (liste.some((x) => x.name === name)) name += "-2";
-    liste.push({ name, url, art: url.startsWith("viewer/") ? "viewer" : "seite" });
+    liste.push({ name, url, art: url.startsWith("viewer/") ? "viewer" : "seite", eigen: true });
   }
   return liste;
 }
@@ -115,9 +126,10 @@ async function aufnehmen(browser, basis, { seite, format, schema }, a, melde) {
   const wo = `${seite.name} ${format} ${schema}`, bilder = [];
   const datei = (name) => path.join(a.ziel, `${name}-${format}-${schema}.png`);
   const bild = async (ziel, name, optionen = {}) => { const f = datei(name); await ziel.screenshot({ path: f, animations: "disabled", ...optionen }); bilder.push(f); };
-  const ctx = await browser.newContext({ ...FORMATE[format], colorScheme: SCHEMATA[schema] });   // eigener Kontext: nichts gemerkt
+  const ctx = await browser.newContext({ ...FORMATE[format], colorScheme: SCHEMATA[schema], ...(a.mikro ? { permissions: ["microphone"] } : {}) });   // eigener Kontext: nichts gemerkt
   try {
     const p = await ctx.newPage();
+    if (a.speicher.length) await p.addInitScript((werte) => { for (const [k, v] of werte) localStorage.setItem(k, v); }, a.speicher);
     p.on("pageerror", (e) => melde(`Seitenfehler: ${e.message.split("\n")[0]}`, wo));
     p.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) melde(`Konsole: ${m.text().split("\n")[0]}`, wo); });
     p.on("response", (r) => { const pfad = new URL(r.url()).pathname; if (r.status() >= 400 && pfad !== "/favicon.ico") melde(`fehlt: ${pfad} (${r.status()})`, wo); });
@@ -126,6 +138,7 @@ async function aufnehmen(browser, basis, { seite, format, schema }, a, melde) {
       await oeffne(p, seite, basis);
       await p.evaluate(() => document.fonts.ready.then(() => true));
       await p.waitForTimeout(700);   // die Seite richtet sich noch aus (Zuschnitt der Blätter, Strich)
+      if (seite.eigen) for (const auswahl of a.klicks) { await p.click(auswahl, { timeout: 5000 }); await p.waitForTimeout(700); }
     } catch (e) { melde(`${seite.name}: ${e.message.split("\n")[0]}`, wo); }   // trotzdem fotografieren: was steht da?
     await bild(p, seite.name);
     if (seite.art === "start") {
@@ -157,7 +170,7 @@ async function lauf() {
   const a = lies(process.argv.slice(2));
   const seiten = seitenListe(a);
   const { chromium } = lade("playwright-core");
-  const browser = await starteChrome(chromium);
+  const browser = await starteChrome(chromium, a.mikro ? { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } : {});
   const fehler = new Map();   // Meldung → wo
   const melde = (text, wo) => { if (!fehler.has(text)) fehler.set(text, new Set()); fehler.get(text).add(wo); };
   const auftraege = seiten.flatMap((seite) => a.formate.flatMap((format) => a.schemata.map((schema) => ({ seite, format, schema }))));

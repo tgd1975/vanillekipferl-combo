@@ -16,6 +16,8 @@
  *   node tools/mikro-pruefen.cjs --browser firefox
  *   Firefox: Umgebungsvariable FIREFOX (Pfad), sonst /snap/bin/firefox; Fälschung per Einstellungen
  *   media.navigator.streams.fake und media.navigator.permission.disabled.
+ * Einstellungsseite und Stimmgerät: ein gemerktes Gerät, das fehlt („„X“ ist nicht da – es läuft „Y““), Wechsel aus der Liste,
+ * Mikro-Check von der Einstellungsseite (dreimal klatschen) und die Werte danach.
  * Rückgabewert 1, wenn eine Prüfung fehlschlägt. `--nur-stille` führt nur die Prüfung „Stiller Eingang“ aus (rund 15 s).
  *
  * Das Protokoll (docs/js/protokoll.js): nach erzwungenem „ended“ und „mute“ müssen die passenden Zeilen samt Grund drinstehen.
@@ -122,6 +124,48 @@ async function gemeinsam(name, p, ampelSel) {
   pruefe(`${name}: kurzes „mute“ (300 ms) lässt das Mikrofon in Ruhe`, (await vk(p, "(v)=>v.gum.length")) === n3);
 }
 
+// Welches Mikrofon: das gemerkte fehlt, Wechsel aus der Liste (Einstellungsseite und Stimmgerät), Mikro-Check ohne Stimme
+async function welchesMikro(B, basis) {
+  const fehlt = { deviceId: "gibt-es-nicht", label: "Abgestecktes Mikro", geprueft: "2026-01-01", latency: 0.05, latencyGemessen: true, headphones: true, noise: 0.002 };
+  for (const [name, pfad] of [["Einstellungen", "einstellungen/"], ["Stimmgerät", "stimmen/"]]) {
+    const p = await B.neueSeite();
+    const gemerkt = () => p.evaluate(() => JSON.parse(localStorage.getItem("vk.mikro")));
+    const text = (id) => p.evaluate((i) => { const e = document.getElementById(i); return e.hidden ? "" : e.textContent; }, id);
+    await p.goto(`${basis}/${pfad}`, { waitUntil: "load" });
+    await p.evaluate((e) => localStorage.setItem("vk.mikro", JSON.stringify(e)), fehlt);
+    await p.reload({ waitUntil: "load" });
+    pruefe(`${name}: vor dem Einschalten steht das gemerkte Gerät da, nichts geöffnet`, (await text("mikName")) === "Gemerkt: Abgestecktes Mikro" && (await vk(p, "(v)=>v.gum.length")) === 0, await text("mikName"));
+    await p.click("#startBtn");
+    await bis(p, () => !document.getElementById("mikHinweis").hidden && document.getElementById("geraet").options.length > 1, null, 8000);
+    pruefe(`${name}: das gemerkte fehlt – Hinweis „ist nicht da – es läuft …“`, /^„Abgestecktes Mikro“ ist nicht da – es läuft „.+“$/.test(await text("mikHinweis")), await text("mikHinweis"));
+    if (name === "Stimmgerät") await p.click("#mikAendern");
+    // ein anderes aus der Liste: öffnet sofort, merkt es sich, der Hinweis geht weg
+    const anderes = await p.evaluate(() => { const s = document.getElementById("geraet"); const o = [...s.options].filter((x) => !x.selected && !x.disabled).pop(); return o && { wert: o.value, text: o.text }; });
+    const vor = await vk(p, "(v)=>({ gum: v.gum.length, blocks: v.blocks })");
+    if (BROWSER === "firefox") await p.select("#geraet", anderes.wert); else await p.selectOption("#geraet", anderes.wert);
+    await bis(p, (t) => document.getElementById("mikName").textContent === `Läuft: ${t}`, anderes.text, 8000);
+    pruefe(`${name}: Wechsel öffnet das andere Gerät und merkt es`, (await vk(p, "(v)=>v.gum.length")) > vor.gum && (await text("mikName")) === `Läuft: ${anderes.text}` && (await gemerkt()).label === anderes.text && (await text("mikHinweis")) === "", `${await text("mikName")} / ${(await gemerkt()).label} / ${await text("mikHinweis")}`);
+    pruefe(`${name}: danach kommen Blöcke`, await bis(p, (v) => window.__vk.blocks > v + 20, vor.blocks, 6000));
+    pruefe(`${name}: das Format von vk.mikro bleibt`, Object.keys(await gemerkt()).sort().join() === Object.keys(fehlt).sort().join(), Object.keys(await gemerkt()).join());
+    if (name === "Einstellungen") {
+      await p.click("#pruefBtn");
+      await bis(p, () => { const w = document.querySelector("dialog.mc [data-a=weiter]"); return w && !w.disabled; }, null, 15000);
+      await p.click("dialog.mc [data-a=weiter]");
+      pruefe("Einstellungen: Mikro-Check Schritt 3 „Klatsch dreimal in die Hände.“", await p.evaluate(() => document.querySelector("dialog.mc .mc-big").textContent === "Klatsch dreimal in die Hände."));
+      await p.click("dialog.mc [data-a=skip]");
+      await p.click("dialog.mc [data-a=skip]");
+      const zeile = await p.evaluate(() => document.querySelector("dialog.mc .mc-diag").textContent);
+      pruefe("Einstellungen: Diagnosezeile des Mikro-Checks", / · Gerät: .+ · Mikro \d+ Hz, Ausgabe \d+ Hz · Verzögerung \d+ ms \(geschätzt\) · Rauschen -\d+ dBFS · Kopfhörer: ja$/.test(zeile), zeile);
+      await p.click("dialog.mc [data-a=ok]");
+      const werte = () => p.evaluate(() => [...document.querySelectorAll("#messwerte dd:not(.erklaerung)")].map((e) => e.textContent));
+      pruefe("Einstellungen: nach dem Mikro-Check stehen die neuen Werte da", await bis(p, () => /geschätzt/.test(document.getElementById("messwerte").textContent) && !/noch nicht|Jänner 2026/.test(document.getElementById("messwerte").textContent), null, 4000), (await werte()).join(" | "));
+      await p.click("#startBtn");
+      pruefe("Einstellungen: Mikrofon aus – Technik sagt, dass man es einschalten soll", await p.evaluate(() => !document.getElementById("technikHinweis").hidden && /^Gemerkt: /.test(document.getElementById("mikName").textContent)));
+    }
+    await p.close();
+  }
+}
+
 // Stiller Eingang mitten in der Aufnahme (Übungsseite): track.enabled = false für 6 s, dann wieder true
 async function stilleEingang(B, basis) {
   const p = await seite(B, `${basis}/viewer/?song=stille-nacht&part=bass`);
@@ -183,6 +227,7 @@ async function stilleEingang(B, basis) {
     await gemeinsamNachUebung(B, basis);
     await aufnahmeUndKnoepfe(B, basis);
     await stilleEingang(B, basis);
+    await welchesMikro(B, basis);
     }
   } finally { await B.b.close(); srv.close(); }
   const schlecht = ergebnisse.filter((e) => !e.ok);
