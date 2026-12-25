@@ -24,8 +24,17 @@ export function mikroName({ an, laufend, gemerkt }) {
   return gemerkt ? `Gemerkt: ${gemerkt}` : KEINS_GEMERKT;
 }
 
-// Läuft ein anderes als das gewählte? `gewaehlt` = Name, wie er vor dem Öffnen gemerkt war (open() überschreibt ihn),
-// `liste` = die Geräte jetzt. Leer, wenn alles passt.
+// Darf ein Öffnen ohne ausdrückliche Wahl `vk.mikro` schreiben? Nur, wenn noch nie etwas gemerkt war oder das geöffnete
+// (`offen`) das gemerkte ist – gleiche Kennung oder, vom Browser neu vergeben, gleicher Name. Ein Ersatzgerät nicht.
+// „default“ ist keine Kennung eines Geräts (Chrome gibt sie dem jeweiligen Standard) und ersetzt die gemerkte nie.
+export function darfMerken(gemerkt = {}, offen) {
+  if (!gemerkt.deviceId && !gemerkt.label) return true;
+  if (offen.deviceId === "default") return false;
+  return offen.deviceId === gemerkt.deviceId || (!!gemerkt.label && gleichesMikro(gemerkt.label, offen.label));
+}
+
+// Läuft ein anderes als das gewählte? `gewaehlt` = der gemerkte Name aus `vk.mikro`, `liste` = die Geräte jetzt. Leer,
+// wenn alles passt.
 export function mikroHinweis({ gewaehlt, laufend, liste = [] }) {
   if (!gewaehlt || !laufend || gleichesMikro(gewaehlt, laufend)) return "";
   const da = liste.some((d) => gleichesMikro(d.label, gewaehlt));

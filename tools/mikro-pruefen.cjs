@@ -20,6 +20,9 @@
  * Mikro-Check von der Einstellungsseite (dreimal klatschen) und die Werte danach. Auf beiden Seiten außerdem, mit angehaltenem
  * getUserMedia: Tipp während des Wechsels, Doppeltipp und Verlassen während des Öffnens; dann ein anderswo geänderter Kammerton
  * beim Zurückkommen.
+ * Gemerktes Mikrofon (Einstellungsseite, Stimmgerät, Übungsseite, Gesangstrainer): fehlt es, bleibt `vk.mikro` auch nach dem
+ * Neuladen und dem zweiten Einschalten; gleicher Name unter neuer Kennung läuft und merkt die Kennung. Einstellungsseite:
+ * Mikro-Check vorzeitig geschlossen ändert nichts, bis zum Ende gemacht merkt er das laufende Gerät.
  * Rückgabewert 1, wenn eine Prüfung fehlschlägt. `--nur-stille` führt nur die Prüfung „Stiller Eingang“ aus (rund 15 s).
  *
  * Das Protokoll (docs/js/protokoll.js): nach erzwungenem „ended“ und „mute“ müssen die passenden Zeilen samt Grund drinstehen.
@@ -169,6 +172,74 @@ async function welchesMikro(B, basis) {
   }
 }
 
+// Das gewählte Mikrofon bleibt gemerkt, auch wenn es beim Einschalten fehlt (alle Seiten, die eines öffnen)
+async function gemerktBleibt(B, basis) {
+  const fehlt = { deviceId: "gibt-es-nicht", label: "Abgestecktes Mikro", geprueft: "2026-01-01", latency: 0.05, latencyGemessen: true, headphones: true, noise: 0.002 };
+  const soll = JSON.stringify(fehlt);
+  const roh = (p) => p.evaluate(() => localStorage.getItem("vk.mikro"));
+  const setze = async (p, e) => { await p.evaluate((x) => localStorage.setItem("vk.mikro", JSON.stringify(x)), e); await p.reload({ waitUntil: "load" }); };
+  // „Mikrofon an“ je Seite; die Übungsseite schaltet ein eingerichtetes Mikrofon beim Laden selbst ein
+  const seiten = [["Einstellungen", "einstellungen/", "#startBtn"], ["Stimmgerät", "stimmen/", "#startBtn"], ["Gesangstrainer", "gesang/", "#startBtn"],
+    ["Übung", "viewer/?song=stille-nacht&part=sopran", null]];
+  for (const [name, pfad, knopf] of seiten) {
+    const p = await B.neueSeite();
+    await p.goto(`${basis}/${pfad}`, { waitUntil: "load" });
+    await setze(p, fehlt);
+    const einschalten = async () => {
+      if (knopf) await p.click(knopf);
+      return bis(p, () => window.__vk.streams.length >= 1 && window.__vk.blocks > 20, null, 8000);
+    };
+    for (const wann of ["beim ersten Einschalten", "nach dem Neuladen"]) {
+      const laeuft = await einschalten();
+      const gum = await vk(p, "(v)=>v.gum");
+      pruefe(`${name}: gemerktes fehlt, ${wann} – zuerst danach gefragt, dann läuft der Standard`, laeuft && /gibt-es-nicht/.test(gum[0]) && gum[1] === "std", JSON.stringify(gum));
+      await warte(300);
+      pruefe(`${name}: gemerktes fehlt, ${wann} – vk.mikro bleibt unverändert`, (await roh(p)) === soll, await roh(p));
+      if (name === "Einstellungen" || name === "Stimmgerät") {
+        pruefe(`${name}: ${wann} steht der Hinweis „ist nicht da“ da`, await bis(p, () => /^„Abgestecktes Mikro“ ist nicht da – es läuft „.+“$/.test(document.getElementById("mikHinweis").textContent) && !document.getElementById("mikHinweis").hidden, null, 4000));
+        await p.click("#startBtn"); await p.click("#startBtn");
+        await bis(p, () => window.__vk.streams.length >= 2, null, 8000);
+        await warte(300);
+        pruefe(`${name}: ${wann}, aus und wieder ein – vk.mikro bleibt`, (await roh(p)) === soll && await p.evaluate(() => /Abgestecktes Mikro/.test(document.getElementById("mikHinweis").textContent)), await roh(p));
+      }
+      await p.reload({ waitUntil: "load" });
+    }
+    // wieder da, aber mit neuer Kennung: über den Namen gefunden, die Kennung wird gemerkt
+    const echt = await p.evaluate(async () => {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.label && d.deviceId !== "default").pop();
+      s.getTracks().forEach((t) => t.stop());
+      return l && { id: l.deviceId, label: l.label };
+    });
+    await setze(p, { ...fehlt, deviceId: "alte-kennung", label: echt.label });
+    await einschalten();
+    await bis(p, (id) => JSON.parse(localStorage.getItem("vk.mikro")).deviceId === id, echt.id, 4000);
+    const jetzt = JSON.parse(await roh(p)), gum = await vk(p, "(v)=>v.gum");
+    pruefe(`${name}: neue Kennung, gleicher Name – das Gerät läuft, die Kennung wird gemerkt`, gum[0].includes(echt.id) && jetzt.deviceId === echt.id && jetzt.label === echt.label, `${JSON.stringify(gum)} ${JSON.stringify(jetzt)}`);
+    if (name === "Einstellungen") {
+      await p.reload({ waitUntil: "load" });
+      await setze(p, fehlt);
+      const durch = async () => {
+        await p.click("#pruefBtn");
+        await p.waitForSelector("dialog.mc [data-a=ein]"); await p.click("dialog.mc [data-a=ein]");
+        await bis(p, () => { const w = document.querySelector("dialog.mc [data-a=weiter]"); return w && !w.disabled; }, null, 15000);
+      };
+      await durch();
+      await p.click("dialog.mc .mc-x"); await warte(400);
+      pruefe("Einstellungen: Mikro-Check vorzeitig geschlossen – die Wahl bleibt, der Hinweis steht da",
+        JSON.parse(await roh(p)).deviceId === fehlt.deviceId && JSON.parse(await roh(p)).label === fehlt.label && await p.evaluate(() => /Abgestecktes Mikro/.test(document.getElementById("mikHinweis").textContent)), await roh(p));
+      await p.click("#pruefBtn");
+      await bis(p, () => { const w = document.querySelector("dialog.mc [data-a=weiter]"); return w && !w.disabled; }, null, 15000);
+      await p.click("dialog.mc [data-a=weiter]"); await p.click("dialog.mc [data-a=skip]"); await p.click("dialog.mc [data-a=skip]");
+      await p.click("dialog.mc [data-a=ok]"); await warte(400);
+      const e = JSON.parse(await roh(p));
+      pruefe("Einstellungen: Mikro-Check bis zum Ende – das laufende Gerät ist gemerkt, der Hinweis ist weg",
+        e.label !== fehlt.label && await p.evaluate((l) => document.getElementById("mikName").textContent === `Läuft: ${l}` && document.getElementById("mikHinweis").hidden, e.label), await roh(p));
+    }
+    await p.close();
+  }
+}
+
 // Tipp und Verlassen, während getUserMedia noch läuft (Einstellungsseite und Stimmgerät), und der Kammerton beim Zurückkommen
 async function waehrendOeffnen(B, basis) {
   for (const [name, pfad] of [["Einstellungen", "einstellungen/"], ["Stimmgerät", "stimmen/"]]) {
@@ -274,6 +345,7 @@ async function stilleEingang(B, basis) {
     await aufnahmeUndKnoepfe(B, basis);
     await stilleEingang(B, basis);
     await welchesMikro(B, basis);
+    await gemerktBleibt(B, basis);
     await waehrendOeffnen(B, basis);
     }
   } finally { await B.b.close(); srv.close(); }

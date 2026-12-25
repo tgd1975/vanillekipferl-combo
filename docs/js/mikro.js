@@ -1,7 +1,8 @@
 // Mikrofon: Gerät öffnen (Rohsignal, gewähltes Gerät), Abtastwerte per Audio-Worklet mit Zeitstempel,
 // Fehler in Worten, gemerkte Einstellungen aus dem Mikro-Check. Konzept Abschnitt 6.2.
-import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=692f972e";
-import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=692f972e";
+import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=e45da40d";
+import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=e45da40d";
+import { darfMerken, oeffnenKennung } from "./mikroinfo.js?v=e45da40d";
 
 const KEY = "vk.mikro";
 export const einstellungen = {
@@ -36,6 +37,9 @@ export async function geraete() {
   return all.filter((d) => d.kind === "audioinput" && d.deviceId !== "communications" && !/^Monitor of /i.test(d.label))
     .map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Mikrofon ${i + 1}`, benannt: !!d.label }));   // ohne Erlaubnis: keine Namen
 }
+
+// Womit „Mikrofon an“ öffnet: das gemerkte Gerät, auch wenn der Browser ihm eine neue Kennung gegeben hat
+export const gemerkteKennung = async () => oeffnenKennung(await geraete(), einstellungen.laden());
 
 // Wie lange nur digitale Stille nach echtem Signal als „leise“ gilt, bevor die Ampel „stumm“ sagt. Handys und Headsets
 // haben oft eine Rauschsperre, die leise Eingänge auf echte Nullen setzt; das ist kein stummes Mikrofon.
@@ -130,7 +134,9 @@ export class Mikro {
   // Offen, aber gerade ohne Signal und im Wiederverbinden: Aufnahme oder Übung jetzt nicht starten
   get verbindet() { return this.offen && this._verloren && !this._aufgegeben; }
 
-  async open(deviceId, { merken = true, wieder = false } = {}) {
+  // merken: true = ausdrücklich gewählt, immer merken; false = nie; sonst nur, wenn noch nichts gemerkt ist oder das
+  // gemerkte läuft (darfMerken) – ein Ersatzgerät überschreibt die Wahl nicht
+  async open(deviceId, { merken = null, wieder = false } = {}) {
     const gen = ++this._gen;
     this._busy++;
     const warOffen = this.offen;
@@ -153,7 +159,7 @@ export class Mikro {
       try {
         mein.stream = await navigator.mediaDevices.getUserMedia({ audio });
       } catch (e) {
-        if (deviceId && e.name === "OverconstrainedError") { P.schreibe("mikro", "open: gewünschtes Gerät nicht mehr da (OverconstrainedError), nehme das Standardgerät"); return await this.open(null, { merken, wieder }); }   // Gerät weg: Standard nehmen
+        if (deviceId && e.name === "OverconstrainedError") { P.schreibe("mikro", "open: gewünschtes Gerät nicht mehr da (OverconstrainedError), nehme das Standardgerät"); return await this.open(null, { merken: merken === false ? false : null, wieder }); }   // Gerät weg: Standard nehmen, die Wahl bleibt
         throw e;
       }
       if (gen !== this._gen) { P.schreibe("mikro", "open überholt (nach getUserMedia), baut das Eigene wieder ab"); abbauen(); return this; }
@@ -199,7 +205,7 @@ export class Mikro {
       track.addEventListener("ended", () => { if (track === this.track) this._wacht(); });
       track.addEventListener("mute", () => { if (track === this.track && !this.mutedSeit) { this.mutedSeit = performance.now(); setTimeout(() => this._wacht(), MUTE_MS + 50); } });
       track.addEventListener("unmute", () => { if (track === this.track) { this.mutedSeit = 0; this.ruheSeit = performance.now(); this._wacht(); } });
-      if (merken) einstellungen.speichern({ deviceId: this.deviceId, label: this.label });
+      if (merken === true || (merken !== false && darfMerken(einstellungen.laden(), this))) einstellungen.speichern({ deviceId: this.deviceId, label: this.label });
       this._ueberwachen();
       try { this._offenProtokoll(track, st, ctx); } catch { /* das Protokoll darf das Öffnen nie abbrechen */ }
       this._melden(wieder && warVerloren ? "wieder" : "offen", wieder ? `Neuöffnen, Versuch ${this.versuche}` : "");
@@ -364,7 +370,7 @@ export class Mikro {
       for (const fn of this.hoerer) fn(data, t);
     };
     if (ctx.audioWorklet && window.AudioWorkletNode) {
-      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=692f972e", import.meta.url)); ctx._vkWorklet = true; }
+      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=e45da40d", import.meta.url)); ctx._vkWorklet = true; }
       const node = new AudioWorkletNode(ctx, "vk-abgriff", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: "explicit" });
       node.port.onmessage = (ev) => {
         const m = ev.data;
@@ -442,7 +448,8 @@ export async function probeGeraet(ctx, deviceId, ms = 900) {
 
 /* Öffnen und Wechseln für eine Seite mit Knopf „Mikrofon an/aus“. Solange open() läuft, ist `offen` false, das Mikrofon aber
  * schon verlangt: ein Tipp in dieser Zeit (oder das Verlassen der Seite) muss ausschalten, sonst überschreibt er den Wechsel
- * mit dem alten Gerät. `oeffne(kennung)` nimmt die Kennung oder eine async Funktion, die sie liefert, und gibt true, wenn
+ * mit dem alten Gerät. `oeffne(kennung, optionen)` nimmt die Kennung oder eine async Funktion, die sie liefert (optionen
+ * gehen an open(), etwa `{ merken: true }` für die Wahl aus der Liste), und gibt true, wenn
  * danach das Mikrofon läuft – false, wenn inzwischen abgeschaltet oder neu gewählt wurde: dann darf die Seite nichts
  * verbinden und nichts als laufend zeigen. `aus()` schließt auch, was noch gar nicht offen ist. */
 export function oeffner(mik) {
@@ -450,14 +457,14 @@ export function oeffner(mik) {
   return {
     get laeuft() { return soll && laufen > 0; },                // ein Öffnen ist unterwegs und nicht abgebrochen
     get wechselt() { return this.laeuft && warOffen; },         // und davor lief schon ein Mikrofon
-    async oeffne(kennung) {
+    async oeffne(kennung, optionen) {
       const meins = ++wunsch;
       warOffen = mik.offen || this.wechselt;
       soll = true; laufen++;
       const ueberholt = () => meins !== wunsch;
       try {
         const id = typeof kennung === "function" ? await kennung() : kennung;
-        if (!ueberholt()) await mik.open(id);
+        if (!ueberholt()) await mik.open(id, optionen);
       } catch (e) {
         if (!ueberholt()) throw e;
       } finally {

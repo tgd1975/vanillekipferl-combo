@@ -115,7 +115,22 @@ test("„Mikrofon an“: neue Kennung, gleicher Name -> das namensgleiche Gerät
   assert.equal(I.oeffnenKennung(liste, { deviceId: "alt", label: "Headset" }), "alt");
   assert.equal(I.oeffnenKennung([{ deviceId: "", label: "Mikrofon 1", benannt: false }], { deviceId: "alt", label: "USB Mikrofon" }), "alt");
   assert.equal(I.oeffnenKennung(liste, {}), undefined);
-  for (const js of ["docs/einstellungen/einstellungen.js", "docs/stimmen/stimmen.js"]) assert.match(lies(js), /oeffnenKennung\(await geraete\(\), einstellungen\.laden\(\)\)/, js);
+  assert.match(lies("docs/js/mikro.js"), /gemerkteKennung = async \(\) => oeffnenKennung\(await geraete\(\), einstellungen\.laden\(\)\)/);
+  for (const js of ["docs/einstellungen/einstellungen.js", "docs/stimmen/stimmen.js", "docs/viewer/viewer.js", "docs/gesang/gesang.js", "docs/js/mikrocheck.js"]) assert.match(lies(js), /gemerkteKennung\(\)/, js);
+});
+
+test("Merken von selbst: nur, wenn noch nichts gemerkt ist oder das gemerkte läuft – nie das Ersatzgerät, nie „default“ darüber", () => {
+  const usb = { deviceId: "a", label: "USB Mikrofon" };
+  assert.equal(I.darfMerken({}, usb), true);
+  assert.equal(I.darfMerken({ noise: 0.002, geprueft: "2026-01-05" }, usb), true, "Messwerte ohne Gerät");
+  assert.equal(I.darfMerken(usb, usb), true);
+  assert.equal(I.darfMerken(usb, { deviceId: "neu", label: "USB Mikrofon" }), true, "neue Kennung, gleicher Name");
+  assert.equal(I.darfMerken(usb, { deviceId: "a", label: "2- USB Mikrofon" }), true, "gleiche Kennung, neuer Name");
+  assert.equal(I.darfMerken(usb, { deviceId: "b", label: "Eingebaut" }), false);
+  assert.equal(I.darfMerken({ deviceId: "a" }, { deviceId: "a", label: "USB Mikrofon" }), true, "alter Eintrag ohne Namen");
+  assert.equal(I.darfMerken({ deviceId: "a" }, { deviceId: "b", label: "Eingebaut" }), false);
+  assert.equal(I.darfMerken(usb, { deviceId: "default", label: "Default - USB Mikrofon" }), false);
+  assert.equal(I.darfMerken({ deviceId: "default", label: "Default - USB Mikrofon" }, { deviceId: "default", label: "Default - Eingebaut" }), false);
 });
 
 test("Seiten: eine gemeinsame Aufbereitung, Kennungen im HTML, Gerätenamen nie als HTML, Mikrofon nur auf Tipp", () => {
