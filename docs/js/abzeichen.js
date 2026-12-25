@@ -3,8 +3,9 @@
 // (wie kurs.js und griffbrett.js), kaputter oder gesperrter Speicher wird still ersetzt. Das Zeichnen der Medaille steht in medaille.js.
 //
 // Stufe 1: Gesang (Sequenzen, Stimmlage), Lagentrainer (je Instrument drei Medaillen), Stimmgerät (je Instrument Gold).
-// Stufe 2: die Stücke – je Stück und Stimme eine Medaille (Bronze „Alle Teile“, Silber „Ganzes Stück“, Gold „Auftrittsreif“), „Lied gesungen“ je Gesangsstimme
-// und „Zweite Stimme“ je Stück. Titel, Stimmen und Motive kommen aus der Liederliste (`songs/index.json`, öffentlich), der Stand der Übungsseite aus `vk.kurs.*`.
+// Stufe 2: die Stücke – je Stück und Stimme zwei Medaillen, in der Reihenfolge des Lernpfads: erst „langsam“ (`langsam.<stück>.<stimme>`, 🐢: Bronze „Alle Teile“, Silber „Ganzes Stück“,
+// Gold „Sitzt sicher“), dann „im Tempo“ (`stueck.<stück>.<stimme>`: Bronze „Alle Teile“, Silber „Ganzes Stück“, Gold „Auftrittsreif“) – unabhängig voneinander –, dazu „Lied gesungen“ je
+// Gesangsstimme und „Zweite Stimme“ je Stück (zählt nur die Tempo-Medaillen). Titel, Stimmen und Motive kommen aus der Liederliste (`songs/index.json`, öffentlich), der Stand der Übungsseite aus `vk.kurs.*`.
 // Notenlesetrainer (Konzept notenlesen.md, Stufe 4): je Set eine Medaille `lesen.<schlüssel>.<vorzeichen>.<bereich>` – die erste Kennung mit vier Teilen; Rang und Datum
 // stehen hier in `erreicht`, der Fortschritt kommt aus `vk.lesen` (beste Runde, bestes Tempo), die Ränge aus Stufe 1 bis 3 werden mit ihrem Datum nachgetragen.
 //
@@ -19,14 +20,14 @@
 // bei jedem Öffnen gerechnet – bis auf `sequenzen`: Konzept 4.2/E-10 verlangt „geprüft im Moment der Kritik mit der aktuellen Einstellung“, das
 // geht aus den Bestwerten (die auch „locker“ enthalten) nicht zurück. Alte Bestwerte werden einmal übernommen („zählen, wie sie sind“, 7.3).
 
-import { SEQUENZEN } from "./tonziel.js?v=692f972e";
-import { punkteLesen } from "./kritik.js?v=692f972e";
-import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=692f972e";
-import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=692f972e";
-import { sterne } from "./bewertung.js?v=692f972e";
-import { TEILE_STAND } from "./kurs.js?v=692f972e";
-import * as G from "./griffbrett.js?v=692f972e";
-import * as N from "./notenlesen.js?v=692f972e";
+import { SEQUENZEN } from "./tonziel.js?v=5a58b233";
+import { punkteLesen } from "./kritik.js?v=5a58b233";
+import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=5a58b233";
+import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=5a58b233";
+import { sterne } from "./bewertung.js?v=5a58b233";
+import { TEILE_STAND } from "./kurs.js?v=5a58b233";
+import * as G from "./griffbrett.js?v=5a58b233";
+import * as N from "./notenlesen.js?v=5a58b233";
 
 export const KEY = "vk.abzeichen";
 export const PUNKTE_KEY = "vk.gesang.punkte";
@@ -36,7 +37,7 @@ export const RANG_ZAHL = { bronze: 1, silber: 2, gold: 3 };
 export const SEQ_GRENZE = 80;   // Punkte, ab denen eine Sequenz zählt (E-12; Startwert)
 export const SEQ_GENAU = ["normal", "streng"];   // Genauigkeit, die zählt (E-10)
 export const LIED_GRENZE = { bronze: 60, silber: 80, gold: 95 };   // Punkte „Lied gesungen“ (E-12; Startwerte)
-export const STUECK_PROZENT = { silber: 80, gold: 95 };            // Anteil getroffener Töne „Ganzes Stück – im Tempo“ (★★ und ★★★ der Übungsseite; Test gleicht mit `sterne` ab)
+export const STUECK_PROZENT = { silber: 80, gold: 95 };            // Anteil getroffener Töne „Ganzes Stück“, langsam wie im Tempo (★★ und ★★★ der Übungsseite; Test gleicht mit `sterne` ab)
 export const KURS_KEY = "vk.kurs.";
 
 // ---------------------------------------------------------------- Zeit und Datum
@@ -158,6 +159,7 @@ function uebernehmenLieder(st, punkte) {
 const STIMM_ID = (id) => `stimmen.${id}`;
 const stimmInstrument = (id) => STIMM_INSTRUMENTE.find((x) => x.id === id) || null;
 export const STUECK_RANG_NAME = { bronze: "Alle Teile", silber: "Ganzes Stück", gold: "Auftrittsreif" };
+export const LANGSAM_RANG_NAME = { bronze: "Alle Teile", silber: "Ganzes Stück", gold: "Sitzt sicher" };   // „Auftrittsreif“ bleibt dem Tempo vorbehalten
 /** Name des Stücks in Titeln: der Kurztitel; kommt er in zwei Jahren vor, steht das Jahr dahinter. */
 export function stueckName(s, alle) {
   return alle.filter((x) => x.kurztitel === s.kurztitel).length > 1 ? `${s.kurztitel} (${s.year})` : s.kurztitel;
@@ -187,6 +189,8 @@ export function rangDef(id, rang, stuecke = []) {
   if (id.startsWith("stimmen.") && stimmInstrument(id.slice(8))) return { titel: "Gestimmt", name: null, einzeln: true };
   const lesen = N.medailleSatz(id);   // vier Teile: lesen.violin.kreuz.kern
   if (lesen) return { titel: lesenTitel(lesen), name: null, einzeln: true };
+  const ls = stimmeZu(id, "langsam", stuecke);
+  if (ls) return { titel: `${stimmeName(ls.s, ls.p)} · ${stueckName(ls.s, stuecke)} · langsam`, name: LANGSAM_RANG_NAME[rang] ?? null, einzeln: false };
   const sp = stimmeZu(id, "stueck", stuecke);
   if (sp) return sp.p ? { titel: `${stimmeName(sp.s, sp.p)} · ${stueckName(sp.s, stuecke)}`, name: STUECK_RANG_NAME[rang] ?? null, einzeln: false }
     : { titel: `Zweite Stimme · ${stueckName(sp.s, stuecke)}`, name: null, einzeln: true };
@@ -475,16 +479,17 @@ export function lesenUebersicht(ctx, schluessel = "violin") {
 // ---------------------------------------------------------------- Stücke (4.1), „Lied gesungen“ (4.2), „Zweite Stimme“ (E-9)
 const teilGeschafft = (r) => !!r && (sterne(r.best) >= 2 || (r.geuebt && !r.mitMikro));   // wie `geschafft()` im Lernpfad (kurs.js): ★★ mit Mikrofon oder ohne Mikrofon durchgelaufen
 /**
- * Was der Stand der Übungsseite für eine Stimme hergibt (`kursLesen`): { bronze, silber, gold, teile: [geschafft, alle] | null, best: Bestwert „Ganzes Stück – im Tempo“ mit Mikrofon | null }.
- * Bronze: jeder Teil „im Tempo“ geschafft – nur das zählt auch ohne Mikrofon (E-2); Silber und Gold brauchen „Das ganze Stück – im Tempo“ mit Mikrofon (★★ / ★★★);
+ * Was der Stand der Übungsseite für eine Stimme hergibt (`kursLesen`), je `art` – "tempo" oder "langsam", wie die Schritte des Lernpfads heißen:
+ * { bronze, silber, gold, teile: [geschafft, alle] | null, best: Bestwert „Das ganze Stück“ in dieser Art mit Mikrofon | null }.
+ * Bronze: jeder Teil in dieser Art geschafft – nur das zählt auch ohne Mikrofon (E-2); Silber und Gold brauchen „Das ganze Stück“ in dieser Art mit Mikrofon (★★ / ★★★);
  * höher schließt niedriger ein (E-3). Ohne `nTeile` (die Übungsseite hat sie noch nie eingetragen) ist die Zahl der Teile unbekannt: `teile` ist null.
  */
-export function stueckStand(kurs) {
+export function stueckStand(kurs, art = "tempo") {
   if (!kurs) return { bronze: false, silber: false, gold: false, teile: null, best: null };
-  const ganz = kurs.schritte["ganz-tempo"], best = ganz && ganz.mitMikro ? ganz.best : null;
+  const ganz = kurs.schritte[`ganz-${art}`], best = ganz && ganz.mitMikro ? ganz.best : null;
   const silber = best !== null && sterne(best) >= 2, gold = best !== null && sterne(best) >= 3;
   let teile = null;
-  if (kurs.nTeile) { let k = 0; for (let i = 1; i <= kurs.nTeile; i++) if (teilGeschafft(kurs.schritte[`teil${i}-tempo`])) k++; teile = [k, kurs.nTeile]; }
+  if (kurs.nTeile) { let k = 0; for (let i = 1; i <= kurs.nTeile; i++) if (teilGeschafft(kurs.schritte[`teil${i}-${art}`])) k++; teile = [k, kurs.nTeile]; }
   return { bronze: silber || gold || (!!teile && teile[0] === teile[1]), silber, gold, teile, best };
 }
 /** Höher schließt niedriger ein (E-3): ein Rang ohne die niedrigeren bekommt sie mit dem Zeitpunkt des höheren. */
@@ -493,6 +498,11 @@ function schliesseEin(zeiten) {
   for (const r of [...RAENGE].reverse()) { if (r in zeiten) z = zeiten[r]; else if (z !== undefined) zeiten[r] = z; }
   return zeiten;
 }
+// Die beiden Medaillen je Stimme, in der Reihenfolge des Lernpfads: erst langsam, dann im Tempo (`stueck.`, die ältere – ihre Kennung und gespeicherten Ränge bleiben)
+const STUECK_WEGE = [
+  { art: "langsam", kennung: "langsam", namen: LANGSAM_RANG_NAME, wie: "langsam" },
+  { art: "tempo", kennung: "stueck", namen: STUECK_RANG_NAME, wie: "im Tempo" },
+];
 const KIND_NAME = { voice: "Gesang", fretted: "Saiten", keys: "Klavier", shaker: "Schüttelei", harmonica: "Mundharmonika" };
 const LIED_GENAU = "Genauigkeit „normal“ oder „streng“";
 const neuestesJahr = (stuecke) => Math.max(0, ...stuecke.map((s) => s.year));
@@ -500,7 +510,7 @@ const gruppeStuecke = (aktuell, jahr) => aktuell ? { id: "stuecke", titel: `Stü
 
 /**
  * Stücke: je Stück (des aktuellen Jahres – `aktuell`, sonst der früheren Jahre) die Medaillen der Stimmen, die man auf der Übungsseite geöffnet hat (es gibt einen
- * `vk.kurs`-Stand, Leitlinie 6), „Lied gesungen“ je Gesangsstimme, die man schon gesungen hat, und „Zweite Stimme“, sobald zwei Stimmen verschiedener Art geöffnet sind.
+ * `vk.kurs`-Stand, Leitlinie 6; je Stimme „langsam“ vor „im Tempo“), „Lied gesungen“ je Gesangsstimme, die man schon gesungen hat, und „Zweite Stimme“, sobald zwei Stimmen verschiedener Art geöffnet sind.
  * Reihenfolge im Stück: Stimmen, Lieder, Zweite Stimme.
  */
 export function stueckMedaillen(ctx, aktuell = true) {
@@ -509,19 +519,24 @@ export function stueckMedaillen(ctx, aktuell = true) {
     const sName = stueckName(s, ctx.stuecke), erreicht = ctx.stand.erreicht, basis = { bereich: "stuecke", gruppe, untergruppe: sName, stueck: s.id, motiv: s.motiv };
     const stimmen = [];
     for (const p of s.parts) {
-      const id = `stueck.${s.id}.${p.id}`, kurs = ctx.kurs[`${s.id}.${p.id}`];
-      if (!kurs && !erreicht[id]) continue;
-      const a = stueckStand(kurs), name = stimmeName(s, p), gespeichert = erreicht[id] || {}, zeiten = {};
-      for (const r of RAENGE) if (gespeichert[r]) zeiten[r] = gespeichert[r]; else if (a[r]) zeiten[r] = "";
-      schliesseEin(zeiten);
-      const proz = (r) => (a.best !== null
-        ? { text: `${RANG_NAME[r]} „${STUECK_RANG_NAME[r]}“: bisher ${a.best} %, gebraucht ${STUECK_PROZENT[r]} %`, kurz: `${RANG_NAME[r]}: bisher ${a.best} %` }
-        : { text: `${RANG_NAME[r]} „${STUECK_RANG_NAME[r]}“: braucht eine Aufnahme mit Mikrofon („Das ganze Stück – im Tempo“)`, kurz: `${RANG_NAME[r]}: Aufnahme nötig` });
-      const fort = { bronze: a.teile ? { text: `Bronze „Alle Teile“: ${a.teile[0]} von ${a.teile[1]} Teilen im Tempo`, kurz: `Bronze: ${a.teile[0]} von ${a.teile[1]}` }
-        : { text: "Teile: Übungsseite einmal öffnen", kurz: "Bronze: Seite öffnen" }, silber: proz("silber"), gold: proz("gold") };
-      const m = baue({ ...basis, id, kind: p.kind, kurz: name, titel: `${name} · ${sName}`, zeichen: p.icon, link: `viewer/?song=${encodeURIComponent(s.id)}&part=${encodeURIComponent(p.id)}` },
-        { raenge: RAENGE.map((rang) => ({ rang, name: STUECK_RANG_NAME[rang] })), zeiten, fortschritt: fort, linkText: "Zur Übungsseite" });
-      stimmen.push(m); aus.push(m);
+      const kurs = ctx.kurs[`${s.id}.${p.id}`], name = stimmeName(s, p);
+      for (const weg of STUECK_WEGE) {
+        const id = `${weg.kennung}.${s.id}.${p.id}`, langsam = weg.art === "langsam";
+        if (!kurs && !erreicht[id]) continue;
+        const a = stueckStand(kurs, weg.art), gespeichert = erreicht[id] || {}, zeiten = {};
+        for (const r of RAENGE) if (gespeichert[r]) zeiten[r] = gespeichert[r]; else if (a[r]) zeiten[r] = "";
+        schliesseEin(zeiten);
+        const proz = (r) => (a.best !== null
+          ? { text: `${RANG_NAME[r]} „${weg.namen[r]}“: bisher ${a.best} %, gebraucht ${STUECK_PROZENT[r]} %`, kurz: `${RANG_NAME[r]}: bisher ${a.best} %` }
+          : { text: `${RANG_NAME[r]} „${weg.namen[r]}“: braucht eine Aufnahme mit Mikrofon („Das ganze Stück – ${weg.wie}“)`, kurz: `${RANG_NAME[r]}: Aufnahme nötig` });
+        const fort = { bronze: a.teile ? { text: `Bronze „${weg.namen.bronze}“: ${a.teile[0]} von ${a.teile[1]} Teilen ${weg.wie}`, kurz: `Bronze: ${a.teile[0]} von ${a.teile[1]}` }
+          : { text: "Teile: Übungsseite einmal öffnen", kurz: "Bronze: Seite öffnen" }, silber: proz("silber"), gold: proz("gold") };
+        const m = baue({ ...basis, id, kind: p.kind, kurz: langsam ? `${name} · langsam` : name, titel: `${name} · ${sName}${langsam ? " · langsam" : ""}`, zeichen: langsam ? "🐢" : p.icon,
+          link: `viewer/?song=${encodeURIComponent(s.id)}&part=${encodeURIComponent(p.id)}` },
+          { raenge: RAENGE.map((rang) => ({ rang, name: weg.namen[rang] })), zeiten, fortschritt: fort, linkText: "Zur Übungsseite" });
+        if (!langsam) stimmen.push(m);   // „Zweite Stimme“ (unten) zählt nur im Tempo
+        aus.push(m);
+      }
     }
     for (const p of s.parts.filter((x) => x.kind === "voice")) {   // Lied gesungen
       const id = `lied.${s.id}.${p.id}`, key = `${s.id}.${p.id}`, gespeichert = ctx.stand.erreicht[id] || {};
