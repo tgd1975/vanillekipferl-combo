@@ -30,7 +30,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
-- [x] TD-91 - **Seite „Einstellungen“ und sichtbares Mikrofon im Stimmgerät:** neue Seite `docs/einstellungen/` (Mikrofon, gemessene Werte, Kopfhörer, Kammerton, Technik); das Stimmgerät nennt unter „Mikrofon an“ das Mikrofon und hat die Geräteliste unter „ändern“; Links von Startseite, Übungsseite und Gesangstrainer. [2026-12-25]
+- [x] TD-91 - **Seite „Einstellungen“ und sichtbares Mikrofon im Stimmgerät:** neue Seite `docs/einstellungen/` (Mikrofon, gemessene Werte, Kopfhörer, Kammerton, Technik); das Stimmgerät nennt unter „Mikrofon an“ das Mikrofon und hat die Geräteliste unter „ändern“; Links von Startseite, Übungsseite und Gesangstrainer (e6e829a). [2026-12-25]
 - [x] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** per Bluetooth vom Laptop aufgespielt, Pedal meldet „OK“ – A Bild auf, B Bild ab, C Pos1, D Ende; die Probe mit dem Fuß ist TD-88. [2026-12-25]
 - [x] TD-85 - **Stufe 3 (Arbeitsweise):** Skill `film-drehen`, Agent `filmkritiker`, Workflows `film-aendern` und `film-pruefen`, Bildregeln in `film/GESTALTUNG.md` – konzept/erledigt/filmwerkstatt.md (e4f28a1). [2026-12-23]
 - [x] TD-84 - **Stufe 2 (Prüfen und veröffentlichen):** `film/pruefen.mjs` prüft die fertige MP4 und macht Bögen, `film/veroeffentlichen.mjs` lädt hoch, kontrolliert die Filmseite und holt den vorigen Film zurück – konzept/erledigt/filmwerkstatt.md (169e4ba). [2026-12-23]

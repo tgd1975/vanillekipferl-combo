@@ -1,7 +1,7 @@
 // Mikrofon: Gerät öffnen (Rohsignal, gewähltes Gerät), Abtastwerte per Audio-Worklet mit Zeitstempel,
 // Fehler in Worten, gemerkte Einstellungen aus dem Mikro-Check. Konzept Abschnitt 6.2.
-import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=54d98e24";
-import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=54d98e24";
+import { rms, peak, isDigitalSilence, Uhrabgleich } from "./erkennung.js?v=fb257b69";
+import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=fb257b69";
 
 const KEY = "vk.mikro";
 export const einstellungen = {
@@ -364,7 +364,7 @@ export class Mikro {
       for (const fn of this.hoerer) fn(data, t);
     };
     if (ctx.audioWorklet && window.AudioWorkletNode) {
-      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=54d98e24", import.meta.url)); ctx._vkWorklet = true; }
+      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=fb257b69", import.meta.url)); ctx._vkWorklet = true; }
       const node = new AudioWorkletNode(ctx, "vk-abgriff", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: "explicit" });
       node.port.onmessage = (ev) => {
         const m = ev.data;
@@ -438,6 +438,38 @@ export async function probeGeraet(ctx, deviceId, ms = 900) {
   } finally {
     m.close();
   }
+}
+
+/* Öffnen und Wechseln für eine Seite mit Knopf „Mikrofon an/aus“. Solange open() läuft, ist `offen` false, das Mikrofon aber
+ * schon verlangt: ein Tipp in dieser Zeit (oder das Verlassen der Seite) muss ausschalten, sonst überschreibt er den Wechsel
+ * mit dem alten Gerät. `oeffne(kennung)` nimmt die Kennung oder eine async Funktion, die sie liefert, und gibt true, wenn
+ * danach das Mikrofon läuft – false, wenn inzwischen abgeschaltet oder neu gewählt wurde: dann darf die Seite nichts
+ * verbinden und nichts als laufend zeigen. `aus()` schließt auch, was noch gar nicht offen ist. */
+export function oeffner(mik) {
+  let wunsch = 0, soll = false, laufen = 0, warOffen = false;
+  return {
+    get laeuft() { return soll && laufen > 0; },                // ein Öffnen ist unterwegs und nicht abgebrochen
+    get wechselt() { return this.laeuft && warOffen; },         // und davor lief schon ein Mikrofon
+    async oeffne(kennung) {
+      const meins = ++wunsch;
+      warOffen = mik.offen || this.wechselt;
+      soll = true; laufen++;
+      const ueberholt = () => meins !== wunsch;
+      try {
+        const id = typeof kennung === "function" ? await kennung() : kennung;
+        if (!ueberholt()) await mik.open(id);
+      } catch (e) {
+        if (!ueberholt()) throw e;
+      } finally {
+        laufen--;
+      }
+      if (!ueberholt()) return mik.offen;
+      // abgeschaltet, während open() auf das Standardgerät auswich: das doch noch Geöffnete wieder schließen
+      if (!soll) mik.close();
+      return false;
+    },
+    aus() { wunsch++; soll = false; mik.close(); },
+  };
 }
 
 // WAV (16 Bit mono) aus Abtastwerten – für „Probe aufnehmen“

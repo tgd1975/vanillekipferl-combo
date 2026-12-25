@@ -17,7 +17,9 @@
  *   Firefox: Umgebungsvariable FIREFOX (Pfad), sonst /snap/bin/firefox; Fälschung per Einstellungen
  *   media.navigator.streams.fake und media.navigator.permission.disabled.
  * Einstellungsseite und Stimmgerät: ein gemerktes Gerät, das fehlt („„X“ ist nicht da – es läuft „Y““), Wechsel aus der Liste,
- * Mikro-Check von der Einstellungsseite (dreimal klatschen) und die Werte danach.
+ * Mikro-Check von der Einstellungsseite (dreimal klatschen) und die Werte danach. Auf beiden Seiten außerdem, mit angehaltenem
+ * getUserMedia: Tipp während des Wechsels, Doppeltipp und Verlassen während des Öffnens; dann ein anderswo geänderter Kammerton
+ * beim Zurückkommen.
  * Rückgabewert 1, wenn eine Prüfung fehlschlägt. `--nur-stille` führt nur die Prüfung „Stiller Eingang“ aus (rund 15 s).
  *
  * Das Protokoll (docs/js/protokoll.js): nach erzwungenem „ended“ und „mute“ müssen die passenden Zeilen samt Grund drinstehen.
@@ -41,6 +43,7 @@ function vorSeite() {
   md.getUserMedia = async (c) => {
     window.__vk.gumZeiten.push(performance.now());
     window.__vk.gum.push(c && c.audio && c.audio.deviceId ? JSON.stringify(c.audio.deviceId) : "std");
+    if (window.__vk.bremse) await window.__vk.bremse;   // Öffnen anhalten: so lange ist „Mikrofon“ weder aus noch offen
     const s = await orig(c); window.__vk.streams.push(s); return s;
   };
   // Firefox liefert künstlich ausgelöste Ereignisse nicht an Track-Hörer: die Hörer merken und von Hand aufrufen
@@ -166,6 +169,49 @@ async function welchesMikro(B, basis) {
   }
 }
 
+// Tipp und Verlassen, während getUserMedia noch läuft (Einstellungsseite und Stimmgerät), und der Kammerton beim Zurückkommen
+async function waehrendOeffnen(B, basis) {
+  for (const [name, pfad] of [["Einstellungen", "einstellungen/"], ["Stimmgerät", "stimmen/"]]) {
+    const p = await seite(B, `${basis}/${pfad}`);
+    const knopf = () => p.evaluate(() => document.getElementById("startBtn").textContent);
+    const bremsen = () => p.evaluate(() => { window.__vk.bremse = new Promise((r) => { window.__vk.los = () => { window.__vk.bremse = null; r(); }; }); });
+    const los = async () => { await p.evaluate(() => window.__vk.los()); await warte(1200); };
+    const allesZu = async () => (await knopf()) === "🎤 Mikrofon an" && await p.evaluate(() => window.__vk.streams.every((s) => s.getAudioTracks()[0].readyState === "ended"));
+    const stille = async () => { const a = await vk(p, "(v)=>v.blocks"); await warte(600); return (await vk(p, "(v)=>v.blocks")) === a; };
+    const lage = async () => `${await knopf()}, Tracks ${await p.evaluate(() => window.__vk.streams.map((s) => s.getAudioTracks()[0].readyState).join(" "))}`;
+
+    await bremsen();
+    await p.click("#startBtn"); await warte(200); await p.click("#startBtn");
+    await los();
+    pruefe(`${name}: Doppeltipp beim ersten Einschalten – Mikrofon bleibt aus`, await allesZu() && await stille(), await lage());
+
+    await bremsen();
+    await p.click("#startBtn"); await warte(200);
+    await p.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
+    await los();
+    pruefe(`${name}: Seite verlassen während des Öffnens – Mikrofon bleibt zu`, await allesZu() && await stille(), await lage());
+
+    await p.click("#startBtn");
+    await bis(p, () => document.getElementById("geraet").options.length > 1 && window.__vk.blocks > 20, null, 8000);
+    if (name === "Stimmgerät") await p.click("#mikAendern");
+    const anderes = await p.evaluate(() => [...document.getElementById("geraet").options].filter((x) => !x.selected && !x.disabled).pop().value);
+    await bremsen();
+    if (BROWSER === "firefox") await p.select("#geraet", anderes); else await p.selectOption("#geraet", anderes);
+    await warte(300);
+    pruefe(`${name}: während des Wechsels bleibt der Knopf auf „Mikrofon aus“`, (await knopf()) === "■ Mikrofon aus", await knopf());
+    await p.click("#startBtn");
+    await los();
+    pruefe(`${name}: Tipp während des Wechsels schaltet aus, der Wechsel kommt nicht nach`, await allesZu() && await stille(), await lage());
+    if (name === "Stimmgerät") pruefe("Stimmgerät: danach steht „Mikrofon ist aus“ da", await p.evaluate(() => /^Mikrofon ist aus\./.test(document.getElementById("rat").textContent)));
+
+    await p.evaluate(() => { localStorage.setItem("vk.kammerton", "443"); window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
+    const kt = await p.evaluate(() => ({ knopf: document.querySelector("#kammer button.an").dataset.v, klang: SY.a4 }));
+    pruefe(`${name}: anderswo auf 443 Hz gestellt – beim Zurückkommen gewählt, der Klang zieht mit`, kt.knopf === "443" && kt.klang === 443, JSON.stringify(kt));
+    await p.evaluate(() => localStorage.removeItem("vk.kammerton"));
+    await p.close();
+  }
+}
+
 // Stiller Eingang mitten in der Aufnahme (Übungsseite): track.enabled = false für 6 s, dann wieder true
 async function stilleEingang(B, basis) {
   const p = await seite(B, `${basis}/viewer/?song=stille-nacht&part=bass`);
@@ -228,6 +274,7 @@ async function stilleEingang(B, basis) {
     await aufnahmeUndKnoepfe(B, basis);
     await stilleEingang(B, basis);
     await welchesMikro(B, basis);
+    await waehrendOeffnen(B, basis);
     }
   } finally { await B.b.close(); srv.close(); }
   const schlecht = ergebnisse.filter((e) => !e.ok);

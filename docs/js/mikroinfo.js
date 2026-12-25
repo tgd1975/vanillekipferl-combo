@@ -10,6 +10,7 @@ export const KEINS_GEMERKT = "Noch keines gewählt – der Browser nimmt sein St
 export const NICHT_GEMESSEN = "noch nicht gemessen";
 export const MELDET_NICHT = "meldet der Browser nicht";
 export const ERST_EINSCHALTEN = "Mikrofon einschalten, dann steht es hier";
+export const VERBINDET_NEU = "Mikrofon verbindet sich neu …";
 
 // ------------------------------------------------------------------ Welches Mikrofon
 // Das Standardgerät heißt je nach Browser „Default - …“ oder „Standard – …“: für den Vergleich zählt der Name dahinter.
@@ -47,6 +48,13 @@ export function geraeteAuswahl({ liste = [], an, deviceId, label, gemerkt = {} }
   if (treffer) return { optionen, gewaehlt: treffer.deviceId };
   optionen.unshift({ wert: "", text: gemerkt.label ? `„${gemerkt.label}“ – gerade nicht da` : "Standardmikrofon des Browsers", gesperrt: true });
   return { optionen, gewaehlt: "" };
+}
+
+// Mit welcher Kennung „Mikrofon an“ öffnet: der Treffer aus der Auswahlliste – hat der Browser die gemerkte Kennung neu
+// vergeben, also die des namensgleichen Geräts. Ohne Treffer (oder ohne Namen) die gemerkte, wie sie ist.
+export function oeffnenKennung(liste, gemerkt = {}) {
+  const a = geraeteAuswahl({ liste, an: false, gemerkt });
+  return (a && a.gewaehlt) || gemerkt.deviceId;
 }
 
 // ------------------------------------------------------------------ Zustand, Werte

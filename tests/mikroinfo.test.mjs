@@ -108,6 +108,16 @@ test("Diagnosezeile: Format wie im Mikro-Check (Skill probe-auswerten), Zeile zu
   assert.ok(!/[\r\n]/.test(alle), "eine Zeile");
 });
 
+test("„Mikrofon an“: neue Kennung, gleicher Name -> das namensgleiche Gerät; ohne Treffer die gemerkte", () => {
+  const liste = [{ deviceId: "a", label: "Default - USB Mikrofon", benannt: true }, { deviceId: "neu", label: "USB Mikrofon", benannt: true }];
+  assert.equal(I.oeffnenKennung(liste, { deviceId: "alt", label: "USB Mikrofon" }), "neu");
+  assert.equal(I.oeffnenKennung(liste, { deviceId: "neu", label: "USB Mikrofon" }), "neu");
+  assert.equal(I.oeffnenKennung(liste, { deviceId: "alt", label: "Headset" }), "alt");
+  assert.equal(I.oeffnenKennung([{ deviceId: "", label: "Mikrofon 1", benannt: false }], { deviceId: "alt", label: "USB Mikrofon" }), "alt");
+  assert.equal(I.oeffnenKennung(liste, {}), undefined);
+  for (const js of ["docs/einstellungen/einstellungen.js", "docs/stimmen/stimmen.js"]) assert.match(lies(js), /oeffnenKennung\(await geraete\(\), einstellungen\.laden\(\)\)/, js);
+});
+
 test("Seiten: eine gemeinsame Aufbereitung, Kennungen im HTML, Gerätenamen nie als HTML, Mikrofon nur auf Tipp", () => {
   for (const [js, html] of [["docs/einstellungen/einstellungen.js", "docs/einstellungen/index.html"], ["docs/stimmen/stimmen.js", "docs/stimmen/index.html"]]) {
     const code = lies(js), seite = lies(html);
@@ -117,7 +127,7 @@ test("Seiten: eine gemeinsame Aufbereitung, Kennungen im HTML, Gerätenamen nie 
   }
   const e = lies("docs/einstellungen/einstellungen.js");
   assert.ok(!/innerHTML/.test(e));
-  assert.match(e, /\$\("startBtn"\)\.onclick = \(\) => \(an\(\) \? mikAus\(\) : mikEin\(\)\)/);
+  assert.match(e, /\$\("startBtn"\)\.onclick = \(\) => \(an\(\) \|\| unterwegs\(\) \? mikAus\(\) : mikEin\(\)\)/);
   assert.ok(!/^\s*mikEin\(\);/m.test(e), "das Mikrofon geht nie von selbst an");
   assert.match(lies("docs/js/mikrocheck.js"), /diagnoseZeile\(\{/);
   assert.match(lies("docs/js/mikrocheck.js"), /part\.kind === "clap"\) return \{ onsets: 3, text: "Klatsch dreimal in die Hände\." \}/);

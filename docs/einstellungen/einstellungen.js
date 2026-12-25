@@ -1,25 +1,29 @@
 // Einstellungsseite: welches Mikrofon, was gemessen ist, Kopfhörer, Kammerton und was der Browser wirklich eingestellt hat.
 // Texte und Werte-Aufbereitung stehen ohne Browser in ../js/mikroinfo.js (Test tests/mikroinfo.test.mjs); hier nur Mikrofon
 // und Anzeige. Das Mikrofon geht nur auf einen Tipp an und beim Verlassen der Seite zu.
-import { Mikro, einstellungen, fehlerText, geraete } from "../js/mikro.js?v=54d98e24";
-import { mikroCheck } from "../js/mikrocheck.js?v=54d98e24";
-import { wachHalter } from "../js/wach.js?v=54d98e24";
-import { protokoll as P, seitenStempel, knopfAnbinden } from "../js/protokoll.js?v=54d98e24";
-import { kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=54d98e24";
-import * as I from "../js/mikroinfo.js?v=54d98e24";
+import { Mikro, oeffner, einstellungen, fehlerText, geraete } from "../js/mikro.js?v=fb257b69";
+import { mikroCheck } from "../js/mikrocheck.js?v=fb257b69";
+import { wachHalter } from "../js/wach.js?v=fb257b69";
+import { protokoll as P, seitenStempel, knopfAnbinden } from "../js/protokoll.js?v=fb257b69";
+import { kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=fb257b69";
+import * as I from "../js/mikroinfo.js?v=fb257b69";
 
 const $ = (id) => document.getElementById(id);
 const wach = wachHalter();
 // Das gewählte Gerät vor dem Öffnen merken: open() überschreibt `vk.mikro` mit dem, was wirklich läuft
-const G = { mik: null, liste: [], gewaehlt: einstellungen.laden().label || "", uhr: null };
+const G = { mik: null, oeffnung: null, liste: [], gewaehlt: einstellungen.laden().label || "", uhr: null };
 
 const an = () => !!(G.mik && G.mik.offen);
+// Während open() läuft, ist `offen` false: beim Wechsel bleibt der Knopf auf „aus“, und ein Tipp schaltet ab
+const wechselt = () => !!(G.oeffnung && G.oeffnung.wechselt);
+const unterwegs = () => !!(G.oeffnung && G.oeffnung.laeuft);
 const fehler = (text) => { $("fehler").textContent = text; $("fehler").hidden = !text; };
 
 function mikroAnlegen() {
   SY.ensure();
   if (G.mik) return;
   G.mik = new Mikro(SY.ctx);
+  G.oeffnung = oeffner(G.mik);
   G.mik.onEreignis(({ art }) => {
     wach.setze("mikro", G.mik.offen);
     if (art === "wieder") fehler("");
@@ -39,13 +43,13 @@ function zeile(name, wert, erklaerung = "", warnen = false) {
   return d;
 }
 
-const technikJetzt = () => (an() && G.mik.track ? I.technikZeilen({
+const technikJetzt = () => (an() && G.mik.track && !G.mik.verbindet ? I.technikZeilen({
   settings: G.mik.track.getSettings ? G.mik.track.getSettings() : {}, ausgabeRate: G.mik.ctx.sampleRate, eigenerKontext: !!G.mik.eigenerKontext }) : null);
 
 function zeichne() {
   const e = einstellungen.laden();
-  $("startBtn").textContent = an() ? "■ Mikrofon aus" : "🎤 Mikrofon an";
-  $("startBtn").classList.toggle("an", an());
+  $("startBtn").textContent = an() || wechselt() ? "■ Mikrofon aus" : "🎤 Mikrofon an";
+  $("startBtn").classList.toggle("an", an() || wechselt());
   $("mikName").textContent = I.mikroName({ an: an(), laufend: an() ? G.mik.label : "", gemerkt: e.label });
   const hinweis = an() ? I.mikroHinweis({ gewaehlt: G.gewaehlt, laufend: G.mik.label, liste: G.liste }) : "";
   $("mikHinweis").textContent = hinweis; $("mikHinweis").hidden = !hinweis;
@@ -64,6 +68,7 @@ function zeichne() {
 
   const t = technikJetzt();
   $("technikHinweis").hidden = !!t;
+  $("technikHinweis").textContent = an() || wechselt() ? I.VERBINDET_NEU : I.ERST_EINSCHALTEN;
   $("filterWarnung").textContent = t ? t.warnung : ""; $("filterWarnung").hidden = !(t && t.warnung);
   $("technikWerte").replaceChildren(...(t ? t.zeilen.map((z) => zeile(z.name, z.wert, "", z.warnen)) : []),
     zeile("Browser", `${I.browserText(navigator.userAgent)} · ${I.systemText(navigator.userAgent)}`),
@@ -100,16 +105,22 @@ async function listeLaden() {
 async function mikEin() {
   fehler("");
   mikroAnlegen();
-  if (SY.ctx.state === "suspended") await SY.ctx.resume();
-  try { await G.mik.open(einstellungen.laden().deviceId); } catch (e) {
+  let laeuft = false;
+  try {
+    laeuft = await G.oeffnung.oeffne(async () => {
+      if (SY.ctx.state === "suspended") await SY.ctx.resume();
+      return I.oeffnenKennung(await geraete(), einstellungen.laden());
+    });
+  } catch (e) {
     const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); zeichne(); return;
   }
+  if (!laeuft) { zeichne(); return; }   // inzwischen wieder ausgeschaltet
   P.schreibe("einstell", `Mikrofon an: ${G.mik.label}`);
   await listeLaden();
 }
 
 function mikAus() {
-  if (G.mik) G.mik.close();
+  if (G.oeffnung) G.oeffnung.aus();
   wach.setze("mikro", false);
   zeichne();
 }
@@ -117,10 +128,10 @@ function mikAus() {
 // Anderes Gerät: sofort öffnen (open() merkt es sich)
 async function wechseln() {
   const o = $("geraet").selectedOptions[0];
-  if (!o || !an()) return;
+  if (!o || !(an() || unterwegs())) return;
   fehler("");
   G.gewaehlt = o.textContent;
-  try { await G.mik.open(o.value); } catch (e) { const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); }
+  try { await G.oeffnung.oeffne(o.value); } catch (e) { const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); }
   await listeLaden();
 }
 
@@ -143,7 +154,7 @@ function textZeile() {
 }
 
 // ------------------------------------------------------------------ Start
-$("startBtn").onclick = () => (an() ? mikAus() : mikEin());
+$("startBtn").onclick = () => (an() || unterwegs() ? mikAus() : mikEin());
 $("pruefBtn").onclick = () => pruefen();
 $("geraet").onchange = () => wechseln();
 $("kopfhoerer").querySelectorAll("button").forEach((b) => { b.onclick = () => { einstellungen.speichern({ headphones: b.dataset.v === "ja" }); zeichne(); }; });
@@ -157,9 +168,14 @@ $("kopierBtn").onclick = async () => {
 knopfAnbinden($("protBtn"));
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", () => listeLaden());
 // Von einer anderen Seite oder einem anderen Tab geändert: neu lesen
-const neuLesen = () => { if (!an()) G.gewaehlt = einstellungen.laden().label || ""; zeichne(); };
+const neuLesen = () => {
+  if (!an()) G.gewaehlt = einstellungen.laden().label || "";
+  let hz = null; try { hz = localStorage.getItem("vk.kammerton"); } catch { /* ohne Speicher bleibt er */ }
+  if (hz && +hz !== kammerton) setzeKammerton(hz);
+  zeichne();
+};
 addEventListener("storage", neuLesen);
 addEventListener("pageshow", (e) => { if (e.persisted) neuLesen(); });
-addEventListener("pagehide", () => { if (an()) mikAus(); });
+addEventListener("pagehide", () => { if (G.mik) mikAus(); });   // auch, was erst geöffnet wird
 listeLaden();
 P.anbinden({ stempel: seitenStempel() });
