@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=fb842167";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=fb842167";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=fb842167";
-import { mikroCheck } from "../js/mikrocheck.js?v=fb842167";
-import { wachHalter } from "../js/wach.js?v=fb842167";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=fb842167";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=fb842167";
-import * as A from "../js/abzeichen.js?v=fb842167";
-import * as K from "../js/kurs.js?v=fb842167";
-import * as WD from "../js/wiedergabe.js?v=fb842167";
-import * as ST from "./streifen.js?v=fb842167";
-import * as U from "../js/uebung.js?v=fb842167";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=fb842167";
-import * as L from "../js/liste.js?v=fb842167";
-import * as S from "../js/schutz.js?v=fb842167";
-import { abfrage } from "../js/schutzabfrage.js?v=fb842167";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=692f972e";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=692f972e";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=692f972e";
+import { mikroCheck } from "../js/mikrocheck.js?v=692f972e";
+import { wachHalter } from "../js/wach.js?v=692f972e";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=692f972e";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=692f972e";
+import * as A from "../js/abzeichen.js?v=692f972e";
+import * as K from "../js/kurs.js?v=692f972e";
+import * as WD from "../js/wiedergabe.js?v=692f972e";
+import * as ST from "./streifen.js?v=692f972e";
+import * as U from "../js/uebung.js?v=692f972e";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=692f972e";
+import * as L from "../js/liste.js?v=692f972e";
+import * as S from "../js/schutz.js?v=692f972e";
+import { abfrage } from "../js/schutzabfrage.js?v=692f972e";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -187,10 +187,15 @@ async function loadSheet() {
     V.schritte = K.schritte(V.song, V.part, V.sheet.lines ? V.sheet.lines.map(([t0, t1]) => ({ t0, t1 })) : V.systems.map((s) => ({ t0: s.t0, t1: s.t1 })));
     K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
     abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
-    if (!V.schritt || !V.schritte.some((s) => s.id === V.schritt.id)) {
-      if (V.frei) { V.bereich = store.get("bereich", null, V.part.id); zeichneBereich(); }
-      else waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part)), true);
-    }
+    // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben.
+    // Nur eine „Zeile n“ kann auf einem anderen Blatt andere Takte haben – dann gilt deren Bereich, sonst zählte die Aufnahme nicht
+    const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
+    if (gleich) {
+      const andereTakte = Math.abs(gleich.from - V.schritt.from) > 1e-6 || Math.abs(gleich.to - V.schritt.to) > 1e-6;
+      V.schritt = gleich;
+      if (andereTakte && !V.frei) { V.bereich = { from: gleich.from, to: gleich.to }; V.pos = gleich.from; zeichneBereich(); }
+    } else if (V.frei) { V.bereich = store.get("bereich", null, V.part.id); zeichneBereich(); }
+    else waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part)), true);
   }
   kopf();
 }
@@ -477,8 +482,18 @@ function waehleSchritt(s, still) {
 function weiterGehen() {
   const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt);
   if (s !== V.schritt) { waehleSchritt(s); return true; }
-  hinweis(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen)));
+  zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen)));
   return false;
+}
+
+// Der Hinweis „Zuerst langsam“ ersetzt kein Aufnahme-Ergebnis: steht eines da, kommt er (nur einmal) darunter und bleibt
+function zuerstLangsam(text) {
+  const z = $("zusammenfassung");
+  if (z.hidden || !("ergebnis" in z.dataset)) { hinweis(text); return; }
+  clearTimeout(hinweis.t);   // der Zeitgeber eines früheren Hinweises darf das Ergebnis nicht leeren
+  if (z.querySelector(".zuerst-langsam")) return;
+  const p = document.createElement("p"); p.className = "zuerst-langsam"; p.textContent = text; z.append(p);
+  P.schreibe("uebung", `Hinweis: ${text}`);
 }
 
 function kopf() {
@@ -1000,6 +1015,7 @@ function tippStreifen(s, e) {
 
 function zusammenfassung(r, L) {
   const z = $("zusammenfassung"); z.innerHTML = ""; z.className = "zusammenfassung"; z.hidden = false;
+  z.dataset.ergebnis = ""; clearTimeout(hinweis.t);
   const sm = r.summary;
   if (!sm.total) { z.hidden = true; return; }
   const istSchritt = V.schritt && !V.frei && Math.abs(L.from - V.schritt.from) < 1e-6 && L.to >= V.schritt.to - 1e-6;
@@ -1303,6 +1319,7 @@ function aufnahmeSpeichern() {
 function hinweis(text, art = "") {
   P.schreibe("uebung", `Hinweis${art ? ` (${art})` : ""}: ${text}`);
   const z = $("zusammenfassung"); z.hidden = false; z.className = `zusammenfassung ${art}`; z.textContent = text;
+  delete z.dataset.ergebnis;
   clearTimeout(hinweis.t);
   hinweis.t = setTimeout(() => { if (z.textContent === text) { z.hidden = true; z.className = "zusammenfassung"; } }, 6000);
 }

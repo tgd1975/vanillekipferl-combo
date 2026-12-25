@@ -62,7 +62,7 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 .lh-knopf:focus-visible { outline: 3px solid var(--u-acc); outline-offset: 2px; }
 body.gesperrt .randleiste, body.gesperrt .flaeche, body.gesperrt .nur-stimme { display: none !important; }
 .zusammenfassung .sterne { margin-right: 4px; }
-.zusammenfassung .abz-meldung { margin: 6px 0 0; }
+.zusammenfassung .abz-meldung, .zusammenfassung .zuerst-langsam { margin: 6px 0 0; }
 .zusammenfassung .abz-meldung a { color: var(--u-acc); font-weight: 700; white-space: nowrap; display: inline-block; padding: 6px 0; }
 
 /* ---------------------------------------------------------------- Randleiste + Blatt */
@@ -145,8 +145,8 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .randleiste button { padding: 2px; }
   .pages { padding-bottom: 64px; }
 }
-/* Quer, breit genug (Konzept Layout, 4.3, E-5): Kopfleiste und Schritt-Zeile sind eine Zeile – „← Sopran · Schritt 3 von 17 ·
-   Teil 1 im Tempo ▾ ★★☆ … weiter ▶ ? ☾ 🎙 fertig“ –, die Leiste bleibt unten. Der Wrapper .kopfbereich wird ein Raster; Kopf,
+/* Quer, breit genug (Konzept Layout, 4.3, E-5): Kopfleiste und Schritt-Zeile sind eine Zeile – „← Sopran · Schritt 3 von 18 ·
+   Teil 2 langsam ▾ ★★☆ … weiter ▶ ? ☾ 🎙 fertig“ –, die Leiste bleibt unten. Der Wrapper .kopfbereich wird ein Raster; Kopf,
    Schritt-Zeile und Lernpfad-Zeilen lösen ihre Kästen auf (display: contents), ihre Bedienelemente stehen als Raster-Zellen
    nebeneinander. Name und Titel dürfen schrumpfen (… am Ende), alles Antippbare behält seine Größe. Schrittliste und
    Zusammenfassung stehen darunter über die ganze Breite. Schmaler als 600px bleibt es bei zwei Zeilen. */
