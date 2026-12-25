@@ -315,6 +315,14 @@ export function urteilSumme(noten) {
   return { ...s, text: `Urteile: ok ${s.ok}, früh ${s.frueh}, spät ${s.spaet}, knapp ${s.knapp}, falsch ${s.falsch}, fehlt ${s.fehlt}` };
 }
 
+// Gemessener Versatz der Einsätze (bewerte(): versatz, verschoben in Sekunden)
+export function versatzZeile(versatz, verschoben = 0) {
+  const ms = (x) => `${x > 0 ? "+" : ""}${Math.round(x * 1000)} ms`;
+  if (!versatz || versatz.median === null) return "Versatz: nicht messbar (kein Einsatz zu einem richtigen Ton)";
+  return `Versatz: Median ${ms(versatz.median)}, Streuung ${Math.round(versatz.streuung * 1000)} ms, ${versatz.n} Einsätze, ` +
+    `gleichmäßig ${versatz.gleichmaessig ? "ja" : "nein"}${verschoben ? `, Zuordnung um ${ms(verschoben)} verschoben` : ""}`;
+}
+
 // Eine Zeile je Note mit Urteil „fehlt“ (höchstens `max`, danach „… und n weitere“).
 // opt: zuSong(sec) -> Song-Zeit, spw (s je ganzer Note), gate, takt(songzeit) -> Text, name(midi) -> Text
 export function fehltZeilen(noten, frames, { zuSong, spw, gate, takt = (t) => `t=${t.toFixed(2)}`, name = (m) => String(m), max = 40 }) {
