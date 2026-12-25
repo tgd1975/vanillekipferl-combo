@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-89
+Nächste Kennung: TD-91
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,8 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-89 - **Aufnahme zu den falschen Tönen im Canon schicken:** Seite mit der Aufnahme (Canon in D, Gitarre 1, Teil 1 langsam) nicht neu laden, unter ⋯ Mehr zuerst „Aufnahme speichern (WAV)“, dann „Protokoll kopieren“ und in den Chat einfügen – Takt 5 wird falsch bewertet, die echte Aufnahme zeigt, ob es am Versatz oder an der Tonhöhe liegt. *(Tonerkennung Canon)*
+- [ ] TD-90 - **„Zu spät“ statt falscher Ton:** richtig, aber zu spät gespielte Töne heißen „zu spät“; ist der Versatz über die Aufnahme gleichmäßig, weist der Trainer auf die eingestellte Verzögerung hin; der Mikro-Check misst eine lange Verzögerung (560 bis 600 ms) nicht mehr als 0 ms – in Arbeit, Zweig zu-spaet. *(Tonerkennung Canon)*
 - [ ] TD-87 - **Film: Hand bei 0:24 neu zeichnen?** https://tgd1975.github.io/vanillekipferl-combo/docs/film/ ab 0:23 ansehen – die Hand, mit der das Kipferl dem Kekserl den Mund zuhält, sieht wie ein Schnuller aus (gefunden vom Filmkritiker). Wenn es dich stört: „Film: Hand bei 0:24 neu zeichnen“ in einem Chat hier; nur die Zeichnung, rund 20 Minuten. *(Filmwerkstatt)*
 - [ ] TD-80 - **Schüttelei-Karte am Handy ansehen:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=schuettelei am echten Handy öffnen und beim Abspielen ein Ei antippen – ganz lesbar, ohne seitliches Wischen, springt die Stelle? Bisher nur im Chrome ohne Fenster geprüft. *(Handy-Layout)*
 - [ ] TD-72 - **Abspielen am Handy ausprobieren:** „Stille Nacht“, Alt 1 am vivo V21 abspielen (https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1) – sind Ton und Strich jetzt flüssig, und springt die Zeile rechtzeitig um (schon eine Dreiviertelsekunde vor dem Zeilenende, die neue Zeile oben, die nächste meist schon zu sehen)? Wenn es noch stottert, im Viewer unter ⋯ Mehr „Protokoll kopieren“ und in den Chat: die neue Zeile „Wiedergabe: …“ zeigt Unterläufe der Audio-Ausgabe und lange Bilder. *(Abspielen Handy)*
