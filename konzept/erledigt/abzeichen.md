@@ -310,7 +310,7 @@ Neuer Schlüssel `vk.abzeichen`:
 - Fortschritt wird **nicht** gespeichert, sondern bei jedem Öffnen aus `vk.kurs.*` und `vk.gesang.punkte` gerechnet –
   eine Kopie könnte veralten (etwa wenn `TEILE_STAND` die Teile neu schneidet).
 - Einzig die **Zahl der Teile** einer Stimme kennt nur die Übungsseite (sie hängt an den Notendaten; `n` ist
-  3 + 2 × Teile + Notenzeilen und nicht eindeutig umkehrbar). Die Übungsseite legt sie darum als `nTeile` neben `n` in
+  3 + 2 × (Teile + Gruppen) und nicht eindeutig umkehrbar). Die Übungsseite legt sie darum als `nTeile` neben `n` in
   `vk.kurs.<stück>.<stimme>` ab (`merkeAnzahl`). So braucht die Seite „Abzeichen“ keine Notendaten und kein Passwort;
   Titel, Stimmen und Motive stehen im öffentlichen `index.json`.
 - Abweichung der Umsetzung (Stufe 1): `vk.abzeichen` führt zwei weitere Felder. `sequenzen` ({Sequenz: Zeitpunkt})
