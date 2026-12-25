@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=01b7952d";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=01b7952d";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=01b7952d";
-import { mikroCheck } from "../js/mikrocheck.js?v=01b7952d";
-import { wachHalter } from "../js/wach.js?v=01b7952d";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=01b7952d";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=01b7952d";
-import * as A from "../js/abzeichen.js?v=01b7952d";
-import * as K from "../js/kurs.js?v=01b7952d";
-import * as WD from "../js/wiedergabe.js?v=01b7952d";
-import * as ST from "./streifen.js?v=01b7952d";
-import * as U from "../js/uebung.js?v=01b7952d";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=01b7952d";
-import * as L from "../js/liste.js?v=01b7952d";
-import * as S from "../js/schutz.js?v=01b7952d";
-import { abfrage } from "../js/schutzabfrage.js?v=01b7952d";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=777d3e21";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=777d3e21";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=777d3e21";
+import { mikroCheck } from "../js/mikrocheck.js?v=777d3e21";
+import { wachHalter } from "../js/wach.js?v=777d3e21";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=777d3e21";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=777d3e21";
+import * as A from "../js/abzeichen.js?v=777d3e21";
+import * as K from "../js/kurs.js?v=777d3e21";
+import * as WD from "../js/wiedergabe.js?v=777d3e21";
+import * as ST from "./streifen.js?v=777d3e21";
+import * as U from "../js/uebung.js?v=777d3e21";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=777d3e21";
+import * as L from "../js/liste.js?v=777d3e21";
+import * as S from "../js/schutz.js?v=777d3e21";
+import { abfrage } from "../js/schutzabfrage.js?v=777d3e21";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -183,17 +183,13 @@ async function loadSheet() {
   if (!V.sheet.html) inner.appendChild(ende);   // Platz unten (platzUnten)
   neuMessen();
   if (V.part) {
-    // die Zeilen des Lernpfads (Schritte „Zeile n“) kommen, wo das Blatt sie nennt, aus der breiten Fassung – auf jedem Gerät dieselben
-    V.schritte = K.schritte(V.song, V.part, V.sheet.lines ? V.sheet.lines.map(([t0, t1]) => ({ t0, t1 })) : V.systems.map((s) => ({ t0: s.t0, t1: s.t1 })));
+    V.schritte = K.schritte(V.song, V.part);
     K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
     abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
-    // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben.
-    // Nur eine „Zeile n“ kann auf einem anderen Blatt andere Takte haben – dann gilt deren Bereich, sonst zählte die Aufnahme nicht
+    // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben
     const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
     if (gleich) {
-      const andereTakte = Math.abs(gleich.from - V.schritt.from) > 1e-6 || Math.abs(gleich.to - V.schritt.to) > 1e-6;
       V.schritt = gleich;
-      if (andereTakte && !V.frei) { V.bereich = { from: gleich.from, to: gleich.to }; V.pos = gleich.from; zeichneBereich(); }
     } else if (V.frei) { V.bereich = store.get("bereich", null, V.part.id); zeichneBereich(); }
     else waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part)), true);
   }

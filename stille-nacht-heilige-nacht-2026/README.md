@@ -31,7 +31,7 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
   Blatt „Partitur (reduziert)“ (`partitur-reduziert`, für alle Stimmen sichtbar wie die volle Partitur).
 - **Üben an Gitarre und Klavier: nur das eigene Instrument** (2026-12-21) – die Übungsseite zeigt ein Übungsblatt ohne
   die Gesangsstimme zum Mitsingen (Gitarre ohne Bass, Klavier ohne Alt 2), und es klingt nur die eigene Stimme; wo sie
-  schweigt (alle Schritte im Tempo, auch Zeile für Zeile), gibt das Metronom den Takt. Im Druck bleiben die Mitsing-Stimmen.
+  schweigt (alle Schritte im Tempo, auch beim Zusammensetzen), gibt das Metronom den Takt. Im Druck bleiben die Mitsing-Stimmen.
 - **Tonart C-Dur** – der E-Bass spielt die Basszeile aus dem Klavierheft unverändert (so wurde sie einstudiert).
   Vorher war A-Dur (passend zur Aufnahme der Sopranstimme); C-Dur liegt eine kleine Terz höher, die Melodie geht bis f''.
 - **Sopran:** Melodie (c'–f''). **Alt 1:** meist Terz darunter (h–d''). **Alt 2:** liegender Ton c', in C-Dur neu gesetzt,
@@ -48,7 +48,8 @@ Arrangement für die Vanillekipferl-Combo, Weihnachten 2026 – **C-Dur, 6/8**.
   Atemzeichen (Komma am Taktstrich) stehen nach den Takten 2, 4, 6 und 8 (`atem_nach`, `lochzeile_hinweis` = „Bei Strophe 2 und 3 dieselben Löcher.“ im Kopf); am Handy zeigt die Übungsseite einen Takt je Zeile (`pagesNarrow`). Alle Takte stehen drin, die **leichten Takte 1, 2, 6 und 8** (viermal dieselben vier Töne 6 −6 6 5) sind grau hinterlegt (`leichte_takte` in
   `lied.toml`); die Takte 3 und 9 brauchen die Löcher 8 und 9 gezogen und sind die schweren. Der Trainer hört die Töne wie beim Gesang (eine Oktave daneben zählt als falsch).
 - **Teile des Lernpfads** (2026-12-21): je drei Takte mit einem Takt Überlappung – T1–3, T3–5, T5–7, T7–9, T9–11, zuletzt
-  T11–12 (`teile` in `lied.toml`). Der Name ist der Text der Zeile, die im Teil beginnt.
+  T11–12 (`teile` in `lied.toml`). Der Name ist der Text der Zeile, die im Teil beginnt. Zusammengesetzt wird in Gruppen zu
+  drei Teilen (2026-12-25): T1–7, T5–11 und T7–12, langsam und im Tempo.
 - **Schüttelei:** zwei Schüttler pro Takt (punktierte Viertel), Schluss auf „Ruh!“.
 - **Motiv der Abzeichen: ⭐** (`abzeichen` in `lied.toml`, Konzept abzeichen.md 5.3, 2026-12-22) – Vorschlag der Umsetzung (der Stern von Betlehem); der Besitzer kann es ändern.
 
