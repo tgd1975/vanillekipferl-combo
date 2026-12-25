@@ -1,6 +1,6 @@
 # Konzept: Abzeichen für alles Üben
 
-Stand: 2026-12-22 · Status: **umgesetzt** (Stufe 1–2, TD-54, TD-55, 2026-12-22) · betrifft `docs/index.html` (Startseite), neue Seite `docs/abzeichen/`,
+Stand: 2026-12-25 · Status: **umgesetzt** (Stufe 1–2, TD-54, TD-55, 2026-12-22) · betrifft `docs/index.html` (Startseite), neue Seite `docs/abzeichen/`,
 neues Modul `docs/js/abzeichen.js`, `docs/js/kurs.js`, `docs/viewer/` (Übungsseite), `docs/gesang/`, `docs/lagen/`
 (Ansicht „Abzeichen“), `docs/handbuch/`, `tools/lied.py` und `tools/vorlage/` (Motiv je Stück), Skill `neues-stueck`,
 `tests/`
@@ -65,7 +65,8 @@ Jede Medaille hat eine Kennung, ein Motiv (5.1) und bis zu drei Ränge. Eine Med
 
 ### 4.1 Stücke (Übungsseite, je Stück und Stimme)
 
-Eine Medaille je Stimme, die man auf der Übungsseite geöffnet hat, Kennung `stueck.<stück>.<stimme>`. **Ohne
+Zwei Medaillen je Stimme, die man auf der Übungsseite geöffnet hat: „im Tempo“ (Kennung `stueck.<stück>.<stimme>`,
+die ältere) und – seit 2026-12-25 – „langsam“ (Kennung `langsam.<stück>.<stimme>`, unten). Für „im Tempo“ gilt: **ohne
 Mikrofon zählt nur Bronze** (E-2): ein Teil „im Tempo“, der ohne Mikrofon bis zum Ende lief, gilt für „Alle Teile“;
 Silber und Gold brauchen eine Aufnahme. **Ein höherer Rang schließt die niedrigeren ein** (E-3): wer Silber erreicht,
 bekommt Bronze im selben Augenblick mit.
@@ -79,6 +80,23 @@ bekommt Bronze im selben Augenblick mit.
 Titel einer Medaille: Stimme und Stück („Sopran · Stille Nacht“), dazu der Name des Rangs („Silber · Ganzes
 Stück“). Stimmen mit gleichem Kacheltitel unterscheidet der Untertitel der Kachel („Ukulele · hohes g“, „Ukulele ·
 low G“).
+
+**Die Medaille „langsam“** (2026-12-25, Wunsch des Besitzers: „es sollte schon auch für langsam eine medaillie geben -
+nicht nur für im tempo“): eine **eigene** Medaille neben der bisherigen, keine neuen Ränge an ihr. Kennung
+`langsam.<stück>.<stimme>` (drei Teile, wie `lied.…`), Titel „Sopran · Stille Nacht · langsam“, unter der Medaille
+„Sopran · langsam“, Motiv des Stücks, Zeichen 🐢, Link auf die Übungsseite. Sie erscheint wie die andere für jede
+geöffnete Stimme und steht direkt **vor** ihr (Reihenfolge des Lernpfads). Ränge, höher schließt niedriger ein:
+
+| Rang | Name des Rangs | Wann | Fortschritt bis dahin |
+|---|---|---|---|
+| Bronze | Alle Teile | jeder Teil „langsam“ geschafft (auch „geübt“ ohne Mikrofon) | „4 von 6 Teilen langsam“ |
+| Silber | Ganzes Stück | „Das ganze Stück – langsam“ mit Mikrofon auf mindestens ★★ (80 %) | „bisher 72 %, gebraucht 80 %“; ohne Aufnahme: „braucht eine Aufnahme mit Mikrofon („Das ganze Stück – langsam“)“ |
+| Gold | Sitzt sicher | „Das ganze Stück – langsam“ mit Mikrofon auf ★★★ (95 %) | „bisher 88 %, gebraucht 95 %“ |
+
+„Auftrittsreif“ bleibt dem Tempo vorbehalten. Die beiden Medaillen sind unabhängig voneinander: ein Rang im Tempo gibt
+keinen Rang langsam und umgekehrt. Für „Zweite Stimme“ zählt weiter nur „im Tempo“. Ränge aus dem vorhandenen Stand
+werden nachgetragen wie die übrigen (7.3), die Übungsseite meldet sie wie die anderen („🏅 Sopran · Stille Nacht ·
+langsam ist jetzt Silber: Ganzes Stück“).
 
 Dazu je Stück eine Medaille über die Stimmen hinweg (E-9):
 
@@ -145,8 +163,8 @@ nichts).
 ### 4.5 Anzahl
 
 Für eine Person, die in Stille Nacht Sopran singt, im Canon Gitarre 1 spielt, den Gesangstrainer und den Lagentrainer
-mit der Gitarre benutzt: 2 (Stücke) + 1 (Sequenzen) + 1 (Stimmlage) + 1 (Lied gesungen) + 3 (Lagen) =
-**8 Medaillen** mit zusammen bis zu 19 Rängen. Wer mehr öffnet, sieht mehr – aber nie Medaillen für Stimmen, die man nicht übt.
+mit der Gitarre benutzt: 4 (Stücke: je Stimme „langsam“ und „im Tempo“) + 1 (Sequenzen) + 1 (Stimmlage) +
+1 (Lied gesungen) + 3 (Lagen) = **10 Medaillen** mit zusammen bis zu 25 Rängen. Wer mehr öffnet, sieht mehr – aber nie Medaillen für Stimmen, die man nicht übt.
 
 ## 5 Aussehen
 
@@ -164,7 +182,8 @@ Motiv und Zeichen (E-5: Emoji, kein gezeichnetes Bild):
 
 | Medaille | Motiv (Mitte) | Zeichen (unten rechts) |
 |---|---|---|
-| Stück und Stimme | das Motiv des Stücks (`abzeichen` in `lied.toml`, 5.3) | die Stimme aus ihrer Kachel (`tile.icon`: 🎤 🎸 🪕 🎹 🥚) |
+| Stück und Stimme, im Tempo | das Motiv des Stücks (`abzeichen` in `lied.toml`, 5.3) | die Stimme aus ihrer Kachel (`tile.icon`: 🎤 🎸 🪕 🎹 🥚) |
+| Stück und Stimme, langsam | das Motiv des Stücks | 🐢 |
 | Lied gesungen | das Motiv des Stücks | 🎶 |
 | Zweite Stimme | das Motiv des Stücks | „2“ |
 | Sequenzen | 🎼 | – |
@@ -379,6 +398,13 @@ online. Abweichungen von der Planung:
 - „Zweite Stimme“ erscheint, sobald Stimmen zweier Arten geöffnet sind; „Lied gesungen“, sobald es einen Bestwert für
   das Lied gibt.
 - Der Skill `neues-stueck` fragt das Motiv in der dritten Runde des Besetzungsformulars.
+
+### Ergänzung am 2026-12-25: die Medaille „langsam“
+
+Seit „zuerst alles langsam“ (`trainer.md`, 4.5) ging leer aus, wer das ganze Stück langsam geschafft hatte. Dazu
+gekommen ist je Stück und Stimme die Medaille `langsam.<stück>.<stimme>` (4.1); die Medaille „im Tempo“ mit Kennung,
+Bedingungen und gespeicherten Rängen ist unverändert. Folge für das Aussehen: Bei „langsam“ steht 🐢 statt der Stimme
+unten rechts – in der Reihe der Startseite, die keinen Text hat, nennt die Stimme dort nur die Sprechblase.
 
 ## 10 Entscheidungen
 
