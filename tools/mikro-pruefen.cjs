@@ -15,11 +15,18 @@
  * Firefox (puppeteer-core über WebDriver BiDi, kein gepatchtes Firefox nötig):
  *   node tools/mikro-pruefen.cjs --browser firefox
  *   Firefox: Umgebungsvariable FIREFOX (Pfad), sonst /snap/bin/firefox; Fälschung per Einstellungen
- *   media.navigator.streams.fake und media.navigator.permission.disabled.
+ *   media.navigator.streams.fake und media.navigator.permission.disabled. Dort gibt es nur ein Fälschgerät: die Teile, die
+ *   zwischen zwei Geräten wechseln (Wechsel aus der Liste, Tipp und Verlassen während des Öffnens), sind Chrome vorbehalten.
  * Einstellungsseite und Stimmgerät: ein gemerktes Gerät, das fehlt („„X“ ist nicht da – es läuft „Y““), Wechsel aus der Liste,
  * Mikro-Check von der Einstellungsseite (dreimal klatschen) und die Werte danach. Auf beiden Seiten außerdem, mit angehaltenem
  * getUserMedia: Tipp während des Wechsels, Doppeltipp und Verlassen während des Öffnens; dann ein anderswo geänderter Kammerton
  * beim Zurückkommen.
+ * Gemerktes Mikrofon (Einstellungsseite, Stimmgerät, Übungsseite, Gesangstrainer): fehlt es, bleibt `vk.mikro` auch nach dem
+ * Neuladen und dem zweiten Einschalten; gleicher Name unter neuer Kennung läuft und merkt die Kennung – auch in Firefox, das
+ * die Namen erst mit offenem Mikrofon nennt. Chrome: gemerkter Standard („default“) folgt dem System, ohne Hinweis.
+ * Einstellungsseite: Mikro-Check vorzeitig geschlossen ändert nichts, bis zum Ende gemacht merkt er das laufende Gerät; der
+ * Einstieg nur bei Schritt 4 (Verzögerung) ändert die Wahl nicht, außer man geht von dort bis zu Schritt 2 zurück.
+ * Eine Wahl aus der Liste ist gemerkt, noch während das Gerät öffnet (Einstellungsseite, Stimmgerät, Mikro-Check).
  * Rückgabewert 1, wenn eine Prüfung fehlschlägt. `--nur-stille` führt nur die Prüfung „Stiller Eingang“ aus (rund 15 s).
  *
  * Das Protokoll (docs/js/protokoll.js): nach erzwungenem „ended“ und „mute“ müssen die passenden Zeilen samt Grund drinstehen.
@@ -137,6 +144,7 @@ async function welchesMikro(B, basis) {
     await p.goto(`${basis}/${pfad}`, { waitUntil: "load" });
     await p.evaluate((e) => localStorage.setItem("vk.mikro", JSON.stringify(e)), fehlt);
     await p.reload({ waitUntil: "load" });
+    await bis(p, () => document.getElementById("mikName").textContent !== "", null, 4000);   // die Zeile steht erst nach der Geräteliste da
     pruefe(`${name}: vor dem Einschalten steht das gemerkte Gerät da, nichts geöffnet`, (await text("mikName")) === "Gemerkt: Abgestecktes Mikro" && (await vk(p, "(v)=>v.gum.length")) === 0, await text("mikName"));
     await p.click("#startBtn");
     await bis(p, () => !document.getElementById("mikHinweis").hidden && document.getElementById("geraet").options.length > 1, null, 8000);
@@ -164,6 +172,128 @@ async function welchesMikro(B, basis) {
       pruefe("Einstellungen: nach dem Mikro-Check stehen die neuen Werte da", await bis(p, () => /geschätzt/.test(document.getElementById("messwerte").textContent) && !/noch nicht|Jänner 2026/.test(document.getElementById("messwerte").textContent), null, 4000), (await werte()).join(" | "));
       await p.click("#startBtn");
       pruefe("Einstellungen: Mikrofon aus – Technik sagt, dass man es einschalten soll", await p.evaluate(() => !document.getElementById("technikHinweis").hidden && /^Gemerkt: /.test(document.getElementById("mikName").textContent)));
+    }
+    await p.close();
+  }
+}
+
+// Das gewählte Mikrofon bleibt gemerkt, auch wenn es beim Einschalten fehlt (alle Seiten, die eines öffnen)
+async function gemerktBleibt(B, basis) {
+  const fehlt = { deviceId: "gibt-es-nicht", label: "Abgestecktes Mikro", geprueft: "2026-01-01", latency: 0.05, latencyGemessen: true, headphones: true, noise: 0.002 };
+  const soll = JSON.stringify(fehlt);
+  const roh = (p) => p.evaluate(() => localStorage.getItem("vk.mikro"));
+  const setze = async (p, e) => { await p.evaluate((x) => localStorage.setItem("vk.mikro", JSON.stringify(x)), e); await p.reload({ waitUntil: "load" }); };
+  // „Mikrofon an“ je Seite; die Übungsseite schaltet ein eingerichtetes Mikrofon beim Laden selbst ein
+  const seiten = [["Einstellungen", "einstellungen/", "#startBtn"], ["Stimmgerät", "stimmen/", "#startBtn"], ["Gesangstrainer", "gesang/", "#startBtn"],
+    ["Übung", "viewer/?song=stille-nacht&part=sopran", null]];
+  for (const [name, pfad, knopf] of seiten) {
+    const p = await B.neueSeite();
+    await p.goto(`${basis}/${pfad}`, { waitUntil: "load" });
+    await setze(p, fehlt);
+    const einschalten = async () => {
+      if (knopf) await p.click(knopf);
+      return bis(p, () => window.__vk.streams.length >= 1 && window.__vk.blocks > 20, null, 8000);
+    };
+    for (const wann of ["beim ersten Einschalten", "nach dem Neuladen"]) {
+      const laeuft = await einschalten();
+      const gum = await vk(p, "(v)=>v.gum");
+      pruefe(`${name}: gemerktes fehlt, ${wann} – zuerst danach gefragt, dann läuft der Standard`, laeuft && /gibt-es-nicht/.test(gum[0]) && gum[1] === "std", JSON.stringify(gum));
+      await warte(300);
+      pruefe(`${name}: gemerktes fehlt, ${wann} – vk.mikro bleibt unverändert`, (await roh(p)) === soll, await roh(p));
+      if (name === "Einstellungen" || name === "Stimmgerät") {
+        pruefe(`${name}: ${wann} steht der Hinweis „ist nicht da“ da`, await bis(p, () => /^„Abgestecktes Mikro“ ist nicht da – es läuft „.+“$/.test(document.getElementById("mikHinweis").textContent) && !document.getElementById("mikHinweis").hidden, null, 4000));
+        await p.click("#startBtn"); await p.click("#startBtn");
+        await bis(p, () => window.__vk.streams.length >= 2, null, 8000);
+        await warte(300);
+        pruefe(`${name}: ${wann}, aus und wieder ein – vk.mikro bleibt`, (await roh(p)) === soll && await p.evaluate(() => /Abgestecktes Mikro/.test(document.getElementById("mikHinweis").textContent)), await roh(p));
+      }
+      await p.reload({ waitUntil: "load" });
+    }
+    // wieder da, aber mit neuer Kennung: über den Namen gefunden, die Kennung wird gemerkt
+    const echt = await p.evaluate(async () => {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.label && d.deviceId !== "default").pop();
+      s.getTracks().forEach((t) => t.stop());
+      return l && { id: l.deviceId, label: l.label };
+    });
+    await setze(p, { ...fehlt, deviceId: "alte-kennung", label: echt.label });
+    await einschalten();
+    await bis(p, (id) => JSON.parse(localStorage.getItem("vk.mikro")).deviceId === id, echt.id, 4000);
+    const jetzt = JSON.parse(await roh(p)), gum = await vk(p, "(v)=>v.gum");
+    const laeuftMit = await p.evaluate(() => window.__vk.streams.at(-1).getAudioTracks()[0].getSettings().deviceId);
+    // Chrome nennt die Namen schon vorher und fragt gleich das richtige; Firefox erst mit offenem Mikrofon
+    pruefe(`${name}: neue Kennung, gleicher Name – das Gerät läuft, die Kennung wird gemerkt`,
+      (BROWSER === "firefox" || gum[0].includes(echt.id)) && laeuftMit === echt.id && jetzt.deviceId === echt.id && jetzt.label === echt.label, `${JSON.stringify(gum)} ${laeuftMit} ${JSON.stringify(jetzt)}`);
+    if (BROWSER !== "firefox") {
+      // gemerkt ist der Standard des Systems, der inzwischen anders heißt: er läuft, der Name zieht mit
+      await setze(p, { ...fehlt, deviceId: "default", label: "Default - Mikro von früher" });
+      await einschalten();
+      await bis(p, () => !/früher/.test(localStorage.getItem("vk.mikro")), null, 4000);
+      await warte(300);
+      const std = JSON.parse(await roh(p)), g = await vk(p, "(v)=>v.gum");
+      const laeuft = await p.evaluate(() => window.__vk.streams.at(-1).getAudioTracks()[0].label);
+      const hinweis = await p.evaluate(() => { const e = document.getElementById("mikHinweis"); return e && !e.hidden ? e.textContent : ""; });
+      pruefe(`${name}: gemerkter Standard („default“) folgt dem System – läuft, Name aufgefrischt, kein Hinweis`,
+        g.length === 1 && /default/.test(g[0]) && std.deviceId === "default" && std.label === laeuft && !hinweis, `${JSON.stringify(g)} ${laeuft} ${JSON.stringify(std)} ${hinweis}`);
+    }
+    if (name === "Einstellungen") {
+      await p.reload({ waitUntil: "load" });
+      await setze(p, fehlt);
+      const durch = async () => {
+        await p.click("#pruefBtn");
+        await p.waitForSelector("dialog.mc [data-a=ein]"); await p.click("dialog.mc [data-a=ein]");
+        await bis(p, () => { const w = document.querySelector("dialog.mc [data-a=weiter]"); return w && !w.disabled; }, null, 15000);
+      };
+      await durch();
+      await p.click("dialog.mc .mc-x"); await warte(400);
+      pruefe("Einstellungen: Mikro-Check vorzeitig geschlossen – die Wahl bleibt, der Hinweis steht da",
+        JSON.parse(await roh(p)).deviceId === fehlt.deviceId && JSON.parse(await roh(p)).label === fehlt.label && await p.evaluate(() => /Abgestecktes Mikro/.test(document.getElementById("mikHinweis").textContent)), await roh(p));
+      if (BROWSER !== "firefox") {
+        await p.click("#pruefBtn");
+        await p.waitForSelector("dialog.mc [data-a=dev] option", { state: "attached" });
+        await warte(300);
+        const wahl = await p.evaluate(() => { const s = document.querySelector("dialog.mc [data-a=dev]"); const o = [...s.options].filter((x) => !x.selected).pop(); return { wert: o.value, text: o.text }; });
+        await p.evaluate(() => { window.__vk.bremse = new Promise((r) => { window.__vk.los = () => { window.__vk.bremse = null; r(); }; }); });
+        await p.selectOption("dialog.mc [data-a=dev]", wahl.wert);
+        await warte(200);
+        const e1 = JSON.parse(await roh(p));
+        pruefe("Einstellungen: Wahl im Mikro-Check ist gemerkt, noch während das Gerät öffnet", e1.deviceId === wahl.wert && e1.label === wahl.text, JSON.stringify(e1));
+        await p.evaluate(() => window.__vk.los());
+        await warte(800);
+        await p.click("dialog.mc .mc-x"); await warte(400);
+        await p.click("#startBtn");   // aus
+        await setze(p, fehlt);
+        await p.click("#startBtn"); await bis(p, () => window.__vk.streams.length >= 1, null, 8000); await warte(400);
+      }
+      await p.click("#pruefBtn");
+      await bis(p, () => { const w = document.querySelector("dialog.mc [data-a=weiter]"); return w && !w.disabled; }, null, 15000);
+      await p.click("dialog.mc [data-a=weiter]"); await p.click("dialog.mc [data-a=skip]"); await p.click("dialog.mc [data-a=skip]");
+      await p.click("dialog.mc [data-a=ok]"); await warte(400);
+      const e = JSON.parse(await roh(p));
+      pruefe("Einstellungen: Mikro-Check bis zum Ende – das laufende Gerät ist gemerkt, der Hinweis ist weg",
+        e.label !== fehlt.label && await p.evaluate((l) => document.getElementById("mikName").textContent === `Läuft: ${l}` && document.getElementById("mikHinweis").hidden, e.label), await roh(p));
+      // Einstieg nur zur Verzögerung (Schritt 4, wie der Knopf „Mikro-Check“ unter einem Ergebnis), während das Ersatzgerät läuft
+      await p.click("#startBtn");   // aus
+      await setze(p, fehlt);
+      const abSchritt4 = () => p.evaluate(async () => {
+        const js = new URL("../js/", location.href).href;
+        const [{ Mikro, gemerkteKennung }, { mikroCheck }] = await Promise.all([import(`${js}mikro.js`), import(`${js}mikrocheck.js`)]);
+        SY.ensure(); await SY.ctx.resume();
+        const mikro = new Mikro(SY.ctx); await mikro.open(await gemerkteKennung());
+        mikroCheck({ mikro, part: { id: "einstellungen", kind: "clap" }, synth: SY, start: 4 });
+        return { schritt: document.querySelector("dialog.mc small").textContent, laeuft: mikro.label };
+      });
+      const bisEnde = async () => { await p.click("dialog.mc [data-a=skip]"); await p.click("dialog.mc [data-a=ok]"); await warte(300); return JSON.parse(await roh(p)); };
+      const vier = await abSchritt4();
+      const nur4 = await bisEnde();
+      pruefe("Einstellungen: nur Schritt 4 bis zum Ende, Ersatzgerät läuft – gemerkt bleibt das gewählte",
+        vier.schritt === "Schritt 4 von 4" && vier.laeuft !== fehlt.label && nur4.geprueft !== fehlt.geprueft && nur4.deviceId === fehlt.deviceId && nur4.label === fehlt.label, `${JSON.stringify(vier)} ${JSON.stringify(nur4)}`);
+      const zwei = await abSchritt4();
+      await p.click("dialog.mc [data-a=zur]"); await p.click("dialog.mc [data-a=zur]");
+      await bis(p, () => { const w = document.querySelector("dialog.mc [data-a=weiter]"); return w && !w.disabled; }, null, 15000);
+      await p.click("dialog.mc [data-a=weiter]"); await p.click("dialog.mc [data-a=skip]");
+      const zurueck = await bisEnde();
+      pruefe("Einstellungen: von Schritt 4 zurück bis Schritt 2 und zu Ende – das laufende Gerät ist gemerkt", zurueck.label === zwei.laeuft, `${JSON.stringify(zwei)} ${JSON.stringify(zurueck)}`);
     }
     await p.close();
   }
@@ -199,9 +329,19 @@ async function waehrendOeffnen(B, basis) {
     if (BROWSER === "firefox") await p.select("#geraet", anderes); else await p.selectOption("#geraet", anderes);
     await warte(300);
     pruefe(`${name}: während des Wechsels bleibt der Knopf auf „Mikrofon aus“`, (await knopf()) === "■ Mikrofon aus", await knopf());
+    const gewaehlt = () => p.evaluate(() => JSON.parse(localStorage.getItem("vk.mikro")).deviceId);
+    pruefe(`${name}: die Wahl aus der Liste ist sofort gemerkt`, (await gewaehlt()) === anderes, await gewaehlt());
     await p.click("#startBtn");
     await los();
     pruefe(`${name}: Tipp während des Wechsels schaltet aus, der Wechsel kommt nicht nach`, await allesZu() && await stille(), await lage());
+    pruefe(`${name}: die Wahl bleibt trotz Ausschalten gemerkt`, (await gewaehlt()) === anderes, await gewaehlt());
+    if (name === "Stimmgerät") {   // Mikrofon aus: die Wahl aus der Liste merkt nur, sie öffnet nichts
+      const andere = await p.evaluate(() => [...document.getElementById("geraet").options].filter((x) => !x.selected && !x.disabled).pop().value);
+      const vorher = await vk(p, "(v)=>v.gum.length");
+      await p.selectOption("#geraet", andere);
+      await warte(300);
+      pruefe("Stimmgerät: Wahl bei ausgeschaltetem Mikrofon ist gemerkt, nichts geht an", (await gewaehlt()) === andere && (await vk(p, "(v)=>v.gum.length")) === vorher, await gewaehlt());
+    }
     if (name === "Stimmgerät") pruefe("Stimmgerät: danach steht „Mikrofon ist aus“ da", await p.evaluate(() => /^Mikrofon ist aus\./.test(document.getElementById("rat").textContent)));
 
     await p.evaluate(() => { localStorage.setItem("vk.kammerton", "443"); window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
@@ -273,8 +413,12 @@ async function stilleEingang(B, basis) {
     await gemeinsamNachUebung(B, basis);
     await aufnahmeUndKnoepfe(B, basis);
     await stilleEingang(B, basis);
-    await welchesMikro(B, basis);
-    await waehrendOeffnen(B, basis);
+    const zweiGeraete = BROWSER !== "firefox";
+    if (zweiGeraete) await welchesMikro(B, basis);
+    else console.log("übersprungen: Welches Mikrofon (Wechsel aus der Liste) – Firefox fälscht nur ein Gerät, nur in Chrome geprüft");
+    await gemerktBleibt(B, basis);
+    if (zweiGeraete) await waehrendOeffnen(B, basis);
+    else console.log("übersprungen: Tipp und Verlassen während des Öffnens (mit Gerätewechsel) – nur in Chrome geprüft");
     }
   } finally { await B.b.close(); srv.close(); }
   const schlecht = ergebnisse.filter((e) => !e.ok);

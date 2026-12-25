@@ -1,7 +1,8 @@
 // Mikrofon: Gerät öffnen (Rohsignal, gewähltes Gerät), Abtastwerte per Audio-Worklet mit Zeitstempel,
 // Fehler in Worten, gemerkte Einstellungen aus dem Mikro-Check. Konzept Abschnitt 6.2.
-import { rms, peak, isDigitalSilence, Uhrabgleich, KLICK } from "./erkennung.js?v=4e88c5fc";
-import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=4e88c5fc";
+import { rms, peak, isDigitalSilence, Uhrabgleich, KLICK } from "./erkennung.js?v=cff9a834";
+import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=cff9a834";
+import { darfMerken, oeffnenKennung } from "./mikroinfo.js?v=cff9a834";
 
 const KEY = "vk.mikro";
 export const einstellungen = {
@@ -43,6 +44,13 @@ export async function geraete() {
   return all.filter((d) => d.kind === "audioinput" && d.deviceId !== "communications" && !/^Monitor of /i.test(d.label))
     .map((d, i) => ({ deviceId: d.deviceId, label: d.label || `Mikrofon ${i + 1}`, benannt: !!d.label }));   // ohne Erlaubnis: keine Namen
 }
+
+// Womit „Mikrofon an“ öffnet: das gemerkte Gerät, auch wenn der Browser ihm eine neue Kennung gegeben hat
+export const gemerkteKennung = async () => oeffnenKennung(await geraete(), einstellungen.laden());
+
+// Ein Gerät, das jemand selbst nimmt (Liste, „nehmen“): gleich beim Tippen merken – auch wenn es dann belegt ist oder jemand
+// währenddessen ausschaltet oder die Seite verlässt
+export const merkeWahl = (deviceId, label) => { if (deviceId) einstellungen.speichern({ deviceId, label }); };
 
 // Wie lange nur digitale Stille nach echtem Signal als „leise“ gilt, bevor die Ampel „stumm“ sagt. Handys und Headsets
 // haben oft eine Rauschsperre, die leise Eingänge auf echte Nullen setzt; das ist kein stummes Mikrofon.
@@ -137,7 +145,10 @@ export class Mikro {
   // Offen, aber gerade ohne Signal und im Wiederverbinden: Aufnahme oder Übung jetzt nicht starten
   get verbindet() { return this.offen && this._verloren && !this._aufgegeben; }
 
-  async open(deviceId, { merken = true, wieder = false } = {}) {
+  // merken: nie bei false; sonst nur, wenn noch nichts gemerkt ist oder das gemerkte läuft (darfMerken) – ein Ersatzgerät
+  // überschreibt die Wahl nicht (die Wahl selbst merkt die Seite mit merkeWahl). statt: nach dem Ausweichen die Kennung,
+  // die nicht zu haben war
+  async open(deviceId, { merken = true, wieder = false, statt = null } = {}) {
     const gen = ++this._gen;
     this._busy++;
     const warOffen = this.offen;
@@ -160,10 +171,27 @@ export class Mikro {
       try {
         mein.stream = await navigator.mediaDevices.getUserMedia({ audio });
       } catch (e) {
-        if (deviceId && e.name === "OverconstrainedError") { P.schreibe("mikro", "open: gewünschtes Gerät nicht mehr da (OverconstrainedError), nehme das Standardgerät"); return await this.open(null, { merken, wieder }); }   // Gerät weg: Standard nehmen
+        if (deviceId && e.name === "OverconstrainedError") {   // Gerät weg: Standard nehmen, die Wahl bleibt
+          P.schreibe("mikro", "open: gewünschtes Gerät nicht mehr da (OverconstrainedError), nehme das Standardgerät");
+          return await this.open(null, { merken, wieder, statt: merken && !wieder ? deviceId : null });
+        }
         throw e;
       }
       if (gen !== this._gen) { P.schreibe("mikro", "open überholt (nach getUserMedia), baut das Eigene wieder ab"); abbauen(); return this; }
+      // Ausgewichen, und erst jetzt, mit Erlaubnis, nennt der Browser die Namen (Firefox, Safari): ist das gemerkte unter
+      // neuer Kennung da, dieses nehmen. Ein Versuch; scheitert er, läuft der Standard weiter.
+      if (statt) {
+        try {
+          const id = await gemerkteKennung(), standard = mein.stream.getAudioTracks()[0];
+          if (gen === this._gen && id && id !== statt && id !== (standard.getSettings ? standard.getSettings().deviceId : "")) {
+            P.schreibe("mikro", `open: gemerktes Gerät unter neuer Kennung (${kurz(id)}), nehme es statt des Standardgeräts`);
+            const neu = await navigator.mediaDevices.getUserMedia({ audio: { ...audio, deviceId: { exact: id } } });
+            mein.stream.getTracks().forEach((t) => t.stop());
+            mein.stream = neu; deviceId = id;
+          }
+        } catch (e) { P.schreibe("mikro", `open: gemerktes Gerät nicht zu öffnen (${e && e.name}), das Standardgerät läuft`); }
+        if (gen !== this._gen) { abbauen(); return this; }
+      }
       const track = mein.stream.getAudioTracks()[0];
       const st = track.getSettings ? track.getSettings() : {};
       const micRate = st.sampleRate || null;
@@ -206,7 +234,7 @@ export class Mikro {
       track.addEventListener("ended", () => { if (track === this.track) this._wacht(); });
       track.addEventListener("mute", () => { if (track === this.track && !this.mutedSeit) { this.mutedSeit = performance.now(); setTimeout(() => this._wacht(), MUTE_MS + 50); } });
       track.addEventListener("unmute", () => { if (track === this.track) { this.mutedSeit = 0; this.ruheSeit = performance.now(); this._wacht(); } });
-      if (merken) einstellungen.speichern({ deviceId: this.deviceId, label: this.label });
+      if (merken && darfMerken(einstellungen.laden(), this)) einstellungen.speichern({ deviceId: this.deviceId, label: this.label });
       this._ueberwachen();
       try { this._offenProtokoll(track, st, ctx); } catch { /* das Protokoll darf das Öffnen nie abbrechen */ }
       this._melden(wieder && warVerloren ? "wieder" : "offen", wieder ? `Neuöffnen, Versuch ${this.versuche}` : "");
@@ -371,7 +399,7 @@ export class Mikro {
       for (const fn of this.hoerer) fn(data, t);
     };
     if (ctx.audioWorklet && window.AudioWorkletNode) {
-      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=4e88c5fc", import.meta.url)); ctx._vkWorklet = true; }
+      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=cff9a834", import.meta.url)); ctx._vkWorklet = true; }
       const node = new AudioWorkletNode(ctx, "vk-abgriff", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: "explicit" });
       node.port.onmessage = (ev) => {
         const m = ev.data;

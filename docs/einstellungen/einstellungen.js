@@ -1,17 +1,16 @@
 // Einstellungsseite: welches Mikrofon, was gemessen ist, Kopfhörer, Kammerton und was der Browser wirklich eingestellt hat.
 // Texte und Werte-Aufbereitung stehen ohne Browser in ../js/mikroinfo.js (Test tests/mikroinfo.test.mjs); hier nur Mikrofon
 // und Anzeige. Das Mikrofon geht nur auf einen Tipp an und beim Verlassen der Seite zu.
-import { Mikro, oeffner, einstellungen, fehlerText, geraete } from "../js/mikro.js?v=4e88c5fc";
-import { mikroCheck } from "../js/mikrocheck.js?v=4e88c5fc";
-import { wachHalter } from "../js/wach.js?v=4e88c5fc";
-import { protokoll as P, seitenStempel, knopfAnbinden } from "../js/protokoll.js?v=4e88c5fc";
-import { kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=4e88c5fc";
-import * as I from "../js/mikroinfo.js?v=4e88c5fc";
+import { Mikro, oeffner, einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl } from "../js/mikro.js?v=cff9a834";
+import { mikroCheck } from "../js/mikrocheck.js?v=cff9a834";
+import { wachHalter } from "../js/wach.js?v=cff9a834";
+import { protokoll as P, seitenStempel, knopfAnbinden } from "../js/protokoll.js?v=cff9a834";
+import { kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=cff9a834";
+import * as I from "../js/mikroinfo.js?v=cff9a834";
 
 const $ = (id) => document.getElementById(id);
 const wach = wachHalter();
-// Das gewählte Gerät vor dem Öffnen merken: open() überschreibt `vk.mikro` mit dem, was wirklich läuft
-const G = { mik: null, oeffnung: null, liste: [], gewaehlt: einstellungen.laden().label || "", uhr: null };
+const G = { mik: null, oeffnung: null, liste: [], uhr: null };
 
 const an = () => !!(G.mik && G.mik.offen);
 // Während open() läuft, ist `offen` false: beim Wechsel bleibt der Knopf auf „aus“, und ein Tipp schaltet ab
@@ -51,7 +50,7 @@ function zeichne() {
   $("startBtn").textContent = an() || wechselt() ? "■ Mikrofon aus" : "🎤 Mikrofon an";
   $("startBtn").classList.toggle("an", an() || wechselt());
   $("mikName").textContent = I.mikroName({ an: an(), laufend: an() ? G.mik.label : "", gemerkt: e.label });
-  const hinweis = an() ? I.mikroHinweis({ gewaehlt: G.gewaehlt, laufend: G.mik.label, liste: G.liste }) : "";
+  const hinweis = an() ? I.mikroHinweis({ gewaehlt: e.label, gewaehltId: e.deviceId, laufend: G.mik.label, laufendId: G.mik.deviceId, liste: G.liste }) : "";
   $("mikHinweis").textContent = hinweis; $("mikHinweis").hidden = !hinweis;
   $("mikLauf").hidden = !an();
   auswahlZeichnen(e);
@@ -109,7 +108,7 @@ async function mikEin() {
   try {
     laeuft = await G.oeffnung.oeffne(async () => {
       if (SY.ctx.state === "suspended") await SY.ctx.resume();
-      return I.oeffnenKennung(await geraete(), einstellungen.laden());
+      return gemerkteKennung();
     });
   } catch (e) {
     const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); zeichne(); return;
@@ -125,12 +124,13 @@ function mikAus() {
   zeichne();
 }
 
-// Anderes Gerät: sofort öffnen (open() merkt es sich)
+// Anderes Gerät aus der Liste: sofort merken und öffnen
 async function wechseln() {
   const o = $("geraet").selectedOptions[0];
-  if (!o || !(an() || unterwegs())) return;
+  if (!o) return;
+  merkeWahl(o.value, o.textContent);
+  if (!(an() || unterwegs())) return;
   fehler("");
-  G.gewaehlt = o.textContent;
   try { await G.oeffnung.oeffne(o.value); } catch (e) { const f = fehlerText(e); fehler(`${f.titel} ${f.text}`); }
   await listeLaden();
 }
@@ -140,7 +140,6 @@ async function pruefen() {
   fehler("");
   mikroAnlegen();
   await mikroCheck({ mikro: G.mik, part: { id: "einstellungen", kind: "clap" }, synth: SY, start: G.mik.offen ? 2 : 1 });
-  G.gewaehlt = einstellungen.laden().label || "";   // im Mikro-Check hast du gesehen, welches läuft
   await listeLaden();
 }
 
@@ -169,7 +168,6 @@ knopfAnbinden($("protBtn"));
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", () => listeLaden());
 // Von einer anderen Seite oder einem anderen Tab geändert: neu lesen
 const neuLesen = () => {
-  if (!an()) G.gewaehlt = einstellungen.laden().label || "";
   let hz = null; try { hz = localStorage.getItem("vk.kammerton"); } catch { /* ohne Speicher bleibt er */ }
   if (hz && +hz !== kammerton) setzeKammerton(hz);
   zeichne();

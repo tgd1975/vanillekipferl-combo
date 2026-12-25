@@ -1,10 +1,10 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak, verzoegerungMessen, KLICK } from "./erkennung.js?v=4e88c5fc";
-import { noteName, lochText } from "./bewertung.js?v=4e88c5fc";
-import { einstellungen, fehlerText, geraete, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=4e88c5fc";
-import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=4e88c5fc";
-import { hoerSchwelle, diagnoseZeile } from "./mikroinfo.js?v=4e88c5fc";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak, verzoegerungMessen, KLICK } from "./erkennung.js?v=cff9a834";
+import { noteName, lochText } from "./bewertung.js?v=cff9a834";
+import { einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=cff9a834";
+import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=cff9a834";
+import { hoerSchwelle, diagnoseZeile } from "./mikroinfo.js?v=cff9a834";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -109,8 +109,9 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
   let stopLoop = null, offBlock = null;
   const cleanup = () => { if (stopLoop) stopLoop(); stopLoop = null; if (offBlock) offBlock(); offBlock = null; };
   const diag = {};
+  let gesehen = false;   // Schritt 1 oder 2 war da, also die Frage nach dem Gerät – beim Einstieg nur zur Verzögerung (Schritt 4) nicht
 
-  const show = (n, html) => { cleanup(); P.schreibe("check", `Schritt ${n}`); sub.textContent = `Schritt ${n} von 4`; body.innerHTML = html; return body; };
+  const show = (n, html) => { cleanup(); if (n <= 2) gesehen = true; P.schreibe("check", `Schritt ${n}`); sub.textContent = `Schritt ${n} von 4`; body.innerHTML = html; return body; };
   const loop = (fn) => { let on = true; const f = () => { if (!on) return; fn(); requestAnimationFrame(f); }; requestAnimationFrame(f); stopLoop = () => { on = false; }; };
 
   // ---------------------------------------------------------------- 1 Erlauben
@@ -122,7 +123,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       <div class="mc-row"><span class="sp"></span><button class="mc-btn prim" data-a="ein">🎙️ Mikrofon einschalten</button></div>`);
     b.querySelector("[data-a=ein]").onclick = async (ev) => {
       ev.target.disabled = true; ev.target.textContent = "… einen Moment";
-      try { await mikro.open(einstellungen.laden().deviceId); schritt2(); }
+      try { await mikro.open(await gemerkteKennung()); schritt2(); }
       catch (e) { schritt1(fehlerText(e)); }
     };
   }
@@ -141,7 +142,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     for (const d of liste) { const o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label; sel.appendChild(o); }
     if (!liste.some((d) => d.deviceId === mikro.deviceId)) { const o = document.createElement("option"); o.value = mikro.deviceId; o.textContent = mikro.label; sel.prepend(o); }
     sel.value = mikro.deviceId;
-    sel.onchange = async () => { try { await mikro.open(sel.value); } catch (e) { const f = fehlerText(e); msg.className = "mc-box bad"; msg.innerHTML = `<b>${f.titel}</b> ${f.text}`; return; } messen(); };
+    sel.onchange = async () => { merkeWahl(sel.value, sel.selectedOptions[0].textContent); try { await mikro.open(sel.value); } catch (e) { const f = fehlerText(e); msg.className = "mc-box bad"; msg.innerHTML = `<b>${f.titel}</b> ${f.text}`; return; } messen(); };
     b.querySelector("[data-a=zur]").onclick = () => schritt1();
     b.querySelector("[data-a=weiter]").onclick = () => schritt3();
     let werte = [], phase = "still", t0 = performance.now(), laut = 0, noise = 0.002;
@@ -222,7 +223,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       if (r.peak < 1e-6) { em.textContent = "still (stumm?)"; continue; }
       em.textContent = r.rms > 0.003 ? "hört etwas ✓" : "geht, eher leise"; gut++;
       const btn = el(`<button class="mc-btn">nehmen</button>`);
-      btn.onclick = async () => { await mikro.open(d.deviceId); sel.value = d.deviceId; ul.hidden = true; messen(); };
+      btn.onclick = async () => { merkeWahl(d.deviceId, d.label); await mikro.open(d.deviceId); sel.value = d.deviceId; ul.hidden = true; messen(); };
       li.appendChild(btn);
     }
     if (!mikro.offen) { try { await mikro.open(jetzt); } catch { /* */ } }
@@ -416,7 +417,8 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
   // ---------------------------------------------------------------- Ende: Diagnose
   function fertig() {
     const e = einstellungen.laden();
-    einstellungen.speichern({ geprueft: new Date().toISOString().slice(0, 10) });
+    // Bis zum Ende gemacht und das Gerät dabei gesehen: die Messwerte gehören zum laufenden, ab jetzt ist es das gemerkte
+    einstellungen.speichern({ geprueft: new Date().toISOString().slice(0, 10), ...(gesehen && mikro.offen ? { deviceId: mikro.deviceId, label: mikro.label } : {}) });
     const text = diagnoseZeile({ ua: navigator.userAgent, geraet: mikro.label, micRate: mikro.micRate, ausgabeRate: mikro.ctx.sampleRate,
       eigenerKontext: !!mikro.eigenerKontext, latenzS: e.latency ?? standardVerzoegerung(mikro.ctx), latenzGemessen: e.latencyGemessen,
       noise: e.noise, headphones: e.headphones, klicks: diag.klicks });

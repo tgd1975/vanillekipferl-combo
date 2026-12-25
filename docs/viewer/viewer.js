@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=4e88c5fc";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=4e88c5fc";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=4e88c5fc";
-import { mikroCheck } from "../js/mikrocheck.js?v=4e88c5fc";
-import { wachHalter } from "../js/wach.js?v=4e88c5fc";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=4e88c5fc";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=4e88c5fc";
-import * as A from "../js/abzeichen.js?v=4e88c5fc";
-import * as K from "../js/kurs.js?v=4e88c5fc";
-import * as WD from "../js/wiedergabe.js?v=4e88c5fc";
-import * as ST from "./streifen.js?v=4e88c5fc";
-import * as U from "../js/uebung.js?v=4e88c5fc";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=4e88c5fc";
-import * as L from "../js/liste.js?v=4e88c5fc";
-import * as S from "../js/schutz.js?v=4e88c5fc";
-import { abfrage } from "../js/schutzabfrage.js?v=4e88c5fc";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=cff9a834";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=cff9a834";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=cff9a834";
+import { mikroCheck } from "../js/mikrocheck.js?v=cff9a834";
+import { wachHalter } from "../js/wach.js?v=cff9a834";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=cff9a834";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=cff9a834";
+import * as A from "../js/abzeichen.js?v=cff9a834";
+import * as K from "../js/kurs.js?v=cff9a834";
+import * as WD from "../js/wiedergabe.js?v=cff9a834";
+import * as ST from "./streifen.js?v=cff9a834";
+import * as U from "../js/uebung.js?v=cff9a834";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=cff9a834";
+import * as L from "../js/liste.js?v=cff9a834";
+import * as S from "../js/schutz.js?v=cff9a834";
+import { abfrage } from "../js/schutzabfrage.js?v=cff9a834";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -669,7 +669,7 @@ async function micEin(still) {
   if (!V.mik.offen) {
     const e = einstellungen.laden();
     if (!e.geprueft) { if (still) return false; await openCheck(); return V.mik.offen; }
-    try { await V.mik.open(e.deviceId); } catch (err) {
+    try { await V.mik.open(await gemerkteKennung()); } catch (err) {
       if (still) return false;
       const f = fehlerText(err); hinweis(`${f.titel} ${f.text}`, "bad"); return false;
     }

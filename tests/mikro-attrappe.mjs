@@ -1,5 +1,6 @@
 // Nachgestellter Browser für die Tests zu Mikro (docs/js/mikro.js): getUserMedia, Track und AudioContext ohne Browser.
-// Kein eigener Test; benutzt von mikro-dauer.test.mjs, mikro-wiederverbinden.test.mjs und mikro-abbruch.test.mjs.
+// Kein eigener Test; benutzt von mikro-dauer.test.mjs, mikro-wiederverbinden.test.mjs, mikro-abbruch.test.mjs und
+// mikro-merken.test.mjs.
 // Jede dieser Dateien läuft in einem eigenen Prozess, umgebung() und zaehlend() legen je Fall alles frisch an.
 // mikro.js wird hier schon geladen: bevor umgebung() window, document und navigator setzt.
 import "../docs/js/mikro.js";
@@ -34,6 +35,29 @@ export function umgebung() {
   });
   return u;
 }
+/* Wie umgebung(), aber mit benannten Geräten (`u.geraete`, das erste ist der Standard; die Liste darf sich im Test ändern) und
+ * einem Speicher, der bleibt (`u.speicher`): ein gefragtes Gerät, das fehlt, gibt es nicht (OverconstrainedError).
+ * `u.verborgen = true`: wie Firefox und Safari nennt der Browser Namen und Kennungen nur, solange ein Mikrofon offen ist. */
+export function mitGeraeten(geraete, gemerkt) {
+  const u = umgebung();
+  u.geraete = geraete;
+  u.speicher = new Map(gemerkt ? [["vk.mikro", JSON.stringify(gemerkt)]] : []);
+  u.gemerkt = () => JSON.parse(u.speicher.get("vk.mikro") || "{}");
+  globalThis.localStorage = { getItem: (k) => u.speicher.get(k) ?? null, setItem: (k, v) => u.speicher.set(k, String(v)) };
+  const md = navigator.mediaDevices, alt = md.getUserMedia;
+  md.getUserMedia = async (c) => {
+    const id = c.audio.deviceId && c.audio.deviceId.exact;
+    const g = id ? u.geraete.find((x) => x.deviceId === id) : u.geraete[0];
+    if (!g) { u.aufrufe.push(id); const e = new Error("x"); e.name = "OverconstrainedError"; throw e; }
+    const s = await alt(c), t = u.tracks.at(-1);
+    t.label = g.label; t.getSettings = () => ({ deviceId: g.deviceId, sampleRate: 48000 });
+    return s;
+  };
+  md.enumerateDevices = async () => (u.verborgen && !u.tracks.some((t) => t.readyState === "live")
+    ? [{ kind: "audioinput", deviceId: "", label: "" }] : u.geraete.map((g) => ({ kind: "audioinput", ...g })));
+  return u;
+}
+
 export const block = (u) => { const n = u.knoten[u.knoten.length - 1]; n.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(1024).fill(0.1) }, playbackTime: 1 }); };
 
 // Wie umgebung(), aber mit Zählern für alles, was aufgebaut und wieder abgebaut wird
