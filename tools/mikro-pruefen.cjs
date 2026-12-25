@@ -143,6 +143,7 @@ async function welchesMikro(B, basis) {
     await p.goto(`${basis}/${pfad}`, { waitUntil: "load" });
     await p.evaluate((e) => localStorage.setItem("vk.mikro", JSON.stringify(e)), fehlt);
     await p.reload({ waitUntil: "load" });
+    await bis(p, () => document.getElementById("mikName").textContent !== "", null, 4000);   // die Zeile steht erst nach der Geräteliste da
     pruefe(`${name}: vor dem Einschalten steht das gemerkte Gerät da, nichts geöffnet`, (await text("mikName")) === "Gemerkt: Abgestecktes Mikro" && (await vk(p, "(v)=>v.gum.length")) === 0, await text("mikName"));
     await p.click("#startBtn");
     await bis(p, () => !document.getElementById("mikHinweis").hidden && document.getElementById("geraet").options.length > 1, null, 8000);
