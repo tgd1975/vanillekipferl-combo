@@ -4,8 +4,9 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median } from "./erkennung.js?v=d72d8025";
-import { taktNr } from "./uebung.js?v=d72d8025";
+import { median } from "./erkennung.js?v=250346fd";
+import { taktNr } from "./uebung.js?v=250346fd";
+import { gespielteToene, versatzSuche, nachholen } from "./zuordnung.js?v=250346fd";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -152,9 +153,13 @@ function hinweis(part, n, r) {
   return abstandText(r.cents / 100);
 }
 
-/* bewerte(part, frames, {from, to, spw, zuSong}) -> {noten: [{n, urteil, stufe, dt, cents, heard, hinweis, zeichen}], summary}
+/* bewerte(part, frames, {from, to, spw, zuSong}) -> {noten: [{n, urteil, stufe, dt, cents, heard, hinweis, zeichen, gemessen}],
+ * summary, versatz, verschoben}
  * frames: Messpunkte des Analysators {t, tl, ot, rms, m, onset} in Sekunden; zuSong(sec) rechnet in Song-Zeit
  * (ganze Noten) um – bereinigt um Startzeit und Verzögerung. Ohne zuSong müssen st/sot schon gesetzt sein.
+ * Kommt die ganze Aufnahme um denselben Betrag zu spät oder zu früh (`verschoben`, Sekunden), wird jede Note an der
+ * verschobenen Stelle gesucht; `dt` bleibt der Abstand zur Note, die Töne heißen „zu spät“ (zuordnung.js).
+ * gemessen: `dt` stammt von einem Einsatz, nicht angenommen. versatz: siehe versatzMass.
  */
 export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength = 0.75, pickup = 0, zuSong = null, regeln = REGELN } = {}) {
   // Keine stille Ersatzregel für eine Art, die hier fehlt: sonst gälte etwa bei einer neuen Stimmenart jeder falsche Ton als richtig
@@ -165,23 +170,100 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
   const R = flussFuer(part) ? { ...R0, anteil: TAKT_ANTEIL } : R0;
   if (zuSong) frames = frames.map((f) => ({ ...f, st: zuSong(f.t), sot: f.onset ? zuSong(f.ot) : null }));
   const ziel = zielNoten(part, from, to);
+  const singt = part.kind === "voice" || part.kind === "harmonica";
+  const einsaetze = (fr) => fr.filter((f) => f.onset).map((f) => ({ ...f, st: f.sot ?? f.st })).sort((a, b) => a.st - b.st);
+  const nurEinsatz = (n) => part.kind === "fretted" && klingtNoch(part, n);
+  const daneben = (m, n) => Math.abs(nearest(m, n, R.octaveFree).d) * 100;
+  const passt = (m, n) => daneben(m, n) <= (R.knapp ?? 2 * R.tol);   // „knapp“ zählt als der Ton der Note
+  // für die Suche nach einem Versatz strenger: sonst gälte der Nachbarton einen Halbton daneben, und jeder Versatz passte halb
+  const hilfen = { R, spw, passt, nurEinsatz, genau: (m, n) => daneben(m, n) <= R.tol };
+
+  let onsets = einsaetze(frames);
+  let toene = gespielteToene(part, frames, onsets, spw);
+  const versch = versatzSuche(part, ziel, frames, toene, { ...hilfen, passt: hilfen.genau });
+  if (versch) {
+    const d = versch / spw;
+    frames = frames.map((f) => ({ ...f, st: f.st - d, sot: f.sot == null ? null : f.sot - d }));
+    onsets = einsaetze(frames);
+    toene = toene.map((e) => ({ ...e, st: e.st - d, ende: e.ende - d }));
+  }
+  onsets.forEach((f, j) => { f.j = j; });
   const inRange = (a, b) => frames.filter((f) => f.st >= a && f.st < b);
-  const onsets = frames.filter((f) => f.onset).map((f) => ({ ...f, st: f.sot ?? f.st }));
   const noten = ziel.map((n, i) => {
     const prev = ziel[i - 1], next = ziel[i + 1];
     let r;
-    if (part.kind === "voice" || part.kind === "harmonica") r = bewerteGesang(n, prev, R, inRange, spw);
+    if (singt) r = bewerteGesang(n, prev, R, inRange, spw);
     // Saitenstimme mit klingendem Nachbarton in der Stimme (Arpeggio über Basshalben): die Tonhöhe eines Anschlags über
     // einem noch klingenden Ton ist aus dem Mikrofon nicht herauszuhören (ein Ton je Messpunkt) – dort zählt nur der Einsatz
     else if (part.kind === "fretted") r = klingtNoch(part, n) ? bewerteEinsatz(n, prev, next, R, onsets, spw, true) : bewerteGezupft(n, prev, next, R, inRange, onsets, spw);
     else r = bewerteEinsatz(n, prev, next, R, onsets, spw);
     r.n = n;
-    r.stufe = STUFE[r.urteil];
-    r.zeichen = ZEICHEN[r.urteil] || (r.cents > 0 ? "↑" : "↓");
-    r.hinweis = hinweis(part, n, r);
+    // welcher gespielte Ton gehört dieser Note? Gesang: das Stück Tonhöhe, das die meiste gehaltene Zeit deckt
+    if (singt) r.u = r.urteil === "fehlt" ? null : ueberdeckt(toene, n.t + Math.min(0.1 / spw, n.d / 4), n.t + n.d);
+    else r.u = r.on ? r.on.j : null;
+    delete r.on;
+    // verschoben bewertet: der Abstand zur Note ist der gemessene, und so wird er benannt
+    if (versch && r.dt !== null) {
+      r.dt += versch;
+      if (r.urteil === "ok" || r.urteil === "frueh" || r.urteil === "spaet") r.urteil = zeitUrteil(r.dt, R, n, singt ? null : prev, singt ? null : next, spw);
+    }
     return r;
   });
-  return { noten, summary: zusammenfassung(noten, part, barLength, pickup) };
+  // einzelne verspätete Töne: statt „fehlt“ oder „falsch“ heißt es „zu spät“, wenn der richtige Ton daneben liegt
+  // (Gesang: nur der genaue Ton – dort liegt die Nachbarnote oft nur einen Halbton daneben)
+  for (const { i, e, dt } of nachholen(part, noten, toene, { ...hilfen, passt: singt ? hilfen.genau : passt, onsetArt: !singt })) {
+    const r = noten[i], n = r.n, ton = toene[e], echt = dt + versch;
+    const hoerbar = ton.m !== null && !nurEinsatz(n) && part.kind !== "shaker" && part.kind !== "keys";
+    const nah = hoerbar ? nearest(ton.m, n, R.octaveFree) : null;
+    const tu = nah ? tonUrteil(Math.round(nah.d * 100), R) : "ok";
+    if (tu !== "ok" && r.urteil !== "fehlt" && r.urteil !== "falsch") continue;   // ein gehörter Ton wird dadurch nie schlechter
+    Object.assign(r, {
+      urteil: tu === "ok" ? zeitUrteil(echt, R, n, singt ? null : ziel[i - 1], singt ? null : ziel[i + 1], spw) : tu,
+      dt: echt, cents: nah ? Math.round(nah.d * 100) : null, heard: nah ? ton.m : null, gemessen: true, u: e,
+    });
+  }
+  for (const r of noten) {
+    delete r.u;
+    r.stufe = STUFE[r.urteil];
+    r.zeichen = ZEICHEN[r.urteil] || (r.cents > 0 ? "↑" : "↓");
+    r.hinweis = hinweis(part, r.n, r);
+  }
+  return { noten, summary: zusammenfassung(noten, part, barLength, pickup), versatz: versatzMass(noten, R), verschoben: versch };
+}
+
+// Nummer des gespielten Tons, der sich am längsten mit [a, b) deckt, sonst null
+function ueberdeckt(toene, a, b) {
+  let best = null, lang = 0;
+  toene.forEach((e, j) => {
+    const l = Math.min(b, e.ende) - Math.max(a, e.st);
+    if (l > lang) { lang = l; best = j; }
+  });
+  return best;
+}
+
+/* Gleichmäßiger Versatz: kommen die Töne einer Aufnahme alle ungefähr gleich viel zu spät (oder zu früh)? Gemessen an den
+ * Noten mit richtigem Ton und erkanntem Einsatz. Gleichmäßig heißt: mindestens sechs davon (und die Hälfte aller richtigen
+ * Töne), ihr Median außerhalb von „im Takt“, und drei Viertel liegen höchstens 0,12 s um den Median. Liefert
+ * {n, median, streuung (Median der Abweichungen vom Median), gleichmaessig} in Sekunden, ohne Messung median = null. */
+export const VERSATZ = { mindestens: 6, nahe: 0.12, anteil: 0.75 };
+export function versatzMass(noten, R) {
+  const richtig = noten.filter((r) => r.urteil === "ok" || r.urteil === "frueh" || r.urteil === "spaet");
+  const dts = richtig.filter((r) => r.gemessen).map((r) => r.dt);
+  const n = dts.length;
+  if (!n) return { n, median: null, streuung: null, gleichmaessig: false };
+  const m = median(dts), streuung = median(dts.map((d) => Math.abs(d - m)));
+  const gleichmaessig = n >= VERSATZ.mindestens && n >= richtig.length / 2 && Math.abs(m) > R.inTime &&
+    dts.filter((d) => Math.abs(d - m) <= VERSATZ.nahe).length >= VERSATZ.anteil * n;
+  return { n, median: m, streuung, gleichmaessig };
+}
+
+// Der Satz unter dem Ergebnis bei gleichmäßigem Versatz. ms = eingestellte Verzögerung, gemessen = aus dem Mikro-Check
+export function versatzText(versatz, kind, ms, gemessen) {
+  if (!versatz || !versatz.gleichmaessig) return null;
+  const was = kind === "shaker" ? "Schüttler" : kind === "keys" ? "Anschläge" : "Töne";
+  const betrag = Math.round(Math.abs(versatz.median) * 100) * 10;
+  return `Deine ${was} kamen fast alle rund ${betrag} ms ${versatz.median > 0 ? "zu spät" : "zu früh"} – wahrscheinlich stimmt ` +
+    `die eingestellte Verzögerung nicht (${ms} ms, ${gemessen ? "gemessen" : "geschätzt"}).`;
 }
 
 // Suchfenster für den Anschlag: nach vorne 35 %, nach hinten 65 % des Abstands zur Nachbarnote
@@ -231,12 +313,13 @@ function bewerteGesang(n, prev, R, inRange, spw) {
     const ts = f.onset ? (f.sot ?? f.st) : f.st;
     if (Math.abs(ts - n.t) < bestD) { bestD = Math.abs(ts - n.t); dt = (ts - n.t) * spw; }
   });
+  const gemessen = dt !== null;
   // durchgehend auf dem Ton (gleicher Ton wie davor, gebunden gesungen): kein eigener Einsatz messbar
   if (dt === null && zone.some(match)) dt = 0;
   const tu = tonUrteil(cents, R);
   let urteil = tu;
   if (tu === "ok" && dt !== null) urteil = zeitUrteil(dt, R, n, null, null, spw);
-  return { urteil, dt, cents, heard };
+  return { urteil, dt, cents, heard, gemessen };
 }
 
 const HALBFENSTER = 0.03;   // Sekunden: halbe Länge des Tonhöhen-Fensters; bis dahin vor dem nächsten Einsatz reicht das Fenster in dessen Anschlag
@@ -268,7 +351,7 @@ function bewerteGezupft(n, prev, next, R, inRange, onsets, spw) {
   // ohne erkannten Anschlag nur werten, wenn der richtige Ton klingt (sonst klingt nur der vorige nach)
   if (!on && Math.abs(cents) > 2 * R.tol) return { urteil: "fehlt", dt: null, cents: null, heard: null };
   const tu = tonUrteil(cents, R);
-  return { urteil: tu === "ok" ? zeitUrteil(dt, R, n, prev, next, spw) : tu, dt, cents, heard };
+  return { urteil: tu === "ok" ? zeitUrteil(dt, R, n, prev, next, spw) : tu, dt, cents, heard, gemessen: !!on, on };
 }
 
 // ohneTon: Einsätze, die nur am Wechsel der Tonhöhe erkannt wurden, zählen nicht (über einem klingenden Ton wechselt die
@@ -279,7 +362,7 @@ function bewerteEinsatz(n, prev, next, R, onsets, spw, ohneTon = false) {
   for (const f of onsets) if (!(ohneTon && f.ton) && f.st >= lo && f.st < hi && (!on || Math.abs(f.st - n.t) < Math.abs(on.st - n.t))) on = f;
   if (!on) return { urteil: "fehlt", dt: null, cents: null, heard: null };
   const dt = (on.st - n.t) * spw;
-  return { urteil: zeitUrteil(dt, R, n, prev, next, spw), dt, cents: null, heard: null };
+  return { urteil: zeitUrteil(dt, R, n, prev, next, spw), dt, cents: null, heard: null, gemessen: true, on };
 }
 
 // schwersterTakt: Taktnummer, 0 = Auftakt (Takt 1 ist der erste volle Takt)

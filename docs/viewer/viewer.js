@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=d72d8025";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer } from "../js/bewertung.js?v=d72d8025";
-import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=d72d8025";
-import { mikroCheck } from "../js/mikrocheck.js?v=d72d8025";
-import { wachHalter } from "../js/wach.js?v=d72d8025";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=d72d8025";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=d72d8025";
-import * as A from "../js/abzeichen.js?v=d72d8025";
-import * as K from "../js/kurs.js?v=d72d8025";
-import * as WD from "../js/wiedergabe.js?v=d72d8025";
-import * as ST from "./streifen.js?v=d72d8025";
-import * as U from "../js/uebung.js?v=d72d8025";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=d72d8025";
-import * as L from "../js/liste.js?v=d72d8025";
-import * as S from "../js/schutz.js?v=d72d8025";
-import { abfrage } from "../js/schutzabfrage.js?v=d72d8025";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=250346fd";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=250346fd";
+import { Mikro, einstellungen, fehlerText, standardVerzoegerung, wav } from "../js/mikro.js?v=250346fd";
+import { mikroCheck } from "../js/mikrocheck.js?v=250346fd";
+import { wachHalter } from "../js/wach.js?v=250346fd";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=250346fd";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=250346fd";
+import * as A from "../js/abzeichen.js?v=250346fd";
+import * as K from "../js/kurs.js?v=250346fd";
+import * as WD from "../js/wiedergabe.js?v=250346fd";
+import * as ST from "./streifen.js?v=250346fd";
+import * as U from "../js/uebung.js?v=250346fd";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=250346fd";
+import * as L from "../js/liste.js?v=250346fd";
+import * as S from "../js/schutz.js?v=250346fd";
+import { abfrage } from "../js/schutzabfrage.js?v=250346fd";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -632,12 +632,12 @@ function verbinden() {
   });
 }
 
-async function openCheck() {
+async function openCheck(schritt) {
   if (!V.part) return;
   SY.ensure();
   mikroAnlegen();
   stop("Stopp (Mikro-Check geöffnet)");
-  await mikroCheck({ mikro: V.mik, part: V.part, synth: SY, start: V.mik.offen ? 2 : 1 });
+  await mikroCheck({ mikro: V.mik, part: V.part, synth: SY, start: schritt || (V.mik.offen ? 2 : 1) });
   if (V.mik.offen) verbinden();
   if (V.schritt && !V.frei) waehleSchritt(V.schritt, true);   // Spuren je nach Kopfhörer neu setzen
 }
@@ -771,6 +771,8 @@ function nachplanen(L) {
 
 const songZeit = (L, sec) => L.from + (sec - latenz() - L.T0) / L.spw;
 
+const NACHLAUF = 1;   // Sekunden
+
 function frame() {
   const L = V.lauf; if (!L) return;
   WD.bildGezaehlt(L, performance.now(), document.hidden);
@@ -786,7 +788,9 @@ function frame() {
   drawCursor();
   if (L.art === "rec" && performance.now() - L.lastEval > L.takt) live(L, Math.min(p, L.to));
   if (L.art === "rec" && V.ana && performance.now() - L.schwelleZeit >= 1000) { L.schwelleZeit = performance.now(); L.schwelle.push({ t: SY.ctx.currentTime, noise: V.ana.noise, tonGate: V.ana.tonGate }); }   // nur lesen, fürs Protokoll
-  if (p >= L.to + 0.01) {
+  // beim Aufnehmen läuft das Mikrofon eine Sekunde nach: wer zu spät kommt (oder wessen Verzögerung nicht stimmt), soll auch beim
+  // letzten Ton „zu spät“ lesen, nicht „fehlt“
+  if (p >= L.to + (L.art === "rec" ? NACHLAUF / L.spw : 0.01)) {
     endeLog(L, "regulär zu Ende");
     if (L.art === "rec") { L.ende = "regulär zu Ende"; abschliessen(L); }
     else if (V.schritt && !V.frei && L.from <= V.schritt.from + 1e-6 && L.to >= V.schritt.to - 1e-6 &&
@@ -831,6 +835,7 @@ function stop(wie = "Stopp (Knopf oder Taste)") {
 // Abbrechen ohne zu werten (Neustart per Pedal): anders als stop() wird eine angefangene Aufnahme nicht ausgewertet
 function abbrechen() {
   const L = V.lauf; if (!L) return;
+  if (L.art === "rec" && V.pos >= L.to - 1e-6) { stop("Neustart per Pedal im Nachlauf"); return; }   // fertig gespielt: werten
   endeLog(L, "abgebrochen per Pedal (Neustart, nicht gewertet)");
   V.lauf = null; stopAudio(L); $("einzaehlen").hidden = true; knoepfe();
 }
@@ -956,6 +961,7 @@ function aufnahmeProtokoll(L, r) {
     const zuSong = (sec) => songZeit(L, sec);
     P.schreibe("aufn", messpunktStatistik(L.frames, gate).text);
     P.schreibe("aufn", urteilSumme(r.noten).text);
+    P.schreibe("aufn", versatzZeile(r.versatz, r.verschoben));
     for (const t of fehltZeilen(r.noten, L.frames, { zuSong, spw: L.spw, gate, takt: taktBez, name: noteName })) P.schreibe("aufn", t);
     for (const t of spurZeilen(L.frames, r.noten, { zuSong, takt: taktBez, gate })) P.schreibe("spur", t);
     for (const t of schwellenZeilen(L.schwelle || [])) P.schreibe("spur", t);
@@ -1014,6 +1020,14 @@ function zusammenfassung(r, L) {
     b.title = "Diesen Takt langsam in Schleife üben";
     b.onclick = () => { setzeBereich({ from: U.taktGrenze(V.song, sm.schwersterTakt), to: U.taktGrenze(V.song, sm.schwersterTakt + 1) }); V.tempo = Math.round(V.song.tempo * 0.7); V.wiederholen = true; kopf(); z.hidden = true; };
     z.appendChild(b);
+  }
+  const versatz = versatzText(r.versatz, V.part.kind, Math.round(latenz() * 1000), einstellungen.laden().latencyGemessen);
+  if (versatz) {   // gleichmäßig zu spät oder zu früh: die wahrscheinliche Ursache und der Weg dorthin (gestellt wird nichts)
+    const p = document.createElement("p"); p.className = "versatz-meldung";
+    const b = document.createElement("button"); b.textContent = "Mikro-Check"; b.className = "klein";
+    b.onclick = () => openCheck(4);
+    p.append(versatz, " ", b);
+    z.append(p);
   }
   if (abz.length) {   // neue Abzeichen: der Link zur Liste steht erst jetzt, nach dem Ende der Aufnahme (Konzept abzeichen.md 6.3)
     const p = document.createElement("p"); p.className = "abz-meldung";

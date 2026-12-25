@@ -327,6 +327,31 @@ export function klickZuordnung(klicks, einsaetze, { vor = 0.15, nach = 0.45 } = 
   });
 }
 
+/* Verzögerung messen (Mikro-Check Schritt 4). Acht Klicks im Abstand KLICK.abstand, zugeordnet von KLICK.vor davor bis
+ * KLICK.nach danach: so passt jede Verzögerung bis 0,9 s zu genau einem Klick – auch wenn das Mikrofon die vier Einzählklicks
+ * mithört (Kopfhörer ans Mikrofon gehalten). Was länger unterwegs ist als ein Klickabstand, verrät sich: nach dem letzten
+ * Klick kommt noch die Antwort auf ihn, und davor fehlt die auf den ersten oder es ist die eines Einzählklicks zu hören – dann
+ * gibt es kein Ergebnis statt eines um einen Klick verschobenen. Ebenso bei 0 oder weniger (das ist nicht möglich) und wenn die
+ * Abstände weit streuen. einsaetze: Zeiten aller erkannten Einsätze auf der Uhr der Klicks, auch vor dem ersten und nach dem
+ * letzten Klick. Liefert {ok, latency, diffs, grund}: grund = null | "wenige" | "kurz" | "verschoben" | "ungleich" (latency
+ * dann null, bei "kurz" der unplausible Median). */
+export const KLICK = { abstand: 1.2, vor: 0.15, nach: 1.0, mindestens: 5, kleinste: 0.01, nahe: { lautsprecher: 0.08, kopfhoerer: 0.15 } };
+export function verzoegerungMessen(klicks, einsaetze, { kopfhoerer = false } = {}) {
+  const je = klickZuordnung(klicks, einsaetze, KLICK), diffs = je.filter((x) => x !== null);
+  const nein = (grund, latency = null) => ({ ok: false, grund, latency, diffs });
+  const erster = klicks[0], letzter = klicks[klicks.length - 1], lat = median(diffs);
+  const nachzuegler = einsaetze.filter((o) => o >= letzter + KLICK.nach);
+  // Antwort auf den letzten Klick erst nach seinem Fenster, um genau einen Klickabstand später als die zugeordneten?
+  const umEins = (o, klick) => lat !== null && Math.abs(o - klick - lat) <= KLICK.nahe.kopfhoerer;
+  const vorher = einsaetze.some((o) => o < erster - KLICK.vor && umEins(o, erster - KLICK.abstand));
+  if (nachzuegler.length && (je[0] === null || (vorher && nachzuegler.some((o) => umEins(o, letzter + KLICK.abstand))))) return nein("verschoben");
+  if (diffs.length < KLICK.mindestens) return nein("wenige");
+  if (lat < KLICK.kleinste) return nein("kurz", lat);
+  const nahe = kopfhoerer ? KLICK.nahe.kopfhoerer : KLICK.nahe.lautsprecher;
+  if (diffs.filter((d) => Math.abs(d - lat) <= nahe).length < KLICK.mindestens) return nein("ungleich");
+  return { ok: true, grund: null, latency: lat, diffs };
+}
+
 // Abstand jedes Einsatzes zum nächsten Klick (für die Fehlersuche, wenn nichts zugeordnet werden konnte)
 export function naechsterKlick(klicks, einsaetze) {
   return einsaetze.map((o) => klicks.reduce((b, t) => (Math.abs(o - t) < Math.abs(b) ? o - t : b), Infinity));
