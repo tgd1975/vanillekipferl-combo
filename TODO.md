@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-88
+Nächste Kennung: TD-89
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -18,7 +18,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-56 - **Abzeichen am Handy ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/abzeichen/ – eine Stimme „Ganzes Stück – im Tempo“ mit Mikrofon über 80 % (Meldung „Silber: Ganzes Stück“), eine Anfänger-Sequenz und ein Lied im Gesangstrainer (Genauigkeit normal), die Stimmlage einmal ganz messen, ein Instrument im Stimmgerät ganz stimmen; auf der Startseite Medaillen antippen (Sprechblase). Bisher nur mit künstlichen Aufnahmen im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Abzeichen)*
 - [ ] TD-52 - **Lagentrainer: Notenkreis und Zeitbonus am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ „Benennen“ hochkant und quer spielen – trifft der Daumen die Kreisknöpfe (am kleinen iPhone nur 4 px Luft)? Ist der Zeitbonus-Balken unaufdringlich, die Aufschlüsselung am Ende verständlich? Merkhilfe aufklappen: passt das beschriftete Griffbrett? Was stört, in den Chat. *(Lagentrainer)*
 - [ ] TD-48 - **Lagentrainer mit E-Bass und Ukulele am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im Block „🎸 Lagentrainer“ die Knöpfe „E-Bass“ und „Ukulele“ – ein paar Runden, Merkhilfe der 0. Lage lesen, bei der Ukulele hohes g / low G umschalten; ist der Bass am Handylautsprecher hörbar? Was stört, in den Chat. Bisher nur im Chrome ohne Fenster geprüft. *(Lagentrainer)*
-- [ ] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** https://tgd1975.github.io/vanillekipferl-combo/docs/pedal/vanillekipferl-combo.json herunterladen, in der Pedal-App „Import“, dann „Upload Profiles“ (Handbuch-Kapitel „Fußpedal“, Abschnitt „Das Pedal einrichten“) – erst dann sendet das Pedal A Bild auf, B Bild ab, C Pos1, D Ende. Danach ein paar Tritte auf der Übungsseite: startet C mit einem Tritt? *(Pedal)*
+- [ ] TD-88 - **Neue Pedal-Belegung mit dem Fuß ausprobieren:** die Datei ist seit 2026-12-25 am Pedal – auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1 ein paar Tritte: A zurück, B weiter, startet C mit einem Tritt die Aufnahme, D „fertig“? Bisher nur die Übertragung geprüft, kein Tritt. *(Pedal)*
 - [ ] TD-50 - **Canon in D mit der anderen Gitarre üben:** Gitarre 1 und Gitarre 2 je einmal öffnen – „Anhören“ spielt beide, alle anderen Schritte und das freie Üben nur die andere; wer unter ♫ Spuren schon etwas eingestellt hat, behält das beim freien Üben (die Schritte setzen es neu). Dazu im Mikro-Check Schritt 4 „↻ nochmal“. *(Canon Gegenstimme)*
 
 ## Neues Stück schneller
@@ -27,6 +27,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-49 - **Neue Pedal-Datei aufs Pedal laden:** per Bluetooth vom Laptop aufgespielt, Pedal meldet „OK“ – A Bild auf, B Bild ab, C Pos1, D Ende; die Probe mit dem Fuß ist TD-88. [2026-12-25]
 - [x] TD-85 - **Stufe 3 (Arbeitsweise):** Skill `film-drehen`, Agent `filmkritiker`, Workflows `film-aendern` und `film-pruefen`, Bildregeln in `film/GESTALTUNG.md` – konzept/erledigt/filmwerkstatt.md (e4f28a1). [2026-12-23]
 - [x] TD-84 - **Stufe 2 (Prüfen und veröffentlichen):** `film/pruefen.mjs` prüft die fertige MP4 und macht Bögen, `film/veroeffentlichen.mjs` lädt hoch, kontrolliert die Filmseite und holt den vorigen Film zurück – konzept/erledigt/filmwerkstatt.md (169e4ba). [2026-12-23]
 - [x] TD-83 - **Stufe 1 (Bauen):** Bau ohne Flöte, Skizze des ganzen Films in rund 3 Minuten, Restzeit, letzter Bau gesichert, `film/aktuell.mjs` sagt, ob der Film noch zur Seite passt – konzept/erledigt/filmwerkstatt.md (2a68bca). [2026-12-23]
