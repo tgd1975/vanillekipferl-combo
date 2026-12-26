@@ -4,12 +4,18 @@ Warum: GitHub Pages lässt Browser Dateien 10 Minuten zwischenspeichern. Nach ei
 die neue Seite mit alten Skripten oder Stylesheets – die Seite sieht kaputt aus (so passiert in Firefox, 2026-12-20).
 Der Stempel ist ein Hash über die Inhalte; ändert sich eine Datei, ändern sich alle Verweise, und der Browser holt neu.
 
-    python3 tools/stempel.py          # Stempel setzen (vor jedem Commit, der docs/ ändert)
-    python3 tools/stempel.py --check  # nur prüfen; Exit 1, wenn der Stempel veraltet ist
+Gestempelt wird nur auf `main`: beim Übernehmen eines Zweigs (tools/uebernehmen.py) und vor einem Commit direkt dort.
+Ein Zweig trägt keine Stempel-Änderung; neue Verweise stehen dort ohne `?v=`.
+
+    python3 tools/stempel.py               # Stempel setzen (auf main, vor jedem Commit, der docs/ ändert)
+    python3 tools/stempel.py --check       # nur prüfen; Exit 1, wenn der Stempel veraltet ist
+    python3 tools/stempel.py --konsistent  # für Zweige: überall derselbe Wert, keiner entfernt; neue ohne Stempel zählen nicht
 """
 import hashlib
 import re
+import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
@@ -55,7 +61,56 @@ def setzen(text, v):
     return text
 
 
+def verweise(text):
+    """Alle Stellen, an denen setzen() stempelt, als (Ziel, Stempel oder None)."""
+    return [(x.group(2), x.group(3) and x.group(3)[3:]) for m in MUSTER for x in m.finditer(text)]
+
+
+def ohne(text):
+    """Der Text ohne die Stempel an diesen Stellen (ein „?v=…“ anderswo, etwa in einem Kommentar, bleibt)."""
+    for m in MUSTER:
+        text = m.sub(lambda x: f"{x.group(1)}{x.group(2)}{x.group(4)}", text)
+    return text
+
+
+def git(*args):
+    r = subprocess.run(["git", "-C", str(DOCS.parent), *args], capture_output=True, encoding="utf-8")
+    return r.stdout if r.returncode == 0 else None
+
+
+def konsistenz():
+    """Passt der Stempel eines Zweigs in sich? Ob er zum Inhalt passt, ist dort egal – die Übernahme stempelt neu."""
+    basis = git("merge-base", "HEAD", "main") if (DOCS.parent / ".git").exists() else None
+    werte, entfernt, neu = {}, [], 0
+    for p in dateien(QUELLEN):
+        rel = p.relative_to(DOCS).as_posix()
+        hier = verweise(p.read_text(encoding="utf-8"))
+        for _, v in hier:
+            if v:
+                werte.setdefault(v, set()).add(rel)
+        blank = Counter(ziel for ziel, v in hier if not v)
+        neu += sum(blank.values())
+        if blank and basis:   # ohne .git lässt sich „neu“ nicht von „Stempel entfernt“ unterscheiden
+            vorher = verweise(git("show", f"{basis.strip()}:docs/{rel}") or "")
+            mit_vorher = Counter(ziel for ziel, v in vorher if v)
+            mit_hier = Counter(ziel for ziel, v in hier if v)
+            entfernt += [f"{rel}: {ziel}" for ziel in blank if mit_hier[ziel] < mit_vorher[ziel]]
+    if len(werte) > 1:
+        print("Halb gestempelt – die Verweise tragen verschiedene Stempel:")
+        for v, wo in sorted(werte.items(), key=lambda x: len(x[1])):
+            print(f"  ?v={v}: {', '.join(sorted(wo)[:5])}{' …' if len(wo) > 5 else ''}")
+        print("Im Zweig nicht stempeln; an neuen Verweisen das ?v= weglassen (oder wie in der Nachbarzeile).")
+    if entfernt:
+        print(f"Stempel entfernt (stand auf main dabei): {', '.join(entfernt)} – das ?v= wieder dazuschreiben.")
+    if len(werte) > 1 or entfernt:
+        sys.exit(1)
+    rest = f", {neu} Verweise ohne Stempel (den setzt die Übernahme)" if neu else ""
+    print(f"Stempel einheitlich{rest}")
+
+
 def main():
+    if "--konsistent" in sys.argv:
+        return konsistenz()
     v = stempel()
     alt = []
     for p in dateien(QUELLEN):
