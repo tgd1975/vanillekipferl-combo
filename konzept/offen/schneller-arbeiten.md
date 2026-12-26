@@ -1,6 +1,6 @@
 # Konzept: Schneller arbeiten
 
-Stand: 2026-12-26 · Status: **in Umsetzung (Stufe 1 und 2 von 4 fertig, Stufe 4 läuft)** · betrifft `tools/`, `tests/`, `.claude/agents/`,
+Stand: 2026-12-26 · Status: **in Umsetzung (Stufe 1, 2 und 4 von 4 fertig, Stufe 3 läuft)** · betrifft `tools/`, `tests/`, `.claude/agents/`,
 `.claude/skills/`, `.claude/settings.json`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
