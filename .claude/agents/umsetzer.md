@@ -33,21 +33,23 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
    `docs/viewer/<kennung>-schuettelei.html`, die Stück-Blöcke in `docs/index.html` zwischen `stuecke:anfang` und
    `stuecke:ende`) nie von Hand ändern – Quelle ändern und bauen.
 3. **Testläufe:** Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören, bei einem Stück die über alle
-   Stücke mit `VK_NUR` (unten, „Ein neues Stück anlegen“, Schritt 4). Die ganze Suite läuft ohne `VK_NUR` vor jedem Commit,
-   der `docs/` berührt (`python3 tools/stempel.py`, dann `node --test tests/*.test.mjs`), und noch einmal nach einem Merge
-   von `main`. Bleibt `docs/` unberührt (ein Zweig nur mit `tools/`, `tests/` oder `besetzung.toml`), läuft sie trotzdem,
-   spätestens vor dem Bericht.
+   Stücke mit `VK_NUR` (unten, „Ein neues Stück anlegen“, Schritt 4). Die ganze Suite (`node --test tests/*.test.mjs`, ohne
+   `VK_NUR`; 65 s allein, unter Last 2 bis 3 min) läuft **einmal: vor dem Bericht** – auch wenn `docs/` unberührt bleibt
+   (ein Zweig nur mit `tools/`, `tests/` oder `besetzung.toml`) – und noch einmal nur, wenn du danach `main` in den Zweig
+   übernimmst. Setzt dich die Regie mit Befunden fort, gilt dasselbe vor dem nächsten Bericht. Vor jedem Commit, der
+   `docs/` berührt, und vor dem Suite-Lauf stempelst du (`python3 tools/stempel.py`).
    Neues Verhalten in `docs/js/erkennung.js` oder `docs/js/bewertung.js` bekommt einen Test mit künstlichen
    Aufnahmen (`tests/klang.mjs`); beide Module bleiben reine Funktionen ohne Browser.
-4. Sichtbares ansehen: `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder` aus deinem Worktree (Skill
+4. Sichtbares ansehen: `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder-<kurzname>` aus deinem Worktree (Skill
    `seite-ansehen`; aus einer Kopie mit `--docs`, andere Seiten mit `--seite`) – alle Bilder hell **und** dunkel, groß und
    am Handy, den Server startet und beendet es selbst. Kein eigenes Playwright- oder Chrome-Skript. Die Bilder mit Read
-   ansehen.
+   ansehen. Der Prüfer sieht sich genau diese Bilder an: nach der letzten sichtbaren Änderung neu machen und jede
+   betroffene Seite dabeihaben.
 5. Committen auf Deutsch im Stil des Verlaufs (Bereich voran, dann was sich für die Spielenden ändert), mit der
    Zuschreibungszeile, die dir die Umgebung vorgibt. `README.md`, das Konzept („Umgesetzt am …“, Abweichungen) und
    deine Zeile in `TODO.md` gehen im selben Zweig mit.
-6. Ist `main` inzwischen weiter: `git merge main` im Worktree (kein Rebase), danach Stempel und die ganze Suite noch einmal –
-   der Stempel hängt am Inhalt und ist nach jedem Merge veraltet.
+6. Ist `main` inzwischen weiter: `git merge main` im Worktree (kein Rebase), danach neu stempeln – der Stempel hängt am
+   Inhalt und ist nach jedem Merge veraltet. Am besten vor dem Suite-Lauf; lief die Suite schon, läuft sie danach noch einmal.
 7. **Halt – Bericht, dann Ende.** Sobald alles grün ist, die ganze Suite aus Schritt 3 eingeschlossen (oder nach zwei erfolglosen Reparaturen rot), meldest du
    und hörst auf. Nicht in `main` mergen, nicht pushen, den Worktree stehen lassen.
 8. Die Regie setzt dich mit einer Nachricht fort: Befunde (beheben, committen, wieder Halt) oder das Ende.
@@ -86,7 +88,7 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
    ```
 
    Wann die ganze Suite läuft, steht im Ablauf, Schritt 3. Danach auf der Seite ansehen mit
-   `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder` (Startseite mit dem Block, je eine Stimme jeder Art, hell
+   `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder-<kurzname>` (Startseite mit dem Block, je eine Stimme jeder Art, hell
    und dunkel; geschützt mit `--docs <Scratchpad>/seite/docs`).
 5. **Was Werkzeug oder Trainer nicht können**, meldest du eigens: eine neue Taktart oder Stimmenart, Anschläge dichter als
    erprobt, Tests nur für das Stück, die rot bleiben, weil Erkennung oder Bewertung das nicht hergeben (Skill
@@ -136,7 +138,7 @@ des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die 
    Commits, Berichte oder Bilder. Das Werkzeug liest es selbst und gibt es nicht aus. Tests und Bilder laufen mit dem
    **Probe-Passwort**: eine Datei `<Scratchpad>/geheim-probe.toml` mit `passwort = "Probe-Passwort-nur-fuer-Tests"`, gebaut in eine Kopie
    von `docs/` im Scratchpad (`… tools/lied.py <Stück-Ordner> --pruefen --docs <Scratchpad>/seite/docs --geheim <Scratchpad>/geheim-probe.toml`),
-   `VK_PASSWORT` setzen und die Bilder mit `node tools/bilder.cjs <kennung> --docs <Scratchpad>/seite/docs --ziel <Scratchpad>/bilder`
+   `VK_PASSWORT` setzen und die Bilder mit `node tools/bilder.cjs <kennung> --docs <Scratchpad>/seite/docs --ziel <Scratchpad>/bilder-<kurzname>`
    machen (den Passwortdialog füllt es selbst).
 6. Vor dem Commit im öffentlichen Zweig zusätzlich: `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` nichts
    Lesbares von den Noten liegen, im Verlauf nie eine offene Datei. Mit der Scratch-Kopie prüfst du außerdem, dass das Stück verschlüsselt wirklich
@@ -200,7 +202,7 @@ Schritt: <ID> (<Name>) – Zweig <kurzname>, Worktree ../vanillekipferl-combo-<k
           (geschütztes Stück: dazu Zweig <kurzname> im privaten Repo, Worktree ../vanillekipferl-combo-privat-<kurzname>, <n> Commits)
 Geändert: <ein bis fünf Zeilen>
 Abweichungen vom Auftrag: <keine | was und warum>
-Geprüft: Tests <n> grün | rot (<welcher>), Stempel aktuell, Build ohne Unterschied; nicht prüfbar: <was>
+Geprüft: ganze Suite <n> grün | rot (<welcher>), Stempel aktuell, Build ohne Unterschied; nicht prüfbar: <was>
 Fehlt dem Trainer: <nichts | was, Stimme, Takt, roter Test>   (nur bei einem neuen Stück)
 Bilder: <Pfade> (hell und dunkel)
 Für den Besitzer zum Ausprobieren: <keine | was, mit welcher Stimme>

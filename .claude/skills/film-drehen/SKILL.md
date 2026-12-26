@@ -18,6 +18,9 @@ ist die Zeichnung darum herum, **Bögen** sind viele beschriftete Einzelbilder a
 
 ## Der Weg
 
+**Vor einem Neubau** `node film/aktuell.mjs` laufen lassen („Ist der Film noch aktuell?“, unten): Es nennt, wo die Seite seit
+dem letzten Bau anders geworden ist.
+
 1. Im Worktree des Zweigs Drehbuch, Läufe und Bühne ändern, Entwurf der Szene:
    `node film/bauen.mjs --szene n --entwurf` (knapp 3 min).
 2. **Skizze des ganzen Films, bevor irgendwer einen vollen Bau startet:** `node film/bauen.mjs --skizze` (rund 3½ min). Sie
@@ -87,6 +90,8 @@ auf dessen Stand zurücksetzen, stempeln, committen, pushen, `--live`. War der n
 meldet `aktuell.mjs` 2 (letzter Bau passt nicht zum Film online), bis wieder einer veröffentlicht und abgelegt ist.
 
 ## Ist der Film noch aktuell?
+
+Gehört nicht zum Veröffentlichen der Seite: Geprüft wird vor einem Neubau des Films und wenn der Besitzer fragt.
 
 `node film/aktuell.mjs` (Dauer, Rückgabe, Grenzen: `film/README.md`). Meldet es „anders“, den Bogen alt | neu unter
 `film/build/aktuell/boegen/` ansehen. Ob der Unterschied klein genug ist, entscheidet die Regie: Abstände und Schattierungen

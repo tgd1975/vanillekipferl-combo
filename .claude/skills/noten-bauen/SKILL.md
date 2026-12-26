@@ -163,12 +163,13 @@ uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../
    uv run --with lilypond --with pypdf --with cryptography python tools/lied.py --alle 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
    ```
 4. Versionsstempel setzen und prüfen, an der Repo-Wurzel. Solange noch an den Noten gearbeitet wird, reichen die Tests
-   des Stücks (`VK_NUR=<kennung>`, Befehl im `README.md` unter „Trainer prüfen“); vor dem Commit und noch einmal nach
-   einem Merge von `main` läuft die ganze Suite ohne `VK_NUR`:
+   des Stücks (`VK_NUR=<kennung>`, Befehl im `README.md` unter „Trainer prüfen“). Die ganze Suite ohne `VK_NUR` läuft
+   einmal am Ende – beim Umsetzer vor dem Bericht, direkt auf `main` vor dem Push – und noch einmal nur, wenn danach
+   `main` übernommen wurde:
 
    ```sh
    python3 tools/stempel.py
-   node --test tests/*.test.mjs      # ca. 25 s
+   node --test tests/*.test.mjs      # 65 s allein, unter Last 2 bis 3 min
    ```
 5. `git status` ansehen: erwartet sind die Quelle, `pdf/`, `docs/noten/`, `docs/songs/*.json` (samt `index.json`), `docs/viewer/svg/`, die Blöcke in `docs/index.html` und
    die gestempelten Dateien. Ein Lauf ohne Quelländerung erzeugt keinen Unterschied – taucht trotzdem einer auf, war

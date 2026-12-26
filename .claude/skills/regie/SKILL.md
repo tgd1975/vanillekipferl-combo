@@ -15,6 +15,7 @@ veröffentlichte Seite. Deshalb liefert der Umsetzer nur einen Zweig; übernehme
 Auch Kleinigkeiten (ein Tippfehler, eine Bundangabe, eine Farbe, ein Verweis) gehen an den `umsetzer`, solange der
 Haupt-Chat auf Fable oder Opus läuft: Stempeln, Testen und die Kontrolle nach dem Push kosten dort ein Vielfaches
 (Besitzer, 2026-12-21). Bei einer Kleinigkeit entfällt nur der `pruefer` – die Regie liest das Delta selbst.
+Ausnahme: reine Text-Kleinigkeiten aus den Befunden nach einer Freigabe (Abschnitt 3).
 
 **Ein neues Stück** ist kein Schritt aus einem Konzept, sondern hat seinen eigenen Ablauf: Skill `neues-stueck`
 (Fragen zur Besetzung als Formular, Vorlage unter `tools/vorlage/`, Besetzung in `besetzung.toml`) und der Workflow
@@ -64,12 +65,16 @@ dauert, und je Schritt eine Zeile zum Stand.
 
 Meldet der Umsetzer „Halt“ (Zweig grün):
 
-1. Agent `pruefer` mit Zweig, Worktree, Schritt und Konzept.
+1. Agent `pruefer` mit Zweig, Worktree, Schritt, Konzept und dem Bericht des Umsetzers (Ergebnis der ganzen Suite, Pfade
+   der Bilder) – er lässt die Suite nicht selbst laufen und macht nur Bilder, die fehlen.
 2. Die Befunde selbst gegenlesen – das Urteil bleibt bei der Regie. Die Bilder hell und dunkel selbst ansehen.
 3. Befunde an den Umsetzer: `SendMessage` an seine Agent-ID, nummeriert, mit Fundstelle, in einer Nachricht.
 4. **Wenige Runden:** Korrekturen gehen in denselben Zweig. Nach den Korrekturen keine neue volle Prüfrunde: die
    Regie liest das Delta selbst gegen (`git diff <vorher>..<zweig>`), höchstens der Prüfer eng auf die offenen
    Punkte.
+5. **Kleinigkeiten nach einer Freigabe** (Befunde vom Gewicht „Kleinigkeit“) gehen nicht in eine neue Umsetzer-Runde:
+   Texte in Doku, Kommentaren außerhalb von `docs/` und `TODO.md` zieht die Regie bei der Übernahme selbst nach
+   (Abschnitt 4). Alles unter `docs/` und jeder Code bleibt beim Umsetzer.
 
 Fragen des Umsetzers, die nur der Besitzer beantworten kann: sammeln und in einem Formular stellen
 (AskUserQuestion), die Antwort wörtlich weitergeben.
@@ -81,6 +86,7 @@ Sobald der Zweig freigegeben ist, im Haupt-Checkout:
 ```sh
 git status --short                      # fremde uncommittete Änderungen? Dann nur mergen, wenn sie keine Datei des Zweigs berühren
 git merge <kurzname>                    # Vorspulen, wenn möglich; Konflikte nur in ?v=-Stempeln: eine Seite nehmen, gleich neu stempeln
+                                        # Text-Kleinigkeiten aus Abschnitt 3 jetzt nachziehen und committen
 python3 tools/stempel.py && node --test tests/*.test.mjs
 git worktree remove ../vanillekipferl-combo-<kurzname> && git branch -d <kurzname>
 ```

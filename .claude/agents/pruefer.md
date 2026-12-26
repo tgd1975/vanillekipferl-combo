@@ -17,6 +17,7 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
 ## Unterlagen
 
 - `git log --oneline main..<zweig>`, `git diff main...<zweig>`, `git diff --stat main...<zweig>`.
+- Der Bericht des Umsetzers aus dem Auftrag: das Ergebnis der ganzen Suite und die Pfade seiner Bilder.
 - Die Konzeptdatei und der Schritt aus dem Auftrag (unter `konzept/offen/` oder, wenn der Zweig sie verschiebt,
   `konzept/erledigt/`; Entscheidungen im Abschnitt „Entscheidungen“, beim Trainer Abschnitt 8);
   `README.md` und das README des Stück-Ordners.
@@ -74,8 +75,11 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
    Bringt er ein neues Stück: Kennung, Jahr, Reihenfolge, Teile, Blätter, Seitenliste und Karte in `lied.toml`
    stimmig, Stimmen ohne eigene Angaben nehmen die Vorgabe aus `besetzung.toml`, README des Stück-Ordners nach
    `tools/vorlage/README.md` ausgefüllt, Zeile in der Stückliste des README an der Wurzel.
-3. **Stempel und Tests:** in der Kopie `python3 tools/stempel.py --check` und `node --test tests/*.test.mjs`
-   (ca. 25 s). Neue Dateien unter `docs/`, die andere laden: von `INHALT`, `QUELLEN` und `MUSTER` in
+3. **Stempel und Tests:** in der Kopie `python3 tools/stempel.py --check` (0,1 s). Die ganze Suite lässt du **nicht**
+   selbst laufen: Ihr Ergebnis steht im Bericht des Umsetzers, und die Regie lässt sie bei der Übernahme noch einmal
+   laufen. Nennt der Bericht keinen grünen Lauf der ganzen Suite, ist das ein Befund. Nennt dein Auftrag keinen Bericht
+   (etwa Workflow `stueck-pruefen`), laufen nur die Testdateien, die zur Änderung gehören, bei einem Stück mit `VK_NUR`.
+   Neue Dateien unter `docs/`, die andere laden: von `INHALT`, `QUELLEN` und `MUSTER` in
    `tools/stempel.py` erfasst (im Verweis steht `?v=`)? Neues Verhalten in Erkennung oder Bewertung hat einen Test;
    keine Toleranz im Test und keine Prüfung in `tools/lied.py` gelockert.
 4. **Grundsätze:** nichts von fremden Servern, kein Build-Schritt für JavaScript; `docs/js/erkennung.js` und
@@ -86,11 +90,13 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
    frei), Saiten mit Bund, Klavier (nur Timing) und Schüttelei (Bildkarte, kein Streifen). Ist jede bedacht oder
    bewusst ausgenommen?
 6. **Bilder** bei sichtbaren Änderungen und bei jedem neuen oder geänderten Stück (**Startseite und Übungsseite**,
-   das Probestück bei Umbauten am Werkzeug – nach `seite-ansehen`, in einer Kopie gebaut): selbst erzeugen, nicht nur die des Umsetzers ansehen – ein Aufruf
-   aus der Kopie, `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/pruef-bilder` (bei gebauten Kopien mit `--docs <Scratchpad>/…/docs`; er
-   startet und beendet seinen Server selbst und macht alles hell **und** dunkel, groß und am Handy; kein eigenes Playwright-Skript). Fehler, die er
-   meldet (Rückgabewert 1), sind Befunde. Mit Read ansehen: Noten, Liedtext und Akkorde lesbar, im dunklen Schema nichts schwarz auf dunkel,
-   Platz für den Streifen über jeder Notenzeile, nichts überlappt.
+   das Probestück bei Umbauten am Werkzeug): die Bilder des Umsetzers mit Read ansehen (Pfade in seinem Bericht). Eigene
+   machst du nur für eine betroffene Seite, die dort fehlt (auch: keine Pfade genannt, Datei nicht mehr da) – dann alles
+   Fehlende mit **einem** Aufruf aus der Kopie (nach `seite-ansehen`), `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/pruef-bilder`
+   (bei gebauten Kopien mit `--docs <Scratchpad>/…/docs`, andere Seiten mit `--seite`; er startet und beendet seinen Server
+   selbst und macht alles hell **und** dunkel, groß und am Handy; kein eigenes Playwright-Skript). Fehler, die er meldet
+   (Rückgabewert 1), sind Befunde. Beim Ansehen: Noten, Liedtext und Akkorde lesbar, im dunklen Schema nichts schwarz auf
+   dunkel, Platz für den Streifen über jeder Notenzeile, nichts überlappt.
 7. **Texte für die Spielenden:** Deutsch, österreichisch (Jänner, Beistrich, „ein 7er“), freundlich und kurz –
    es üben auch Kinder; deutsche Tonnamen (H und B). Fehlermeldungen sagen, was zu tun ist.
 8. **Projektregeln:** Commit-Texte auf Deutsch im Stil des Verlaufs; `TODO.md`: Schritt eingetragen oder mit Datum

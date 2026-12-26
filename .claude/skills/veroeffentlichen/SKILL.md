@@ -29,7 +29,9 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 
    Er hängt `?v=<8 Hex-Zeichen>` an alle Verweise auf Skripte, Stylesheets und Daten. Ohne ihn mischt ein Browser
    bis zu 10 Minuten lang neue Seiten mit alten Skripten, und die Seite sieht kaputt aus.
-3. Tests, an der Repo-Wurzel (ca. 25 s; sie schlagen auch fehl, wenn der Stempel veraltet ist):
+3. Tests, an der Repo-Wurzel (65 s allein, unter Last 2 bis 3 min; sie schlagen auch fehl, wenn der Stempel veraltet ist).
+   Die ganze Suite läuft im Zweig eines Umsetzers einmal, vor dem Bericht (Agent `umsetzer`, Schritt 3), dann bei der
+   Übernahme (Skill `regie`, Abschnitt 4); ein Commit direkt auf `main` braucht sie vor dem Push:
 
    ```sh
    node --test tests/*.test.mjs
@@ -37,11 +39,8 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 4. Ansehen in hell und dunkel mit dem Skill `seite-ansehen` – Startseite und die Übungsseite des geänderten Stücks
    (bei einem neuen Stück: der Block auf der Startseite und je eine Stimme jeder Art).
 4a. Ändert sich, was Spielende sehen oder bedienen (Knopf, Einstellung, Ablauf, Bewertung), das Handbuch unter
-   `docs/handbuch/` im selben Commit nachziehen – die Seite zum Bereich und `einstellungen.html`. Betrifft die
-   Änderung eine Seite, die der Einführungsfilm zeigt (Startseite, Übungsseite, Mikro-Check, Gesangs-, Notenlese- oder
-   Lagentrainer), `node film/aktuell.mjs` laufen lassen. Meldet es „anders“, den Bogen ansehen; die Regie
-   entscheidet nach Skill `film-drehen`, „Ist der Film noch aktuell?“ (kleiner Unterschied: `node film/aktuell.mjs --passt`,
-   sonst dem Besitzer melden), ein Umsetzer meldet es nur der Regie.
+   `docs/handbuch/` im selben Commit nachziehen – die Seite zum Bereich und `einstellungen.html`. Der Einführungsfilm
+   gehört nicht zum Veröffentlichen; ob er noch passt, wird erst vor einem Neubau geprüft (Skill `film-drehen`).
 5. Kommt eine neue Datei unter `docs/` dazu, die andere Dateien laden (neuer Ordner, neue Endung, neue Art von
    Verweis): in `tools/stempel.py` prüfen, ob `INHALT`, `QUELLEN` und `MUSTER` sie erfassen. Probe: im Verweis muss
    nach dem Stempeln `?v=` stehen.
