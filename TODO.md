@@ -32,10 +32,10 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 Konzept [konzept/offen/schneller-arbeiten.md](konzept/offen/schneller-arbeiten.md).
 
-- [ ] TD-102 - **Stufe 3 (Schranke):** `tools/schranke.py` prüft alles Rechenbare in einem Aufruf, merkt das Ergebnis je Stand und stuft den Diff ein. *(Chat „Schneller arbeiten“)*
 
 ## Erledigt
 
+- [x] TD-102 - **Stufe 3 (Schranke):** `python3 tools/schranke.py` prüft alles Rechenbare in einem Aufruf, merkt Grünes je Stand und stuft den Diff ein (bei „klein“ kein Prüfer, E-2); die Übernahme wiederholt nichts, was schon grün war (Zweig schranke). [2026-12-26]
 - [x] TD-103 - **Stufe 4 (Werkzeuge schneller):** Layout-Prüfung misst gleichzeitig (gemessen 4 statt 21 min), `zu-spaet`- und `rhythmus`-Tests geteilt, ganze Suite und ganze Layout-Prüfung stehen am Rechner an (`node tools/tests.mjs`, `--schnell` in 17 s), `bilder.cjs --geaendert` mit Bogen je Schema; die ganze Suite braucht 63 s statt der angepeilten 45 s (Zweig werkzeuge-schneller). [2026-12-26]
 - [x] TD-105 - **Rhythmus und Pausen im Ergebnis:** je Note ein Urteil zur Zeit und zum Ton, „Rhythmus … · Töne …“ (Rhythmus zählt für die Sterne doppelt), ab einem halben Schlag rot mit dem Abstand in Notenwerten, Pausen mit eigenem Feld im Streifen und auf der Schüttelei-Karte (konzept/erledigt/trainer.md, 6.3, E-7 bis E-9). [2026-12-26] *(Rhythmus und Pausen)*
 - [x] TD-101 - **Stufe 2 (Stempel und Übernahme):** `python3 tools/uebernehmen.py <zweig>` mergt, stempelt, prüft und veröffentlicht in einem, bis zum Push in einer Wegwerf-Kopie; Zweige stempeln nicht mehr und ändern `TODO.md` nicht (Zweig stempel-uebernahme). [2026-12-26]
