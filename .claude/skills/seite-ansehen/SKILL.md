@@ -55,9 +55,9 @@ seinen Server selbst auf einem freien Port und beendet ihn wieder (der Server vo
 und Chrome selbst und installiert nichts. An der Repo-Wurzel:
 
 ```sh
-node tools/bilder.cjs --geaendert --ziel <Scratchpad>/bilder                          # nur, was der Zweig unter docs/ berührt
-node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder                            # aus docs/
-node tools/bilder.cjs <kennung> --docs <Scratchpad>/seite/docs --ziel <Scratchpad>/bilder   # aus einer Kopie (geschützte Stücke, Probestück)
+node tools/bilder.cjs --geaendert --ziel <Scratchpad>/bilder-<kurzname>                                # nur, was der Zweig unter docs/ berührt
+node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder-<kurzname>                                  # aus docs/
+node tools/bilder.cjs <kennung> --docs <Scratchpad>/seite/docs --ziel <Scratchpad>/bilder-<kurzname>   # aus einer Kopie (geschützte Stücke, Probestück)
 ```
 
 Ohne weitere Angaben: **Startseite** (erster Bildschirm `start-…`, der Block des Stücks als Ausschnitt `block-…`) und die
@@ -72,9 +72,11 @@ Sehr hohe Bilder stehen darin in höchstens drei Spalten („nur der Anfang“: 
 
 **`--geaendert [<Basis>]`** (Vorgabe `main`) wählt die Seiten selbst: alles, was der Diff seit dem gemeinsamen Stand unter
 `docs/` berührt, auch nicht Committetes. Eine Datei betrifft jede Seite, die sie lädt (`style.css`, `kopf.css`, `js/…` also
-viele), die Daten eines Stücks die Startseite samt seinem Block, die Übungsseite und den Gesangstrainer; reine
+viele), die Daten eines Stücks die Startseite samt seinem Block, die Übungsseite und den Gesangstrainer (bei geändertem
+gemeinsamem Code kommt die Übungsseite zusätzlich an einem offenen Stück mit allen Arten); reine
 Versionsstempel zählen nicht. Ändert sich nichts Sichtbares, sagt es das und macht keine Bilder. Zustände nach einem Klick
-(Popup, Dialog) zeigt es nicht (`--seite` mit `--klick` dazu).
+(Popup, Dialog) zeigt es nicht (`--seite` mit `--klick` dazu). Verglichen wird immer `docs/` des Repos, auch mit `--docs`:
+was nur in einer Kopie anders ist, zeigt `<kennung> --docs <Kopie>`.
 
 | Angabe | Wirkung |
 |---|---|
