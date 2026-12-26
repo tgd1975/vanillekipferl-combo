@@ -350,7 +350,8 @@ Töne je Note: richtig 1, knapp 0,5, falsch oder nicht gehört 0. Noten ohne Ton
 Saitennoten über einem klingenden Ton) gehen nicht in „Töne“ ein. Gesamt = (2 × Rhythmus + Töne) / 3, gibt es keine Töne,
 der Rhythmus allein. Ein falscher Ton im Takt hat den vollen Rhythmuspunkt. „Schwierigste Stelle“ ist der Takt mit dem
 meisten Verlust (je Note (2 × Zeit + Ton) / 3). Folge aus E-7, dem Besitzer gesagt: Alle Töne falsch, aber im Takt, ergibt
-67 % (★).
+67 % (★) – beim Singen nur, wenn jeder Ton auch angesetzt wird: gleiche falsche Töne, gebunden aneinandergehängt, verlieren
+auch den Rhythmuspunkt.
 
 **Rot und Notenwerte** (E-8). Rot ab einem halben Schlag Abstand (`ROT_SCHLAG`), nie enger als „im Takt“, mit 20 ms
 Spielraum für die Länge eines Messpunkts. Der Hinweis nennt den Abstand als nächstliegenden Notenwert (Sechzehntel bis
