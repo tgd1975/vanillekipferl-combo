@@ -62,9 +62,11 @@ async function startseiteMitZuletzt(p) {
 }
 // Nach einer Aufnahme (Chrome liefert ein künstliches Mikrofon): der Kopf wächst um die Zusammenfassung, die zuletzt gespielte
 // Notenzeile muss trotzdem zwischen Kopf und Leiste zu sehen sein. Tempo weit über dem Regler, damit die Prüfung rasch ist;
-// `abbruch`: mitten im Stück „Stopp“.
+// `abbruch`: mitten im Stück „Stopp“ – bei einem schon geübten Schritt, damit „noch einmal“ in der Schrittzeile mitgemessen wird.
 const nachAufnahme = (abbruch) => async (p) => {
   await p.evaluate(() => localStorage.setItem("vk.mikro", JSON.stringify({ geprueft: true, noise: 0.002 })));
+  if (abbruch) await p.evaluate(() => localStorage.setItem("vk.kurs.stille-nacht.sopran",
+    JSON.stringify({ schritte: { "ganz-langsam": { geuebt: true, mitMikro: true, sterne: 0 } } })));
   await p.click("#schrittName");
   await p.locator("#schrittListe button", { hasText: "Das ganze Stück – langsam" }).first().click();
   await p.evaluate(() => { VKV.tempo = 300; });

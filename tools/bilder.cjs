@@ -7,7 +7,8 @@
  *   node tools/bilder.cjs --seite gesang/      ohne Kennung nur die genannten Seiten
  *   node tools/bilder.cjs --geaendert [<Basis>]  nur die Seiten, die der Diff gegen die Basis (Vorgabe main, ab dem
  *                                              gemeinsamen Stand, samt nicht Committetem) unter docs/ berührt; reine
- *                                              Versionsstempel zählen nicht, ohne Änderung entstehen keine Bilder
+ *                                              Versionsstempel zählen nicht, ohne Änderung entstehen keine Bilder. Verglichen
+ *                                              wird immer docs/ des Repos; eine Kopie ansehen: <kennung> --docs <Ordner>
  *   --docs <Ordner>        andere Fassung von docs/ ansehen (Kopie im Scratchpad, gebaut mit tools/lied.py --docs)
  *   --ziel <Ordner>        dorthin die Bilder (Vorgabe: ein neuer Ordner im Temp-Verzeichnis)
  *   --stimmen a,b          diese Stimmen statt je einer pro Art; `keine` = keine Übungsseite
@@ -131,9 +132,11 @@ function htmlSeiten(docs) {
  *  zuordnen lässt, betrifft alle. */
 function betroffen(docs, dateien) {
   const stuecke = liederliste(docs), seiten = htmlSeiten(docs), graph = new Map(seiten.map((s) => [s, laedt(docs, s)]));
-  const treffer = new Set(), ids = new Set(), unklar = [], unsichtbar = [];
+  const treffer = new Set(), ids = new Set(), unklar = [], unsichtbar = [], geloescht = [];
   const mit = (datei) => seiten.filter((s) => graph.get(s).has(datei));
+  let uebungCode = false;   // gemeinsamer Code der Übungsseite: dann an allen Arten ansehen, nicht nur an den geänderten Stücken
   for (const d of dateien) {
+    if (d.endsWith(".html") && !fs.existsSync(path.join(docs, d))) geloescht.push(d);
     const name = path.posix.basename(d);
     const id = /^(songs|viewer|viewer\/svg)\/[^/]+$/.test(d) && stuecke.map((s) => s.id).filter((x) => name.startsWith(`${x}.json`) || name.startsWith(`${x}-`))
       .sort((a, b) => b.length - a.length)[0];
@@ -141,25 +144,32 @@ function betroffen(docs, dateien) {
     else if (d.startsWith("noten/") || d.startsWith("trainer/")) unsichtbar.push(d);   // PDF zum Laden, Weiterleitung: nichts zu fotografieren
     else if (d === "songs/index.json") [...mit("js/liste.js"), "index.html"].forEach((s) => treffer.add(s));
     else if (d.startsWith("pedal/")) treffer.add("handbuch/pedal.html");
-    else if (mit(d).length) mit(d).forEach((s) => treffer.add(s));
-    else if (!d.endsWith(".html")) { unklar.push(d); seiten.forEach((s) => treffer.add(s)); }
+    else if (mit(d).length) { mit(d).forEach((s) => treffer.add(s)); uebungCode ||= mit(d).includes("viewer/index.html"); }
+    else if (!d.endsWith(".html")) { unklar.push(d); seiten.forEach((s) => treffer.add(s)); uebungCode = true; }
   }
-  return { seiten: seiten.filter((s) => treffer.has(s)), ids: [...ids], unklar, unsichtbar };
+  return { seiten: seiten.filter((s) => treffer.has(s)), ids: [...ids], uebungCode, unklar, unsichtbar, geloescht };
 }
 
 /** Die Fotoliste zu --geaendert, samt den Zeilen, die sagen, was warum dabei ist. */
 function geaenderteSeiten(a) {
   const { dateien, nurStempel } = diff(a.geaendert);
   const stempel = nurStempel ? ` (${nurStempel} Dateien nur mit neuem Versionsstempel zählen nicht)` : "";
-  if (!dateien.length) return { liste: [], sagen: [`Unter docs/ ändert sich gegen ${a.geaendert} nichts${stempel}.`] };
-  const b = betroffen(a.docs, dateien), sagen = [`Geändert gegen ${a.geaendert}: ${dateien.length} Dateien unter docs/${stempel}`];
+  const kopie = a.docs === path.join(WURZEL, "docs") ? []
+    : [`Verglichen wird docs/ des Repos, nicht die Kopie – was nur in der Kopie anders ist: node tools/bilder.cjs <kennung> --docs ${a.docs}`];
+  if (!dateien.length) return { liste: [], sagen: [`Unter docs/ ändert sich gegen ${a.geaendert} nichts${stempel}.`, ...kopie] };
+  const b = betroffen(a.docs, dateien), sagen = [`Geändert gegen ${a.geaendert}: ${dateien.length} Dateien unter docs/${stempel}`, ...kopie];
+  if (b.geloescht.length) sagen.push(`gelöscht, darum ohne Foto: ${b.geloescht.join(", ")}`);
   if (b.unklar.length) sagen.push(`keiner Seite zuzuordnen, darum alle Seiten: ${b.unklar.join(", ")}`);
   const stuecke = liederliste(a.docs), offen = (s) => !fs.existsSync(path.join(a.docs, "songs", `${s.id}.json.enc`)) || a.docs !== path.join(WURZEL, "docs");
   let gewaehlt = stuecke.filter((s) => b.ids.includes(s.id));
   const zu = gewaehlt.filter((s) => !offen(s));
   if (zu.length) sagen.push(`geschützt und hier nicht zu öffnen (Kopie mit --docs angeben): ${zu.map((s) => s.id).join(", ")}`);
   gewaehlt = gewaehlt.filter(offen);
-  if (!gewaehlt.length) gewaehlt = stuecke.filter(offen).slice(0, 1);   // die Übungsseite zeigt sich an einem offenen Stück
+  // Die Übungsseite zeigt sich an einem offenen Stück: ohne geändertes, und bei geändertem gemeinsamem Code zusätzlich,
+  // am ersten mit den meisten Arten.
+  const unverschluesselt = stuecke.filter((s) => !fs.existsSync(path.join(a.docs, "songs", `${s.id}.json.enc`)));
+  const muster = unverschluesselt.sort((x, y) => jeArt(y).length - jeArt(x).length)[0];
+  if (muster && (!gewaehlt.length || (b.uebungCode && !gewaehlt.includes(muster)))) gewaehlt.push(muster);
   const liste = [];
   for (const html of b.seiten) {
     if (html === "viewer/index.html") for (const s of gewaehlt) {
@@ -173,7 +183,7 @@ function geaenderteSeiten(a) {
       liste.push({ name: `seite-${url.replace(/\.html$/, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/-+$/, "")}`, url, art: "seite" });
     }
   }
-  if (!liste.length) sagen.push(`Keine Seite zeigt davon etwas: ${b.unsichtbar.join(", ")}`);
+  if (!liste.length && b.unsichtbar.length) sagen.push(`Keine Seite zeigt davon etwas: ${b.unsichtbar.join(", ")}`);
   return { liste, sagen };
 }
 
