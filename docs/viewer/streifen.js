@@ -6,7 +6,7 @@ const farben = () => {
   const cs = getComputedStyle(document.documentElement);
   const v = (n) => cs.getPropertyValue(n).trim();
   return { ok: v("--st-ok"), near: v("--st-near"), bad: v("--st-bad"), leer: v("--st-leer"), bg: v("--st-bg"),
-    ink: v("--st-ink"), linie: v("--st-linie"), mitte: v("--st-mitte") };
+    ink: v("--st-ink"), linie: v("--st-linie"), mitte: v("--st-mitte"), grund: v("--u-page") };
 };
 
 // Höhe des Tonverlaufs: Abstand zum Soll (Halbtöne) → −1…1, logarithmisch – kleine Abweichungen fein aufgelöst,
@@ -81,10 +81,11 @@ export function aufbauen(systems, onTap) {
     if (!s.canvas) {
       s.canvas = document.createElement("canvas");
       s.canvas.className = "streifen";
-      s.canvas.addEventListener("click", (e) => { e.stopPropagation(); onTap(s, e); });
+      s.canvas.addEventListener("click", (e) => { e.stopPropagation(); onTap(e.currentTarget.zeile, e); });
       s.el.appendChild(s.canvas);
     }
     const c = s.canvas, dpr = window.devicePixelRatio || 1;
+    c.zeile = s;   // nach dem Neu-Einpassen wandert das Canvas zur neuen Zeile – der Tipp muss mit deren Maßen rechnen
     const w = (s.lane.x1 - s.lane.x0) * W, h = s.lane.h * W;
     // unsichtbares Polster: Tippfläche ≥ 44px, der Streifen selbst bleibt, wie er ist
     const pol = tippPolster(h, { oben: s.lane.frei.oben * W, unten: s.lane.frei.unten * W });
@@ -98,8 +99,12 @@ export function aufbauen(systems, onTap) {
 
 const pegel = (rms) => Math.max(0, Math.min(1, (Math.log10(Math.max(rms, 1e-5)) + 3.3) / 2.6));
 
+// Mindestbreite eines Pausenfelds (px): eine kurze Pause am Zeilenende bleibt sichtbar
+const PAUSE_BREITE = 14;
+
 /* zeichnen(s, d) – d: { part, ziel: [{n, i}], urteile: Map(i -> r), env: [{st, rms}], linie: [{st, d}],
- *   bereiche: [[from, to]], xAt(s, t), bis: Song-Zeit, bis zu der während einer Aufnahme gezeichnet wird }
+ *   bereiche: [[from, to]], xAt(s, t), bis: Song-Zeit, bis zu der während einer Aufnahme gezeichnet wird,
+ *   pausen: [{von, bis, stufe: "ok"|"bad"|null, zeichen}] (gewertete Pausen), luecken: [{von, bis}] (alle Pausen der Stimme) }
  */
 export function zeichnen(s, d) {
   if (!s.canvas) return;
@@ -111,14 +116,17 @@ export function zeichnen(s, d) {
   const mid = s.ch * 0.42, amp = s.ch * 0.36, signY = s.ch - 1;
   const hat = (t) => d.bereiche.some(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
   const ziel = d.ziel.filter(({ n }) => n.t >= s.t0 - 1e-6 && n.t < s.t1 - 1e-6);
-  const any = ziel.some(({ n, i }) => d.urteile.has(i) || hat(n.t));
+  const pausen = (d.pausen || []).filter((p) => p.bis > s.t0 + 1e-6 && p.von < s.t1 - 1e-6);
+  const any = ziel.some(({ n, i }) => d.urteile.has(i) || hat(n.t)) || pausen.length > 0;
   // Vor der ersten Aufnahme dieser Zeile bleibt der Platz frei: keine graue Grundlinie (Konzept Layout, E-4)
   if (!any) return;
   g.fillStyle = F.bg;   // Grundlinie unter der Aufnahme
   roundRect(g, 0, mid - amp - 2, s.cw, 2 * amp + 4, 6); g.fill();
   ziel.forEach(({ n, i }, k) => {
     const next = ziel[k + 1];
-    const t1 = Math.min(next ? next.n.t : n.t + n.d, s.t1, d.bis ?? Infinity);
+    // eine Note reicht bis zur nächsten – außer dazwischen liegt eine Pause, die hat ihr eigenes Feld
+    const pause = (d.luecken || []).find((l) => l.von > n.t + 1e-6 && (!next || l.von < next.n.t - 1e-6));
+    const t1 = Math.min(next ? next.n.t : n.t + n.d, pause ? pause.von : Infinity, s.t1, d.bis ?? Infinity);
     if (t1 <= n.t) return;
     const r = d.urteile.get(i);
     const col = r ? F[r.stufe] : hat(n.t) ? F.leer : null;
@@ -154,6 +162,7 @@ export function zeichnen(s, d) {
       g.fillText(r.zeichen, xa + 1, signY);
     }
   });
+  for (const p of pausen) pausenFeld(g, s, p, X, mid, amp, signY, F);
   // Gesang: Tonverlauf relativ zum Soll (Mitte = richtig, gepunktet ±1 Halbton, Skala siehe linienHoehe)
   if (d.part.kind === "voice" && d.linie.length) {
     g.strokeStyle = F.mitte; g.lineWidth = 1; g.setLineDash([3, 3]);
@@ -173,6 +182,33 @@ export function zeichnen(s, d) {
     }
     g.stroke();
   }
+}
+
+/* Pause: ein hohles, gestricheltes Feld mit dem Pausenbalken in der Mitte – nie gefüllt wie eine Note. Still grün, etwas zu
+ * hören rot und schraffiert, nicht gewertet grau und ohne Zeichen. */
+function pausenFeld(g, s, p, X, mid, amp, signY, F) {
+  let xa = X(Math.max(p.von, s.t0)) + 1, xb = p.bis >= s.t1 - 1e-6 ? s.cw : X(p.bis) - 2.5;
+  if (xb - xa < PAUSE_BREITE) { xb = Math.min(s.cw, xa + PAUSE_BREITE); xa = xb - PAUSE_BREITE; }
+  const col = p.stufe ? F[p.stufe] : F.leer, y = mid - amp, h = 2 * amp;
+  g.save();
+  g.fillStyle = F.grund; roundRect(g, xa, y, xb - xa, h, 3); g.fill();   // die Hüllkurve der Nachbarn endet hier
+  if (p.stufe === "bad") {
+    g.save(); roundRect(g, xa, y, xb - xa, h, 3); g.clip();
+    g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath();
+    for (let x = xa - h; x < xb; x += 6) { g.moveTo(x, y + h); g.lineTo(x + h, y); }
+    g.stroke(); g.restore();
+  }
+  g.strokeStyle = col; g.lineWidth = 1.5; g.setLineDash([2, 2]);
+  roundRect(g, xa, y, xb - xa, h, 3); g.stroke(); g.setLineDash([]);
+  // Pausenbalken wie in den Noten: Strich mit Klötzchen darauf
+  const bw = Math.min(10, (xb - xa) * 0.6), mx = (xa + xb) / 2;
+  g.fillStyle = F.ink;
+  g.fillRect(mx - bw / 2, mid, bw, 1.5); g.fillRect(mx - bw / 4, mid - 4, bw / 2, 4);
+  if (p.zeichen) {
+    g.font = `bold ${Math.max(9, Math.min(13, s.ch * 0.26))}px system-ui, sans-serif`;
+    g.textBaseline = "bottom"; g.fillText(p.zeichen, xa + 1, signY);
+  }
+  g.restore();
 }
 
 function roundRect(g, x, y, w, h, r) {

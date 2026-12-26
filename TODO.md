@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-100
+Nächste Kennung: TD-102
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-101 - **Pausen und Rhythmus mit echter Gitarre und Stimme ausprobieren:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=gitarre (und eine Gesangsstimme, z. B. part=alt1) ganz aufnehmen, einmal mit abgedämpfter Saite in der Pause (Takt 10), einmal mit durchklingender – wird die Pause richtig erkannt, ist das Ausklingen zu streng oder zu mild, passen „eine … zu spät“ und das Ergebnis zum Gefühl? Bisher nur mit künstlichen Aufnahmen und gefälschtem Mikrofon geprüft; was stört, mit „Protokoll kopieren“ in den Chat. *(Rhythmus und Pausen)*
 - [ ] TD-92 - **Einstellungsseite und Stimmgerät mit den echten Mikrofonen ausprobieren:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ und https://tgd1975.github.io/vanillekipferl-combo/docs/stimmen/ am Rechner und am Handy – steht nach „🎤 Mikrofon an“ das richtige Mikrofon da, klappt der Wechsel aus der Liste, kommt nach dem Abstecken „ist nicht da – es läuft …“, ist unter „Technik“ ein Filter rot? Dazu: Mikrofon abstecken, einschalten, wieder anstecken, neu einschalten – läuft wieder das gewählte? Was stört, mit „Kopieren“ in den Chat. Bisher nur mit gefälschtem Mikrofon im Chrome ohne Fenster geprüft. *(Einstellungsseite)*
 - [ ] TD-89 - **Verzögerung neu messen, dann Canon noch einmal aufnehmen:** sobald online, im Mikro-Check Schritt 4 neu messen (Kopfhörer ans Mikrofon halten geht), dann Canon in D, Gitarre 1, Teil 1 langsam aufnehmen; ist noch etwas falsch (vor allem „fis“ statt fis'), gleich danach unter ⋯ Mehr „Aufnahme speichern (WAV)“, dann „Protokoll kopieren“ in den Chat – bisher nur mit künstlichen Aufnahmen geprüft. *(Tonerkennung Canon)*
 - [ ] TD-80 - **Schüttelei-Karte am Handy ansehen:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=schuettelei am echten Handy öffnen und beim Abspielen ein Ei antippen – ganz lesbar, ohne seitliches Wischen, springt die Stelle? Bisher nur im Chrome ohne Fenster geprüft. *(Handy-Layout)*
@@ -28,6 +29,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-100 - **Rhythmus und Pausen im Ergebnis:** je Note ein Urteil zur Zeit und zum Ton, „Rhythmus … · Töne …“ (Rhythmus zählt für die Sterne doppelt), ab einem halben Schlag rot mit dem Abstand in Notenwerten, Pausen mit eigenem Feld im Streifen und auf der Schüttelei-Karte (konzept/erledigt/trainer.md, 6.3, E-7 bis E-9). [2026-12-26] *(Rhythmus und Pausen)*
 - [x] TD-97 - **Lagenübungen in zwei Teile schneiden?** Nicht geschnitten: der doppelte „Teil 1“ ist weg, statt zu teilen – der Lernpfad hat dort Anhören und das ganze Stück, langsam und im Tempo; alte Sterne von „Teil 1“ gehen an das ganze Stück (Zweig ein-teil). [2026-12-26]
 - [x] TD-94 - **Film: Schrittliste neu bauen oder so lassen?** Film bleibt, wie er ist („nach wie vor gut genug“): die alte Schrittliste ab 1:38 und „von 18“ statt 21 Schritten stören nicht, auch `film/aktuell.mjs` (findet in Szene 9 „weiter ›“ nicht) wird dafür nicht repariert. Erst bei einem späteren Neubau: film/drehbuch.toml (Zeilen 152, 192, 299, 404) und film/haupt.mjs:454 von 18 auf 21 Schritte umstellen, und film/szenen.mjs:77 und film/haupt.mjs:183 warten auf „Verzögerung gemessen“, das jetzt schon im Erklärtext steht. [2026-12-26]
 - [x] TD-87 - **Film: Hand bei 0:24 neu zeichnen?** entfällt, der Film ist so gut genug. [2026-12-26]

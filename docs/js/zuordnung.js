@@ -8,7 +8,7 @@
 //
 // Zeiten: Noten und Messpunkte in ganzen Noten (wie in bewertung.js), Schranken und Ergebnisse in Sekunden.
 
-import { median } from "./erkennung.js?v=c1818d1e";
+import { median } from "./erkennung.js?v=6db00616";
 
 const HOP = 0.02;                     // Sekunden zwischen zwei Messpunkten (Analysator)
 // Gesamtversatz: in diesem Bereich wird gesucht (spät mindestens bis 0,9 s), in diesen Schritten
@@ -343,4 +343,52 @@ export function nachholen(part, noten, toene, { R, spw, passt, nurEinsatz, onset
     gut = rest;
   }
   return gut.map(({ i, e }) => ({ i, e, dt: (toene[e].st - noten[i].n.t) * spw }));
+}
+
+// Weiter weg: Töne, die auch „nachholen“ nicht findet – bis zu einer halben Note vor oder nach ihrer Note (Konzept trainer.md, 6.3)
+const WEIT_PLUS = 0.25;       // Sekunden über die halbe Note hinaus
+const WEIT_NACH_ENDE = 0.8;   // Sekunden: so lange nach dem Ende der Note darf ihr Ton spätestens beginnen (danach steht ihr Urteil fest)
+
+/* Für Noten, die „fehlt“ heißen, ein richtiger Ton weit daneben – nur wenn eindeutig: Er wird von keiner Note gebraucht, liegt
+ * zwischen den feststehenden Nachbarn, keine andere Note ohne eigenen Ton (auch keine, die erst noch kommt) könnte ihn meinen,
+ * und es ist der einzige für diese Note; wo direkt davor oder danach schon Falsches zu hören ist, stimmt mehr nicht als diese
+ * eine Note. Ohne Tonhöhe ist jeder Anschlag „richtig“; Noten, bei denen nur der Einsatz zählt,
+ * bleiben, wie sie sind. Liefert [{i, e, dt}] wie nachholen. */
+export function weitNachholen(part, noten, toene, { R, spw, passt, nurEinsatz, onsetArt, gehoert }) {
+  const offen = noten.map((r, i) => i).filter((i) => noten[i].urteil === "fehlt" && !nurEinsatz(noten[i].n));
+  if (!offen.length) return [];
+  const benutzt = noten.map((r) => r.u).filter((u) => u !== null);
+  const vergeben = new Set(benutzt);
+  const gleich = (a, b) => a.m === null || b.m === null || Math.abs(a.m - b.m) < 0.6;
+  toene.forEach((e, j) => {
+    // Doppelanschlag bzw. (Gesang) ein Stück Ton, das in einer richtig gesungenen Note liegt
+    if (onsetArt ? benutzt.some((u) => Math.abs(e.st - toene[u].st) * spw < DOPPELT && gleich(e, toene[u]))
+      : noten.some((r) => r.u !== null && r.urteil !== "falsch" && passt(e.m, r.n) && Math.min(e.ende, r.n.t + r.n.d) - Math.max(e.st, r.n.t) >= (e.ende - e.st) / 2)) vergeben.add(j);
+  });
+  const anker = noten.map((r) => (r.urteil !== "fehlt" && r.urteil !== "falsch" && r.u !== null ? toene[r.u].st : undefined));
+  const versorgt = new Set(noten.filter((r) => r.urteil !== "fehlt" && r.u !== null).map((r) => r.n));
+  const weit = 0.5 * spw + WEIT_PLUS;
+  const meint = (n, e) => {
+    const d = (e.st - n.t) * spw;
+    return Math.abs(d) <= weit && d <= n.d * spw + WEIT_NACH_ENDE && passtTon(part, e, n, passt, nurEinsatz);
+  };
+  const paare = [];
+  for (const i of offen) {
+    const n = noten[i].n;
+    if (noten[i - 1]?.urteil === "falsch" || noten[i + 1]?.urteil === "falsch") continue;
+    // wurde zur Zeit der Note selbst angeschlagen, bleibt es beim bisherigen Urteil
+    if (onsetArt && toene.some((e, j) => !e.ton && !vergeben.has(j) && Math.abs(e.st - n.t) * spw <= R.inTime)) continue;
+    const davor = Math.max(-Infinity, ...anker.slice(0, i).filter((t) => t !== undefined));
+    const danach = Math.min(Infinity, ...anker.slice(i + 1).filter((t) => t !== undefined));
+    const kandidaten = toene.map((e, j) => j).filter((j) => {
+      const e = toene[j];
+      return !e.ton && !vergeben.has(j) && e.st > davor && e.st < danach && e.st + NACHHALL / spw <= gehoert &&
+        Math.abs(e.st - n.t) * spw > R.inTime && meint(n, e);
+    });
+    if (kandidaten.length !== 1) continue;
+    const e = toene[kandidaten[0]];
+    if (part.notes.some((o) => !o.x && o !== n && Math.abs(o.t - n.t) > 1e-6 && !versorgt.has(o) && meint(o, e))) continue;
+    paare.push({ i, e: kandidaten[0], dt: (e.st - n.t) * spw });
+  }
+  return paare.filter((p) => paare.filter((q) => q.e === p.e).length === 1);
 }

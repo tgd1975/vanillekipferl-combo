@@ -214,6 +214,10 @@ Richtig, aber zu spät gespielte Töne heißen „zu spät“, nicht „falsch�
 einzelne verspätete Töne (Tests in `tests/zu-spaet.test.mjs`), die Verzögerung misst `verzoegerungMessen` in `docs/js/erkennung.js`
 (`tests/mikrocheck.test.mjs`); Regeln im Konzept, Abschnitte 5.2 und 6.3.
 
+Jede Note bekommt zwei Urteile (Zeit und Ton), jede Pause eines; unter dem Ergebnis steht „Rhythmus … · Töne …“, für die
+Sterne zählt der Rhythmus doppelt, ab einem halben Schlag daneben ist rot und der Abstand steht in Notenwerten (Konzept,
+Abschnitt 6.3; Tests in `tests/rhythmus.test.mjs`).
+
 Die Rechnungen um Takt und Zeit der Übungsseite (Takt 1 = erster voller Takt, „Auftakt“, Einzählen, Metronom-Betonung,
 Einrasten, Tempo-Bereich) und die Schlüssel der gemerkten Einstellungen je Stück und Stimme samt einmaliger Übernahme
 der alten stehen in `docs/js/uebung.js` (ohne Browser, Tests in `tests/uebung.test.mjs`).

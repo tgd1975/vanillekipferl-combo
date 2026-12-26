@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=c1818d1e";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=c1818d1e";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=c1818d1e";
-import { mikroCheck } from "../js/mikrocheck.js?v=c1818d1e";
-import { wachHalter } from "../js/wach.js?v=c1818d1e";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=c1818d1e";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=c1818d1e";
-import * as A from "../js/abzeichen.js?v=c1818d1e";
-import * as K from "../js/kurs.js?v=c1818d1e";
-import * as WD from "../js/wiedergabe.js?v=c1818d1e";
-import * as ST from "./streifen.js?v=c1818d1e";
-import * as U from "../js/uebung.js?v=c1818d1e";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=c1818d1e";
-import * as L from "../js/liste.js?v=c1818d1e";
-import * as S from "../js/schutz.js?v=c1818d1e";
-import { abfrage } from "../js/schutzabfrage.js?v=c1818d1e";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=6db00616";
+import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=6db00616";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=6db00616";
+import { mikroCheck } from "../js/mikrocheck.js?v=6db00616";
+import { wachHalter } from "../js/wach.js?v=6db00616";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=6db00616";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=6db00616";
+import * as A from "../js/abzeichen.js?v=6db00616";
+import * as K from "../js/kurs.js?v=6db00616";
+import * as WD from "../js/wiedergabe.js?v=6db00616";
+import * as ST from "./streifen.js?v=6db00616";
+import * as U from "../js/uebung.js?v=6db00616";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=6db00616";
+import * as L from "../js/liste.js?v=6db00616";
+import * as S from "../js/schutz.js?v=6db00616";
+import { abfrage } from "../js/schutzabfrage.js?v=6db00616";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -48,7 +48,7 @@ const V = {
   stelle: null,            // Schritt an der Stelle eines Verweises geübt (notengleicher Teil): sonst null
   lauf: null,              // laufendes Abspielen/Aufnehmen
   mik: null, ana: null, offBlock: null,
-  aufn: { urteile: new Map(), env: [], linie: [], bereiche: [] },
+  aufn: { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] },
   roh: null,               // letzte Aufnahme (Abtastwerte) zum Anhören
   wahl: null,              // Schleife: 0 = Anfangstakt antippen, Zahl = Anfang gewählt
   stuecke: [],             // die Liederliste, bereinigt (A.stueckeVon): Titel, Stimmen und Motive für die Abzeichen
@@ -840,7 +840,7 @@ const songZeit = (L, sec) => L.from + (sec - latenz() - L.T0) / L.spw;
 // mehr, wenn die Aufnahme nicht verschoben bewertet wird und jede Note der letzten Sekunde ihren Ton hat.
 const NACHLAUF = 1;   // Sekunden
 const offen = (L) => L.stand.verschoben !== 0 ||
-  L.stand.noten.some((x) => x.n.t + x.n.d > L.to - 1 / L.spw && (x.urteil === "fehlt" || x.urteil === "falsch"));
+  L.stand.noten.some((x) => x.n.t + x.n.d > L.to - 1 / L.spw && (x.urteil === "fehlt" || x.ton === "falsch"));
 
 function frame() {
   const L = V.lauf; if (!L) return;
@@ -961,12 +961,17 @@ function live(L, bis) {
 
 function auswerten(L, bis, live = false) {
   const zuSong = (sec) => songZeit(L, sec);
-  const r = bewerte(V.part, L.frames, { from: L.from, to: bis, spw: L.spw, barLength: V.song.barLength, pickup: V.song.pickup || 0, zuSong });
+  // ohne Kopfhörer hört das Mikrofon das Metronom mit: seine Klicks sagen über eine Pause nichts
+  const klicks = !kopfhoerer() && L.wirk && L.wirk.metro > 0 ? U.metronomSchlaege(V.song, L.from, L.to).map((c) => c.t) : [];
+  const r = bewerte(V.part, L.frames, { from: L.from, to: bis, spw: L.spw, barLength: V.song.barLength, pickup: V.song.pickup || 0,
+    beatLength: V.song.beatLength, laenge: V.song.length, klicks, laufend: bis < L.to - 1e-9, zuSong });
   // Bereich dieser Aufnahme ersetzen, der Rest bleibt stehen
   const A = V.aufn;
   const inL = (t) => t >= L.from - 1e-6 && t < L.to - 1e-6;
   for (const i of [...A.urteile.keys()]) if (inL(V.part.notes[i].t)) A.urteile.delete(i);
-  for (const x of r.noten) A.urteile.set(V.part.notes.indexOf(x.n), { urteil: x.urteil, stufe: x.stufe, zeichen: x.zeichen, hinweis: x.hinweis, dt: x.dt, cents: x.cents });
+  for (const x of r.noten) A.urteile.set(V.part.notes.indexOf(x.n), { urteil: x.urteil, stufe: x.stufe, zeichen: x.zeichen, hinweis: x.hinweis, dt: x.dt, cents: x.cents,
+    gewicht: x.punkte.ton === null ? x.punkte.zeit : (2 * x.punkte.zeit + x.punkte.ton) / 3 });
+  A.pausen = A.pausen.filter((q) => q.bis <= L.from + 1e-6 || q.von >= L.to - 1e-6).concat(r.pausen).sort((a, b) => a.von - b.von);
   const env = L.frames.map((f) => ({ st: zuSong(f.tl), rms: f.rms })).filter((p) => p.st >= L.from && p.st < Math.min(bis, L.to));
   A.env = A.env.filter((p) => !inL(p.st)).concat(env).sort((a, b) => a.st - b.st);
   if (V.part.kind === "voice") {
@@ -1052,6 +1057,7 @@ function aufnahmeProtokoll(L, r) {
     const zuSong = (sec) => songZeit(L, sec);
     P.schreibe("aufn", messpunktStatistik(L.frames, gate).text);
     P.schreibe("aufn", urteilSumme(r.noten).text);
+    P.schreibe("aufn", pausenZeile(r.pausen, taktBez));
     P.schreibe("aufn", versatzZeile(r.versatz, r.verschoben));
     for (const t of fehltZeilen(r.noten, L.frames, { zuSong, spw: L.spw, gate, takt: taktBez, name: noteName })) P.schreibe("aufn", t);
     for (const t of spurZeilen(L.frames, r.noten, { zuSong, takt: taktBez, gate })) P.schreibe("spur", t);
@@ -1064,22 +1070,26 @@ function zeichneAlle(bis, nur = null) {
   if (!V.part) return;
   if (V.karte) karteZeichnen();
   const ziel = zielNoten(V.part).map((n) => ({ n, i: V.part.notes.indexOf(n) }));
-  const d = { part: V.part, ziel, urteile: V.aufn.urteile, env: V.aufn.env, linie: V.aufn.linie, bereiche: V.aufn.bereiche, xAt, bis: typeof bis === "number" ? bis : null };
+  const d = { part: V.part, ziel, urteile: V.aufn.urteile, env: V.aufn.env, linie: V.aufn.linie, bereiche: V.aufn.bereiche, xAt, bis: typeof bis === "number" ? bis : null,
+    pausen: V.aufn.pausen, luecken: luecken(V.part, V.song.length) };
   for (const s of V.systems) if (!nur || (s.t1 > nur.from && s.t0 <= nur.bis)) ST.zeichnen(s, d);
 }
 
 const ORDNUNG = { bad: 0, near: 1, ok: 2 };
+// Eine Sprechblase je Zeile an der schlimmsten Stelle: erst Rot vor Orange, dann weniger Punkte (der Rhythmus wiegt doppelt), dann früher
 function blasen(L) {
   ST.blasenWeg(V.systems);
   for (const s of V.systems) {
     if (!s.lane || s.t1 <= L.from || s.t0 >= L.to) continue;
     let worst = null;
-    for (const [i, r] of V.aufn.urteile) {
-      const n = V.part.notes[i];
-      if (n.t < s.t0 || n.t >= s.t1 || n.t < L.from || n.t >= L.to || r.stufe === "ok") continue;
-      if (!worst || ORDNUNG[r.stufe] < ORDNUNG[worst.r.stufe] || (ORDNUNG[r.stufe] === ORDNUNG[worst.r.stufe] && n.t < worst.n.t)) worst = { n, r };
-    }
-    if (worst) ST.blase(s, xAt(s, worst.n.t + Math.min(worst.n.d, s.t1 - worst.n.t) / 2), `${taktText(taktNr(worst.n.t))}: ${worst.r.hinweis}`, worst.r.stufe);
+    const nimm = (t, d, stufe, gewicht, text) => {
+      if (t < s.t0 || t >= s.t1 || t < L.from - 1e-6 || t >= L.to || !stufe || stufe === "ok") return;
+      const rang = [ORDNUNG[stufe], gewicht ?? 0, t], w = worst && worst.rang;
+      if (!w || rang[0] < w[0] || (rang[0] === w[0] && (rang[1] < w[1] - 1e-9 || (rang[1] < w[1] + 1e-9 && rang[2] < w[2])))) worst = { t, d, stufe, text, rang };
+    };
+    for (const [i, r] of V.aufn.urteile) { const n = V.part.notes[i]; nimm(n.t, n.d, r.stufe, r.gewicht, r.hinweis); }
+    for (const q of V.aufn.pausen) nimm(q.von, q.bis - q.von, q.stufe, 0, q.hinweis);
+    if (worst) ST.blase(s, xAt(s, worst.t + Math.min(worst.d, s.t1 - worst.t) / 2), `${taktText(taktNr(worst.t))}: ${worst.text}`, worst.stufe);
   }
 }
 
@@ -1087,9 +1097,11 @@ function tippStreifen(s, e) {
   const r = s.canvas.getBoundingClientRect();
   const t = tAt(s, s.lane.x0 + (e.clientX - r.left) / s.W);
   let hit = null;
-  for (const [i, u] of V.aufn.urteile) { const n = V.part.notes[i]; if (t >= n.t - 1e-6 && t < n.t + n.d && n.t >= s.t0 && n.t < s.t1) hit = { n, u }; }
+  const trifft = (von, d, stufe, text) => { if (t >= von - 1e-6 && t < von + d && von >= s.t0 - 1e-6 && von < s.t1) hit = { von, d, stufe, text }; };
+  for (const [i, u] of V.aufn.urteile) { const n = V.part.notes[i]; trifft(n.t, n.d, u.stufe, u.hinweis); }
+  for (const q of V.aufn.pausen) trifft(q.von, q.bis - q.von, q.stufe || "leer", q.hinweis);
   if (!hit) { onPageClick(e, s.el); return; }   // kein Urteil an dieser Stelle (auch: noch nichts aufgenommen, der Streifen ist unsichtbar): der Tipp gilt dem Blatt
-  ST.blase(s, xAt(s, hit.n.t + Math.min(hit.n.d, s.t1 - hit.n.t) / 2), `${taktText(taktNr(hit.n.t))}: ${hit.u.hinweis}`, hit.u.stufe);
+  ST.blase(s, xAt(s, hit.von + Math.min(hit.d, s.t1 - hit.von) / 2), `${taktText(taktNr(hit.von))}: ${hit.text}`, hit.stufe);
 }
 
 function zusammenfassung(r, L) {
@@ -1104,8 +1116,9 @@ function zusammenfassung(r, L) {
     abz = abzeichenPruefen(true);
     const b = document.createElement("b"); b.className = "sterne"; b.textContent = K.sternText(sterne(sm.pct)); z.append(b, " ");
   }
-  z.append(`${sm.text} (${sm.pct} %)`);
-  P.schreibe("uebung", `Ergebnis: ${sm.pct} % – ${sm.text}${sm.schwersterTakt != null ? `, schwierigste Stelle ${U.taktName(sm.schwersterTakt)}` : ""}`);
+  // bei Stimmen mit Tönen setzt sich der Gesamtwert aus zwei Werten zusammen, sonst ist er der Rhythmus
+  z.append(sm.toene === null ? sm.text : `${sm.text} (gesamt ${sm.pct} %)`);
+  P.schreibe("uebung", `Ergebnis: ${sm.pct} % – ${sm.werte} – ${sm.text}${sm.schwersterTakt != null ? `, schwierigste Stelle ${U.taktName(sm.schwersterTakt)}` : ""}`);
   if (sm.schwersterTakt != null) {
     z.append(` · schwierigste Stelle: ${U.taktName(sm.schwersterTakt)} `);
     const b = document.createElement("button"); b.textContent = "üben"; b.className = "klein";
@@ -1113,6 +1126,7 @@ function zusammenfassung(r, L) {
     b.onclick = () => { setzeBereich({ from: U.taktGrenze(V.song, sm.schwersterTakt), to: U.taktGrenze(V.song, sm.schwersterTakt + 1) }); V.tempo = Math.round(V.song.tempo * 0.7); V.wiederholen = true; kopf(); z.hidden = true; };
     z.appendChild(b);
   }
+  const werte = document.createElement("p"); werte.className = "werte"; werte.textContent = sm.werte; z.append(werte);
   const versatz = versatzText(r.versatz, V.part.kind, Math.round(latenz() * 1000), einstellungen.laden().latencyGemessen);
   if (versatz) {   // gleichmäßig zu spät oder zu früh: die wahrscheinliche Ursache und der Weg dorthin (gestellt wird nichts)
     const p = document.createElement("p"); p.className = "versatz-meldung";
@@ -1146,7 +1160,8 @@ function abzeichenPruefen(melden) {
 const aufnKey = () => `vk.aufn.${V.song.id}.${V.part.id}`;
 function speichereAufnahme() {
   const u = {}; for (const [i, r] of V.aufn.urteile) u[i] = [r.stufe, r.zeichen, r.hinweis];
-  try { localStorage.setItem(aufnKey(), JSON.stringify({ u, b: V.aufn.bereiche })); } catch { /* egal */ }
+  const p = V.aufn.pausen.map((q) => [q.von, q.bis, q.stufe, q.zeichen, q.hinweis]);
+  try { localStorage.setItem(aufnKey(), JSON.stringify({ u, b: V.aufn.bereiche, p })); } catch { /* egal */ }
 }
 function ladeAufnahme() {
   if (!V.part) return;
@@ -1155,6 +1170,8 @@ function ladeAufnahme() {
     if (!x) return;
     for (const [i, [stufe, zeichen, hinweisText]] of Object.entries(x.u)) V.aufn.urteile.set(+i, { stufe, zeichen, hinweis: hinweisText });
     V.aufn.bereiche = x.b || [];
+    // Pausen gibt es erst seit dem zweiten Stand: ältere Einträge haben keine
+    V.aufn.pausen = (x.p || []).map(([von, bis, stufe, zeichen, hinweisText]) => ({ von, bis, stufe, zeichen, hinweis: hinweisText }));
   } catch { /* egal */ }
 }
 
@@ -1186,7 +1203,18 @@ function karteVerbinden(fr) {
   const ziel = zielNoten(V.part);
   if (!eier.length || eier.length !== ziel.length) return;   // Karte passt nicht zu den Noten: lieber nichts anzeigen
   const st = doc.createElement("style"); st.textContent = karteCss(); doc.head.appendChild(st);
-  V.karte = { doc, eier, ziel: ziel.map((n) => ({ n, i: V.part.notes.indexOf(n) })) };
+  // Pausen der Noten, zu denen die Karte ein Feld „still“ hat (nach dem letzten Ei davor)
+  const felder = [...doc.querySelectorAll(".row .cell")], pausenFelder = [];
+  for (const l of luecken(V.part, V.song.length)) {
+    const k = ziel.findLastIndex((n) => n.t < l.von - 1e-6);
+    if (k < 0) continue;
+    for (const c of felder.slice(felder.indexOf(eier[k].closest(".cell")) + 1)) {
+      if (c.querySelector(".egg")) break;
+      const still = c.querySelector(".psst");
+      if (still) { pausenFelder.push({ ...l, el: still.parentElement }); break; }
+    }
+  }
+  V.karte = { doc, eier, ziel: ziel.map((n) => ({ n, i: V.part.notes.indexOf(n) })), pausen: pausenFelder };
   // Tippfläche ist die ganze Zelle (Ei und Silbe): sie schrumpft am Handy nicht mit dem Ei
   eier.forEach((e, k) => { const zelle = e.closest(".cell"); zelle.classList.add("vk-tipp"); zelle.addEventListener("click", () => seek(V.karte.ziel[k].n.t)); });
   karteZeichnen(); karteJetzt();
@@ -1254,6 +1282,13 @@ function karteZeichnen() {
     z.className = `vk-z ${r.stufe}`; z.textContent = r.zeichen; z.title = r.hinweis;
     e.classList.toggle("vk-bad", r.stufe === "bad");
   });
+  for (const f of K2.pausen) {
+    const q = V.aufn.pausen.find((x) => x.stufe && x.von >= f.von - 1e-6 && x.bis <= f.bis + 1e-6);
+    let z = f.el.querySelector(".vk-z");
+    if (!q) { if (z) z.remove(); continue; }
+    if (!z) { z = K2.doc.createElement("span"); f.el.appendChild(z); }
+    z.className = `vk-z ${q.stufe}`; z.textContent = q.zeichen; z.title = q.hinweis;
+  }
 }
 
 // ------------------------------------------------------------------ Stimmgerät / Anfangston
@@ -1364,7 +1399,7 @@ function mehrPop(p) {
     <button class="breit" data-a="protokoll">${KNOPF_TEXT}</button>
     ${V.roh ? `<button class="breit" data-a="wav">Aufnahme speichern (WAV)</button>` : ""}
     <button class="breit" data-a="loeschen">Streifen löschen</button>` : `<p class="leise">Zum Üben mit Rückmeldung auf der Startseite deine Stimme wählen.</p>`}
-    <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> getroffen · <span class="leg near">⏱</span> zu früh oder zu spät · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Einen Streifen antippen zeigt den Hinweis zu dieser Note. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details>
+    <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> getroffen · <span class="leg near">⏱</span> knapp zu früh oder zu spät · <span class="leg bad">⏱</span> einen halben Schlag oder mehr daneben · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Gestrichelte Felder sind Pausen: <span class="leg ok">✓</span> still, <span class="leg bad">✕</span> da war etwas zu hören. Einen Streifen antippen zeigt den Hinweis zu dieser Stelle. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details>
     <a class="breit" href="../einstellungen/">Einstellungen</a>
     <a class="breit" href="../handbuch/ueben.html" target="_blank" rel="noopener">📖 Handbuch (neuer Tab)</a></div>`);
   const sel = $("sheetSelect"); sel.hidden = false; box.querySelector("[data-a=sel]").appendChild(sel);
@@ -1386,7 +1421,7 @@ function mehrPop(p) {
     // Töne der Stimme der Reihe nach, ohne Rhythmus – Lied und Stimme vorgewählt, Teil: ganzes Lied (dort änderbar)
     if (tb) tb.onclick = () => { location.href = `../gesang/?song=${V.song.id}&part=${V.part.id}`; };
     box.querySelector("[data-a=loeschen]").onclick = () => {
-      V.aufn = { urteile: new Map(), env: [], linie: [], bereiche: [] }; V.roh = null;
+      V.aufn = { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] }; V.roh = null;
       speichereAufnahme(); ST.blasenWeg(V.systems); zeichneAlle(); $("zusammenfassung").hidden = true; popupZu();
     };
   }

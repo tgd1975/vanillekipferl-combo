@@ -315,6 +315,15 @@ export function urteilSumme(noten) {
   return { ...s, text: `Urteile: ok ${s.ok}, früh ${s.frueh}, spät ${s.spaet}, knapp ${s.knapp}, falsch ${s.falsch}, fehlt ${s.fehlt}` };
 }
 
+// Die Pausen einer Aufnahme (bewerte(): pausen); opt: takt(songzeit) -> Text
+export function pausenZeile(pausen, takt = (t) => `t=${t.toFixed(2)}`) {
+  if (!pausen.length) return "Pausen: keine im Bereich";
+  const s = { ok: 0, bad: 0, offen: 0 };
+  for (const p of pausen) s[p.stufe || "offen"]++;
+  const wo = pausen.filter((p) => p.stufe !== "ok").map((p) => `${takt(p.von)} ${p.stufe ? "zu hören" : `nicht gewertet (${p.grund})`}`);
+  return `Pausen: still ${s.ok}, zu hören ${s.bad}, nicht gewertet ${s.offen}${wo.length ? ` – ${wo.slice(0, 20).join(", ")}` : ""}`;
+}
+
 // Gemessener Versatz der Einsätze (bewerte(): versatz, verschoben in Sekunden)
 export function versatzZeile(versatz, verschoben = 0) {
   const ms = (x) => `${x > 0 ? "+" : ""}${Math.round(x * 1000)} ms`;
