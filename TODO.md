@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-107
+Nächste Kennung: TD-108
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-107 - **Gleich noch einmal aufnehmen: Blatt zurück zum Anfang rollen?** Drückt man nach einer Aufnahme sofort wieder ⏺ Aufnehmen, bleibt das Blatt unten stehen; am Handy quer ist die erste Zeile dann beim Einzählen nicht zu sehen (schon länger so). Sag in einem Chat hier „Neustart beheben“ oder „bleibt so“. *(Lernpfad)*
 - [ ] TD-106 - **Pausen und Rhythmus mit echter Gitarre und Stimme ausprobieren:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=gitarre (und eine Gesangsstimme, z. B. part=alt1) ganz aufnehmen, einmal mit abgedämpfter Saite in der Pause (Takt 10), einmal mit durchklingender – wird die Pause richtig erkannt, ist das Ausklingen zu streng oder zu mild, passen „eine … zu spät“ und das Ergebnis zum Gefühl? Bisher nur mit künstlichen Aufnahmen und gefälschtem Mikrofon geprüft; was stört, mit „Protokoll kopieren“ in den Chat. *(Rhythmus und Pausen)*
 - [ ] TD-92 - **Einstellungsseite und Stimmgerät mit den echten Mikrofonen ausprobieren:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ und https://tgd1975.github.io/vanillekipferl-combo/docs/stimmen/ am Rechner und am Handy – steht nach „🎤 Mikrofon an“ das richtige Mikrofon da, klappt der Wechsel aus der Liste, kommt nach dem Abstecken „ist nicht da – es läuft …“, ist unter „Technik“ ein Filter rot? Dazu: Mikrofon abstecken, einschalten, wieder anstecken, neu einschalten – läuft wieder das gewählte? Was stört, mit „Kopieren“ in den Chat. Bisher nur mit gefälschtem Mikrofon im Chrome ohne Fenster geprüft. *(Einstellungsseite)*
 - [ ] TD-89 - **Verzögerung neu messen, dann Canon noch einmal aufnehmen:** sobald online, im Mikro-Check Schritt 4 neu messen (Kopfhörer ans Mikrofon halten geht), dann Canon in D, Gitarre 1, Teil 1 langsam aufnehmen; ist noch etwas falsch (vor allem „fis“ statt fis'), gleich danach unter ⋯ Mehr „Aufnahme speichern (WAV)“, dann „Protokoll kopieren“ in den Chat – bisher nur mit künstlichen Aufnahmen geprüft. *(Tonerkennung Canon)*
