@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=cff9a834";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=cff9a834";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=cff9a834";
-import { mikroCheck } from "../js/mikrocheck.js?v=cff9a834";
-import { wachHalter } from "../js/wach.js?v=cff9a834";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=cff9a834";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=cff9a834";
-import * as A from "../js/abzeichen.js?v=cff9a834";
-import * as K from "../js/kurs.js?v=cff9a834";
-import * as WD from "../js/wiedergabe.js?v=cff9a834";
-import * as ST from "./streifen.js?v=cff9a834";
-import * as U from "../js/uebung.js?v=cff9a834";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=cff9a834";
-import * as L from "../js/liste.js?v=cff9a834";
-import * as S from "../js/schutz.js?v=cff9a834";
-import { abfrage } from "../js/schutzabfrage.js?v=cff9a834";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=c1818d1e";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=c1818d1e";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=c1818d1e";
+import { mikroCheck } from "../js/mikrocheck.js?v=c1818d1e";
+import { wachHalter } from "../js/wach.js?v=c1818d1e";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=c1818d1e";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=c1818d1e";
+import * as A from "../js/abzeichen.js?v=c1818d1e";
+import * as K from "../js/kurs.js?v=c1818d1e";
+import * as WD from "../js/wiedergabe.js?v=c1818d1e";
+import * as ST from "./streifen.js?v=c1818d1e";
+import * as U from "../js/uebung.js?v=c1818d1e";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=c1818d1e";
+import * as L from "../js/liste.js?v=c1818d1e";
+import * as S from "../js/schutz.js?v=c1818d1e";
+import { abfrage } from "../js/schutzabfrage.js?v=c1818d1e";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -185,6 +185,7 @@ async function loadSheet() {
   neuMessen();
   if (V.part) {
     V.schritte = K.schritte(V.song, V.part);
+    K.uebernimmEinTeil(V.song, V.part);   // ohne „Teil 1“: sein Ergebnis gehört jetzt „Das ganze Stück“
     K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
     abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
     // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben

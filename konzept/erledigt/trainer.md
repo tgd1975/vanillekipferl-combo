@@ -190,6 +190,10 @@ Taktbalken“, dann: „und wo ist bitte das ganze Stück im Übungsmodus?“. D
 des PDFs ein Knopf in den Viewer ohne Stimme, dort „│ Strich“ zum Ausblenden. Gespeicherte Ergebnisse von „Auftritt“
 verfallen.)*
 
+*(Geändert am 2026-12-26 – deckt ein einziger Teil das ganze Stück ab (die Lagenübungen), entfallen „je Teil“ in beiden
+Abschnitten; alte Ergebnisse von „Teil 1“ gehen beim Öffnen der Übungsseite an „Das ganze Stück“; Grund: Wunsch des
+Besitzers, „wenn die teil 1 geich dem ganzen stück ist, dann entfernen wir doch bitte teil 1“.)*
+
 - **Teile** sind die Textzeilen des Stücks, je um einen Takt verlängert, damit sich benachbarte Teile überlappen (bei
   „Stille Nacht“ sechs Teile: „Stille Nacht, heilige Nacht“ T1–3, „Alles schläft, einsam wacht“ T3–5, …, zuletzt T11–12
   bis zum Schluss). Der Name ist der Text der Zeile, die im Teil beginnt (die ersten zwei Takte). Sie stehen im

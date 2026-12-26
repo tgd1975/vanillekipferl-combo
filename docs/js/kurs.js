@@ -1,8 +1,8 @@
 // Lernpfad: Schritte aus den Teilen des Lieds, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=cff9a834";
-import { bereichAnfang, taktGrenze } from "./uebung.js?v=cff9a834";
+import { sterne } from "./bewertung.js?v=c1818d1e";
+import { bereichAnfang, taktGrenze } from "./uebung.js?v=c1818d1e";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
 // Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
@@ -95,11 +95,19 @@ export function platz(liste, aktuell, stelle = null) {
 // „zurück“ (Pedal): der Schritt davor, oder null
 export const vorSchritt = (liste, aktuell, stelle = null) => liste[Math.ceil(platz(liste, aktuell, stelle)) - 1] || null;
 
+// Ein einziger Teil über das ganze Stück (die Lagenübungen): „Teil 1“ und „Das ganze Stück“ wären dasselbe – der Teil entfällt
+// (Wunsch des Besitzers, 2026-12-26: „dann entfernen wir doch bitte teil 1“).
+export function einTeil(song) {
+  const ph = song.phrases || [];
+  return ph.length === 1 && bereichAnfang(song, ph[0].from) <= 1e-6 && taktGrenze(song, ph[0].to + 1) >= song.length - 1e-6;
+}
+
 // Reihenfolge (geändert 2026-12-25, Wunsch des Besitzers): zuerst muss das ganze Stück langsam sitzen. Nach „Anhören“ alle
 // Teile, die Zusammensetz-Gruppen und „Das ganze Stück“ langsam (Abschnitt „Langsam“), dann dasselbe im Tempo („Im Tempo“).
 // Die Kennungen der Schritte hängen nicht an der Reihenfolge – gespeicherte Sterne gelten weiter. Die Schritte hängen nur am
 // Lied und an der Stimme, nicht am Blatt: auf jedem Gerät dieselben. „Das ganze Stück“ hat die Spuren wie die Gruppen.
 // Frühere Schritte „Zeile n“ (je Notenzeile, bis 2026-12-25) und „Auftritt“ (bis 2026-12-21) verfallen (stand()).
+// Deckt ein einziger Teil das ganze Stück ab (einTeil), gibt es keine Teil-Schritte.
 export function schritte(song, part) {
   const len = song.length, phrasen = song.phrases || [];
   // ein Bereich aus den Teilen von…bis (Taktnummern); der erste beginnt mit dem Auftakt
@@ -152,7 +160,7 @@ export function schritte(song, part) {
     const gruppenVerweise = (liste) => verweise(liste, gruppiert, "zusammen", (g) => (nummern ? `${werVon(g)} (${takte(g)})` : werVon(g)),
       (s, g) => `Zusammensetzen: ${werVon(s)} (${nummern ? `${takte(s)}, ` : ""}dieselben Noten wie ${werVon(g)})`);
 
-    teile.forEach((t, i) => out.push({ ...schritt(`teil${i + 1}`, `${t.name} (T${t.von}–${t.bis}${auch(t)})`, `Teil ${i + 1}`, t.from, t.to, "imTempo"),
+    if (!einTeil(song)) teile.forEach((t, i) => out.push({ ...schritt(`teil${i + 1}`, `${t.name} (T${t.von}–${t.bis}${auch(t)})`, `Teil ${i + 1}`, t.from, t.to, "imTempo"),
       davor: teilVerweise(t.davor), danach: teilVerweise(t.danach) }));
     gruppiert.forEach((g, i) => {
       const zusatz = !g.auch.length ? "" : nummern ? auch(g) : ` (gilt auch für ${g.auch.join(", ")})`;
@@ -188,6 +196,34 @@ export function stand(song, part) {
   return st;
 }
 function speichern(song, part, st) { try { localStorage.setItem(key(song, part), JSON.stringify(st)); } catch { /* egal */ } }
+
+// Stücke ohne Teil-Schritte (einTeil): „Teil 1“ waren dieselben Noten im selben Tempo wie „Das ganze Stück“. Beim Öffnen der
+// Übungsseite geht das bessere Ergebnis an „Das ganze Stück“, der alte Eintrag fällt weg (sonst zählte ihn die Kachel mit).
+export function uebernimmEinTeil(song, part) {
+  if (!einTeil(song)) return;
+  const st = stand(song, part);
+  const arten = ["langsam", "tempo"].filter((art) => st.schritte[`teil1-${art}`]);
+  if (!arten.length) return;
+  for (const art of arten) {
+    const teil = st.schritte[`teil1-${art}`], ganz = st.schritte[`ganz-${art}`];
+    st.schritte[`ganz-${art}`] = ganz ? besseres(ganz, teil) : teil;
+    delete st.schritte[`teil1-${art}`];
+  }
+  speichern(song, part, st);
+}
+// Zwei Ergebnisse desselben Inhalts: geübt und Bestwert von beiden, der Rest vom jüngeren. Ohne Mikrofon Geschafftes bleibt
+// geschafft, auch wenn die Aufnahme beim anderen Eintrag unter ★★ geblieben ist.
+function besseres(a, b) {
+  const [alt, neu] = (b.datum || "") >= (a.datum || "") ? [a, b] : [b, a];
+  const r = { ...alt, ...neu, geuebt: !!(a.geuebt || b.geuebt) };
+  const mik = [a, b].filter((x) => x.mitMikro);
+  if (mik.length) {
+    r.best = Math.max(...mik.map((x) => x.best || 0));
+    r.sterne = sterne(r.best);
+    r.mitMikro = r.sterne >= 2 || ![a, b].some((x) => x.geuebt && !x.mitMikro);
+  }
+  return r;
+}
 
 export function geschafft(schritt, st) {
   const r = st.schritte[schritt.id];
@@ -241,6 +277,7 @@ export function setzeFertig(song, part, an) {
 
 // `nTeile`: die Zahl der Teile im Tempo (Schritte `teil<k>-tempo`) – nur die Übungsseite kennt sie (sie hängt an den Notendaten); die Seite „Abzeichen“
 // braucht sie für „Alle Teile“ (Konzept abzeichen.md 7.2). `n` ist 3 + 2 × (Teile + Gruppen) und nicht eindeutig umkehrbar.
+// 0 heißt: keine Teil-Schritte (einTeil), „Das ganze Stück“ ist der eine Teil.
 export const anzahlTeile = (liste) => liste.filter((s) => /^teil\d+-tempo$/.test(s.id)).length;
 export function merkeAnzahl(song, part, n, nTeile) {
   const st = stand(song, part);

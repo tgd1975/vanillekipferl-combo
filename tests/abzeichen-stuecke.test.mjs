@@ -594,3 +594,69 @@ test("Skill neues-stueck und Vorlage: das Motiv wird im Formular zur Besetzung e
   assert.match(sk, /Titel und\s+Stimmung/);
   assert.match(lies("tools/vorlage/README.md"), /Motiv der Abzeichen/);
 });
+
+// ---------------------------------------------------------------- ein Teil, so lang wie das Stück (die Lagenübungen): „Das ganze Stück“ ist der eine Teil
+const PROBE = { id: "probe-lage", barLength: 4, pickup: 0, length: 32, phrases: [{ name: "Takt 1–8", from: 1, to: 8 }],
+  parts: [{ id: "lage0", kind: "fretted", notes: Array.from({ length: 32 }, (_, i) => ({ t: i, d: 1, m: 60 + i })) }] };
+const PROBE_LISTE = { stuecke: [{ id: "probe-lage", title: "Probeübung", year: 2026, order: 1, abzeichen: "🧪", parts: [{ id: "lage0", name: "0. Lage", kind: "fretted", tile: kachel("🎸", "0. Lage") }] }] };
+const PL = "langsam.probe-lage.lage0", PT = "stueck.probe-lage.lage0";
+// wie die Übungsseite beim Öffnen: alte Ergebnisse übernehmen, Zahlen eintragen
+function oeffnen() {
+  const part = PROBE.parts[0], liste = K.schritte(PROBE, part);
+  K.uebernimmEinTeil(PROBE, part);
+  K.merkeAnzahl(PROBE, part, liste.length, K.anzahlTeile(liste));
+  return { part, liste, ueben: (id, pct) => K.eintragen(PROBE, part, liste.find((s) => s.id === id), pct, liste.length) };
+}
+function mitProbe(start, f) {
+  const sp = speicher(start);
+  globalThis.localStorage = sp;
+  try { f(sp); } finally { delete globalThis.localStorage; }
+}
+const raenge = (sp, id) => Object.keys(abz(sp)?.erreicht?.[id] || {}).sort();
+
+test("Ohne Teil-Schritte: Bronze ohne Mikrofon mit „Das ganze Stück“, je Art für sich und nicht früher", () => {
+  mitProbe({}, (sp) => {
+    const { ueben } = oeffnen();
+    const medaille = (id) => finde(sp, id, PROBE_LISTE);
+    assert.equal(JSON.parse(sp.getItem(kursKey("probe-lage", "lage0"))).nTeile, 0);
+    for (const [id, wie] of [[PL, "langsam"], [PT, "im Tempo"]]) {
+      assert.equal(medaille(id).rang, null);
+      assert.equal(medaille(id).naechster.text, `Bronze „Alle Teile“: „Das ganze Stück – ${wie}“ schaffen, auch ohne Mikrofon`);
+      assert.equal(medaille(id).naechster.kurz, "Bronze: ganzes Stück");
+    }
+    ueben("anhoeren", null);
+    assert.deepEqual(A.abgleichen(sp, T0, PROBE_LISTE).neu, [], "Anhören allein gibt nichts");
+    ueben("ganz-langsam", null);
+    assert.deepEqual(A.abgleichen(sp, T0, PROBE_LISTE).neu, [{ id: PL, rang: "bronze" }], "nur langsam, nicht im Tempo");
+    ueben("ganz-tempo", 70);
+    assert.deepEqual(A.abgleichen(sp, T1, PROBE_LISTE).neu, [], "★ reicht nicht");
+    ueben("ganz-tempo", 82);
+    assert.deepEqual(A.abgleichen(sp, T1, PROBE_LISTE).neu.map((n) => `${n.id}:${n.rang}`).sort(), [`${PT}:bronze`, `${PT}:silber`]);
+  });
+});
+
+test("Ohne Teil-Schritte: ein alter Stand (nTeile 1) behält seine Medaillen, und „Teil 1“ allein zählt nach dem Öffnen als das ganze Stück", () => {
+  const alt = { teile: K.TEILE_STAND, aufbau: K.AUFBAU, n: 5, nTeile: 1, schritte: { "teil1-langsam": OHNE, "teil1-tempo": R(83) } };
+  mitProbe({ [kursKey("probe-lage", "lage0")]: alt }, (sp) => {
+    A.abgleichen(sp, T0, PROBE_LISTE);   // Startseite, noch vor dem Öffnen der Übungsseite
+    assert.deepEqual([raenge(sp, PL), raenge(sp, PT)], [["bronze"], ["bronze"]]);
+    oeffnen();
+    assert.deepEqual(A.abgleichen(sp, T1, PROBE_LISTE).neu, [{ id: PT, rang: "silber" }], "„Teil 1 im Tempo“ mit 83 % war das ganze Stück");
+    assert.deepEqual([raenge(sp, PL), raenge(sp, PT)], [["bronze"], ["bronze", "silber"]]);
+    assert.equal(abz(sp).erreicht[PL].bronze, Z0, "das Datum bleibt");
+    assert.equal(finde(sp, PL, PROBE_LISTE).naechster.rang, "silber");
+  });
+});
+
+test("Ohne Teil-Schritte: nie geübt, aber geöffnet – kein Rang und kein „Seite öffnen“; `nTeile` fehlt – unbekannt wie bisher", () => {
+  mitProbe({}, (sp) => {
+    oeffnen();
+    for (const m of medaillen(sp, PROBE_LISTE).filter((x) => x.bereich === "stuecke")) {
+      assert.equal(m.rang, null, m.id);
+      assert.doesNotMatch(m.naechster.text, /Übungsseite|0 von/, m.id);
+    }
+    assert.deepEqual(A.stueckStand(A.kursLesen(sp, "probe-lage", "lage0")), { bronze: false, silber: false, gold: false, teile: [0, 1], best: null });
+  });
+  const ohne = speicher({ [kursKey("probe-lage", "lage0")]: kurs({ "ganz-tempo": OHNE }) });
+  assert.equal(A.stueckStand(A.kursLesen(ohne, "probe-lage", "lage0")).teile, null);
+});

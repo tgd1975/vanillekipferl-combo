@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { stuecke } from "./stuecke.mjs";
 import { bereichAnfang, taktGrenze } from "../docs/js/uebung.js";
 import { mitKopfhoerern, schritte, stand, standText, eintragen, geschafft, naechster, nachSchritt, zuerstLangsamText, gruppen, TEILE_STAND, AUFBAU, merkeAnzahl,
-  eintraege, verweisText, stelleLabel, stellenName, davorText, anStelle, anzahlTeile, platz, vorSchritt } from "../docs/js/kurs.js";
+  eintraege, verweisText, stelleLabel, stellenName, davorText, anStelle, anzahlTeile, platz, vorSchritt, einTeil, uebernimmEinTeil } from "../docs/js/kurs.js";
 
 const song = JSON.parse(readFileSync(new URL("../docs/songs/stille-nacht.json", import.meta.url)));
 const part = (id) => song.parts.find((p) => p.id === id);
@@ -24,7 +24,7 @@ for (const s of stuecke) {
   test(`${s.id}: Lernpfad – jede Stimme hat Teile mit Aufnahme, Bereiche liegen im Stück`, () => {
     for (const p of s.parts) {
       const teile = schritte(s, p).filter((x) => /^teil\d+-langsam$/.test(x.id));
-      assert.ok(teile.length >= 1, p.id);
+      assert.ok(einTeil(s) ? teile.length === 0 : teile.length >= 1, p.id);
       for (const t of teile) {
         assert.ok(t.from >= 0 && t.to <= s.length + 1e-6 && t.to > t.from, `${p.id} ${t.id}`);
         assert.ok(t.aufnahme);
@@ -130,7 +130,8 @@ test("Zusammensetzen für 1 bis 8 Teile: Kennungen, Namen und Takte; bis drei Te
     const g = schritte(k, p).filter((x) => /^zusammen\d+-langsam$/.test(x.id));
     assert.deepEqual(g.map((x) => x.titel.match(/\((T\d+–\d+)\)/)[1]), takte, `${n} Teile`);
     assert.deepEqual(g.map((x) => x.id), takte.map((_, i) => `zusammen${i + 1}-langsam`), `${n} Teile`);
-    assert.equal(schritte(k, p).length, 1 + 2 * (Number(n) + takte.length + 1), `${n} Teile`);
+    const teilSchritte = Number(n) === 1 ? 0 : Number(n);   // ein einziger Teil ist das ganze Stück (einTeil): kein „Teil 1“
+    assert.equal(schritte(k, p).length, 1 + 2 * (teilSchritte + takte.length + 1), `${n} Teile`);
   }
   const { song: k, part: p } = kunst(5), l = schritte(k, p);
   const a = l.find((x) => x.id === "zusammen1-langsam"), b = l.find((x) => x.id === "zusammen2-tempo");
@@ -345,7 +346,7 @@ test("Karte „weiter üben“: Text aus Stimme, Stück und Stand wie auf den Ka
 // Meldung: „es fehlen zwischen teil 12 und teil 13 noch die takte 50, 51, 52“ – wo ein notengleicher Teil (oder eine
 // notengleiche Zusammensetz-Gruppe) zusammengelegt ist, muss in der Schrittliste an seiner Stelle ein Verweis stehen.
 const ART = { Langsam: "langsam", "Im Tempo": "tempo" };
-const stelleDerTeile = (s) => s.phrases.map((ph) => [bereichAnfang(s, ph.from), taktGrenze(s, ph.to + 1)]);
+const stelleDerTeile = (s) => (einTeil(s) ? [] : s.phrases.map((ph) => [bereichAnfang(s, ph.from), taktGrenze(s, ph.to + 1)]));   // einTeil: nur das ganze Stück
 // die Zusammensetz-Gruppen des Lieds (ohne eine über das ganze Stück)
 const stelleDerGruppen = (s) => gruppen(s.phrases.length).map(([a, b]) => [bereichAnfang(s, s.phrases[a].from), taktGrenze(s, s.phrases[b].to + 1)])
   .filter(([from, to]) => from > 1e-6 || to < s.length - 1e-6);
@@ -524,4 +525,107 @@ test("„weiter ▶“ und „zurück“ an einer Verweis-Stelle zählen von der
   assert.equal(zur(zwei, m), "zusammen1-langsam");
   // ganz vorn gibt es kein Zurück
   assert.equal(vorSchritt(eins, eins[0]), null);
+});
+
+// ---------------------------------------------------------------- ein einziger Teil über das ganze Stück (die Lagenübungen, 2026-12-26)
+// Künstliches Stück: acht Takte zu vier Vierteln, je Takt ein Ton; `teile` als [von, bis]
+function uebung(teile, { pickup = 0, toene = (i) => 60 + i } = {}) {
+  const notes = Array.from({ length: 32 }, (_, i) => ({ t: pickup + i, d: 1, m: toene(i) }));
+  return { id: "probe-lage", barLength: 4, pickup, length: pickup + 32, tempo: 72,
+    phrases: teile.map(([from, to]) => ({ name: `Takt ${from}–${to}`, from, to })), parts: [{ id: "lage0", kind: "fretted", notes }] };
+}
+const ids = (s) => schritte(s, s.parts[0]).map((x) => x.id);
+const NUR_GANZ = ["anhoeren", "ganz-langsam", "ganz-tempo"];
+const MIT_TEIL = ["anhoeren", "teil1-langsam", "ganz-langsam", "teil1-tempo", "ganz-tempo"];
+
+test("Ein Teil, so lang wie das Stück: kein „Teil 1“, nur Anhören und das ganze Stück langsam und im Tempo (auch mit Auftakt)", () => {
+  for (const s of [uebung([[1, 8]]), uebung([[1, 8]], { pickup: 1 })]) {
+    assert.equal(einTeil(s), true);
+    assert.deepEqual(ids(s), NUR_GANZ);
+    const l = schritte(s, s.parts[0]);
+    assert.equal(anzahlTeile(l), 0);
+    assert.ok(l.every((x) => !x.davor && !x.danach));
+    // „weiter ▶“ und das Pedal: erst langsam, dann im Tempo
+    const st = { schritte: { anhoeren: { geuebt: true } } };
+    assert.equal(naechster(l, st).id, "ganz-langsam");
+    assert.equal(nachSchritt(l, st, l[0]).id, "ganz-langsam");
+    assert.equal(nachSchritt(l, st, l[1]).id, "ganz-langsam", "der einzige offene langsame: man bleibt");
+    st.schritte["ganz-langsam"] = OK;
+    assert.equal(nachSchritt(l, st, l[1]).id, "ganz-tempo");
+    assert.equal(vorSchritt(l, l[2]).id, "ganz-langsam");
+  }
+});
+
+test("Deckt der eine Teil nicht alles ab oder hat das Stück mehrere Teile, bleiben die Teil-Schritte", () => {
+  for (const s of [uebung([[1, 7]]), uebung([[2, 8]]), uebung([[1, 4]])]) {
+    assert.equal(einTeil(s), false);
+    assert.deepEqual(ids(s), MIT_TEIL);
+  }
+  const zwei = uebung([[1, 4], [5, 8]], { toene: (i) => 60 + (i % 16) });   // notengleich: zu einem Schritt zusammengelegt
+  assert.equal(einTeil(zwei), false);
+  assert.deepEqual(ids(zwei), MIT_TEIL);
+  assert.equal(einTeil(song), false);
+  assert.equal(ids({ ...song, parts: [part("sopran")] }).length, 21);
+});
+
+function mitSpeicher(f) {
+  const sp = new Map();
+  globalThis.localStorage = { getItem: (k) => sp.get(k) ?? null, setItem: (k, v) => sp.set(k, v) };
+  try { f(sp); } finally { delete globalThis.localStorage; }
+}
+const alterStand = (schritte) => JSON.stringify({ teile: TEILE_STAND, aufbau: AUFBAU, n: 5, nTeile: 1, fertig: true, schritte });
+const R = (best, datum = "2026-12-20") => ({ geuebt: true, mitMikro: true, best, letzt: best, sterne: best >= 95 ? 3 : best >= 80 ? 2 : best >= 60 ? 1 : 0, datum });
+const OHNE = { geuebt: true, datum: "2026-12-21" };
+
+test("Alte Ergebnisse von „Teil 1“ gehen an „Das ganze Stück“: das bessere gewinnt, in beide Richtungen", () => {
+  const s = uebung([[1, 8]]), p = s.parts[0], key = `vk.kurs.${s.id}.${p.id}`;
+  const faelle = [
+    ["Teil 1 besser", R(96, "2026-12-20"), R(70, "2026-12-22"), { best: 96, sterne: 3, letzt: 70, datum: "2026-12-22", mitMikro: true }],
+    ["Ganzes Stück besser", R(62), R(88), { best: 88, sterne: 2, mitMikro: true }],
+    ["nur Teil 1", R(85), undefined, { best: 85, sterne: 2, mitMikro: true }],
+    ["nur ohne Mikrofon", OHNE, undefined, { mitMikro: undefined }],
+    ["ohne Mikrofon geschafft, Aufnahme darunter: bleibt geschafft", OHNE, R(50), { best: 50, sterne: 0, mitMikro: false }],
+    ["umgekehrt", R(50), OHNE, { best: 50, sterne: 0, mitMikro: false }],
+    ["ohne Mikrofon und ★★", OHNE, R(81), { best: 81, sterne: 2, mitMikro: true }],
+  ];
+  for (const [name, teil, ganz, soll] of faelle) mitSpeicher((sp) => {
+    sp.set(key, alterStand({ anhoeren: OHNE, "teil1-langsam": teil, ...(ganz && { "ganz-langsam": ganz }), "teil1-tempo": R(90) }));
+    uebernimmEinTeil(s, p);
+    const st = stand(s, p);
+    assert.deepEqual(Object.keys(st.schritte).sort(), ["anhoeren", "ganz-langsam", "ganz-tempo"], name);
+    for (const [feld, wert] of Object.entries(soll)) assert.equal(st.schritte["ganz-langsam"][feld], wert, `${name}: ${feld}`);
+    assert.equal(st.schritte["ganz-tempo"].best, 90, name);
+    assert.equal(st.schritte["ganz-langsam"].geuebt, true, name);
+    const l = schritte(s, p);
+    // was vorher in einem der beiden geschafft war, ist es noch
+    if ([teil, ganz].some((r) => r && geschafft({ id: "x", aufnahme: true }, { schritte: { x: r } }))) assert.ok(geschafft(l[1], st), name);
+    assert.equal(st.fertig, true, name);
+    // die Kachel zählt keinen Schritt doppelt
+    merkeAnzahl(s, p, l.length, anzahlTeile(l));
+    const danach = stand(s, p);
+    assert.equal(danach.n, 3, name);
+    assert.equal(danach.nTeile, 0, name);
+    uebernimmEinTeil(s, p);
+    assert.deepEqual(stand(s, p), danach, `${name}: ein zweites Öffnen ändert nichts`);
+  });
+});
+
+test("Kachel: nach der Übernahme „3 von 3 Schritten“ statt der alten fünf", () => {
+  mitSpeicher((sp) => {
+    const s = uebung([[1, 8]]), p = s.parts[0];
+    sp.set(`vk.kurs.${s.id}.${p.id}`, JSON.stringify({ teile: TEILE_STAND, aufbau: AUFBAU, n: 5, schritte: { anhoeren: OHNE, "teil1-langsam": R(90), "ganz-langsam": R(90), "teil1-tempo": R(90), "ganz-tempo": R(90) } }));
+    assert.equal(standText(s, p), "5 von 5 Schritten");
+    uebernimmEinTeil(s, p);
+    merkeAnzahl(s, p, 3, 0);
+    assert.equal(standText(s, p), "3 von 3 Schritten");
+  });
+});
+
+test("Mit Teil-Schritten wird nichts übernommen", () => {
+  for (const s of [uebung([[1, 4]]), song]) mitSpeicher((sp) => {
+    const p = s.parts[0], vorher = alterStand({ "teil1-langsam": R(90) });
+    sp.set(`vk.kurs.${s.id}.${p.id}`, vorher);
+    uebernimmEinTeil(s, p);
+    assert.equal(sp.get(`vk.kurs.${s.id}.${p.id}`), vorher);
+  });
 });
