@@ -101,9 +101,8 @@ grep -rn "konzept/[a-z/-]*\.md" . --exclude-dir=.git --exclude-dir=node_modules
 
 Treffer in `README.md`, im README des Stück-Ordners, in `TODO.md` (nur der Pfad in den Links, sonst nichts an den
 Zeilen), unter `.claude/` und in Kommentaren im Code. Liegt ein Verweis unter `docs/` (etwa ein Kommentar in
-`viewer.js`), gilt danach der Stempel: `python3 tools/stempel.py` und `node --test tests/*.test.mjs` vor dem Commit
-(Skill `veroeffentlichen`). Relative Links in der Konzeptdatei selbst (`../…`) prüfen: ein Ordner tiefer heißt eine
-Ebene mehr.
+`viewer.js`), gilt danach der Stempel: `python3 tools/stempel.py`, die Tests wie im Skill `veroeffentlichen`. Relative
+Links in der Konzeptdatei selbst (`../…`) prüfen: ein Ordner tiefer heißt eine Ebene mehr.
 
 Wird ein Konzept in einem anderen Zweig umgesetzt, verschiebt man die Datei dort erst zum Schluss – sonst
 kollidieren zwei Zweige an derselben Datei. Das Verschieben in `erledigt/` ist der letzte Commit der Umsetzung.
