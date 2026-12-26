@@ -216,7 +216,9 @@ test("Durchlauf mit dem Tasten-Fehler von früher: die Regel der Tasten (nur Tim
   const falsch = {}; zielNoten(harp).forEach((_, i) => { falsch[i] = -7; });
   const r = durchlauf(harp, falsch);
   assert.equal(r.noten.filter((x) => x.urteil === "ok").length, 0);
-  assert.equal(r.summary.pct, 0);
+  // kein Ton richtig; der Rhythmus zählt für sich (E-7)
+  assert.equal(r.summary.ok, 0);
+  assert.equal(r.summary.toene, 0);
 });
 
 // ------------------------------------------------------------------ Atemzeichen, Hinweis im Kopf, schmale Fassung, Symbol

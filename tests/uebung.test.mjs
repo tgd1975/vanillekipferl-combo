@@ -204,7 +204,7 @@ test("Lernpfad: Teil 1 beginnt mit dem Auftakt und heißt weiter T1–3, später
 });
 
 test("Bewertung: schwierigste Stelle zählt ab dem Ende des Auftakts, im Auftakt heißt sie Auftakt (0)", () => {
-  const r = (t, stufe) => ({ n: { t, d: 0.25 }, stufe });
+  const r = (t, stufe) => ({ n: { t, d: 0.25 }, stufe, punkte: { zeit: { ok: 1, near: 0.5, bad: 0 }[stufe], ton: null } });
   const s = VIERVIERTEL;
   let z = zusammenfassung([r(0, "bad"), r(0.25, "ok"), r(0.5, "ok"), r(1.25, "ok")], { kind: "voice" }, s.barLength, s.pickup);
   assert.equal(z.schwersterTakt, 0);

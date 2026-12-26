@@ -60,6 +60,21 @@ async function startseiteMitZuletzt(p) {
   await p.waitForSelector("#weiter:not([hidden])");
   await p.waitForTimeout(300);
 }
+// Nach einer Aufnahme (Chrome liefert ein künstliches Mikrofon): der Kopf wächst um die Zusammenfassung, die zuletzt gespielte
+// Notenzeile muss trotzdem zwischen Kopf und Leiste zu sehen sein. Tempo weit über dem Regler, damit die Prüfung rasch ist;
+// `abbruch`: mitten im Stück „Stopp“.
+const nachAufnahme = (abbruch) => async (p) => {
+  await p.evaluate(() => localStorage.setItem("vk.mikro", JSON.stringify({ geprueft: true, noise: 0.002 })));
+  await p.click("#schrittName");
+  await p.locator("#schrittListe button", { hasText: "Das ganze Stück – langsam" }).first().click();
+  await p.evaluate(() => { VKV.tempo = 300; });
+  await p.click("#recBtn");
+  if (abbruch) await p.waitForFunction(() => VKV.lauf && VKV.pos > VKV.song.length * 0.5, null, { timeout: 30000 });
+  await p.evaluate((abbruch) => { window.__gespielt = abbruch ? VKV.pos : VKV.song.length; }, abbruch);
+  if (abbruch) await p.click("#recBtn");
+  await p.waitForFunction(() => !VKV.lauf && !document.getElementById("zusammenfassung").hidden, null, { timeout: 60000 });
+  await p.waitForTimeout(1200);   // das Rollen zur Zeile ist weich
+};
 // Gesangstrainer: Einstellungen sind immer eingeklappt; zum Wählen auf, Übung tippen, wieder zu (wie die Spielenden)
 const uebung = (v) => async (p) => { await p.click("#wahlKopf"); await p.click(`#uebung [data-v=${v}]`); await p.click("#wahlKopf"); await p.waitForTimeout(300); };
 // Stimmlage messen: Mikro-Check als erledigt vormerken, damit „Start“ gleich misst (Chrome liefert ein künstliches Mikrofon);
@@ -308,6 +323,8 @@ const SEITEN = [
   { name: "Übung sopran · Mikro-Check Schritt 1", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#ampel") },
   { name: "Übung sopran · Mikro-Check Schritt 2", url: `${SN}&part=sopran`, warte: "#pages svg",
     vorher: async (p) => { await p.click("#ampel"); await p.click("dialog.mc [data-a=ein]"); await p.waitForSelector("dialog.mc [data-a=weiter]"); await p.waitForTimeout(500); } },
+  { name: "Übung sopran · nach der Aufnahme", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: nachAufnahme(false), nachAufnahme: true },
+  { name: "Übung sopran · nach der Aufnahme, mittendrin gestoppt", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: nachAufnahme(true), nachAufnahme: true },
   { name: "Übung gitarre", url: `${SN}&part=gitarre`, warte: "#pages svg" },
   { name: "Übung schuettelei", url: `${SN}&part=schuettelei`, warte: "#pages iframe", schuettelei: true },
   { name: "Übung ohne Stimme", url: SN, warte: "#pages svg" },
@@ -808,6 +825,8 @@ function messen(MIN) {
         if (!await p.evaluate(() => matchMedia("(pointer: coarse)").matches)) sage("  [Warnung] pointer: coarse trifft nicht zu");
         if (s.vorher) await s.vorher(p);
         const m = await p.evaluate(messen, { hoehe: MIN_HOEHE, abstand: MIN_ABSTAND, breite: f.w, format: f.name, abzReihe: ABZ_REIHE_PLATZ, filmKarte: FILM_KARTE_PLATZ });
+        // quer kürzt viewer.css den langen Namen „Das ganze Stück“ in der Kopfzeile mit „…“ – gewollt
+        if (s.nachAufnahme) m.ragt = m.ragt.filter((t) => !t.startsWith("button#schrittName"));
         const werte = [];
         if (m.kopf != null) werte.push(`Kopf ${m.kopf}`);
         if (m.kopfbereich != null) werte.push(`Kopf+Schritt-Zeile ${m.kopfbereich}`);
@@ -831,6 +850,23 @@ function messen(MIN) {
         if (m.stuecke) werte.push(m.stuecke);
         if (m.abzReihePlatz) werte.push(`Abzeichen-Reihe braucht ${m.abzReihePlatz}px`);
         if (m.filmKartePlatz) werte.push(`Film-Karte braucht ${m.filmKartePlatz}px`);
+        if (s.nachAufnahme) {   // zuletzt gespielte Zeile samt Rückmelde-Streifen und Liedtext zwischen Kopf und Leiste
+          const a = await p.evaluate(() => {
+            const z = VKV.systems.filter((x) => x.t0 < window.__gespielt - 1e-3).at(-1), r = z.el.getBoundingClientRect();
+            const leiste = document.querySelector(".randleiste").getBoundingClientRect();
+            return { oben: Math.round(document.querySelector(".kopfbereich").getBoundingClientRect().bottom), unten: Math.round(leiste.top),
+              top: Math.round(r.top + Math.min(z.lane.top, z.top) * r.width), bot: Math.round(r.top + z.bottom * r.width) };
+          });
+          werte.push(`gespielte Zeile ${a.top}–${a.bot} in ${a.oben}–${a.unten}px`);
+          if (a.top < a.oben - 1) m.sonst.push(`Nach der Aufnahme liegt die zuletzt gespielte Zeile unter dem Kopf (Zeile ab ${a.top}px, Kopf bis ${a.oben}px)`);
+          // ist die Zeile höher als der Platz, darf sie unten überstehen – dann muss sie oben anstehen
+          if (a.bot > a.unten + 1 && a.top > a.oben + 20) m.sonst.push(`Nach der Aufnahme reicht die zuletzt gespielte Zeile unter die Leiste (bis ${a.bot}px, Leiste ab ${a.unten}px)`);
+          // wie die Adressleiste am Handy: nur die Höhe ändert sich – dann darf die Seite nicht zum Strich springen
+          const y = await p.evaluate(() => Math.round(scrollY));
+          await p.setViewportSize({ width: f.w, height: f.h - 50 }); await p.waitForTimeout(500);
+          const y2 = await p.evaluate(() => Math.round(scrollY));
+          if (Math.abs(y2 - y) > 2) m.sonst.push(`Nach der Aufnahme springt die Seite, wenn sich nur die Fensterhöhe ändert (${y}px → ${y2}px)`);
+        }
         if (s.schuettelei) {
           const k = m.schuettelei;
           if (!k) m.sonst.push("Schüttelei: die Karte fehlt");

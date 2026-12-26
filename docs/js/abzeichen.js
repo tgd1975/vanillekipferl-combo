@@ -20,14 +20,14 @@
 // bei jedem Öffnen gerechnet – bis auf `sequenzen`: Konzept 4.2/E-10 verlangt „geprüft im Moment der Kritik mit der aktuellen Einstellung“, das
 // geht aus den Bestwerten (die auch „locker“ enthalten) nicht zurück. Alte Bestwerte werden einmal übernommen („zählen, wie sie sind“, 7.3).
 
-import { SEQUENZEN } from "./tonziel.js?v=c1818d1e";
-import { punkteLesen } from "./kritik.js?v=c1818d1e";
-import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=c1818d1e";
-import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=c1818d1e";
-import { sterne } from "./bewertung.js?v=c1818d1e";
-import { TEILE_STAND } from "./kurs.js?v=c1818d1e";
-import * as G from "./griffbrett.js?v=c1818d1e";
-import * as N from "./notenlesen.js?v=c1818d1e";
+import { SEQUENZEN } from "./tonziel.js?v=8d843b57";
+import { punkteLesen } from "./kritik.js?v=8d843b57";
+import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=8d843b57";
+import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=8d843b57";
+import { sterne } from "./bewertung.js?v=8d843b57";
+import { TEILE_STAND } from "./kurs.js?v=8d843b57";
+import * as G from "./griffbrett.js?v=8d843b57";
+import * as N from "./notenlesen.js?v=8d843b57";
 
 export const KEY = "vk.abzeichen";
 export const PUNKTE_KEY = "vk.gesang.punkte";
@@ -37,7 +37,7 @@ export const RANG_ZAHL = { bronze: 1, silber: 2, gold: 3 };
 export const SEQ_GRENZE = 80;   // Punkte, ab denen eine Sequenz zählt (E-12; Startwert)
 export const SEQ_GENAU = ["normal", "streng"];   // Genauigkeit, die zählt (E-10)
 export const LIED_GRENZE = { bronze: 60, silber: 80, gold: 95 };   // Punkte „Lied gesungen“ (E-12; Startwerte)
-export const STUECK_PROZENT = { silber: 80, gold: 95 };            // Anteil getroffener Töne „Ganzes Stück“, langsam wie im Tempo (★★ und ★★★ der Übungsseite; Test gleicht mit `sterne` ab)
+export const STUECK_PROZENT = { silber: 80, gold: 95 };            // Gesamtwert (Rhythmus und Töne) „Ganzes Stück“, langsam wie im Tempo (★★ und ★★★ der Übungsseite; Test gleicht mit `sterne` ab)
 export const KURS_KEY = "vk.kurs.";
 
 // ---------------------------------------------------------------- Zeit und Datum

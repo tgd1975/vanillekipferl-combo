@@ -5,11 +5,11 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=c1818d1e"></script>
+<script src="../js/thema.js?v=8d843b57"></script>
 <title>Die Rückmeldung · Handbuch · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../style.css?v=c1818d1e">
-<link rel="stylesheet" href="../kopf.css?v=c1818d1e">
-<link rel="stylesheet" href="handbuch.css?v=c1818d1e">
+<link rel="stylesheet" href="../style.css?v=8d843b57">
+<link rel="stylesheet" href="../kopf.css?v=8d843b57">
+<link rel="stylesheet" href="handbuch.css?v=8d843b57">
 </head>
 <body class="hb">
 <header class="kopf">
@@ -34,8 +34,9 @@
   </nav>
   <main>
     <h1>Die Rückmeldung</h1>
-    <p class="lead">Beim Aufnehmen hört der Trainer über das Mikrofon mit und bewertet jede Note: kam sie zur rechten
-      Zeit, und – bei Gesang und Saiteninstrumenten – war es der richtige Ton? Das Ergebnis steht direkt im Blatt.</p>
+    <p class="lead">Beim Aufnehmen hört der Trainer über das Mikrofon mit und bewertet jede Note zweimal: kam sie zur
+      rechten Zeit, und – bei Gesang, Saiteninstrumenten und Mundharmonika – war es der richtige Ton? Auch die Pausen
+      prüft er. Der Rhythmus zählt dabei doppelt. Das Ergebnis steht direkt im Blatt.</p>
 
     <h2 id="streifen">Der Streifen über jeder Notenzeile</h2>
     <p>Über jeder Notenzeile ist Platz für die Rückmeldung. Solange du die Zeile noch nicht aufgenommen hast, bleibt er
@@ -44,19 +45,24 @@
       <li><b>Je Note ein Abschnitt</b>, genau über der Note. Seine Höhe folgt deiner Lautstärke: laut = breit,
         leise = schmal.</li>
       <li><b>Die Farbe</b> sagt, wie es gepasst hat:
-        <span class="ok">grün</span> = getroffen,
+        <span class="ok">grün</span> = im Takt und richtig,
         <span class="near">orange</span> = knapp (etwas daneben, etwas zu früh oder zu spät),
-        <span class="bad">rot</span> = falscher Ton.</li>
+        <span class="bad">rot</span> = falscher Ton oder mindestens einen halben Schlag daneben. Sind Zeit und Ton beide
+        daneben, zählt für die Farbe das Schlechtere.</li>
       <li><b>Ein leerer, rot gestrichelter Rahmen</b> heißt: Hier hat der Trainer dich nicht gehört.</li>
+      <li><b>Pausen</b> haben ein eigenes, gestricheltes Feld mit dem Pausenzeichen (siehe <a href="#pausen">Pausen</a>).</li>
       <li><b>Ein Zeichen</b> unten links in jedem Abschnitt sagt, was los war (siehe unten).</li>
     </ul>
 
     <h3 id="zeichen">Die Zeichen</h3>
     <div class="tab"><table>
       <tr><th>Zeichen</th><th>Bedeutung</th></tr>
-      <tr><td><span class="ok">✓</span></td><td class="lang">getroffen – richtiger Ton zur rechten Zeit</td></tr>
-      <tr><td><span class="near">⏱</span></td><td class="lang">richtiger Ton, aber zu früh oder zu spät – auch dann, wenn er so spät kommt, dass schon
-        die nächste Note dran ist</td></tr>
+      <tr><td><span class="ok">✓</span></td><td class="lang">ganz richtig – richtiger Ton zur rechten Zeit</td></tr>
+      <tr><td><span class="near">⏱</span></td><td class="lang">knapp zu früh oder zu spät</td></tr>
+      <tr><td><span class="bad">⏱</span></td><td class="lang">mindestens einen halben Schlag zu früh oder zu spät – der Hinweis sagt, wie weit, in
+        Notenwerten: „eine halbe Note zu spät“. Auch dann, wenn der richtige Ton so spät kommt, dass schon die nächste Note
+        dran ist.</td></tr>
+      <tr><td><span class="near">⏱↓</span></td><td class="lang">Zeit und Ton daneben: zuerst die Uhr, dann der Pfeil</td></tr>
       <tr><td><span class="near">↑</span> <span class="near">↓</span></td><td class="lang">knapp zu hoch bzw. zu tief</td></tr>
       <tr><td><span class="bad">↑</span> <span class="bad">↓</span></td><td class="lang">falscher Ton, zu hoch bzw. zu tief</td></tr>
       <tr><td><span class="bad">–</span></td><td class="lang">nicht gehört</td></tr>
@@ -65,8 +71,8 @@
     <h3 id="blasen">Hinweise an der Stelle</h3>
     <ul>
       <li>Nach der Aufnahme steht über jeder Zeile, in der etwas nicht gepasst hat, eine <b>Sprechblase</b> an der
-        schlimmsten Stelle, mit Takt: „T5: Einsatz zu spät“. Töne im Auftakt (vor dem ersten vollen Takt) heißen
-        „Auftakt“: „Auftakt: Einsatz zu früh“.</li>
+        schlimmsten Stelle, mit Takt: „T5: eine Viertel zu spät“ oder „T5: Einsatz zu spät, etwas zu tief“. Töne im
+        Auftakt (vor dem ersten vollen Takt) heißen „Auftakt“: „Auftakt: Einsatz zu früh“.</li>
       <li><b>Einen Streifen antippen</b> zeigt den Hinweis zu genau dieser Note. Die Tippfläche ist am Handy mindestens
         44 Pixel hoch, größer als der Streifen selbst; wo kein Urteil steht, setzt der Tipp den Strich wie ein Tipp ins
         Blatt.</li>
@@ -83,15 +89,36 @@
       <li>Ob du in der Oktave der Noten singst oder eine Oktave höher oder tiefer, ist egal.</li>
     </ul>
 
-    <h2 id="zusammenfassung">Das Ergebnis nach der Aufnahme</h2>
-    <p>Unter der Schrittzeile erscheint eine Zeile wie:</p>
-    <p class="tipp"><span class="stern">★★☆</span> <b>12 von 14 Tönen getroffen (86 %) · schwierigste Stelle: Takt 7</b>
-      <span class="k">üben</span></p>
+    <h2 id="pausen">Pausen</h2>
+    <p>Wo in deinen Noten eine Pause steht, sollst du still sein. Im Streifen hat jede Pause ein eigenes Feld:
+      <span class="ok">✓</span> = still, <span class="bad">✕</span> (rot, schraffiert) = da war etwas zu hören: „Pause –
+      hier still sein“, bei Gitarre, Ukulele und E-Bass „Saiten abdämpfen“.</p>
     <ul>
-      <li><b>Sterne</b> nur, wenn die Aufnahme ein ganzer Lernpfad-Schritt war (siehe
-        <a href="lernpfad.html#sterne">Sterne</a>).</li>
-      <li><b>Getroffen</b> heißt grün. Gezählt werden Töne, beim Klavier Anschläge, bei der Schüttelei Schüttler.</li>
-      <li><b>Schwierigste Stelle</b> ist der Takt mit dem kleinsten Anteil grüner Noten.
+      <li>Kurzes Ausklingen ist erlaubt (rund 0,2 s beim Singen und am Klavier, 0,15 s bei Saiten und Schüttelei, in kurzen
+        Pausen weniger). Atmen und Rauschen zählen nicht, außer bei der Schüttelei – dort zählt jedes laute Geräusch.</li>
+      <li>Kam der Ton vor der Pause zu spät oder der danach zu früh, zählt das nur bei diesem Ton, nicht noch einmal bei
+        der Pause.</li>
+      <li>Ein <b>graues Feld ohne Zeichen</b> heißt: nicht gewertet – die Pause ist zu kurz (beim Singen unter etwa 0,36 s),
+        ein Ton daneben hat sie verbraucht, das Metronom klingt ohne Kopfhörer mit hinein, oder rundherum wurde nichts
+        gespielt.</li>
+      <li>Eine gewertete Pause zählt beim Rhythmus wie eine Note.</li>
+    </ul>
+
+    <h2 id="zusammenfassung">Das Ergebnis nach der Aufnahme</h2>
+    <p>Unter der Schrittzeile erscheinen zwei Zeilen wie:</p>
+    <p class="tipp"><span class="stern">★★☆</span> <b>12 von 14 Tönen ganz richtig (gesamt 87 %) · schwierigste Stelle: Takt 7</b>
+      <span class="k">üben</span><br>Rhythmus 90 % · Töne 82 %</p>
+    <ul>
+      <li><b>Rhythmus</b> bewertet, wann die Töne kommen (und die Pausen), <b>Töne</b>, ob sie stimmen: je 1 Punkt, wenn
+        es passt, ½, wenn es knapp ist, 0 ab einem halben Schlag bzw. bei einem falschen oder fehlenden Ton. Ein falscher
+        Ton im Takt hat also den vollen Rhythmuspunkt. Beim Singen und auf der Mundharmonika muss die Stimme bei jedem neuen
+        Ton auch wirklich ansetzen oder den Ton wechseln, sonst heißt es „kein neuer Einsatz zu hören“ und der Rhythmuspunkt
+        fehlt. Beim Klavier und bei der Schüttelei gibt es nur den Rhythmus.</li>
+      <li><b>Gesamt</b> ist der Rhythmus doppelt und die Töne einfach: (2 × Rhythmus + Töne) / 3. Daraus werden die
+        <b>Sterne</b>, nur wenn die Aufnahme ein ganzer Lernpfad-Schritt war (siehe <a href="lernpfad.html#sterne">Sterne</a>).</li>
+      <li><b>Ganz richtig</b> heißt grün: Zeit und Ton passen. Gezählt werden Töne, beim Klavier Anschläge, bei der
+        Schüttelei Schüttler.</li>
+      <li><b>Schwierigste Stelle</b> ist der Takt, in dem die meisten Punkte verloren gehen.
         <span class="k">üben</span> stellt genau diesen Takt als Schleife ein, auf 70 % Tempo und „immer wieder von
         vorn“ – zum Ausbessern im <a href="lernpfad.html#frei">freien Üben</a>.</li>
     </ul>
@@ -103,7 +130,8 @@
       nicht (60 ms, geschätzt). <span class="k">Mikro-Check</span></p>
     <p>Meistens liegt es dann nicht an dir, sondern an der Zeit, die der Ton vom Gerät zum Ohr und zurück braucht.
       <span class="k">Mikro-Check</span> öffnet Schritt 4, dort neu messen und noch einmal aufnehmen. Der Trainer rechnet
-      nichts von selbst um – die Töne bleiben „zu spät“. Der Satz kommt erst ab sechs richtigen Tönen und nur, wenn sie
+      nichts von selbst um – die Töne bleiben „zu spät“, sind dann aber höchstens orange und zählen halb; die Pausen prüft
+      er an der verschobenen Stelle. Der Satz kommt erst ab sechs richtigen Tönen und nur, wenn sie
       von Anfang bis Ende ähnlich weit daneben liegen. Ist nur ein Stück verspätet oder wird es allmählich später, heißen
       diese Töne „zu spät“, der Satz bleibt weg.</p>
 
@@ -111,11 +139,11 @@
     <div class="tab"><table>
       <tr><th>Stimme</th><th>bewertet</th><th>typische Hinweise</th></tr>
       <tr><td>Gesang</td><td class="lang">Tonhöhe und Einsatz; Oktave egal</td>
-        <td class="lang">„Einsatz zu früh“, „Einsatz zu spät“, „etwas zu hoch“, „einen Halbton zu tief“, „hier warst du
-          nicht zu hören“</td></tr>
+        <td class="lang">„Einsatz zu früh“, „Einsatz zu spät“, „eine Viertel zu spät“, „etwas zu hoch“, „einen Halbton zu
+          tief“, „hier warst du nicht zu hören“</td></tr>
       <tr><td>Gitarre, Ukulele, E-Bass</td><td class="lang">Ton und Anschlag jeder Note</td>
         <td class="lang">„Ton fehlt – A-Saite, Bund 2“, „A-Saite Bund 3 gehört – gemeint ist Bund 2“, „etwas zu hoch –
-          Saite nachstimmen?“, „zu früh – warte auf den Schlag“, „zu spät“</td></tr>
+          Saite nachstimmen?“, „zu früh – warte auf den Schlag“, „zu spät“, „eine halbe Note zu spät“</td></tr>
       <tr><td>Mundharmonika</td><td class="lang">Ton und Einsatz jedes Tons; die Oktave muss stimmen (ein Halbton daneben ist falsch)</td>
         <td class="lang">„Loch 6 gehört – gemeint ist Loch −6“, „Ton fehlt – Loch −6“, „Einsatz zu früh“, „Einsatz zu spät“</td></tr>
       <tr><td>Klavier</td><td class="lang">nur das Timing jedes Anschlags (gleichzeitige Töne zählen als einer)</td>
@@ -133,7 +161,8 @@
     <ul>
       <li>Beim Abspielen und Aufnehmen <b>leuchtet das Ei auf, das gerade dran ist</b>.</li>
       <li>Nach der Aufnahme bekommt jedes Ei sein Zeichen: <span class="ok">✓</span>, <span class="near">⏱</span>
-        oder <span class="bad">–</span>. Ausgelassene Eier werden blass.</li>
+        (orange knapp, rot ab einem halben Schlag) oder <span class="bad">–</span>. Ausgelassene Eier werden blass.
+        Beim Feld „still!“ am Ende steht <span class="ok">✓</span> oder <span class="bad">✕</span>.</li>
       <li>Ein Ei antippen setzt die Stelle dorthin.</li>
     </ul>
 
@@ -141,6 +170,7 @@
     <div class="tab"><table>
       <tr><th></th><th>Gesang</th><th>Saiten</th><th>Klavier, Schüttelei</th></tr>
       <tr><td>rechtzeitig, wenn</td><td>bis 0,2 s daneben</td><td>bis 0,12 s daneben</td><td>bis 0,12 s daneben</td></tr>
+      <tr><td>rot, wenn</td><td colspan="3">mindestens einen halben Schlag daneben (nie enger als „rechtzeitig“)</td></tr>
       <tr><td>richtiger Ton, wenn</td><td>bis ¼ Ton (50 Cent) daneben</td><td>bis 40 Cent daneben</td><td>–</td></tr>
       <tr><td>„knapp“, wenn</td><td>bis einen Halbton (100 Cent) daneben</td><td>bis 80 Cent daneben</td><td>–</td></tr>
     </table></div>
@@ -173,6 +203,6 @@
     <a href="mikrofon.html">Mikrofon und Stimmgerät →</a>
   </nav>
 </div>
-<script src="handbuch.js?v=c1818d1e"></script>
+<script src="handbuch.js?v=8d843b57"></script>
 </body>
 </html>

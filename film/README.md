@@ -39,7 +39,7 @@ Layout-Prüfung, ein zweiter Bau) darum davor oder danach.
   zum Drehbuch, bricht es ab; geänderter Wortlaut oder Ton braucht den vollen Bau.
 - `--vorschau` nur die Vorschaubilder (brauchen nur die Bühne): `docs/film/vorschau.jpg` für die Filmseite und
   `docs/film/vorschau-quer.jpg` (640 × 360, derselbe Entwurf ohne die Titeltafel) für den Block auf der Startseite; kein
-  anderer Lauf schreibt sie. Nach einer Änderung am Bild also `--vorschau` aufrufen, danach `python3 tools/stempel.py`.
+  anderer Lauf schreibt sie. Nach einer Änderung am Bild also `--vorschau` aufrufen (gestempelt wird erst auf `main`, `tools/uebernehmen.py`).
 - `--filmseite` nur, was die Filmseite aus dem Drehbuch zeigt (ohne Chrome, Sprache und Ton); jeder volle Lauf macht es
   mit (außer `--vorschau`). Nach einer Änderung am Wortlaut oder an den Zeiten nötig – `tests/film.test.mjs` erinnert daran.
 

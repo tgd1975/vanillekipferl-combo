@@ -1,6 +1,6 @@
 # Konzept: Trainer neu – Notenblatt mit Aufnahme und Rückmeldung
 
-Stand: 2026-12-25 · Status: **umgesetzt** (Stufe 1–4, TD-4, 2026-12-20; Branch `trainer-neu`), Stufe 5 nur bei Bedarf – kommt sie, wandert die Datei zurück nach `offen/` · betrifft `docs/trainer/` und `docs/viewer/`
+Stand: 2026-12-26 · Status: **umgesetzt** (Stufe 1–4, TD-4, 2026-12-20; Branch `trainer-neu`), Stufe 5 nur bei Bedarf – kommt sie, wandert die Datei zurück nach `offen/` · betrifft `docs/trainer/` und `docs/viewer/`
 
 ## 1 Ziel
 
@@ -120,9 +120,14 @@ Antippen einer Note setzt wie bisher den Strich an diese Stelle; von dort wird a
 Über jeder Notenzeile ist Platz für einen Streifen; er erscheint, sobald dort aufgenommen wurde.
 
 - **Form:** die Hüllkurve der eigenen Aufnahme – man sieht, wo man gespielt oder gesungen hat und wo es still war.
-- **Farbe** je Note, über deren Dauer: **grün** = getroffen · **orange** = Ton richtig, aber zu früh oder zu spät,
-  bzw. Ton knapp daneben · **rot** = falscher Ton oder nicht gespielt · **grau** = dort wurde nicht aufgenommen.
-  Dazu je Note ein kleines Zeichen unter dem Streifen (✓, ⏱, ↑, ↓, –), damit es nicht allein an der Farbe hängt.
+- **Farbe** je Note, über deren Dauer: **grün** = im Takt und richtig · **orange** = knapp zu früh oder zu spät, bzw.
+  Ton knapp daneben · **rot** = ab einem halben Schlag daneben, falscher Ton oder nicht gespielt · **grau** = dort wurde
+  nicht aufgenommen. Jede Note hat zwei Urteile (Zeit, Ton); die Farbe zeigt das schlechtere. Dazu je Note ein kleines
+  Zeichen unter dem Streifen (✓, ⏱, ↑, ↓, –; ⏱ und Pfeil zugleich, wenn beides daneben ist), damit es nicht allein an
+  der Farbe hängt. *(Geändert am 2026-12-26, E-7 und E-8 – vorher ein Urteil je Note, „zu früh / zu spät“ immer orange.)*
+- **Pause:** jede Lücke in den Noten hat ein eigenes Feld – hohl und gestrichelt mit Pausenbalken, nie gefüllt wie eine
+  Note: **grün ✓** = still, **rot, schraffiert, ✕** = da war etwas zu hören, **grau ohne Zeichen** = nicht gewertet. Die
+  Note davor endet im Streifen an der Pause. Auf der Schüttelei-Karte steht das Zeichen beim Feld „still!“. (E-9)
 - **Gesang zusätzlich:** eine dünne Linie im Streifen zeigt den gesungenen Tonverlauf relativ zum Soll (Mitte =
   richtig, darüber = zu hoch, darunter = zu tief). So sieht man Anschleifen und Absacken.
 - **Hinweis an der Stelle:** Der Strich hält nicht an; nach der Aufnahme steht bei der schlechtesten Stelle jeder
@@ -133,11 +138,17 @@ Antippen einer Note setzt wie bisher den Strich an diese Stelle; von dort wird a
   | nicht gehört | „Ton fehlt – H-Saite, Bund 1“ | „hier warst du nicht zu hören“ | „Schüttler fehlt“ |
   | falscher Ton | „G-Saite Bund 2 gehört – gemeint ist Bund 0“ | „einen Ganzton zu tief“ | – |
   | knapp daneben | „etwas zu tief – Saite nachstimmen?“ | „etwas zu hoch“ | – |
-  | zu früh / zu spät | „zu früh – warte auf die Eins“ | „Einsatz zu spät“ | „zu früh“ / „zu spät“ |
+  | knapp zu früh / zu spät | „zu früh – warte auf den Schlag“ / „zu spät“ | „Einsatz zu spät“ | „zu früh“ / „zu spät“ |
+  | ab einem halben Schlag | „eine Viertel zu spät“ | „eine halbe Note zu früh“ | „eine Achtel zu spät“ |
+  | kein neuer Ton angesetzt | – | „kein neuer Einsatz zu hören“ | – |
+  | Zeit und Ton daneben | „zu spät, etwas zu tief – …“ (Timing zuerst) | ebenso | – |
+  | Pause verletzt | „Pause – hier still sein: Saiten abdämpfen“ | „Pause – hier still sein“ | „Pause – hier still sein“ |
+  | Pause still / nicht gewertet | „Pause: still ✓“ / „Pause – zu kurz, um sie zu prüfen“ (bzw. „das Metronom klingt mit“, „der Ton davor kam zu spät“, „der Ton danach kam zu früh“) | ebenso | ebenso |
 
-- **Zusammenfassung** in einer Zeile unter der Kopfzeile nach jeder Aufnahme: „14 von 17 Tönen getroffen ·
-  schwierigste Stelle: Takt 4 [üben]“. „üben“ setzt die Schleife auf diesen Takt und das Tempo auf 70 % des
-  Originals.
+- **Zusammenfassung** unter der Kopfzeile nach jeder Aufnahme: „14 von 17 Tönen ganz richtig (gesamt 86 %) ·
+  schwierigste Stelle: Takt 4 [üben]“, darunter „Rhythmus 90 % · Töne 79 %“ (Klavier und Schüttelei nur „Rhythmus“,
+  ohne „gesamt“). „ganz richtig“ zählt die Noten, bei denen Zeit und Ton passen (vorher „getroffen“ – das widersprach „Töne 100 %“). „üben“ setzt die Schleife auf diesen Takt
+  und das Tempo auf 70 % des Originals.
 - Sprechblasen von selbst: **eine je Notenzeile** (entschieden, E-4).
 - Eine neue Aufnahme ersetzt den Streifen im aufgenommenen Bereich; der Rest bleibt stehen. So lässt sich eine
   Stelle ausbessern, bis die Zeile grün ist.
@@ -215,8 +226,9 @@ Besitzers, „wenn die teil 1 geich dem ganzen stück ist, dann entfernen wir do
   Stück und hab schon wieder alles mit Musik … default sollte von keinen Kopfhörern ausgehen“.)*
 - **Anfangston:** Wahlweise spielt der Trainer vor dem Einzählen den ersten eigenen Ton (bei Akkorden den ersten
   Anschlag) 1,2 s lang vor; er gilt nicht als Aufnahme. Voreinstellung: an für Gesang, aus für Instrumente.
-- **Sterne** nach jeder Aufnahme eines Schritts: ★ ab 60 %, ★★ ab 80 %, ★★★ ab 95 % getroffener Töne (Startwerte);
-  es zählt das beste Ergebnis. Mit ★★ gilt der Schritt als geschafft, „weiter“ wird dann der hervorgehobene Knopf,
+- **Sterne** nach jeder Aufnahme eines Schritts: ★ ab 60 %, ★★ ab 80 %, ★★★ ab 95 % (Startwerte) vom **Gesamtwert**
+  (2 × Rhythmus + Töne) / 3, siehe 6.3; es zählt das beste Ergebnis. Bereits erreichte Sterne, Bestwerte und Abzeichen
+  bleiben. *(Geändert am 2026-12-26, E-7 – vorher der Anteil getroffener Töne.)* Mit ★★ gilt der Schritt als geschafft, „weiter“ wird dann der hervorgehobene Knopf,
   sonst „nochmal“. Ohne Mikrofon gibt es statt Sternen ein Häkchen „geübt“.
 - Kein Schritt ist gesperrt; „weiter“ führt zum ersten Schritt ohne ★★. (Annahme von mir – sag es, wenn du
   Sperren willst.) *(Geändert am 2026-12-25, Wunsch des Besitzers: „weiter“ führt zum nächsten offenen Schritt nach dem
@@ -329,9 +341,57 @@ beste passende Ereignis:
 | Oktave | egal (jede Oktave zählt) | muss stimmen | – |
 | Zweiklang (E-Bass T11) | – | jeder der beiden Töne zählt | – |
 
-Urteile: **getroffen**, **zu früh/zu spät** (Ton richtig), **zu hoch/zu tief** (mit Abstand in Worten),
-**nicht gehört**. „Knapp daneben“ (orange) ist ein Ton bis zum Doppelten der Toleranz. Gezupfte Töne müssen nicht
+Urteile je Note, **zwei getrennte** (keines verdeckt das andere): zur **Zeit** (im Takt, zu früh, zu spät) und zum **Ton**
+(richtig, knapp, falsch), dazu **nicht gehört**. „Knapp daneben“ (orange) ist ein Ton bis zum Doppelten der Toleranz. Gezupfte Töne müssen nicht
 bis zum Notenende klingen (M-8). Die Fenster sind Startwerte; sie werden an den Aufnahmen aus 6.1 nachgestellt.
+
+**Punkte und Gesamtwert** (E-7). Rhythmus je Note: im Takt 1, knapp daneben 0,5, ab einem halben Schlag oder nicht gehört 0.
+Töne je Note: richtig 1, knapp 0,5, falsch oder nicht gehört 0. Noten ohne Tonhöhenurteil (Klavier, Schüttelei,
+Saitennoten über einem klingenden Ton) gehen nicht in „Töne“ ein. Gesamt = (2 × Rhythmus + Töne) / 3, gibt es keine Töne,
+der Rhythmus allein. Ein falscher Ton im Takt hat den vollen Rhythmuspunkt. „Schwierigste Stelle“ ist der Takt mit dem
+meisten Verlust (je Note (2 × Zeit + Ton) / 3). Folge aus E-7, dem Besitzer gesagt: Alle Töne falsch, aber im Takt, ergibt
+67 % (★) – beim Singen nur, wenn jeder Ton auch angesetzt wird: gleiche falsche Töne, gebunden aneinandergehängt, verlieren
+auch den Rhythmuspunkt.
+
+**Rot und Notenwerte** (E-8). Rot ab einem halben Schlag Abstand (`ROT_SCHLAG`), nie enger als „im Takt“, mit 20 ms
+Spielraum für die Länge eines Messpunkts. Der Hinweis nennt den Abstand als nächstliegenden Notenwert (Sechzehntel bis
+ganze Note, auch punktierte; darüber „mehr als eine ganze Note“). Das Suchfenster („zu früh / zu spät“ in der Tabelle)
+bleibt; Töne weiter daneben suchen „nachholen“ und, nur wenn eindeutig, `weitNachholen`: ein freier richtiger Ton bis eine
+halbe Note daneben (+ 0,25 s), der spätestens 0,8 s nach dem Ende der Note beginnt, zwischen den feststehenden Nachbarn
+liegt und den keine andere Note meinen könnte; steht direkt daneben ein falscher Ton, bleibt es beim bisherigen Urteil.
+
+**Einsatz bei Gesang und Mundharmonika.** Hier setzt ein Ton nur an, wenn die Stimme neu beginnt oder den Ton wechselt. Bei
+einem falschen oder ohne eigenen Einsatz gefundenen Ton zählt für die Zeit der Beginn des Tons, der die Note überwiegend
+trägt, sofern er nicht von der Note davor weiterläuft; ein falscher Ton mit Einsatz im Takt hat so den vollen
+Rhythmuspunkt. Ohne neuen Einsatz gibt es 0 Rhythmuspunkte („kein neuer Einsatz zu hören“). Ausnahme: Folgt derselbe
+Soll-Ton ohne Pause und war die Note davor richtig, darf gebunden weitergesungen werden (Einsatz im Takt). Ein Dauerton
+oder ein beliebiger Rhythmus kommt so nicht auf Sterne für den Takt, den niemand gehalten hat.
+
+**Pausen** (E-9). Pause ist jede Lücke in den Noten der Stimme (keine Note klingt) im aufgenommenen Bereich, ohne Einzählen;
+sie wird aus den Notendaten abgeleitet (`luecken`). Still heißt: vom Ende der Note plus Ausklingen bis zum frühesten
+Einsatz, der für die nächste Note noch „im Takt“ wäre, ist nichts zu hören.
+
+- **Was zu hören ist:** bei Gesang, Mundharmonika und Saiten ein Ton mit Tonhöhe aus mindestens drei Messpunkten (60 ms) in
+  Folge (Atem und Rauschen haben keine), oder der Klang der Note davor, der ohne Einbruch weiterläuft, auch wenn er keine
+  erkannte Tonhöhe mehr hat (nach langem Spiel ohne Stille hebt die Erkennung ihr Grundrauschen an). Beim Klavier ein neuer
+  Anschlag oder der weiterklingende Akkord, bei der Schüttelei jeder Klang und jeder Anschlag.
+- **Wie laut:** ab 30 % (−10 dB) des Pegels, mit dem die Note davor geendet hat (letzte 0,15 s), bei Klavier und Schüttelei
+  außerdem ab dem Dreifachen des Grundrauschens aus dem Einzählen.
+- **Toleranz fürs Ausklingen:** Gesang, Mundharmonika und Klavier 0,2 s, Saiten und Schüttelei 0,15 s; in kurzen Pausen
+  schrumpft sie bis 0,1 s. Gewertet wird, wenn danach noch 60 ms bleiben, also ab 0,36 s (Gesang, Mundharmonika) bzw. 0,28 s
+  (Saiten, Klavier, Schüttelei), am Ende ohne folgende Note ab 0,16 s; sonst „zu kurz, um sie zu prüfen“.
+- **Keine doppelte Strafe** (Entscheidung der Regie, 2026-12-26): Kam die Note davor zu spät oder die danach zu früh, wandert
+  das Fenster um diesen Abstand mit – gezählt ist das schon bei der Note. Bleibt zu wenig übrig, wird die Pause nicht
+  gewertet, die Sprechblase nennt die Note als Ursache. Wer zusätzlich im Fenster klingt, bekommt die Pause rot. In kurzen
+  Pausen (um 0,4 s bis 0,6 s) heißt das bei einem verspäteten oder verfrühten Nachbarton meist „nicht gewertet“.
+- **Nicht gewertet** wird auch, wenn ohne Kopfhörer die Metronom-Klicks das Fenster decken, wenn rundherum nichts gespielt
+  wurde oder die Aufnahme dort endet. Damit eine Pause am Ende von Stück, Bereich oder Schleife gewertet wird, hört die
+  Aufnahme weiter, bis die um die Verzögerung nachhinkenden Messpunkte das Ende erreichen (höchstens der Nachlauf von 1 s).
+- Eine gewertete Pause zählt beim Rhythmus wie eine Note (still 1, sonst 0), an den Urteilen der Noten davor und danach
+  ändert sie nichts.
+
+Bei „Stille Nacht“ werden die Pause in Takt 10 (0,40 s im vollen Tempo, 0,57 s bei 70 %) und die der Schüttelei am Schluss
+(1,2 s bzw. 1,7 s) in beiden Tempi gewertet.
 
 **Zu spät bleibt zu spät** (`js/zuordnung.js`). Ein richtiger Ton heißt „zu spät“ bzw. „zu früh“, auch wenn er nicht
 mehr im Fenster seiner Note liegt:
@@ -354,13 +414,15 @@ mehr im Fenster seiner Note liegt:
 - **Einzelne Töne** (auch wenn nur ein Teil der Aufnahme verspätet ist oder sie allmählich später wird): Was „fehlt“ oder
   „falsch“ wäre, sucht seinen Ton unter den Tönen, die keine andere Note braucht, zwischen den Nachbarnoten, bis 0,45 s
   früher (Schüttelei, Klavier: nur später) und 0,95 s später. Ein zweiter Anschlag desselben Tons innerhalb von 0,15 s
-  ist kein weiterer Ton. Nur Eindeutiges zählt, sonst bleibt das Urteil.
+  ist kein weiterer Ton. Nur Eindeutiges zählt, sonst bleibt das Urteil. Was „fehlt“, sucht danach noch weiter weg
+  (`weitNachholen`, siehe oben).
 - **Gleichmäßiger Versatz** (mindestens sechs richtige Töne mit Einsatz, Median außerhalb „im Takt“, drei Viertel
   höchstens 0,12 s daneben, Anfang, Mitte und Ende ebenso): Unter dem Ergebnis steht das Maß, die wahrscheinliche Ursache
   (die eingestellte Verzögerung) und ein Knopf zum Mikro-Check. Umgerechnet oder verstellt wird nichts. Versatz und
-  Streuung stehen im Protokoll.
-- **Nachlauf:** Ist am Ende der Aufnahme noch etwas offen (verschoben bewertet, oder eine Note der letzten Sekunde ohne
-  ihren Ton), hört das Mikrofon bis zu 1 s weiter; sonst endet sie sofort. Der Knopf zeigt dabei schon „Aufnehmen“;
+  Streuung stehen im Protokoll. Solche Töne sind **nie rot** (kein Rhythmusfehler), sondern orange ⏱ und zählen halb;
+  Pausen werden an der verschobenen Stelle geprüft. (2026-12-26)
+- **Nachlauf:** Ist am Ende der Aufnahme noch etwas offen (Messpunkte bis ans Ende noch unterwegs, verschoben bewertet,
+  oder eine Note der letzten Sekunde ohne ihren Ton), hört das Mikrofon bis zu 1 s weiter; sonst endet sie sofort. Der Knopf zeigt dabei schon „Aufnehmen“;
   er, „weiter ▶“ und die Pedaltasten werten sofort und tun dann das Ihre.
 
 ### 6.4 Aufnahme und Merken
@@ -441,12 +503,30 @@ Urteile wie vorher; während der Aufnahme springt kein Urteil einer beendeten No
 
 Mit echter Gitarre und echtem Gerät steht die Probe aus.
 
+Umgesetzt am 2026-12-26 (Nachschärfung zu 4.3, 4.5 und 6.3, E-7 bis E-9): zwei Urteile je Note, „Rhythmus … · Töne …“,
+Rot mit Notenwerten, Pausen als eigene Felder. Mit künstlichen Aufnahmen aller Arten geprüft; gegen die vorige Fassung
+bekommen Aufnahmen im Takt („Stille Nacht“, alle Stimmen, Tempo 35 und 50, auch mit ausgelassenen, falschen und unsauberen
+Tönen) Note für Note dieselben Einzelurteile. Grenzen:
+
+- Ist die **ganze** Aufnahme um mehr als den gesuchten Versatz verschoben (ab etwa 1,2 s), werden Noten verwechselt und rot
+  statt „zu spät“.
+- Ein einzelner Ton weit daneben heißt nur „eine … zu spät“, wenn er eindeutig ist und spätestens 0,8 s nach dem Ende
+  seiner Note beginnt; sonst bleibt er „fehlt“ (bei dichten, gleichen Tönen und auf der Schüttelei ohne Tonhöhe oft).
+- Ein so weit verspäteter Schüttler, dass er genau auf einem späteren Schlag landet, gilt als dieser.
+- Wer beliebig im Rhythmus singt, aber die richtigen Töne in der richtigen Reihenfolge trifft, kann in Stimmen mit vielen
+  gleichen Tönen (Alt 2, Bass) noch um 70 % (★) erreichen, beliebiges Schütteln um 60 %: Ein Einsatz bis zu einem halben
+  Schlag daneben zählt halb, zusätzliche Einsätze kosten nichts.
+- Bei der Schüttelei zählt jedes laute Geräusch in einer Pause, auch Atem oder Raum.
+- Eine Pause, in der das Instrument von selbst nachklingt (Resonanz anderer Saiten) oder in der im Raum jemand anderer
+  einen Ton macht, kann rot werden; ob die Schwellen fürs Ausklingen zu streng sind, zeigt erst die Probe mit echtem
+  Instrument und Mikrofon.
+
 Reihenfolge-Begründung: Zuerst muss das Mikrofon stimmen, sonst färbt der schönste Streifen falsch. Stufe 1
 bringt mit Gerätewahl und Diagnosezeile auch die Abhilfe für die am 2026-12-20 gefundene Ursache (stummes Standardgerät).
 
 ## 8 Entscheidungen
 
-Entschieden am 2026-12-20 (Fragebogen im Chat). Offen ist nichts mehr.
+E-1 bis E-6 entschieden am 2026-12-20, E-7 bis E-9 am 2026-12-26 (Fragebogen im Chat). Offen ist nichts mehr.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
@@ -456,3 +536,6 @@ Entschieden am 2026-12-20 (Fragebogen im Chat). Offen ist nichts mehr.
 | E-4 (Hinweise) | Wie viele Sprechblasen von selbst? | **Eine je Notenzeile**, die übrigen auf Antippen. |
 | E-5 (Tempo) | Stufen oder Regler? | **Nur stufenloser Regler**, keine Stufen. |
 | E-6 (Lernpfad) | Geführter Weg mit Sternen? | **Ja, von Anfang an** – Teil von Stufe 2 (Blatt mit Streifen und Lernpfad), siehe 4.5. |
+| E-7 (Rhythmus im Ergebnis) | Wie fließt der Rhythmus in Ergebnis und Sterne ein? | **Zwei Werte, Rhythmus doppelt** (2026-12-26): unter dem Ergebnis „Rhythmus 70 % · Töne 95 %“, für die Sterne zählt der Rhythmus doppelt; ein leicht unsauberer Ton im Takt kostet wenig, ein klar verpasster Einsatz viel. |
+| E-8 (Abstand) | Unterschied, wie weit ein Einsatz daneben liegt? | **Ja, in Notenwerten** (2026-12-26): knapp daneben bleibt orange und zählt halb; ab etwa einem halben Schlag rot, zählt nicht, der Hinweis nennt den Abstand („eine halbe Note zu spät“). |
+| E-9 (Pausen) | Was passiert mit den Pausen? | **Prüfen, anzeigen, mitzählen** (2026-12-26): jede Pause bekommt am Streifen ein eigenes Feld (✓ für still, sonst „Pause – hier still sein“), sie zählt beim Rhythmus wie eine Note; kurzes Ausklingen wird toleriert, bei der Gitarre heißt es abdämpfen. Was schon am Nachbarton gezählt ist (zu spät, zu früh), zählt an der Pause nicht noch einmal (6.3). |

@@ -53,7 +53,7 @@ Regeln:
   aufblitzt. Jede Seite hat `<meta name="color-scheme" content="light dark">`.
 - Jede Seite bietet den Hell/Dunkel-Knopf (`data-thema-knopf`) in der Kopfleiste; Beschriftung setzt `thema.js`: am Rechner „☾ Dunkel“ / „☀ Hell“
   (`.t-lang`), am Handy (unter 600px Breite oder unter 500px Höhe) nur das Symbol (`.t-kurz`); den Namen für Vorleser trägt `aria-label`.
-- Verweise auf CSS und JS tragen den Versionsstempel (`python3 tools/stempel.py`).
+- Verweise auf CSS und JS tragen den Versionsstempel (`tools/stempel.py`, gesetzt erst auf `main`; neue Verweise ohne `?v=`).
 - Klassen- und Variablennamen sind deutsch und kurz: `kopf`, `randleiste`, `leise`, `prim`, `an`, `akt`, `nur-stimme`.
 
 ## 3 Farben
@@ -476,4 +476,4 @@ als Konzept oder Auftrag zu klären.
 - [ ] Bildschirmfotos hell, dunkel und Handy hochkant/quer angesehen (Skill `seite-ansehen`).
 - [ ] Touch: `tools/layout-pruefen.cjs` meldet nichts (Fläche ≥ 44px, Abstand ≥ 8px).
 - [ ] Texte: du, „…“, –, ·.
-- [ ] `python3 tools/stempel.py` und `node --test tests/*.test.mjs`.
+- [ ] `node --test tests/*.test.mjs` (auf `main` vorher `python3 tools/stempel.py`).

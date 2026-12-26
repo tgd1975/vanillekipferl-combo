@@ -310,9 +310,18 @@ export function wiedergabeZeile(L, ctx, stand0 = null) {
 
 // Je Urteil, wie viele Noten
 export function urteilSumme(noten) {
-  const s = { ok: 0, frueh: 0, spaet: 0, knapp: 0, falsch: 0, fehlt: 0 };
+  const s = { ok: 0, frueh: 0, spaet: 0, knapp: 0, falsch: 0, fehlt: 0, ohne: 0 };
   for (const r of noten) if (r.urteil in s) s[r.urteil]++;
-  return { ...s, text: `Urteile: ok ${s.ok}, früh ${s.frueh}, spät ${s.spaet}, knapp ${s.knapp}, falsch ${s.falsch}, fehlt ${s.fehlt}` };
+  return { ...s, text: `Urteile: ok ${s.ok}, früh ${s.frueh}, spät ${s.spaet}, knapp ${s.knapp}, falsch ${s.falsch}, fehlt ${s.fehlt}, ohne Einsatz ${s.ohne}` };
+}
+
+// Die Pausen einer Aufnahme (bewerte(): pausen); opt: takt(songzeit) -> Text
+export function pausenZeile(pausen, takt = (t) => `t=${t.toFixed(2)}`) {
+  if (!pausen.length) return "Pausen: keine im Bereich";
+  const s = { ok: 0, bad: 0, offen: 0 };
+  for (const p of pausen) s[p.stufe || "offen"]++;
+  const wo = pausen.filter((p) => p.stufe !== "ok").map((p) => `${takt(p.von)} ${p.stufe ? "zu hören" : `nicht gewertet (${p.grund})`}`);
+  return `Pausen: still ${s.ok}, zu hören ${s.bad}, nicht gewertet ${s.offen}${wo.length ? ` – ${wo.slice(0, 20).join(", ")}` : ""}`;
 }
 
 // Gemessener Versatz der Einsätze (bewerte(): versatz, verschoben in Sekunden)

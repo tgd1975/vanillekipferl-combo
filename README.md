@@ -224,13 +224,13 @@ Richtig, aber zu spät gespielte Töne heißen „zu spät“, nicht „falsch�
 einzelne verspätete Töne (Tests in `tests/zu-spaet*.test.mjs`), die Verzögerung misst `verzoegerungMessen` in `docs/js/erkennung.js`
 (`tests/mikrocheck.test.mjs`); Regeln im Konzept, Abschnitte 5.2 und 6.3.
 
+Jede Note bekommt zwei Urteile (Zeit und Ton), jede Pause eines; unter dem Ergebnis steht „Rhythmus … · Töne …“, für die
+Sterne zählt der Rhythmus doppelt, ab einem halben Schlag daneben ist rot und der Abstand steht in Notenwerten (Konzept,
+Abschnitt 6.3; Tests in `tests/rhythmus.test.mjs`).
+
 Die Rechnungen um Takt und Zeit der Übungsseite (Takt 1 = erster voller Takt, „Auftakt“, Einzählen, Metronom-Betonung,
 Einrasten, Tempo-Bereich) und die Schlüssel der gemerkten Einstellungen je Stück und Stimme samt einmaliger Übernahme
 der alten stehen in `docs/js/uebung.js` (ohne Browser, Tests in `tests/uebung.test.mjs`).
-
-Vor jedem Commit, der etwas unter `docs/` ändert: `python3 tools/stempel.py`. Das hängt an alle Verweise auf Skripte,
-Stylesheets und Daten einen Versionsstempel (`?v=…`), damit Browser nach einem Update nicht alte und neue Dateien
-mischen (GitHub Pages lässt sie 10 Minuten zwischenspeichern). Die Tests schlagen fehl, wenn der Stempel veraltet ist.
 
 Das Werkzeug selbst prüft ein kleines Probestück (`tests/probestueck/`: 4/4 mit Viertel-Auftakt, Gesang, Gitarre,
 Schüttelei, ohne Klavier und E-Bass; erscheint nie auf der Seite) samt seiner erzeugten Karte – auch als **geschützte** Fassung mit einem
@@ -255,6 +255,26 @@ die Regeln für Bild, Ton und Text stehen in [`film/GESTALTUNG.md`](film/GESTALT
 Gezeigt wird er auf `docs/film/`: Film aus dem GitHub-Release `film`, darunter der Text zum Nachlesen aus dem Drehbuch.
 Verlinkt ist sie auf der Startseite (ein Block mit Vorschaubild unter „weiter üben“, weg nur mit „Nicht mehr anzeigen“,
 und immer in der Inhaltsangabe unter „Werkzeuge“) und im Handbuch.
+
+## Stempeln und veröffentlichen
+
+`main` ist die veröffentlichte Seite. `tools/stempel.py` hängt an alle Verweise auf Skripte, Stylesheets und Daten einen
+Versionsstempel (`?v=…`), damit Browser nach einem Update nicht alte und neue Dateien mischen (GitHub Pages lässt sie
+10 Minuten zwischenspeichern). **Gestempelt wird nur auf `main`;** ein Zweig trägt keine Stempel-Änderung (neue
+Verweise ohne `?v=`), so kollidieren zwei Zweige mit `docs/` nicht. `tests/stempel.test.mjs` verlangt den aktuellen
+Stempel auf `main` und mit `VK_STEMPEL=streng`, sonst nur, dass er in sich stimmt (`tools/stempel.py --konsistent`).
+
+Ein Zweig kommt mit einem Befehl online, im Haupt-Checkout auf `main`:
+
+```sh
+python3 tools/uebernehmen.py <zweig> [--erledigt TD-<n> '<Text>']     # --trocken: nur Vorprüfung und Probe-Merge
+```
+
+Er mergt, hakt die genannten Zeilen in `TODO.md` ab, stempelt und prüft Stempel und ganze Suite – alles in einer
+Wegwerf-Kopie, bis zum Push bleibt das lokale `main` unverändert –, pusht den geprüften Stand, spult `main` vor, wartet,
+bis Pages den neuen Stempel ausliefert, und entfernt Worktree und Zweig. Nach rot, Konflikt oder abgewiesenem Push ist
+nichts zurückzunehmen: derselbe Aufruf beginnt von vorn (Näheres im Kopf der Datei, Test `tests/uebernehmen.test.mjs`).
+Vor einem Commit direkt auf `main`, der `docs/` ändert: `python3 tools/stempel.py`. Geschützte Stücke stempelt und pusht die Action des privaten Repos (oben).
 
 ## Gestaltung
 

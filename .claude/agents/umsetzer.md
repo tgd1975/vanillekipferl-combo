@@ -1,6 +1,6 @@
 ---
 name: umsetzer
-description: Setzt in vanillekipferl-combo genau einen Schritt eines entschiedenen Konzepts oder einen klar umrissenen Auftrag um – eigener Worktree und Zweig, Code oder Noten, Build, Versionsstempel, Tests, Bildschirmfotos hell und dunkel – und meldet Zweig, Abweichungen und was nicht prüfbar war. Mergt nicht und pusht nicht; das macht der auftraggebende Chat. Verwenden, wenn der Haupt-Chat (Regie, Skill regie) einen Schritt wie „Stufe 5 (Klavier-Tonhöhe)“ vergibt. Im Auftrag nennen – Schritt und Konzeptdatei, Ziel, was schon entschieden ist, Grenzen.
+description: Setzt in vanillekipferl-combo genau einen Schritt eines entschiedenen Konzepts oder einen klar umrissenen Auftrag um – eigener Worktree und Zweig, Code oder Noten, Build, Tests, Bildschirmfotos hell und dunkel – und meldet Zweig, Abweichungen und was nicht prüfbar war. Mergt nicht und pusht nicht; das macht der auftraggebende Chat. Verwenden, wenn der Haupt-Chat (Regie, Skill regie) einen Schritt wie „Stufe 5 (Klavier-Tonhöhe)“ vergibt. Im Auftrag nennen – Schritt und Konzeptdatei, Ziel, was schon entschieden ist, Grenzen.
 model: sonnet
 ---
 
@@ -37,8 +37,11 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
    `VK_NUR`; 65 s allein, unter Last 2 bis 3 min) läuft **einmal am Ende, auf dem Stand, den du meldest** – nach dem
    Ansehen der Bilder und auch dann, wenn `docs/` unberührt bleibt (ein Zweig nur mit `tools/`, `tests/` oder
    `besetzung.toml`). Ändert sich danach noch etwas außer reiner Doku (eigene Korrektur, Merge von `main`), läuft sie noch
-   einmal. Setzt dich die Regie mit Befunden fort, gilt dasselbe vor dem nächsten Bericht. Vor jedem Commit, der
-   `docs/` berührt, und vor dem Suite-Lauf stempelst du (`python3 tools/stempel.py`).
+   einmal. Setzt dich die Regie mit Befunden fort, gilt dasselbe vor dem nächsten Bericht.
+   **Im Zweig wird nicht gestempelt** (`tools/stempel.py` nicht ausführen; das macht `tools/uebernehmen.py` auf `main`):
+   vorhandene `?v=` bleiben stehen, neue Verweise unter `docs/` schreibst du ohne. Nur wenn ein neuer `import` in der
+   Vorschau dieselbe Modul-Instanz braucht wie die anderen, nimmst du das `?v=` der Nachbarzeile mit (nach einem Merge
+   von `main` nachziehen).
    Neues Verhalten in `docs/js/erkennung.js` oder `docs/js/bewertung.js` bekommt einen Test mit künstlichen
    Aufnahmen (`tests/klang.mjs`); beide Module bleiben reine Funktionen ohne Browser.
 4. Sichtbares ansehen: `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder-<kurzname>` aus deinem Worktree (Skill
@@ -47,10 +50,12 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
    ansehen. Der Prüfer sieht sich genau diese Bilder an: nach der letzten sichtbaren Änderung neu machen und jede
    betroffene Seite dabeihaben.
 5. Committen auf Deutsch im Stil des Verlaufs (Bereich voran, dann was sich für die Spielenden ändert), mit der
-   Zuschreibungszeile, die dir die Umgebung vorgibt. `README.md`, das Konzept („Umgesetzt am …“, Abweichungen) und
-   deine Zeile in `TODO.md` gehen im selben Zweig mit.
-6. Ist `main` inzwischen weiter: `git merge main` im Worktree (kein Rebase), danach neu stempeln – der Stempel hängt am
-   Inhalt und ist nach jedem Merge veraltet. Am besten vor dem Suite-Lauf; lief die Suite schon, läuft sie danach noch einmal.
+   Zuschreibungszeile, die dir die Umgebung vorgibt. `README.md` und das Konzept („Umgesetzt am …“, Abweichungen) gehen
+   im selben Zweig mit. **`TODO.md` fasst du nicht an** (zwei Zweige kollidierten dort immer): den Text deiner erledigten
+   Zeile lieferst du im Bericht, die Regie hakt sie beim Übernehmen ab; neue Zeilen nennst du ebenfalls dort.
+6. Ist `main` inzwischen weiter: `git merge main` im Worktree (kein Rebase, auch danach nicht stempeln). Kollidiert eine
+   Zeile nur wegen eines `?v=`, nimm den Stempel von `main` (neue Verweise bleiben ohne). Am besten vor dem
+   Suite-Lauf; lief die Suite schon, läuft sie danach noch einmal.
 7. **Halt – Bericht, dann Ende.** Sobald alles grün ist, die ganze Suite aus Schritt 3 eingeschlossen (oder nach zwei erfolglosen Reparaturen rot), meldest du
    und hörst auf. Nicht in `main` mergen, nicht pushen, den Worktree stehen lassen.
 8. Die Regie setzt dich mit einer Nachricht fort: Befunde (beheben, committen, wieder Halt) oder das Ende.
@@ -101,7 +106,7 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
 6. Wird die Lage einer Gesangsstimme (`besetzung.toml`) überschritten, ist das eine Frage an den Besitzer: Stimme,
    Takt, Ton im Bericht nennen, Töne nicht eigenmächtig umsetzen und `besetzung.toml` nicht ändern.
 7. README des Stück-Ordners nach `tools/vorlage/README.md` und die Zeile in der Tabelle der Stücke im README an der
-   Wurzel. Ein neues Stück hat keine Konzeptdatei und keine Zeile in `TODO.md`, außer der Auftrag nennt sie.
+   Wurzel. Ein neues Stück hat keine Konzeptdatei und keine Zeile in `TODO.md`, außer der Auftrag nennt eine.
 
 ## Ein geschütztes Stück anlegen oder ändern
 
@@ -126,7 +131,7 @@ des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die 
    gesucht); zum Prüfen nimmst du das Probe-Passwort, sonst kann kein Test die Kopie lesen. Es schreibt nur verschlüsselte Dateien (`.enc`), und mit `--docs`
    kein `pdf/` – das Klartext-PDF holst du vor dem Commit aus der Scratch-Fassung (Punkt 4).
 4. Zwei Commit-Folgen: im **privaten** Zweig die Quellen (`noten.ly`, `notensatz.ly`, `viewer.ly`, `lied.toml`, `README.md`, `pdf/`); im **öffentlichen**
-   Zweig nur, was nicht erzeugt wird: die Zeile im README an der Wurzel (Ordner „privates Repo“, kein Link) und `TODO.md` – keine `.enc`-Dateien,
+   Zweig nur, was nicht erzeugt wird: die Zeile im README an der Wurzel (Ordner „privates Repo“, kein Link) – keine `.enc`-Dateien,
    keine Änderung an Liste, Startseite oder Stempel dafür. Nicht pushen, nicht mergen – auch nicht im privaten Repo. Veröffentlicht ist das Stück,
    wenn die Regie den privaten Zweig nach `main` des privaten Repos gebracht hat und die Action grün durchlief.
    Das `pdf/` gehört zu den Quellen (jedes Stück hat es eingecheckt) und entsteht, indem du das PDF der Scratch-Fassung mit dem Probe-Passwort
@@ -203,7 +208,9 @@ Schritt: <ID> (<Name>) – Zweig <kurzname>, Worktree ../vanillekipferl-combo-<k
           (geschütztes Stück: dazu Zweig <kurzname> im privaten Repo, Worktree ../vanillekipferl-combo-privat-<kurzname>, <n> Commits)
 Geändert: <ein bis fünf Zeilen>
 Abweichungen vom Auftrag: <keine | was und warum>
-Geprüft: ganze Suite <n> grün | rot (<welcher>), Stempel aktuell, Build ohne Unterschied; nicht prüfbar: <was>
+Erledigt: <TD-n: Text der erledigten Zeile, etwa „**Stufe 5 (Klavier-Tonhöhe):** was daraus wurde (Zweig klavier-tonhoehe).“ | keine Zeile>
+Neu für TODO.md: <nichts | je Zeile: Abschnitt und Text ohne Kennung; nachzuziehende Links: alt -> neu>
+Geprüft: ganze Suite <n> grün | rot (<welcher>), Diff ohne Stempel-Änderung, Build ohne Unterschied; nicht prüfbar: <was>
 Fehlt dem Trainer: <nichts | was, Stimme, Takt, roter Test>   (nur bei einem neuen Stück)
 Bilder: <Pfade> (hell und dunkel), Stand <Commit>
 Für den Besitzer zum Ausprobieren: <keine | was, mit welcher Stimme>

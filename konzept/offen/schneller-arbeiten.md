@@ -1,6 +1,6 @@
 # Konzept: Schneller arbeiten
 
-Stand: 2026-12-26 · Status: **in Umsetzung (Stufe 1 von 4 fertig, Stufe 2 und 4 laufen)** · betrifft `tools/`, `tests/`, `.claude/agents/`,
+Stand: 2026-12-26 · Status: **in Umsetzung (Stufe 1 und 2 von 4 fertig, Stufe 4 läuft)** · betrifft `tools/`, `tests/`, `.claude/agents/`,
 `.claude/skills/`, `.claude/settings.json`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
@@ -58,8 +58,9 @@ Ausgewertet wurden die Protokolle von 10 Umsetzer- und 9 Prüfer-Läufen, die We
 - Ein Befehl `tools/uebernehmen.py <zweig>` macht alles, was heute sechs bis zehn Runden der Regie sind: Merge,
   Stempel, Prüfung, Commit, Push, Kontrolle, dass Pages den neuen Stempel ausliefert, Worktree und Zweig entfernen. Er
   bricht ab, wenn im Haupt-Checkout fremde Änderungen an Dateien des Zweigs liegen, und pusht nie mit roten Tests.
-- Die Kennung `TD-<n>` vergibt die Regie vor dem Start auf `main`; der Umsetzer fasst die Kopfzeile von `TODO.md`
-  nicht an.
+  Bis zum Push läuft alles in einer Wegwerf-Kopie; das lokale `main` ändert sich erst nach Grün.
+- Die Kennung `TD-<n>` vergibt die Regie vor dem Start auf `main`; der Umsetzer fasst `TODO.md` nicht an, den Text der
+  erledigten Zeile liefert er im Bericht (`--erledigt`). Sonst kollidierten zwei Zweige immer unter „Erledigt“.
 - Die Action des privaten Repos stempelt und pusht weiter selbst; sie bleibt, wie sie ist.
 
 ### 3.3 Schranke (Stufe 3)

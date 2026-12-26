@@ -1,6 +1,6 @@
 ---
 name: veroeffentlichen
-description: Eine Änderung an der Website fertig machen und auf GitHub Pages bringen – Versionsstempel, Tests, Blick in hell und dunkel, Commit, Push auf `main` und die Kontrolle, dass die neue Fassung wirklich ausgeliefert wird. Verwenden vor jedem Commit, der etwas unter `docs/` ändert, und für „veröffentlichen“, „online stellen“, „pushen“, „ist das schon live“, „die Seite zeigt noch den alten Stand“.
+description: Eine Änderung an der Website fertig machen und auf GitHub Pages bringen – Übernahme eines Zweigs oder Versionsstempel, Tests, Blick in hell und dunkel, Commit, Push auf `main` und die Kontrolle, dass die neue Fassung wirklich ausgeliefert wird. Verwenden vor jedem Commit, der etwas unter `docs/` ändert, und für „veröffentlichen“, „online stellen“, „pushen“, „ist das schon live“, „die Seite zeigt noch den alten Stand“.
 ---
 
 # Website veröffentlichen
@@ -8,6 +8,13 @@ description: Eine Änderung an der Website fertig machen und auf GitHub Pages br
 GitHub Pages liefert `main` ab der Repo-Wurzel aus; die Seite liegt unter
 https://tgd1975.github.io/vanillekipferl-combo/docs/ (`index.html` an der Wurzel leitet dorthin weiter). Es gibt
 keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
+
+Zwei Wege, beide im Haupt-Checkout auf `main`:
+
+- **Ein Zweig** (Umsetzer, größerer Umbau): `python3 tools/uebernehmen.py <zweig>` – Merge, Versionsstempel, Prüfung,
+  Push, Kontrolle der Auslieferung und Aufräumen in einem (Skill `regie`, Abschnitt 4). **Im Zweig wird nie gestempelt:**
+  vorhandene `?v=` bleiben stehen, neue Verweise kommen ohne.
+- **Ein Commit direkt auf `main`** (kleine Korrektur): die Schritte unten – hier stempelst du selbst.
 
 ## Vor dem Commit
 
@@ -21,7 +28,8 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
    öffentliche `docs/`** (das Werkzeug bricht ab); geprüft wird an einer offenen Scratch-Fassung (`--docs <Scratchpad>/…`, Skill `seite-ansehen`). Vor dem Commit im
    öffentlichen Repo `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` von den Noten nichts lesbar sein, im Verlauf nie eine offene Datei. Das
    Passwort steht nie in einem Commit-Text, einer Datei oder einem Bild.
-2. Versionsstempel setzen – **nach** der letzten Änderung unter `docs/`, sonst ist er wieder veraltet:
+2. Nur auf `main` (im Zweig entfällt das): Versionsstempel setzen – **nach** der letzten Änderung unter `docs/`, sonst ist
+   er wieder veraltet:
 
    ```sh
    python3 tools/stempel.py
@@ -29,9 +37,10 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 
    Er hängt `?v=<8 Hex-Zeichen>` an alle Verweise auf Skripte, Stylesheets und Daten. Ohne ihn mischt ein Browser
    bis zu 10 Minuten lang neue Seiten mit alten Skripten, und die Seite sieht kaputt aus.
-3. Tests, an der Repo-Wurzel (65 s allein, unter Last 2 bis 3 min; sie schlagen auch fehl, wenn der Stempel veraltet ist).
-   Die ganze Suite läuft im Zweig eines Umsetzers einmal, vor dem Bericht (Agent `umsetzer`, Schritt 3), dann bei der
-   Übernahme (Skill `regie`, Abschnitt 4); ein Commit direkt auf `main` braucht sie vor dem Push:
+3. Tests, an der Repo-Wurzel (65 s allein, unter Last 2 bis 3 min; auf `main` schlagen sie auch fehl, wenn der Stempel
+   veraltet ist, in einem Zweig nur, wenn er halb gestempelt ist). Die ganze Suite läuft im Zweig eines Umsetzers einmal,
+   vor dem Bericht (Agent `umsetzer`, Schritt 3), dann bei der Übernahme (macht der Befehl); ein Commit direkt auf `main`
+   braucht sie vor dem Push:
 
    ```sh
    node --test tests/*.test.mjs
@@ -49,7 +58,7 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 
 - Standard: nach fertiger, getesteter Änderung committen und pushen, ohne zu fragen (der Besitzer sieht nur GitHub Pages; 2026-12-21). Commit-Texte auf Deutsch (österreichisch), im Stil des
   Verlaufs: Bereich voran, dann was sich für die Spielenden ändert („Trainer Stufe 4: Stimmgerät und Anfangston, …“).
-- Größere Umbauten laufen auf einem eigenen Zweig, bis Tests und Prüfer grün sind – dann gleich nach `main` und
+- Größere Umbauten laufen auf einem eigenen Zweig, bis Tests und Prüfer grün sind – dann gleich übernehmen und damit
   veröffentlichen. **Kein „erst ausprobieren, dann veröffentlichen“:** der Besitzer kann nur testen, was online ist
   (2026-12-21). Ausnahme nur mit echtem Grund, etwa Noten, die nicht frei sind. Kleine Korrekturen gehen direkt auf `main`.
 - Ein Push auf `main` **ist** die Veröffentlichung – die Familie übt mit dieser Seite. Deshalb nie mit roten Tests.
@@ -62,8 +71,9 @@ keinen Build-Schritt auf GitHub: was in `docs/` committet ist, ist die Seite.
 
 Hat die Übernahme das Werkzeug (`tools/`, `tools/lilypond/`), das Startseiten-Markup (`stueck_block`), das Datenformat oder `schutz.js` geändert und liegt schon ein
 geschütztes Stück in `docs/`, danach sofort `gh workflow run veroeffentlichen.yml -R tgd1975/vanillekipferl-combo-privat` und mit `gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status`
-abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Vor eigenem Stempeln und Pushen `git pull` (die Action pusht ins öffentliche `main`).
+abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Vor einem Commit direkt auf `main` `git pull` (die Action pusht ins öffentliche `main`).
 
+`tools/uebernehmen.py` wartet selbst darauf. Nach einem Commit direkt auf `main` (oder wenn er „NICHT bestätigt“ meldet):
 Pages braucht meist ein bis zwei Minuten. Fertig ist es, wenn die ausgelieferte Seite den neuen Stempel trägt:
 
 ```sh
