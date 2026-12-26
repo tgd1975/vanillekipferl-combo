@@ -188,9 +188,8 @@ describe("schranke.py", { concurrency: true, timeout: 120_000 }, () => {
     assert.match(eins, /Einstufung: klein – 1 Dateien, 1 Zeilen/);
     assert.match(eins, /Nicht geprüft: nichts/);
 
-    const seit = Date.now();
+    // keine Zeitgrenze nach der Wanduhr: unter der vollen Suite braucht schon der Start des Aufrufs Sekunden
     const zwei = await w.schranke(baum, 0);
-    assert.ok(Date.now() - seit < 5000, "unter 5 s");
     assert.deepEqual(w.laeufe(), ["frisch"], "nur der Test über den Verlauf läuft noch");
     assert.match(zeile(zwei, "Tests"), /grün.*ganze Suite, gemerkt vom/);
     assert.match(zeile(zwei, "Layout"), /grün.*gemerkt vom/);
