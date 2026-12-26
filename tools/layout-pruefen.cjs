@@ -17,17 +17,23 @@
  *     Schüttelei-Karte hochkant: nichts seitlich, kein Scrollen im Rahmen, Ei-Zellen 44px hoch (Meldung, sonst).
  * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb (tools/browser.cjs sucht es).
  *
+ * Jeder Zustand bekommt einen eigenen Kontext (nichts gemerkt wie bei der ersten Öffnung; was er braucht, setzt er selbst), und
+ * mehrere laufen gleichzeitig; die Ausgabe kommt trotzdem in der Reihenfolge der Liste. Ein ganzer Lauf steht am Rechner an
+ * (höchstens ein schwerer Lauf gleichzeitig, tools/browser.cjs), mit --nur oder --seite nicht.
+ *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
  *   node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
  * Playwright: NODE_PATH, sonst der Zwischenspeicher von npx. Chromium: Umgebungsvariable CHROME (Pfad; dann nur dieses),
  * sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
  * Rückgabewert 1, wenn eine Fläche unter 44px oder ein Abstand unter 8px gemeldet wird.
  */
-const path = require("path");
-const { server, lade, starteChrome } = require("./browser.cjs");
+const path = require("path"), os = require("os");
+const { server, lade, starteChrome, sperreNehmen } = require("./browser.cjs");
 
 const WURZEL = path.resolve(__dirname, "..");
 const MIN_HOEHE = 44, MIN_ABSTAND = 8;
+const GLEICHZEITIG = Math.max(2, Math.min(6, Math.floor(os.cpus().length / 2)));   // wie tools/bilder.cjs
+const WARTEN = 30000;   // auf die Seite; nur im Fehlerfall ausgeschöpft, der Rechner darf dabei ausgelastet sein
 // Platz, den die Abzeichen-Reihe der Startseite bei der Regel „erste Kachelreihe im ersten Bild“ höchstens ausnimmt: so viel
 // braucht heute die eine Reihe Medaillen samt Abstand bei 390px (abzeichen.md, E-7). Wächst sie oder bricht sie um, fällt das auf.
 const ABZ_REIHE_PLATZ = 80;
@@ -40,13 +46,16 @@ const FILM_KARTE_PLATZ = 135;
 const SN = "/docs/viewer/?song=stille-nacht";
 const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout(300); };
 // Startseite mit gemerktem Stand: `vk.zuletzt` und sieben von fünfzehn Schritten der Sopran-Stimme (Stand-Pille auf der Kachel)
-async function startseiteMitZuletzt(p) {
+async function zuletztMerken(p) {
   await p.evaluate(() => {
     const st = { schritte: {}, teile: 2, n: 15, aufbau: 2 };
     for (let i = 0; i < 7; i++) st.schritte["x" + i] = { geuebt: true };
     localStorage.setItem("vk.kurs.stille-nacht.sopran", JSON.stringify(st));
     localStorage.setItem("vk.zuletzt", JSON.stringify({ song: "stille-nacht", part: "sopran", t: Date.now() }));
   });
+}
+async function startseiteMitZuletzt(p) {
+  await zuletztMerken(p);
   await p.reload({ waitUntil: "load" });
   await p.waitForSelector("#weiter:not([hidden])");
   await p.waitForTimeout(300);
@@ -171,6 +180,10 @@ async function abzeichenStand(p) {
   await p.reload({ waitUntil: "load" });
   await p.waitForTimeout(500);
 }
+// Beides: gemerkter Lernpfad (Stand-Pille auf der Kachel, das Lied in der Liste der Abzeichen) und die Abzeichen – der höchste Fall
+const abzeichenMitKurs = async (p) => { await zuletztMerken(p); await abzeichenStand(p); };
+// Liste der Abzeichen: ohne Stand hat sie kein Raster, erst der gesetzte Stand bringt es
+const abzeichenRaster = async (p) => { await abzeichenMitKurs(p); await p.waitForSelector(".abz-raster"); };
 const handbuch = ["index", "ueben", "lernpfad", "rueckmeldung", "mikrofon", "gesang", "lagen", "lesen", "pedal", "einstellungen"];
 // gemerkte Messung (Stufe 2): „Meine“ in der Wahl, das letzte Ergebnis unter der Kurve
 const messungGemerkt = async (p) => { await p.evaluate(() => localStorage.setItem("vk.gesang.stimmlage", JSON.stringify({ lo: 41, hi: 64, sprech: 47, datum: "2026-12-21" }))); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#startBtn"); await p.waitForTimeout(400); };
@@ -279,10 +292,10 @@ const SEITEN = [
   { name: "Startseite", url: "/docs/", warte: "#filmkarte:not([hidden])", lagentrainerBlock: true },   // dazu: der Block „Lagentrainer“ hat drei Knöpfe (Stufe 5)
   { name: "Startseite ohne Film-Karte", url: "/docs/", warte: ".tile", vorher: async (p) => { await p.evaluate(() => localStorage.setItem("vk.film", "aus")); await p.reload({ waitUntil: "load" }); await p.waitForSelector("#filmkarte", { state: "hidden" }); await p.waitForTimeout(300); await p.evaluate(() => localStorage.removeItem("vk.film")); } },
   { name: "Startseite mit „weiter üben“", url: "/docs/", warte: ".tile", vorher: startseiteMitZuletzt },
-  { name: "Startseite mit Abzeichen-Reihe und „weiter üben“", url: "/docs/", warte: ".tile", vorher: abzeichenStand },
-  { name: "Startseite mit Abzeichen-Reihe · Sprechblase", url: "/docs/", warte: ".tile", vorher: async (p) => { await abzeichenStand(p); await p.click(".abz-reihe-liste .medaille"); await p.waitForTimeout(250); } },
-  { name: "Abzeichen", url: "/docs/abzeichen/", warte: ".abz-raster", vorher: abzeichenStand },
-  { name: "Abzeichen · Sprechblase", url: "/docs/abzeichen/", warte: ".abz-raster", vorher: async (p) => { await abzeichenStand(p); await p.click(".abz-gruppe .medaille"); await p.waitForTimeout(250); } },
+  { name: "Startseite mit Abzeichen-Reihe und „weiter üben“", url: "/docs/", warte: ".tile", vorher: abzeichenMitKurs },
+  { name: "Startseite mit Abzeichen-Reihe · Sprechblase", url: "/docs/", warte: ".tile", vorher: async (p) => { await abzeichenMitKurs(p); await p.click(".abz-reihe-liste .medaille"); await p.waitForTimeout(250); } },
+  { name: "Abzeichen", url: "/docs/abzeichen/", warte: ".abz-weitere", vorher: abzeichenRaster },
+  { name: "Abzeichen · Sprechblase", url: "/docs/abzeichen/", warte: ".abz-weitere", vorher: async (p) => { await abzeichenRaster(p); await p.click(".abz-gruppe .medaille"); await p.waitForTimeout(250); } },
   { name: "Abzeichen ohne Stand", url: "/docs/abzeichen/", warte: ".abz-weitere" },
   { name: "Lagen · Abzeichen mit Medaillen (Stand)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await abzeichenStand(p); await p.click("#zuLagen"); await p.click("#zuAbzeichen"); await p.waitForTimeout(300); } },
   { name: "Stimmgerät · Meldung „Gestimmt“", url: "/docs/stimmen/?instrument=gitarre", warte: "#saiten button", vorher: async (p) => { await p.evaluate(() => { const m = document.getElementById("abzMeldung"); m.textContent = "🏅 Neues Abzeichen: Gestimmt – Gold"; m.hidden = false; }); await p.waitForTimeout(200); } },
@@ -760,29 +773,39 @@ function messen(MIN) {
 (async () => {
   const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
   const nurFormat = arg("--nur"), nurSeite = arg("--seite");
+  if (!nurFormat && !nurSeite) sperreNehmen("Layout-Prüfung");
   let browser;
   try { browser = await starteChrome(lade("playwright-core").chromium, { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }); }
   catch (e) { console.error(e.message); process.exit(2); }
   const srv = await server(WURZEL), port = srv.address().port;
-  let meldungen = 0;
+  // Die Liste in der Reihenfolge der Ausgabe: je Format die Überschrift, dann seine Zustände. Ein Posten ist fertig, sobald er
+  // `zeilen` hat; gedruckt wird immer nur der fertige Anfang der Liste.
+  const posten = [];
   for (const f of FORMATE) {
     if (nurFormat && nurFormat !== f.name) continue;
-    console.log(`\n=== ${f.w}×${f.h} (${f.name}, Touch) ===`);
-    const ctx = await browser.newContext({ viewport: { width: f.w, height: f.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
-    ctx.on("page", (p) => p.on("pageerror", (e) => console.log(`  [Seitenfehler] ${e.message}`)));
+    posten.push({ zeilen: [`\n=== ${f.w}×${f.h} (${f.name}, Touch) ===`] });
     for (const s of SEITEN) {
       if (nurSeite && !s.name.toLowerCase().includes(nurSeite.toLowerCase())) continue;
       if (f.nurLesen && !s.lesen) continue;
+      posten.push({ f, s });
+    }
+  }
+  let gesamt = 0, naechster = 0, gedruckt = 0;
+  const drucken = () => { while (gedruckt < posten.length && posten[gedruckt].zeilen) for (const z of posten[gedruckt++].zeilen) console.log(z); };
+  const arbeiten = async () => {
+    while (naechster < posten.length) {
+      const dran = posten[naechster++];
+      if (dran.zeilen) continue;   // Überschrift
+      const { f, s } = dran, zeilen = [], sage = (z) => zeilen.push(z);
+      let meldungen = 0;
+      const ctx = await browser.newContext({ viewport: { width: f.w, height: f.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+      ctx.on("page", (p) => p.on("pageerror", (e) => sage(`  [Seitenfehler] ${e.message}`)));
       const p = await ctx.newPage();
-      // Gesangstrainer merkt seine Wahl im localStorage des Kontexts: jede Seite beginnt mit dem Zustand der ersten Öffnung
-      if (s.gesang) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.gesang"); sessionStorage.setItem("vk-pruefen", "1"); } });
-      if (s.lagen) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.lagen"); sessionStorage.setItem("vk-pruefen", "1"); } });
-      if (s.lesen) await p.addInitScript(() => { if (!sessionStorage.getItem("vk-pruefen")) { localStorage.removeItem("vk.lesen"); localStorage.removeItem("vk.abzeichen"); sessionStorage.setItem("vk-pruefen", "1"); } });
       try {
         await p.goto(`http://127.0.0.1:${port}${s.url}`, { waitUntil: "load" });
-        await p.waitForSelector(s.warte, { timeout: 8000 });
+        await p.waitForSelector(s.warte, { timeout: WARTEN });
         await p.waitForTimeout(600);
-        if (!await p.evaluate(() => matchMedia("(pointer: coarse)").matches)) console.log("  [Warnung] pointer: coarse trifft nicht zu");
+        if (!await p.evaluate(() => matchMedia("(pointer: coarse)").matches)) sage("  [Warnung] pointer: coarse trifft nicht zu");
         if (s.vorher) await s.vorher(p);
         const m = await p.evaluate(messen, { hoehe: MIN_HOEHE, abstand: MIN_ABSTAND, breite: f.w, format: f.name, abzReihe: ABZ_REIHE_PLATZ, filmKarte: FILM_KARTE_PLATZ });
         const werte = [];
@@ -963,19 +986,23 @@ function messen(MIN) {
         }
         if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");
         const status = m.klein.length || m.nah.length || m.ragt.length || m.sonst.length || m.hinweise.length ? "MELDUNG" : "ok";
-        console.log(`${status.padEnd(8)} ${s.name} – ${m.flaechen} Flächen${werte.length ? "; " + werte.join("; ") : ""}`);
-        for (const k of m.klein) { console.log(`           unter ${MIN_HOEHE}px: ${k}`); meldungen++; }
-        for (const k of m.ragt) { console.log(`           Beschriftung ragt über die Fläche: ${k}`); meldungen++; }
-        for (const k of m.sonst) { console.log(`           ${k}`); meldungen++; }
-        for (const k of m.nah) { console.log(`           Abstand unter ${MIN_ABSTAND}px: ${k}`); meldungen++; }
-        for (const k of m.hinweise) { console.log(`           Startseite: ${k}`); meldungen++; }
-        if (m.ueberlauf) { console.log(`           Überlauf: ${m.ueberlauf}`); meldungen++; }
-      } catch (e) { console.log(`FEHLER   ${s.name}: ${e.message.split("\n")[0]}`); meldungen++; }
-      await p.close();
+        sage(`${status.padEnd(8)} ${s.name} – ${m.flaechen} Flächen${werte.length ? "; " + werte.join("; ") : ""}`);
+        for (const k of m.klein) { sage(`           unter ${MIN_HOEHE}px: ${k}`); meldungen++; }
+        for (const k of m.ragt) { sage(`           Beschriftung ragt über die Fläche: ${k}`); meldungen++; }
+        for (const k of m.sonst) { sage(`           ${k}`); meldungen++; }
+        for (const k of m.nah) { sage(`           Abstand unter ${MIN_ABSTAND}px: ${k}`); meldungen++; }
+        for (const k of m.hinweise) { sage(`           Startseite: ${k}`); meldungen++; }
+        if (m.ueberlauf) { sage(`           Überlauf: ${m.ueberlauf}`); meldungen++; }
+      } catch (e) { sage(`FEHLER   ${s.name}: ${e.message.split("\n")[0]}`); meldungen++; }
+      await ctx.close();
+      dran.zeilen = zeilen;
+      gesamt += meldungen;
+      drucken();
     }
-    await ctx.close();
-  }
+  };
+  drucken();
+  await Promise.all(Array.from({ length: GLEICHZEITIG }, arbeiten));
   await browser.close(); srv.close();
-  console.log(`\n${meldungen ? meldungen + " Meldung(en)" : "keine Meldung"} (Höhe ≥ ${MIN_HOEHE}px, Abstand nebeneinander ≥ ${MIN_ABSTAND}px)`);
-  process.exit(meldungen ? 1 : 0);
+  console.log(`\n${gesamt ? gesamt + " Meldung(en)" : "keine Meldung"} (Höhe ≥ ${MIN_HOEHE}px, Abstand nebeneinander ≥ ${MIN_ABSTAND}px)`);
+  process.exit(gesamt ? 1 : 0);
 })();

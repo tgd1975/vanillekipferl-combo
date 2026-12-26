@@ -1,7 +1,9 @@
 /* Gemeinsames für die Werkzeuge, die die Seite im Browser öffnen (bilder.cjs, layout-pruefen.cjs, mikro-pruefen.cjs):
- * ein kleiner Server für die Dateien und die Suche nach Treiber und Chrome. Das Projekt hat kein package.json – der
- * Treiber (playwright-core, für Firefox puppeteer-core) kommt von außerhalb und wird hier nie installiert. */
+ * ein kleiner Server für die Dateien und die Suche nach Treiber und Chrome, dazu die Sperre für schwere Läufe (auch von
+ * tools/tests.mjs benutzt). Das Projekt hat kein package.json – der Treiber (playwright-core, für Firefox puppeteer-core)
+ * kommt von außerhalb und wird hier nie installiert. */
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os");
+const { spawnSync } = require("child_process");
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".pdf": "application/pdf", ".wav": "audio/wav" };
@@ -72,4 +74,25 @@ async function starteChrome(chromium, optionen = {}) {
   throw new Fehlt("Kein Chromium gefunden:\n" + fehler.join("\n") + "\nChrome oder Chromium installieren oder CHROME=<Pfad> setzen.");
 }
 
-module.exports = { server, lade, npxTreffer, starteChrome, Fehlt };
+// Eine Datei für den ganzen Rechner: alle Worktrees und Chats teilen sie
+const SPERRE = "/tmp/vanillekipferl-schwerer-lauf.lock";
+
+/** Sperre für einen schweren Lauf (ganze Testsuite, ganze Layout-Prüfung): höchstens einer gleichzeitig. Ist sie vergeben,
+ *  sagt das eine Zeile, dann wird gewartet. Sie gilt, solange dieser Prozess lebt – auch nach einem Abbruch bleibt nichts
+ *  liegen (`flock` sperrt die hier offene Datei, nicht ihren Namen). Ohne `flock` läuft es mit Hinweis ohne Sperre. */
+function sperreNehmen(was, datei = SPERRE) {
+  const fd = fs.openSync(datei, "a+");   // nie schließen: damit endet die Sperre
+  const flock = (...angaben) => spawnSync("flock", [...angaben, "3"], { stdio: ["ignore", "ignore", "inherit", fd] });
+  let r = flock("--nonblock");
+  if (r.error) { console.error(`ohne Sperre: flock lässt sich nicht starten (${r.error.code})`); return; }
+  if (r.status !== 0) {
+    const wer = fs.readFileSync(datei, "utf8").trim();
+    console.error(`wartet auf einen anderen schweren Lauf${wer ? ` (${wer})` : ""} …`);
+    r = flock();
+    if (r.status !== 0) { console.error("ohne Sperre: Warten mit flock ging nicht"); return; }
+  }
+  fs.ftruncateSync(fd);
+  fs.writeSync(fd, `${was} in ${path.resolve(__dirname, "..")}`);   // nur für die Zeile der Wartenden
+}
+
+module.exports = { server, lade, npxTreffer, starteChrome, sperreNehmen, Fehlt };
