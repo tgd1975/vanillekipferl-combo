@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=042a5d72";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=042a5d72";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=042a5d72";
-import { mikroCheck } from "../js/mikrocheck.js?v=042a5d72";
-import { wachHalter } from "../js/wach.js?v=042a5d72";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=042a5d72";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=042a5d72";
-import * as A from "../js/abzeichen.js?v=042a5d72";
-import * as K from "../js/kurs.js?v=042a5d72";
-import * as WD from "../js/wiedergabe.js?v=042a5d72";
-import * as ST from "./streifen.js?v=042a5d72";
-import * as U from "../js/uebung.js?v=042a5d72";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=042a5d72";
-import * as L from "../js/liste.js?v=042a5d72";
-import * as S from "../js/schutz.js?v=042a5d72";
-import { abfrage } from "../js/schutzabfrage.js?v=042a5d72";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=ca2d7be4";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=ca2d7be4";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=ca2d7be4";
+import { mikroCheck } from "../js/mikrocheck.js?v=ca2d7be4";
+import { wachHalter } from "../js/wach.js?v=ca2d7be4";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=ca2d7be4";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=ca2d7be4";
+import * as A from "../js/abzeichen.js?v=ca2d7be4";
+import * as K from "../js/kurs.js?v=ca2d7be4";
+import * as WD from "../js/wiedergabe.js?v=ca2d7be4";
+import * as ST from "./streifen.js?v=ca2d7be4";
+import * as U from "../js/uebung.js?v=ca2d7be4";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=ca2d7be4";
+import * as L from "../js/liste.js?v=ca2d7be4";
+import * as S from "../js/schutz.js?v=ca2d7be4";
+import { abfrage } from "../js/schutzabfrage.js?v=ca2d7be4";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -133,8 +133,12 @@ async function init() {
   });
   pedalAnbinden(pedalSeite());
   document.addEventListener("click", (e) => { if (!e.target.closest(".pop, .randleiste button")) popupZu(); });
-  let rt = 0;
-  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(neuMessen, 150); });
+  let rt = 0, breite = window.innerWidth;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
+    // Nur die Höhe anders, während das Ergebnis dasteht (am Handy die Adressleiste beim eigenen Rollen): nicht zum Strich springen
+    const bleibt = window.innerWidth === breite && !$("zusammenfassung").hidden;
+    breite = window.innerWidth; neuMessen(bleibt);
+  }, 150); });
   SCHMAL.addEventListener("change", async () => {          // Gerät gedreht oder Fenster verändert: die andere Fassung des Blatts laden
     if (!U.schmaleAnsicht(V.sheet) || V.schmal === SCHMAL.matches) return;
     V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);     // ohne gemerkte Größe gilt die Vorgabe der neuen Breite
@@ -207,7 +211,7 @@ function cropSvg(svg) {
   } catch { /* dann eben mit Rand */ }
 }
 
-function neuMessen() {
+function neuMessen(ohneRollen) {
   measure();
   zeilenOberkanten();
   if (V.part) {
@@ -218,7 +222,7 @@ function neuMessen() {
   zeichneAlle();
   platzUnten();
   const box = $("pages"); V.breit = box.scrollWidth > box.clientWidth + 4;   // seitlich scrollbar? (drawCursor liest es nicht in jedem Bild)
-  drawCursor(!V.lauf);
+  drawCursor(!V.lauf && !ohneRollen);
 }
 
 function measure() {

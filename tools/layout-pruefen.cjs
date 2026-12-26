@@ -838,6 +838,11 @@ function messen(MIN) {
           if (a.top < a.oben - 1) m.sonst.push(`Nach der Aufnahme liegt die zuletzt gespielte Zeile unter dem Kopf (Zeile ab ${a.top}px, Kopf bis ${a.oben}px)`);
           // ist die Zeile höher als der Platz, darf sie unten überstehen – dann muss sie oben anstehen
           if (a.bot > a.unten + 1 && a.top > a.oben + 20) m.sonst.push(`Nach der Aufnahme reicht die zuletzt gespielte Zeile unter die Leiste (bis ${a.bot}px, Leiste ab ${a.unten}px)`);
+          // wie die Adressleiste am Handy: nur die Höhe ändert sich – dann darf die Seite nicht zum Strich springen
+          const y = await p.evaluate(() => Math.round(scrollY));
+          await p.setViewportSize({ width: f.w, height: f.h - 50 }); await p.waitForTimeout(500);
+          const y2 = await p.evaluate(() => Math.round(scrollY));
+          if (Math.abs(y2 - y) > 2) m.sonst.push(`Nach der Aufnahme springt die Seite, wenn sich nur die Fensterhöhe ändert (${y}px → ${y2}px)`);
         }
         if (s.schuettelei) {
           const k = m.schuettelei;
