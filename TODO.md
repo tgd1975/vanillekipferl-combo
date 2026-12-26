@@ -28,11 +28,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 - [ ] TD-77 - **Ersten echten Lauf der Action ansehen:** Sobald sich im privaten Repo wieder ein geschütztes Stück ändert, prüfen, ob die Action mit den Tests aus Stufe 1 (Neues früh erkennen) grün durchläuft; der letzte Lauf war davor – konzept/erledigt/neues-stueck-schneller.md, Abschnitt 7. *(Chat Zeitaufwand)*
 
-## Schneller arbeiten
-
-Konzept [konzept/offen/schneller-arbeiten.md](konzept/offen/schneller-arbeiten.md).
-
-
 ## Erledigt
 
 - [x] TD-102 - **Stufe 3 (Schranke):** `python3 tools/schranke.py` prüft alles Rechenbare in einem Aufruf, merkt Grünes je Stand und stuft den Diff ein (bei „klein“ kein Prüfer, E-2); die Übernahme wiederholt nichts, was schon grün war (Zweig schranke). [2026-12-26]
