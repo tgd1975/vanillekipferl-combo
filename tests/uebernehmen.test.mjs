@@ -84,6 +84,7 @@ function werkzeuge(dir) {
     GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
     GIT_AUTHOR_NAME: "Probe", GIT_AUTHOR_EMAIL: "probe@example.invalid", GIT_COMMITTER_NAME: "Probe", GIT_COMMITTER_EMAIL: "probe@example.invalid",
     VK_PAGES: pathToFileURL(pages).href + "/", VK_PAGES_FRIST: "5", VK_PAGES_PAUSE: "0.1",
+    VK_SPERRE: join(dir, "sperre"),   // nie die echte Rechner-Sperre: unter der ganzen Suite ist sie vergeben
   });
 
   const starte = (cmd, args, cwd = repo, mehr = {}) => {

@@ -90,6 +90,7 @@ function sperreNehmen(was, datei = SPERRE) {
     console.error(`wartet auf einen anderen schweren Lauf${wer ? ` (${wer})` : ""} …`);
     r = flock();
     if (r.status !== 0) { console.error("ohne Sperre: Warten mit flock ging nicht"); return; }
+    console.error(`frei – jetzt läuft: ${was}`);   // ab hier zählt die Zeitgrenze der Schranke
   }
   fs.ftruncateSync(fd);
   fs.writeSync(fd, `${was} in ${path.resolve(__dirname, "..")}`);   // nur für die Zeile der Wartenden

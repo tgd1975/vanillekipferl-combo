@@ -2,25 +2,34 @@
 """Die Schranke: prüft in einem Aufruf, was sich am Stand dieses Worktrees rechnen lässt, merkt das Ergebnis je Stand und
 stuft den Diff ein (Konzept konzept/offen/schneller-arbeiten.md, Abschnitt 3.3; Entscheidung E-2).
 
-    python3 tools/schranke.py            # prüfen; was am selben Stand schon geprüft ist, kommt aus dem Gemerkten
-    python3 tools/schranke.py --neu      # nichts aus dem Gemerkten nehmen (etwa nach einem roten Lauf, der Zufall war)
+    python3 tools/schranke.py            # prüfen; was am selben Inhalt schon grün war, kommt aus dem Gemerkten
+    python3 tools/schranke.py --neu      # auch Grünes neu prüfen (etwa nach einem Update von Chrome, Playwright oder LilyPond)
+
+Ein **committeter** Stand wird in einer sauberen Wegwerf-Kopie von HEAD geprüft (`git worktree add --detach`; die Schranke
+ruft sich dort selbst auf): was nur im Worktree liegt, auch Ignoriertes aus .gitignore, zählt nicht mit. Mit
+uncommitteten Änderungen prüft sie den Worktree selbst und merkt nichts.
 
 Was läuft, richtet sich nach den geänderten Dateien seit dem gemeinsamen Stand mit `main` (auf `main` selbst: seit
-`origin/main`), Verweise, die sich nur im Versionsstempel unterscheiden, zählen nicht:
+`origin/main`). Eine Umbenennung zählt mit altem und neuem Pfad, Verweise, die sich nur im Versionsstempel unterscheiden,
+zählen nicht:
 
   immer, immer frisch   Stempel (im Zweig nur in sich stimmig, auf `main` aktuell), Form von TODO.md und dass ein Zweig sie
-                        nicht ändert, Übernehmbarkeit nach `main`, der Test über den Git-Verlauf (FRISCH)
+                        nicht ändert, Übernehmbarkeit nach `main`, die Tests in FRISCH
   Tests                 die ganze Suite; die langsamen Dateien entfallen nur, wenn jede geänderte Datei auf der Liste
                         HARMLOS steht
   Neubau-Vergleich      nur bei Noten oder Notenwerkzeug, in einer Kopie: kein Unterschied zum Eingecheckten
   Layout-Prüfung        nur die Seiten, die der Diff unter docs/ berührt
 
-Gemerkt wird unter dem gemeinsamen `.git/schranke/` (alle Worktrees sehen es), nur für committete Stände. Die Kennung geht
-über den ganzen Inhalt ohne die Versionsstempel und ohne TODO.md – so hat der Zweig nach Merge, Abhaken und Stempeln
-dieselbe Kennung, solange `main` sich nicht bewegt hat, und tools/uebernehmen.py lässt die Suite nicht noch einmal laufen.
-Was Stempel, TODO.md und Git-Verlauf liest, gehört deshalb zu den frischen Prüfungen.
+Gemerkt wird nur **Grünes**, unter dem gemeinsamen `.git/schranke/` (alle Worktrees sehen es), höchstens GEMERKT_TAGE Tage.
+Ein rotes Ergebnis wird nie wiederverwendet und löscht das gemerkte Grün desselben Teils: jeder Aufruf prüft Rotes neu.
+Die Kennung geht über den ganzen Inhalt ohne die Versionsstempel und ohne TODO.md – so hat der Zweig nach Merge, Abhaken
+und Stempeln dieselbe Kennung, solange `main` sich nicht bewegt hat, und tools/uebernehmen.py lässt die Suite nicht noch
+einmal laufen. Was Stempel, TODO.md und Git-Verlauf liest, gehört deshalb zu den frischen Prüfungen.
 
-Rückgabewert: 0 grün, 1 rot, 2 etwas ist nicht prüfbar (kein Browser, kein uv, Stand während des Laufs geändert …).
+Jeder Teil-Lauf hat eine Zeitgrenze (GRENZE; das Warten auf die Rechner-Sperre zählt nicht): abgelaufen heißt „nicht
+prüfbar“, die Kindprozesse werden beendet.
+
+Rückgabewert: 0 grün, 1 rot, 2 etwas ist nicht prüfbar (kein Browser, kein uv, Zeitgrenze …).
 
 Für die Übernahme (tools/uebernehmen.py, in ihrer Wegwerf-Kopie): --uebernahme (strenger Stempel, schon gemergt),
 --basis <veröffentlichter Stand> (danach richtet sich, was läuft) und --zweig <Spitze des Zweigs> (den stuft sie ein).
@@ -39,6 +48,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
@@ -70,11 +80,18 @@ FRISCH = ["tests/geschuetzt.test.mjs", "tests/lagen.test.mjs", "tests/startseite
 # Ändert sich davon etwas, sind alle Stücke, die Vorlage und das Probestück neu zu bauen
 NOTENWERKZEUG = ("tools/lied.py", "tools/karte.py", "tools/lochzeile.py", "tools/schutz.py", "besetzung.toml")
 
-# Einstufung (E-2): „klein“ nur innerhalb dieser Grenzen
-MAX_ZEILEN, MAX_DATEIEN = 40, 5
-KERN = ("docs/js/erkennung.js", "docs/js/bewertung.js", "docs/js/schutz.js")
+# Einstufung (E-2): „klein“ nur innerhalb dieser Grenzen, nur in diesen Ordnern (dazu Markdown außerhalb von .claude/) und
+# nicht im Kern – Erkennung, Bewertung, Mikrofon und Schutz samt allem, was sie einbinden
+MAX_ZEILEN, MAX_DATEIEN, MAX_ZEICHEN = 40, 5, 4000
+KLEIN_ORDNER = ("docs/", "tests/", "konzept/")
+KERN = tuple(f"docs/js/{n}.js" for n in ("erkennung", "bewertung", "schutz", "schutzabfrage", "mikro", "mikro-worklet", "mikrocheck"))
 
-GEMERKT_HOECHSTENS, GEMERKT_TAGE = 40, 30
+GEMERKT_HOECHSTENS, GEMERKT_TAGE = 40, 7
+GRENZE = 20 * 60          # Sekunden je Teil-Lauf, ohne das Warten auf die Rechner-Sperre
+KOPIE = "vk-schranke-kopie-"   # so heißen die Ordner der sauberen Kopien
+SONSTIGE = ("vorlage", "probestueck")   # was außer den Stücken gebaut wird
+# ändern an keinem Ergebnis etwas: den Stempel prüft die Schranke immer frisch, VK_SPERRE nennt nur die Sperrdatei
+OHNE_EINFLUSS = ("VK_STEMPEL", "VK_SPERRE")
 
 GRUEN, ROT, OFFEN, UNNOETIG = "grün", "rot", "nicht prüfbar", "nicht nötig"
 
@@ -82,7 +99,7 @@ GRUEN, ROT, OFFEN, UNNOETIG = "grün", "rot", "nicht prüfbar", "nicht nötig"
 @dataclass
 class Aenderung:
     pfad: str
-    art: str              # M geändert, A neu, D gelöscht, R umbenannt, T Art gewechselt
+    art: str              # M geändert, A neu, D gelöscht, T Art gewechselt
     alt: bytes = b""
     neu: bytes = b""
     modus: bool = False   # Dateirechte geändert
@@ -123,30 +140,125 @@ def sha(ref):
     return git("rev-parse", "--verify", f"{ref}^{{commit}}").strip()
 
 
-KINDER = set()
+KINDER = set()     # laufende Befehle
+KOPIEN = set()     # die eigenen sauberen Kopien
+IN_KOPIE = False   # True: dieser Prozess prüft in der Kopie, die sein Elternprozess angelegt hat
 
 
-def lauf(befehl, cwd=WURZEL, env=None):
-    """(Rückgabewert, Ausgabe). Immer über eine Pipe: uv (Snap) schreibt in Dateien unter /tmp nichts. In der eigenen
-    Prozessgruppe, damit ein Abbruch der Übernahme die Kinder mitnimmt."""
+def nachkommen(pid):
+    """Alle Prozesse unter `pid` (aus /proc), auch solche mit eigener Prozessgruppe wie Chrome."""
+    kinder = {}
+    for d in Path("/proc").glob("[0-9]*"):
+        with contextlib.suppress(OSError, ValueError, IndexError):
+            eltern = int((d / "stat").read_text().rsplit(")", 1)[1].split()[1])
+            kinder.setdefault(eltern, []).append(int(d.name))
+    alle, offen = [], [pid]
+    while offen:
+        neu = kinder.get(offen.pop(), [])
+        alle += neu
+        offen += neu
+    return alle
+
+
+def beenden(p):
+    """Den Befehl samt allem, was er gestartet hat. Erst den Baum lesen: verwaiste Kinder hingen sonst nicht mehr daran."""
+    for pid in [p.pid, *nachkommen(p.pid)] if p.poll() is None else []:
+        with contextlib.suppress(OSError):
+            os.kill(pid, signal.SIGKILL)
+
+
+def lauf(befehl, cwd=WURZEL, env=None, grenze=GRENZE):
+    """(Rückgabewert, Ausgabe); ohne Rückgabewert (None), wenn er sich nicht starten ließ oder die Zeitgrenze ablief. Immer
+    über eine Pipe: uv (Snap) schreibt in Dateien unter /tmp nichts. In der eigenen Prozessgruppe, damit ein Abbruch der
+    Übernahme die Kinder mitnimmt."""
     try:
         p = subprocess.Popen(befehl, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except OSError as e:
         return None, f"{befehl[0]} lässt sich nicht starten: {e.strerror}"
     KINDER.add(p)
+    teile = []
+    leser = threading.Thread(target=lambda: teile.extend(iter(p.stdout.readline, b"")), daemon=True)
+    leser.start()
+    verbraucht, zuletzt, abgelaufen = 0.0, time.monotonic(), False
     try:
-        aus = p.communicate()[0].decode("utf-8", "replace")
+        while leser.is_alive() and p.poll() is None:
+            leser.join(0.1)
+            jetzt = time.monotonic()
+            # solange tests.mjs oder layout-pruefen.cjs auf die Rechner-Sperre warten, ist „wartet auf …“ ihre letzte Zeile
+            if not (teile and teile[-1].startswith("wartet auf".encode())):
+                verbraucht += jetzt - zuletzt
+            zuletzt = jetzt
+            if verbraucht > grenze:
+                abgelaufen = True
+                beenden(p)
+        p.wait()
+        leser.join(10)   # ein verwaister Enkel hielte die Pipe sonst ewig offen
     finally:
         KINDER.discard(p)
+    aus = b"".join(teile).decode("utf-8", "replace")
+    if abgelaufen:
+        return None, aus + f"\nZeitgrenze von {grenze / 60:.0f} min abgelaufen, Lauf beendet"
     return p.returncode, aus
+
+
+def entfernen(tmp):
+    subprocess.run(["git", "worktree", "remove", "--force", "--force", str(tmp / "stand")], cwd=WURZEL, capture_output=True)
+    shutil.rmtree(tmp, ignore_errors=True)
+    KOPIEN.discard(tmp)
 
 
 def abbrechen(signum, _rahmen):
     for p in list(KINDER):
-        with contextlib.suppress(OSError):
-            p.terminate()
-    print("Abgebrochen – nichts gemerkt.", flush=True)
+        beenden(p)
+    for p in list(KINDER):
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            p.wait(5)
+    for tmp in list(KOPIEN):
+        entfernen(tmp)
+    if not IN_KOPIE:   # in der Kopie sagt es der Elternprozess
+        print("Abgebrochen – nichts gemerkt.", flush=True)
     os._exit(130)
+
+
+# ---------- Saubere Kopie ----------
+
+def reste_wegraeumen():
+    """Was ein abgestürzter oder abgeschossener Aufruf liegen ließ. Jeder Aufruf hält, solange er läuft, die Sperre in
+    seinem Ordner – wessen Sperre frei ist, der läuft nicht mehr."""
+    for w in uebernehmen.worktrees():
+        o = w["ordner"]
+        if not (w["lose"] and o.name == "stand" and o.parent.name.startswith(KOPIE)):
+            continue
+        try:
+            with open(o.parent / "laeuft", "r+") as f:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                entfernen(o.parent)
+        except FileNotFoundError:
+            entfernen(o.parent)
+        except OSError:
+            continue   # läuft noch
+        print(f"Wegwerf-Kopie eines abgebrochenen Aufrufs entfernt: {o}", flush=True)
+
+
+def in_sauberer_kopie(angaben):
+    """Den committeten Stand in einer frischen Kopie von HEAD prüfen: die Schranke dieses Stands ruft sich dort selbst auf."""
+    zweig = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=WURZEL, capture_output=True, encoding="utf-8").stdout.strip()
+    tmp = Path(tempfile.mkdtemp(prefix=KOPIE))
+    KOPIEN.add(tmp)
+    with open(tmp / "laeuft", "w") as schloss:
+        fcntl.flock(schloss, fcntl.LOCK_EX)
+        try:
+            git("worktree", "add", "--detach", "-q", str(tmp / "stand"), "HEAD")
+            # die Sperre geht mit: wird dieser Prozess abgeschossen, hält der Lauf in der Kopie sie weiter
+            p = subprocess.Popen([sys.executable, str(tmp / "stand" / "tools" / "schranke.py"), *angaben, f"--kopie={zweig}"],
+                                 cwd=tmp / "stand", pass_fds=[schloss.fileno()])
+            KINDER.add(p)
+            code = p.wait()
+            KINDER.discard(p)
+        finally:
+            with uebernehmen.ungestoert():
+                entfernen(tmp)
+    return code if code >= 0 else 2
 
 
 def umgebung(streng=False):
@@ -164,16 +276,12 @@ def umgebung(streng=False):
 def aenderungen(basis, spitze=None):
     """Die Änderungen von `basis` bis `spitze` (ohne: bis zum Arbeitsbaum, samt neuer, noch nicht committeter Dateien),
     ohne die, an denen sich nur Versionsstempel unterscheiden."""
-    teile = git("diff", "--raw", "-z", "--no-abbrev", "-M", basis, *([spitze] if spitze else [])).split("\0")
-    liste, i = [], 0
-    while i < len(teile) - 1:
-        kopf = teile[i].lstrip(":").split()
+    # --no-renames: eine Umbenennung ist eine Löschung und eine neue Datei – so zählen alter und neuer Pfad
+    teile = git("diff", "--raw", "-z", "--no-abbrev", "--no-renames", basis, *([spitze] if spitze else [])).split("\0")
+    liste = []
+    for i in range(0, len(teile) - 1, 2):
+        kopf, pfad = teile[i].lstrip(":").split(), teile[i + 1]
         art = kopf[4][0]
-        if art in "RC":
-            quelle, pfad, i = teile[i + 1], teile[i + 2], i + 3
-        else:
-            quelle = pfad = teile[i + 1]
-            i += 2
         alt = b"" if art == "A" else git("cat-file", "blob", kopf[2], roh=True)
         neu = b""
         if art != "D":
@@ -182,11 +290,9 @@ def aenderungen(basis, spitze=None):
             else:
                 datei = WURZEL / pfad
                 neu = os.readlink(datei).encode() if datei.is_symlink() else datei.read_bytes() if datei.is_file() else b""
-        a = Aenderung(pfad, art, alt, neu, modus=art == "M" and kopf[0] != kopf[1])
-        if art in "DR" and quelle != pfad:
-            a.art = "R"
-        if not (a.art == "M" and not a.modus and uebernehmen.wird_gestempelt(pfad) and ohne_stempel(alt) == ohne_stempel(neu)):
-            liste.append(a)
+        modus = art == "M" and kopf[0] != kopf[1]
+        if not (art == "M" and not modus and uebernehmen.wird_gestempelt(pfad) and ohne_stempel(alt) == ohne_stempel(neu)):
+            liste.append(Aenderung(pfad, art, alt, neu, modus))
     if not spitze:
         for pfad in namen("ls-files", "-z", "--others", "--exclude-standard"):
             datei = WURZEL / pfad
@@ -309,11 +415,11 @@ def inhalt_kennung():
 
 
 def schluessel(inhalt):
-    """Dazu, was außer dem Inhalt ein Ergebnis bestimmt: Node, die VK_…-Variablen (VK_STEMPEL nicht: den Stempel prüft die
-    Schranke immer frisch) und die Fassung dieses Werkzeugs."""
+    """Dazu, was außer dem Inhalt ein Ergebnis bestimmt: Node, die VK_…-Variablen (außer OHNE_EINFLUSS) und die Fassung
+    dieses Werkzeugs."""
     code, node = lauf(["node", "--version"])
     teile = [inhalt, node.strip() if code == 0 else "ohne node", hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-             sorted((k, w) for k, w in os.environ.items() if k.startswith("VK_") and k != "VK_STEMPEL")]
+             sorted((k, w) for k, w in os.environ.items() if k.startswith("VK_") and k not in OHNE_EINFLUSS)]
     return hashlib.sha256(json.dumps(teile).encode()).hexdigest()[:40]
 
 
@@ -322,21 +428,23 @@ def summe(eintrag):
 
 
 def gemerkt(key):
-    """Die gemerkten Teilergebnisse. Fehlt die Datei oder ist sie beschädigt, gilt: nichts gemerkt."""
+    """Die gemerkten grünen Teile, die noch nicht zu alt sind. Fehlt die Datei oder ist sie beschädigt, gilt: nichts."""
     try:
         e = json.loads((ablage() / f"{key}.json").read_text(encoding="utf-8"))
         pruefsumme = e.pop("summe")
-        if pruefsumme != summe(e) or e["format"] != 1 or e["schluessel"] != key:
+        if pruefsumme != summe(e) or e["format"] != 2 or e["schluessel"] != key:
             return {}
-        if not all(t["status"] in (GRUEN, ROT) and isinstance(t["zeit"], float) for t in e["teile"].values()):
+        if not all(isinstance(t["zeit"], float) and isinstance(t["notiz"], str) for t in e["teile"].values()):
             return {}
-        return e["teile"]
+        jung = time.time() - GEMERKT_TAGE * 86400
+        return {name: t for name, t in e["teile"].items() if t["zeit"] >= jung}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {}
 
 
-def merken(key, neu, seit):
-    """Teilergebnisse dazuschreiben. Ein Rot, das ein gleichzeitiger Lauf seit `seit` gemerkt hat, überschreibt kein Grün."""
+def merken(key, neu):
+    """Grünes dazuschreiben. Rotes wird nicht gemerkt und nimmt das gemerkte Grün desselben Teils mit (bei den Tests
+    das der ganzen Suite und das der schnellen)."""
     if not neu:
         return
     o = ablage()
@@ -344,10 +452,12 @@ def merken(key, neu, seit):
         fcntl.flock(schloss, fcntl.LOCK_EX)
         teile = gemerkt(key)
         for name, teil in neu.items():
-            da = teile.get(name)
-            if not (da and da["status"] == ROT and da["zeit"] >= seit and teil["status"] == GRUEN):
-                teile[name] = teil
-        e = {"format": 1, "schluessel": key, "teile": teile}
+            if teil["status"] == GRUEN:
+                teile[name] = {"zeit": teil["zeit"], "notiz": teil["notiz"]}
+            else:
+                for weg in ("tests-ganz", "tests-schnell") if name.startswith("tests-") else (name,):
+                    teile.pop(weg, None)
+        e = {"format": 2, "schluessel": key, "teile": teile}
         halb = o / f"{key}.{os.getpid()}.neu"
         halb.write_text(json.dumps({**e, "summe": summe(e)}, ensure_ascii=False), encoding="utf-8")
         os.replace(halb, o / f"{key}.json")
@@ -371,7 +481,7 @@ def entscheidend(aus):
     for z in zeilen:
         # die Layout-Prüfung: „MELDUNG <Seite>“ oder „FEHLER <Seite>“, darunter eingerückt, was
         block = z.startswith(("MELDUNG", "FEHLER")) or block and z.startswith("   ")
-        if block or re.search(r"✖|^not ok|Meldung\(en\)|veraltet", z):
+        if block or re.search(r"✖|^not ok|Meldung\(en\)|veraltet|^Zeitgrenze", z):
             befunde.append(z)
     return tuple(z.strip() for z in (list(dict.fromkeys(befunde))[:15] or zeilen[-15:]))
 
@@ -386,22 +496,20 @@ class Stand:
         self.key = schluessel(self.inhalt)
         self.gemerkt = {} if self.offen or neu_erzwingen else gemerkt(self.key)
         self.neu = {}
-        self.seit = time.time()
 
     def lauf(self, teil, befehl, cwd=WURZEL, env=None):
-        """Einen Befehl laufen lassen, die ganze Ausgabe ablegen. Gibt (Status, Zeilen, Log) zurück; gemerkt werden nur
-        eindeutige Ergebnisse (Rückgabe 0 oder 1)."""
+        """Einen Befehl laufen lassen, die ganze Ausgabe ablegen. Gibt (Status, Zeilen, Log, Rückgabewert) zurück."""
         code, aus = lauf(befehl, cwd=cwd, env=env)
         datei = ablage() / "log" / f"{self.key[:12]}-{re.sub(r'[^A-Za-z0-9]+', '-', teil)}-{os.getpid()}.log"
         datei.write_text(aus, encoding="utf-8")
         status = GRUEN if code == 0 else OFFEN if code is None else ROT
         zeilen = () if status == GRUEN else entscheidend(aus)
-        if code in (0, 1):
-            self.vormerken(teil, status, zeilen, str(datei))
+        if status != OFFEN:
+            self.vormerken(teil, status)
         return status, zeilen, str(datei), code
 
-    def vormerken(self, teil, status, zeilen=(), log="", notiz=""):
-        self.neu[teil] = {"status": status, "zeit": time.time(), "zeilen": list(zeilen), "log": log, "notiz": notiz}
+    def vormerken(self, teil, status, notiz=""):
+        self.neu[teil] = {"status": status, "zeit": time.time(), "notiz": notiz}
 
 
 def woher(teile):
@@ -410,30 +518,31 @@ def woher(teile):
 
 
 def aus_gemerktem(name, teile, text):
-    rot = [t for t in teile if t["status"] == ROT]
-    erster = (rot or teile)[0]
-    notizen = "".join(f"; {n}" for n in dict.fromkeys(t.get("notiz") for t in teile) if n)
-    return Ergebnis(name, ROT if rot else GRUEN, f"{text}, {woher(teile)}{notizen}" + (" (--neu prüft noch einmal)" if rot else ""),
-                    zeilen=tuple(erster["zeilen"]) if rot else (), log=erster["log"] if rot else "")
+    notizen = "".join(f"; {n}" for n in dict.fromkeys(t["notiz"] for t in teile) if n)
+    return Ergebnis(name, GRUEN, f"{text}, {woher(teile)}{notizen}")
+
+
+OHNE_ENDE = "lief nicht zu Ende (Zeitgrenze oder nicht startbar)"
 
 
 def pruefe_tests(stand, pfade, streng):
     umfang = "schnell" if harmlos(pfade) else "ganz"
     was = "ganze Suite" if umfang == "ganz" else "nur die schnellen Tests (alles Geänderte steht in HARMLOS)"
-    ganz, schnell = stand.gemerkt.get("tests-ganz"), stand.gemerkt.get("tests-schnell")
-    # die ganze Suite deckt die schnellen mit ab; ein gemerktes Rot der ganzen gilt immer
-    da = ganz if ganz and (umfang == "ganz" or ganz["status"] == ROT or not schnell) else schnell if umfang == "schnell" else None
+    ganz = stand.gemerkt.get("tests-ganz")   # die ganze Suite deckt die schnellen mit ab
+    da = ganz or (stand.gemerkt.get("tests-schnell") if umfang == "schnell" else None)
     if da:
-        e = aus_gemerktem("Tests", [da], "ganze Suite" if da is ganz else was)
         frisch = [f for f in FRISCH if (WURZEL / f).is_file()]
-        if e.status == GRUEN and frisch:
+        if frisch:
             code, aus = lauf(["node", "tools/tests.mjs", *frisch], env=umgebung(streng))
             if code != 0:
-                return Ergebnis("Tests", ROT, f"{', '.join(frisch)} (frisch)", zeilen=entscheidend(aus))
-        return e
+                status = OFFEN if code is None else ROT
+                if status == ROT:
+                    stand.vormerken("tests-ganz", ROT)
+                return Ergebnis("Tests", status, f"{', '.join(frisch)} (frisch)", zeilen=entscheidend(aus))
+        return aus_gemerktem("Tests", [da], "ganze Suite" if ganz else was)
     status, zeilen, log, _ = stand.lauf(f"tests-{umfang}", ["node", "tools/tests.mjs", *(["--schnell"] if umfang == "schnell" else [])],
                                         env=umgebung(streng))
-    return Ergebnis("Tests", status, was, zeilen=zeilen, log=log)
+    return Ergebnis("Tests", status, f"{was}; {OHNE_ENDE}" if status == OFFEN else was, zeilen=zeilen, log=log)
 
 
 def stuecke_ordner():
@@ -464,7 +573,7 @@ def bau_ziele(liste):
         erzeugt = re.match(r"docs/(?:songs/([^/]+?)\.json|viewer/svg/(.+)-\d+\.svg|viewer/(.+)-schuettelei\.html|noten/(.+)-notensatz\.pdf)(\.enc)?$", p)
         if oben in ordner:
             stuecke.add(oben)
-        elif p.endswith("/lied.toml") and a.art in "DR" and p.count("/") == 1:
+        elif p.endswith("/lied.toml") and a.art == "D" and p.count("/") == 1:
             stuecke.add("alle")
         elif p in NOTENWERKZEUG or p.startswith("tools/lilypond/"):
             stuecke.add("alle")
@@ -508,14 +617,48 @@ def baubefehl(*pakete):
     return ["uv", "run", *(x for p in pakete for x in ("--with", p)), "python"]
 
 
-def bau_fehlt(mit_chrome):
-    """Warum hier nicht gebaut werden kann (oder None)."""
+def uv_fehlt():
+    """Warum hier gar nicht gebaut werden kann (oder None)."""
     code, aus = lauf([*baubefehl("lilypond"), "-c", "import lilypond"], env=umgebung())
-    if code != 0:
-        return "uv oder LilyPond fehlt: " + (aus.strip().split("\n")[-1] if aus.strip() else f"Rückgabe {code}")
-    if mit_chrome and not any(shutil.which(n) for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")):
-        return "Chrome/Chromium fehlt (das Probestück baut ein PDF)"
-    return None
+    if code == 0:
+        return None
+    return "uv oder LilyPond fehlt: " + (aus.strip().split("\n")[-1] if aus.strip() else f"Rückgabe {code}")
+
+
+def chrome_da():
+    return any(shutil.which(n) for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"))
+
+
+def baue(stand, z, env):
+    """Vorlage oder Probestück in einer eigenen Kopie."""
+    with tempfile.TemporaryDirectory(prefix="vk-schranke-") as tmp:
+        ziel = Path(tmp) / "stand"
+        kopieren(ziel)
+        if z == "vorlage":
+            befehl = [*baubefehl("lilypond"), "tools/lied.py", "tools/vorlage", "--pruefen", "--web", "--docs", str(Path(tmp) / "docs")]
+        else:
+            befehl = [*baubefehl("lilypond", "pypdf", "cryptography"), "tests/probestueck.py"]
+        status, zeilen, log, _ = stand.lauf(f"bau:{z}", befehl, cwd=ziel, env=env)
+        return Ergebnis("Neubau", status, "", zeilen=zeilen, log=log)
+
+
+def baue_stuecke(stand, ordner, env):
+    """Stücke in einer Kopie neu bauen: kein Unterschied zum Eingecheckten."""
+    with tempfile.TemporaryDirectory(prefix="vk-schranke-") as tmp:
+        ziel = Path(tmp) / "stand"
+        dateien = kopieren(ziel)
+        pakete = ("lilypond", "pypdf", "cryptography") if ordner == ["alle"] else ("lilypond",)
+        was = ["--alle"] if ordner == ["alle"] else [*ordner, "--pruefen"]
+        name = "bau:" + ordner[0]
+        status, zeilen, log, _ = stand.lauf(name, [*baubefehl(*pakete), "tools/lied.py", *was, "--web"], cwd=ziel, env=env)
+        anders = unterschiede(ziel, dateien) if status == GRUEN else []
+        if anders:
+            status, zeilen = ROT, tuple(["Erzeugtes passt nicht zur Quelle – neu bauen, nie von Hand ändern:", *anders[:12]])
+        stand.neu.pop(name, None)
+        if status != OFFEN:
+            for z in ordner:
+                stand.vormerken(f"bau:{z}", status)
+        return Ergebnis("Neubau", status, "", zeilen=zeilen, log=log)
 
 
 def pruefe_bau(stand, liste):
@@ -529,47 +672,32 @@ def pruefe_bau(stand, liste):
     ziele = sorted(stuecke) + sorted(sonst)
     if not ziele:
         return Ergebnis("Neubau", OFFEN if nicht else UNNOETIG, nicht[0] if nicht else "keine Noten, kein Notenwerkzeug geändert"), offen
-    da = {z: stand.gemerkt.get(f"bau:{z}") or (stand.gemerkt.get("bau:alle") if z not in ("vorlage", "probestueck") else None) for z in ziele}
+    name = lambda z: "alle Stücke" if z == "alle" else z
+    da = {z: stand.gemerkt.get(f"bau:{z}") or (stand.gemerkt.get("bau:alle") if z not in SONSTIGE else None) for z in ziele}
     fehlen = [z for z in ziele if not da[z]]
-    text = ", ".join("alle Stücke" if z == "alle" else z for z in ziele)
-    ergebnisse = [aus_gemerktem("Neubau", [t for t in da.values() if t], text)] if len(fehlen) < len(ziele) else []
-    grund = bau_fehlt("probestueck" in fehlen) if fehlen else None
-    if grund:
-        return Ergebnis("Neubau", OFFEN, grund), offen
+    nicht_hier = {}   # Teil -> warum er hier nicht gebaut werden kann; der Rest wird trotzdem gebaut
+    if fehlen and (grund := uv_fehlt()):
+        nicht_hier = dict.fromkeys(fehlen, grund)
+    elif "probestueck" in fehlen and not chrome_da():
+        nicht_hier["probestueck"] = "Chrome/Chromium fehlt (das Probestück baut ein PDF)"
+    baubar = [z for z in fehlen if z not in nicht_hier]
     env = umgebung()
-    ordner = [z for z in fehlen if z not in ("vorlage", "probestueck")]
-    if ordner:
-        with tempfile.TemporaryDirectory(prefix="vk-schranke-") as tmp:
-            ziel = Path(tmp) / "stand"
-            dateien = kopieren(ziel)
-            pakete = ("lilypond", "pypdf", "cryptography") if ordner == ["alle"] else ("lilypond",)
-            was = ["--alle"] if ordner == ["alle"] else [*ordner, "--pruefen"]
-            name = "bau:" + ordner[0]
-            status, zeilen, log, _ = stand.lauf(name, [*baubefehl(*pakete), "tools/lied.py", *was, "--web"], cwd=ziel, env=env)
-            anders = unterschiede(ziel, dateien) if status == GRUEN else []
-            if anders:
-                status, zeilen = ROT, tuple(["Erzeugtes passt nicht zur Quelle – neu bauen, nie von Hand ändern:", *anders[:12]])
-            stand.neu.pop(name, None)
-            if status != OFFEN:
-                for z in ordner:
-                    stand.vormerken(f"bau:{z}", status, zeilen, log)
-            ergebnisse.append(Ergebnis("Neubau", status, "", zeilen=zeilen, log=log))
-    for z in (z for z in fehlen if z in ("vorlage", "probestueck")):
-        with tempfile.TemporaryDirectory(prefix="vk-schranke-") as tmp:
-            ziel = Path(tmp) / "stand"
-            kopieren(ziel)
-            if z == "vorlage":
-                befehl = [*baubefehl("lilypond"), "tools/lied.py", "tools/vorlage", "--pruefen", "--web", "--docs", str(Path(tmp) / "docs")]
-            else:
-                befehl = [*baubefehl("lilypond", "pypdf", "cryptography"), "tests/probestueck.py"]
-            status, zeilen, log, _ = stand.lauf(f"bau:{z}", befehl, cwd=ziel, env=env)
-            ergebnisse.append(Ergebnis("Neubau", status, "", zeilen=zeilen, log=log))
-    if not fehlen:
-        text += f", {woher(list(da.values()))}"
-    # der schlechteste Teil zählt; ein nicht Baubares macht auch ein Grün zu „nicht prüfbar“
-    if nicht:
-        ergebnisse.append(Ergebnis("Neubau", OFFEN, "", zeilen=tuple(nicht)))
-    schlimm = min(ergebnisse, key=lambda e: (ROT, OFFEN, GRUEN).index(e.status))
+    ordner = [z for z in baubar if z not in SONSTIGE]
+    ergebnisse = [baue_stuecke(stand, ordner, env)] if ordner else []
+    ergebnisse += [baue(stand, z, env) for z in baubar if z in SONSTIGE]
+    text = ", ".join(map(name, ziele))
+    gemerkt_ = [z for z in ziele if da[z]]
+    if gemerkt_:
+        ergebnisse.append(Ergebnis("Neubau", GRUEN))
+        davon = "" if len(gemerkt_) == len(ziele) else f"; {', '.join(map(name, gemerkt_))} grün"
+        text += f"{davon}, {woher([da[z] for z in gemerkt_])}"
+    for grund in dict.fromkeys(nicht_hier.values()):
+        text += f"; {grund} – offen: {', '.join(name(z) for z, g in nicht_hier.items() if g == grund)}"
+    if any(e.status == OFFEN for e in ergebnisse):
+        text += f"; {OHNE_ENDE}"
+    if nicht_hier or nicht:   # ein nicht Baubares macht auch ein Grün zu „nicht prüfbar“
+        ergebnisse.append(Ergebnis("Neubau", OFFEN, zeilen=tuple(nicht)))
+    schlimm = min(ergebnisse, key=lambda e: (ROT, OFFEN, GRUEN).index(e.status))   # der schlechteste Teil zählt
     return Ergebnis("Neubau", schlimm.status, text, zeilen=schlimm.zeilen, log=schlimm.log), offen
 
 
@@ -585,26 +713,29 @@ def pruefe_layout(stand, liste, basis):
     if not seiten:
         return Ergebnis("Layout", UNNOETIG, "keine gemessene Seite berührt" + ohne)
     text = f"{len(seiten)} Seiten: {', '.join(seiten[:4])}{' …' if len(seiten) > 4 else ''}{ohne}"
-    da = [stand.gemerkt.get(f"layout:{s}") for s in seiten]
-    fehlen = [s for s, t in zip(seiten, da) if not t]
-    if not fehlen or any(t and t["status"] == ROT for t in da):
-        return aus_gemerktem("Layout", [t for t in da if t], text)
+    da = {s: stand.gemerkt.get(f"layout:{s}") for s in seiten}
+    fehlen = [s for s, t in da.items() if not t]
+    gruen = [t for t in da.values() if t]
+    if not fehlen:
+        return aus_gemerktem("Layout", gruen, text)
     status, zeilen, log, code = stand.lauf("layout", [*werkzeug, "--html", ",".join(fehlen)], env=umgebung())
     stand.neu.pop("layout", None)
-    if code == 2:
-        return Ergebnis("Layout", OFFEN, "Browser oder Treiber fehlt", zeilen=zeilen, log=log)
+    if code is None or code == 2:
+        warum = OHNE_ENDE if code is None else "Browser oder Treiber fehlt"
+        if gruen:
+            warum += f"; {len(gruen)} von {len(seiten)} Seiten grün, {woher(gruen)}"
+        return Ergebnis("Layout", OFFEN, f"{warum} – offen: {', '.join(fehlen)}", zeilen=zeilen, log=log)
     # eine Wartezeit lief ab und gelang erst allein: gilt, wird aber genannt
     notiz = "".join(z.strip() for z in Path(log).read_text(encoding="utf-8").split("\n") if z.startswith("erst im zweiten Anlauf"))
-    if code in (0, 1):
-        for s in fehlen:
-            stand.vormerken(f"layout:{s}", status, zeilen, log, notiz)
+    for s in fehlen:
+        stand.vormerken(f"layout:{s}", status, notiz)
     return Ergebnis("Layout", status, text + (f"; {notiz}" if notiz else ""), zeilen=zeilen, log=log)
 
 
 # ---------- Einstufung (E-2) ----------
 
 def eingebunden(start=KERN, lies=lambda p: (WURZEL / p).read_text(encoding="utf-8")):
-    """Alles, was Erkennung, Bewertung und schutz.js einbinden, samt ihnen selbst."""
+    """Alles, was der Kern einbindet, samt ihm selbst."""
     gesehen, offen = set(start), list(start)
     while offen:
         datei = offen.pop()
@@ -632,7 +763,7 @@ def als_text(inhalt):
 
 def einstufen(liste, gebunden, alles_gruen):
     """Reine Funktion: („klein“ oder „größer“, Grund). „klein“ nur, wenn alles dafür spricht."""
-    gruende, zeilen = [], 0
+    gruende, zeilen, zeichen = [], 0, 0
     if not liste:
         gruende.append("keine Änderung gegen main zu sehen")
     if not alles_gruen:
@@ -640,23 +771,26 @@ def einstufen(liste, gebunden, alles_gruen):
     for a in liste:
         p, name = a.pfad, posixpath.basename(a.pfad)
         if a.art != "M":
-            gruende.append(f"{ {'A': 'neue', 'D': 'gelöschte', 'R': 'umbenannte'}.get(a.art, 'in der Art geänderte')} Datei {p}")
+            gruende.append(f"{ {'A': 'neue', 'D': 'gelöschte'}.get(a.art, 'in der Art geänderte')} Datei {p}")
         if a.modus:
             gruende.append(f"Dateirechte geändert: {p}")
-        if p.startswith(("tools/", ".claude/", "film/", ".github/")):
-            gruende.append(f"{p.split('/')[0]}/ geändert")
+        if not (p.startswith(KLEIN_ORDNER) or p.endswith(".md") and not p.startswith(".claude/")):
+            gruende.append(f"außerhalb von docs/, tests/, konzept/ und der Doku: {p}")
         if p in gebunden:
-            gruende.append(f"Erkennung, Bewertung oder Schutz: {p}")
-        if (name.endswith((".ly", ".ily", ".enc")) or name in ("lied.toml", "besetzung.toml")
-                or p.startswith(("docs/songs/", "docs/noten/", "docs/viewer/svg/")) or "/pdf/" in p
+            gruende.append(f"Erkennung, Bewertung, Mikrofon oder Schutz: {p}")
+        if (name.endswith((".ly", ".ily", ".enc")) or name == "lied.toml"
+                or p.startswith(("docs/songs/", "docs/noten/", "docs/viewer/svg/"))
                 or p.startswith("docs/viewer/") and name.endswith("-schuettelei.html")):
             gruende.append(f"Noten oder daraus Erzeugtes: {p}")
         alt, neu = als_text(a.alt), als_text(a.neu)
         if alt is None or neu is None:
             gruende.append(f"Binärdatei {p}")
             continue
-        schritte = difflib.SequenceMatcher(None, alt.splitlines(), neu.splitlines(), autojunk=False).get_opcodes()
-        zeilen += sum(max(i2 - i1, j2 - j1) for art, i1, i2, j1, j2 in schritte if art != "equal")
+        vorher, nachher = alt.splitlines(), neu.splitlines()
+        schritte = difflib.SequenceMatcher(None, vorher, nachher, autojunk=False).get_opcodes()
+        anders = [s for s in schritte if s[0] != "equal"]
+        zeilen += sum(max(i2 - i1, j2 - j1) for _, i1, i2, j1, j2 in anders)
+        zeichen += sum(max(sum(map(len, vorher[i1:i2])), sum(map(len, nachher[j1:j2]))) for _, i1, i2, j1, j2 in anders)
         if p.startswith("tests/"):
             if any(art in ("replace", "delete") for art, *_ in schritte):
                 gruende.append(f"in Tests etwas entfernt oder geändert: {p}")
@@ -667,6 +801,8 @@ def einstufen(liste, gebunden, alles_gruen):
         gruende.append(f"{len(liste)} Dateien (klein höchstens {MAX_DATEIEN})")
     if zeilen > MAX_ZEILEN:
         gruende.append(f"{zeilen} Zeilen (klein höchstens {MAX_ZEILEN})")
+    if zeichen > MAX_ZEICHEN:
+        gruende.append(f"{zeichen} Zeichen (klein höchstens {MAX_ZEICHEN})")
     if not gruende:
         return "klein", f"{len(liste)} Dateien, {zeilen} Zeilen"
     gruende = list(dict.fromkeys(gruende))
@@ -694,7 +830,8 @@ def druckbild_hinweis(liste):
 
 
 def pruefen(a):
-    zweig_name = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=WURZEL, capture_output=True, encoding="utf-8").stdout.strip()
+    zweig_name = a.kopie if IN_KOPIE else subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=WURZEL,
+                                                        capture_output=True, encoding="utf-8").stdout.strip()
     auf_main = zweig_name == "main" and not a.uebernahme
     main_da = git_ja("show-ref", "--verify", "-q", MAIN)
     if not main_da and not a.basis:
@@ -715,7 +852,7 @@ def pruefen(a):
     print(f"Schranke: {wo} bei {stand.sha[:7]}, gegen {basis[:7]}: {len(liste)} Dateien geändert")
     if stand.offen:
         print("  Es gibt uncommittete Änderungen: geprüft wird der Arbeitsbaum, gemerkt wird nichts.")
-    ignoriert = sorted(k for k in os.environ if k.startswith("VK_") and k != "VK_STEMPEL")
+    ignoriert = sorted(k for k in os.environ if k.startswith("VK_") and k not in OHNE_EINFLUSS)
     if ignoriert:
         print(f"  Für die Läufe der Schranke ignoriert: {', '.join(ignoriert)}")
 
@@ -744,11 +881,11 @@ def pruefen(a):
 
     if not stand.offen:
         if sha("HEAD") != stand.sha or git("status", "--porcelain", "--untracked-files=all").strip():
-            e = Ergebnis("Stand", OFFEN, "während der Prüfung hat sich der Worktree geändert – nichts gemerkt, noch einmal aufrufen")
+            e = Ergebnis("Stand", OFFEN, "ein Lauf hat Dateien im geprüften Stand verändert – nichts gemerkt")
             zeile(e)
             ergebnisse.append(e)
         else:
-            merken(stand.key, stand.neu, stand.seit)
+            merken(stand.key, stand.neu)
 
     rot = [e.name for e in ergebnisse if e.status == ROT]
     ungeprueft = [f"{e.name}: {e.text}" for e in ergebnisse if e.status == OFFEN] + offen
@@ -768,20 +905,27 @@ def pruefen(a):
 
 
 def main():
+    global IN_KOPIE
     p = argparse.ArgumentParser(description="Den Stand dieses Worktrees prüfen.", epilog="Näheres im Kopf der Datei.")
-    p.add_argument("--neu", action="store_true", help="nichts aus dem Gemerkten nehmen")
+    p.add_argument("--neu", action="store_true", help="auch Grünes neu prüfen")
     p.add_argument("--basis", metavar="REF", help="statt des gemeinsamen Stands mit main: dagegen richtet sich, was läuft")
     p.add_argument("--zweig", metavar="REF", help="diesen Zweig einstufen (in der Übernahme)")
     p.add_argument("--uebernahme", action="store_true", help="in der Wegwerf-Kopie der Übernahme: strenger Stempel")
+    p.add_argument("--kopie", help=argparse.SUPPRESS)   # Aufruf in der eigenen sauberen Kopie; der Wert: Name des Zweigs
     try:
         a = p.parse_args()
     except SystemExit as e:
         return 0 if e.code == 0 else 2
+    IN_KOPIE = a.kopie is not None
     for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(s, abbrechen)
     try:
+        if not IN_KOPIE:
+            reste_wegraeumen()
+            if not git("status", "--porcelain", "--untracked-files=all").strip():
+                return in_sauberer_kopie(sys.argv[1:])
         return pruefen(a)
-    except Fehler as e:
+    except (Fehler, uebernehmen.Abbruch) as e:
         print(f"Schranke: {e}")
         return 2
 

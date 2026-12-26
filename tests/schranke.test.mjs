@@ -3,7 +3,7 @@
 import { after, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -12,7 +12,7 @@ const WURZEL = fileURLToPath(new URL("..", import.meta.url));
 const FRIST = 90_000;   // je Aufruf: Hängeschutz, reichlich – unter der vollen Suite dauert ein Aufruf ein Vielfaches
 
 const DATEIEN = {
-  ".gitignore": "__pycache__/\n",
+  ".gitignore": "__pycache__/\nbuild/\n",
   "README.md": "# Probe\n",
   "TODO.md": "# TODO\n\nNächste Kennung: TD-3\n\n## Offen\n\n- [ ] TD-1 - eins\n\n## Erledigt\n\n- [x] TD-2 - zwei [2026-12-01] *(Chat)*\n",
   "besetzung.toml": "# Besetzung\n",
@@ -28,14 +28,16 @@ const DATEIEN = {
   "docs/songs/index.json": '{"stuecke": [{"id": "lied"}]}\n',
   "docs/songs/lied.json": '"c d e\\n"\n',
   "tools/vorlage/lied.toml": 'kennung = "vorlage"\n',
-  // die „ganze Suite“: rot bei ROT in a.js; „WARTE <datei>“ hängt, damit ein Test mittendrin abbrechen kann
+  // die „ganze Suite“: rot bei ROT in a.js; „WARTE <datei>“ hängt, damit ein Test mittendrin abbrechen kann; „ZUFALL <datei>“
+  // ist rot, solange es die Datei gibt – ein Fehlschlag, der nichts mit dem Stand zu tun hat
   "tests/rot.test.mjs": `import { test } from "node:test";
 import assert from "node:assert";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 const a = readFileSync("docs/js/a.js", "utf8");
 test("Attrappe: nichts Rotes", () => assert.ok(!a.includes("ROT")));
-const warte = /WARTE (\\S+)/.exec(a);
-if (warte) test("Attrappe: warten", async () => { writeFileSync(warte[1], process.pid + ""); await new Promise((f) => setTimeout(f, 20000)); });
+const zufall = /ZUFALL (\\S+)/.exec(a), warte = /WARTE (\\S+)/.exec(a);
+if (zufall) test("Attrappe: Zufall", () => assert.ok(!existsSync(zufall[1])));
+if (warte) test("Attrappe: warten", async () => { writeFileSync(warte[1], process.pid + ""); await new Promise((f) => setTimeout(f, 120000)); });
 `,
   "tests/geschuetzt.test.mjs": `import { test } from "node:test";
 import { appendFileSync } from "node:fs";
@@ -100,6 +102,7 @@ function werkzeuge(dir) {
     GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
     GIT_AUTHOR_NAME: "Probe", GIT_AUTHOR_EMAIL: "probe@example.invalid", GIT_COMMITTER_NAME: "Probe", GIT_COMMITTER_EMAIL: "probe@example.invalid",
     PATH: join(dir, "bin") + delimiter + process.env.PATH, PROBE_LOG: log, TMPDIR: join(dir, "tmp"),
+    VK_SPERRE: join(dir, "sperre"),   // nie die echte Rechner-Sperre: unter der ganzen Suite ist sie vergeben
   });
   const starte = (cmd, args, cwd = repo, mehr = {}) => {
     const p = spawn(cmd, args, { cwd, env: { ...env, ...mehr } });
@@ -118,8 +121,20 @@ function werkzeuge(dir) {
     assert.equal(r.status, 0, `git ${args.join(" ")}\n${r.aus}`);
     return r.aus.trim();
   };
+  const warteAuf = async (was, meldung) => {
+    for (const bis = Date.now() + FRIST; !was();) {
+      assert.ok(Date.now() < bis, meldung);
+      await new Promise((f) => setTimeout(f, 20));
+    }
+  };
   const w = {
-    dir, repo, origin, pages, env, git, starte,
+    dir, repo, origin, pages, env, git, starte, warteAuf,
+    /** Die sauberen Kopien, die gerade da sind (Ordner und Eintrag bei git). */
+    async kopien() {
+      const ordner = readdirSync(env.TMPDIR).filter((f) => f.startsWith("vk-schranke-kopie-"));
+      assert.equal((await git(["worktree", "list"])).split("vk-schranke-kopie-").length - 1, ordner.length);
+      return ordner;
+    },
     lauf: (...args) => starte(...args).ende,
     /** Die Schranke in einem Worktree; `status` und `muster` müssen passen. Gibt die Ausgabe zurück. */
     async schranke(cwd, status, args = [], mehr = {}) {
@@ -268,41 +283,124 @@ describe("schranke.py", { concurrency: true, timeout: 300_000 }, () => {
     assert.deepEqual(w.gemerkt(), vorher);
   });
 
-  test("abgebrochen, beschädigt oder rot: nie grün aus dem Gemerkten", async (t) => {
+  test("ein committeter Stand wird in einer sauberen Kopie geprüft: Ignoriertes zählt nicht", async (t) => {
+    const w = await welt(t);
+    const baum = await w.zweig("daten", (o) => {
+      schreibe(o, "tests/daten.test.mjs", 'import { test } from "node:test";\nimport { readFileSync } from "node:fs";\ntest("Attrappe: Daten", () => readFileSync("docs/js/build/daten.js"));\n');
+      schreibe(o, "docs/js/build/daten.js", "export const d = 1;\n");   // „build/“ steht in .gitignore
+    });
+    const aus = await w.schranke(baum, 1);
+    assert.match(zeile(aus, "Tests"), /ROT/);
+    assert.match(aus, /Attrappe: Daten/);
+    assert.deepEqual(await w.kopien(), [], "die Kopie ist wieder weg");
+    stil(baum, 3);   // uncommittet: im Worktree geprüft, wo die Datei liegt – und nicht gemerkt
+    const vorher = w.gemerkt().map((f) => lies(join(w.repo, ".git/schranke"), f));
+    assert.match(zeile(await w.schranke(baum, 0), "Tests"), /grün/);
+    assert.deepEqual(w.gemerkt().map((f) => lies(join(w.repo, ".git/schranke"), f)), vorher);
+  });
+
+  test("abgebrochen oder abgeschossen: nichts gemerkt, die Kopie wird weggeräumt, eine laufende nie", async (t) => {
     const w = await welt(t);
     const flagge = join(w.dir, "wartet");
-    const baum = await w.zweig("haengt", (o) => schreibe(o, "docs/js/a.js", `export const a = 1; // WARTE ${flagge}\n`));
-    const { p, ende } = w.starte("python3", ["tools/schranke.py"], baum);
-    for (const bis = Date.now() + FRIST; !existsSync(flagge) || !readFileSync(flagge, "utf8");) {
-      assert.ok(Date.now() < bis, "die Suite meldet sich nicht");
-      await new Promise((f) => setTimeout(f, 20));
-    }
+    const haengt = await w.zweig("haengt", (o) => schreibe(o, "docs/js/a.js", `export const a = 1; // WARTE ${flagge}\n`));
+    const anderer = await w.zweig("stil", (o) => stil(o, 4));
+    const meldet = () => existsSync(flagge) && readFileSync(flagge, "utf8") !== "";
+    const lebt = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+    const { p, ende } = w.starte("python3", ["tools/schranke.py"], haengt);
+    await w.warteAuf(meldet, "die Suite meldet sich nicht");
+    const pid = Number(readFileSync(flagge, "utf8"));
     p.kill("SIGTERM");
     const ab = await ende;
     assert.equal(ab.status, 130, ab.aus);
     assert.match(ab.aus, /Abgebrochen – nichts gemerkt/);
     assert.deepEqual(w.gemerkt(), []);
-    process.kill(Number(readFileSync(flagge, "utf8")), "SIGKILL");
+    assert.deepEqual(await w.kopien(), []);
+    await w.warteAuf(() => !lebt(pid), "der Testlauf lebt nach dem Abbruch weiter");
 
-    const rot = await w.zweig("rot", (o) => schreibe(o, "docs/js/a.js", "export const a = 1; // ROT\n"));
-    const eins = await w.schranke(rot, 1);
-    assert.match(eins, /✖ Attrappe: nichts Rotes[\s\S]*ganze Ausgabe: .*\.log/);
-    assert.match(eins, /: ROT \(Tests\)/);
-    assert.match(eins, /Einstufung: größer – eine Prüfung ist nicht grün/);
-    const zwei = await w.schranke(rot, 1);
-    assert.deepEqual(w.laeufe(), [], "rot kommt aus dem Gemerkten, auch der frische Test spart sich dann");
-    assert.match(zeile(zwei, "Tests"), /ROT.*--neu prüft noch einmal/);
-    assert.match(zwei, /✖ Attrappe/);
+    // abgeschossen (kill -9 trifft nur den äußeren Aufruf): der Lauf in der Kopie geht weiter und gehört niemandem sonst
+    rmSync(flagge);
+    const zweiter = spawn("python3", ["tools/schranke.py"], { cwd: haengt, env: w.env, detached: true, stdio: "ignore" });
+    const ganzeGruppe = () => { try { process.kill(-zweiter.pid, "SIGKILL"); } catch { /* schon weg */ } };
+    t.after(ganzeGruppe);
+    await w.warteAuf(meldet, "die Suite meldet sich nicht");
+    const laufend = await w.kopien();
+    assert.equal(laufend.length, 1);
+    assert.doesNotMatch(await w.schranke(anderer, 0), /Wegwerf-Kopie/);
+    zweiter.kill("SIGKILL");
+    await w.warteAuf(() => !lebt(zweiter.pid), "der äußere Aufruf lebt noch");
+    assert.doesNotMatch(await w.schranke(anderer, 0), /Wegwerf-Kopie/);
+    assert.deepEqual(await w.kopien(), laufend);
+    ganzeGruppe();
+    await w.warteAuf(() => !lebt(Number(readFileSync(flagge, "utf8"))), "der Testlauf lässt sich nicht beenden");
+    let aus = "";   // die Sperre fällt, sobald der Kindprozess wirklich weg ist
+    for (let i = 0; i < 20 && !/Wegwerf-Kopie/.test(aus); i++) aus = await w.schranke(anderer, 0);
+    assert.match(aus, /Wegwerf-Kopie eines abgebrochenen Aufrufs entfernt/);
+    assert.deepEqual(await w.kopien(), []);
+  });
 
-    const baum2 = await w.zweig("stil", (o) => stil(o, 4));
-    await w.schranke(baum2, 0);
-    const datei = join(w.repo, ".git/schranke", w.gemerkt().find((f) => lies(join(w.repo, ".git/schranke"), f).includes('"grün"')));
+  test("Rotes wird nie wiederverwendet und löscht das gemerkte Grün", async (t) => {
+    const w = await welt(t);
+    const flagge = join(w.dir, "zufall");
+    const baum = await w.zweig("flackert", (o) => schreibe(o, "docs/js/a.js", `export const a = 1; // ZUFALL ${flagge}\n`));
+    writeFileSync(flagge, "");
+    const rot = await w.schranke(baum, 1);
+    assert.match(rot, /✖ Attrappe: Zufall[\s\S]*ganze Ausgabe: .*\.log/);
+    assert.match(rot, /: ROT \(Tests\)/);
+    assert.match(rot, /Einstufung: größer – eine Prüfung ist nicht grün/);
+    rmSync(flagge);
+    await w.schranke(baum, 0);
+    assert.equal(w.laeufe()[0], "tests ganz", "rot wurde nicht gemerkt");
+    await w.schranke(baum, 0);
+    assert.deepEqual(w.laeufe(), ["frisch"], "grün schon");
+    writeFileSync(flagge, "");
+    await w.schranke(baum, 1, ["--neu"]);
+    rmSync(flagge);
+    await w.schranke(baum, 0);
+    assert.equal(w.laeufe()[0], "tests ganz", "das Grün von vorhin gilt nicht mehr");
+    assert.ok(!w.laeufe().some((z) => z.startsWith("layout")), "die Layout-Prüfung bleibt gemerkt");
+  });
+
+  test("beschädigt Gemerktes zählt nicht, altes auch nicht", async (t) => {
+    const w = await welt(t);
+    const baum = await w.zweig("stil", (o) => stil(o, 4));
+    await w.schranke(baum, 0);
+    const datei = join(w.repo, ".git/schranke", w.gemerkt()[0]);
     const heil = readFileSync(datei, "utf8");
-    for (const kaputt of [heil.slice(0, heil.length / 2), "", "null", "[]", heil.replace('"grün"', '"rot"'), heil.replace(/"summe": "\w+"/, '"summe": "0"')]) {
+    for (const kaputt of [heil.slice(0, heil.length / 2), "", "null", "[]", heil.replace('"notiz": ""', '"notiz": "x"'), heil.replace(/"summe": "\w+"/, '"summe": "0"')]) {
+      assert.notEqual(kaputt, heil);
       writeFileSync(datei, kaputt);
-      await w.schranke(baum2, 0);
+      await w.schranke(baum, 0);
       assert.equal(w.laeufe()[0], "tests ganz", `beschädigt: ${kaputt.slice(0, 40)}`);
     }
+    const r = await w.lauf("python3", ["-c", `
+import sys, time; sys.path.insert(0, "tools"); import schranke
+for tage, da in [(6, True), (8, False)]:
+    schranke.merken(f"k{tage}", {"layout:x": {"status": "grün", "zeit": time.time() - tage * 86400, "notiz": ""}})
+    assert bool(schranke.gemerkt(f"k{tage}")) is da, tage
+print("ok")`]);
+    assert.equal(r.aus, "ok\n");
+  });
+
+  test("Zeitgrenze je Lauf: die ganze Prozessfamilie endet, das Warten auf die Rechner-Sperre zählt nicht", async (t) => {
+    const w = await welt(t);
+    const r = await w.lauf("python3", ["-c", `
+import os, sys, time; sys.path.insert(0, "tools"); import schranke
+code, aus = schranke.lauf(["sh", "-c", "sleep 60 & echo $!; sleep 60"], grenze=1)
+assert code is None and "Zeitgrenze" in aus, (code, aus)
+enkel = int(aus.split()[0])
+for _ in range(200):
+    try:
+        if open(f"/proc/{enkel}/stat").read().rsplit(")", 1)[1].split()[0] == "Z": break
+    except OSError: break
+    time.sleep(0.05)
+else: sys.exit("der Enkel lebt noch")
+code, aus = schranke.lauf(["sh", "-c", "echo 'wartet auf einen anderen schweren Lauf …'; sleep 2; echo 'frei – jetzt läuft: x'"], grenze=1)
+assert code == 0, (code, aus)
+code, aus = schranke.lauf(["sh", "-c", "echo 'wartet auf …'; echo 'frei'; sleep 60"], grenze=1)
+assert code is None, (code, aus)
+print("ok")`]);
+    assert.equal(r.aus, "ok\n");
   });
 
   test("die Layout-Prüfung: nur berührte Seiten, fehlt der Browser: nicht prüfbar, Meldungen: rot", async (t) => {
@@ -322,19 +420,39 @@ describe("schranke.py", { concurrency: true, timeout: 300_000 }, () => {
     }
   });
 
-  test("ein gleichzeitig gemerktes Rot überschreibt kein Grün", async (t) => {
+  test("nicht prüfbar verdeckt nichts: Gemerktes wird genannt, was geht, wird trotzdem gebaut", async (t) => {
     const w = await welt(t);
-    const py = `
-import sys, time; sys.path.insert(0, "tools"); import schranke
-teil = lambda s: {"tests-ganz": {"status": s, "zeit": time.time(), "zeilen": [], "log": ""}}
-seit = time.time()
-schranke.merken("k", teil("rot"), seit)
-schranke.merken("k", teil("grün"), seit)          # der gleichzeitige Lauf, der vor dem Rot begonnen hat
-print(schranke.gemerkt("k")["tests-ganz"]["status"])
-schranke.merken("k", teil("grün"), time.time())   # ein später begonnener (--neu) darf
-print(schranke.gemerkt("k")["tests-ganz"]["status"])`;
-    const r = await w.lauf("python3", ["-c", py]);
-    assert.equal(r.aus, "rot\ngrün\n");
+    // ein PATH ohne Chrome: nur, was die Attrappen brauchen
+    const ohne = join(w.dir, "ohne");
+    mkdirSync(ohne);
+    for (const n of ["python3", "git", "node", "sh", "env", "flock", "chmod", "cat", "sleep"]) {
+      const ziel = process.env.PATH.split(delimiter).map((o) => join(o, n)).find((f) => existsSync(f));
+      if (ziel) symlinkSync(ziel, join(ohne, n));
+    }
+    const baum = await w.zweig("besetzung", (o) => schreibe(o, "besetzung.toml", "# neu\n"));
+    const eins = await w.schranke(baum, 2, [], { PATH: join(w.dir, "bin") + delimiter + ohne });
+    assert.match(zeile(eins, "Neubau"), /nicht prüfbar.*Chrome\/Chromium fehlt.*offen: probestueck/);
+    assert.ok(w.laeufe().includes("lied --alle --web"), w.laeufe().join());
+    assert.ok(w.laeufe().some((z) => z.startsWith("lied tools/vorlage")) && !w.laeufe().includes("probestueck"), w.laeufe().join());
+    const zwei = await w.schranke(baum, 2, [], { PROBE_KEIN_UV: "1" });
+    assert.match(zeile(zwei, "Neubau"), /nicht prüfbar.*alle Stücke, vorlage grün, gemerkt vom.*uv oder LilyPond fehlt.*offen: probestueck/);
+
+    const seiten = await w.zweig("stil", (o) => stil(o, 4));
+    await w.schranke(seiten, 0);
+    const drei = await w.schranke(seiten, 2, [], { PROBE_LAYOUT: "2", PROBE_SEITEN: "index.html\nviewer/index.html" });
+    assert.match(zeile(drei, "Layout"), /nicht prüfbar.*Browser.*1 von 2 Seiten grün, gemerkt vom.*offen: viewer\/index\.html/);
+    assert.ok(w.laeufe().includes("layout viewer/index.html"), w.laeufe().join());
+  });
+
+  test("eine Umbenennung zählt mit beiden Pfaden", async (t) => {
+    const w = await welt(t);
+    const baum = await w.zweig("weg", async (o) => {
+      mkdirSync(join(o, "konzept"), { recursive: true });
+      await w.git(["mv", "docs/js/helfer.js", "konzept/helfer.js"], o);
+    });
+    const aus = await w.schranke(baum, 0);
+    assert.equal(w.laeufe()[0], "tests ganz", aus);
+    assert.match(aus, /Einstufung: größer – .*gelöschte Datei docs\/js\/helfer\.js/);
   });
 
   test("Kennung: gleich nach Stempeln und Abhaken, anders bei jeder anderen Änderung", async (t) => {
@@ -406,7 +524,7 @@ def klasse(liste, gruen=True): return schranke.einstufen(liste, g, gruen)
 def klein(*liste): assert klasse(liste)[0] == "klein", klasse(liste)
 def gross(*liste, gruen=True): assert klasse(liste, gruen)[0] == "größer", ([x.pfad for x in liste], klasse(liste, gruen))
 klein(m(zeilen=40)); gross(m(zeilen=41)); klein(m(zeilen=20), m("README.md", 20)); gross(m(zeilen=20), m("README.md", 21))
-klein(*[m(f"f{i}.css") for i in range(5)]); gross(*[m(f"f{i}.css") for i in range(6)])
+klein(*[m(f"docs/f{i}.css") for i in range(5)]); gross(*[m(f"docs/f{i}.css") for i in range(6)])
 # Stempel zählen nicht
 klein(A("docs/a.html", "M", b'<script src="a.js?v=00000000"></script>\\n' * 60 + b"x\\n", b'<script src="a.js?v=11111111"></script>\\n' * 60 + b"y\\n"))
 gross(); gross(m(), gruen=False)
@@ -414,13 +532,25 @@ for art in "ADRT": gross(m(art=art))
 gross(m(modus=True)); gross(A("docs/b.jpg", "M", b"a\\0", b"b\\0")); gross(A("docs/b.css", "M", b"a", b"\\xff"))
 for pfad in ["tools/x.py", ".claude/skills/a/SKILL.md", "film/a.mjs", "docs/js/erkennung.js", "docs/js/bewertung.js", "docs/js/schutz.js",
              "docs/js/helfer.js", "lied-2026/noten.ly", "lied-2026/lied.toml", "besetzung.toml", "docs/songs/lied.json", "docs/noten/a.pdf",
-             "docs/viewer/svg/lied-1.svg", "docs/viewer/lied-schuettelei.html", "lied-2026/pdf/a.pdf", "tests/probestueck/noten.ly"]:
+             "docs/viewer/svg/lied-1.svg", "docs/viewer/lied-schuettelei.html", "lied-2026/pdf/a.pdf", "tests/probestueck/noten.ly",
+             ".gitignore", ".github/workflows/a.yml", "package.json", "x.css"]:
     gross(m(pfad))
+for pfad in ["docs/a.css", "docs/js/viewer.js", "docs/js/gesang.js", "konzept/offen/a.md", "README.md", "lied-2026/README.md"]:
+    klein(m(pfad))
+# der Kern samt allem, was er einbindet – auch Mikrofon und Schutzabfrage (hier die echten Dateien der Seite)
+import pathlib
+kern = schranke.eingebunden(lies=lambda p: (pathlib.Path(ECHT) / p).read_text(encoding="utf-8"))
+for n in ["erkennung", "bewertung", "schutz", "schutzabfrage", "mikro", "mikro-worklet", "mikrocheck", "mikroinfo", "protokoll"]:
+    assert f"docs/js/{n}.js" in kern, (n, kern)
+assert "docs/js/viewer.js" not in kern and "docs/js/gesang.js" not in kern, kern
+# eine einzige lange Zeile ist nicht klein
+def lang(n): return A("docs/a.css", "M", b"x\\n", b"y" * n + b"\\n")
+klein(lang(4000)); gross(lang(4001))
 def test(alt, neu): return A("tests/a.test.mjs", "M", alt, neu)
 klein(test(b"a\\nb\\n", b"a\\nneu\\nb\\n"))
 gross(test(b"a\\nb\\n", b"a\\nc\\n")); gross(test(b"a\\nb\\n", b"a\\n")); gross(test(b"a\\n", b"a\\ntest.skip()\\n"))
 print("ok")`;
-    const r = await w.lauf("python3", ["-c", py]);
+    const r = await w.lauf("python3", ["-c", `ECHT = ${JSON.stringify(WURZEL)}${py}`]);
     assert.equal(r.aus, "ok\n");
   });
 
@@ -447,6 +577,35 @@ print("ok")`;
     const zwei = await w.lauf("python3", ["tools/uebernehmen.py", "modul"], w.repo, pages);
     assert.equal(zwei.status, 5, zwei.aus);
     assert.equal(w.laeufe()[0], "tests ganz", zwei.aus);
+  });
+
+  test("ändert der Zweig die Prüfung selbst, prüft die Übernahme zusätzlich mit dem Stempel von main und allen Tests", async (t) => {
+    const w = await welt(t);
+    const pages = { VK_PAGES: pathToFileURL(w.pages).href + "/", VK_PAGES_FRIST: "0.2", VK_PAGES_PAUSE: "0.05" };
+    const vorher = await w.git(["rev-parse", "main"]);
+    // eine Testläuferin, die nichts laufen lässt: die Schranke ist grün, die Seite kaputt
+    await w.zweig("blind", (o) => {
+      schreibe(o, "tools/tests.mjs", "process.exit(0);\n");
+      schreibe(o, "docs/js/a.js", "export const a = 1; // ROT\n");
+    });
+    const blind = await w.lauf("python3", ["tools/uebernehmen.py", "blind"], w.repo, pages);
+    assert.equal(blind.status, 3, blind.aus);
+    assert.match(blind.aus, /der Zweig ändert die Prüfung \(tools\/tests\.mjs\)/);
+    assert.match(blind.aus, /Prüfung: ROT \(Tests, alle Dateien\)/);
+    // ein Stempel-Werkzeug, das nichts mehr tut und alles für aktuell hält
+    await w.zweig("stempellos", (o) => {
+      schreibe(o, "tools/stempel.py", lies(o, "tools/stempel.py").replace('if __name__ == "__main__":', 'if __name__ == "__main__":\n    print("Stempel 00000000, aktuell"); sys.exit(0)'));
+      stil(o, 4);
+    });
+    const ohne = await w.lauf("python3", ["tools/uebernehmen.py", "stempellos"], w.repo, pages);
+    assert.equal(ohne.status, 3, ohne.aus);
+    assert.match(ohne.aus, /Prüfung: ROT \(Stempel nach der Fassung von main\)/);
+    assert.equal(await w.git(["rev-parse", "main"], w.origin), vorher);
+    // eine harmlose Änderung am Werkzeug geht durch
+    await w.zweig("harmlos", (o) => appendFileSync(join(o, "tools/tests.mjs"), "// Kommentar\n"));
+    const gut = await w.lauf("python3", ["tools/uebernehmen.py", "harmlos"], w.repo, pages);
+    assert.equal(gut.status, 0, gut.aus);   // unter docs/ nichts geändert: nichts auszuliefern
+    assert.match(gut.aus, /alle 2 Testdateien grün/);
   });
 
   test("nicht prüfbar hält die Übernahme an, außer mit dem Schalter; Rotes nie", async (t) => {

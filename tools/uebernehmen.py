@@ -8,12 +8,13 @@
 
 Merge, TODO.md, Versionsstempel, Commit und Prüfung geschehen in einer **Wegwerf-Kopie** (`git worktree add --detach`),
 nie im Haupt-Checkout: Bis zum Push bleibt das lokale `main`, wie es ist. Nach rot, Konflikt, abgewiesenem Push oder
-Strg+C ist nichts zurückzunehmen – derselbe Aufruf beginnt von vorn.
+Strg+C ist nichts zurückzunehmen – derselbe Aufruf fängt neu an (nur was die Schranke schon grün hatte, läuft nicht noch einmal).
 
 Ablauf in sieben Schritten: Vorprüfung (main wird auf origin/main vorgespult) – Merge (Konflikte löst er nur, wenn sie
 allein von den `?v=`-Stempeln kommen; mit --erledigt wandert die TODO-Zeile nach „Erledigt“) – Versionsstempel als eigener
 Commit – Prüfung (tools/schranke.py: Stempel streng, TODO.md, Tests, bei Noten der Neubau, bei der Seite das Layout; was
-am selben Inhalt schon geprüft ist, etwa im Zweig bei unbewegtem main, läuft nicht noch einmal) – Push des geprüften Stands,
+am selben Inhalt schon grün war, etwa im Zweig bei unbewegtem main, läuft nicht noch einmal. Berührt der Zweig die
+Prüfung selbst (SELBST), dazu immer `stempel.py --check` in der Fassung von main und alle Testdateien) – Push des geprüften Stands,
 danach `main` im Haupt-Checkout
 vorspulen – Kontrolle, dass Pages den neuen Stempel ausliefert – Worktree und Zweig entfernen. Fremde uncommittete
 Änderungen werden weder gestasht noch mitcommittet oder überschrieben; berühren sie eine Datei des Zweigs, eine zu
@@ -30,7 +31,10 @@ Rückgabewerte:
     7    veröffentlicht, aber main im Haupt-Checkout ließ sich nicht vorspulen
     130  abgebrochen (Strg+C, SIGTERM); die Meldung sagt, ob schon veröffentlicht war
 
-Für die Tests (tests/uebernehmen.test.mjs): VK_PAGES (Adresse von docs/), VK_PAGES_FRIST und VK_PAGES_PAUSE (Sekunden).
+Rotes wird nie aus dem Gemerkten genommen: War ein roter Lauf Zufall, genügt derselbe Aufruf noch einmal.
+
+Für die Tests (tests/uebernehmen.test.mjs, tests/schranke.test.mjs): VK_PAGES (Adresse von docs/), VK_PAGES_FRIST und
+VK_PAGES_PAUSE (Sekunden), VK_SPERRE (Datei der Rechner-Sperre).
 """
 import argparse
 import contextlib
@@ -58,6 +62,9 @@ SCHRITTE = ["Vorprüfung", "Merge", "Stempel", "Prüfung", "Push", "Auslieferung
 MAIN, ORIGIN = "refs/heads/main", "refs/remotes/origin/main"   # volle Namen: ein Tag kann heißen wie ein Zweig
 KOPIE = "vk-uebernehmen-"     # so heißen die eigenen Wegwerf-Kopien
 SIGNALE = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+# womit geprüft wird: ändert ein Zweig davon etwas, verlässt sich die Übernahme nicht auf seine Fassung allein
+SELBST = ("tools/schranke.py", "tools/tests.mjs", "tools/stempel.py", "tools/browser.cjs", "tools/layout-pruefen.cjs", "tools/uebernehmen.py")
+SPERRE = "/tmp/vanillekipferl-schwerer-lauf.lock"   # wie tools/browser.cjs
 
 
 class Abbruch(Exception):
@@ -418,6 +425,49 @@ def ausfuehren(befehl, cwd, env, ausgabe):
         raise
 
 
+@contextlib.contextmanager
+def rechner_sperre(s):
+    """Höchstens ein schwerer Lauf gleichzeitig. Selbst genommen: die Fassung des Zweigs soll hier nichts entscheiden."""
+    with open(os.environ.get("VK_SPERRE", SPERRE), "a+", encoding="utf-8") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            s.zwischen("wartet auf einen anderen schweren Lauf")
+            fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def nachpruefen(kopie, vor, env, s):
+    """Der Zweig ändert die Prüfung selbst: dazu der Stempel-Test in der Fassung von main und alle Testdateien, ohne
+    Gemerktes und ohne seine tests.mjs. Gibt zurück, was rot ist (oder None)."""
+    beruehrt = sorted(set(SELBST) & set(namen("diff", "--name-only", "--no-renames", "-z", f"{vor['basis']}...{vor['tip']}")))
+    if not beruehrt:
+        return None
+    s.zwischen(f"der Zweig ändert die Prüfung ({', '.join(beruehrt)}): dazu Stempel-Prüfung von main und alle Testdateien")
+    pfad = str(kopie / "tools" / "stempel.py")   # als stünde die Fassung von main dort – geschrieben wird nichts
+    ausfuehrbar = ("import sys; p = sys.argv[1]; sys.argv = [p, '--check']; "
+                   "exec(compile(sys.stdin.read(), p, 'exec'), {'__name__': '__main__', '__file__': p})")
+    r = subprocess.run([sys.executable, "-c", ausfuehrbar, pfad], input=git("show", f"{vor['basis']}:tools/stempel.py", code=3),
+                       cwd=kopie, env=env, capture_output=True, encoding="utf-8")
+    if r.returncode != 0:
+        sag("  " + (r.stdout + r.stderr).strip().replace("\n", "\n  "))
+        return "Stempel nach der Fassung von main"
+    dateien = sorted(p.relative_to(kopie).as_posix() for p in kopie.glob("tests/*.test.mjs"))
+    if not dateien:
+        return "keine Testdateien"
+    log = ablage() / "nachpruefung.log"
+    with rechner_sperre(s), open(log, "w", encoding="utf-8") as f:
+        code = ausfuehren(["node", "--test", *dateien], kopie, env, f)
+    if code != 0:
+        rot = [z for z in log.read_text(encoding="utf-8", errors="replace").split("\n") if "✖" in z]
+        for z in list(dict.fromkeys(rot))[:10]:
+            sag("  " + z.strip())
+        sag(f"  ganze Ausgabe: {log}")
+        return "Tests, alle Dateien"
+    sag(f"  alle {len(dateien)} Testdateien grün, Stempel nach der Fassung von main aktuell")
+    return None
+
+
 def pruefen(kopie, vor, trotz):
     s = Schritt("Prüfung")
     muss_sauber_sein(kopie)
@@ -440,12 +490,15 @@ def pruefen(kopie, vor, trotz):
         code = code or 1
         s.fertig(f"ROT (die Schranke lief nicht durch, Rückgabe {code})")
         raise Abbruch(3, f"Nichts veröffentlicht, main ist unverändert; ganze Ausgabe: {log}")
-    if code == 0:
+    nochmal = "im Zweig beheben und committen, dann denselben Befehl noch einmal (war es Zufall, genügt der Befehl: Rotes wird neu geprüft)."
+    if code == 0 or code == 2 and trotz:
+        rot = nachpruefen(kopie, vor, env, s)
+        if rot:
+            s.fertig(f"ROT ({rot})")
+            raise Abbruch(3, f"Nichts veröffentlicht, main ist unverändert.\nWeiter: {nochmal}")
         m = re.search(r"^  Einstufung: (.*)$", aus, re.M)
-        s.fertig("grün" + (f", Einstufung des Zweigs: {m.group(1)}" if m else ""))
-        return stand
-    if code == 2 and trotz:
-        s.fertig("NICHT VOLLSTÄNDIG geprüft, wegen --trotz-nicht-pruefbar trotzdem weiter")
+        s.fertig("grün" + (f", Einstufung des Zweigs: {m.group(1)}" if m else "") if code == 0
+                 else "NICHT VOLLSTÄNDIG geprüft, wegen --trotz-nicht-pruefbar trotzdem weiter")
         return stand
     if code == 2:
         s.fertig("nicht prüfbar")
@@ -454,8 +507,7 @@ def pruefen(kopie, vor, trotz):
                          "ohne diese Prüfung: derselbe Befehl mit --trotz-nicht-pruefbar.")
     m = re.search(r"^  Stand .*: ROT \((.*)\)$", aus, re.M)
     s.fertig(f"ROT ({m.group(1) if m else f'Schranke, Rückgabe {code}'})")
-    raise Abbruch(3, f"Nichts veröffentlicht, main ist unverändert; ganze Ausgabe: {log}\n"
-                     "Weiter: im Zweig beheben und committen, dann denselben Befehl noch einmal.")
+    raise Abbruch(3, f"Nichts veröffentlicht, main ist unverändert; ganze Ausgabe: {log}\nWeiter: {nochmal}")
 
 
 # ---------- 5 bis 7 ----------
@@ -470,7 +522,7 @@ def pushen(stand, stand_der_dinge):
         stand_der_dinge["push"] = None
         s.fertig("abgewiesen")
         raise Abbruch(4, f"{r.stderr.strip()}\nNichts veröffentlicht, main ist unverändert. Denselben Befehl noch einmal aufrufen: "
-                         "er holt origin/main und beginnt von vorn.")
+                         "er holt origin/main und fängt neu an.")
     stand_der_dinge["veroeffentlicht"] = stand
     if lauf("symbolic-ref", "-q", "HEAD").stdout.strip() != MAIN:
         hindernis = "Der Haupt-Checkout steht nicht mehr auf main."
@@ -618,7 +670,7 @@ def main():
         elif unterwegs:
             sag(f"Abgebrochen während des Pushs: git fetch, dann nachsehen, ob origin/main auf {unterwegs[:7]} steht.")
         else:
-            sag("Abgebrochen – nichts veröffentlicht, main ist unverändert. Derselbe Befehl beginnt von vorn.")
+            sag("Abgebrochen – nichts veröffentlicht, main ist unverändert. Derselbe Befehl fängt neu an.")
         return 130
 
 
