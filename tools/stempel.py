@@ -80,7 +80,7 @@ def git(*args):
 
 def konsistenz():
     """Passt der Stempel eines Zweigs in sich? Ob er zum Inhalt passt, ist dort egal – die Übernahme stempelt neu."""
-    basis = git("merge-base", "HEAD", "main") if (DOCS.parent / ".git").exists() else None
+    basis = git("merge-base", "HEAD", "refs/heads/main") if (DOCS.parent / ".git").exists() else None
     werte, entfernt, neu = {}, [], 0
     for p in dateien(QUELLEN):
         rel = p.relative_to(DOCS).as_posix()

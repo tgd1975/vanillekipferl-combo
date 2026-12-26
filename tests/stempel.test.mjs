@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const WURZEL = fileURLToPath(new URL("..", import.meta.url));
 // ohne eigenes .git nicht nach oben suchen: eine Kopie in einem fremden Repo ist kein Zweig davon
 const aufMain = existsSync(join(WURZEL, ".git")) &&
-  spawnSync("git", ["symbolic-ref", "--short", "-q", "HEAD"], { cwd: WURZEL, encoding: "utf8" }).stdout.trim() === "main";
+  spawnSync("git", ["symbolic-ref", "-q", "HEAD"], { cwd: WURZEL, encoding: "utf8" }).stdout.trim() === "refs/heads/main";
 const streng = process.env.VK_STEMPEL === "streng" || aufMain;
 
 test(streng ? "Versionsstempel ist aktuell" : "Versionsstempel ist in sich stimmig (Zweig)", () => {

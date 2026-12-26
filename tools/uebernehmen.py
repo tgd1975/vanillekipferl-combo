@@ -1,36 +1,44 @@
 #!/usr/bin/env python3
 """Einen fertigen Zweig nach `main` übernehmen und veröffentlichen – mit einem Befehl, im Haupt-Checkout auf `main`.
 
-    python3 tools/uebernehmen.py <zweig>            # übernehmen, stempeln, prüfen, pushen, Auslieferung, aufräumen
-    python3 tools/uebernehmen.py <zweig> --trocken  # nur die Vorprüfung: was würde geschehen? Ändert nichts an main
+    python3 tools/uebernehmen.py <zweig>                             # übernehmen und veröffentlichen
+    python3 tools/uebernehmen.py <zweig> --erledigt TD-7 "<Text>"    # dabei TD-7 in TODO.md abhaken (mehrfach möglich)
+    python3 tools/uebernehmen.py <zweig> --trocken                   # Vorprüfung und Probe-Merge: was würde geschehen?
 
-Ablauf in sieben Schritten: Vorprüfung (vorher wird nichts geändert; main wird auf origin/main vorgespult) – Merge
-(Konflikte löst er nur, wenn sie allein von den `?v=`-Stempeln kommen) – Versionsstempel als eigener Commit – Prüfung
-(Stempel streng und die ganze Suite, in einer sauberen Kopie von HEAD: geprüft wird genau, was gepusht wird) – Push –
-Kontrolle, dass Pages den neuen Stempel ausliefert – Worktree und Zweig entfernen. Fremde uncommittete Änderungen im
-Haupt-Checkout werden weder gestasht noch mitcommittet; berühren sie den Zweig oder den Stempel, bricht er vorher ab.
+Merge, TODO.md, Versionsstempel, Commit und Prüfung geschehen in einer **Wegwerf-Kopie** (`git worktree add --detach`),
+nie im Haupt-Checkout: Bis zum Push bleibt das lokale `main`, wie es ist. Nach rot, Konflikt, abgewiesenem Push oder
+Strg+C ist nichts zurückzunehmen – derselbe Aufruf beginnt von vorn.
 
-Fortsetzen: nach roter Prüfung (im Zweig beheben, committen) oder abgewiesenem Push denselben Befehl noch einmal
-aufrufen. Was begonnen ist, merkt er sich unter `.git/uebernehmen/`; dort liegt auch `pruefung.log`.
+Ablauf in sieben Schritten: Vorprüfung (main wird auf origin/main vorgespult) – Merge (Konflikte löst er nur, wenn sie
+allein von den `?v=`-Stempeln kommen; mit --erledigt wandert die TODO-Zeile nach „Erledigt“) – Versionsstempel als eigener
+Commit – Prüfung (Stempel streng und die ganze Suite) – Push des geprüften Stands, danach `main` im Haupt-Checkout
+vorspulen – Kontrolle, dass Pages den neuen Stempel ausliefert – Worktree und Zweig entfernen. Fremde uncommittete
+Änderungen werden weder gestasht noch mitcommittet oder überschrieben; berühren sie eine Datei des Zweigs, eine zu
+stempelnde oder (mit --erledigt) TODO.md, bricht er vorher ab.
 
 Rückgabewerte:
-    0  erledigt (oder --trocken: es ginge)
-    1  Vorprüfung oder Aufruf: nichts geändert (höchstens origin/… neu geholt und main vorgespult)
-    2  Konflikt, der nicht nur aus Stempeln besteht: Merge abgebrochen
-    3  Prüfung rot: Merge liegt lokal auf main, nichts gepusht
-    4  Push abgewiesen: nichts auf origin
-    5  gepusht und aufgeräumt, aber Pages zeigt den neuen Stempel noch nicht
-    6  gepusht, aber Worktree oder Zweig ließen sich nicht entfernen
+    0    erledigt (oder --trocken: es ginge)
+    1    Vorprüfung oder Aufruf: nichts veröffentlicht (höchstens origin/… neu geholt und main vorgespult)
+    2    Konflikt, der nicht nur aus Stempeln besteht: nichts veröffentlicht, main unverändert
+    3    Prüfung (oder Stempeln) rot: nichts veröffentlicht, main unverändert
+    4    Push abgewiesen: nichts veröffentlicht, main unverändert
+    5    veröffentlicht und aufgeräumt, aber Pages zeigt den neuen Stempel noch nicht
+    6    veröffentlicht, aber Worktree oder Zweig stehen noch
+    7    veröffentlicht, aber main im Haupt-Checkout ließ sich nicht vorspulen
+    130  abgebrochen (Strg+C, SIGTERM); die Meldung sagt, ob schon veröffentlicht war
 
 Für die Tests (tests/uebernehmen.test.mjs): VK_PAGES (Adresse von docs/), VK_PAGES_FRIST und VK_PAGES_PAUSE (Sekunden).
 """
 import argparse
+import contextlib
+import datetime
 import fcntl
 import glob
 import http.client
-import json
 import os
 import re
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -45,6 +53,9 @@ WURZEL = Path(__file__).resolve().parent.parent
 ADRESSE = "https://tgd1975.github.io/vanillekipferl-combo/docs/"
 SEITE = "viewer/index.html"   # an ihr wird der ausgelieferte Stempel abgelesen
 SCHRITTE = ["Vorprüfung", "Merge", "Stempel", "Prüfung", "Push", "Auslieferung", "Aufräumen"]
+MAIN, ORIGIN = "refs/heads/main", "refs/remotes/origin/main"   # volle Namen: ein Tag kann heißen wie ein Zweig
+KOPIE = "vk-uebernehmen-"     # so heißen die eigenen Wegwerf-Kopien
+SIGNALE = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 
 class Abbruch(Exception):
@@ -95,12 +106,16 @@ def enthalten(a, in_b):
     return ja("merge-base", "--is-ancestor", a, in_b)
 
 
-def sha(ref):
-    return git("rev-parse", "--verify", f"{ref}^{{commit}}").strip()
+def sha(ref, cwd=WURZEL):
+    return git("rev-parse", "--verify", f"{ref}^{{commit}}", cwd=cwd).strip()
 
 
-def namen(*args):
-    return [n for n in git(*args).split("\0") if n]
+def namen(*args, cwd=WURZEL):
+    return [n for n in git(*args, cwd=cwd).split("\0") if n]
+
+
+def geaendert(bereich):
+    return set(namen("diff", "--name-only", "--no-renames", "-z", bereich))
 
 
 def anzahl(bereich):
@@ -114,44 +129,29 @@ def stempel_von(ref):
     return werte.pop() if len(werte) == 1 else None
 
 
-def worktree_von(zweig):
-    ordner = None
+def worktrees():
+    alle = []
     for zeile in git("worktree", "list", "--porcelain").splitlines():
         if zeile.startswith("worktree "):
-            ordner = Path(zeile[9:])
-        elif zeile == f"branch refs/heads/{zweig}":
-            return ordner if ordner.is_dir() else None
-    return None
+            alle.append({"ordner": Path(zeile[9:]), "zweig": None, "lose": False})
+        elif zeile.startswith("branch "):
+            alle[-1]["zweig"] = zeile[7:]
+        elif zeile == "detached":
+            alle[-1]["lose"] = True
+    return alle
 
 
-def passt(pfad, muster):
-    return re.fullmatch(re.escape(muster).replace(r"\*", "[^/]*"), pfad) is not None
+def wird_gestempelt(pfad):
+    return pfad.startswith("docs/") and any(
+        re.fullmatch(re.escape(m).replace(r"\*", "[^/]*"), pfad[5:]) for m in stempel.QUELLEN)
 
 
-def geht_in_den_stempel(pfad):
-    """Wird die Datei gestempelt oder zählt ihr Inhalt für den Stempel? Dann darf sie nicht uncommittet sein."""
-    if pfad == "tools/stempel.py":
-        return True
-    return pfad.startswith("docs/") and any(passt(pfad[5:], m) for m in stempel.INHALT + stempel.QUELLEN)
-
-
-# ---------- gemerkter Stand und Sperre ----------
+# ---------- Sperre und Wegwerf-Kopie ----------
 
 def ablage():
     o = WURZEL / ".git" / "uebernehmen"
     o.mkdir(exist_ok=True)
     return o
-
-
-def merkdatei(zweig):
-    return ablage() / (zweig.replace("%", "%25").replace("/", "%2F") + ".json")
-
-
-def gemerkt(zweig):
-    try:
-        return json.loads(merkdatei(zweig).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
 
 
 def sperren():
@@ -168,88 +168,142 @@ def sperren():
     return f
 
 
+@contextlib.contextmanager
+def ungestoert():
+    """Ein zweites Strg+C darf das Aufräumen nicht abschneiden."""
+    vorher = {s: signal.signal(s, signal.SIG_IGN) for s in SIGNALE}
+    try:
+        yield
+    finally:
+        for s, h in vorher.items():
+            signal.signal(s, h)
+
+
+def kopie_entfernen(ordner):
+    lauf("worktree", "remove", "--force", "--force", str(ordner))   # doppelt: auch eine beim Anlegen abgebrochene
+    if ordner.parent.name.startswith(KOPIE):
+        shutil.rmtree(ordner.parent, ignore_errors=True)
+
+
+def reste_wegraeumen():
+    """Was ein abgestürzter Lauf liegen ließ. Die Sperre ist unser, also läuft keiner mehr, dem es gehört."""
+    for w in worktrees():
+        o = w["ordner"]
+        if w["lose"] and o.name == "stand" and o.parent.name.startswith(KOPIE):
+            kopie_entfernen(o)
+            sag(f"Wegwerf-Kopie einer abgebrochenen Übernahme entfernt: {o}")
+
+
+@contextlib.contextmanager
+def wegwerf_kopie(stand):
+    tmp = Path(tempfile.mkdtemp(prefix=KOPIE))
+    try:
+        git("worktree", "add", "--detach", "-q", str(tmp / "stand"), stand)
+        yield tmp / "stand"
+    finally:
+        with ungestoert():
+            kopie_entfernen(tmp / "stand")
+
+
+# ---------- TODO.md ----------
+
+def abhaken(text, erledigt, heute):
+    """Die offenen Zeilen nach „## Erledigt“ (neueste zuerst). Gibt den neuen Text und die Überschriften zurück, unter denen
+    nun nichts Offenes mehr steht."""
+    zeilen, neu, herkunft = text.split("\n"), [], []
+    for kennung, inhalt in erledigt:
+        i = next((i for i, z in enumerate(zeilen) if z.startswith(f"- [ ] {kennung} - ")), None)
+        if i is None:
+            raise Abbruch(1, f"{kennung} steht in TODO.md nicht offen („- [ ] {kennung} - …“) – nichts geändert.")
+        j = i + 1
+        while j < len(zeilen) and zeilen[j].startswith((" ", "\t")) and zeilen[j].strip():
+            j += 1
+        herkunft.append(next((z for z in reversed(zeilen[:i]) if z.startswith("##")), None))
+        del zeilen[i:j]
+        neu.append(f"- [x] {kennung} - {inhalt} [{heute}]")
+    if "## Erledigt" not in zeilen:
+        while zeilen and not zeilen[-1]:
+            zeilen.pop()
+        zeilen += ["", "## Erledigt", "", ""]
+    k = zeilen.index("## Erledigt") + 1
+    while k < len(zeilen) and not zeilen[k]:
+        k += 1
+    zeilen[k:k] = neu
+    leer = []
+    for kopf in dict.fromkeys(h for h in herkunft if h):
+        stufe = len(kopf) - len(kopf.lstrip("#"))
+        for z in zeilen[zeilen.index(kopf) + 1:]:
+            if re.match(rf"#{{1,{stufe}}} ", z):
+                leer.append(kopf)
+                break
+            if z.startswith("- [ ] "):
+                break
+        else:
+            leer.append(kopf)
+    return "\n".join(zeilen), leer
+
+
 # ---------- 1 Vorprüfung ----------
 
-def vorpruefung(zweig, trocken):
+def vorpruefung(zweig, erledigt, trocken):
     s = Schritt("Vorprüfung")
-    jetzt = lauf("symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
-    if jetzt != "main":
+    if lauf("symbolic-ref", "-q", "HEAD").stdout.strip() != MAIN:
+        jetzt = lauf("symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
         raise Abbruch(1, f"Der Haupt-Checkout steht auf „{jetzt or 'keinem Zweig'}“, nicht auf main.")
     if any((WURZEL / ".git" / n).exists() for n in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")):
         raise Abbruch(1, "Im Haupt-Checkout ist ein Merge, Rebase oder Cherry-Pick offen – zuerst beenden.")
-    if zweig == "main" or not ja("show-ref", "--verify", "-q", f"refs/heads/{zweig}"):
+    ref = f"refs/heads/{zweig}"
+    if ref == MAIN or not ja("show-ref", "--verify", "-q", ref):
         raise Abbruch(1, f"Es gibt keinen Zweig „{zweig}“ zum Übernehmen.")
-    baum = worktree_von(zweig)
+    baum = next((w["ordner"] for w in worktrees() if w["zweig"] == ref and w["ordner"].is_dir()), None)
     if baum and git("status", "--porcelain", cwd=baum).strip():
         raise Abbruch(1, f"Der Worktree des Zweigs ist nicht sauber: {baum}\n" + git("status", "--short", cwd=baum).rstrip())
     r = lauf("fetch", "-q", "origin")
     if r.returncode != 0:
         raise Abbruch(1, f"git fetch ist gescheitert (Netz?):\n{r.stderr.strip()}")
 
-    stand = gemerkt(zweig)
-    if stand and not enthalten(stand["tip"], "HEAD"):
-        stand = None   # der begonnene Merge ist nicht (mehr) da: von vorn
-    if not stand and (enthalten(zweig, "HEAD") or enthalten(zweig, "origin/main")):
-        raise Abbruch(1, f"„{zweig}“ bringt nichts Neues (schon in main enthalten) – Worktree und Zweig bleiben.\n"
-                         "Liegt ein Merge von Hand noch ungepusht auf main: stempeln, prüfen und pushen wie bei einem Commit direkt dort.")
+    tip = sha(ref)
+    if enthalten(tip, "HEAD") or enthalten(tip, ORIGIN):
+        raise Abbruch(1, f"„{zweig}“ bringt nichts Neues (schon in main enthalten) – Worktree und Zweig bleiben.")
+    vor, zurueck = anzahl(f"{ORIGIN}..HEAD"), anzahl(f"HEAD..{ORIGIN}")
+    if vor and zurueck:
+        raise Abbruch(1, f"main und origin/main sind auseinandergelaufen ({vor} nur hier, {zurueck} nur dort) – zuerst klären, was die "
+                         "lokalen Commits sind (git log origin/main..main); sollen sie mit: git merge origin/main, dann noch einmal.")
+    basis = sha(ORIGIN) if zurueck else sha("HEAD")   # main, wie es nach dem Vorspulen ist
 
-    vor, zurueck = anzahl("origin/main..HEAD"), anzahl("HEAD..origin/main")
-    auseinander = bool(vor and zurueck)
-    if auseinander and not stand:
-        raise Abbruch(1, f"main und origin/main sind auseinandergelaufen ({vor} nur hier, {zurueck} nur dort) – zuerst klären, "
-                         "was die lokalen Commits sind (git log origin/main..main); sollen sie mit: git merge origin/main, dann noch einmal.")
-
-    dreck = {}
+    dateien = geaendert(f"HEAD...{tip}")
+    betroffen = dateien | (geaendert(f"HEAD..{ORIGIN}") if zurueck else set()) | ({"TODO.md"} if erledigt else set())
+    im_weg = []
     for eintrag in namen("status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames"):
-        dreck[eintrag[3:]] = eintrag[:2]
-    vorgemerkt = sorted(p for p, xy in dreck.items() if xy[0] not in " ?")
-    if vorgemerkt:
-        raise Abbruch(1, "Im Haupt-Checkout liegen vorgemerkte (git add) Änderungen, die nicht zu dieser Übernahme gehören:\n  "
-                         + "\n  ".join(vorgemerkt))
-    dateien = set(namen("diff", "--name-only", "--no-renames", "-z", f"HEAD...{zweig}"))
-    kommt = set(dateien)
-    if zurueck:
-        kommt |= set(namen("diff", "--name-only", "--no-renames", "-z", "HEAD...origin/main"))
-    im_weg = sorted(p for p in dreck if p in kommt or geht_in_den_stempel(p))
+        xy, pfad = eintrag[:2], eintrag[3:]
+        if pfad in betroffen or (xy != "??" and wird_gestempelt(pfad)):
+            im_weg.append(pfad)
     if im_weg:
-        raise Abbruch(1, "Im Haupt-Checkout liegen uncommittete Änderungen an Dateien, die der Zweig oder der Stempel betrifft "
-                         "(sie gehören wem anderen, nichts wurde angefasst):\n  " + "\n  ".join(im_weg))
+        raise Abbruch(1, "Im Haupt-Checkout liegen uncommittete Änderungen an Dateien, die diese Übernahme ändern würde "
+                         "(sie gehören wem anderen, nichts wurde angefasst):\n  " + "\n  ".join(sorted(im_weg)))
+    if erledigt:   # jetzt schon sagen, wenn eine Kennung nicht passt
+        abhaken(git("show", f"{basis}:TODO.md"), erledigt, "")
 
-    neu = anzahl(f"HEAD..{zweig}")
-    mit = git("log", "--oneline", "origin/main..HEAD").strip()
-    if trocken:
-        s.fertig("in Ordnung")
-        sag("Es würde geschehen:")
-        if zurueck and not vor:
-            sag(f"  main um {zurueck} Commits auf origin/main vorspulen")
-        elif zurueck:
-            sag(f"  origin/main dazumergen ({zurueck} Commits)")
-        sag(f"  „{zweig}“ mergen ({neu} Commits, {len(dateien)} Dateien)" if neu else f"  „{zweig}“ ist schon gemergt: fortsetzen")
-        if mit:
-            sag("  mit gepusht würden auch diese Commits, die schon auf main liegen:\n    " + mit.replace("\n", "\n    "))
-        sag("  stempeln, prüfen (Stempel und ganze Suite), pushen, Auslieferung kontrollieren")
-        sag(f"  Worktree {baum} und Zweig entfernen" if baum else "  Zweig entfernen")
-        return None
-
-    if zurueck and not vor:
-        git("merge", "--ff-only", "-q", "origin/main")
-    s.fertig(f"{neu} Commits, {len(dateien)} Dateien" + (f", main um {zurueck} Commits vorgespult" if zurueck and not vor else "")
-             if neu else "der Zweig ist schon gemergt, weiter")
-    if mit and not stand:
+    neu = anzahl(f"HEAD..{tip}")
+    mit = git("log", "--oneline", f"{ORIGIN}..HEAD").strip()
+    if zurueck and not trocken:
+        git("merge", "--ff-only", "-q", ORIGIN)
+    s.fertig("in Ordnung" + (f", main um {zurueck} Commits vorgespult" if zurueck and not trocken else ""))
+    if mit:
         sag("  Mit gepusht werden auch diese Commits, die schon auf main liegen:\n    " + mit.replace("\n", "\n    "))
-    return {"baum": baum, "dreck": set(dreck), "stand": stand}
+    return {"baum": baum, "tip": tip, "basis": basis, "vorspulen": zurueck, "umfang": f"{neu} Commits, {len(dateien)} Dateien"}
 
 
-# ---------- 2 Merge ----------
+# ---------- 2 Merge (in der Wegwerf-Kopie) ----------
 
-def nur_stempel_konflikt(pfad, stufen, v):
+def nur_stempel_konflikt(kopie, pfad, stufen, v):
     """Der Inhalt ohne Stempel zusammengeführt – oder None, wenn mehr als Stempel kollidiert."""
-    if not (pfad.startswith("docs/") and any(passt(pfad[5:], m) for m in stempel.QUELLEN) and {"2", "3"} <= stufen.keys()):
+    if not (wird_gestempelt(pfad) and {"2", "3"} <= stufen.keys()):
         return None
     with tempfile.TemporaryDirectory() as tmp:
         teile = []
         for nr in ("2", "1", "3"):   # unsere Seite, gemeinsame Herkunft, die andere
-            roh = subprocess.run(["git", "cat-file", "blob", stufen[nr]], cwd=WURZEL, capture_output=True, check=True).stdout if nr in stufen else b""
+            roh = subprocess.run(["git", "cat-file", "blob", stufen[nr]], cwd=kopie, capture_output=True, check=True).stdout if nr in stufen else b""
             teil = Path(tmp) / nr
             teil.write_bytes(stempel.ohne(roh.decode("utf-8")).encode("utf-8"))
             teile.append(str(teil))
@@ -260,79 +314,80 @@ def nur_stempel_konflikt(pfad, stufen, v):
     return stempel.setzen(text, v) if v else text
 
 
-def mergen(quelle):
-    """`quelle` nach main; Konflikte nur aus Stempeln löst er, sonst bricht er den Merge ab. Gibt deren Zahl zurück."""
-    v = stempel_von("HEAD")
-    r = lauf("merge", "--no-edit", quelle)
+def mergen(kopie, zweig, tip, rat):
+    """Den Zweig in die Kopie mergen; Konflikte nur aus Stempeln löst er. Gibt deren Zahl zurück."""
+    v = stempel_von(sha("HEAD", cwd=kopie))
+    r = lauf("merge", "-m", f"Merge branch '{zweig}'", tip, cwd=kopie)
     if r.returncode == 0:
         return 0
-    offen = namen("diff", "--name-only", "--diff-filter=U", "-z")
+    offen = namen("diff", "--name-only", "--diff-filter=U", "-z", cwd=kopie)
     if not offen:
-        if (WURZEL / ".git" / "MERGE_HEAD").exists():
-            lauf("merge", "--abort")
-        raise Abbruch(2, f"git merge {quelle} ist gescheitert, nichts geändert:\n{(r.stdout + r.stderr).strip()}")
+        raise Abbruch(2, f"git merge ist gescheitert, main ist unverändert:\n{(r.stdout + r.stderr).strip()}")
     echt = []
     for pfad in offen:
         stufen = {}
-        for eintrag in namen("ls-files", "-u", "-z", "--", pfad):
+        for eintrag in namen("ls-files", "-u", "-z", "--", pfad, cwd=kopie):
             _, blob, nr = eintrag.split("\t")[0].split()
             stufen[nr] = blob
-        text = nur_stempel_konflikt(pfad, stufen, v)
+        text = nur_stempel_konflikt(kopie, pfad, stufen, v)
         if text is None:
             echt.append(pfad)
         else:
-            (WURZEL / pfad).write_bytes(text.encode("utf-8"))
-            git("add", "--", pfad)
+            (kopie / pfad).write_bytes(text.encode("utf-8"))
+            git("add", "--", pfad, cwd=kopie)
     if echt:
-        git("merge", "--abort")
-        raise Abbruch(2, f"Konflikt beim Merge von {quelle} – abgebrochen, main ist wie vorher:\n  " + "\n  ".join(echt)
-                         + "\nIm Worktree des Zweigs lösen (git merge main), committen, dann noch einmal aufrufen.")
-    git("commit", "--no-edit", "-q", code=2)
+        raise Abbruch(2, f"Konflikt beim Merge von „{zweig}“, main ist unverändert:\n  " + "\n  ".join(echt)
+                         + f"\nIm Worktree des Zweigs: git merge {rat}, lösen, committen, dann denselben Befehl noch einmal.")
+    git("commit", "--no-edit", "-q", cwd=kopie, code=2)
     return len(offen)
 
 
-def merge(zweig, vor):
+def merge(kopie, zweig, tip, erledigt):
     s = Schritt("Merge")
-    was = []
-    stand = vor["stand"]
-    kopf = stand["vorher"] if stand else sha("HEAD")
-    # vor dem Merge merken: auch ein abgeschossener Lauf lässt sich fortsetzen
-    neu = {"zweig": zweig, "tip": sha(zweig), "vorher": kopf}
-    if not enthalten("origin/main", "HEAD"):
-        n = mergen("origin/main")
-        was.append("origin/main dazu" + (f" ({n} Stempel-Konflikte gelöst)" if n else ""))
-    if not enthalten(zweig, "HEAD"):
-        merkdatei(zweig).write_text(json.dumps(neu), encoding="utf-8")
-        try:
-            n = mergen(zweig)
-        except Abbruch:
-            if stand:
-                merkdatei(zweig).write_text(json.dumps(stand), encoding="utf-8")
-            else:
-                merkdatei(zweig).unlink()
-            raise
-        was.append(f"„{zweig}“ gemergt" + (f", {n} Stempel-Konflikte gelöst" if n else ""))
-    s.fertig(", ".join(was) or "schon gemergt, übersprungen")
-    return kopf
+    n = mergen(kopie, zweig, tip, "main")
+    was = [f"„{zweig}“ gemergt" + (f", {n} Stempel-Konflikte gelöst" if n else "")]
+    leer = []
+    if erledigt:
+        liste = kopie / "TODO.md"
+        text, leer = abhaken(liste.read_bytes().decode("utf-8"), erledigt, datetime.date.today().isoformat())
+        liste.write_bytes(text.encode("utf-8"))
+        kennungen = ", ".join(k for k, _ in erledigt)
+        festschreiben(kopie, f"TODO: {kennungen} erledigt (Zweig {zweig})", ["TODO.md"])
+        was.append(f"{kennungen} in TODO.md abgehakt")
+    s.fertig(", ".join(was))
+    for kopf in leer:
+        sag(f"  Hinweis: Unter „{kopf.lstrip('# ')}“ steht in TODO.md nichts Offenes mehr – Überschrift samt Text gehört weg.")
 
 
-# ---------- 3 Stempel ----------
+# ---------- 3 Stempel und 4 Prüfung (in der Wegwerf-Kopie) ----------
 
-def stempeln(zweig, dreck):
-    s = Schritt("Stempel")
-    r = subprocess.run([sys.executable, "tools/stempel.py"], cwd=WURZEL, capture_output=True, encoding="utf-8")
+def muss_sauber_sein(kopie):
+    """In die Kopie schreibt nur dieser Lauf; liegt dort sonst etwas (ein Hook?), geht nichts davon mit."""
+    offen = git("status", "--porcelain", cwd=kopie, code=3).rstrip()
+    if offen:
+        raise Abbruch(3, "Die Wegwerf-Kopie ist nicht sauber, nichts veröffentlicht, main ist unverändert:\n" + offen)
+
+
+def festschreiben(kopie, betreff, dateien):
+    r = lauf("commit", "-q", "-m", betreff, "--", *dateien, cwd=kopie)
     if r.returncode != 0:
-        raise Abbruch(3, f"tools/stempel.py ist gescheitert, nichts gepusht:\n{r.stdout}{r.stderr}")
-    geaendert = [p for p in namen("diff", "--name-only", "-z", "--", "docs") if p not in dreck]
-    if geaendert:
+        raise Abbruch(3, f"Der Commit „{betreff}“ ist gescheitert, main ist unverändert:\n{(r.stdout + r.stderr).strip()}")
+
+
+def stempeln(kopie, zweig):
+    s = Schritt("Stempel")
+    muss_sauber_sein(kopie)
+    r = subprocess.run([sys.executable, "tools/stempel.py"], cwd=kopie, capture_output=True, encoding="utf-8")
+    if r.returncode != 0:
+        raise Abbruch(3, f"tools/stempel.py ist gescheitert, main ist unverändert:\n{r.stdout}{r.stderr}")
+    dateien = namen("diff", "--name-only", "-z", "--", "docs", cwd=kopie)
+    if dateien:
         v = re.search(r"Stempel ([0-9a-f]{8})", r.stdout).group(1)
-        git("commit", "-q", "-m", f"Seite: Versionsstempel {v} nach der Übernahme von {zweig}", "--", *geaendert, code=3)
-        s.fertig(f"{v}, {len(geaendert)} Dateien, eigener Commit")
+        festschreiben(kopie, f"Seite: Versionsstempel {v} nach der Übernahme von {zweig}", dateien)
+        s.fertig(f"{v}, {len(dateien)} Dateien, eigener Commit")
     else:
         s.fertig("schon aktuell")
 
-
-# ---------- 4 Prüfung ----------
 
 def pruefbefehle(baum):
     """Womit geprüft wird – die eine Stelle zum Austauschen (Konzept schneller-arbeiten.md, Stufe 3: tools/schranke.py)."""
@@ -340,52 +395,66 @@ def pruefbefehle(baum):
     return [("Stempel", [sys.executable, "tools/stempel.py", "--check"]), ("Tests", ["node", "--test", *tests])]
 
 
-def pruefen(zweig, vorher):
+def ausfuehren(befehl, cwd, env, ausgabe):
+    """Eigene Prozessgruppe, damit ein Abbruch auch die Kinder der Testläufe mitnimmt."""
+    p = subprocess.Popen(befehl, cwd=cwd, env=env, stdout=ausgabe, stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        return p.wait()
+    except BaseException:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(p.pid, signal.SIGKILL)
+        p.wait()
+        raise
+
+
+def pruefen(kopie):
     s = Schritt("Prüfung")
-    stand = sha("HEAD")
+    muss_sauber_sein(kopie)
+    stand = sha("HEAD", cwd=kopie)
     log = ablage() / "pruefung.log"
     s.zwischen(f"Stempel und ganze Suite an {stand[:7]} (1 bis 3 min)")
     # nichts aus der Umgebung darf den Lauf einschränken (VK_NUR …); NODE_TEST_CONTEXT ließe ein inneres node --test nichts tun
     env = {k: w for k, w in os.environ.items() if not k.startswith("VK_") and k != "NODE_TEST_CONTEXT"}
     env["VK_STEMPEL"] = "streng"
     rot = None
-    with tempfile.TemporaryDirectory(prefix="vk-uebernehmen-") as tmp:
-        baum = Path(tmp) / "stand"
-        git("worktree", "add", "--detach", "-q", str(baum), stand, code=3)
-        try:
-            with open(log, "w", encoding="utf-8") as f:
-                for name, befehl in pruefbefehle(baum):
-                    if subprocess.run(befehl, cwd=baum, env=env, stdout=f, stderr=subprocess.STDOUT).returncode != 0:
-                        rot = name
-                        break
-        finally:
-            lauf("worktree", "remove", "--force", str(baum))   # nur die eigene Wegwerf-Kopie
+    with open(log, "w", encoding="utf-8") as f:
+        for name, befehl in pruefbefehle(kopie):
+            if ausfuehren(befehl, kopie, env, f) != 0:
+                rot = name
+                break
     if rot:
         zeilen = log.read_text(encoding="utf-8", errors="replace").splitlines()
         befunde = [z for z in zeilen if re.search(r"✖|^not ok|veraltet", z)]
         s.fertig(f"ROT ({rot})")
         for z in list(dict.fromkeys(befunde))[:15] or zeilen[-15:]:
-            sag("  " + z.strip().replace(str(baum), "."))
-        raise Abbruch(3, f"Nichts gepusht. Der Merge liegt lokal auf main; ganze Ausgabe: {log}\n"
-                         f"Weiter: im Zweig beheben und committen, dann python3 tools/uebernehmen.py {zweig} noch einmal.\n"
-                         f"Zurücknehmen (uncommittete Änderungen bleiben): git reset --keep {vorher[:10]}")
+            sag("  " + z.strip().replace(str(kopie), "."))
+        raise Abbruch(3, f"Nichts veröffentlicht, main ist unverändert; ganze Ausgabe: {log}\n"
+                         "Weiter: im Zweig beheben und committen, dann denselben Befehl noch einmal.")
     s.fertig("grün")
     return stand
 
 
 # ---------- 5 bis 7 ----------
 
-def pushen(zweig, stand):
+def pushen(stand, stand_der_dinge):
+    """Den geprüften Stand pushen, dann main im Haupt-Checkout nachziehen. Gibt (alter, neuer Stempel, Hindernis) zurück."""
     s = Schritt("Push")
-    alt = stempel_von("origin/main")
-    # genau der geprüfte Stand, auch wenn inzwischen ein anderer Chat auf main committet hat
-    r = lauf("push", "-q", "origin", f"{stand}:refs/heads/main")
+    alt = stempel_von(ORIGIN)
+    stand_der_dinge["push"] = stand
+    r = lauf("push", "-q", "origin", f"{stand}:{MAIN}")   # genau der geprüfte Stand, was immer main inzwischen ist
     if r.returncode != 0:
+        stand_der_dinge["push"] = None
         s.fertig("abgewiesen")
-        raise Abbruch(4, f"{r.stderr.strip()}\nNichts gepusht. Noch einmal aufrufen (python3 tools/uebernehmen.py {zweig}): "
-                         "ist origin/main weiter, wird es dazugemergt, neu gestempelt und geprüft.")
-    s.fertig(f"{stand[:7]} auf origin/main")
-    return alt, stempel_von(stand)
+        raise Abbruch(4, f"{r.stderr.strip()}\nNichts veröffentlicht, main ist unverändert. Denselben Befehl noch einmal aufrufen: "
+                         "er holt origin/main und beginnt von vorn.")
+    stand_der_dinge["veroeffentlicht"] = stand
+    if lauf("symbolic-ref", "-q", "HEAD").stdout.strip() != MAIN:
+        hindernis = "Der Haupt-Checkout steht nicht mehr auf main."
+    else:
+        r = lauf("merge", "--ff-only", "-q", stand)
+        hindernis = None if r.returncode == 0 else r.stderr.strip()
+    s.fertig(f"{stand[:7]} auf origin/main" + (", main NICHT vorgespult" if hindernis else ", main vorgespult"))
+    return alt, stempel_von(stand), hindernis
 
 
 def ausgeliefert(alt, neu, adresse):
@@ -417,23 +486,23 @@ def ausgeliefert(alt, neu, adresse):
         time.sleep(pause)
 
 
-def aufraeumen(zweig, baum):
+def aufraeumen(zweig, baum, stand):
     s = Schritt("Aufräumen")
-    merk = merkdatei(zweig)
+    if not enthalten(f"refs/heads/{zweig}", stand):
+        s.fertig(f"Worktree und Zweig bleiben: „{zweig}“ hat Commits, die nicht in der Veröffentlichung sind (während des Laufs dazugekommen)")
+        return False
     if baum and (baum / "film" / "build").exists():   # ein Bau ginge mit dem Worktree verloren (Skill film-drehen)
-        merk.unlink(missing_ok=True)
         s.fertig(f"Worktree und Zweig bleiben, dort liegt ein Film-Bau: {baum}")
         return True
     if baum:
         r = lauf("worktree", "remove", str(baum))
         if r.returncode != 0:
-            s.fertig(f"Worktree bleibt: {r.stderr.strip()}")
+            s.fertig(f"Worktree und Zweig bleiben: {r.stderr.strip()}")
             return False
     r = lauf("branch", "-d", zweig)
     if r.returncode != 0:
         s.fertig(f"Zweig bleibt: {r.stderr.strip()}")
         return False
-    merk.unlink(missing_ok=True)
     s.fertig("Worktree und Zweig entfernt" if baum else "Zweig entfernt")
     return True
 
@@ -444,30 +513,72 @@ class Aufruf(argparse.ArgumentParser):
         self.exit(1, f"{message}\n")
 
 
+def unterbrechen(*_):
+    raise KeyboardInterrupt
+
+
+def uebernehmen(a, adresse, stand_der_dinge):
+    erledigt = [(k, t.strip()) for k, t in a.erledigt or []]
+    if any(not re.fullmatch(r"TD-\d+", k) or not t or "\n" in t for k, t in erledigt) or len({k for k, _ in erledigt}) < len(erledigt):
+        raise Abbruch(1, "--erledigt braucht je eine Kennung TD-<n> (keine doppelt) und eine Zeile Text.")
+    if not (WURZEL / ".git").is_dir():
+        raise Abbruch(1, f"{WURZEL} ist nicht der Haupt-Checkout – dort aufrufen (python3 tools/uebernehmen.py {a.zweig}).")
+    sperre = sperren()  # noqa: F841  (offen halten bis zum Ende)
+    reste_wegraeumen()
+    vor = vorpruefung(a.zweig, erledigt, a.trocken)
+
+    with wegwerf_kopie(vor["basis"]) as kopie:
+        if a.trocken:
+            n = mergen(kopie, a.zweig, vor["tip"], "origin/main" if vor["vorspulen"] else "main")
+            sag("Es würde geschehen:")
+            if vor["vorspulen"]:
+                sag(f"  main um {vor['vorspulen']} Commits auf origin/main vorspulen")
+            sag(f"  „{a.zweig}“ mergen ({vor['umfang']}) – probiert: " + (f"{n} Stempel-Konflikte, lösbar" if n else "ohne Konflikt"))
+            if erledigt:
+                sag(f"  in TODO.md abhaken: {', '.join(k for k, _ in erledigt)}")
+            sag("  stempeln, prüfen (Stempel und ganze Suite), pushen, main vorspulen, Auslieferung kontrollieren")
+            sag(f"  Worktree {vor['baum']} und Zweig entfernen" if vor["baum"] else "  Zweig entfernen")
+            return 0
+        merge(kopie, a.zweig, vor["tip"], erledigt)
+        stempeln(kopie, a.zweig)
+        stand = pruefen(kopie)
+
+    alt, neu, hindernis = pushen(stand, stand_der_dinge)
+    da = ausgeliefert(alt, neu, adresse)
+    weg = f"git worktree remove {vor['baum']} && " if vor["baum"] else ""
+    if hindernis:
+        sag(f"Abbruch: Die Seite ist veröffentlicht ({stand[:7]} auf origin/main), aber main im Haupt-Checkout ist nicht nachgezogen:\n"
+            f"  {hindernis}\nNichts wurde erzwungen. Dort, sobald nichts mehr im Weg ist: git merge origin/main\n"
+            f"Danach: {weg}git branch -d {a.zweig}")
+        return 7
+    ganz = aufraeumen(a.zweig, vor["baum"], stand)
+    sag(f"Fertig: {a.zweig} auf main, Stempel {neu}{'' if da else ' (Auslieferung noch nicht bestätigt)'} – {adresse}")
+    return 6 if not ganz else 0 if da else 5
+
+
 def main():
     p = Aufruf(description="Einen Zweig nach main übernehmen und veröffentlichen.", epilog="Näheres im Kopf der Datei.")
     p.add_argument("zweig")
-    p.add_argument("--trocken", action="store_true", help="nur die Vorprüfung, ändert nichts an main")
+    p.add_argument("--erledigt", nargs=2, action="append", metavar=("TD-<n>", "TEXT"), help="diese Zeile in TODO.md abhaken (mehrfach möglich)")
+    p.add_argument("--trocken", action="store_true", help="nur Vorprüfung und Probe-Merge, ändert nichts an main")
     a = p.parse_args()
-    adresse = os.environ.get("VK_PAGES", ADRESSE)
+    for s in SIGNALE:
+        signal.signal(s, unterbrechen)
+    stand_der_dinge = {"push": None, "veroeffentlicht": None}
     try:
-        if not (WURZEL / ".git").is_dir():
-            raise Abbruch(1, f"{WURZEL} ist nicht der Haupt-Checkout – dort aufrufen (python3 tools/uebernehmen.py {a.zweig}).")
-        sperre = sperren()  # noqa: F841  (offen halten bis zum Ende)
-        vor = vorpruefung(a.zweig, a.trocken)
-        if a.trocken:
-            return 0
-        vorher = merge(a.zweig, vor)
-        stempeln(a.zweig, vor["dreck"])
-        stand = pruefen(a.zweig, vorher)
-        alt, neu = pushen(a.zweig, stand)
-        da = ausgeliefert(alt, neu, adresse)
-        weg = aufraeumen(a.zweig, vor["baum"])
+        return uebernehmen(a, os.environ.get("VK_PAGES", ADRESSE), stand_der_dinge)
     except Abbruch as e:
         sag(f"Abbruch: {e}")
         return e.code
-    sag(f"Fertig: {a.zweig} auf main, Stempel {neu}{'' if da else ' (Auslieferung noch nicht bestätigt)'} – {adresse}")
-    return 0 if da and weg else 5 if not da else 6
+    except KeyboardInterrupt:
+        fertig, unterwegs = stand_der_dinge["veroeffentlicht"], stand_der_dinge["push"]
+        if fertig:
+            sag(f"Abgebrochen – die Seite ist schon veröffentlicht ({fertig[:7]}): git merge origin/main im Haupt-Checkout, dann Worktree und Zweig entfernen.")
+        elif unterwegs:
+            sag(f"Abgebrochen während des Pushs: git fetch, dann nachsehen, ob origin/main auf {unterwegs[:7]} steht.")
+        else:
+            sag("Abgebrochen – nichts veröffentlicht, main ist unverändert. Derselbe Befehl beginnt von vorn.")
+        return 130
 
 
 if __name__ == "__main__":
