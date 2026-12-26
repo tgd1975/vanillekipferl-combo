@@ -10,8 +10,8 @@ Eine kleine Änderung ist in 8 bis 12 Minuten online statt in 20 bis 50, eine gr
 und mehrere Zweige gleichzeitig entstehen können.
 
 Nicht Ziel: weniger prüfen. Was heute geprüft wird, wird weiter geprüft – nur nicht mehrfach und nicht von Hand. Der
-Umsetzer bleibt für jede Umsetzung zuständig (Besitzer, 2026-12-22); ob der Prüfer bei Kleinem entfällt, ist offen
-(E-2).
+Umsetzer bleibt für jede Umsetzung zuständig (Besitzer, 2026-12-22); der Prüfer entfällt nur, wo die Schranke eine
+Änderung als „klein“ einstuft (E-2).
 
 ## 2 Ausgangslage (gemessen, 24.–26.12.2026)
 
@@ -70,7 +70,8 @@ Ausgewertet wurden die Protokolle von 10 Umsetzer- und 9 Prüfer-Läufen, die We
 - Das Ergebnis wird je Git-Stand (Baum-Kennung) gemerkt. Wer denselben Stand noch einmal prüft – Prüfer, Regie,
   Übernahme-Befehl –, bekommt das Ergebnis sofort. Die ganze Suite läuft damit einmal je Stand.
 - Die Schranke stuft den Diff ein: „klein“ (wenige Zeilen, kein Werkzeug, keine Erkennung oder Bewertung, keine Noten,
-  keine neue Datei) oder „größer“. Die Einstufung steht im Bericht; was daraus folgt, regelt E-2.
+  keine neue Datei) oder „größer“. Die Einstufung steht im Bericht. Bei „klein“ entfällt der Prüfer: die Regie liest
+  Diff und Bilder selbst (E-2). Bei „größer“ und immer, wenn die Schranke nicht einstufen kann, prüft der Prüfer.
 - Der Prüfer rechnet nichts mehr selbst: Er liest das Ergebnis der Schranke und prüft, was Urteil braucht.
 
 ### 3.4 Werkzeuge schneller (Stufe 4)
@@ -96,12 +97,12 @@ gleichzeitig, Stufe 2 folgt auf Stufe 1, Stufe 3 auf Stufe 2 und 4.
 
 ## 5 Entscheidungen
 
-Entschieden am 2026-12-26 (Antworten im Chat). Offen ist E-2.
+Entschieden am 2026-12-26 (Antworten im Chat). Offen ist nichts mehr.
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
 | E-1 (Push ohne Rückfrage) | Darf eine Regel in `.claude/settings.json` `git push origin main` und den Übernahme-Befehl ohne OK erlauben? | **Ja** („ack“) – statt jede Veröffentlichung auf einen Klick warten zu lassen. |
-| E-2 (Prüfer bei Kleinem) | Entfällt der Prüfer, wenn die Schranke den Diff als „klein“ einstuft? | **Offen.** Bis dahin gilt die Regel vom 2026-12-22: Umsetzer und Prüfer auch bei Kleinem. Der Besitzer fragte nach dem Anlass der Regel (ein Chat baute die Startseite selbst um; es ging um den Umsetzer). |
+| E-2 (Prüfer bei Kleinem) | Entfällt der Prüfer, wenn die Schranke den Diff als „klein“ einstuft? | **Ja** („ack“), sobald die Schranke einstuft (Stufe 3) – der Umsetzer bleibt bei jeder Umsetzung, statt wie seit 2026-12-22 Umsetzer und Prüfer auch bei Kleinem. Anlass der alten Regel war ein Chat, der die Startseite selbst umbaute; es ging um den Umsetzer, nicht um den Prüfer. |
 | E-3 (Umfang) | Alle vier Stufen oder einzelne? | **Alle vier** („umsetzen“). |
 
 Von der Regie entschieden (Technik): Namen und Sprache der Werkzeuge (`tools/schranke.py`, `tools/uebernehmen.py`,
