@@ -197,8 +197,9 @@ in jedem Fall. Bei einem geschützten Stück gegen eine Kopie von `docs/`, die m
 VK_NUR=<kennung> node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
 ```
 
-Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei einem Stück mit `VK_NUR`); die ganze Suite ohne `VK_NUR` läuft vor einem
-Commit unter `docs/`, nach einem Merge von `main` und spätestens, bevor ein Zweig übernommen wird. Die Action des privaten Repos setzt `VK_NUR` nie.
+Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei einem Stück mit `VK_NUR`); die ganze Suite ohne `VK_NUR` läuft
+einmal am Ende auf dem Stand, der gemeldet wird (danach nur noch einmal, wenn sich etwas außer Doku ändert, auch durch einen Merge von `main`),
+und bei der Übernahme eines Zweigs; ein Commit direkt auf `main` braucht sie vor dem Push. Die Action des privaten Repos setzt `VK_NUR` nie.
 
 Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
 Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).
@@ -258,7 +259,7 @@ Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (
 Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden. Die Dateien liegen unter `konzept/`
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
-- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md);
+- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md) und [`schneller-arbeiten.md`](konzept/offen/schneller-arbeiten.md);
 - [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`filmwerkstatt.md`](konzept/erledigt/filmwerkstatt.md), [`einfuehrungsfilm.md`](konzept/erledigt/einfuehrungsfilm.md), [`mundharmonika-stimme.md`](konzept/erledigt/mundharmonika-stimme.md), [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md), [`lagentrainer.md`](konzept/erledigt/lagentrainer.md), [`notenlesen.md`](konzept/erledigt/notenlesen.md), [`abzeichen.md`](konzept/erledigt/abzeichen.md), [`neues-stueck-schneller.md`](konzept/erledigt/neues-stueck-schneller.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 

@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-101
+Nächste Kennung: TD-105
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -26,9 +26,18 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 - [ ] TD-77 - **Ersten echten Lauf der Action ansehen:** Sobald sich im privaten Repo wieder ein geschütztes Stück ändert, prüfen, ob die Action mit den Tests aus Stufe 1 (Neues früh erkennen) grün durchläuft; der letzte Lauf war davor – konzept/erledigt/neues-stueck-schneller.md, Abschnitt 7. *(Chat Zeitaufwand)*
 
+## Schneller arbeiten
+
+Konzept [konzept/offen/schneller-arbeiten.md](konzept/offen/schneller-arbeiten.md).
+
+- [ ] TD-101 - **Stufe 2 (Stempel und Übernahme):** gestempelt wird nur auf `main`, ein Befehl `tools/uebernehmen.py` bringt einen Zweig online. *(Chat „Schneller arbeiten“)*
+- [ ] TD-102 - **Stufe 3 (Schranke):** `tools/schranke.py` prüft alles Rechenbare in einem Aufruf, merkt das Ergebnis je Stand und stuft den Diff ein. *(Chat „Schneller arbeiten“)*
+- [ ] TD-103 - **Stufe 4 (Werkzeuge schneller):** Layout-Prüfung gleichzeitig, `zu-spaet`-Tests geteilt, schwere Läufe stehen an, `bilder.cjs --geaendert`. *(Chat „Schneller arbeiten“)*
+
 ## Erledigt
 
-- [x] TD-100 - **Übungsseite: nach dem Aufnehmen bleiben die Noten sichtbar:** die Zusammenfassung schob den Kopf über die zuletzt gespielte Zeile, am Handy blieb der Bildschirm fast leer; jetzt rückt die Zeile darunter ins Bild, mit dem Blatt davor, solange Platz ist (Zweig blatt-nach-aufnahme). [2026-12-26]
+- [x] TD-104 - **Übungsseite: nach dem Aufnehmen bleiben die Noten sichtbar:** die Zusammenfassung schob den Kopf über die zuletzt gespielte Zeile, am Handy blieb der Bildschirm fast leer; jetzt rückt die Zeile darunter ins Bild, mit dem Blatt davor, solange Platz ist (Zweig blatt-nach-aufnahme). [2026-12-26]
+- [x] TD-100 - **Stufe 1 (Weglassen):** der Film-Check gehört nicht mehr zum Veröffentlichen, die ganze Suite läuft beim Umsetzer einmal am Ende, der Prüfer rechnet nicht doppelt, reine Text-Befunde zieht die Regie nach (Zweig weglassen). [2026-12-26]
 - [x] TD-97 - **Lagenübungen in zwei Teile schneiden?** Nicht geschnitten: der doppelte „Teil 1“ ist weg, statt zu teilen – der Lernpfad hat dort Anhören und das ganze Stück, langsam und im Tempo; alte Sterne von „Teil 1“ gehen an das ganze Stück (Zweig ein-teil). [2026-12-26]
 - [x] TD-94 - **Film: Schrittliste neu bauen oder so lassen?** Film bleibt, wie er ist („nach wie vor gut genug“): die alte Schrittliste ab 1:38 und „von 18“ statt 21 Schritten stören nicht, auch `film/aktuell.mjs` (findet in Szene 9 „weiter ›“ nicht) wird dafür nicht repariert. Erst bei einem späteren Neubau: film/drehbuch.toml (Zeilen 152, 192, 299, 404) und film/haupt.mjs:454 von 18 auf 21 Schritte umstellen, und film/szenen.mjs:77 und film/haupt.mjs:183 warten auf „Verzögerung gemessen“, das jetzt schon im Erklärtext steht. [2026-12-26]
 - [x] TD-87 - **Film: Hand bei 0:24 neu zeichnen?** entfällt, der Film ist so gut genug. [2026-12-26]
