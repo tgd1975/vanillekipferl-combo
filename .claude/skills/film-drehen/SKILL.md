@@ -73,7 +73,7 @@ in eine Datei, darauf einen Monitor, der jeden Schritt meldet. Bei zugeklapptem 
 und die Bögen selbst gelesen. „Umsetzen“ schließt das Veröffentlichen ein (Skill `regie`, Abschnitt 4); danach eine Zeile
 „Für dich“: den neuen Film mit Ton ansehen. Nach der Freigabe, im Worktree des Zweigs, in dieser Reihenfolge:
 
-1. `git merge main` (nicht stempeln), ganze Suite, committen. Haben sich dabei Drehbuch, Bühne oder Werkzeug des Films geändert,
+1. `git merge main` (nicht stempeln), committen, `python3 tools/schranke.py`. Haben sich dabei Drehbuch, Bühne oder Werkzeug des Films geändert,
    neu bauen.
 2. `node film/veroeffentlichen.mjs --hoch --probe` – prüft alles und sagt, was geschähe, ohne zu schreiben oder zu laden;
    dann ohne `--probe`. Weigert es sich (wann: `film/README.md`), tun, was die Meldung sagt, nie von Hand an ihm vorbei laden.

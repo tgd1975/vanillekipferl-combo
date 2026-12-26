@@ -17,7 +17,7 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
 ## Unterlagen
 
 - `git log --oneline main..<zweig>`, `git diff main...<zweig>`, `git diff --stat main...<zweig>`.
-- Der Bericht des Umsetzers aus dem Auftrag: das Ergebnis der ganzen Suite und die Pfade seiner Bilder.
+- Der Bericht des Umsetzers aus dem Auftrag: der Block der Schranke und die Pfade seiner Bilder.
 - Die Konzeptdatei und der Schritt aus dem Auftrag (unter `konzept/offen/` oder, wenn der Zweig sie verschiebt,
   `konzept/erledigt/`; Entscheidungen im Abschnitt „Entscheidungen“, beim Trainer Abschnitt 8);
   `README.md` und das README des Stück-Ordners.
@@ -31,7 +31,7 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
 Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privaten Repo; die `.enc`-Dateien erzeugt nach dem Merge die Action des privaten Repos
 (E-9), im öffentlichen Zweig liegen sie nicht; der Auftrag nennt den privaten Zweig und Worktree `../vanillekipferl-combo-privat-<kurzname>`), prüfst du zusätzlich:
 - **Nichts Lesbares im öffentlichen Zweig:** `git diff --stat main...<zweig>` zeigt für das Stück keine `.ly`, kein `lied.toml`, keine `geheim.toml`, kein
-  Klartext-PDF und – wegen E-9 – auch keine `.enc`-Dateien, keine Änderung an Liste, Startseite oder Stempel dafür; `node --test tests/geschuetzt.test.mjs` in der Kopie;
+  Klartext-PDF und – wegen E-9 – auch keine `.enc`-Dateien, keine Änderung an Liste, Startseite oder Stempel dafür (das prüft die Schranke mit `tests/geschuetzt.test.mjs`);
   im Verlauf des Zweigs nie eine offene Datei (`git log --name-only main..<zweig>`). Der Befund „Quelle im öffentlichen Repo“ ist immer [blockiert].
 - **Baut sauber (an der offenen Scratch-Fassung):** in der Kopie `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py <Pfad im privaten Worktree> --pruefen --docs <Scratchpad>/neu`
   (nur mit `--docs` – ohne bricht das Werkzeug ab, geschützte Stücke veröffentlicht die CI) gelingt ohne Meldung; das Werkzeug liest das Passwort selbst. Ein
@@ -58,32 +58,33 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
 - Die Schlüsseldatei der Stimmen fasst du nie an. Ob ein Schlüssel im Zweig steht, prüfst du nur im Diff: nach einer langen
   Schlüsselzeichenkette suchen.
 
+## Die Schranke
+
+Alles Rechenbare hat `python3 tools/schranke.py` geprüft: Stempel, Form von `TODO.md` (und dass der Zweig sie nicht
+ändert), Übernehmbarkeit nach `main`, Tests, Neubau-Vergleich der Noten, Layout der berührten Seiten, Einstufung. Ihr
+Block „Für den Bericht“ steht im Bericht des Umsetzers. Du rechnest davon nichts selbst nach. Fehlt der Block, ist sein
+„Stand“ nicht der Kopf des Zweigs (`git log -1 <zweig>`) oder steht „mit uncommitteten Änderungen“ dabei, rufst du sie im
+Worktree auf (`cd <worktree> && python3 tools/schranke.py`; schreibt nur unter `.git/schranke/`, am geprüften Stand
+antwortet sie aus dem Gemerkten). Rot ist [blockiert]; „nicht prüfbar“ nennst du unter „Nicht geprüft“, samt dem, was
+zu beheben wäre. Ohne Zweig (Workflow
+`stueck-pruefen`) gilt, was der Auftrag zu bauen und zu prüfen verlangt. Du prüfst, was Urteil braucht:
+
 ## Was du prüfst
 
 1. **Auftrag:** Tut der Zweig, was der Schritt verlangt – vollständig, ohne Zusätzliches? Sind die Entscheidungen
    des Konzepts eingehalten? Abweichungen im Bericht des Umsetzers genannt und im Konzept nachgetragen?
-2. **Erzeugtes passt zur Quelle, für jedes Stück:** in der Kopie jedes Stück, das der Zweig ändert oder neu anlegt
-   (`git diff --stat main...<zweig>` nennt die Ordner), `uv run --with lilypond python tools/lied.py <Stück-Ordner> --web 2>&1 | cat`
-   (ca. 30 s je Stück; alle Stücke: `--alle`; das Werkzeug ergänzt dabei fehlende Bundangaben in `noten.ly` –
-   steht danach ein Unterschied in `noten.ly`, fehlten sie im Zweig), dann `diff -r` gegen einen zweiten, unberührten Export für `docs/songs` und `docs/viewer` – kein
-   Unterschied. Ein Unterschied heißt: von Hand geändert oder nicht neu gebaut, [blockiert]. Ändert der Zweig das
-   Druckbild (`noten.ly`, `notensatz.ly`, `[karte_inhalt]` in `lied.toml`), muss auch `pdf/` und `docs/noten/` im Diff stehen.
-   Ändert der Zweig `tools/lied.py` oder `tools/lilypond/`: zusätzlich das Probestück –
-   `uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat` (ca. 2 min, baut in einen
-   Wegwerf-Ordner, muss mit „Probestück: alles ok“ enden) und `--alle`. Ändert er die Struktur eines Stück-Ordners
-   oder `besetzung.toml`, baut zusätzlich die Vorlage (`tools/lied.py tools/vorlage --pruefen --docs <Wegwerf>`).
-   Bringt er ein neues Stück: Kennung, Jahr, Reihenfolge, Teile, Blätter, Seitenliste und Karte in `lied.toml`
-   stimmig, Stimmen ohne eigene Angaben nehmen die Vorgabe aus `besetzung.toml`, README des Stück-Ordners nach
-   `tools/vorlage/README.md` ausgefüllt, Zeile in der Stückliste des README an der Wurzel.
+2. **Erzeugtes:** Ob es zur Quelle passt, sagt die Schranke (ohne Zweig: der Bau aus dem Auftrag). Ändert der Zweig das Druckbild (`noten.ly`,
+   `notensatz.ly`, `[karte_inhalt]` in `lied.toml`), muss auch `pdf/` und `docs/noten/` im Diff stehen. Bringt er ein
+   neues Stück: Kennung, Jahr, Reihenfolge, Teile, Blätter, Seitenliste und Karte in `lied.toml` stimmig, Stimmen ohne
+   eigene Angaben nehmen die Vorgabe aus `besetzung.toml`, README des Stück-Ordners nach `tools/vorlage/README.md`
+   ausgefüllt, Zeile in der Stückliste des README an der Wurzel.
 3. **Stempel und Tests:** Der Zweig trägt **keine Stempel-Änderung** (gestempelt wird erst bei der Übernahme):
    `git diff main...<zweig> -- docs` zeigt keine Zeile, an der sich nur der `?v=`-Wert ändert – sonst [sollte]. Neue
-   Verweise ohne `?v=` sind richtig. Die ganze Suite lässt du **nicht**
-   selbst laufen: Ihr Ergebnis steht im Bericht des Umsetzers, und die Regie lässt sie bei der Übernahme noch einmal
-   laufen. Nennt der Bericht keinen grünen Lauf der ganzen Suite, ist das ein Befund. Nennt dein Auftrag keinen Bericht
-   (etwa Workflow `stueck-pruefen`), laufen nur die Testdateien, die zur Änderung gehören, bei einem Stück mit `VK_NUR`.
-   Neue Dateien unter `docs/`, die andere laden: von `INHALT`, `QUELLEN` und `MUSTER` in
-   `tools/stempel.py` erfasst? Neues Verhalten in Erkennung oder Bewertung hat einen Test;
-   keine Toleranz im Test und keine Prüfung in `tools/lied.py` gelockert.
+   Verweise ohne `?v=` sind richtig. Kommt dein Auftrag ohne Bericht und ohne Worktree (etwa Workflow `stueck-pruefen`),
+   laufen nur die Testdateien, die zur Änderung gehören (`node tools/tests.mjs <Dateien>`), bei einem Stück mit `VK_NUR`.
+   Neue Dateien unter `docs/`, die andere laden: von `INHALT`, `QUELLEN` und `MUSTER` in `tools/stempel.py` erfasst?
+   Neues Verhalten in Erkennung oder Bewertung hat einen Test; keine Toleranz im Test und keine Prüfung in
+   `tools/lied.py` gelockert.
 4. **Grundsätze:** nichts von fremden Servern, kein Build-Schritt für JavaScript; `docs/js/erkennung.js` und
    `docs/js/bewertung.js` bleiben reine Funktionen ohne Browser; Mikrofon-Fehler nie per `alert`; alter Stand im
    `localStorage` (Schlüssel `vk.…`) bleibt lesbar oder wird still verworfen; `docs/trainer/` leitet weiter auf
@@ -112,9 +113,6 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
    Umsetzer nennt ihn im Bericht)? Ist es nicht der letzte Schritt, muss das Konzept in `offen/`
    bleiben, mit Statuszeile „in Umsetzung“. Eine Änderung an Konzepten unter `konzept/` löst keinen Stempel aus
    (nur Verweise unter `docs/` tun es).
-10. **Übernahme nach main:** `git merge-tree --write-tree main <zweig>` ohne Konflikt? Konflikte, die nur von
-   `?v=`-Stempeln kommen (auch eine neue Zeile neben einem frisch gestempelten Verweis), löst `tools/uebernehmen.py`
-   und sind kein Befund – alles andere schon.
 
 ## Ergebnis
 

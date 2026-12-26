@@ -197,6 +197,8 @@ describe("schranke.py", { concurrency: true, timeout: 300_000 }, () => {
 
     await w.schranke(baum, 0, ["--neu"]);
     assert.deepEqual(w.laeufe(), ["tests ganz", "frisch", "layout index.html"]);
+    // in der Übernahme zählt nur der aktuelle Stempel, nicht bloß ein einheitlicher
+    assert.match(zeile(await w.schranke(baum, 1, ["--uebernahme"]), "Stempel"), /ROT/);
   });
 
   test("schnelle Tests zählen nicht als ganze Suite; eine unbekannte Datei löst alles aus", async (t) => {
@@ -254,14 +256,16 @@ describe("schranke.py", { concurrency: true, timeout: 300_000 }, () => {
   test("uncommittete Änderungen: geprüft, aber nicht gemerkt", async (t) => {
     const w = await welt(t);
     const baum = await w.zweig("stil", (o) => stil(o, 4));
-    stil(baum, 5);
+    await w.schranke(baum, 0);                     // am committeten Stand gemerkt …
+    const vorher = w.gemerkt();
+    stil(baum, 5);                                 // … das gilt für das Uncommittete nicht
     for (let i = 0; i < 2; i++) {
       const aus = await w.schranke(baum, 0);
       assert.match(aus, /uncommittete Änderungen.*gemerkt wird nichts/);
       assert.match(aus, /mit uncommitteten Änderungen/);
       assert.equal(w.laeufe()[0], "tests ganz");
     }
-    assert.deepEqual(w.gemerkt(), []);
+    assert.deepEqual(w.gemerkt(), vorher);
   });
 
   test("abgebrochen, beschädigt oder rot: nie grün aus dem Gemerkten", async (t) => {
@@ -457,6 +461,13 @@ print("ok")`;
     const rot = await w.lauf("python3", ["tools/uebernehmen.py", "rot", "--trotz-nicht-pruefbar"], w.repo, mehr);
     assert.equal(rot.status, 3, rot.aus);
     assert.match(rot.aus, /Prüfung: ROT \(Tests\)/);
+    assert.equal(await w.git(["rev-parse", "main"], w.origin), vorher);
+
+    // bringt der Zweig eine Schranke mit, die gar nicht läuft, hilft auch der Schalter nicht
+    await w.zweig("kaputt", (o) => schreibe(o, "tools/schranke.py", "raise SystemExit(2)\n"));
+    const kaputt = await w.lauf("python3", ["tools/uebernehmen.py", "kaputt", "--trotz-nicht-pruefbar"], w.repo, mehr);
+    assert.equal(kaputt.status, 3, kaputt.aus);
+    assert.match(kaputt.aus, /die Schranke lief nicht durch/);
     assert.equal(await w.git(["rev-parse", "main"], w.origin), vorher);
 
     const durch = await w.lauf("python3", ["tools/uebernehmen.py", "stil", "--trotz-nicht-pruefbar"], w.repo, mehr);

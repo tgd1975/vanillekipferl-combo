@@ -124,10 +124,14 @@ Zwischenspeicher von `npx`; Chrome: `CHROME=<Pfad>` (dann nur dieses), sonst Pla
 
 ```sh
 node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
+node tools/layout-pruefen.cjs --geaendert            # nur die Seiten, die der Diff gegen main unter docs/ berührt
 ```
 
+Die Schranke (`python3 tools/schranke.py`) ruft sie für die berührten Seiten selbst auf. Läuft bei einem Zustand die
+Wartezeit ab, wird genau er einmal allein wiederholt und am Ende als „erst im zweiten Anlauf“ genannt.
+
 Es misst mehrere Zustände gleichzeitig, jeden in einem eigenen Kontext (nichts gemerkt: was ein Zustand braucht, setzt er in
-`SEITEN` selbst), und gibt sie in der Reihenfolge der Liste aus. Ein ganzer Lauf (ohne `--nur`, `--seite`) steht am Rechner an
+`SEITEN` selbst), und gibt sie in der Reihenfolge der Liste aus. Ein ganzer Lauf (ohne `--nur`, `--seite`; mit `--geaendert` ab mehr als 20 Zuständen) steht am Rechner an
 wie die ganze Testsuite (`tools/tests.mjs`): höchstens ein schwerer Lauf gleichzeitig.
 
 Je Seite eine Zeile mit Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, „Titel 1 Zeile“, „Start im Bild“, Kacheln im

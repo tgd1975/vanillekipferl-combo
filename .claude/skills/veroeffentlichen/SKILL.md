@@ -26,7 +26,7 @@ Zwei Wege, beide im Haupt-Checkout auf `main`:
    „Geschützte Stücke veröffentlichen“ (`.github/workflows/veroeffentlichen.yml` im privaten Repo) baut dann verschlüsselt, stempelt, testet mit Passwort und pusht
    die `.enc`-Dateien, Liste, Startseite und Stempel als Commit von `github-actions[bot]` ins öffentliche `main`. **Lokal schreibt niemand ein geschütztes Stück ins
    öffentliche `docs/`** (das Werkzeug bricht ab); geprüft wird an einer offenen Scratch-Fassung (`--docs <Scratchpad>/…`, Skill `seite-ansehen`). Vor dem Commit im
-   öffentlichen Repo `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` von den Noten nichts lesbar sein, im Verlauf nie eine offene Datei. Das
+   öffentlichen Repo `node tools/tests.mjs tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` von den Noten nichts lesbar sein, im Verlauf nie eine offene Datei. Das
    Passwort steht nie in einem Commit-Text, einer Datei oder einem Bild.
 2. Nur auf `main` (im Zweig entfällt das): Versionsstempel setzen – **nach** der letzten Änderung unter `docs/`, sonst ist
    er wieder veraltet:
@@ -37,14 +37,11 @@ Zwei Wege, beide im Haupt-Checkout auf `main`:
 
    Er hängt `?v=<8 Hex-Zeichen>` an alle Verweise auf Skripte, Stylesheets und Daten. Ohne ihn mischt ein Browser
    bis zu 10 Minuten lang neue Seiten mit alten Skripten, und die Seite sieht kaputt aus.
-3. Tests, an der Repo-Wurzel (65 s allein, unter Last 2 bis 3 min; auf `main` schlagen sie auch fehl, wenn der Stempel
-   veraltet ist, in einem Zweig nur, wenn er halb gestempelt ist). Die ganze Suite läuft im Zweig eines Umsetzers einmal,
-   vor dem Bericht (Agent `umsetzer`, Schritt 3), dann bei der Übernahme (macht der Befehl); ein Commit direkt auf `main`
-   braucht sie vor dem Push:
-
-   ```sh
-   node --test tests/*.test.mjs
-   ```
+3. Die Schranke, an der Repo-Wurzel: `python3 tools/schranke.py`. Sie prüft Stempel (auf `main` den aktuellen), `TODO.md`,
+   Tests, bei Noten den Neubau-Vergleich und bei der Seite das Layout der berührten Seiten (Näheres im `README.md`,
+   „Trainer prüfen“); ein Commit direkt auf `main` braucht sie grün vor dem Push, am committeten Stand (mit
+   uncommitteten Änderungen prüft sie auch, merkt aber nichts). Im Zweig läuft sie vor dem Bericht (Agent `umsetzer`,
+   Schritt 3), bei der Übernahme ruft der Befehl sie selbst auf.
 4. Ansehen in hell und dunkel mit dem Skill `seite-ansehen` – Startseite und die Übungsseite des geänderten Stücks
    (bei einem neuen Stück: der Block auf der Startseite und je eine Stimme jeder Art).
 4a. Ändert sich, was Spielende sehen oder bedienen (Knopf, Einstellung, Ablauf, Bewertung), das Handbuch unter

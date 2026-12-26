@@ -171,9 +171,9 @@ if (!halt && !abbruch) {
     (rest ? `Offene Befunde der letzten Runde zuerst beheben, soweit ohne Entscheidung des Besitzers, dann die Skizze noch einmal:\n${rest}\n` : 'Keine offenen Befunde.\n') +
     fragenText(kritik, pruefer, 'nenne sie im Feld „fragen“ und baue nicht (mp4 leer) – dann hält der Lauf.') +
     `Dann der eine volle Bau (node film/bauen.mjs, im Hintergrund – er dauert länger, als ein Befehl im Vordergrund laufen darf; während er ` +
-    `läuft, nichts Schweres). Hat sich die Bühne geändert, danach node film/bauen.mjs --vorschau (schreibt nur, wenn sich etwas ändert), dann ` +
-    `python3 tools/stempel.py. Dann node film/pruefen.mjs (jedes ✗ und jeden offenen Punkt beheben oder melden) und die Bögen unter ` +
-    `film/build/boegen/ ansehen, Filmseite und Stempel, erst dann die Tests; committen und melden. Im Feld „mp4“ der Pfad der fertigen MP4.\n\n` +
+    `läuft, nichts Schweres). Hat sich die Bühne geändert, danach node film/bauen.mjs --vorschau (schreibt nur, wenn sich etwas ändert; ` +
+    `nicht stempeln). Dann node film/pruefen.mjs (jedes ✗ und jeden offenen Punkt beheben oder melden) und die Bögen unter ` +
+    `film/build/boegen/ ansehen, die Filmseite; committen, dann die Schranke (tools/schranke.py) und melden. Im Feld „mp4“ der Pfad der fertigen MP4.\n\n` +
     `Der Auftrag:\n${a.auftrag}\n${ENTSCHIEDEN}${ANTWORTEN}${GRENZEN}${UNTERLAGEN}\nKurzname für Zweig und Worktree: ${a.kurzname}`,
     { agentType: 'umsetzer', phase: 'Voller Bau', label: 'Umsetzer: voller Bau', schema: BAU })
   agenten += 1

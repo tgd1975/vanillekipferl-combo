@@ -204,12 +204,24 @@ in jedem Fall. Bei einem geschützten Stück gegen eine Kopie von `docs/`, die m
 (`--docs`, `--geheim`), mit `VK_DOCS`, `VK_PASSWORT` und – für die Schüttelei-Karte – `VK_STUECKE` (Stück-Ordner):
 
 ```sh
-VK_NUR=<kennung> node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
+VK_NUR=<kennung> node tools/tests.mjs tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
 ```
 
-Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei einem Stück mit `VK_NUR`); die ganze Suite ohne `VK_NUR` läuft
-einmal am Ende auf dem Stand, der gemeldet wird (danach nur noch einmal, wenn sich etwas außer Doku ändert, auch durch einen Merge von `main`),
-und bei der Übernahme eines Zweigs; ein Commit direkt auf `main` braucht sie vor dem Push. Die Action des privaten Repos setzt `VK_NUR` nie.
+Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei einem Stück mit `VK_NUR`). Vor einem Bericht und vor
+dem Push eines Commits auf `main` läuft die **Schranke**, am committeten Stand:
+
+```sh
+python3 tools/schranke.py         # --neu: alles noch einmal statt aus dem Gemerkten
+```
+
+Sie prüft in einem Aufruf Stempel, Form von `TODO.md`, Übernehmbarkeit nach `main`, die Tests (ganze Suite; nur die schnellen, wenn
+ausschließlich Markdown, `konzept/`, `.claude/` oder `docs/handbuch/` geändert sind), bei Noten oder Notenwerkzeug den
+Neubau-Vergleich (samt Vorlage und Probestück), bei der Seite das Layout der berührten Seiten – und stuft den Diff als `klein`
+(kein Prüfer nötig) oder `größer` ein. Rückgabe 0 grün, 1 rot, 2 etwas nicht prüfbar (kein Browser, kein `uv`); geschützte Stücke
+kann sie nicht bauen und nennt sie unter „Nicht geprüft“. Die teuren Ergebnisse merkt sie unter `.git/schranke/` je Inhalt (Stempel
+und `TODO.md` zählen nicht), für alle Worktrees: ein zweiter Aufruf antwortet in Sekunden, und die Übernahme wiederholt nichts, was
+`main` nicht verändert hat. `VK_NUR` und die anderen `VK_`-Variablen reicht sie an die Läufe nicht weiter. Die Action des privaten
+Repos setzt `VK_NUR` nie.
 
 Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
 Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).
@@ -239,7 +251,7 @@ Probe-Passwort (verschlüsselt, bestimmt, nichts Lesbares in `docs/`, `--alle` o
 (`tests/probestueck-instrumental/`: zwei Gitarren, Melodie-Gitarre mit Lage, Finger 0–4 und Halb-Barré ohne `\N\fr`-Angaben,
 Teile „Takt a–b“) und ein drittes **mit Mundharmonika** (`tests/probestueck-mundharmonika/`: Gesang und Mundharmonika, Lochangaben,
 Haltebogen über den Taktstrich, Pause, leichte Takte; die erzeugte Lochzeile, die Abbrüche bei falscher Lochangabe); dazu lässt es die Node-Tests über alle Stücke gegen die gebauten Probestücke laufen. Weil es LilyPond braucht, läuft das nicht in
-`node --test`, sondern nach jedem Umbau an `tools/lied.py`, `tools/karte.py` und `tools/lilypond/`:
+`node --test`, sondern nach jedem Umbau an `tools/lied.py`, `tools/karte.py` und `tools/lilypond/` (die Schranke macht beides selbst):
 
 ```sh
 uv run --with lilypond --with pypdf --with cryptography python tests/probestueck.py 2>&1 | cat    # baut in einen Wegwerf-Ordner, ca. 2 min
@@ -271,7 +283,8 @@ Ein Zweig kommt mit einem Befehl online, im Haupt-Checkout auf `main`:
 python3 tools/uebernehmen.py <zweig> [--erledigt TD-<n> '<Text>']     # --trocken: nur Vorprüfung und Probe-Merge
 ```
 
-Er mergt, hakt die genannten Zeilen in `TODO.md` ab, stempelt und prüft Stempel und ganze Suite – alles in einer
+Er mergt, hakt die genannten Zeilen in `TODO.md` ab, stempelt und prüft mit der Schranke (strenger Stempel; Gemerktes wird
+nicht wiederholt; „nicht prüfbar“ hält an, außer mit `--trotz-nicht-pruefbar`) – alles in einer
 Wegwerf-Kopie, bis zum Push bleibt das lokale `main` unverändert –, pusht den geprüften Stand, spult `main` vor, wartet,
 bis Pages den neuen Stempel ausliefert, und entfernt Worktree und Zweig. Nach rot, Konflikt oder abgewiesenem Push ist
 nichts zurückzunehmen: derselbe Aufruf beginnt von vorn (Näheres im Kopf der Datei, Test `tests/uebernehmen.test.mjs`).
@@ -281,7 +294,7 @@ Vor einem Commit direkt auf `main`, der `docs/` ändert: `python3 tools/stempel.
 
 Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: [`GESTALTUNG.md`](GESTALTUNG.md) –
 samt Abweichungen im Bestand (G-1 bis G-10; G-1 bis G-5, G-7 und G-8 behoben, Letzteres soweit es Kontrast betrifft) und einer Prüfliste für jede sichtbare Änderung.
-Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt. Die Layout-Prüfung misst mehrere Zustände gleichzeitig, jeden in einem eigenen Kontext, und gibt sie in fester Reihenfolge aus. Bildschirmfotos macht `node tools/bilder.cjs <kennung>`: Startseite, Block des Stücks und je eine Stimme jeder Art, hell und dunkel, groß und am Handy (Skill `seite-ansehen`); `node tools/bilder.cjs --geaendert` fotografiert stattdessen nur die Seiten, die der Diff gegen `main` unter `docs/` berührt. Jeder Aufruf legt je Schema einen Bogen mit allen Bildern an (`bogen-hell.png`, `bogen-dunkel.png`). Wie die beiden Prüfskripte sucht es Playwright und Chrome selbst (`tools/browser.cjs`; Playwright über `NODE_PATH`, sonst im Zwischenspeicher von `npx`); fehlt Playwright: `npx --yes playwright-core --version`. Die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs`. Die Startseite zeigt je Stück einen Block (vom Werkzeug erzeugt, neuestes Jahr offen, frühere Jahre unter „Frühere Jahre“) und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/erledigt/layout.md`](konzept/erledigt/layout.md), Skill `seite-ansehen`.
+Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt (`--geaendert`: nur die vom Diff berührten Seiten; eine abgelaufene Wartezeit wird einmal allein wiederholt). Die Layout-Prüfung misst mehrere Zustände gleichzeitig, jeden in einem eigenen Kontext, und gibt sie in fester Reihenfolge aus. Bildschirmfotos macht `node tools/bilder.cjs <kennung>`: Startseite, Block des Stücks und je eine Stimme jeder Art, hell und dunkel, groß und am Handy (Skill `seite-ansehen`); `node tools/bilder.cjs --geaendert` fotografiert stattdessen nur die Seiten, die der Diff gegen `main` unter `docs/` berührt. Jeder Aufruf legt je Schema einen Bogen mit allen Bildern an (`bogen-hell.png`, `bogen-dunkel.png`). Wie die beiden Prüfskripte sucht es Playwright und Chrome selbst (`tools/browser.cjs`; Playwright über `NODE_PATH`, sonst im Zwischenspeicher von `npx`); fehlt Playwright: `npx --yes playwright-core --version`. Die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs`. Die Startseite zeigt je Stück einen Block (vom Werkzeug erzeugt, neuestes Jahr offen, frühere Jahre unter „Frühere Jahre“) und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/erledigt/layout.md`](konzept/erledigt/layout.md), Skill `seite-ansehen`.
 `tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/erledigt/kontrast.md`](konzept/erledigt/kontrast.md)).
 
 ## Konzepte

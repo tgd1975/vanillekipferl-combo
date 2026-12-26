@@ -291,7 +291,8 @@ test("Workflow film-aendern: Fragen von Filmkritiker und Prüfer gehen beim Nach
   }
   assert.match(r.auftraege[6].text, /und baue nicht/);
   assert.ok(!r.auftraege[0].text.includes("Gehört eine davon"), "ohne Fragen auch kein Satz dazu");
-  assert.match(r.auftraege[6].text, /--vorschau.*stempel\.py/s);
+  assert.match(r.auftraege[6].text, /--vorschau.*nicht stempeln.*schranke\.py/s);
+  assert.doesNotMatch(r.auftraege[6].text, /stempel\.py/);   // gestempelt wird erst bei der Übernahme
   assert.match(r.ergebnis.hinweis, /Delta seit der letzten Prüfung und die Bögen selbst gelesen/);
 });
 

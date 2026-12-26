@@ -32,31 +32,34 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
 2. Umsetzen. Erzeugte Dateien (`pdf/`, `docs/songs/`, `docs/viewer/svg/`, `docs/noten/`,
    `docs/viewer/<kennung>-schuettelei.html`, die Stück-Blöcke in `docs/index.html` zwischen `stuecke:anfang` und
    `stuecke:ende`) nie von Hand ändern – Quelle ändern und bauen.
-3. **Testläufe:** Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören, bei einem Stück die über alle
-   Stücke mit `VK_NUR` (unten, „Ein neues Stück anlegen“, Schritt 4). Die ganze Suite (`node --test tests/*.test.mjs`, ohne
-   `VK_NUR`; 65 s allein, unter Last 2 bis 3 min) läuft **einmal am Ende, auf dem Stand, den du meldest** – nach dem
-   Ansehen der Bilder und auch dann, wenn `docs/` unberührt bleibt (ein Zweig nur mit `tools/`, `tests/` oder
-   `besetzung.toml`). Ändert sich danach noch etwas außer reiner Doku (eigene Korrektur, Merge von `main`), läuft sie noch
-   einmal. Setzt dich die Regie mit Befunden fort, gilt dasselbe vor dem nächsten Bericht.
+3. **Testläufe:** Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (`node tools/tests.mjs <Dateien>`,
+   sonst `node tools/tests.mjs --schnell`), bei einem Stück die über alle Stücke mit `VK_NUR` (unten, „Ein neues Stück
+   anlegen“, Schritt 4). **Vor dem Bericht läuft einmal die Schranke**, `python3 tools/schranke.py`, auf dem committeten
+   Stand, den du meldest – nach dem Ansehen der Bilder und auch dann, wenn `docs/` unberührt bleibt. Sie prüft Stempel,
+   `TODO.md`, Übernehmbarkeit nach `main`, die Tests (ganze Suite, außer der Diff kann die langsamen nicht berühren), bei
+   Noten den Neubau-Vergleich, bei der Seite das Layout der berührten Seiten, und stuft den Diff ein (`klein` oder
+   `größer`). Ihr Block „Für den Bericht“ kommt wörtlich in den Bericht. Nach jedem weiteren Commit (eigene Korrektur,
+   Befunde der Regie, Merge von `main`) noch einmal; am unveränderten Stand antwortet sie in Sekunden. Rot: beheben.
+   „Nicht prüfbar“: im Bericht sagen, was und warum.
    **Im Zweig wird nicht gestempelt** (`tools/stempel.py` nicht ausführen; das macht `tools/uebernehmen.py` auf `main`):
    vorhandene `?v=` bleiben stehen, neue Verweise unter `docs/` schreibst du ohne. Nur wenn ein neuer `import` in der
    Vorschau dieselbe Modul-Instanz braucht wie die anderen, nimmst du das `?v=` der Nachbarzeile mit (nach einem Merge
    von `main` nachziehen).
    Neues Verhalten in `docs/js/erkennung.js` oder `docs/js/bewertung.js` bekommt einen Test mit künstlichen
    Aufnahmen (`tests/klang.mjs`); beide Module bleiben reine Funktionen ohne Browser.
-4. Sichtbares ansehen: `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder-<kurzname>` aus deinem Worktree (Skill
-   `seite-ansehen`; aus einer Kopie mit `--docs`, andere Seiten mit `--seite`) – alle Bilder hell **und** dunkel, groß und
-   am Handy, den Server startet und beendet es selbst. Kein eigenes Playwright- oder Chrome-Skript. Die Bilder mit Read
-   ansehen. Der Prüfer sieht sich genau diese Bilder an: nach der letzten sichtbaren Änderung neu machen und jede
+4. Sichtbares ansehen: `node tools/bilder.cjs --geaendert --ziel <Scratchpad>/bilder-<kurzname>` aus deinem Worktree (Skill
+   `seite-ansehen`; ein neues oder geändertes Stück mit `<kennung>`, aus einer Kopie mit `--docs`) – hell **und** dunkel,
+   groß und am Handy, den Server startet und beendet es selbst. Kein eigenes Playwright- oder Chrome-Skript. Mit Read
+   zuerst den Bogen ansehen (`bogen-hell.png`, `bogen-dunkel.png`), dann einzeln, was darauf fraglich ist. Der Prüfer sieht sich genau diese Bilder an: nach der letzten sichtbaren Änderung neu machen und jede
    betroffene Seite dabeihaben.
 5. Committen auf Deutsch im Stil des Verlaufs (Bereich voran, dann was sich für die Spielenden ändert), mit der
    Zuschreibungszeile, die dir die Umgebung vorgibt. `README.md` und das Konzept („Umgesetzt am …“, Abweichungen) gehen
    im selben Zweig mit. **`TODO.md` fasst du nicht an** (zwei Zweige kollidierten dort immer): den Text deiner erledigten
    Zeile lieferst du im Bericht, die Regie hakt sie beim Übernehmen ab; neue Zeilen nennst du ebenfalls dort.
 6. Ist `main` inzwischen weiter: `git merge main` im Worktree (kein Rebase, auch danach nicht stempeln). Kollidiert eine
-   Zeile nur wegen eines `?v=`, nimm den Stempel von `main` (neue Verweise bleiben ohne). Am besten vor dem
-   Suite-Lauf; lief die Suite schon, läuft sie danach noch einmal.
-7. **Halt – Bericht, dann Ende.** Sobald alles grün ist, die ganze Suite aus Schritt 3 eingeschlossen (oder nach zwei erfolglosen Reparaturen rot), meldest du
+   Zeile nur wegen eines `?v=`, nimm den Stempel von `main` (neue Verweise bleiben ohne). Am besten vor der
+   Schranke; lief sie schon, läuft sie danach noch einmal.
+7. **Halt – Bericht, dann Ende.** Sobald die Schranke aus Schritt 3 grün ist (oder nach zwei erfolglosen Reparaturen rot), meldest du
    und hörst auf. Nicht in `main` mergen, nicht pushen, den Worktree stehen lassen.
 8. Die Regie setzt dich mit einer Nachricht fort: Befunde (beheben, committen, wieder Halt) oder das Ende.
 
@@ -81,7 +84,7 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
    (Kennung, Passwort, `VK_DOCS`), bricht der Lauf ab. Offenes Stück:
 
    ```sh
-   VK_NUR=<kennung> node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
+   VK_NUR=<kennung> node tools/tests.mjs tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
    ```
 
    Geschütztes Stück (gegen die Kopie von `docs/`, gebaut mit dem Probe-Passwort, Abschnitt unten; `VK_STUECKE` zeigt
@@ -90,10 +93,10 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
    ```sh
    VK_NUR=<kennung> VK_DOCS=<Scratchpad>/seite/docs VK_PASSWORT=Probe-Passwort-nur-fuer-Tests \
      VK_STUECKE=../vanillekipferl-combo-privat-<kurzname>/<Stück-Ordner> \
-     node --test tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
+     node tools/tests.mjs tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
    ```
 
-   Wann die ganze Suite läuft, steht im Ablauf, Schritt 3. Danach auf der Seite ansehen mit
+   Vor dem Bericht die Schranke (Ablauf, Schritt 3). Danach auf der Seite ansehen mit
    `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder-<kurzname>` (Startseite mit dem Block, je eine Stimme jeder Art, hell
    und dunkel; geschützt mit `--docs <Scratchpad>/seite/docs`).
 5. **Was Werkzeug oder Trainer nicht können**, meldest du eigens: eine neue Taktart oder Stimmenart, Anschläge dichter als
@@ -146,12 +149,12 @@ des privaten Repos → Action baut, stempelt, testet mit Passwort und pusht die 
    von `docs/` im Scratchpad (`… tools/lied.py <Stück-Ordner> --pruefen --docs <Scratchpad>/seite/docs --geheim <Scratchpad>/geheim-probe.toml`),
    `VK_PASSWORT` setzen und die Bilder mit `node tools/bilder.cjs <kennung> --docs <Scratchpad>/seite/docs --ziel <Scratchpad>/bilder-<kurzname>`
    machen (den Passwortdialog füllt es selbst).
-6. Vor dem Commit im öffentlichen Zweig zusätzlich: `node --test tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` nichts
+6. Vor dem Commit im öffentlichen Zweig zusätzlich: `node tools/tests.mjs tests/geschuetzt.test.mjs` – ohne Passwort darf in `docs/` nichts
    Lesbares von den Noten liegen, im Verlauf nie eine offene Datei. Mit der Scratch-Kopie prüfst du außerdem, dass das Stück verschlüsselt wirklich
    die Noten enthält (`VK_NUR` gehört dazu: die anderen geschützten Stücke in der Kopie haben das echte Passwort):
 
    ```sh
-   VK_NUR=<kennung> VK_DOCS=<Scratchpad>/seite/docs VK_PASSWORT=Probe-Passwort-nur-fuer-Tests node --test tests/geschuetzt.test.mjs
+   VK_NUR=<kennung> VK_DOCS=<Scratchpad>/seite/docs VK_PASSWORT=Probe-Passwort-nur-fuer-Tests node tools/tests.mjs tests/geschuetzt.test.mjs
    ```
 7. Der Bericht nennt beide Zweige und Worktrees (`../vanillekipferl-combo-<kurzname>` und `../vanillekipferl-combo-privat-<kurzname>`) und beide
    Commit-Bereiche. Die Regie übernimmt jedes Repo für sich.
@@ -210,7 +213,7 @@ Geändert: <ein bis fünf Zeilen>
 Abweichungen vom Auftrag: <keine | was und warum>
 Erledigt: <TD-n: Text der erledigten Zeile, etwa „**Stufe 5 (Klavier-Tonhöhe):** was daraus wurde (Zweig klavier-tonhoehe).“ | keine Zeile>
 Neu für TODO.md: <nichts | je Zeile: Abschnitt und Text ohne Kennung; nachzuziehende Links: alt -> neu>
-Geprüft: ganze Suite <n> grün | rot (<welcher>), Diff ohne Stempel-Änderung, Build ohne Unterschied; nicht prüfbar: <was>
+Geprüft: <der Block „Für den Bericht“ der Schranke, wörtlich>; Diff ohne Stempel-Änderung; nicht prüfbar: <was>
 Fehlt dem Trainer: <nichts | was, Stimme, Takt, roter Test>   (nur bei einem neuen Stück)
 Bilder: <Pfade> (hell und dunkel), Stand <Commit>
 Für den Besitzer zum Ausprobieren: <keine | was, mit welcher Stimme>

@@ -48,7 +48,7 @@ const SCHUTZ = !GESCHUETZT ? '' :
   `auf einem Zweig ${a.kurzname}); der Stück-Ordner ist ${ORDNER_PFAD}. Gebaut wird aus dem öffentlichen Worktree – nur in einen Scratch-Ordner, nie nach docs/: ` +
   `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ${ORDNER_PFAD} --pruefen --docs <Scratchpad>/seite/docs 2>&1 | cat – das Werkzeug liest das Passwort ` +
   `selbst und schreibt nur .enc-Dateien; ohne --docs bricht es ab: geschützte Stücke veröffentlicht die CI des privaten Repos (E-9), sobald die Quellen auf main des ` +
-  `privaten Repos liegen. Quellen-Commits gehen ins private Repo, in den öffentlichen Zweig kommen keine .enc-Dateien, keine Liste, keine Startseite (nur README-Zeile und TODO.md). ` +
+  `privaten Repos liegen. Quellen-Commits gehen ins private Repo, in den öffentlichen Zweig kommen keine .enc-Dateien, keine Liste, keine Startseite (nur die README-Zeile). ` +
   `Das Passwort (geheim.toml) liest, nennt und schreibst du nie – nicht in Befehle, Berichte, Bilder; Tests und Bilder laufen mit einem ` +
   `Probe-Passwort (--geheim <Scratchpad>/geheim-probe.toml, Kopie von docs/ im Scratchpad). Nichts von den Noten in das öffentliche Repo.\n`
 
@@ -122,7 +122,7 @@ if (a.weiter) {
     `Schritt: Neues Stück „${a.titel}“ weiterführen – Zweig ${a.kurzname}, Worktree ${WORKTREE} (existiert schon; nicht neu anlegen).\n` +
     `Antworten des Besitzers auf die offenen Fragen und was seit dem letzten Lauf dazugekommen ist, wörtlich:\n${a.weiter.antworten || '(keine Antworten angegeben)'}\n\n` +
     `Setze die Antworten in den Noten und im README des Stück-Ordners (${ORDNER_PFAD}) um, baue neu (tools/lied.py), lass gleich die ` +
-    `Tests nur für das Stück laufen (VK_NUR, deine Definition), stempele, teste, committe, und melde; was beim letzten Lauf offen blieb ` +
+    `Tests nur für das Stück laufen (VK_NUR, deine Definition), committe, lass die Schranke laufen und melde; was beim letzten Lauf offen blieb ` +
     `(Druckbild, Bilder), holst du nach. Nicht mergen, nicht pushen.\n${GRENZEN}\n` +
     `Die ursprünglichen Entscheidungen:\n${a.entscheidungen}\n\nQuellen: ${a.quellen}\n${UNTERLAGEN}\n` +
     `Kurzname für Zweig und Worktree: ${a.kurzname}`,
@@ -136,8 +136,8 @@ if (a.weiter) {
     `„Besetzung und Entscheidungen“):\n${a.entscheidungen}\n\n` +
     `Ziel – fertig, wenn: Stück-Ordner ${ORDNER_PFAD} aus tools/vorlage/ angelegt und ausgefüllt (noten.ly, notensatz.ly, viewer.ly, lied.toml, ` +
     `README.md); tools/lied.py baut ohne Abbruch (PDF, Blätter, Daten); gleich nach dem ersten Bau die Tests nur für das Stück ` +
-    `(VK_NUR, deine Definition); Stempel, Tests und Bilder von Startseite ` +
-    `und Übungsseite hell und dunkel nach Ablauf deiner Definition; eine Zeile im README an der Wurzel (Tabelle der Stücke).\n` +
+    `(VK_NUR, deine Definition); Bilder von Startseite und Übungsseite hell und dunkel und die Schranke ` +
+    `nach Ablauf deiner Definition (nicht stempeln, TODO.md nicht anfassen); eine Zeile im README an der Wurzel (Tabelle der Stücke).\n` +
     GRENZEN +
     `Ein Ton über oder unter der Lage einer Stimme ist eine Frage an den Besitzer, keine ` +
     `Eigenmächtigkeit: nicht umsetzen, im Bericht unter „Offene Fragen“ nennen. Dasselbe für unlesbare Stellen der Quelle.\n` +
@@ -166,11 +166,11 @@ while (!trainerFehlt.length && runde < MAX_RUNDEN) {
     `Schritt: Neues Stück „${a.titel}“ (Stück-Ordner ${ORDNER_PFAD}, Kennung ${a.kennung}); ` +
     `kein Konzept-Schritt – du prüfst gegen den Auftrag: die Quellen (${a.quellen}) und die Entscheidungen des Besitzers:\n${a.entscheidungen}\n` +
     (a.weiter ? `Spätere Antworten des Besitzers und Stand seit dem letzten Lauf:\n${a.weiter.antworten}\n` : '') +
-    `Du änderst nichts.\n${UNTERLAGEN}`
+    `Du änderst nichts.\nBericht des Umsetzers:\n${umsetzer.bericht}\n${UNTERLAGEN}`
   const rs = await parallel([
     () => agent(`${kopf}\nPrüfe musikalisch (Lage, Silben, Takte, Akkorde, Griffe, Schüttler, Abweichungen von der Quelle) und gib dein Urteil.`,
       { agentType: 'notenlektor', phase: 'Prüfen', label: `Notenlektor, Runde ${runde}`, schema: URTEIL }),
-    () => agent(`${kopf}\nPrüfe technisch (Bau, Probestück, Erzeugtes, Stempel, Tests, Startseite und Übungsseite hell und dunkel, Projektregeln) und gib dein Urteil. ` +
+    () => agent(`${kopf}\nPrüfe technisch nach deiner Definition (Block der Schranke im Bericht, Startseite und Übungsseite hell und dunkel, Projektregeln) und gib dein Urteil. ` +
       `Ob die Musik stimmt, prüft der Notenlektor.`,
       { agentType: 'pruefer', phase: 'Prüfen', label: `Prüfer, Runde ${runde}`, schema: URTEIL }),
   ])
@@ -188,8 +188,8 @@ while (!trainerFehlt.length && runde < MAX_RUNDEN) {
   const text = befundeText(lektor, pruefer)
   umsetzer = await agent(
     `Schritt: Neues Stück „${a.titel}“, Runde ${runde + 1} – Zweig ${zweig}, Worktree ${worktree}${GESCHUETZT ? `, privater Worktree ${privatWorktree}` : ''} (existiert; arbeite dort weiter).\n` +
-    `Notenlektor und Prüfer haben Folgendes gefunden. Behebe es im selben Zweig (Quelle ändern, neu bauen, stempeln, testen, ` +
-    `committen), außer es verlangt eine Entscheidung des Besitzers – dann nicht raten, sondern im Feld „fragen“ nennen:\n${text || '(nur Fragen)'}\n\n` +
+    `Notenlektor und Prüfer haben Folgendes gefunden. Behebe es im selben Zweig (Quelle ändern, neu bauen, committen, ` +
+    `Schranke), außer es verlangt eine Entscheidung des Besitzers – dann nicht raten, sondern im Feld „fragen“ nennen:\n${text || '(nur Fragen)'}\n\n` +
     GRENZEN +
     `Offene Fragen an den Besitzer bleiben offen; setze sie nicht eigenmächtig um.\n` +
     `Die Entscheidungen des Besitzers:\n${a.entscheidungen}\nQuellen: ${a.quellen}\n${UNTERLAGEN}\n` +
