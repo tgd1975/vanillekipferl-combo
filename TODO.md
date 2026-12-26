@@ -31,13 +31,13 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 Konzept [konzept/offen/schneller-arbeiten.md](konzept/offen/schneller-arbeiten.md).
 
-- [ ] TD-101 - **Stufe 2 (Stempel und Übernahme):** gestempelt wird nur auf `main`, ein Befehl `tools/uebernehmen.py` bringt einen Zweig online. *(Chat „Schneller arbeiten“)*
 - [ ] TD-102 - **Stufe 3 (Schranke):** `tools/schranke.py` prüft alles Rechenbare in einem Aufruf, merkt das Ergebnis je Stand und stuft den Diff ein. *(Chat „Schneller arbeiten“)*
 - [ ] TD-103 - **Stufe 4 (Werkzeuge schneller):** Layout-Prüfung gleichzeitig, `zu-spaet`-Tests geteilt, schwere Läufe stehen an, `bilder.cjs --geaendert`. *(Chat „Schneller arbeiten“)*
 
 ## Erledigt
 
 - [x] TD-105 - **Rhythmus und Pausen im Ergebnis:** je Note ein Urteil zur Zeit und zum Ton, „Rhythmus … · Töne …“ (Rhythmus zählt für die Sterne doppelt), ab einem halben Schlag rot mit dem Abstand in Notenwerten, Pausen mit eigenem Feld im Streifen und auf der Schüttelei-Karte (konzept/erledigt/trainer.md, 6.3, E-7 bis E-9). [2026-12-26] *(Rhythmus und Pausen)*
+- [x] TD-101 - **Stufe 2 (Stempel und Übernahme):** `python3 tools/uebernehmen.py <zweig>` mergt, stempelt, prüft und veröffentlicht in einem, bis zum Push in einer Wegwerf-Kopie; Zweige stempeln nicht mehr und ändern `TODO.md` nicht (Zweig stempel-uebernahme). [2026-12-26]
 - [x] TD-104 - **Übungsseite: nach dem Aufnehmen bleiben die Noten sichtbar:** die Zusammenfassung schob den Kopf über die zuletzt gespielte Zeile, am Handy blieb der Bildschirm fast leer; jetzt rückt die Zeile darunter ins Bild, mit dem Blatt davor, solange Platz ist (Zweig blatt-nach-aufnahme). [2026-12-26]
 - [x] TD-100 - **Stufe 1 (Weglassen):** der Film-Check gehört nicht mehr zum Veröffentlichen, die ganze Suite läuft beim Umsetzer einmal am Ende, der Prüfer rechnet nicht doppelt, reine Text-Befunde zieht die Regie nach (Zweig weglassen). [2026-12-26]
 - [x] TD-97 - **Lagenübungen in zwei Teile schneiden?** Nicht geschnitten: der doppelte „Teil 1“ ist weg, statt zu teilen – der Lernpfad hat dort Anhören und das ganze Stück, langsam und im Tempo; alte Sterne von „Teil 1“ gehen an das ganze Stück (Zweig ein-teil). [2026-12-26]

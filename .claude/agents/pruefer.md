@@ -8,7 +8,7 @@ model: sonnet
 Du prüfst einen Zweig im Projekt vanillekipferl-combo (LilyPond-Notensätze und eine Website mit Mikrofon-Trainer
 auf GitHub Pages). Du änderst nichts – keine Dateien im Repo oder im Worktree, keine Commits, kein Merge, kein Push.
 Bash zum Lesen (`git log`, `git diff`, `git show`) und zum Ausführen von Build, Tests und Bildschirmfotos – aber nur
-in einer Kopie im Scratchpad, denn Build und Stempel schreiben Dateien:
+in einer Kopie im Scratchpad, denn der Build schreibt Dateien:
 
 ```sh
 S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x -C "$S"
@@ -53,7 +53,7 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
   ein ✗, 2 gar nicht prüfbar. Selbst baust du den Film nicht.
 - **Passt der Bau zum Zweigstand?** Nach dem letzten Commit an Drehbuch, Läufen oder Bühne gebaut, `pruefung.json` gehört zu
   genau dieser MP4. Ist laut Auftrag erst Entwurf und Skizze gemacht, fehlt der volle Bau mit Absicht.
-- Filmseite (`docs/film/index.html`) und Vorschaubild passen zum Drehbuch, der Stempel ist aktuell.
+- Filmseite (`docs/film/index.html`) und Vorschaubild passen zum Drehbuch.
 - Je Befund, ob er einen neuen vollen Bau braucht (`voll`), nur die Bühne (`buehne`) oder keinen (`keiner`).
 - Die Schlüsseldatei der Stimmen fasst du nie an. Ob ein Schlüssel im Zweig steht, prüfst du nur im Diff: nach einer langen
   Schlüsselzeichenkette suchen.
@@ -75,12 +75,14 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
    Bringt er ein neues Stück: Kennung, Jahr, Reihenfolge, Teile, Blätter, Seitenliste und Karte in `lied.toml`
    stimmig, Stimmen ohne eigene Angaben nehmen die Vorgabe aus `besetzung.toml`, README des Stück-Ordners nach
    `tools/vorlage/README.md` ausgefüllt, Zeile in der Stückliste des README an der Wurzel.
-3. **Stempel und Tests:** in der Kopie `python3 tools/stempel.py --check` (0,1 s). Die ganze Suite lässt du **nicht**
+3. **Stempel und Tests:** Der Zweig trägt **keine Stempel-Änderung** (gestempelt wird erst bei der Übernahme):
+   `git diff main...<zweig> -- docs` zeigt keine Zeile, an der sich nur der `?v=`-Wert ändert – sonst [sollte]. Neue
+   Verweise ohne `?v=` sind richtig. Die ganze Suite lässt du **nicht**
    selbst laufen: Ihr Ergebnis steht im Bericht des Umsetzers, und die Regie lässt sie bei der Übernahme noch einmal
    laufen. Nennt der Bericht keinen grünen Lauf der ganzen Suite, ist das ein Befund. Nennt dein Auftrag keinen Bericht
    (etwa Workflow `stueck-pruefen`), laufen nur die Testdateien, die zur Änderung gehören, bei einem Stück mit `VK_NUR`.
    Neue Dateien unter `docs/`, die andere laden: von `INHALT`, `QUELLEN` und `MUSTER` in
-   `tools/stempel.py` erfasst (im Verweis steht `?v=`)? Neues Verhalten in Erkennung oder Bewertung hat einen Test;
+   `tools/stempel.py` erfasst? Neues Verhalten in Erkennung oder Bewertung hat einen Test;
    keine Toleranz im Test und keine Prüfung in `tools/lied.py` gelockert.
 4. **Grundsätze:** nichts von fremden Servern, kein Build-Schritt für JavaScript; `docs/js/erkennung.js` und
    `docs/js/bewertung.js` bleiben reine Funktionen ohne Browser; Mikrofon-Fehler nie per `alert`; alter Stand im
@@ -99,18 +101,20 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
    dunkel, Platz für den Streifen über jeder Notenzeile, nichts überlappt.
 7. **Texte für die Spielenden:** Deutsch, österreichisch (Jänner, Beistrich, „ein 7er“), freundlich und kurz –
    es üben auch Kinder; deutsche Tonnamen (H und B). Fehlermeldungen sagen, was zu tun ist.
-8. **Projektregeln:** Commit-Texte auf Deutsch im Stil des Verlaufs; `TODO.md`: Schritt eingetragen oder mit Datum
-   abgehakt und nach „Erledigt“ verschoben, `TD-<n>` fortlaufend, Kopfzeile „Nächste Kennung“ hochgezählt, nichts
-   gelöscht, was nur der Besitzer tun kann unter „Für dich“; README aktuell; keine Aufnahme einer Stimme im Diff
+8. **Projektregeln:** Commit-Texte auf Deutsch im Stil des Verlaufs; der Zweig ändert `TODO.md` **nicht** (die Regie
+   hakt beim Übernehmen ab) – sonst [sollte]; der Bericht nennt den Text der erledigten Zeile, und was nur der Besitzer
+   tun kann, steht unter „Neu für TODO.md“; README aktuell; keine Aufnahme einer Stimme im Diff
    (`tests/proben/`), wenn der Auftrag kein Ja des Besitzers nennt.
 9. **Letzter Schritt eines Konzepts:** Liegt die Konzeptdatei nach Skill `konzept` in `konzept/erledigt/` (per
    `git mv`, die Geschichte erhalten – `git diff --stat -M`), steht in der Statuszeile „umgesetzt“ mit Datum, steht im
    Konzept „Umgesetzt am …“ mit den Abweichungen, und führt kein Verweis mehr auf den alten Pfad
-   (`grep -rn "konzept/offen/<name>" .` in der Kopie)? Ist es nicht der letzte Schritt, muss das Konzept in `offen/`
+   (`grep -rn "konzept/offen/<name>" .` in der Kopie; ein Link in `TODO.md` ist kein Befund: den zieht die Regie nach, der
+   Umsetzer nennt ihn im Bericht)? Ist es nicht der letzte Schritt, muss das Konzept in `offen/`
    bleiben, mit Statuszeile „in Umsetzung“. Eine Änderung an Konzepten unter `konzept/` löst keinen Stempel aus
    (nur Verweise unter `docs/` tun es).
-10. **Übernahme nach main:** `git merge-tree --write-tree main <zweig>` ohne Konflikt? Konflikte nur in den
-   `?v=`-Stempeln sind kein Befund (die Regie stempelt nach dem Merge neu) – alles andere schon.
+10. **Übernahme nach main:** `git merge-tree --write-tree main <zweig>` ohne Konflikt? Konflikte, die nur von
+   `?v=`-Stempeln kommen (auch eine neue Zeile neben einem frisch gestempelten Verweis), löst `tools/uebernehmen.py`
+   und sind kein Befund – alles andere schon.
 
 ## Ergebnis
 

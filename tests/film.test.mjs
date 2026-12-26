@@ -157,7 +157,7 @@ test("Übergabe an die Bühne: Zeiten ab Filmanfang, Silben aus den gesungenen T
 
 test("Filmseite: Dauer und Text zum Nachlesen stimmen mit dem Drehbuch überein", () => {
   const seite = readFileSync(new URL("../docs/film/index.html", import.meta.url), "utf8");
-  assert.equal(filmSeite(seite, d), seite, "die Filmseite ist veraltet: node film/bauen.mjs --filmseite, dann python3 tools/stempel.py");
+  assert.equal(filmSeite(seite, d), seite, "die Filmseite ist veraltet: node film/bauen.mjs --filmseite");
   assert.match(seite, /<h3>Teil 2: Zuckerguss<\/h3>\s*<h4>Gesangstrainer /, "Teil 2 beginnt mit dem Gesangstrainer");
   // jeder gesprochene Satz steht zum Lesen da
   for (const s of d.szene) for (const z of s.zeile) if (gesprochen(z)) assert.ok(seite.includes(`</b> ${z.text}</p>`), `„${z.text}“ fehlt`);

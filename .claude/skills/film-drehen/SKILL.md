@@ -30,7 +30,7 @@ dem letzten Bau anders geworden ist.
 3. Agenten `filmkritiker` und `pruefer`, gleichzeitig; ihre Befunde gesammelt beheben, nicht je Befund bauen.
 4. **Ein** voller Bau, `node film/bauen.mjs` (rund 12 min). Währenddessen läuft nichts Schweres: keine Tests, keine
    Layout-Prüfung, kein zweiter Bau. Hat sich die Bühne geändert, danach `node film/bauen.mjs --vorschau` (schreibt nur, wenn
-   sich etwas ändert), dann `python3 tools/stempel.py`.
+   sich etwas ändert). Gestempelt wird erst bei der Übernahme (Skill `veroeffentlichen`).
 5. `node film/pruefen.mjs`, dann die Bögen unter `film/build/boegen/` ansehen.
 
 **Ändert sich ausschließlich die Zeichnung der Bühne,** braucht es keinen vollen Bau: in einem frischen Worktree
@@ -73,20 +73,22 @@ in eine Datei, darauf einen Monitor, der jeden Schritt meldet. Bei zugeklapptem 
 und die Bögen selbst gelesen. „Umsetzen“ schließt das Veröffentlichen ein (Skill `regie`, Abschnitt 4); danach eine Zeile
 „Für dich“: den neuen Film mit Ton ansehen. Nach der Freigabe, im Worktree des Zweigs, in dieser Reihenfolge:
 
-1. `git merge main`, stempeln, ganze Suite, committen. Haben sich dabei Drehbuch, Bühne oder Werkzeug des Films geändert,
+1. `git merge main` (nicht stempeln), ganze Suite, committen. Haben sich dabei Drehbuch, Bühne oder Werkzeug des Films geändert,
    neu bauen.
 2. `node film/veroeffentlichen.mjs --hoch --probe` – prüft alles und sagt, was geschähe, ohne zu schreiben oder zu laden;
    dann ohne `--probe`. Weigert es sich (wann: `film/README.md`), tun, was die Meldung sagt, nie von Hand an ihm vorbei laden.
-3. `film/online.json` committen, gleich danach den Zweig nach `main` übernehmen (Skill `regie`, Abschnitt 4, **ohne** den
-   Worktree zu entfernen) und pushen: Film und Filmseite gehören zusammen.
-4. Pages abwarten (Skill `veroeffentlichen`), dann `node film/veroeffentlichen.mjs --live`. Erledigt ist es nur mit
+3. `film/online.json` committen, gleich danach im Haupt-Checkout `python3 tools/uebernehmen.py <zweig>` (übernimmt,
+   stempelt, pusht und wartet auf Pages; Worktree und Zweig lässt er stehen, solange dort der Bau liegt): Film und
+   Filmseite gehören zusammen.
+4. `node film/veroeffentlichen.mjs --live`. Erledigt ist es nur mit
    Rückgabe 0 – dann ist auch das Release verglichen.
-5. Erst jetzt `node film/bauen.mjs --ablegen` (vorher weigert es sich; er ist dann der letzte Bau) und den Worktree entfernen.
+5. Erst jetzt `node film/bauen.mjs --ablegen` (vorher weigert es sich; er ist dann der letzte Bau), dann Worktree und
+   Zweig entfernen (`git worktree remove`, `git branch -d`).
 
 **Geht etwas schief:** `--live` ungleich 0 kann auch Netz oder Pages sein – zuerst die Meldung lesen und wiederholen. Zurück:
 `node film/veroeffentlichen.mjs --zurueck` (was es holt: `film/README.md`) im Haupt-Checkout oder Worktree mit der aktuellen
 `film/online.json` (nach gescheitertem Hochladen noch der bisherige Stand). Holt es den vorigen Film, Drehbuch und Filmseite
-auf dessen Stand zurücksetzen, stempeln, committen, pushen, `--live`. War der neue Bau vor dem Zurücknehmen schon abgelegt,
+auf dessen Stand zurücksetzen, direkt auf `main` stempeln, committen, pushen, `--live`. War der neue Bau vor dem Zurücknehmen schon abgelegt,
 meldet `aktuell.mjs` 2 (letzter Bau passt nicht zum Film online), bis wieder einer veröffentlicht und abgelegt ist.
 
 ## Ist der Film noch aktuell?

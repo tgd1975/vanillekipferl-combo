@@ -107,9 +107,9 @@ steht nur in `geheim.toml` im privaten Repo; **kein Agent und kein Chat liest es
 Der Workflow bekommt dafür zwei Felder mehr: `"geschuetzt": true` und (nur wenn das private Repo woanders liegt) `"privat": "<Pfad>"`;
 `ordner` bleibt der Name `<titel>-<jahr>`. Der Umsetzer legt dann **zwei** Worktrees auf Zweigen gleichen Namens an – den öffentlichen
 `../vanillekipferl-combo-<kurzname>` und den privaten `../vanillekipferl-combo-privat-<kurzname>` – und legt den Stück-Ordner im privaten an; Quellen-Commits
-gehen ins private Repo; in den öffentlichen Zweig kommen keine `.enc`-Dateien (gebaut wird zum Prüfen nur in einen Scratch-Ordner, `--docs`), nur die Zeile im README und
-`TODO.md`. Notenlektor und Prüfer lesen den privaten Worktree. Das Ergebnis des Workflows nennt beide Worktrees (`privatWorktree`). Nach der Freigabe übernimmt die Regie
-**beide** Zweige (je Repo `git merge`, Skill `regie`): das private Repo zuerst – der Push auf dessen `main` **ist** die Veröffentlichung, die Action dort liefert das Stück
+gehen ins private Repo; in den öffentlichen Zweig kommen keine `.enc`-Dateien (gebaut wird zum Prüfen nur in einen Scratch-Ordner, `--docs`), nur die Zeile im
+README. Notenlektor und Prüfer lesen den privaten Worktree. Das Ergebnis des Workflows nennt beide Worktrees (`privatWorktree`). Nach der Freigabe übernimmt die Regie
+**beide** Zweige (Skill `regie`: privat `git merge`, öffentlich `python3 tools/uebernehmen.py <kurzname>`): das private Repo zuerst – der Push auf dessen `main` **ist** die Veröffentlichung, die Action dort liefert das Stück
 verschlüsselt ins öffentliche `main` (`gh run watch -R tgd1975/vanillekipferl-combo-privat`) –, den öffentlichen Zweig danach (Skill `veroeffentlichen`).
 
 ```json
