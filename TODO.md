@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-100
+Nächste Kennung: TD-104
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -25,6 +25,15 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Neues Stück schneller
 
 - [ ] TD-77 - **Ersten echten Lauf der Action ansehen:** Sobald sich im privaten Repo wieder ein geschütztes Stück ändert, prüfen, ob die Action mit den Tests aus Stufe 1 (Neues früh erkennen) grün durchläuft; der letzte Lauf war davor – konzept/erledigt/neues-stueck-schneller.md, Abschnitt 7. *(Chat Zeitaufwand)*
+
+## Schneller arbeiten
+
+Konzept [konzept/offen/schneller-arbeiten.md](konzept/offen/schneller-arbeiten.md); offen ist dort E-2 (Prüfer bei Kleinem).
+
+- [ ] TD-100 - **Stufe 1 (Weglassen):** Film-Check raus aus dem Veröffentlichen, ganze Suite beim Umsetzer nur einmal, Prüfer rechnet nicht doppelt, Kleinigkeiten zieht die Regie nach. *(Chat „Schneller arbeiten“)*
+- [ ] TD-101 - **Stufe 2 (Stempel und Übernahme):** gestempelt wird nur auf `main`, ein Befehl `tools/uebernehmen.py` bringt einen Zweig online. *(Chat „Schneller arbeiten“)*
+- [ ] TD-102 - **Stufe 3 (Schranke):** `tools/schranke.py` prüft alles Rechenbare in einem Aufruf, merkt das Ergebnis je Stand und stuft den Diff ein. *(Chat „Schneller arbeiten“)*
+- [ ] TD-103 - **Stufe 4 (Werkzeuge schneller):** Layout-Prüfung gleichzeitig, `zu-spaet`-Tests geteilt, schwere Läufe stehen an, `bilder.cjs --geaendert`. *(Chat „Schneller arbeiten“)*
 
 ## Erledigt
 
