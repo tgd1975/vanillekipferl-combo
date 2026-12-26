@@ -211,17 +211,21 @@ Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei 
 dem Push eines Commits auf `main` läuft die **Schranke**, am committeten Stand:
 
 ```sh
-python3 tools/schranke.py         # --neu: alles noch einmal statt aus dem Gemerkten
+python3 tools/schranke.py         # --neu: auch Grünes neu prüfen (nach einem Update von Chrome, Playwright oder LilyPond)
 ```
 
 Sie prüft in einem Aufruf Stempel, Form von `TODO.md`, Übernehmbarkeit nach `main`, die Tests (ganze Suite; nur die schnellen, wenn
 ausschließlich Markdown, `konzept/`, `.claude/` oder `docs/handbuch/` geändert sind), bei Noten oder Notenwerkzeug den
 Neubau-Vergleich (samt Vorlage und Probestück), bei der Seite das Layout der berührten Seiten – und stuft den Diff als `klein`
-(kein Prüfer nötig) oder `größer` ein. Rückgabe 0 grün, 1 rot, 2 etwas nicht prüfbar (kein Browser, kein `uv`); geschützte Stücke
-kann sie nicht bauen und nennt sie unter „Nicht geprüft“. Die teuren Ergebnisse merkt sie unter `.git/schranke/` je Inhalt (Stempel
-und `TODO.md` zählen nicht), für alle Worktrees: ein zweiter Aufruf antwortet in Sekunden, und die Übernahme wiederholt nichts, was
-`main` nicht verändert hat. `VK_NUR` und die anderen `VK_`-Variablen reicht sie an die Läufe nicht weiter. Die Action des privaten
-Repos setzt `VK_NUR` nie.
+(kein Prüfer nötig) oder `größer` ein. Rückgabe 0 grün, 1 rot, 2 etwas nicht prüfbar (kein Browser, kein `uv`, ein Teil-Lauf
+über 20 min); geschützte Stücke kann sie nicht bauen und nennt sie unter „Nicht geprüft“.
+
+Einen committeten Stand prüft sie in einer **sauberen Wegwerf-Kopie** von HEAD: was nur im Worktree liegt, auch Ignoriertes, zählt
+nicht mit. Mit uncommitteten Änderungen prüft sie den Worktree selbst und merkt nichts. **Grünes** aus der Kopie merkt sie unter
+`.git/schranke/` je Inhalt (Stempel und `TODO.md` zählen nicht), für alle Worktrees und höchstens 7 Tage: ein zweiter Aufruf
+antwortet in Sekunden, und die Übernahme wiederholt nichts, was `main` nicht verändert hat. Rotes wird nie gemerkt – jeder Aufruf
+prüft es neu. `VK_NUR` und die anderen `VK_`-Variablen reicht sie an die Läufe nicht weiter. Die Action des privaten Repos setzt
+`VK_NUR` nie.
 
 Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
 Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).
@@ -283,11 +287,14 @@ Ein Zweig kommt mit einem Befehl online, im Haupt-Checkout auf `main`:
 python3 tools/uebernehmen.py <zweig> [--erledigt TD-<n> '<Text>']     # --trocken: nur Vorprüfung und Probe-Merge
 ```
 
-Er mergt, hakt die genannten Zeilen in `TODO.md` ab, stempelt und prüft mit der Schranke (strenger Stempel; Gemerktes wird
-nicht wiederholt; „nicht prüfbar“ hält an, außer mit `--trotz-nicht-pruefbar`) – alles in einer
+Er mergt, hakt die genannten Zeilen in `TODO.md` ab, stempelt und prüft mit der Schranke (strenger Stempel; gemerktes Grün wird
+nicht wiederholt; „nicht prüfbar“ hält an, außer mit `--trotz-nicht-pruefbar`). Ändert der Zweig die Prüfung selbst
+(`tools/schranke.py`, `tests.mjs`, `stempel.py`, `browser.cjs`, `layout-pruefen.cjs`, `uebernehmen.py`), laufen dazu immer
+die Stempel-Prüfung in der Fassung von `main` und alle Testdateien. Alles geschieht in einer
 Wegwerf-Kopie, bis zum Push bleibt das lokale `main` unverändert –, pusht den geprüften Stand, spult `main` vor, wartet,
 bis Pages den neuen Stempel ausliefert, und entfernt Worktree und Zweig. Nach rot, Konflikt oder abgewiesenem Push ist
-nichts zurückzunehmen: derselbe Aufruf beginnt von vorn (Näheres im Kopf der Datei, Test `tests/uebernehmen.test.mjs`).
+nichts zurückzunehmen: derselbe Aufruf fängt neu an – Merge und Stempel von vorn, Rotes wird neu geprüft, nur schon Grünes kommt
+aus dem Gemerkten (Näheres im Kopf der Datei, Test `tests/uebernehmen.test.mjs`).
 Vor einem Commit direkt auf `main`, der `docs/` ändert: `python3 tools/stempel.py`. Geschützte Stücke stempelt und pusht die Action des privaten Repos (oben).
 
 ## Gestaltung

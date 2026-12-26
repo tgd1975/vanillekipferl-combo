@@ -64,8 +64,8 @@ Alles Rechenbare hat `python3 tools/schranke.py` geprüft: Stempel, Form von `TO
 ändert), Übernehmbarkeit nach `main`, Tests, Neubau-Vergleich der Noten, Layout der berührten Seiten, Einstufung. Ihr
 Block „Für den Bericht“ steht im Bericht des Umsetzers. Du rechnest davon nichts selbst nach. Fehlt der Block, ist sein
 „Stand“ nicht der Kopf des Zweigs (`git log -1 <zweig>`) oder steht „mit uncommitteten Änderungen“ dabei, rufst du sie im
-Worktree auf (`cd <worktree> && python3 tools/schranke.py`; schreibt nur unter `.git/schranke/`, am geprüften Stand
-antwortet sie aus dem Gemerkten). Rot ist [blockiert]; „nicht prüfbar“ nennst du unter „Nicht geprüft“, samt dem, was
+Worktree auf (`cd <worktree> && python3 tools/schranke.py`; ändert am Worktree nichts, sie prüft in einer Wegwerf-Kopie;
+am schon grün geprüften Stand antwortet sie aus dem Gemerkten). Rot ist [blockiert]; „nicht prüfbar“ nennst du unter „Nicht geprüft“, samt dem, was
 zu beheben wäre. Ohne Zweig (Workflow
 `stueck-pruefen`) gilt, was der Auftrag zu bauen und zu prüfen verlangt. Du prüfst, was Urteil braucht:
 

@@ -39,7 +39,7 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
    `TODO.md`, Übernehmbarkeit nach `main`, die Tests (ganze Suite, außer der Diff kann die langsamen nicht berühren), bei
    Noten den Neubau-Vergleich, bei der Seite das Layout der berührten Seiten, und stuft den Diff ein (`klein` oder
    `größer`). Ihr Block „Für den Bericht“ kommt wörtlich in den Bericht. Nach jedem weiteren Commit (eigene Korrektur,
-   Befunde der Regie, Merge von `main`) noch einmal; am unveränderten Stand antwortet sie in Sekunden. Rot: beheben.
+   Befunde der Regie, Merge von `main`) noch einmal; am unveränderten grünen Stand antwortet sie in Sekunden. Rot: beheben.
    „Nicht prüfbar“: im Bericht sagen, was und warum.
    **Im Zweig wird nicht gestempelt** (`tools/stempel.py` nicht ausführen; das macht `tools/uebernehmen.py` auf `main`):
    vorhandene `?v=` bleiben stehen, neue Verweise unter `docs/` schreibst du ohne. Nur wenn ein neuer `import` in der
