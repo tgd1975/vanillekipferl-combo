@@ -4,9 +4,9 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median, noiseFloor } from "./erkennung.js?v=1b8b5988";
-import { taktNr } from "./uebung.js?v=1b8b5988";
-import { gespielteToene, versatzSuche, nachholen, weitNachholen } from "./zuordnung.js?v=1b8b5988";
+import { median, noiseFloor } from "./erkennung.js?v=cd2961e3";
+import { taktNr } from "./uebung.js?v=cd2961e3";
+import { gespielteToene, versatzSuche, nachholen, weitNachholen } from "./zuordnung.js?v=cd2961e3";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -531,16 +531,20 @@ function bewerteGesang(n, prev, R, inRange, spw) {
   // Gesucht wird höchstens bis zur Mitte der vorigen Note zurück.
   const zFrom = Math.max(n.t - early, prev ? prev.t + prev.d / 2 : -Infinity);
   const zone = inRange(zFrom, n.t + n.d);
+  // die Messpunkte rundherum einmal holen: je Messpunkt die ganze Aufnahme zu durchsuchen, dauert beim Aufnehmen zu lange
+  const nah = inRange(zFrom - 0.07 / spw, n.t + n.d + 0.1 / spw);
+  const zwischen = (a, b) => nah.filter((g) => g.st >= a && g.st < b);
   const match = (f) => f.m !== null && Math.abs(nearest(f.m, n, R.octaveFree).d) < 1;
   // derselbe Klang wie f (keine halbe Stufe davon weg): ein Halbtonschritt ist ein neuer Ton, auch wenn der vorige noch passt
   const gleich = (f) => (g) => match(g) && Math.abs(nearest(g.m, { m: f.m }, R.octaveFree).d) < 0.6;
   let dt = null, bestD = Infinity;
   zone.forEach((f) => {
+    const ts = f.onset ? (f.sot ?? f.st) : f.st;
+    if (!(Math.abs(ts - n.t) < bestD)) return;   // näher als der beste Beginn muss er sein
     // ein Beginn: neu angeschlagen (der Messpunkt selbst hat oft noch keine Tonhöhe), oder kurz davor war der Ton noch nicht
     // da (ein einzelner Aussetzer zählt nicht)
-    if (f.onset ? !inRange(f.st, f.st + 0.1 / spw).some(match) : !match(f) || inRange(f.st - 0.07 / spw, f.st - 1e-9).some(gleich(f))) return;
-    const ts = f.onset ? (f.sot ?? f.st) : f.st;
-    if (Math.abs(ts - n.t) < bestD) { bestD = Math.abs(ts - n.t); dt = (ts - n.t) * spw; }
+    if (f.onset ? !zwischen(f.st, f.st + 0.1 / spw).some(match) : !match(f) || zwischen(f.st - 0.07 / spw, f.st - 1e-9).some(gleich(f))) return;
+    bestD = Math.abs(ts - n.t); dt = (ts - n.t) * spw;
   });
   const gemessen = dt !== null;
   const tu = tonUrteil(cents, R);
