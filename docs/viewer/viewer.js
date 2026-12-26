@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=c1818d1e";
-import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=c1818d1e";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=c1818d1e";
-import { mikroCheck } from "../js/mikrocheck.js?v=c1818d1e";
-import { wachHalter } from "../js/wach.js?v=c1818d1e";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=c1818d1e";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=c1818d1e";
-import * as A from "../js/abzeichen.js?v=c1818d1e";
-import * as K from "../js/kurs.js?v=c1818d1e";
-import * as WD from "../js/wiedergabe.js?v=c1818d1e";
-import * as ST from "./streifen.js?v=c1818d1e";
-import * as U from "../js/uebung.js?v=c1818d1e";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=c1818d1e";
-import * as L from "../js/liste.js?v=c1818d1e";
-import * as S from "../js/schutz.js?v=c1818d1e";
-import { abfrage } from "../js/schutzabfrage.js?v=c1818d1e";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=042a5d72";
+import { bewerte, zielNoten, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=042a5d72";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=042a5d72";
+import { mikroCheck } from "../js/mikrocheck.js?v=042a5d72";
+import { wachHalter } from "../js/wach.js?v=042a5d72";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=042a5d72";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=042a5d72";
+import * as A from "../js/abzeichen.js?v=042a5d72";
+import * as K from "../js/kurs.js?v=042a5d72";
+import * as WD from "../js/wiedergabe.js?v=042a5d72";
+import * as ST from "./streifen.js?v=042a5d72";
+import * as U from "../js/uebung.js?v=042a5d72";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=042a5d72";
+import * as L from "../js/liste.js?v=042a5d72";
+import * as S from "../js/schutz.js?v=042a5d72";
+import { abfrage } from "../js/schutzabfrage.js?v=042a5d72";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -284,7 +284,10 @@ function zeilenOberkanten() {
       const bl = bloecke.find(([a, b]) => a <= s.top + 0.002 && b >= s.top);
       s.oben = Math.max(bl ? bl[0] : s.top, i ? list[i - 1].bottom : 0, 0);
       if (s.oben > s.top) s.oben = s.top;
+      s.ende = bl ? bl[1] : s.bottom;
     });
+    // Unterkante samt Liedtext: derselbe Block nach unten, höchstens bis zur nächsten Zeile (für zeigeGespielt)
+    list.forEach((s, i) => { s.unten = Math.max(s.bottom, Math.min(s.ende, i + 1 < list.length ? list[i + 1].oben : s.ende)); });
   }
 }
 // Oberkante der Zeile fürs Blättern: der Rückmelde-Streifen darüber zählt nur mit, wenn er gerade etwas zeigt (Aufnahme läuft, Blase
@@ -406,6 +409,26 @@ function vorBlaettern(s, L, box) {
     const cx = pr.left + (xAt(nx, nx.t0) || 0) * Wn - 1.5 - box.getBoundingClientRect().left;
     if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: box.scrollLeft + cx - box.clientWidth * 0.3, behavior: "smooth" });
   }
+}
+
+// Nach dem Ende einer Aufnahme wächst der klebende Kopfbereich um die Zusammenfassung. Weil der Browser dabei die Noten an ihrer
+// Stelle hält (Scroll-Verankerung), läge die zuletzt gespielte Zeile darunter. Ist sie nicht ganz zu sehen, rückt sie an den unteren
+// Rand – darüber steht so viel Blatt, wie Platz hat –, aber nie so weit, dass sie oben unter den Kopf gerät (quer: sie steht oben).
+// Ein einziges Mal, und nicht, wenn inzwischen etwas anderes geschieht (neuer Lauf, anderer Schritt, Tipp ins Blatt) oder das
+// Mitscrollen abgeschaltet ist.
+function zeigeGespielt(L) {
+  const pos = V.pos, nr = startNr;
+  // erst im übernächsten Bild: dann hat der Kopf seine neue Höhe und der Browser die Noten verankert
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const s = systemAt(L.to - 1e-3);
+    if (!s || !V.folgen || V.lauf || nr !== startNr || V.pos !== pos || $("zusammenfassung").hidden) return;
+    const r = s.el.getBoundingClientRect(), W = seitenBreite(s.el);
+    const top = r.top + (zeilenOben(s) - 0.008) * W, bot = r.top + (s.unten ?? s.bottom) * W;
+    const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
+    const unten = window.innerHeight - (LEISTE_UNTEN.matches ? document.querySelector(".randleiste").offsetHeight : 0);
+    if (top >= oben && bot <= unten) return;
+    window.scrollBy({ top: Math.min(bot - unten + ZEILE_RAND, top - oben - ZEILE_RAND), behavior: "smooth" });
+  }));
 }
 
 function onPageClick(e, pg) {
@@ -876,6 +899,7 @@ function frame() {
     V.lauf = null; stopAudio(L); $("einzaehlen").hidden = true; knoepfe();
     V.pos = L.to >= V.song.length - 1e-6 ? (V.bereich ? V.bereich.from : 0) : L.to;
     drawCursor();
+    if (L.art === "rec") zeigeGespielt(L);
     return;
   }
   requestAnimationFrame(frame);
@@ -897,7 +921,7 @@ function stop(wie = "Stopp (Knopf oder Taste)") {
   if (L.art === "rec") {
     // vorzeitig beendet: bis zum angefangenen Takt werten
     const p = clamp(V.pos, L.from, L.to);
-    if (p > L.from + V.song.beatLength) abschliessen({ ...L, to: Math.min(L.to, U.taktSchluss(V.song, p)), ende: wie });
+    if (p > L.from + V.song.beatLength) { const g = { ...L, to: Math.min(L.to, U.taktSchluss(V.song, p)), ende: wie }; abschliessen(g); zeigeGespielt(g); }
     else P.schreibe("uebung", "Aufnahme zu kurz, nicht gewertet");
   }
   knoepfe();
@@ -912,6 +936,7 @@ function nachlaufEnde(wie) {
   knoepfe();
   V.pos = L.to >= V.song.length - 1e-6 ? (V.bereich ? V.bereich.from : 0) : L.to;
   drawCursor();
+  zeigeGespielt(L);
   return true;
 }
 
