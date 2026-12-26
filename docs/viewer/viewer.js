@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=cd2961e3";
-import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=cd2961e3";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=cd2961e3";
-import { mikroCheck } from "../js/mikrocheck.js?v=cd2961e3";
-import { wachHalter } from "../js/wach.js?v=cd2961e3";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=cd2961e3";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=cd2961e3";
-import * as A from "../js/abzeichen.js?v=cd2961e3";
-import * as K from "../js/kurs.js?v=cd2961e3";
-import * as WD from "../js/wiedergabe.js?v=cd2961e3";
-import * as ST from "./streifen.js?v=cd2961e3";
-import * as U from "../js/uebung.js?v=cd2961e3";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=cd2961e3";
-import * as L from "../js/liste.js?v=cd2961e3";
-import * as S from "../js/schutz.js?v=cd2961e3";
-import { abfrage } from "../js/schutzabfrage.js?v=cd2961e3";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=8d843b57";
+import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=8d843b57";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=8d843b57";
+import { mikroCheck } from "../js/mikrocheck.js?v=8d843b57";
+import { wachHalter } from "../js/wach.js?v=8d843b57";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=8d843b57";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=8d843b57";
+import * as A from "../js/abzeichen.js?v=8d843b57";
+import * as K from "../js/kurs.js?v=8d843b57";
+import * as WD from "../js/wiedergabe.js?v=8d843b57";
+import * as ST from "./streifen.js?v=8d843b57";
+import * as U from "../js/uebung.js?v=8d843b57";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=8d843b57";
+import * as L from "../js/liste.js?v=8d843b57";
+import * as S from "../js/schutz.js?v=8d843b57";
+import { abfrage } from "../js/schutzabfrage.js?v=8d843b57";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -133,8 +133,12 @@ async function init() {
   });
   pedalAnbinden(pedalSeite());
   document.addEventListener("click", (e) => { if (!e.target.closest(".pop, .randleiste button")) popupZu(); });
-  let rt = 0;
-  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(neuMessen, 150); });
+  let rt = 0, breite = window.innerWidth;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
+    // Nur die Höhe anders, während das Ergebnis dasteht (am Handy die Adressleiste beim eigenen Rollen): nicht zum Strich springen
+    const bleibt = window.innerWidth === breite && !$("zusammenfassung").hidden;
+    breite = window.innerWidth; neuMessen(bleibt);
+  }, 150); });
   SCHMAL.addEventListener("change", async () => {          // Gerät gedreht oder Fenster verändert: die andere Fassung des Blatts laden
     if (!U.schmaleAnsicht(V.sheet) || V.schmal === SCHMAL.matches) return;
     V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);     // ohne gemerkte Größe gilt die Vorgabe der neuen Breite
@@ -207,7 +211,7 @@ function cropSvg(svg) {
   } catch { /* dann eben mit Rand */ }
 }
 
-function neuMessen() {
+function neuMessen(ohneRollen) {
   measure();
   zeilenOberkanten();
   if (V.part) {
@@ -218,7 +222,7 @@ function neuMessen() {
   zeichneAlle();
   platzUnten();
   const box = $("pages"); V.breit = box.scrollWidth > box.clientWidth + 4;   // seitlich scrollbar? (drawCursor liest es nicht in jedem Bild)
-  drawCursor(!V.lauf);
+  drawCursor(!V.lauf && !ohneRollen);
 }
 
 function measure() {
@@ -284,7 +288,10 @@ function zeilenOberkanten() {
       const bl = bloecke.find(([a, b]) => a <= s.top + 0.002 && b >= s.top);
       s.oben = Math.max(bl ? bl[0] : s.top, i ? list[i - 1].bottom : 0, 0);
       if (s.oben > s.top) s.oben = s.top;
+      s.ende = bl ? bl[1] : s.bottom;
     });
+    // Unterkante samt Liedtext: derselbe Block nach unten, höchstens bis zur nächsten Zeile (für zeigeGespielt)
+    list.forEach((s, i) => { s.unten = Math.max(s.bottom, Math.min(s.ende, i + 1 < list.length ? list[i + 1].oben : s.ende)); });
   }
 }
 // Oberkante der Zeile fürs Blättern: der Rückmelde-Streifen darüber zählt nur mit, wenn er gerade etwas zeigt (Aufnahme läuft, Blase
@@ -406,6 +413,26 @@ function vorBlaettern(s, L, box) {
     const cx = pr.left + (xAt(nx, nx.t0) || 0) * Wn - 1.5 - box.getBoundingClientRect().left;
     if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: box.scrollLeft + cx - box.clientWidth * 0.3, behavior: "smooth" });
   }
+}
+
+// Nach dem Ende einer Aufnahme wächst der klebende Kopfbereich um die Zusammenfassung. Weil der Browser dabei die Noten an ihrer
+// Stelle hält (Scroll-Verankerung), läge die zuletzt gespielte Zeile darunter. Ist sie nicht ganz zu sehen, rückt sie an den unteren
+// Rand – darüber steht so viel Blatt, wie Platz hat –, aber nie so weit, dass sie oben unter den Kopf gerät (quer: sie steht oben).
+// Ein einziges Mal, und nicht, wenn inzwischen etwas anderes geschieht (neuer Lauf, anderer Schritt, Tipp ins Blatt) oder das
+// Mitscrollen abgeschaltet ist.
+function zeigeGespielt(L) {
+  const pos = V.pos, nr = startNr;
+  // erst im übernächsten Bild: dann hat der Kopf seine neue Höhe und der Browser die Noten verankert
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const s = systemAt(L.to - 1e-3);
+    if (!s || !V.folgen || V.lauf || nr !== startNr || V.pos !== pos || $("zusammenfassung").hidden) return;
+    const r = s.el.getBoundingClientRect(), W = seitenBreite(s.el);
+    const top = r.top + (zeilenOben(s) - 0.008) * W, bot = r.top + (s.unten ?? s.bottom) * W;
+    const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
+    const unten = window.innerHeight - (LEISTE_UNTEN.matches ? document.querySelector(".randleiste").offsetHeight : 0);
+    if (top >= oben && bot <= unten) return;
+    window.scrollBy({ top: Math.min(bot - unten + ZEILE_RAND, top - oben - ZEILE_RAND), behavior: "smooth" });
+  }));
 }
 
 function onPageClick(e, pg) {
@@ -879,6 +906,7 @@ function frame() {
     V.lauf = null; stopAudio(L); $("einzaehlen").hidden = true; knoepfe();
     V.pos = L.to >= V.song.length - 1e-6 ? (V.bereich ? V.bereich.from : 0) : L.to;
     drawCursor();
+    if (L.art === "rec") zeigeGespielt(L);
     return;
   }
   requestAnimationFrame(frame);
@@ -900,7 +928,7 @@ function stop(wie = "Stopp (Knopf oder Taste)") {
   if (L.art === "rec") {
     // vorzeitig beendet: bis zum angefangenen Takt werten
     const p = clamp(V.pos, L.from, L.to);
-    if (p > L.from + V.song.beatLength) abschliessen({ ...L, to: Math.min(L.to, U.taktSchluss(V.song, p)), ende: wie });
+    if (p > L.from + V.song.beatLength) { const g = { ...L, to: Math.min(L.to, U.taktSchluss(V.song, p)), ende: wie }; abschliessen(g); zeigeGespielt(g); }
     else P.schreibe("uebung", "Aufnahme zu kurz, nicht gewertet");
   }
   knoepfe();
@@ -915,6 +943,7 @@ function nachlaufEnde(wie) {
   knoepfe();
   V.pos = L.to >= V.song.length - 1e-6 ? (V.bereich ? V.bereich.from : 0) : L.to;
   drawCursor();
+  zeigeGespielt(L);
   return true;
 }
 
