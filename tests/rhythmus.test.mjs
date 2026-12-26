@@ -3,9 +3,10 @@
 // Künstliche Aufnahmen (tests/klang.mjs) mit erfundenen Tonfolgen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { Analysator, rangeFor } from "../docs/js/erkennung.js";
-import { bewerte, sterne, luecken, notenwertText, rauschdeckel, flussFuer } from "../docs/js/bewertung.js";
-import { render, klangFuer, rauschen } from "./klang.mjs";
+import { bewerte, sterne, luecken, notenwertText, rauschdeckel, flussFuer, bisZumEndeGehoert, zielNoten } from "../docs/js/bewertung.js";
+import { render, klangFuer, rauschen, zufall } from "./klang.mjs";
 
 const SR = 48000, SPW = 2.4, BEAT = 0.25;       // ♩ = 100: Viertel 0,6 s, halbe Note 1,2 s
 const saiten = [[1, "e", 64], [2, "h", 59], [3, "G", 55], [4, "D", 50], [5, "A", 45], [6, "E", 40]].map(([n, name, m]) => ({ n, name, m }));
@@ -77,8 +78,8 @@ for (const kind of ["voice", "fretted", "keys", "shaker"]) {
     assert.equal(r.summary.toene, TONHOEHE(kind) ? 100 : null);
     assert.equal(r.summary.pct, 100);
     assert.equal(r.summary.werte, TONHOEHE(kind) ? "Rhythmus 100 % · Töne 100 %" : "Rhythmus 100 %");
-    // die Achtelpause (0,3 s) ist für Gesang und Klavier zu kurz, bei Saiten und Schüttelei wird sie gewertet
-    const kurz = kind === "voice" || kind === "keys";
+    // die Achtelpause (0,3 s) ist fürs Singen zu kurz (ein Einsatz gilt bis 0,2 s davor als „im Takt“), sonst wird sie gewertet
+    const kurz = kind === "voice";
     assert.deepEqual(pausen(r), ["ok", kurz ? null : "ok", "ok"], sagt(r));
     if (kurz) assert.equal(r.pausen[1].hinweis, "Pause – zu kurz, um sie zu prüfen");
   });
@@ -214,6 +215,65 @@ test("nur bis mitten in die Aufnahme gehört: eine Pause dahinter wird nicht als
   assert.equal(r.pausen[0].stufe, null, sagt(r));
 });
 
+// Nach langem Spiel ohne Stille hebt der Analysator sein Grundrauschen an: der Ausklang vor der Pause hat dann keine
+// erkannte Tonhöhe mehr. Stille Nacht (frei), Gitarre, Tempo ×0,7: die eine Pause kommt nach über 20 s.
+test("Saiten: lange durchgespielt, die Saite vor der Pause nicht abgedämpft – die Pause ist rot; abgedämpft ist sie still", () => {
+  const song = JSON.parse(readFileSync(new URL("../docs/songs/stille-nacht.json", import.meta.url)));
+  const part = song.parts.find((p) => p.id === "gitarre"), spw = 60 / (song.tempo * 0.7) / song.beatLength;
+  const pause = luecken(part, song.length)[0];
+  assert.ok(pause.von * spw > 20, `${pause.von * spw} s`);
+  const spiele = (durch) => {
+    const N = part.notes.filter((n) => !n.x);
+    const ev = N.map((n, i) => {
+      const naechste = N[i + 1] ? N[i + 1].t : n.t + n.d, vorPause = Math.abs(n.t + n.d - pause.von) < 1e-4;
+      return { t: 1 + n.t * spw, d: (durch && vorPause ? naechste - n.t : n.d) * spw, m: n.m, klang: "saite", ausklingen: 1.2 };
+    });
+    const s = render(ev, { sr: SR, dauer: 1 + song.length * spw + 1.5 });
+    const a = new Analysator({ sr: SR, range: rangeFor(part) });
+    a.setNoise(0.0008); a.deckel = rauschdeckel(part, 0.0008); a.fluss = flussFuer(part);
+    for (let i = 0; i < s.length; i += 1024) a.feed(s.subarray(i, i + 1024), i / SR);
+    return bewerte(part, a.frames, { spw, beatLength: song.beatLength, barLength: song.barLength, pickup: song.pickup || 0,
+      laenge: song.length, zuSong: (t) => (t - 1) / spw }).pausen[0];
+  };
+  assert.equal(spiele(true).stufe, "bad");
+  assert.equal(spiele(false).stufe, "ok");
+});
+
+test("Klavier: der Akkord davor klingt in die Pause – rot; Geräusch allein nicht", () => {
+  const part = stimme("keys");
+  const liegt = lauf(part, { fehler: { [VOR_PAUSE]: { ring: 1.5 } } });
+  assert.equal(liegt.pausen[0].stufe, "bad", sagt(liegt));
+  const atem = rauschen(Math.round(0.35 * SR), { rauschen: 0.08 });
+  const r = lauf(part, { noise: (s) => { const i0 = Math.round((1 + 1.95) * SR); atem.forEach((v, i) => { s[i0 + i] += v; }); } });
+  assert.notEqual(r.pausen[0].stufe, "bad", sagt(r));
+});
+
+test("Gesang: der Ton nach der Pause 0,12 bis 0,18 s zu früh – er passt, und die Pause ist nicht gleichzeitig rot", () => {
+  const part = stimme("voice");
+  for (const spaet of [-0.12, -0.15, -0.18]) {
+    const r = lauf(part, { fehler: { [NACH_PAUSE]: { spaet } } });
+    assert.equal(r.noten[NACH_PAUSE].stufe, "ok", `${spaet}: ${sagt(r)}`);
+    assert.notEqual(r.pausen[0].stufe, "bad", `${spaet}: ${sagt(r)}`);
+  }
+});
+
+// keine doppelte Strafe: was am Nachbarton schon gezählt ist, zählt nicht noch einmal an der Pause
+test("Nachbarton zu spät oder zu früh – die Pause wird nicht dafür rot, wer zusätzlich hineinklingt, schon", () => {
+  // langsamer (Viertelpause 1 s): bleibt nach dem verschobenen Ton noch ein Fenster
+  const part = stimme("voice"), spw = 4, l = (fehler) => lauf(part, { fehler, spw });
+  const spaet = l({ [VOR_PAUSE]: { spaet: 0.45 } });
+  assert.equal(spaet.noten[VOR_PAUSE].zeit, "spaet", sagt(spaet));
+  assert.equal(spaet.pausen[0].stufe, "ok", sagt(spaet));
+  const hinein = l({ [VOR_PAUSE]: { spaet: 0.45, laenger: 0.6 } });
+  assert.equal(hinein.pausen[0].stufe, "bad", sagt(hinein));
+  const frueh = l({ [NACH_PAUSE]: { spaet: -0.5 } });
+  assert.equal(frueh.noten[NACH_PAUSE].zeit, "frueh", sagt(frueh));
+  assert.notEqual(frueh.pausen[0].stufe, "bad", sagt(frueh));
+  // kurze Pause (0,6 s): bleibt zu wenig übrig, steht die Note als Ursache da
+  const kurz = lauf(part, { fehler: { [VOR_PAUSE]: { spaet: 0.3 } } });
+  assert.deepEqual([kurz.pausen[0].stufe, kurz.pausen[0].hinweis], [null, "Pause – nicht gewertet: der Ton davor kam zu spät"], sagt(kurz));
+});
+
 // ------------------------------------------------------------------ gleichmäßig versetzt
 for (const kind of ["voice", "fretted", "keys", "shaker"]) {
   for (const versatz of [0.45, 0.9]) {
@@ -238,19 +298,115 @@ test("kleiner gleichmäßiger Versatz (0,15 s): Töne orange, die Pausen wandern
 for (const [name, opt] of [["im Takt", {}], ["in die Pause gespielt", { zusatz: [{ t: 2.1, d: 0.2 }] }], ["alles 0,45 s zu spät", { versatz: 0.45 }],
   ["eine halbe Note zu spät", { fehler: { [GANZE]: { spaet: 1.2 } } }]]) {
   for (const kind of ["voice", "fretted"]) {
-    test(`live, ${kind}, ${name}: beendete Noten und Pausen springen nicht um`, () => {
-      const part = stimme(kind), frames = aufnehmen(part, opt), verlauf = new Map();
-      const merke = (k, v) => { const w = verlauf.get(k) || []; if (w[w.length - 1] !== v) w.push(v); verlauf.set(k, w); };
-      for (let jetzt = 0.5; jetzt <= LAENGE * SPW + 1; jetzt += 0.1) {
-        const laufend = jetzt < LAENGE * SPW;
-        const r = werten(part, frames.filter((f) => f.t <= 1 + jetzt), { to: Math.min(jetzt / SPW, LAENGE), laufend });
-        r.noten.forEach((x, i) => { if ((x.n.t + x.n.d) * SPW + 1.1 <= jetzt) merke(`Note ${i + 1}`, x.stufe); });
-        for (const p of r.pausen) if (p.bis * SPW + 1.1 <= jetzt) merke(`Pause ${p.von}`, String(p.stufe));
-      }
-      for (const [k, w] of verlauf) {
-        // eine verschobene Aufnahme ist erst nach ein paar Tönen als solche zu erkennen: höchstens ein Wechsel
-        assert.ok(w.length <= (opt.versatz ? 2 : 1), `${k}: ${w.join(" → ")}`);
+    test(`live, ${kind}, ${name}: beendete Noten und Pausen springen nicht um, auch mit nachhinkenden Messpunkten`, () => {
+      const part = stimme(kind), frames = aufnehmen(part, opt);
+      // wie viewer.js: die Messpunkte hinken um die Verzögerung nach, bis sie das Ende erreichen, gilt die Aufnahme als laufend
+      for (const verzoegerung of [0, 0.25]) {
+        const verlauf = new Map();
+        const merke = (k, v) => { const w = verlauf.get(k) || []; if (w[w.length - 1] !== v) w.push(v); verlauf.set(k, w); };
+        let stand = null;
+        for (let jetzt = 0.5; jetzt <= LAENGE * SPW + 1; jetzt += 0.1) {
+          const bisher = frames.filter((f) => f.t <= 1 + jetzt - verzoegerung);
+          const letzter = bisher.length ? (bisher.at(-1).tl - 1) / SPW : -Infinity;
+          const laufend = jetzt < LAENGE * SPW || !bisZumEndeGehoert(stand, letzter, LAENGE, SPW);
+          stand = werten(part, bisher, { to: Math.min(jetzt / SPW, LAENGE), laufend });
+          const fertig = (bis) => bis * SPW + 1.1 + verzoegerung <= jetzt;
+          stand.noten.forEach((x, i) => { if (fertig(x.n.t + x.n.d)) merke(`Note ${i + 1}`, x.stufe); });
+          for (const p of stand.pausen) if (fertig(p.bis)) merke(`Pause ${p.von}`, String(p.stufe));
+        }
+        for (const [k, w] of verlauf) {
+          // eine verschobene Aufnahme ist erst nach ein paar Tönen als solche zu erkennen: höchstens ein Wechsel
+          assert.ok(w.length <= (opt.versatz ? 2 : 1), `${verzoegerung} s, ${k}: ${w.join(" → ")}`);
+        }
       }
     });
   }
 }
+
+// ------------------------------------------------------------------ Ende der Aufnahme
+// Die Messpunkte hinken um die Verzögerung nach: viewer.js hört weiter, bis sie das Ende erreichen.
+test("Pause am Ende: mit nachhinkenden Messpunkten erst gewertet, wenn bis ans Ende gehört ist", () => {
+  const part = stimme("fretted", STUECK.slice(0, -2)), frames = aufnehmen(part), to = 4.375;
+  assert.equal(part.notes.at(-1).t + part.notes.at(-1).d, 4.125);
+  for (const verzoegerung of [0, 0.15, 0.25]) {
+    // so weit ist die Aufnahme, wenn die Wiedergabe am Ende ankommt: die letzten `verzoegerung` Sekunden fehlen noch
+    const bisher = frames.filter((f) => f.t <= 1 + to * SPW - verzoegerung);
+    const letzter = (bisher.at(-1).tl - 1) / SPW;
+    const offen = werten(part, bisher, { to, laufend: true });
+    if (verzoegerung) {
+      assert.equal(bisZumEndeGehoert(offen, letzter, to, SPW), false, `${verzoegerung}`);
+      assert.equal(offen.pausen.find((p) => p.bis === to), undefined, sagt(offen));
+    }
+    const fertig = werten(part, frames.filter((f) => f.t <= 1 + to * SPW + 0.05), { to });
+    assert.equal(fertig.pausen.at(-1).stufe, "ok", sagt(fertig));
+  }
+  assert.equal(bisZumEndeGehoert({ versatz: { gleichmaessig: true, median: 0.1 } }, to, to, SPW), false);
+  assert.equal(bisZumEndeGehoert({ versatz: { gleichmaessig: true, median: 0.1 } }, to + 0.1 / SPW, to, SPW), true);
+});
+
+// ------------------------------------------------------------------ ohne Rhythmus
+/* Wer keinen Rhythmus hält, darf nicht gut abschneiden: ein durchgesummter Ton, beliebige Einsätze mit beliebigen oder mit
+ * den richtigen Tönen. „Stille Nacht“ (frei), ganzes Stück, volles Tempo. */
+const SN = JSON.parse(readFileSync(new URL("../docs/songs/stille-nacht.json", import.meta.url)));
+const SN_SPW = 60 / SN.tempo / SN.beatLength, SN_ENDE = SN.length * SN_SPW;
+function ohneRhythmus(part, fall, seed = 1) {
+  const rnd = zufall(seed * 101 + 5), ziel = zielNoten(part), klang = klangFuer(part), ev = [];
+  const toene = [...new Set(ziel.map((n) => n.m))], anzahl = (m) => ziel.filter((n) => n.m === m).length;
+  if (fall === "dauer") ev.push({ t: 1, d: SN_ENDE, m: toene.sort((a, b) => anzahl(b) - anzahl(a))[0], klang });
+  else for (let t = 0.1 + rnd() * 0.6, i = 0; t < SN_ENDE - 0.3;) {
+    const d = 0.2 + rnd() * 1.2, m = fall === "beliebig" ? toene[Math.floor(rnd() * toene.length)] : ziel[i++ % ziel.length].m;
+    ev.push({ t: 1 + t, d: Math.min(d, SN_ENDE - t) * 0.95, m: part.kind === "shaker" ? 60 : m, klang });
+    t += d;
+  }
+  const s = render(ev, { sr: SR, dauer: 1 + SN_ENDE + 2 });
+  const a = new Analysator({ sr: SR, range: rangeFor(part) });
+  a.setNoise(0.0008); a.deckel = rauschdeckel(part, 0.0008); a.fluss = flussFuer(part);
+  for (let i = 0; i < s.length; i += 1024) a.feed(s.subarray(i, i + 1024), i / SR);
+  return bewerte(part, a.frames, { spw: SN_SPW, beatLength: SN.beatLength, barLength: SN.barLength, pickup: SN.pickup || 0,
+    laenge: SN.length, zuSong: (t) => (t - 1) / SN_SPW });
+}
+const snTeil = (id) => SN.parts.find((p) => p.id === id);
+const ohneEinsatz = (r) => r.noten.filter((x) => x.hinweis.includes("kein neuer Einsatz zu hören"));
+
+for (const id of ["sopran", "alt2", "bass", "mundharmonika"]) {
+  test(`${id}: ein durchgesummter Ton gibt keinen Stern – „kein neuer Einsatz zu hören“, 0 Rhythmuspunkte`, () => {
+    const r = ohneRhythmus(snTeil(id), "dauer");
+    assert.equal(sterne(r.summary.pct), 0, `${r.summary.pct} % ${r.summary.werte}`);
+    assert.ok(r.summary.rhythmus <= 25, r.summary.werte);
+    const still = ohneEinsatz(r);
+    assert.ok(still.length > r.noten.length / 2, sagt(r));
+    assert.ok(still.every((x) => x.punkte.zeit === 0 && x.stufe === "bad" && x.zeit === "ohne"));
+  });
+
+  test(`${id}: beliebiger Rhythmus schneidet schlecht ab, mit beliebigen wie mit den richtigen Tönen`, () => {
+    const beliebig = ohneRhythmus(snTeil(id), "beliebig"), richtig = ohneRhythmus(snTeil(id), "richtig");
+    assert.equal(sterne(beliebig.summary.pct), 0, `${beliebig.summary.pct} % ${beliebig.summary.werte}`);
+    assert.ok(beliebig.summary.rhythmus <= 65, beliebig.summary.werte);
+    // Alt 2 und Bass singen lange dieselben Töne: dort reicht es mit den richtigen Tönen noch für einen Stern
+    assert.ok(sterne(richtig.summary.pct) <= 1, `${richtig.summary.pct} % ${richtig.summary.werte}`);
+    assert.ok(richtig.summary.rhythmus <= 75, richtig.summary.werte);
+  });
+}
+
+for (const id of ["gitarre", "klavier", "schuettelei"]) {
+  test(`${id}: beliebiger Rhythmus schneidet schlecht ab`, () => {
+    const r = ohneRhythmus(snTeil(id), "richtig");
+    // die Schüttelei hat keine Töne: dort kommt es vereinzelt bis knapp über 60 %
+    assert.ok(r.summary.pct <= (id === "schuettelei" ? 67 : 50), `${r.summary.pct} % ${r.summary.werte}`);
+  });
+}
+
+test("Gesang: derselbe Ton zweimal ohne Pause darf gebunden gesungen werden – nur wenn der erste richtig war", () => {
+  const part = stimme("voice", [[0, .25, 60], [.25, .25, 60], [.5, .25, 64], [.75, .25, 64]]);
+  // Note 2 und 4 ohne neuen Einsatz: der Ton davor läuft weiter
+  const gebunden = lauf(part, { fehler: { 0: { laenger: 0.6 }, 1: { weg: true }, 2: { laenger: 0.6 }, 3: { weg: true } } });
+  assert.deepEqual(stufen(gebunden), ["ok", "ok", "ok", "ok"], sagt(gebunden));
+  const falsch = lauf(part, { fehler: { 0: { laenger: 0.6, halbtoene: 3 }, 1: { weg: true } } });
+  assert.equal(falsch.noten[1].punkte.zeit, 0, sagt(falsch));
+});
+
+test("Gesang: zwei Töne einen Halbton auseinander, ohne Absetzen und im Takt – beide passen", () => {
+  const part = stimme("voice", [[0, .25, 60], [.25, .25, 61], [.5, .25, 60]]);
+  const r = lauf(part, { fehler: { 0: { laenger: 0.03 }, 1: { laenger: 0.03 } } });
+  assert.deepEqual(stufen(r), ["ok", "ok", "ok"], sagt(r));
+});

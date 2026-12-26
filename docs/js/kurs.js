@@ -1,8 +1,8 @@
 // Lernpfad: Schritte aus den Teilen des Lieds, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=6db00616";
-import { bereichAnfang, taktGrenze } from "./uebung.js?v=6db00616";
+import { sterne } from "./bewertung.js?v=e7e891c9";
+import { bereichAnfang, taktGrenze } from "./uebung.js?v=e7e891c9";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
 // Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
@@ -231,7 +231,7 @@ export function geschafft(schritt, st) {
   return schritt.aufnahme ? (r.sterne >= 2 || (r.geuebt && !r.mitMikro)) : !!r.geuebt;
 }
 
-// Ergebnis eintragen: pct = Anteil getroffener Töne (mit Mikrofon) oder null (ohne Mikrofon: „geübt“)
+// Ergebnis eintragen: pct = Gesamtwert aus Rhythmus und Tönen (mit Mikrofon) oder null (ohne Mikrofon: „geübt“)
 export function eintragen(song, part, schritt, pct, gesamt) {
   const st = stand(song, part);
   const alt = st.schritte[schritt.id] || {};

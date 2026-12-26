@@ -6,22 +6,22 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=6db00616";
-import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, versatzText } from "../js/bewertung.js?v=6db00616";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=6db00616";
-import { mikroCheck } from "../js/mikrocheck.js?v=6db00616";
-import { wachHalter } from "../js/wach.js?v=6db00616";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=6db00616";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=6db00616";
-import * as A from "../js/abzeichen.js?v=6db00616";
-import * as K from "../js/kurs.js?v=6db00616";
-import * as WD from "../js/wiedergabe.js?v=6db00616";
-import * as ST from "./streifen.js?v=6db00616";
-import * as U from "../js/uebung.js?v=6db00616";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=6db00616";
-import * as L from "../js/liste.js?v=6db00616";
-import * as S from "../js/schutz.js?v=6db00616";
-import { abfrage } from "../js/schutzabfrage.js?v=6db00616";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=e7e891c9";
+import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=e7e891c9";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=e7e891c9";
+import { mikroCheck } from "../js/mikrocheck.js?v=e7e891c9";
+import { wachHalter } from "../js/wach.js?v=e7e891c9";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=e7e891c9";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=e7e891c9";
+import * as A from "../js/abzeichen.js?v=e7e891c9";
+import * as K from "../js/kurs.js?v=e7e891c9";
+import * as WD from "../js/wiedergabe.js?v=e7e891c9";
+import * as ST from "./streifen.js?v=e7e891c9";
+import * as U from "../js/uebung.js?v=e7e891c9";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=e7e891c9";
+import * as L from "../js/liste.js?v=e7e891c9";
+import * as S from "../js/schutz.js?v=e7e891c9";
+import { abfrage } from "../js/schutzabfrage.js?v=e7e891c9";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -837,9 +837,12 @@ const songZeit = (L, sec) => L.from + (sec - latenz() - L.T0) / L.spw;
 
 // Beim Aufnehmen hört das Mikrofon nach dem Ende bis zu NACHLAUF Sekunden weiter, solange noch etwas offen ist: wer zu spät
 // kommt (oder wessen Verzögerung nicht stimmt), soll auch beim letzten Ton „zu spät“ lesen, nicht „fehlt“. Offen ist nichts
-// mehr, wenn die Aufnahme nicht verschoben bewertet wird und jede Note der letzten Sekunde ihren Ton hat.
+// mehr, wenn die Messpunkte bis ans Ende da sind (sie hinken um die Verzögerung nach, sonst bliebe eine Pause am Ende „nicht
+// gewertet“), die Aufnahme nicht verschoben bewertet wird und jede Note der letzten Sekunde ihren Ton hat.
 const NACHLAUF = 1;   // Sekunden
-const offen = (L) => L.stand.verschoben !== 0 ||
+const letzterMesspunkt = (L) => L.frames.length ? songZeit(L, L.frames[L.frames.length - 1].tl) : -Infinity;
+const gehoert = (L) => bisZumEndeGehoert(L.stand, letzterMesspunkt(L), L.to, L.spw);
+const offen = (L) => !gehoert(L) || L.stand.verschoben !== 0 ||
   L.stand.noten.some((x) => x.n.t + x.n.d > L.to - 1 / L.spw && (x.urteil === "fehlt" || x.ton === "falsch"));
 
 function frame() {
@@ -964,7 +967,9 @@ function auswerten(L, bis, live = false) {
   // ohne Kopfhörer hört das Mikrofon das Metronom mit: seine Klicks sagen über eine Pause nichts
   const klicks = !kopfhoerer() && L.wirk && L.wirk.metro > 0 ? U.metronomSchlaege(V.song, L.from, L.to).map((c) => c.t) : [];
   const r = bewerte(V.part, L.frames, { from: L.from, to: bis, spw: L.spw, barLength: V.song.barLength, pickup: V.song.pickup || 0,
-    beatLength: V.song.beatLength, laenge: V.song.length, klicks, laufend: bis < L.to - 1e-9, zuSong });
+    beatLength: V.song.beatLength, laenge: V.song.length, klicks,
+    // solange die Messpunkte bis ans Ende noch unterwegs sind, gilt die Aufnahme als laufend: nichts springt um
+    laufend: bis < L.to - 1e-9 || (live && !bisZumEndeGehoert(L.stand, letzterMesspunkt(L), L.to, L.spw)), zuSong });
   // Bereich dieser Aufnahme ersetzen, der Rest bleibt stehen
   const A = V.aufn;
   const inL = (t) => t >= L.from - 1e-6 && t < L.to - 1e-6;
@@ -1009,7 +1014,8 @@ function abschliessen(L) {
     const buf = SY.ctx.createBuffer(1, n, V.mik.sr);
     const ch = buf.getChannelData(0); let o = 0;
     for (const c of L.roh) { ch.set(c.d, o); o += c.d.length; }
-    V.roh = { buf, t0: L.roh[0].t, T0: L.T0, from: L.from, to: L.to, spw: L.spw, lat: latenz(), rechne, nach: L.nachlauf ? NACHLAUF : 0 };
+    V.roh = { buf, t0: L.roh[0].t, T0: L.T0, from: L.from, to: L.to, spw: L.spw, lat: latenz(), rechne,
+      nach: L.nachlauf ? clamp((letzterMesspunkt(L) - L.to) * L.spw, 0, NACHLAUF) : 0 };
   }
   blasen(L);
   zusammenfassung(r, L);
@@ -1399,7 +1405,7 @@ function mehrPop(p) {
     <button class="breit" data-a="protokoll">${KNOPF_TEXT}</button>
     ${V.roh ? `<button class="breit" data-a="wav">Aufnahme speichern (WAV)</button>` : ""}
     <button class="breit" data-a="loeschen">Streifen löschen</button>` : `<p class="leise">Zum Üben mit Rückmeldung auf der Startseite deine Stimme wählen.</p>`}
-    <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> getroffen · <span class="leg near">⏱</span> knapp zu früh oder zu spät · <span class="leg bad">⏱</span> einen halben Schlag oder mehr daneben · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Gestrichelte Felder sind Pausen: <span class="leg ok">✓</span> still, <span class="leg bad">✕</span> da war etwas zu hören. Einen Streifen antippen zeigt den Hinweis zu dieser Stelle. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details>
+    <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> ganz richtig · <span class="leg near">⏱</span> knapp zu früh oder zu spät · <span class="leg bad">⏱</span> einen halben Schlag oder mehr daneben · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Gestrichelte Felder sind Pausen: <span class="leg ok">✓</span> still, <span class="leg bad">✕</span> da war etwas zu hören. Einen Streifen antippen zeigt den Hinweis zu dieser Stelle. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details>
     <a class="breit" href="../einstellungen/">Einstellungen</a>
     <a class="breit" href="../handbuch/ueben.html" target="_blank" rel="noopener">📖 Handbuch (neuer Tab)</a></div>`);
   const sel = $("sheetSelect"); sel.hidden = false; box.querySelector("[data-a=sel]").appendChild(sel);

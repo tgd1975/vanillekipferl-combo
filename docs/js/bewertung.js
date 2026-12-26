@@ -4,9 +4,9 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median, noiseFloor } from "./erkennung.js?v=6db00616";
-import { taktNr } from "./uebung.js?v=6db00616";
-import { gespielteToene, versatzSuche, nachholen, weitNachholen } from "./zuordnung.js?v=6db00616";
+import { median, noiseFloor } from "./erkennung.js?v=e7e891c9";
+import { taktNr } from "./uebung.js?v=e7e891c9";
+import { gespielteToene, versatzSuche, nachholen, weitNachholen } from "./zuordnung.js?v=e7e891c9";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -151,6 +151,7 @@ function hinweis(part, n, r) {
 
 // ab Rot nennt der Hinweis den Abstand in Notenwerten (r.abstand, ganze Noten)
 function zeitText(k, r) {
+  if (r.zeit === "ohne") return "kein neuer Einsatz zu hören";
   const w = r.zeit === "frueh" ? "zu früh" : "zu spät";
   if (r.zeitStufe === "bad") return `${notenwertText(r.abstand)} ${w}`;
   if (k === "voice" || k === "harmonica") return `Einsatz ${w}`;
@@ -221,6 +222,7 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
   }
   onsets.forEach((f, j) => { f.j = j; });
   const inRange = (a, b) => frames.filter((f) => f.st >= a && f.st < b);
+  let vorher = null;   // Gesang: das Ergebnis der Note davor
   const noten = ziel.map((n, i) => {
     const prev = ziel[i - 1], next = ziel[i + 1];
     let r;
@@ -234,8 +236,14 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
     if (singt) r.u = r.urteil === "fehlt" ? null : ueberdeckt(toene, n.t + Math.min(0.1 / spw, n.d / 4), n.t + n.d);
     else r.u = r.on ? r.on.j : null;
     delete r.on;
-    // falscher Ton beim Singen: auf dem richtigen Ton gibt es keinen Einsatz zu messen – dann zählt, wo irgendein Ton beginnt
-    if (singt && r.urteil !== "fehlt" && (r.urteil === "falsch" || r.dt === null)) Object.assign(r, irgendeinEinsatz(n, prev, R, toene, spw));
+    // Gesang ohne gemessenen Einsatz (oder falscher Ton): gebunden weitergesungen ist der gleiche Soll-Ton nach einer richtigen
+    // Note im Takt; sonst zählt, wo der Ton beginnt, der die Note trägt – beginnt keiner, fehlt der Einsatz (ohne)
+    if (singt && r.urteil !== "fehlt" && (r.urteil === "falsch" || !r.gemessen)) {
+      const gebunden = r.urteil !== "falsch" && !neuerTon(n, prev, R) && vorher && vorher.urteil !== "fehlt" && vorher.urteil !== "falsch" && !vorher.ohne;
+      Object.assign(r, gebunden ? { dt: 0 } : einsatzDesTons(n, R, toene, r.u, vorher ? vorher.u : null, spw));
+      if (r.ohne) r.u = null;
+    }
+    vorher = { urteil: r.urteil, ohne: r.ohne, u: r.u };
     // verschoben bewertet: der Abstand zur Note ist der gemessene, und so wird er benannt
     if (versch && r.dt !== null) {
       r.dt += versch;
@@ -273,11 +281,11 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
     const n = r.n, tonbewertet = (singt || part.kind === "fretted") && !nurEinsatz(n);
     const fehlt = r.urteil === "fehlt";
     r.ton = !tonbewertet ? null : fehlt ? "fehlt" : r.cents === null ? "ok" : tonUrteil(r.cents, R);
-    const z = fehlt ? null : r.dt === null ? "ok" : zeitUrteil(r.dt, R, n, singt ? null : ziel[i - 1], singt ? null : ziel[i + 1], spw);
+    const z = fehlt ? null : r.ohne ? "ohne" : r.dt === null ? "ok" : zeitUrteil(r.dt, R, n, singt ? null : ziel[i - 1], singt ? null : ziel[i + 1], spw);
     r.zeit = z === null ? null : z === "ok" ? "takt" : z;
-    r.zeitStufe = z === "ok" ? "ok" : z !== null && Math.abs(r.dt - lage) < rot ? "near" : "bad";
+    r.zeitStufe = z === "ok" ? "ok" : z !== null && z !== "ohne" && Math.abs(r.dt - lage) < rot ? "near" : "bad";
     // der Abstand in ganzen Noten, ab Rot im Hinweis
-    r.abstand = r.zeit === null || r.zeit === "takt" ? 0 : Math.abs(r.dt - lage) / spw;
+    r.abstand = r.zeit === null || r.zeit === "takt" || r.zeit === "ohne" ? 0 : Math.abs(r.dt - lage) / spw;
     const ts = TON_STUFE[r.ton] || "ok";
     r.stufe = fehlt ? "bad" : RANG[ts] > RANG[r.zeitStufe] ? ts : r.zeitStufe;
     r.urteil = fehlt ? "fehlt" : r.zeitStufe !== "ok" && RANG[r.zeitStufe] >= RANG[ts] ? r.zeit : ts !== "ok" ? r.ton : "ok";
@@ -291,16 +299,28 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
 }
 
 /* Pausen (E-9): jede Lücke in den Noten der Stimme (keine Note klingt) im aufgenommenen Bereich. Still heißt: nach dem
- * Ausklingen bis kurz vor dem nächsten Einsatz kein gehaltener Ton (Atem und Rauschen haben keine Tonhöhe, dauern auch nicht),
- * beim Klavier und bei der Schüttelei kein Anschlag und kein Klang. Gewertet wird ohne Zwischenstufe: still 1, sonst 0. */
+ * Ausklingen bis zum frühesten Einsatz, der noch „im Takt“ wäre, kein gehaltener Ton (Atem und Rauschen haben keine Tonhöhe,
+ * dauern auch nicht) und kein Klang, der ohne Einbruch aus der Note davor weiterläuft; beim Klavier kein neuer Anschlag und
+ * kein weiterklingender Akkord, bei der Schüttelei gar kein Klang. Kommt der Nachbarton zu spät (davor) oder zu früh (danach), wandert das Fenster mit – das ist schon bei
+ * ihm gezählt. Gewertet wird ohne Zwischenstufe: still 1, sonst 0. */
 export const AUSKLINGEN = { voice: 0.2, harmonica: 0.2, fretted: 0.15, keys: 0.2, shaker: 0.15 };   // Sekunden nach dem Ende der Note davor
-export const PAUSE_MIN = 0.08;        // Sekunden: kürzer ist kein Fenster, um etwas sicher zu sagen
+export const AUSKLINGEN_KURZ = 0.1;   // Sekunden: in kurzen Pausen schrumpft die Toleranz bis hierher
+export const PAUSE_MIN = 0.06;        // Sekunden: kürzer ist kein Fenster, um etwas sicher zu sagen (PAUSE_LAUF Messpunkte)
+const PAUSE_EINBRUCH = 0.6;           // fällt der Pegel in 40 ms unter diesen Anteil, wurde abgesetzt bzw. abgedämpft
 export const PAUSE_REL = 0.3;         // Klang zählt ab diesem Anteil des Pegels, mit dem die Note davor geendet hat (−10 dB)
 const PAUSE_ENDE = 0.15;              // Sekunden: so lange vor dem Notenende wird dieser Pegel gemessen
 const PAUSE_REST = 0.03;              // Sekunden vor dem nächsten Einsatz, die nicht mehr zählen
+const PAUSE_ANLAUF = 0.12;            // Sekunden: bei Stimme und Mundharmonika klingt ein Ton so lange vor dem gemessenen Einsatz schon
 const PAUSE_LAUF = 3;                 // so viele Messpunkte in Folge (60 ms) sind ein Ton
 const PAUSE_WARTEN = 0.3;             // Sekunden: während der Aufnahme erst so lange nach der Pause urteilen
 const KLICK_VOR = 0.03, KLICK_NACH = 0.15;   // Sekunden um einen Metronom-Klick, die nichts sagen
+
+/* Reicht die Aufnahme schon bis ans Ende `to`? Die Messpunkte hinken um die Verzögerung nach – ohne sie wäre eine Pause am
+ * Ende „nicht gewertet“. `letzter`: Songzeit des letzten Messpunkts, `stand`: die letzte Auswertung. */
+export function bisZumEndeGehoert(stand, letzter, to, spw) {
+  const lage = stand && stand.versatz && stand.versatz.gleichmaessig ? Math.max(0, stand.versatz.median) : 0;
+  return letzter >= to + lage / spw;
+}
 
 // Lücken in den Noten der Stimme: [{von, bis}] in ganzen Noten; laenge: Ende des Stücks (ohne: keine Pause nach der letzten Note)
 export function luecken(part, laenge = null) {
@@ -319,6 +339,8 @@ export function pausenHinweis(part, stufe, grund) {
   if (stufe === "bad") return part.kind === "fretted" ? "Pause – hier still sein: Saiten abdämpfen" : "Pause – hier still sein";
   if (grund === "kurz") return "Pause – zu kurz, um sie zu prüfen";
   if (grund === "metronom") return "Pause – nicht gewertet, das Metronom klingt mit";
+  if (grund === "davor") return "Pause – nicht gewertet: der Ton davor kam zu spät";
+  if (grund === "danach") return "Pause – nicht gewertet: der Ton danach kam zu früh";
   return "Pause – nicht gewertet";
 }
 
@@ -327,9 +349,14 @@ function bewertePausen(part, noten, frames, { from, to, spw, laenge, laufend, R,
   const gespielt = (r) => !!r && r.zeit !== null;
   const zeit = (f) => f.stl ?? f.st;
   const ton = part.kind === "voice" || part.kind === "harmonica" || part.kind === "fretted";
-  const boden = noiseFloor(frames.map((f) => f.rms));
+  // Grundrauschen für Klavier und Schüttelei: aus dem Einzählen, sofern aufgenommen – wird durchgespielt, gibt es später keine Stille mehr
+  const davorRms = frames.filter((f) => zeit(f) < from - 0.05 / spw).map((f) => f.rms);
+  const boden = Math.min(noiseFloor(frames.map((f) => f.rms)), davorRms.length >= 10 ? noiseFloor(davorRms) : Infinity);
   // die verschobene Lesart steckt schon in den Messpunkten; ist die Aufnahme nur gleichmäßig versetzt, wandert die Pause mit
   const off = versch ? 0 : lage / spw;
+  // Abstand eines Nachbartons von seiner Note (Sekunden), ohne den Versatz der ganzen Aufnahme
+  const abstand = (r) => (r && r.gemessen && r.dt !== null ? r.dt - (versch || lage) : 0);
+  const still = frames.filter((f) => !f.klick);
   for (const l of luecken(part, laenge)) {
     const von = Math.max(l.von, from), bis = Math.min(l.bis, to);
     if (bis - von <= ZU_ENDE * 10) continue;
@@ -337,36 +364,47 @@ function bewertePausen(part, noten, frames, { from, to, spw, laenge, laufend, R,
     const davor = [...noten].reverse().find((r) => r.n.t < von - ZU_ENDE), danach = noten.find((r) => r.n.t >= bis - ZU_ENDE);
     const p = (stufe, grund = null) => out.push({ von, bis, stufe, grund, zeichen: stufe === "ok" ? "✓" : stufe === "bad" ? "✕" : "",
       hinweis: pausenHinweis(part, stufe, grund) });
-    const ab = AUSKLINGEN[part.kind], dauer = (bis - von) * spw;
-    if (dauer < ab + PAUSE_MIN + PAUSE_REST - 1e-9) { p(null, "kurz"); continue; }
-    // Fenster: nach dem Ausklingen bis vor den nächsten Einsatz (gemessen, sonst so früh, wie er „im Takt“ kommen dürfte)
-    const a = von + off + ab / spw;
-    let b = bis;
-    if (danach) {
-      const rel = danach.gemessen && danach.zeit === "takt" ? danach.dt - (versch || lage) : null;
-      b = rel !== null && Math.abs(rel) <= R.inTime ? bis + (Math.min(0, rel) - PAUSE_REST) / spw : bis - R.inTime / spw;
-    }
-    b = Math.max(b + off, a + PAUSE_MIN / spw);
-    const alle = frames.filter((f) => zeit(f) >= a && zeit(f) < b), win = alle.filter((f) => !f.klick);
+    /* Fenster [a, b): nach dem Ausklingen bis zum frühesten Einsatz, der für die Note danach noch „im Takt“ wäre (folgt keine,
+     * bis zum Ende). Die Toleranz fürs Ausklingen schrumpft in kurzen Pausen, damit ein Fenster bleibt. */
+    const folgt = part.notes.some((n) => Math.abs(n.t - bis) < 100 * ZU_ENDE);
+    const dauer = (bis - von) * spw, vorne = folgt ? R.inTime : 0;
+    const toleranz = (platz) => Math.min(AUSKLINGEN[part.kind], Math.max(AUSKLINGEN_KURZ, platz - PAUSE_MIN));
+    if (dauer - vorne - toleranz(dauer - vorne) < PAUSE_MIN - 1e-9) { p(null, "kurz"); continue; }
+    // der Nachbarton kam zu spät bzw. zu früh: Fenster um seinen Abstand verschieben – dort ist er schon gezählt
+    const spaet = abstand(davor) > R.inTime ? abstand(davor) : 0;
+    // der Ton danach kam früher: das Fenster endet vor seinem Klang, nicht nur vor dem gemessenen Einsatz
+    const anlauf = part.kind === "voice" || part.kind === "harmonica" ? PAUSE_ANLAUF : PAUSE_REST, frueh = Math.min(0, abstand(danach));
+    const platz = Math.min(dauer - vorne, dauer + (frueh < 0 ? frueh - anlauf : 0)) - spaet, ab = toleranz(platz);
+    if (platz - ab < PAUSE_MIN - 1e-9) { p(null, spaet > 0 ? "davor" : "danach"); continue; }
+    const a = von + off + (spaet + ab) / spw, b = a + (platz - ab) / spw;
+    if (laufend && gehoert < b - 0.04 / spw) continue;   // die Messpunkte sind noch nicht da: erst dann zeigen
+    // ein Messpunkt Spielraum vorne, damit im kürzesten Fenster sicher PAUSE_LAUF liegen
+    const imFenster = (f) => zeit(f) >= a - 0.01 / spw && zeit(f) < b;
+    const alle = frames.filter(imFenster), win = alle.filter((f) => !f.klick);
     /* Womit verglichen wird: mit dem Pegel, mit dem die Note davor geendet hat – wer nicht abdämpft bzw. weitersingt, bleibt knapp
      * darunter, auch nach einem langen, schon leise gewordenen Ton. Die Schüttelei klingt nicht so lange: dort zählt die Spitze.
      * Ohne diese Note: die Note danach, sonst irgendeine gehörte, im Mittel. */
-    const pegel = (r, amEnde = false) => {
+    const pegel = (r, amEnde = false, um = 0) => {
       if (!gespielt(r)) return null;
-      const von_ = r.n.t + off, bis_ = r.n.t + r.n.d + off;
-      const s = frames.filter((f) => zeit(f) >= von_ && zeit(f) < bis_ && !f.klick && (!ton || f.m !== null));
+      const von_ = r.n.t + off + um / spw, bis_ = r.n.t + r.n.d + off + um / spw;
+      const alles = still.filter((f) => zeit(f) >= von_ && zeit(f) < bis_);
+      const s = ton ? alles.filter((f) => f.m !== null) : alles;
       if (!s.length) return null;
-      if (part.kind === "shaker") return Math.max(...s.map((f) => f.rms));
+      if (part.kind === "shaker") return { ref: Math.max(...s.map((f) => f.rms)), mittel: Math.max(...s.map((f) => f.rms)) };
       const mittel = median(s.map((f) => f.rms));
-      const ende = amEnde ? median(s.filter((f) => zeit(f) >= bis_ - PAUSE_ENDE / spw && zeit(f) < bis_ - 0.02 / spw).map((f) => f.rms)) : null;
-      return ende === null ? mittel : Math.min(ende, mittel);
+      // am Ende zählt der Pegel auch ohne Tonhöhe (die Schwelle der Tonhöhensuche kann über dem Ausklang liegen)
+      const ende = amEnde ? median(alles.filter((f) => zeit(f) >= bis_ - PAUSE_ENDE / spw && zeit(f) < bis_ - 0.02 / spw).map((f) => f.rms)) : null;
+      return { ref: ende === null ? mittel : Math.min(ende, mittel), mittel };
     };
-    const ref = pegel(davor, true) ?? pegel(danach) ?? noten.reduce((x, r) => x ?? pegel(r), null) ??
+    const vor = pegel(davor, true, spaet);
+    const ref = vor?.ref ?? pegel(danach)?.ref ?? noten.reduce((x, r) => x ?? pegel(r)?.ref, null) ??
       (ton ? median(frames.filter((f) => f.m !== null).map((f) => f.rms)) : null);
     // ohne Tonhöhe (Klavier, Schüttelei) muss der Klang zusätzlich klar über dem Rauschen liegen
-    const laut = ref === null ? Infinity : Math.max(PAUSE_REL * ref, ton ? 0 : 3 * boden);
+    const laut = ref === null || ref === undefined ? Infinity : Math.max(PAUSE_REL * ref, ton ? 0 : 3 * boden);
+    /* Gehaltener Klang: mit Tonhöhe, bei der Schüttelei ohne. Das Klavier hat keine Messpunkte mit Tonhöhe: dort zählen nur
+     * ein neuer Anschlag und der Akkord davor, der weiterklingt – Geräusch allein nicht. */
     let lauf = 0, vorher = null, klang = false;
-    for (const f of win) {
+    for (const f of part.kind === "keys" ? [] : win) {
       if (f.rms >= laut && (!ton || f.m !== null)) {
         lauf = !ton || vorher === null || Math.abs(f.m - vorher) < 1 ? lauf + 1 : 1;
         vorher = f.m;
@@ -378,21 +416,39 @@ function bewertePausen(part, noten, frames, { from, to, spw, laenge, laufend, R,
       klang = frames.some((f) => f.onset && !f.klick && f.sot >= a && f.sot < b &&
         frames.some((g) => zeit(g) >= f.sot - 0.02 / spw && zeit(g) < f.sot + 0.08 / spw && g.rms >= laut));
     }
+    // läuft die Note davor ohne Einbruch weiter? Dann klingt sie, auch ohne erkannte Tonhöhe
+    const zuletzt = vor || (part.kind === "keys" && ref ? { mittel: ref, ref } : null);
+    if (!klang && zuletzt) klang = laeuftWeiter(still, zeit, { ende: von + off + spaet / spw - 0.05 / spw, a: a - 0.01 / spw, b,
+      voll: PAUSE_REL * zuletzt.mittel, leise: PAUSE_REL * zuletzt.ref });
     if (klang) p("bad");
     else if (win.length < PAUSE_LAUF && alle.length > win.length) p(null, "metronom");
     // still sagt nur etwas, wenn bis hierher aufgenommen wurde und rundherum gespielt
-    else if (gehoert < b - 0.04 / spw || !(gespielt(davor) || gespielt(danach))) p(null, "leer");
+    else if (win.length < PAUSE_LAUF || gehoert < b - 0.04 / spw || !(gespielt(davor) || gespielt(danach))) p(null, "leer");
     else p("ok");
   }
   return out;
 }
 
-// Gesang: der Beginn irgendeines Tons (gleich welcher Höhe), der der Note am nächsten liegt; keiner: durchgesungen
-function irgendeinEinsatz(n, prev, R, toene, spw) {
-  const ab = Math.max(n.t - R.early / spw, prev ? prev.t + prev.d / 2 : -Infinity);
-  let best = null;
-  for (const e of toene) if (e.st >= ab && e.st < n.t + n.d && (best === null || Math.abs(e.st - n.t) < Math.abs(best - n.t))) best = e.st;
-  return best === null ? { dt: 0, gemessen: false } : { dt: (best - n.t) * spw, gemessen: true };
+/* Klingt am Ende der Note (`ende`) noch mindestens `voll` und fällt der Pegel danach nie ein (nie unter `leise`, in 40 ms nie
+ * unter PAUSE_EINBRUCH), bis PAUSE_LAUF Messpunkte im Fenster [a, b) erreicht sind? */
+function laeuftWeiter(frames, zeit, { ende, a, b, voll, leise }) {
+  let k = frames.length - 1;
+  while (k >= 0 && zeit(frames[k]) >= ende) k--;
+  if (k < 1 || !(frames[k].rms >= voll)) return false;
+  let lauf = 0;
+  for (let j = k + 1; j < frames.length && zeit(frames[j]) < b; j++) {
+    if (frames[j].rms < leise || frames[j].rms < PAUSE_EINBRUCH * frames[j - 2].rms) return false;
+    if (zeit(frames[j]) >= a && ++lauf >= PAUSE_LAUF) return true;
+  }
+  return false;
+}
+
+// Gesang: der Beginn des gespielten Tons Nummer u (gleich welcher Höhe), der die Note überwiegend trägt. Läuft er schon von der
+// Note davor weiter (uDavor) oder begann er viel früher, hat hier nichts neu angesetzt – ein beliebiger Beginn irgendwo zählt nicht.
+function einsatzDesTons(n, R, toene, u, uDavor, spw) {
+  const e = u === null || u === uDavor ? null : toene[u];
+  if (e && e.st >= n.t - R.early / spw && e.st < n.t + n.d) return { dt: (e.st - n.t) * spw, gemessen: true };
+  return { dt: null, gemessen: false, ohne: true };
 }
 
 // Nummer des gespielten Tons, der sich am längsten mit [a, b) deckt, sonst null
@@ -460,6 +516,9 @@ function tonUrteil(cents, R) {
   return "falsch";
 }
 
+// Muss für `n` hörbar neu angesetzt werden? Ja – außer sie führt den Soll-Ton der Note davor ohne Pause weiter (gebunden).
+const neuerTon = (n, prev, R) => !prev || n.t > prev.t + prev.d + 10 * ZU_ENDE || Math.abs(nearest(prev.m, n, R.octaveFree).d) >= 0.5;
+
 function bewerteGesang(n, prev, R, inRange, spw) {
   const early = R.early / spw, settle = Math.min(0.1 / spw, n.d / 4);
   const held = inRange(n.t + settle, n.t + n.d);
@@ -472,18 +531,22 @@ function bewerteGesang(n, prev, R, inRange, spw) {
   // Gesucht wird höchstens bis zur Mitte der vorigen Note zurück.
   const zFrom = Math.max(n.t - early, prev ? prev.t + prev.d / 2 : -Infinity);
   const zone = inRange(zFrom, n.t + n.d);
-  const match = (f) => f.m !== null && Math.abs(nearest(f.m, n, R.octaveFree).d) < 1;
+  // Der Ton der Note: ±1 Halbton und, wo die Note davor einen anderen verlangt, näher an ihr als an jener (Halbtonschritte)
+  const andere = prev && Math.abs(nearest(prev.m, n, R.octaveFree).d) >= 0.5 ? prev : null;
+  const match = (f) => {
+    if (f.m === null) return false;
+    const d = Math.abs(nearest(f.m, n, R.octaveFree).d);
+    return d < 1 && (!andere || d <= Math.abs(nearest(f.m, andere, R.octaveFree).d));
+  };
   let dt = null, bestD = Infinity;
-  zone.forEach((f, i) => {
-    if (!match(f)) return;
-    const start = i === 0 ? !inRange(zFrom - 0.1 / spw, zFrom).some(match) : !match(zone[i - 1]) || f.onset;
-    if (!start) return;
+  zone.forEach((f) => {
+    // ein Beginn: neu angeschlagen (der Messpunkt selbst hat oft noch keine Tonhöhe), oder kurz davor war der Ton noch nicht
+    // da (ein einzelner Aussetzer zählt nicht)
+    if (f.onset ? !inRange(f.st, f.st + 0.1 / spw).some(match) : !match(f) || inRange(f.st - 0.07 / spw, f.st - 1e-9).some(match)) return;
     const ts = f.onset ? (f.sot ?? f.st) : f.st;
     if (Math.abs(ts - n.t) < bestD) { bestD = Math.abs(ts - n.t); dt = (ts - n.t) * spw; }
   });
   const gemessen = dt !== null;
-  // durchgehend auf dem Ton (gleicher Ton wie davor, gebunden gesungen): kein eigener Einsatz messbar
-  if (dt === null && zone.some(match)) dt = 0;
   const tu = tonUrteil(cents, R);
   let urteil = tu;
   if (tu === "ok" && dt !== null) urteil = zeitUrteil(dt, R, n, null, null, spw);
@@ -564,7 +627,7 @@ export function zusammenfassung(noten, part, barLength = 0.75, pickup = 0, pause
   return {
     ok, total, pct: total ? Math.round(100 * (tn === null ? rh : (2 * rh + tn) / 3)) : 0, rhythmus, toene,
     schwersterTakt: worst ? worst.bar : null,
-    text: `${ok} von ${total} ${einheit} getroffen`,
+    text: `${ok} von ${total} ${einheit} ganz richtig`,
     werte: `Rhythmus ${rhythmus} %` + (toene === null ? "" : ` · Töne ${toene} %`),
   };
 }
