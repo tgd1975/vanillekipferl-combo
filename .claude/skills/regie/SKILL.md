@@ -36,9 +36,9 @@ dem Bau bleibt, bis dieser abgelegt ist (anders als in Abschnitt 4).
   Entscheidung, zuerst Skill `entscheidungsrunde`, nicht umsetzen. Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 - Schritte in `TODO.md` eintragen, sobald die Umsetzung beginnt, **auf `main`, vor dem Start**: Zeilen
   `- [ ] TD-<n> - **Stufe 5 (Klavier-Tonhöhe):** … *(Chat)*`, Kopfzeile „Nächste Kennung“ hochzählen, gleich
-  committen und pushen (vorher `git pull`). Die Kennung steht im Auftrag; der Umsetzer hakt nur seine Zeile ab.
-- **Gleichzeitig geht, was keine Datei teilt.** Zweige stempeln nicht, `docs/` allein ist kein Hindernis mehr. In
-  `README.md` und `TODO.md` kollidieren nur benachbarte Zeilen (dann bricht die Übernahme ab).
+  committen und pushen (vorher `git pull`). Die Kennung steht im Auftrag; `TODO.md` ändert nur die Regie.
+- **Gleichzeitig geht, was keine Datei teilt.** Zweige stempeln nicht und ändern `TODO.md` nicht, `docs/` allein ist kein
+  Hindernis mehr. In `README.md` kollidieren nur benachbarte Zeilen (dann bricht die Übernahme ab).
 - Vor dem Start `git status` im Haupt-Checkout: uncommittete Änderungen dort gehören einem anderen Chat oder dem
   Besitzer. Nicht anfassen, nicht stashen; berührt der Schritt dieselben Dateien, das dem Besitzer sagen und warten.
 
@@ -48,7 +48,7 @@ Agent-Aufruf mit `subagent_type: umsetzer` (läuft im Hintergrund). Der Auftrag 
 Worktree, Tests, Ablauf und Bericht stehen in der Definition des Agents.
 
 ```text
-Schritt: Stufe 5 (Klavier-Tonhöhe) aus konzept/offen/trainer.md, Abschnitte 6.5 und 7.
+Schritt: TD-7, Stufe 5 (Klavier-Tonhöhe) aus konzept/offen/trainer.md, Abschnitte 6.5 und 7.
 (Das Konzept liegt zuerst in `erledigt/`; kommt Stufe 5, geht es nach Skill `konzept` zurück nach `offen/`.)
 Ziel – fertig, wenn: …
 Schon entschieden, nicht neu aufrollen: E-3 (Ohne Kopfhörer), …
@@ -72,7 +72,7 @@ Meldet der Umsetzer „Halt“ (Zweig grün):
 4. **Wenige Runden:** Korrekturen gehen in denselben Zweig. Nach den Korrekturen keine neue volle Prüfrunde: die
    Regie liest das Delta selbst gegen (`git diff <vorher>..<zweig>`), höchstens der Prüfer eng auf die offenen
    Punkte.
-5. **Reine Text-Befunde nach einer Freigabe** in Markdown-Doku (`README.md`, `konzept/`, `.claude/`, `TODO.md`) und in
+5. **Reine Text-Befunde nach einer Freigabe** in Markdown-Doku (`README.md`, `konzept/`, `.claude/`) und in
    Code-Kommentaren außerhalb von `docs/` zieht die Regie selbst nach: im Worktree des Zweigs, dort committet, vor der
    Übernahme (Abschnitt 4) – nie Noten,
    `lied.toml`, `besetzung.toml`, Texte der Seite oder Code. Alle anderen Befunde gehen an den Umsetzer (Punkt 3).
@@ -85,18 +85,21 @@ Fragen des Umsetzers, die nur der Besitzer beantworten kann: sammeln und in eine
 Sobald der Zweig freigegeben ist, im Haupt-Checkout auf `main`:
 
 ```sh
-python3 tools/uebernehmen.py <kurzname>            # mit --trocken: nur die Vorprüfung, sagt, was geschähe
+python3 tools/uebernehmen.py <kurzname> --erledigt TD-7 "**Stufe 5 (Klavier-Tonhöhe):** … (Zweig <kurzname>)."
+python3 tools/uebernehmen.py <kurzname> --trocken      # nur Vorprüfung und Probe-Merge: sagt, was geschähe
 ```
 
-Der Befehl macht alles in einem: Vorprüfung, Merge, Versionsstempel, Prüfung (Stempel und ganze Suite an einer sauberen
-Kopie des gemergten Stands), Push, Kontrolle, dass Pages den neuen Stempel ausliefert, Worktree und Zweig entfernen
-(Schritte und Rückgabewerte im Kopf der Datei). Bei Abbruch sagt er, was zu tun ist:
+Der Befehl macht alles in einem: Vorprüfung, Merge, TODO-Zeile abhaken (`--erledigt`, mit dem Text aus dem Bericht des
+Umsetzers, mehrfach möglich; meldet er eine Überschrift ohne offene Zeile, entfernt sie die Regie danach auf `main`),
+Versionsstempel, Prüfung (Stempel und ganze Suite) – all das in einer Wegwerf-Kopie –, dann Push, `main` vorspulen,
+Kontrolle, dass Pages den neuen Stempel ausliefert, Worktree und Zweig entfernen (Schritte und Rückgabewerte im Kopf der
+Datei). Bis zum Push bleibt `main`, wie es ist; bei Abbruch ist nichts zurückzunehmen, und er sagt, was zu tun ist:
 
-- fremde uncommittete Änderungen, die den Zweig oder den Stempel betreffen: nicht anfassen, nicht stashen – dem Besitzer
-  sagen und warten;
-- Konflikt (mehr als Stempel) oder rote Prüfung: an den Umsetzer (`git merge main` im Worktree, beheben), dann
-  denselben Befehl noch einmal;
-- abgewiesener Push: denselben Befehl noch einmal.
+- fremde uncommittete Änderungen an betroffenen Dateien: nicht anfassen, nicht stashen – dem Besitzer sagen und warten;
+- Konflikt (mehr als Stempel) oder rote Prüfung: an den Umsetzer (beheben, bei Konflikt `git merge main` im Worktree),
+  dann denselben Befehl noch einmal;
+- abgewiesener Push: denselben Befehl noch einmal;
+- veröffentlicht, aber `main` nicht vorgespult oder Worktree noch da: die genannten Befehle im Haupt-Checkout.
 
 Das Veröffentlichen ist damit erledigt. „Umsetzen“, „los“ und „mach fertig“ schließen es ein – auch bei größeren
 Umbauten: der Besitzer kann nur testen, was online ist (2026-12-21). Einen Zweig stehen lassen nur mit echtem Grund (etwa
@@ -119,7 +122,8 @@ Hat die Übernahme das Werkzeug (`tools/`, `tools/lilypond/`), das Startseiten-M
 geschütztes Stück in `docs/`, danach sofort `gh workflow run veroeffentlichen.yml -R tgd1975/vanillekipferl-combo-privat` und mit `gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status`
 abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Vor einem eigenen Commit direkt auf `main` `git pull` (die Action pusht ins öffentliche `main`).
 
-Danach den öffentlichen Zweig wie oben übernehmen (nur README-Zeile und `TODO.md`; den Commit des Bots holt der Befehl selbst) und die
+Danach den öffentlichen Zweig wie oben übernehmen (nur die README-Zeile; den Commit des Bots holt der Befehl selbst; bringt er nichts,
+Worktree und Zweig entfernen und eine TODO-Zeile selbst auf `main` abhaken) und die
 Auslieferung der Seite kontrollieren (Skill `veroeffentlichen`, „Kontrolle nach dem Push“). Prüfer und Notenlektor bekommen beide Zweige und Worktrees genannt und prüfen an einer
 offenen Scratch-Fassung (`--docs`); das Passwort liest die Regie so wenig wie die Agenten (nie `cat geheim.toml`).
 
@@ -130,7 +134,7 @@ offenen Scratch-Fassung (`--docs`); das Passwort liest die Regie so wenig wie di
 - Sofort melden, wenn etwas aus dem Konzept nachweislich nicht geht – mit Beleg und Vorschlag, und das Konzept
   anpassen.
 - Nie „läuft beim Umsetzer, hier fertig“ sagen, solange das Ziel nicht erreicht ist.
-- Am Ende: Schritte in `TODO.md` abgehakt und nach „Erledigt“ verschoben, im Konzept „Umgesetzt am …“ mit
+- Am Ende: Schritte in `TODO.md` abgehakt (`--erledigt` beim Übernehmen), im Konzept „Umgesetzt am …“ mit
   Abweichungen, was dauerhaft gilt im README. **Beim letzten Schritt eines Konzepts** wandert es nach Skill `konzept`
   mit `git mv` von `konzept/offen/` nach `konzept/erledigt/` (Statuszeile „umgesetzt“, alle Verweise nachgezogen) –
   als letzter Commit der Umsetzung. Was nur der Besitzer prüfen kann – echtes Instrument, echtes

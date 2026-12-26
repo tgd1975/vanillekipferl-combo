@@ -254,13 +254,14 @@ Stempel auf `main` und mit `VK_STEMPEL=streng`, sonst nur, dass er in sich stimm
 Ein Zweig kommt mit einem Befehl online, im Haupt-Checkout auf `main`:
 
 ```sh
-python3 tools/uebernehmen.py <zweig>     # --trocken: nur die Vorprüfung
+python3 tools/uebernehmen.py <zweig> [--erledigt TD-<n> "<Text>"]     # --trocken: nur Vorprüfung und Probe-Merge
 ```
 
-Er mergt, stempelt, prüft Stempel und ganze Suite an einer sauberen Kopie, pusht, wartet, bis Pages den neuen Stempel
-ausliefert, und entfernt Worktree und Zweig; nach roter Prüfung oder abgewiesenem Push setzt derselbe Aufruf fort
-(Näheres im Kopf der Datei, Test `tests/uebernehmen.test.mjs`). Vor einem Commit direkt auf `main`, der `docs/` ändert:
-`python3 tools/stempel.py`. Geschützte Stücke stempelt und pusht die Action des privaten Repos (oben).
+Er mergt, hakt die genannten Zeilen in `TODO.md` ab, stempelt und prüft Stempel und ganze Suite – alles in einer
+Wegwerf-Kopie, bis zum Push bleibt das lokale `main` unverändert –, pusht den geprüften Stand, spult `main` vor, wartet,
+bis Pages den neuen Stempel ausliefert, und entfernt Worktree und Zweig. Nach rot, Konflikt oder abgewiesenem Push ist
+nichts zurückzunehmen: derselbe Aufruf beginnt von vorn (Näheres im Kopf der Datei, Test `tests/uebernehmen.test.mjs`).
+Vor einem Commit direkt auf `main`, der `docs/` ändert: `python3 tools/stempel.py`. Geschützte Stücke stempelt und pusht die Action des privaten Repos (oben).
 
 ## Gestaltung
 

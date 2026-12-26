@@ -101,9 +101,9 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
    dunkel, Platz für den Streifen über jeder Notenzeile, nichts überlappt.
 7. **Texte für die Spielenden:** Deutsch, österreichisch (Jänner, Beistrich, „ein 7er“), freundlich und kurz –
    es üben auch Kinder; deutsche Tonnamen (H und B). Fehlermeldungen sagen, was zu tun ist.
-8. **Projektregeln:** Commit-Texte auf Deutsch im Stil des Verlaufs; `TODO.md`: Schritt eingetragen oder mit Datum
-   abgehakt und nach „Erledigt“ verschoben, die Kopfzeile „Nächste Kennung“ unberührt (Kennungen vergibt die Regie
-   auf `main`), nichts gelöscht, was nur der Besitzer tun kann unter „Für dich“; README aktuell; keine Aufnahme einer Stimme im Diff
+8. **Projektregeln:** Commit-Texte auf Deutsch im Stil des Verlaufs; der Zweig ändert `TODO.md` **nicht** (die Regie
+   hakt beim Übernehmen ab) – sonst [sollte]; der Bericht nennt den Text der erledigten Zeile, und was nur der Besitzer
+   tun kann, steht unter „Neu für TODO.md“; README aktuell; keine Aufnahme einer Stimme im Diff
    (`tests/proben/`), wenn der Auftrag kein Ja des Besitzers nennt.
 9. **Letzter Schritt eines Konzepts:** Liegt die Konzeptdatei nach Skill `konzept` in `konzept/erledigt/` (per
    `git mv`, die Geschichte erhalten – `git diff --stat -M`), steht in der Statuszeile „umgesetzt“ mit Datum, steht im

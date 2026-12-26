@@ -74,7 +74,7 @@ eine Probe daneben liegt. Lesen:
 5. Grenzen der Regeln stammen aus dem Konzept (`konzept/erledigt/trainer.md`, Abschnitte 6.2 und 6.3). Wird eine geändert,
    dort nachziehen.
 6. Weiter mit dem Skill `veroeffentlichen` und den Besitzer bitten, denselben Ton auf der
-   Seite noch einmal zu probieren – als Zeile in `TODO.md`.
+   Seite noch einmal zu probieren – als Zeile in `TODO.md` (ein Umsetzer nennt sie im Bericht).
 
 ## Aufnahmen und das öffentliche Repo
 
