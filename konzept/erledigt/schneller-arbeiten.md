@@ -1,6 +1,6 @@
 # Konzept: Schneller arbeiten
 
-Stand: 2026-12-26 · Status: **in Umsetzung (Stufe 1, 2 und 4 von 4 fertig, Stufe 3 läuft)** · betrifft `tools/`, `tests/`, `.claude/agents/`,
+Stand: 2026-12-26 · Status: **umgesetzt** (Stufe 1–4, TD-100 bis TD-103, 2026-12-26) · betrifft `tools/`, `tests/`, `.claude/agents/`,
 `.claude/skills/`, `.claude/settings.json`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
@@ -68,10 +68,10 @@ Ausgewertet wurden die Protokolle von 10 Umsetzer- und 9 Prüfer-Läufen, die We
 - Ein Befehl `tools/schranke.py` prüft in einem Aufruf alles, was sich rechnen lässt, und wählt nach den geänderten
   Dateien aus: Tests (die schnellen immer, die langsamen nach Bereich), Neubau-Vergleich nur bei Noten oder Werkzeug,
   Layout-Prüfung nur der berührten Seiten, Form von `TODO.md`, Übernehmbarkeit nach `main`.
-- Das Ergebnis wird je Git-Stand (Baum-Kennung) gemerkt. Wer denselben Stand noch einmal prüft – Prüfer, Regie,
-  Übernahme-Befehl –, bekommt das Ergebnis sofort. Die ganze Suite läuft damit einmal je Stand.
-- Die Schranke stuft den Diff ein: „klein“ (wenige Zeilen, kein Werkzeug, keine Erkennung oder Bewertung, keine Noten,
-  keine neue Datei) oder „größer“. Die Einstufung steht im Bericht. Bei „klein“ entfällt der Prüfer: die Regie liest
+- Grünes wird je Inhalt gemerkt (Stempel und `TODO.md` weggerechnet), höchstens 7 Tage. Wer denselben Stand noch einmal
+  prüft – Prüfer, Regie, Übernahme-Befehl –, bekommt das Ergebnis sofort. Rotes wird nie gemerkt.
+- Die Schranke stuft den Diff ein: „klein“ (wenige Zeilen unter `docs/`, `tests/`, `konzept/` oder in der Doku; keine
+  Erkennung, Bewertung, Mikrofon-Aufnahme oder Passwortabfrage, keine Noten, keine neue Datei) oder „größer“. Die Einstufung steht im Bericht. Bei „klein“ entfällt der Prüfer: die Regie liest
   Diff und Bilder selbst (E-2). Bei „größer“ und immer, wenn die Schranke nicht einstufen kann, prüft der Prüfer.
 - Der Prüfer rechnet nichts mehr selbst: Er liest das Ergebnis der Schranke und prüft, was Urteil braucht.
 
@@ -109,3 +109,32 @@ Entschieden am 2026-12-26 (Antworten im Chat). Offen ist nichts mehr.
 Von der Regie entschieden (Technik): Namen und Sprache der Werkzeuge (`tools/schranke.py`, `tools/uebernehmen.py`,
 Python wie `tools/stempel.py`); das Ergebnis der Schranke liegt unter `.git/`, nicht im Arbeitsbaum; die Sperre für
 schwere Läufe ist eine Datei-Sperre am Rechner.
+
+## 6 Umgesetzt am 2026-12-26
+
+Alle vier Stufen sind auf `main`. Gemessen:
+
+| Was | vorher | jetzt |
+|---|---|---|
+| Layout-Prüfung ganz | 21 min | 4 min, unter starker Last bis 6½ min |
+| Ganze Testsuite | 65 s | 63 s bei rund 90 Tests mehr; `--schnell` 17 s |
+| Übernahme eines Zweigs | sechs bis zehn Runden der Regie | ein Befehl; 1:44 min bei Stufe 4, davon 101 s Suite |
+| Übernahme eines schon geprüften Stands | – | 2 s (Wegwerf-Repo), dazu das Warten auf Pages |
+| Zweiter Aufruf der Schranke | – | unter 2 s |
+
+Noch nicht gemessen ist das Ziel selbst: eine kleine Änderung an der Seite in 8 bis 12 Minuten online.
+
+Abweichungen von der Planung:
+
+- **Suite 63 s statt unter 45 s** (Stufe 4): Sie braucht rund 770 s Rechenzeit, auf diesem Rechner sind das allein schon
+  gut 40 s. Weiter teilen hilft nicht, dafür müssten die Tests weniger rechnen. Auch `tests/rhythmus.test.mjs` ist geteilt.
+- **Übernahme in einer Wegwerf-Kopie** (Stufe 2): Merge, Stempel und Prüfung geschehen nicht auf `main`. Sonst läge nach
+  einer roten Prüfung der rote Stand dort, und der nächste Push veröffentlichte ihn. `TODO.md` ändert nur die Regie
+  (`--erledigt`), sonst kollidierten zwei Zweige immer unter „Erledigt“.
+- **Die Schranke prüft eine saubere Kopie** (Stufe 3), nicht den Worktree: eine ignorierte Datei dort machte einen Stand
+  grün, der online kaputt wäre. Geschützte Stücke kann sie nicht bauen, das steht unter „Nicht geprüft“ und hält nichts an.
+- **Ändert ein Zweig die Prüf-Werkzeuge selbst**, läuft bei der Übernahme zusätzlich die ganze Suite. Ändert er, *wie* der
+  Stempel gerechnet wird, ist er dort immer rot und muss von Hand übernommen werden.
+- **Bekannte Grenze:** Eine Änderung an einer überall geladenen Datei (`kopf.css`) kostet beim ersten Mal rund 6 min, weil
+  alle Seiten gemessen werden. Gegen absichtliches Umgehen (eine Datei in `tools/`, die ein Python-Modul verdeckt,
+  Testfilter in `NODE_OPTIONS`) ist die Schranke nicht gebaut.

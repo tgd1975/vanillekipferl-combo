@@ -101,8 +101,9 @@ im Text wird zu `’` (für die Shell kein Anführungszeichen); muss es das gera
 
 Der Befehl macht alles in einem: Vorprüfung, Merge, TODO-Zeile abhaken (`--erledigt`, mit dem Text aus dem Bericht des
 Umsetzers, mehrfach möglich; meldet er eine Überschrift ohne offene Zeile, entfernt sie die Regie danach auf `main`),
-Versionsstempel, Prüfung (die Schranke, mit strengem Stempel; was am selben Inhalt schon geprüft ist, etwa im Zweig bei
-unbewegtem `main`, läuft nicht noch einmal) – all das in einer Wegwerf-Kopie –, dann Push, `main` vorspulen,
+Versionsstempel, Prüfung (die Schranke, mit strengem Stempel; was am selben Inhalt schon grün war, etwa im Zweig bei
+unbewegtem `main`, läuft nicht noch einmal, Rotes immer; ändert der Zweig die Prüf-Werkzeuge selbst, läuft dazu die ganze
+Suite) – all das in einer Wegwerf-Kopie –, dann Push, `main` vorspulen,
 Kontrolle, dass Pages den neuen Stempel ausliefert, Worktree und Zweig entfernen (Schritte und Rückgabewerte im Kopf der
 Datei). Bis zum Push bleibt `main`, wie es ist; bei Abbruch ist nichts zurückzunehmen, und er sagt, was zu tun ist:
 

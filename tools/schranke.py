@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Die Schranke: prüft in einem Aufruf, was sich am Stand dieses Worktrees rechnen lässt, merkt das Ergebnis je Stand und
-stuft den Diff ein (Konzept konzept/offen/schneller-arbeiten.md, Abschnitt 3.3; Entscheidung E-2).
+stuft den Diff ein (Konzept konzept/erledigt/schneller-arbeiten.md, Abschnitt 3.3; Entscheidung E-2).
 
     python3 tools/schranke.py            # prüfen; was am selben Inhalt schon grün war, kommt aus dem Gemerkten
     python3 tools/schranke.py --neu      # auch Grünes neu prüfen (etwa nach einem Update von Chrome, Playwright oder LilyPond)
