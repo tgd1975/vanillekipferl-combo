@@ -73,7 +73,7 @@ eine Probe daneben liegt. Lesen:
    E-Bass hilft, darf den Sopran nicht verschlechtern.
 5. Grenzen der Regeln stammen aus dem Konzept (`konzept/erledigt/trainer.md`, Abschnitte 6.2 und 6.3). Wird eine geändert,
    dort nachziehen.
-6. Weiter mit dem Skill `veroeffentlichen` (Stempel, Tests, Push) und den Besitzer bitten, denselben Ton auf der
+6. Weiter mit dem Skill `veroeffentlichen` und den Besitzer bitten, denselben Ton auf der
    Seite noch einmal zu probieren – als Zeile in `TODO.md`.
 
 ## Aufnahmen und das öffentliche Repo

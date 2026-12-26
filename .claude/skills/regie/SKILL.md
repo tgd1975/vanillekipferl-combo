@@ -10,10 +10,11 @@ setzt nicht selbst um – das macht der günstigere Agent `umsetzer` (Sonnet). E
 starten; deshalb liegt die Regie immer im Haupt-Chat.
 
 Anders als in Projekten mit Pull Requests gibt es hier keine CI: Geprüft wird lokal, und `main` ist zugleich die
-veröffentlichte Seite. Deshalb liefert der Umsetzer nur einen Zweig; übernehmen und pushen macht die Regie.
+veröffentlichte Seite. Deshalb liefert der Umsetzer nur einen Zweig; übernehmen und pushen macht die Regie, mit
+`python3 tools/uebernehmen.py <zweig>`.
 
 Auch Kleinigkeiten (ein Tippfehler, eine Bundangabe, eine Farbe, ein Verweis) gehen an den `umsetzer`, solange der
-Haupt-Chat auf Fable oder Opus läuft: Stempeln, Testen und die Kontrolle nach dem Push kosten dort ein Vielfaches
+Haupt-Chat auf Fable oder Opus läuft: Umsetzen, Testen und Ansehen kosten dort ein Vielfaches
 (Besitzer, 2026-12-21). Bei einer Kleinigkeit entfällt nur der `pruefer` – die Regie liest das Delta selbst.
 Ausnahme: reine Text-Kleinigkeiten aus den Befunden nach einer Freigabe (Abschnitt 3).
 
@@ -33,19 +34,18 @@ dem Bau bleibt, bis dieser abgelegt ist (anders als in Abschnitt 4).
 - Schritte aus dem Konzept unter `konzept/offen/<name>.md` (Abschnitt „Stufen der Umsetzung“; Konzepte entstehen und
   wechseln die Ablage nach Skill `konzept`) oder aus dem Auftrag; je Schritt ein Zweig. Fehlt dem Konzept noch eine
   Entscheidung, zuerst Skill `entscheidungsrunde`, nicht umsetzen. Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
-- Schritte in `TODO.md` eintragen, sobald die Umsetzung beginnt: Zeilen
-  `- [ ] TD-<n> - **Stufe 5 (Klavier-Tonhöhe):** … *(Chat)*`, Kopfzeile „Nächste Kennung“ hochzählen. Das geht
-  mit dem Zweig des Umsetzers mit.
-- **Nacheinander ist der Normalfall.** Jede Änderung unter `docs/` ändert den Versionsstempel in denselben
-  Dateien; zwei Zweige mit `docs/` kollidieren dort immer. Gleichzeitig nur, wenn höchstens einer `docs/` berührt
-  (auch nicht über `tools/lied.py`) und sie sonst keine Datei teilen, `TODO.md` eingeschlossen.
+- Schritte in `TODO.md` eintragen, sobald die Umsetzung beginnt, **auf `main`, vor dem Start**: Zeilen
+  `- [ ] TD-<n> - **Stufe 5 (Klavier-Tonhöhe):** … *(Chat)*`, Kopfzeile „Nächste Kennung“ hochzählen, gleich
+  committen und pushen (vorher `git pull`). Die Kennung steht im Auftrag; der Umsetzer hakt nur seine Zeile ab.
+- **Gleichzeitig geht, was keine Datei teilt.** Zweige stempeln nicht, `docs/` allein ist kein Hindernis mehr. In
+  `README.md` und `TODO.md` kollidieren nur benachbarte Zeilen (dann bricht die Übernahme ab).
 - Vor dem Start `git status` im Haupt-Checkout: uncommittete Änderungen dort gehören einem anderen Chat oder dem
   Besitzer. Nicht anfassen, nicht stashen; berührt der Schritt dieselben Dateien, das dem Besitzer sagen und warten.
 
 ## 2. Beauftragen
 
 Agent-Aufruf mit `subagent_type: umsetzer` (läuft im Hintergrund). Der Auftrag enthält nur das Fachliche;
-Worktree, Stempel, Tests, Ablauf und Bericht stehen in der Definition des Agents.
+Worktree, Tests, Ablauf und Bericht stehen in der Definition des Agents.
 
 ```text
 Schritt: Stufe 5 (Klavier-Tonhöhe) aus konzept/offen/trainer.md, Abschnitte 6.5 und 7.
@@ -73,7 +73,8 @@ Meldet der Umsetzer „Halt“ (Zweig grün):
    Regie liest das Delta selbst gegen (`git diff <vorher>..<zweig>`), höchstens der Prüfer eng auf die offenen
    Punkte.
 5. **Reine Text-Befunde nach einer Freigabe** in Markdown-Doku (`README.md`, `konzept/`, `.claude/`, `TODO.md`) und in
-   Code-Kommentaren außerhalb von `docs/` zieht die Regie bei der Übernahme selbst nach (Abschnitt 4) – nie Noten,
+   Code-Kommentaren außerhalb von `docs/` zieht die Regie selbst nach: im Worktree des Zweigs, dort committet, vor der
+   Übernahme (Abschnitt 4) – nie Noten,
    `lied.toml`, `besetzung.toml`, Texte der Seite oder Code. Alle anderen Befunde gehen an den Umsetzer (Punkt 3).
 
 Fragen des Umsetzers, die nur der Besitzer beantworten kann: sammeln und in einem Formular stellen
@@ -81,15 +82,26 @@ Fragen des Umsetzers, die nur der Besitzer beantworten kann: sammeln und in eine
 
 ## 4. Übernehmen und veröffentlichen
 
-Sobald der Zweig freigegeben ist, im Haupt-Checkout:
+Sobald der Zweig freigegeben ist, im Haupt-Checkout auf `main`:
 
 ```sh
-git status --short                      # fremde uncommittete Änderungen? Dann nur mergen, wenn sie keine Datei des Zweigs berühren
-git merge <kurzname>                    # Vorspulen, wenn möglich; Konflikte nur in ?v=-Stempeln: eine Seite nehmen, gleich neu stempeln
-                                        # Text-Kleinigkeiten aus Abschnitt 3 jetzt nachziehen und committen
-python3 tools/stempel.py && node --test tests/*.test.mjs
-git worktree remove ../vanillekipferl-combo-<kurzname> && git branch -d <kurzname>
+python3 tools/uebernehmen.py <kurzname>            # mit --trocken: nur die Vorprüfung, sagt, was geschähe
 ```
+
+Der Befehl macht alles in einem: Vorprüfung, Merge, Versionsstempel, Prüfung (Stempel und ganze Suite an einer sauberen
+Kopie des gemergten Stands), Push, Kontrolle, dass Pages den neuen Stempel ausliefert, Worktree und Zweig entfernen
+(Schritte und Rückgabewerte im Kopf der Datei). Bei Abbruch sagt er, was zu tun ist:
+
+- fremde uncommittete Änderungen, die den Zweig oder den Stempel betreffen: nicht anfassen, nicht stashen – dem Besitzer
+  sagen und warten;
+- Konflikt (mehr als Stempel) oder rote Prüfung: an den Umsetzer (`git merge main` im Worktree, beheben), dann
+  denselben Befehl noch einmal;
+- abgewiesener Push: denselben Befehl noch einmal.
+
+Das Veröffentlichen ist damit erledigt. „Umsetzen“, „los“ und „mach fertig“ schließen es ein – auch bei größeren
+Umbauten: der Besitzer kann nur testen, was online ist (2026-12-21). Einen Zweig stehen lassen nur mit echtem Grund (etwa
+Noten, die nicht frei sind); das Ausprobieren mit echtem Mikrofon oder Instrument kommt nach dem Veröffentlichen als
+Zeile unter „Für dich“.
 
 **Geschütztes Stück** (Quellen im privaten Repo, Konzept `konzept/erledigt/geschuetzte-stuecke.md`, E-9): der Umsetzer meldet zwei Zweige. Ein geschütztes Stück ist
 **veröffentlicht, wenn seine Quellen auf `main` des privaten Repos liegen und die Action dort grün durchgelaufen ist** – niemand verschlüsselt lokal ins öffentliche
@@ -105,20 +117,11 @@ git -C ../vanillekipferl-combo fetch && git -C ../vanillekipferl-combo log --one
 
 Hat die Übernahme das Werkzeug (`tools/`, `tools/lilypond/`), das Startseiten-Markup (`stueck_block`), das Datenformat oder `schutz.js` geändert und liegt schon ein
 geschütztes Stück in `docs/`, danach sofort `gh workflow run veroeffentlichen.yml -R tgd1975/vanillekipferl-combo-privat` und mit `gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status`
-abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Vor eigenem Stempeln und Pushen `git pull` (die Action pusht ins öffentliche `main`).
+abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Vor einem eigenen Commit direkt auf `main` `git pull` (die Action pusht ins öffentliche `main`).
 
-Danach den öffentlichen Zweig wie oben übernehmen (nur README-Zeile und `TODO.md`; vorher `git pull`, denn der Bot hat `main` weitergeschoben) und die
-Auslieferung kontrollieren (Skill `veroeffentlichen`, „Kontrolle nach dem Push“). Prüfer und Notenlektor bekommen beide Zweige und Worktrees genannt und prüfen an einer
+Danach den öffentlichen Zweig wie oben übernehmen (nur README-Zeile und `TODO.md`; den Commit des Bots holt der Befehl selbst) und die
+Auslieferung der Seite kontrollieren (Skill `veroeffentlichen`, „Kontrolle nach dem Push“). Prüfer und Notenlektor bekommen beide Zweige und Worktrees genannt und prüfen an einer
 offenen Scratch-Fassung (`--docs`); das Passwort liest die Regie so wenig wie die Agenten (nie `cat geheim.toml`).
-
-Ändert das Stempeln nach dem Merge noch Dateien, kommt das als eigener kleiner Commit dazu. Liegen im
-Haupt-Checkout fremde Änderungen unter `docs/`, meldet der Stempel sie als veraltet – dann den Stempel am
-gemergten Stand in einer sauberen Kopie prüfen (`git archive main`), nicht fremde Dateien mitstempeln.
-
-Dann pushen nach Skill `veroeffentlichen` (mit der Kontrolle, dass Pages den neuen Stempel ausliefert). „Umsetzen“,
-„los“ und „mach fertig“ schließen das Veröffentlichen ein – auch bei größeren Umbauten: der Besitzer kann nur testen,
-was online ist (2026-12-21). Einen Zweig stehen lassen nur mit echtem Grund (etwa Noten, die nicht frei sind); das
-Ausprobieren mit echtem Mikrofon oder Instrument kommt nach dem Veröffentlichen als Zeile unter „Für dich“.
 
 ## 5. Melden
 
@@ -130,5 +133,5 @@ Ausprobieren mit echtem Mikrofon oder Instrument kommt nach dem Veröffentlichen
 - Am Ende: Schritte in `TODO.md` abgehakt und nach „Erledigt“ verschoben, im Konzept „Umgesetzt am …“ mit
   Abweichungen, was dauerhaft gilt im README. **Beim letzten Schritt eines Konzepts** wandert es nach Skill `konzept`
   mit `git mv` von `konzept/offen/` nach `konzept/erledigt/` (Statuszeile „umgesetzt“, alle Verweise nachgezogen) –
-  als letzter Commit der Umsetzung; liegt ein Verweis unter `docs/`, mit Stempel. Was nur der Besitzer prüfen kann – echtes Instrument, echtes
+  als letzter Commit der Umsetzung. Was nur der Besitzer prüfen kann – echtes Instrument, echtes
   Mikrofon, Firefox, Handy –, als Zeile unter „Für dich“ in `TODO.md` und im Block „Für dich“ der Antwort.

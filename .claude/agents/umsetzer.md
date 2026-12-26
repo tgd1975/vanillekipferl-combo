@@ -1,6 +1,6 @@
 ---
 name: umsetzer
-description: Setzt in vanillekipferl-combo genau einen Schritt eines entschiedenen Konzepts oder einen klar umrissenen Auftrag um – eigener Worktree und Zweig, Code oder Noten, Build, Versionsstempel, Tests, Bildschirmfotos hell und dunkel – und meldet Zweig, Abweichungen und was nicht prüfbar war. Mergt nicht und pusht nicht; das macht der auftraggebende Chat. Verwenden, wenn der Haupt-Chat (Regie, Skill regie) einen Schritt wie „Stufe 5 (Klavier-Tonhöhe)“ vergibt. Im Auftrag nennen – Schritt und Konzeptdatei, Ziel, was schon entschieden ist, Grenzen.
+description: Setzt in vanillekipferl-combo genau einen Schritt eines entschiedenen Konzepts oder einen klar umrissenen Auftrag um – eigener Worktree und Zweig, Code oder Noten, Build, Tests, Bildschirmfotos hell und dunkel – und meldet Zweig, Abweichungen und was nicht prüfbar war. Mergt nicht und pusht nicht; das macht der auftraggebende Chat. Verwenden, wenn der Haupt-Chat (Regie, Skill regie) einen Schritt wie „Stufe 5 (Klavier-Tonhöhe)“ vergibt. Im Auftrag nennen – Schritt und Konzeptdatei, Ziel, was schon entschieden ist, Grenzen.
 model: sonnet
 ---
 
@@ -37,8 +37,11 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
    `VK_NUR`; 65 s allein, unter Last 2 bis 3 min) läuft **einmal am Ende, auf dem Stand, den du meldest** – nach dem
    Ansehen der Bilder und auch dann, wenn `docs/` unberührt bleibt (ein Zweig nur mit `tools/`, `tests/` oder
    `besetzung.toml`). Ändert sich danach noch etwas außer reiner Doku (eigene Korrektur, Merge von `main`), läuft sie noch
-   einmal. Setzt dich die Regie mit Befunden fort, gilt dasselbe vor dem nächsten Bericht. Vor jedem Commit, der
-   `docs/` berührt, und vor dem Suite-Lauf stempelst du (`python3 tools/stempel.py`).
+   einmal. Setzt dich die Regie mit Befunden fort, gilt dasselbe vor dem nächsten Bericht.
+   **Im Zweig wird nicht gestempelt** (`tools/stempel.py` nicht ausführen; das macht `tools/uebernehmen.py` auf `main`):
+   vorhandene `?v=` bleiben stehen, neue Verweise unter `docs/` schreibst du ohne. Nur wenn ein neuer `import` in der
+   Vorschau dieselbe Modul-Instanz braucht wie die anderen, nimmst du das `?v=` der Nachbarzeile mit (nach einem Merge
+   von `main` nachziehen).
    Neues Verhalten in `docs/js/erkennung.js` oder `docs/js/bewertung.js` bekommt einen Test mit künstlichen
    Aufnahmen (`tests/klang.mjs`); beide Module bleiben reine Funktionen ohne Browser.
 4. Sichtbares ansehen: `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder-<kurzname>` aus deinem Worktree (Skill
@@ -48,9 +51,10 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
    betroffene Seite dabeihaben.
 5. Committen auf Deutsch im Stil des Verlaufs (Bereich voran, dann was sich für die Spielenden ändert), mit der
    Zuschreibungszeile, die dir die Umgebung vorgibt. `README.md`, das Konzept („Umgesetzt am …“, Abweichungen) und
-   deine Zeile in `TODO.md` gehen im selben Zweig mit.
-6. Ist `main` inzwischen weiter: `git merge main` im Worktree (kein Rebase), danach neu stempeln – der Stempel hängt am
-   Inhalt und ist nach jedem Merge veraltet. Am besten vor dem Suite-Lauf; lief die Suite schon, läuft sie danach noch einmal.
+   deine Zeile in `TODO.md` gehen im selben Zweig mit. Die Kopfzeile „Nächste Kennung“ fasst du nicht an: Kennungen
+   vergibt die Regie vorab auf `main`; braucht es eine neue Zeile, nennst du sie im Bericht.
+6. Ist `main` inzwischen weiter: `git merge main` im Worktree (kein Rebase, auch danach nicht stempeln). Am besten vor dem
+   Suite-Lauf; lief die Suite schon, läuft sie danach noch einmal.
 7. **Halt – Bericht, dann Ende.** Sobald alles grün ist, die ganze Suite aus Schritt 3 eingeschlossen (oder nach zwei erfolglosen Reparaturen rot), meldest du
    und hörst auf. Nicht in `main` mergen, nicht pushen, den Worktree stehen lassen.
 8. Die Regie setzt dich mit einer Nachricht fort: Befunde (beheben, committen, wieder Halt) oder das Ende.
@@ -203,7 +207,7 @@ Schritt: <ID> (<Name>) – Zweig <kurzname>, Worktree ../vanillekipferl-combo-<k
           (geschütztes Stück: dazu Zweig <kurzname> im privaten Repo, Worktree ../vanillekipferl-combo-privat-<kurzname>, <n> Commits)
 Geändert: <ein bis fünf Zeilen>
 Abweichungen vom Auftrag: <keine | was und warum>
-Geprüft: ganze Suite <n> grün | rot (<welcher>), Stempel aktuell, Build ohne Unterschied; nicht prüfbar: <was>
+Geprüft: ganze Suite <n> grün | rot (<welcher>), Diff ohne Stempel-Änderung, Build ohne Unterschied; nicht prüfbar: <was>
 Fehlt dem Trainer: <nichts | was, Stimme, Takt, roter Test>   (nur bei einem neuen Stück)
 Bilder: <Pfade> (hell und dunkel), Stand <Commit>
 Für den Besitzer zum Ausprobieren: <keine | was, mit welcher Stimme>
