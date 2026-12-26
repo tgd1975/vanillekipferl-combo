@@ -193,7 +193,8 @@ Welche Dateien „langsam“ sind, steht dort in `LANGSAM`. **Schwere Läufe ste
 Layout-Prüfung laufen höchstens eine zur selben Zeit, über alle Worktrees und Chats (Datei-Sperre
 `/tmp/vanillekipferl-schwerer-lauf.lock`, `flock`); wer warten muss, sagt das in einer Zeile. Einzelne Dateien, `--schnell`,
 `tools/bilder.cjs` und ein `node --test` von Hand warten nicht. Lange Testdateien sind geteilt, damit sie gleichzeitig laufen
-(`tests/zu-spaet*.test.mjs`, Gemeinsames in `tests/zu-spaet-helfer.mjs`).
+(`tests/zu-spaet*.test.mjs`, `tests/rhythmus*.test.mjs`, Gemeinsames in `tests/zu-spaet-helfer.mjs` und
+`tests/rhythmus-helfer.mjs`).
 
 Nur ein Stück prüfen (`VK_NUR=<kennung>`, etwa während man es anlegt): Die Tests über alle Stücke nehmen dann nur dieses,
 die Ausgabe nennt „nur Stück <kennung>“. Ist genau dieses Stück nicht geladen (falsche Kennung, Passwort fehlt, `VK_DOCS`
@@ -226,7 +227,7 @@ einzelne verspätete Töne (Tests in `tests/zu-spaet*.test.mjs`), die Verzögeru
 
 Jede Note bekommt zwei Urteile (Zeit und Ton), jede Pause eines; unter dem Ergebnis steht „Rhythmus … · Töne …“, für die
 Sterne zählt der Rhythmus doppelt, ab einem halben Schlag daneben ist rot und der Abstand steht in Notenwerten (Konzept,
-Abschnitt 6.3; Tests in `tests/rhythmus.test.mjs`).
+Abschnitt 6.3; Tests in `tests/rhythmus*.test.mjs`).
 
 Die Rechnungen um Takt und Zeit der Übungsseite (Takt 1 = erster voller Takt, „Auftakt“, Einzählen, Metronom-Betonung,
 Einrasten, Tempo-Bereich) und die Schlüssel der gemerkten Einstellungen je Stück und Stimme samt einmaliger Übernahme

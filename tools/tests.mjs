@@ -20,6 +20,7 @@ const LANGSAM = [
   "trainer", "mundharmonika", "schnelle-noten", "stimmlage", "leise", "ueberlappung", "film-pruefen",
   "mikro-abbruch", "mikro-wiederverbinden",
   "zu-spaet", "zu-spaet-stille-nacht", "zu-spaet-ausgelassen-1", "zu-spaet-ausgelassen-2",
+  "rhythmus", "rhythmus-pausen", "rhythmus-ohne",
 ];
 
 const angaben = process.argv.slice(2);
