@@ -55,6 +55,7 @@ seinen Server selbst auf einem freien Port und beendet ihn wieder (der Server vo
 und Chrome selbst und installiert nichts. An der Repo-Wurzel:
 
 ```sh
+node tools/bilder.cjs --geaendert --ziel <Scratchpad>/bilder                          # nur, was der Zweig unter docs/ berührt
 node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder                            # aus docs/
 node tools/bilder.cjs <kennung> --docs <Scratchpad>/seite/docs --ziel <Scratchpad>/bilder   # aus einer Kopie (geschützte Stücke, Probestück)
 ```
@@ -65,8 +66,19 @@ Seite) – alles hell und dunkel, groß (1280×900) und am Handy (390×844). Die
 Für „ganz“ wird das Fenster vergrößert: Was von der Fensterhöhe abhängt (z. B. die Kurve in `gesang/`), ist deshalb nur im ersten
 Bildschirm maßgeblich.
 
+**Zuerst den Bogen ansehen:** Jeder Aufruf legt je Schema `bogen-hell.png` und `bogen-dunkel.png` mit allen Bildern beschriftet an
+(bei vielen Bildern `bogen-hell-1.png` …) – meist reichen diese zwei; einzelne Bilder nur, wo etwas auffällt oder zu klein ist.
+Sehr hohe Bilder stehen darin in höchstens drei Spalten („nur der Anfang“: das Ganze im Einzelbild).
+
+**`--geaendert [<Basis>]`** (Vorgabe `main`) wählt die Seiten selbst: alles, was der Diff seit dem gemeinsamen Stand unter
+`docs/` berührt, auch nicht Committetes. Eine Datei betrifft jede Seite, die sie lädt (`style.css`, `kopf.css`, `js/…` also
+viele), die Daten eines Stücks die Startseite samt seinem Block, die Übungsseite und den Gesangstrainer; reine
+Versionsstempel zählen nicht. Ändert sich nichts Sichtbares, sagt es das und macht keine Bilder. Zustände nach einem Klick
+(Popup, Dialog) zeigt es nicht (`--seite` mit `--klick` dazu).
+
 | Angabe | Wirkung |
 |---|---|
+| `--geaendert [<Basis>]` | die vom Diff berührten Seiten (ohne `<kennung>`, `--stimmen`, `--blatt`; `--seite` kommt dazu) |
 | `--stimmen alt1,e-bass` | diese Stimmen statt je einer pro Art (`keine`: keine Übungsseite) |
 | `--blatt` · `--blatt partitur` | dazu das Notenblatt ohne Stimme |
 | `--seite gesang/` (mehrfach) | dazu diese Seite, Pfad ab `docs/`, mit `?…&…` in Anführungszeichen; ohne `<kennung>` nur diese Seiten |
@@ -93,7 +105,7 @@ Dann die Bilder mit Read ansehen – das Werkzeug urteilt nicht. Worauf schauen:
   verwenden (Skill `anthropic-skills:chrome-browser`) – oder der Besitzer probiert es selbst; dann als Zeile in den
   Block „Für dich“.
 - **Mikrofon:** Chrome ohne Fenster hat keines. Ob die Erkennung stimmt, prüfen die Tests
-  (`node --test tests/*.test.mjs`) mit künstlichen Aufnahmen und der Skill `probe-auswerten` mit echten.
+  (`node tools/tests.mjs`) mit künstlichen Aufnahmen und der Skill `probe-auswerten` mit echten.
 - **Gemerkter Stand:** Lernpfad, Aufnahmen und Mikrofon-Einstellungen liegen im `localStorage` des Browsers
   (Schlüssel `vk.…`). `tools/bilder.cjs` beginnt jede Seite leer; im Browser des Besitzers nichts davon löschen, ohne
   zu fragen.
@@ -109,8 +121,12 @@ laufenden. Playwright und Chrome findet es wie `tools/bilder.cjs` selbst (`tools
 Zwischenspeicher von `npx`; Chrome: `CHROME=<Pfad>` (dann nur dieses), sonst Playwrights eigenes, sonst `/usr/bin/google-chrome`, `/usr/bin/chromium`):
 
 ```sh
-node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer] [--seite <Teil des Namens>]
+node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
 ```
+
+Es misst mehrere Zustände gleichzeitig, jeden in einem eigenen Kontext (nichts gemerkt: was ein Zustand braucht, setzt er in
+`SEITEN` selbst), und gibt sie in der Reihenfolge der Liste aus. Ein ganzer Lauf (ohne `--nur`, `--seite`) steht am Rechner an
+wie die ganze Testsuite (`tools/tests.mjs`): höchstens ein schwerer Lauf gleichzeitig.
 
 Je Seite eine Zeile mit Höhe von Kopf, Kopf plus Schritt-Zeile und Leiste unten, „Titel 1 Zeile“, „Start im Bild“, Kacheln im
 Bild (Startseite hochkant, auch mit gemerktem `vk.zuletzt`: „weiter üben“ bzw. erste Kachelreihe im ersten Bild, Ende der Kacheln je Stück); darunter jede antippbare Fläche unter 44px Höhe und jedes Paar nebeneinanderliegender Flächen mit weniger als 8px

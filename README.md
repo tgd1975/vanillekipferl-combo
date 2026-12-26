@@ -183,8 +183,17 @@ Silbe oder Ersatz). Was nur für Stille Nacht gilt (Namen der Teile, Zweiklänge
 `tests/stille-nacht.test.mjs`; die Hilfen über alle Stücke in `tests/stuecke.mjs`:
 
 ```sh
-node --test tests/*.test.mjs
+node tools/tests.mjs              # die ganze Suite
+node tools/tests.mjs --schnell    # alles außer den langsamen Dateien, rund 15 s
+node tools/tests.mjs tests/trainer.test.mjs tests/leise.test.mjs     # nur diese Dateien
 ```
+
+`tools/tests.mjs` ruft `node --test` auf (Umgebungsvariablen wie `VK_NUR` und Angaben wie `--test-name-pattern=…` gehen durch).
+Welche Dateien „langsam“ sind, steht dort in `LANGSAM`. **Schwere Läufe stehen am Rechner an:** Die ganze Suite und eine ganze
+Layout-Prüfung laufen höchstens eine zur selben Zeit, über alle Worktrees und Chats (Datei-Sperre
+`/tmp/vanillekipferl-schwerer-lauf.lock`, `flock`); wer warten muss, sagt das in einer Zeile. Einzelne Dateien, `--schnell`,
+`tools/bilder.cjs` und ein `node --test` von Hand warten nicht. Lange Testdateien sind geteilt, damit sie gleichzeitig laufen
+(`tests/zu-spaet*.test.mjs`, Gemeinsames in `tests/zu-spaet-helfer.mjs`).
 
 Nur ein Stück prüfen (`VK_NUR=<kennung>`, etwa während man es anlegt): Die Tests über alle Stücke nehmen dann nur dieses,
 die Ausgabe nennt „nur Stück <kennung>“. Ist genau dieses Stück nicht geladen (falsche Kennung, Passwort fehlt, `VK_DOCS`
@@ -211,7 +220,7 @@ zusätzlich den spektralen Fluss (`fluss`), und „im Takt“ gilt für genau di
 erfundenen Stück in `tests/schnelle-noten.test.mjs`, Konzept [`konzept/erledigt/trainer.md`](konzept/erledigt/trainer.md) (Nachschärfung 2026-12-22).
 
 Richtig, aber zu spät gespielte Töne heißen „zu spät“, nicht „falsch“: `docs/js/zuordnung.js` findet den Versatz einer ganzen Aufnahme und
-einzelne verspätete Töne (Tests in `tests/zu-spaet.test.mjs`), die Verzögerung misst `verzoegerungMessen` in `docs/js/erkennung.js`
+einzelne verspätete Töne (Tests in `tests/zu-spaet*.test.mjs`), die Verzögerung misst `verzoegerungMessen` in `docs/js/erkennung.js`
 (`tests/mikrocheck.test.mjs`); Regeln im Konzept, Abschnitte 5.2 und 6.3.
 
 Die Rechnungen um Takt und Zeit der Übungsseite (Takt 1 = erster voller Takt, „Auftakt“, Einzählen, Metronom-Betonung,
@@ -250,7 +259,7 @@ und immer in der Inhaltsangabe unter „Werkzeuge“) und im Handbuch.
 
 Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: [`GESTALTUNG.md`](GESTALTUNG.md) –
 samt Abweichungen im Bestand (G-1 bis G-10; G-1 bis G-5, G-7 und G-8 behoben, Letzteres soweit es Kontrast betrifft) und einer Prüfliste für jede sichtbare Änderung.
-Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt. Bildschirmfotos macht `node tools/bilder.cjs <kennung>`: Startseite, Block des Stücks und je eine Stimme jeder Art, hell und dunkel, groß und am Handy (Skill `seite-ansehen`). Wie die beiden Prüfskripte sucht es Playwright und Chrome selbst (`tools/browser.cjs`; Playwright über `NODE_PATH`, sonst im Zwischenspeicher von `npx`); fehlt Playwright: `npx --yes playwright-core --version`. Die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs`. Die Startseite zeigt je Stück einen Block (vom Werkzeug erzeugt, neuestes Jahr offen, frühere Jahre unter „Frühere Jahre“) und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/erledigt/layout.md`](konzept/erledigt/layout.md), Skill `seite-ansehen`.
+Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt. Die Layout-Prüfung misst mehrere Zustände gleichzeitig, jeden in einem eigenen Kontext, und gibt sie in fester Reihenfolge aus. Bildschirmfotos macht `node tools/bilder.cjs <kennung>`: Startseite, Block des Stücks und je eine Stimme jeder Art, hell und dunkel, groß und am Handy (Skill `seite-ansehen`); `node tools/bilder.cjs --geaendert` fotografiert stattdessen nur die Seiten, die der Diff gegen `main` unter `docs/` berührt. Jeder Aufruf legt je Schema einen Bogen mit allen Bildern an (`bogen-hell.png`, `bogen-dunkel.png`). Wie die beiden Prüfskripte sucht es Playwright und Chrome selbst (`tools/browser.cjs`; Playwright über `NODE_PATH`, sonst im Zwischenspeicher von `npx`); fehlt Playwright: `npx --yes playwright-core --version`. Die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs`. Die Startseite zeigt je Stück einen Block (vom Werkzeug erzeugt, neuestes Jahr offen, frühere Jahre unter „Frühere Jahre“) und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/erledigt/layout.md`](konzept/erledigt/layout.md), Skill `seite-ansehen`.
 `tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/erledigt/kontrast.md`](konzept/erledigt/kontrast.md)).
 
 ## Konzepte
