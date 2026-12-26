@@ -62,8 +62,10 @@ HARMLOS_ENDUNG = (".md",)                                    # Doku, auch TODO.m
 HARMLOS_ORDNER = ("konzept/", ".claude/", "docs/handbuch/")  # Konzepte, Arbeitsweise, Handbuch-Seiten
 
 # Tests, die auch dann laufen, wenn die Suite aus dem Gemerkten kommt: sie lesen mehr als den Inhalt, über den die Kennung
-# geht (geschuetzt: den Git-Verlauf). Was Stempel liest, prüft die Zeile „Stempel“ selbst.
-FRISCH = ["tests/geschuetzt.test.mjs"]
+# geht – geschuetzt den Git-Verlauf; lagen und startseite, ob an bestimmten Verweisen ein Stempel steht (welcher, ist ihnen
+# gleich). Nachgeprüft mit der ganzen Suite an Kopien mit fremden bzw. ohne Stempel und mit zerschriebener TODO.md: sonst
+# ändert sich kein Ergebnis. Ob die Stempel aktuell sind, prüft die Zeile „Stempel“.
+FRISCH = ["tests/geschuetzt.test.mjs", "tests/lagen.test.mjs", "tests/startseite.test.mjs"]
 
 # Ändert sich davon etwas, sind alle Stücke, die Vorlage und das Probestück neu zu bauen
 NOTENWERKZEUG = ("tools/lied.py", "tools/karte.py", "tools/lochzeile.py", "tools/schutz.py", "besetzung.toml")
@@ -252,10 +254,11 @@ def pruefe_stempel(streng):
 def pruefe_todo(zweig_basis, zweig):
     """`zweig_basis`: gemeinsamer Stand mit main, gegen den ein Zweig TODO.md nicht ändern darf (auf main: None)."""
     datei = WURZEL / "TODO.md"
-    if not datei.is_file():
+    geaendert = zweig_basis and not git_ja("diff", "--quiet", zweig_basis, *([zweig] if zweig else []), "--", "TODO.md")
+    if not datei.is_file() and not geaendert:
         return Ergebnis("TODO.md", UNNOETIG, "keine TODO.md")
-    fehler = todo_fehler(datei.read_text(encoding="utf-8"))
-    if zweig_basis and not git_ja("diff", "--quiet", zweig_basis, *([zweig] if zweig else []), "--", "TODO.md"):
+    fehler = todo_fehler(datei.read_text(encoding="utf-8")) if datei.is_file() else []
+    if geaendert:
         fehler.append("der Zweig ändert TODO.md – die Zeile gehört in den Bericht, abgehakt wird bei der Übernahme")
     if fehler:
         return Ergebnis("TODO.md", ROT, fehler[0], zeilen=tuple(fehler[:10]))

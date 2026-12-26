@@ -375,6 +375,8 @@ print(schranke.gemerkt("k")["tests-ganz"]["status"])`;
 
   test("Form von TODO.md", async (t) => {
     const w = await welt(t);
+    const weg = await w.zweig("weg", (o) => rmSync(join(o, "TODO.md")));
+    assert.match(zeile(await w.schranke(weg, 1), "TODO.md"), /ROT.*der Zweig ändert TODO\.md/);
     const py = `
 import sys; sys.path.insert(0, "tools"); import schranke
 gut = open("TODO.md", encoding="utf-8").read()
