@@ -4,6 +4,7 @@
     python3 tools/uebernehmen.py <zweig>                             # übernehmen und veröffentlichen
     python3 tools/uebernehmen.py <zweig> --erledigt TD-7 '<Text>'    # dabei TD-7 in TODO.md abhaken (mehrfach möglich)
     python3 tools/uebernehmen.py <zweig> --trocken                   # Vorprüfung und Probe-Merge: was würde geschehen?
+    python3 tools/uebernehmen.py <zweig> --trotz-nicht-pruefbar      # veröffentlichen, obwohl die Schranke etwas nicht prüfen konnte
 
 Merge, TODO.md, Versionsstempel, Commit und Prüfung geschehen in einer **Wegwerf-Kopie** (`git worktree add --detach`),
 nie im Haupt-Checkout: Bis zum Push bleibt das lokale `main`, wie es ist. Nach rot, Konflikt, abgewiesenem Push oder
@@ -11,7 +12,9 @@ Strg+C ist nichts zurückzunehmen – derselbe Aufruf beginnt von vorn.
 
 Ablauf in sieben Schritten: Vorprüfung (main wird auf origin/main vorgespult) – Merge (Konflikte löst er nur, wenn sie
 allein von den `?v=`-Stempeln kommen; mit --erledigt wandert die TODO-Zeile nach „Erledigt“) – Versionsstempel als eigener
-Commit – Prüfung (Stempel streng und die ganze Suite) – Push des geprüften Stands, danach `main` im Haupt-Checkout
+Commit – Prüfung (tools/schranke.py: Stempel streng, TODO.md, Tests, bei Noten der Neubau, bei der Seite das Layout; was
+am selben Inhalt schon geprüft ist, etwa im Zweig bei unbewegtem main, läuft nicht noch einmal) – Push des geprüften Stands,
+danach `main` im Haupt-Checkout
 vorspulen – Kontrolle, dass Pages den neuen Stempel ausliefert – Worktree und Zweig entfernen. Fremde uncommittete
 Änderungen werden weder gestasht noch mitcommittet oder überschrieben; berühren sie eine Datei des Zweigs, eine zu
 stempelnde oder (mit --erledigt) TODO.md, bricht er vorher ab.
@@ -20,7 +23,7 @@ Rückgabewerte:
     0    erledigt (oder --trocken: es ginge)
     1    Vorprüfung oder Aufruf: nichts veröffentlicht (höchstens origin/… neu geholt und main vorgespult)
     2    Konflikt, der nicht nur aus Stempeln besteht: nichts veröffentlicht, main unverändert
-    3    Prüfung (oder Stempeln) rot: nichts veröffentlicht, main unverändert
+    3    Prüfung (oder Stempeln) rot oder nicht prüfbar: nichts veröffentlicht, main unverändert
     4    Push abgewiesen: nichts veröffentlicht, main unverändert
     5    veröffentlicht und aufgeräumt, aber Pages zeigt den neuen Stempel noch nicht
     6    veröffentlicht, aber Worktree oder Zweig stehen noch
@@ -33,7 +36,6 @@ import argparse
 import contextlib
 import datetime
 import fcntl
-import glob
 import http.client
 import os
 import re
@@ -277,6 +279,7 @@ def vorpruefung(zweig, erledigt, trocken):
         raise Abbruch(1, f"main und origin/main sind auseinandergelaufen ({vor} nur hier, {zurueck} nur dort) – zuerst klären, was die "
                          "lokalen Commits sind (git log origin/main..main); sollen sie mit: git merge origin/main, dann noch einmal.")
     basis = sha(ORIGIN) if zurueck else sha("HEAD")   # main, wie es nach dem Vorspulen ist
+    online = sha(ORIGIN)                              # was veröffentlicht ist: dagegen richtet sich, was geprüft wird
 
     dateien = geaendert(f"HEAD...{tip}")
     betroffen = dateien | (geaendert(f"HEAD..{ORIGIN}") if zurueck else set()) | ({"TODO.md"} if erledigt else set())
@@ -300,7 +303,7 @@ def vorpruefung(zweig, erledigt, trocken):
     s.fertig("in Ordnung" + (f", main um {zurueck} Commits vorgespult" if zurueck and not trocken else ""))
     if mit:
         sag("  Mit gepusht werden auch diese Commits, die schon auf main liegen:\n    " + mit.replace("\n", "\n    "))
-    return {"baum": baum, "tip": tip, "basis": basis, "vorspulen": zurueck, "umfang": f"{neu} Commits, {len(dateien)} Dateien"}
+    return {"baum": baum, "tip": tip, "basis": basis, "online": online, "vorspulen": zurueck, "umfang": f"{neu} Commits, {len(dateien)} Dateien"}
 
 
 # ---------- 2 Merge (in der Wegwerf-Kopie) ----------
@@ -398,10 +401,9 @@ def stempeln(kopie, zweig):
         s.fertig("schon aktuell")
 
 
-def pruefbefehle(baum):
-    """Womit geprüft wird – die eine Stelle zum Austauschen (Konzept schneller-arbeiten.md, Stufe 3: tools/schranke.py)."""
-    tests = sorted(glob.glob("tests/*.test.mjs", root_dir=baum))
-    return [("Stempel", [sys.executable, "tools/stempel.py", "--check"]), ("Tests", ["node", "--test", *tests])]
+def pruefbefehle(vor):
+    """Womit geprüft wird: die Schranke der Wegwerf-Kopie, also in der Fassung, die veröffentlicht würde."""
+    return [("Schranke", [sys.executable, "tools/schranke.py", "--uebernahme", "--basis", vor["online"], "--zweig", vor["tip"]])]
 
 
 def ausfuehren(befehl, cwd, env, ausgabe):
@@ -416,31 +418,44 @@ def ausfuehren(befehl, cwd, env, ausgabe):
         raise
 
 
-def pruefen(kopie):
+def pruefen(kopie, vor, trotz):
     s = Schritt("Prüfung")
     muss_sauber_sein(kopie)
     stand = sha("HEAD", cwd=kopie)
     log = ablage() / "pruefung.log"
-    s.zwischen(f"Stempel und ganze Suite an {stand[:7]} (1 bis 3 min)")
+    s.zwischen(f"Schranke an {stand[:7]} (Gemerktes in Sekunden, sonst einige Minuten)")
     # nichts aus der Umgebung darf den Lauf einschränken (VK_NUR …); NODE_TEST_CONTEXT ließe ein inneres node --test nichts tun
     env = {k: w for k, w in os.environ.items() if not k.startswith("VK_") and k != "NODE_TEST_CONTEXT"}
     env["VK_STEMPEL"] = "streng"
-    rot = None
+    code = 0
     with open(log, "w", encoding="utf-8") as f:
-        for name, befehl in pruefbefehle(kopie):
-            if ausfuehren(befehl, kopie, env, f) != 0:
-                rot = name
+        for _, befehl in pruefbefehle(vor):
+            code = ausfuehren(befehl, kopie, env, f)
+            if code != 0:
                 break
-    if rot:
-        zeilen = log.read_text(encoding="utf-8", errors="replace").splitlines()
-        befunde = [z for z in zeilen if re.search(r"✖|^not ok|veraltet", z)]
-        s.fertig(f"ROT ({rot})")
-        for z in list(dict.fromkeys(befunde))[:15] or zeilen[-15:]:
-            sag("  " + z.strip().replace(str(kopie), "."))
+    aus = log.read_text(encoding="utf-8", errors="replace").replace(str(kopie), ".")
+    for z in aus.rstrip().split("\n"):
+        sag("  " + z)
+    if not re.search(r"^  Stand \w+.*Kennung ", aus, re.M):   # ohne ihren Schlussblock hat die Schranke nichts geprüft
+        code = code or 1
+        s.fertig(f"ROT (die Schranke lief nicht durch, Rückgabe {code})")
+        raise Abbruch(3, f"Nichts veröffentlicht, main ist unverändert; ganze Ausgabe: {log}")
+    if code == 0:
+        m = re.search(r"^  Einstufung: (.*)$", aus, re.M)
+        s.fertig("grün" + (f", Einstufung des Zweigs: {m.group(1)}" if m else ""))
+        return stand
+    if code == 2 and trotz:
+        s.fertig("NICHT VOLLSTÄNDIG geprüft, wegen --trotz-nicht-pruefbar trotzdem weiter")
+        return stand
+    if code == 2:
+        s.fertig("nicht prüfbar")
         raise Abbruch(3, f"Nichts veröffentlicht, main ist unverändert; ganze Ausgabe: {log}\n"
-                         "Weiter: im Zweig beheben und committen, dann denselben Befehl noch einmal.")
-    s.fertig("grün")
-    return stand
+                         "Was fehlt, steht oben unter „Nicht geprüft“. Behebbar (Browser, uv …): beheben und noch einmal. Bewusst "
+                         "ohne diese Prüfung: derselbe Befehl mit --trotz-nicht-pruefbar.")
+    m = re.search(r"^  Stand .*: ROT \((.*)\)$", aus, re.M)
+    s.fertig(f"ROT ({m.group(1) if m else f'Schranke, Rückgabe {code}'})")
+    raise Abbruch(3, f"Nichts veröffentlicht, main ist unverändert; ganze Ausgabe: {log}\n"
+                     "Weiter: im Zweig beheben und committen, dann denselben Befehl noch einmal.")
 
 
 # ---------- 5 bis 7 ----------
@@ -560,12 +575,12 @@ def uebernehmen(a, adresse, stand_der_dinge):
             sag(f"  „{a.zweig}“ mergen ({vor['umfang']}) – probiert: " + (f"{n} Stempel-Konflikte, lösbar" if n else "ohne Konflikt"))
             if erledigt:
                 sag(f"  in TODO.md abhaken: {', '.join(k for k, _ in erledigt)}")
-            sag("  stempeln, prüfen (Stempel und ganze Suite), pushen, main vorspulen, Auslieferung kontrollieren")
+            sag("  stempeln, prüfen (tools/schranke.py), pushen, main vorspulen, Auslieferung kontrollieren")
             sag(f"  Worktree {vor['baum']} und Zweig entfernen" if vor["baum"] else "  Zweig entfernen")
             return 0
         merge(kopie, a.zweig, vor["tip"], erledigt)
         stempeln(kopie, a.zweig)
-        stand = pruefen(kopie)
+        stand = pruefen(kopie, vor, a.trotz_nicht_pruefbar)
 
     stand_der_dinge["von_hand"] = von_hand(a.zweig, vor["baum"])
     alt, neu, hindernis = pushen(stand, stand_der_dinge)
@@ -585,6 +600,7 @@ def main():
     p.add_argument("zweig")
     p.add_argument("--erledigt", nargs=2, action="append", metavar=("TD-<n>", "TEXT"), help="diese Zeile in TODO.md abhaken (mehrfach möglich)")
     p.add_argument("--trocken", action="store_true", help="nur Vorprüfung und Probe-Merge, ändert nichts an main")
+    p.add_argument("--trotz-nicht-pruefbar", action="store_true", help="veröffentlichen, obwohl etwas nicht prüfbar war (Rotes nie)")
     a = p.parse_args()
     for s in SIGNALE:
         signal.signal(s, unterbrechen)

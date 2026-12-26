@@ -1,9 +1,10 @@
 // tools/uebernehmen.py und der Stempel-Test in Zweigen – nur in Wegwerf-Repos im temporären Ordner: `origin` ist ein
 // lokales bare-Repo, „Pages“ ein Ordner, den dessen post-receive-Hook füllt, die Suite eine Attrappe (dazu der echte
-// Stempel-Test). Nie das echte origin, nie das echte Pages.
+// Stempel-Test), ebenso tools/tests.mjs und die Layout-Prüfung; die Schranke (tools/schranke.py) ist die echte. Nie das echte
+// origin, nie das echte Pages.
 import { after, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -16,6 +17,8 @@ const DATEIEN = {
   ".gitignore": "__pycache__/\nfilm/build/\n",
   "README.md": "# Probe\n",
   "TODO.md": `# TODO
+
+Nächste Kennung: TD-4
 
 ## Offen
 
@@ -37,6 +40,12 @@ Ein Satz dazu.
   "docs/viewer/viewer.js": 'import { a } from "../js/a.js";\nconsole.log(a);\n',
   "docs/js/a.js": "export const a = 1;\n",
   "docs/style.css": "body { margin: 0; }\n",
+  "tools/tests.mjs": `import { readdirSync } from "node:fs";
+import { spawn } from "node:child_process";
+const dateien = readdirSync("tests").filter((f) => f.endsWith(".test.mjs")).map((f) => "tests/" + f);
+spawn(process.execPath, ["--test", ...dateien], { stdio: "inherit" }).on("exit", (code) => process.exit(code ?? 1));
+`,
+  "tools/layout-pruefen.cjs": "// berührt keine gemessene Seite\n",
   "tests/rot.test.mjs": `import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -148,7 +157,7 @@ let vorlage;
 async function baueVorlage() {
   const w = werkzeuge(neuerOrdner(after));
   for (const [datei, inhalt] of Object.entries(DATEIEN)) schreibe(w.repo, datei, inhalt);
-  for (const datei of ["tools/uebernehmen.py", "tools/stempel.py", "tests/stempel.test.mjs"]) {
+  for (const datei of ["tools/uebernehmen.py", "tools/schranke.py", "tools/stempel.py", "tests/stempel.test.mjs"]) {
     mkdirSync(dirname(join(w.repo, datei)), { recursive: true });
     copyFileSync(join(WURZEL, datei), join(w.repo, datei));
   }
@@ -544,7 +553,8 @@ kill -TERM $pid`);
     const { p, ende } = w.starte("python3", ["tools/uebernehmen.py", "haengt"]);
     const [laeufer] = await bisDa(flagge);
     p.kill("SIGKILL");
-    process.kill(-laeufer, "SIGKILL");   // die Gruppe der Suite, sonst hält sie die Ausgabe offen
+    const gruppe = Number(execFileSync("ps", ["-o", "pgid=", "-p", String(laeufer)], { encoding: "utf8" }));
+    process.kill(-gruppe, "SIGKILL");   // die Gruppe der Schranke samt Suite, sonst hält sie die Ausgabe offen
     await ende;
     assert.match(await w.git(["worktree", "list"]), /vk-uebernehmen-/);
     const r = await w.uebernehmen("haengt", "--trocken");
