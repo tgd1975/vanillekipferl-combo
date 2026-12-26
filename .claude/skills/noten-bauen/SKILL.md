@@ -164,8 +164,8 @@ uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../
    ```
 4. Versionsstempel setzen und prüfen, an der Repo-Wurzel. Solange noch an den Noten gearbeitet wird, reichen die Tests
    des Stücks (`VK_NUR=<kennung>`, Befehl im `README.md` unter „Trainer prüfen“). Die ganze Suite ohne `VK_NUR` läuft
-   einmal am Ende – beim Umsetzer vor dem Bericht, direkt auf `main` vor dem Push – und noch einmal nur, wenn danach
-   `main` übernommen wurde:
+   einmal am Ende – beim Umsetzer vor dem Bericht, direkt auf `main` vor dem Push – und noch einmal nur, wenn sich
+   danach etwas außer Doku ändert (auch durch einen Merge von `main`):
 
    ```sh
    python3 tools/stempel.py

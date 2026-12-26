@@ -91,8 +91,8 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
    bewusst ausgenommen?
 6. **Bilder** bei sichtbaren Änderungen und bei jedem neuen oder geänderten Stück (**Startseite und Übungsseite**,
    das Probestück bei Umbauten am Werkzeug): die Bilder des Umsetzers mit Read ansehen (Pfade in seinem Bericht). Eigene
-   machst du nur für eine betroffene Seite, die dort fehlt (auch: keine Pfade genannt, Datei nicht mehr da) – dann alles
-   Fehlende mit **einem** Aufruf aus der Kopie (nach `seite-ansehen`), `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/pruef-bilder`
+   machst du nur für eine betroffene Seite, die dort fehlt (auch: keine Pfade genannt, Datei nicht mehr da, nach dem genannten Stand noch Sichtbares geändert) – dann alles
+   Fehlende mit **einem** Aufruf aus der Kopie (nach `seite-ansehen`), `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/pruef-bilder-<kurzname>`
    (bei gebauten Kopien mit `--docs <Scratchpad>/…/docs`, andere Seiten mit `--seite`; er startet und beendet seinen Server
    selbst und macht alles hell **und** dunkel, groß und am Handy; kein eigenes Playwright-Skript). Fehler, die er meldet
    (Rückgabewert 1), sind Befunde. Beim Ansehen: Noten, Liedtext und Akkorde lesbar, im dunklen Schema nichts schwarz auf

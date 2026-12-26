@@ -72,9 +72,9 @@ Meldet der Umsetzer „Halt“ (Zweig grün):
 4. **Wenige Runden:** Korrekturen gehen in denselben Zweig. Nach den Korrekturen keine neue volle Prüfrunde: die
    Regie liest das Delta selbst gegen (`git diff <vorher>..<zweig>`), höchstens der Prüfer eng auf die offenen
    Punkte.
-5. **Kleinigkeiten nach einer Freigabe** (Befunde vom Gewicht „Kleinigkeit“) gehen nicht in eine neue Umsetzer-Runde:
-   Texte in Doku, Kommentaren außerhalb von `docs/` und `TODO.md` zieht die Regie bei der Übernahme selbst nach
-   (Abschnitt 4). Alles unter `docs/` und jeder Code bleibt beim Umsetzer.
+5. **Reine Text-Befunde nach einer Freigabe** in Markdown-Doku (`README.md`, `konzept/`, `.claude/`, `TODO.md`) und in
+   Code-Kommentaren außerhalb von `docs/` zieht die Regie bei der Übernahme selbst nach (Abschnitt 4) – nie Noten,
+   `lied.toml`, `besetzung.toml`, Texte der Seite oder Code. Alle anderen Befunde gehen an den Umsetzer (Punkt 3).
 
 Fragen des Umsetzers, die nur der Besitzer beantworten kann: sammeln und in einem Formular stellen
 (AskUserQuestion), die Antwort wörtlich weitergeben.

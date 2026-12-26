@@ -34,9 +34,10 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
    `stuecke:ende`) nie von Hand ändern – Quelle ändern und bauen.
 3. **Testläufe:** Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören, bei einem Stück die über alle
    Stücke mit `VK_NUR` (unten, „Ein neues Stück anlegen“, Schritt 4). Die ganze Suite (`node --test tests/*.test.mjs`, ohne
-   `VK_NUR`; 65 s allein, unter Last 2 bis 3 min) läuft **einmal: vor dem Bericht** – auch wenn `docs/` unberührt bleibt
-   (ein Zweig nur mit `tools/`, `tests/` oder `besetzung.toml`) – und noch einmal nur, wenn du danach `main` in den Zweig
-   übernimmst. Setzt dich die Regie mit Befunden fort, gilt dasselbe vor dem nächsten Bericht. Vor jedem Commit, der
+   `VK_NUR`; 65 s allein, unter Last 2 bis 3 min) läuft **einmal am Ende, auf dem Stand, den du meldest** – nach dem
+   Ansehen der Bilder und auch dann, wenn `docs/` unberührt bleibt (ein Zweig nur mit `tools/`, `tests/` oder
+   `besetzung.toml`). Ändert sich danach noch etwas außer reiner Doku (eigene Korrektur, Merge von `main`), läuft sie noch
+   einmal. Setzt dich die Regie mit Befunden fort, gilt dasselbe vor dem nächsten Bericht. Vor jedem Commit, der
    `docs/` berührt, und vor dem Suite-Lauf stempelst du (`python3 tools/stempel.py`).
    Neues Verhalten in `docs/js/erkennung.js` oder `docs/js/bewertung.js` bekommt einen Test mit künstlichen
    Aufnahmen (`tests/klang.mjs`); beide Module bleiben reine Funktionen ohne Browser.
@@ -204,7 +205,7 @@ Geändert: <ein bis fünf Zeilen>
 Abweichungen vom Auftrag: <keine | was und warum>
 Geprüft: ganze Suite <n> grün | rot (<welcher>), Stempel aktuell, Build ohne Unterschied; nicht prüfbar: <was>
 Fehlt dem Trainer: <nichts | was, Stimme, Takt, roter Test>   (nur bei einem neuen Stück)
-Bilder: <Pfade> (hell und dunkel)
+Bilder: <Pfade> (hell und dunkel), Stand <Commit>
 Für den Besitzer zum Ausprobieren: <keine | was, mit welcher Stimme>
 Offene Fragen: <keine | nummeriert, jede für sich verständlich>
 ```
