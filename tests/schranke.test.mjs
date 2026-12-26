@@ -9,7 +9,7 @@ import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const WURZEL = fileURLToPath(new URL("..", import.meta.url));
-const FRIST = 30_000;   // je Aufruf: ein gebrochenes Werkzeug darf den Testlauf nicht hängen lassen
+const FRIST = 90_000;   // je Aufruf: Hängeschutz, reichlich – unter der vollen Suite dauert ein Aufruf ein Vielfaches
 
 const DATEIEN = {
   ".gitignore": "__pycache__/\n",
@@ -177,7 +177,7 @@ const kennung = (aus) => /^ {2}Stand \w+.*Kennung (\w{12}):/m.exec(aus)[1];
 /** Die Zeile einer Prüfung. */
 const zeile = (aus, name) => aus.split("\n").find((z) => z.startsWith(`  ${name} `)) || "";
 
-describe("schranke.py", { concurrency: true, timeout: 120_000 }, () => {
+describe("schranke.py", { concurrency: true, timeout: 300_000 }, () => {
   test("der zweite Aufruf am selben Stand kommt aus dem Gemerkten; --neu prüft noch einmal", async (t) => {
     const w = await welt(t);
     const baum = await w.zweig("stil", (o) => stil(o, 4));
