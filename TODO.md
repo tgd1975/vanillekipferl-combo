@@ -28,7 +28,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Schneller arbeiten
 
-Konzept [konzept/offen/schneller-arbeiten.md](konzept/offen/schneller-arbeiten.md); offen ist dort E-2 (Prüfer bei Kleinem).
+Konzept [konzept/offen/schneller-arbeiten.md](konzept/offen/schneller-arbeiten.md).
 
 - [ ] TD-100 - **Stufe 1 (Weglassen):** Film-Check raus aus dem Veröffentlichen, ganze Suite beim Umsetzer nur einmal, Prüfer rechnet nicht doppelt, Kleinigkeiten zieht die Regie nach. *(Chat „Schneller arbeiten“)*
 - [ ] TD-101 - **Stufe 2 (Stempel und Übernahme):** gestempelt wird nur auf `main`, ein Befehl `tools/uebernehmen.py` bringt einen Zweig online. *(Chat „Schneller arbeiten“)*
