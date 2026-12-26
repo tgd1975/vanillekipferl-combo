@@ -397,7 +397,10 @@ async function lauf() {
   process.exitCode = fehler.size ? 1 : 0;
 }
 
-lauf().catch((e) => {
+// für die Layout-Prüfung: dieselbe Zuordnung „geänderte Datei → betroffene Seiten“
+module.exports = { diff, betroffen };
+
+if (require.main === module) lauf().catch((e) => {
   if (e instanceof Aufruf) console.error(`${e.message}\nAufruf: ${AUFRUF}`);
   else console.error(e instanceof Fehlt ? e.message : e);
   process.exitCode = 2;

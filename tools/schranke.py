@@ -364,7 +364,12 @@ def ausduennen(o):
 
 def entscheidend(aus):
     zeilen = aus.strip().split("\n")
-    befunde = [z for z in zeilen if re.search(r"✖|^not ok|Meldung\b|UNTER|Fehler|^\s*⚠|veraltet", z)]
+    befunde, block = [], False
+    for z in zeilen:
+        # die Layout-Prüfung: „MELDUNG <Seite>“ oder „FEHLER <Seite>“, darunter eingerückt, was
+        block = z.startswith(("MELDUNG", "FEHLER")) or block and z.startswith("   ")
+        if block or re.search(r"✖|^not ok|Meldung\(en\)|veraltet", z):
+            befunde.append(z)
     return tuple(z.strip() for z in (list(dict.fromkeys(befunde))[:15] or zeilen[-15:]))
 
 
@@ -392,8 +397,8 @@ class Stand:
             self.vormerken(teil, status, zeilen, str(datei))
         return status, zeilen, str(datei), code
 
-    def vormerken(self, teil, status, zeilen=(), log=""):
-        self.neu[teil] = {"status": status, "zeit": time.time(), "zeilen": list(zeilen), "log": log}
+    def vormerken(self, teil, status, zeilen=(), log="", notiz=""):
+        self.neu[teil] = {"status": status, "zeit": time.time(), "zeilen": list(zeilen), "log": log, "notiz": notiz}
 
 
 def woher(teile):
@@ -404,7 +409,8 @@ def woher(teile):
 def aus_gemerktem(name, teile, text):
     rot = [t for t in teile if t["status"] == ROT]
     erster = (rot or teile)[0]
-    return Ergebnis(name, ROT if rot else GRUEN, f"{text}, {woher(teile)}" + (" (--neu prüft noch einmal)" if rot else ""),
+    notizen = "".join(f"; {n}" for n in dict.fromkeys(t.get("notiz") for t in teile) if n)
+    return Ergebnis(name, ROT if rot else GRUEN, f"{text}, {woher(teile)}{notizen}" + (" (--neu prüft noch einmal)" if rot else ""),
                     zeilen=tuple(erster["zeilen"]) if rot else (), log=erster["log"] if rot else "")
 
 
@@ -571,10 +577,11 @@ def pruefe_layout(stand, liste, basis):
     code, aus = lauf([*werkzeug, "--geaendert", basis, "--liste"], env=umgebung())
     if code != 0:
         return Ergebnis("Layout", OFFEN, "die berührten Seiten lassen sich nicht bestimmen", zeilen=entscheidend(aus))
-    seiten = sorted(z.strip() for z in aus.split("\n") if z.strip().endswith(".html"))
+    seiten = sorted(z.strip() for z in aus.split("\n") if z.strip().endswith(".html") and not z.startswith("#"))
+    ohne = "".join(f"; {z[2:]}" for z in aus.split("\n") if z.startswith("# ohne Messung"))
     if not seiten:
-        return Ergebnis("Layout", UNNOETIG, "keine gemessene Seite berührt")
-    text = f"{len(seiten)} Seiten: {', '.join(seiten[:4])}{' …' if len(seiten) > 4 else ''}"
+        return Ergebnis("Layout", UNNOETIG, "keine gemessene Seite berührt" + ohne)
+    text = f"{len(seiten)} Seiten: {', '.join(seiten[:4])}{' …' if len(seiten) > 4 else ''}{ohne}"
     da = [stand.gemerkt.get(f"layout:{s}") for s in seiten]
     fehlen = [s for s, t in zip(seiten, da) if not t]
     if not fehlen or any(t and t["status"] == ROT for t in da):
@@ -582,14 +589,13 @@ def pruefe_layout(stand, liste, basis):
     status, zeilen, log, code = stand.lauf("layout", [*werkzeug, "--html", ",".join(fehlen)], env=umgebung())
     stand.neu.pop("layout", None)
     if code == 2:
-        status = OFFEN
-        stand_text = "Browser oder Treiber fehlt"
-    else:
-        stand_text = text
-        if code in (0, 1):
-            for s in fehlen:
-                stand.vormerken(f"layout:{s}", status, zeilen, log)
-    return Ergebnis("Layout", status, stand_text, zeilen=zeilen, log=log)
+        return Ergebnis("Layout", OFFEN, "Browser oder Treiber fehlt", zeilen=zeilen, log=log)
+    # eine Wartezeit lief ab und gelang erst allein: gilt, wird aber genannt
+    notiz = "".join(z.strip() for z in Path(log).read_text(encoding="utf-8").split("\n") if z.startswith("erst im zweiten Anlauf"))
+    if code in (0, 1):
+        for s in fehlen:
+            stand.vormerken(f"layout:{s}", status, zeilen, log, notiz)
+    return Ergebnis("Layout", status, text + (f"; {notiz}" if notiz else ""), zeilen=zeilen, log=log)
 
 
 # ---------- Einstufung (E-2) ----------
@@ -748,7 +754,7 @@ def pruefen(a):
 
     print("Für den Bericht:")
     print(f"  Stand {stand.sha[:7]}{' mit uncommitteten Änderungen' if stand.offen else ''}, Kennung {stand.inhalt[:12]}: {urteil}")
-    print("  " + "; ".join(f"{e.name} {'ROT' if e.status == ROT else e.status}" + (f" ({e.text})" if e.name in ("Tests", "Neubau", "Layout") and e.status != UNNOETIG else "")
+    print("  " + "; ".join(f"{e.name} {'ROT' if e.status == ROT else e.status}" + (f" ({e.text})" if e.name in ("Tests", "Neubau", "Layout") and (e.status != UNNOETIG or ";" in e.text) else "")
                            for e in ergebnisse))
     print(f"  Nicht geprüft: {'; '.join(ungeprueft) if ungeprueft else 'nichts von dem, was die Schranke prüft'}")
     hinweis = druckbild_hinweis(liste)

@@ -54,7 +54,8 @@ kind.on("exit", (code) => process.exit(code ?? 1));
 if (a.includes("--liste")) console.log(process.env.PROBE_SEITEN ?? "index.html");
 else {
   fs.appendFileSync(process.env.PROBE_LOG, "layout " + a[a.indexOf("--html") + 1] + "\\n");
-  if (process.env.PROBE_LAYOUT === "1") console.log("  ⚠ 40px: Knopf\\n\\n1 Meldung(en)");
+  if (process.env.PROBE_LAYOUT === "1") console.log("MELDUNG  Startseite – 3 Flächen\\n           unter 44px: Knopf 40px\\n\\n1 Meldung(en)");
+  if (process.env.PROBE_ZWEIT) console.log("\\nerst im zweiten Anlauf: Übung sopran (quer)");
   process.exit(Number(process.env.PROBE_LAYOUT || 0));
 }
 `,
@@ -309,7 +310,13 @@ describe("schranke.py", { concurrency: true, timeout: 120_000 }, () => {
     assert.match(ohne, /nicht vollständig prüfbar/);
     const rot = await w.schranke(baum, 1, [], { PROBE_LAYOUT: "1", PROBE_SEITEN: "index.html\nviewer/index.html" });
     assert.ok(w.laeufe().includes("layout index.html,viewer/index.html"), w.laeufe().join());
-    assert.match(rot, /40px: Knopf/);
+    assert.match(rot, /unter 44px: Knopf 40px/);
+    // eine abgelaufene Wartezeit, die erst beim zweiten Mal gelang: grün, aber genannt – auch aus dem Gemerkten
+    const zweit = await w.zweig("zweit", (o) => stil(o, 6));
+    for (const aus of [await w.schranke(zweit, 0, [], { PROBE_ZWEIT: "1" }), await w.schranke(zweit, 0)]) {
+      assert.match(zeile(aus, "Layout"), /grün.*erst im zweiten Anlauf: Übung sopran \(quer\)/);
+      assert.match(aus, /Layout grün \(.*erst im zweiten Anlauf/);
+    }
   });
 
   test("ein gleichzeitig gemerktes Rot überschreibt kein Grün", async (t) => {

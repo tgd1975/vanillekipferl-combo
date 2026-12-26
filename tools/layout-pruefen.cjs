@@ -19,16 +19,25 @@
  *
  * Jeder Zustand bekommt einen eigenen Kontext (nichts gemerkt wie bei der ersten Öffnung; was er braucht, setzt er selbst), und
  * mehrere laufen gleichzeitig; die Ausgabe kommt trotzdem in der Reihenfolge der Liste. Ein ganzer Lauf steht am Rechner an
- * (höchstens ein schwerer Lauf gleichzeitig, tools/browser.cjs), mit --nur oder --seite nicht.
+ * (höchstens ein schwerer Lauf gleichzeitig, tools/browser.cjs), mit --nur oder --seite nicht; mit --geaendert oder --html erst ab
+ * mehr als 20 Zuständen (Zustand mal Format).
+ *
+ * Läuft bei einem Zustand die Wartezeit ab (FEHLER, keine Meldung zu Größe oder Abstand), wird genau er am Ende noch einmal
+ * allein gemessen; gelingt das, gilt es, und am Ende steht „erst im zweiten Anlauf: …“. Meldungen werden nie wiederholt, und
+ * ab dem sechsten abgelaufenen Zustand keiner mehr (dann ist es kein Ausreißer).
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
  *   node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
+ *   node tools/layout-pruefen.cjs --geaendert [<Basis>]    nur die Seiten, die der Diff gegen die Basis (Vorgabe main) unter
+ *                        docs/ berührt – dieselbe Zuordnung wie tools/bilder.cjs --geaendert; mit --liste nur nennen
+ *   node tools/layout-pruefen.cjs --html <a.html,b.html>   nur die Zustände dieser Seiten (Pfade ab docs/)
  * Playwright: NODE_PATH, sonst der Zwischenspeicher von npx. Chromium: Umgebungsvariable CHROME (Pfad; dann nur dieses),
  * sonst Playwrights eigenes, sonst /usr/bin/google-chrome, /usr/bin/chromium.
  * Rückgabewert 1, wenn eine Fläche unter 44px oder ein Abstand unter 8px gemeldet wird.
  */
 const path = require("path"), os = require("os");
 const { server, lade, starteChrome, sperreNehmen } = require("./browser.cjs");
+const { diff, betroffen } = require("./bilder.cjs");
 
 const WURZEL = path.resolve(__dirname, "..");
 const MIN_HOEHE = 44, MIN_ABSTAND = 8;
@@ -788,15 +797,33 @@ function messen(MIN) {
   return m;
 }
 
+// die HTML-Datei (ab docs/) hinter der Adresse eines Zustands
+const htmlVon = (url) => { const p = url.split(/[?#]/)[0].replace(/^\/docs\//, ""); return p === "" || p.endsWith("/") ? `${p}index.html` : p; };
+const WIEDERHOLEN_HOECHSTENS = 5;
+
+/** Die gemessenen Seiten, die der Diff gegen `basis` berührt, und die berührten, die hier kein Zustand zeigt. */
+function beruehrt(basis) {
+  const { dateien } = diff(basis);
+  const seiten = dateien.length ? betroffen(path.join(WURZEL, "docs"), dateien).seiten : [];
+  const gemessen = new Set(SEITEN.map((s) => htmlVon(s.url)));
+  return { seiten: seiten.filter((s) => gemessen.has(s)), ohne: seiten.filter((s) => !gemessen.has(s)) };
+}
+
 // ------------------------------------------------------------------ Lauf
 (async () => {
   const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
   const nurFormat = arg("--nur"), nurSeite = arg("--seite");
-  if (!nurFormat && !nurSeite) sperreNehmen("Layout-Prüfung");
-  let browser;
-  try { browser = await starteChrome(lade("playwright-core").chromium, { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }); }
-  catch (e) { console.error(e.message); process.exit(2); }
-  const srv = await server(WURZEL), port = srv.address().port;
+  let wahl = arg("--html") ? arg("--html").split(",") : null;
+  if (process.argv.includes("--geaendert")) {
+    const basis = arg("--geaendert") && !arg("--geaendert").startsWith("--") ? arg("--geaendert") : "main";
+    let b;
+    try { b = beruehrt(basis); }
+    catch (e) { console.error(e.message); process.exit(2); }
+    if (b.ohne.length) console.log(`# ohne Messung: ${b.ohne.join(", ")}`);
+    if (process.argv.includes("--liste")) { for (const s of b.seiten) console.log(s); return; }
+    wahl = b.seiten;
+    if (!wahl.length) { console.log(`Gegen ${basis} ist keine gemessene Seite berührt.`); return; }
+  }
   // Die Liste in der Reihenfolge der Ausgabe: je Format die Überschrift, dann seine Zustände. Ein Posten ist fertig, sobald er
   // `zeilen` hat; gedruckt wird immer nur der fertige Anfang der Liste.
   const posten = [];
@@ -805,16 +832,20 @@ function messen(MIN) {
     posten.push({ zeilen: [`\n=== ${f.w}×${f.h} (${f.name}, Touch) ===`] });
     for (const s of SEITEN) {
       if (nurSeite && !s.name.toLowerCase().includes(nurSeite.toLowerCase())) continue;
+      if (wahl && !wahl.includes(htmlVon(s.url))) continue;
       if (f.nurLesen && !s.lesen) continue;
       posten.push({ f, s });
     }
   }
+  if (wahl ? posten.filter((x) => x.s).length > 20 : !nurFormat && !nurSeite) sperreNehmen("Layout-Prüfung");
+  let browser;
+  try { browser = await starteChrome(lade("playwright-core").chromium, { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }); }
+  catch (e) { console.error(e.message); process.exit(2); }
+  const srv = await server(WURZEL), port = srv.address().port;
   let gesamt = 0, naechster = 0, gedruckt = 0;
   const drucken = () => { while (gedruckt < posten.length && posten[gedruckt].zeilen) for (const z of posten[gedruckt++].zeilen) console.log(z); };
-  const arbeiten = async () => {
-    while (naechster < posten.length) {
-      const dran = posten[naechster++];
-      if (dran.zeilen) continue;   // Überschrift
+  const nochmal = [], zweite = [];   // abgelaufene Wartezeit: später allein noch einmal
+  const messe = async (dran, wiederholung) => {
       const { f, s } = dran, zeilen = [], sage = (z) => zeilen.push(z);
       let meldungen = 0;
       const ctx = await browser.newContext({ viewport: { width: f.w, height: f.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
@@ -1031,16 +1062,33 @@ function messen(MIN) {
         for (const k of m.nah) { sage(`           Abstand unter ${MIN_ABSTAND}px: ${k}`); meldungen++; }
         for (const k of m.hinweise) { sage(`           Startseite: ${k}`); meldungen++; }
         if (m.ueberlauf) { sage(`           Überlauf: ${m.ueberlauf}`); meldungen++; }
-      } catch (e) { sage(`FEHLER   ${s.name}: ${e.message.split("\n")[0]}`); meldungen++; }
+      } catch (e) {
+        if (e.name === "TimeoutError" && !wiederholung && nochmal.length < WIEDERHOLEN_HOECHSTENS) {
+          nochmal.push(dran);
+          dran.vorher = zeilen.concat(`           1. Anlauf: ${e.message.split("\n")[0]}`);
+          await ctx.close();
+          return;
+        }
+        sage(`FEHLER   ${s.name}: ${e.message.split("\n")[0]}`); meldungen++;
+      }
       await ctx.close();
-      dran.zeilen = zeilen;
+      if (wiederholung && !zeilen.some((z) => z.startsWith("FEHLER"))) zweite.push(`${s.name} (${f.name})`);
+      dran.zeilen = (dran.vorher || []).concat(zeilen);
       gesamt += meldungen;
       drucken();
+  };
+  const arbeiten = async () => {
+    while (naechster < posten.length) {
+      const dran = posten[naechster++];
+      if (!dran.zeilen) await messe(dran, false);   // mit `zeilen`: Überschrift
     }
   };
   drucken();
   await Promise.all(Array.from({ length: GLEICHZEITIG }, arbeiten));
+  for (const dran of nochmal) await messe(dran, true);
+  drucken();
   await browser.close(); srv.close();
+  if (zweite.length) console.log(`\nerst im zweiten Anlauf: ${zweite.join(", ")}`);
   console.log(`\n${gesamt ? gesamt + " Meldung(en)" : "keine Meldung"} (Höhe ≥ ${MIN_HOEHE}px, Abstand nebeneinander ≥ ${MIN_ABSTAND}px)`);
   process.exit(gesamt ? 1 : 0);
 })();
