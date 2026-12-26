@@ -85,9 +85,12 @@ Fragen des Umsetzers, die nur der Besitzer beantworten kann: sammeln und in eine
 Sobald der Zweig freigegeben ist, im Haupt-Checkout auf `main`:
 
 ```sh
-python3 tools/uebernehmen.py <kurzname> --erledigt TD-7 "**Stufe 5 (Klavier-Tonhöhe):** … (Zweig <kurzname>)."
+python3 tools/uebernehmen.py <kurzname> --erledigt TD-7 '**Stufe 5 (Klavier-Tonhöhe):** … (Zweig <kurzname>).'
 python3 tools/uebernehmen.py <kurzname> --trocken      # nur Vorprüfung und Probe-Merge: sagt, was geschähe
 ```
+
+Den Text in **einfache** Anführungszeichen setzen: in doppelten führte die Shell Backticks als Befehl aus. Ein Apostroph
+im Text wird zu `’` (für die Shell kein Anführungszeichen); muss es das gerade `'` sein, steht dort `'\''`.
 
 Der Befehl macht alles in einem: Vorprüfung, Merge, TODO-Zeile abhaken (`--erledigt`, mit dem Text aus dem Bericht des
 Umsetzers, mehrfach möglich; meldet er eine Überschrift ohne offene Zeile, entfernt sie die Regie danach auf `main`),

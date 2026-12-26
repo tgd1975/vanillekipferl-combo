@@ -209,7 +209,7 @@ Schritt: <ID> (<Name>) – Zweig <kurzname>, Worktree ../vanillekipferl-combo-<k
 Geändert: <ein bis fünf Zeilen>
 Abweichungen vom Auftrag: <keine | was und warum>
 Erledigt: <TD-n: Text der erledigten Zeile, etwa „**Stufe 5 (Klavier-Tonhöhe):** was daraus wurde (Zweig klavier-tonhoehe).“ | keine Zeile>
-Neu für TODO.md: <nichts | je Zeile: Abschnitt und Text ohne Kennung>
+Neu für TODO.md: <nichts | je Zeile: Abschnitt und Text ohne Kennung; nachzuziehende Links: alt -> neu>
 Geprüft: ganze Suite <n> grün | rot (<welcher>), Diff ohne Stempel-Änderung, Build ohne Unterschied; nicht prüfbar: <was>
 Fehlt dem Trainer: <nichts | was, Stimme, Takt, roter Test>   (nur bei einem neuen Stück)
 Bilder: <Pfade> (hell und dunkel), Stand <Commit>

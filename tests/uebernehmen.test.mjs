@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const WURZEL = fileURLToPath(new URL("..", import.meta.url));
+const FRIST = 30_000;   // je Aufruf: ein gebrochenes Werkzeug darf den Testlauf nicht hängen lassen
 
 const DATEIEN = {
   ".gitignore": "__pycache__/\nfilm/build/\n",
@@ -83,7 +84,13 @@ function werkzeuge(dir) {
       p.stdout.on("data", (d) => (aus += d));
       p.stderr.on("data", (d) => (aus += d));
       p.on("error", fehler);
-      p.on("close", (status, signal) => fertig({ status, signal, aus }));
+      const uhr = setTimeout(() => {
+        p.kill("SIGKILL");
+        p.stdout.destroy();   // auch Enkel, die weiterlaufen, halten den Test dann nicht auf
+        p.stderr.destroy();
+        fertig({ status: null, signal: "SIGKILL", aus: `${aus}\nZeitgrenze ${FRIST / 1000} s überschritten` });
+      }, FRIST);
+      p.on("close", (status, signal) => { clearTimeout(uhr); fertig({ status, signal, aus }); });
     });
     return { p, ende };
   };
@@ -174,7 +181,11 @@ const heute = () => { const d = new Date(), z = (n) => String(n).padStart(2, "0"
 const kurz = () => new Promise((f) => setTimeout(f, 20));
 /** Warten, bis die hängende Suite sich meldet: [Testläufer, sein Kind mit der Testdatei]. */
 async function bisDa(datei) {
-  while (!existsSync(datei) || !readFileSync(datei, "utf8")) await kurz();
+  const bis = Date.now() + FRIST;
+  while (!existsSync(datei) || !readFileSync(datei, "utf8")) {
+    assert.ok(Date.now() < bis, "die Suite meldet sich nicht");
+    await kurz();
+  }
   return readFileSync(datei, "utf8").split(" ").map(Number);
 }
 const lebt = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -418,11 +429,13 @@ cd '${bot}' && sed -i 's/Viewer<.h1>/Noten<\\/h1>/' docs/viewer/index.html && py
   test("nach dem Push lässt sich main nicht vorspulen: nichts erzwingen, Worktree bleibt, gepusht ist der geprüfte Stand", async (t) => {
     const w = await welt(t);
     const a = await w.zweig("modul", (o) => schreibe(o, "docs/js/a.js", "export const a = 5;\n"));
+    schreibe(a, "film/build/film.mp4", "Bau");
     w.imLauf("pre-push", `git -C '${w.repo}' commit -q --allow-empty -m 'fremder Commit während des Laufs'`);
     const r = await w.uebernehmen("modul");
     assert.equal(r.status, 7, r.aus);
     assert.match(r.aus, /Die Seite ist veröffentlicht/);
-    assert.match(r.aus, /git merge origin\/main\nDanach: git worktree remove .*modul && git branch -d modul/);
+    assert.match(r.aus, /git merge origin\/main\nWorktree und Zweig bleiben, dort liegt ein Film-Bau: .*modul/);
+    assert.doesNotMatch(r.aus, /worktree remove/);
     assert.match((await w.aufOriginDatei("docs/js/a.js")).aus, /a = 5/);
     assert.doesNotMatch(await w.git(["log", "--format=%s", "main"], w.origin), /fremder Commit/);
     assert.equal(await w.git(["log", "-1", "--format=%s"]), "fremder Commit während des Laufs");
@@ -435,6 +448,7 @@ cd '${bot}' && sed -i 's/Viewer<.h1>/Noten<\\/h1>/' docs/viewer/index.html && py
     w.imLauf("pre-push", `[ "$1" = origin ] && echo '/* fremd */' >> '${w.repo}/docs/style.css'; exit 0`);
     const zwei = await w.uebernehmen("stil");
     assert.equal(zwei.status, 7, zwei.aus);
+    assert.match(zwei.aus, /Danach: git worktree remove .*stil && git branch -d stil/);
     assert.match(lies(w.repo, "docs/style.css"), /fremd/);
     assert.match((await w.aufOriginDatei("docs/style.css")).aus, /4px/);
     assert.ok(await w.gibtZweig("stil"));
@@ -468,6 +482,39 @@ cd '${bot}' && sed -i 's/Viewer<.h1>/Noten<\\/h1>/' docs/viewer/index.html && py
     assert.match(r.aus, /NICHT bestätigt/);
     assert.equal(await w.aufOrigin(), await w.kopf());
     assert.ok(!existsSync(baum) && !(await w.gibtZweig("stil")));
+
+    // Strg+C, während auf Pages gewartet wird: veröffentlicht ist schon, der Film-Bau bleibt
+    const film = await w.zweig("film", (o) => stil(o, 5));
+    schreibe(film, "film/build/film.mp4", "Bau");
+    w.env.VK_PAGES_FRIST = "20";
+    const { p, ende } = w.starte("python3", ["tools/uebernehmen.py", "film"]);
+    let gelesen = "", gesendet = false;
+    p.stdout.on("data", (d) => { if (!gesendet && (gelesen += d).includes("Schritt 5/7 Push:")) gesendet = p.kill("SIGINT"); });
+    const ab = await ende;
+    assert.equal(ab.status, 130, ab.aus);
+    assert.match(ab.aus, /schon veröffentlicht.*git merge origin\/main\nWorktree und Zweig bleiben, dort liegt ein Film-Bau/);
+    assert.doesNotMatch(ab.aus, /worktree remove/);
+    assert.equal(await w.aufOrigin(), await w.kopf());
+  });
+
+  test("ein Signal mitten im Vorspulen von main wartet; git läuft dabei in eigener Sitzung", async (t) => {
+    const w = await welt(t);
+    await w.zweig("stil", (o) => stil(o, 4));
+    await w.direkt((o) => schreibe(o, "docs/js/a.js", "export const a = 2;\n"));
+    await w.git(["reset", "-q", "--hard", "HEAD~1"]);   // so spult schon die Vorprüfung vor
+    const gruppen = join(w.dir, "gruppen");
+    // nach jedem Vorspulen im Haupt-Checkout: Signal an das Werkzeug, dazu die Prozessgruppen von git und Werkzeug
+    w.imLauf("post-merge", `[ "$(pwd -P)" = "$(cd '${w.repo}' && pwd -P)" ] || exit 0
+pid=$(cat .git/uebernehmen.lock)
+echo $(ps -o pgid= -p $$) $(ps -o pgid= -p $pid) >> '${gruppen}'
+kill -TERM $pid`);
+    const r = await w.uebernehmen("stil");
+    assert.equal(r.status, 0, r.aus);
+    assert.equal(await w.aufOrigin(), await w.kopf());
+    assert.equal(await w.status(), "");
+    const paare = readFileSync(gruppen, "utf8").trim().split("\n").map((z) => z.split(" "));
+    assert.equal(paare.length, 2, "Vorprüfung und nach dem Push");
+    for (const [vonGit, vomWerkzeug] of paare) assert.notEqual(vonGit, vomWerkzeug);
   });
 
   test("SIGINT und SIGTERM: eine Zeile, keine Kopie, keine Suite mehr; den Rest eines Absturzes räumt der nächste Lauf weg", async (t) => {
@@ -505,6 +552,14 @@ cd '${bot}' && sed -i 's/Viewer<.h1>/Noten<\\/h1>/' docs/viewer/index.html && py
     assert.match(r.aus, /Wegwerf-Kopie einer abgebrochenen Übernahme entfernt/);
     await w.keineKopien();
     assert.ok(existsSync(join(fremd, "docs")));
+
+    // mit dem Namen einer eigenen Kopie, aber nicht „detached“: auch der bleibt
+    const gleich = join(w.dir, "vk-uebernehmen-fremd", "stand");
+    await w.git(["worktree", "add", "-q", gleich, "-b", "eigener", "main"]);
+    const noch = await w.uebernehmen("haengt", "--trocken");
+    assert.equal(noch.status, 0, noch.aus);
+    assert.doesNotMatch(noch.aus, /Wegwerf-Kopie einer abgebrochenen/);
+    assert.ok(existsSync(join(gleich, "docs")));
   });
 
   test("--trocken ändert nichts; nur eine Übernahme zugleich, eine verwaiste Sperre zählt nicht", async (t) => {

@@ -254,7 +254,7 @@ Stempel auf `main` und mit `VK_STEMPEL=streng`, sonst nur, dass er in sich stimm
 Ein Zweig kommt mit einem Befehl online, im Haupt-Checkout auf `main`:
 
 ```sh
-python3 tools/uebernehmen.py <zweig> [--erledigt TD-<n> "<Text>"]     # --trocken: nur Vorprüfung und Probe-Merge
+python3 tools/uebernehmen.py <zweig> [--erledigt TD-<n> '<Text>']     # --trocken: nur Vorprüfung und Probe-Merge
 ```
 
 Er mergt, hakt die genannten Zeilen in `TODO.md` ab, stempelt und prüft Stempel und ganze Suite – alles in einer

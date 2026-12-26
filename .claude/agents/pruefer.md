@@ -108,7 +108,8 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
 9. **Letzter Schritt eines Konzepts:** Liegt die Konzeptdatei nach Skill `konzept` in `konzept/erledigt/` (per
    `git mv`, die Geschichte erhalten – `git diff --stat -M`), steht in der Statuszeile „umgesetzt“ mit Datum, steht im
    Konzept „Umgesetzt am …“ mit den Abweichungen, und führt kein Verweis mehr auf den alten Pfad
-   (`grep -rn "konzept/offen/<name>" .` in der Kopie)? Ist es nicht der letzte Schritt, muss das Konzept in `offen/`
+   (`grep -rn "konzept/offen/<name>" .` in der Kopie; ein Link in `TODO.md` ist kein Befund: den zieht die Regie nach, der
+   Umsetzer nennt ihn im Bericht)? Ist es nicht der letzte Schritt, muss das Konzept in `offen/`
    bleiben, mit Statuszeile „in Umsetzung“. Eine Änderung an Konzepten unter `konzept/` löst keinen Stempel aus
    (nur Verweise unter `docs/` tun es).
 10. **Übernahme nach main:** `git merge-tree --write-tree main <zweig>` ohne Konflikt? Konflikte, die nur von

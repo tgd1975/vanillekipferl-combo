@@ -2,7 +2,7 @@
 """Einen fertigen Zweig nach `main` übernehmen und veröffentlichen – mit einem Befehl, im Haupt-Checkout auf `main`.
 
     python3 tools/uebernehmen.py <zweig>                             # übernehmen und veröffentlichen
-    python3 tools/uebernehmen.py <zweig> --erledigt TD-7 "<Text>"    # dabei TD-7 in TODO.md abhaken (mehrfach möglich)
+    python3 tools/uebernehmen.py <zweig> --erledigt TD-7 '<Text>'    # dabei TD-7 in TODO.md abhaken (mehrfach möglich)
     python3 tools/uebernehmen.py <zweig> --trocken                   # Vorprüfung und Probe-Merge: was würde geschehen?
 
 Merge, TODO.md, Versionsstempel, Commit und Prüfung geschehen in einer **Wegwerf-Kopie** (`git worktree add --detach`),
@@ -87,8 +87,9 @@ class Schritt:
 
 # ---------- git ----------
 
-def lauf(*args, cwd=WURZEL):
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, encoding="utf-8", errors="replace")
+def lauf(*args, cwd=WURZEL, allein=False):
+    """`allein`: in eigener Sitzung – ein Strg+C im Terminal erreicht git dann nicht."""
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, encoding="utf-8", errors="replace", start_new_session=allein)
 
 
 def git(*args, cwd=WURZEL, code=1):
@@ -177,6 +178,12 @@ def ungestoert():
     finally:
         for s, h in vorher.items():
             signal.signal(s, h)
+
+
+def vorspulen(ref):
+    """`main` im Haupt-Checkout nachziehen – ein Signal mittendrin ließe ihn halb ausgecheckt."""
+    with ungestoert():
+        return lauf("merge", "--ff-only", "-q", ref, allein=True)
 
 
 def kopie_entfernen(ordner):
@@ -287,7 +294,9 @@ def vorpruefung(zweig, erledigt, trocken):
     neu = anzahl(f"HEAD..{tip}")
     mit = git("log", "--oneline", f"{ORIGIN}..HEAD").strip()
     if zurueck and not trocken:
-        git("merge", "--ff-only", "-q", ORIGIN)
+        r = vorspulen(ORIGIN)
+        if r.returncode != 0:
+            raise Abbruch(1, f"main lässt sich nicht auf origin/main vorspulen:\n{r.stderr.strip()}")
     s.fertig("in Ordnung" + (f", main um {zurueck} Commits vorgespult" if zurueck and not trocken else ""))
     if mit:
         sag("  Mit gepusht werden auch diese Commits, die schon auf main liegen:\n    " + mit.replace("\n", "\n    "))
@@ -451,7 +460,7 @@ def pushen(stand, stand_der_dinge):
     if lauf("symbolic-ref", "-q", "HEAD").stdout.strip() != MAIN:
         hindernis = "Der Haupt-Checkout steht nicht mehr auf main."
     else:
-        r = lauf("merge", "--ff-only", "-q", stand)
+        r = vorspulen(stand)
         hindernis = None if r.returncode == 0 else r.stderr.strip()
     s.fertig(f"{stand[:7]} auf origin/main" + (", main NICHT vorgespult" if hindernis else ", main vorgespult"))
     return alt, stempel_von(stand), hindernis
@@ -486,13 +495,26 @@ def ausgeliefert(alt, neu, adresse):
         time.sleep(pause)
 
 
+def film_bau(baum):
+    """Warum der Worktree bleiben muss (oder None): ein Bau ginge mit ihm verloren (Skill film-drehen)."""
+    if baum and (baum / "film" / "build").exists():
+        return f"Worktree und Zweig bleiben, dort liegt ein Film-Bau: {baum}"
+    return None
+
+
+def von_hand(zweig, baum):
+    """Was nach einer Veröffentlichung noch zu tun bleibt, wenn das Werkzeug nicht selbst aufräumt."""
+    weg = f"git worktree remove {baum} && " if baum else ""
+    return film_bau(baum) or f"Danach: {weg}git branch -d {zweig}"
+
+
 def aufraeumen(zweig, baum, stand):
     s = Schritt("Aufräumen")
     if not enthalten(f"refs/heads/{zweig}", stand):
         s.fertig(f"Worktree und Zweig bleiben: „{zweig}“ hat Commits, die nicht in der Veröffentlichung sind (während des Laufs dazugekommen)")
         return False
-    if baum and (baum / "film" / "build").exists():   # ein Bau ginge mit dem Worktree verloren (Skill film-drehen)
-        s.fertig(f"Worktree und Zweig bleiben, dort liegt ein Film-Bau: {baum}")
+    if film_bau(baum):
+        s.fertig(film_bau(baum))
         return True
     if baum:
         r = lauf("worktree", "remove", str(baum))
@@ -514,6 +536,8 @@ class Aufruf(argparse.ArgumentParser):
 
 
 def unterbrechen(*_):
+    for s in SIGNALE:   # nur das erste zählt: ein zweites Strg+C schnitte Aufräumen und Meldung ab
+        signal.signal(s, signal.SIG_IGN)
     raise KeyboardInterrupt
 
 
@@ -543,13 +567,13 @@ def uebernehmen(a, adresse, stand_der_dinge):
         stempeln(kopie, a.zweig)
         stand = pruefen(kopie)
 
+    stand_der_dinge["von_hand"] = von_hand(a.zweig, vor["baum"])
     alt, neu, hindernis = pushen(stand, stand_der_dinge)
     da = ausgeliefert(alt, neu, adresse)
-    weg = f"git worktree remove {vor['baum']} && " if vor["baum"] else ""
     if hindernis:
         sag(f"Abbruch: Die Seite ist veröffentlicht ({stand[:7]} auf origin/main), aber main im Haupt-Checkout ist nicht nachgezogen:\n"
             f"  {hindernis}\nNichts wurde erzwungen. Dort, sobald nichts mehr im Weg ist: git merge origin/main\n"
-            f"Danach: {weg}git branch -d {a.zweig}")
+            f"{stand_der_dinge['von_hand']}")
         return 7
     ganz = aufraeumen(a.zweig, vor["baum"], stand)
     sag(f"Fertig: {a.zweig} auf main, Stempel {neu}{'' if da else ' (Auslieferung noch nicht bestätigt)'} – {adresse}")
@@ -573,7 +597,8 @@ def main():
     except KeyboardInterrupt:
         fertig, unterwegs = stand_der_dinge["veroeffentlicht"], stand_der_dinge["push"]
         if fertig:
-            sag(f"Abgebrochen – die Seite ist schon veröffentlicht ({fertig[:7]}): git merge origin/main im Haupt-Checkout, dann Worktree und Zweig entfernen.")
+            sag(f"Abgebrochen – die Seite ist schon veröffentlicht ({fertig[:7]}). Im Haupt-Checkout: git merge origin/main\n"
+                f"{stand_der_dinge['von_hand']}")
         elif unterwegs:
             sag(f"Abgebrochen während des Pushs: git fetch, dann nachsehen, ob origin/main auf {unterwegs[:7]} steht.")
         else:

@@ -100,7 +100,8 @@ grep -rn "konzept/[a-z/-]*\.md" . --exclude-dir=.git --exclude-dir=node_modules
 ```
 
 Treffer in `README.md`, im README des Stück-Ordners, in `TODO.md` (nur der Pfad in den Links, sonst nichts an den
-Zeilen), unter `.claude/` und in Kommentaren im Code. Liegt ein Verweis unter `docs/` (etwa ein Kommentar in
+Zeilen; den zieht die Regie nach – ein Umsetzer ändert die Datei nicht und nennt den Link im Bericht), unter `.claude/`
+und in Kommentaren im Code. Liegt ein Verweis unter `docs/` (etwa ein Kommentar in
 `viewer.js`), ändert sich die Seite: weiter nach Skill `veroeffentlichen`. Relative
 Links in der Konzeptdatei selbst (`../…`) prüfen: ein Ordner tiefer heißt eine Ebene mehr.
 
