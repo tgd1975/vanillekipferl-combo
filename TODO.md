@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-121
+Nächste Kennung: TD-122
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -38,6 +38,10 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-118 - **Stufe 1 (Eigener Faden):** die Tonerkennung von Übungsseite und Gesangstrainer rechnet in einem Worker, vor der Wertung wird ihr Rückstand abgewartet (konzept/offen/auslastung.md) – sie bremst unter Last Strich und Blatt. *(Auslastung)*
 - [ ] TD-119 - **Stufe 2 (Lastwächter):** der Trainer erkennt Ruckler und Rückstand selbst und spart in drei Laststufen bei der Anzeige, nie bei der Wertung (konzept/offen/auslastung.md, Abschnitt 4) – nach Stufe 1. *(Auslastung)*
 - [ ] TD-120 - **Stufe 3 (Tonpuffer):** nach Aussetzern bekommt der nächste Durchgang einen größeren Tonpuffer, die Verzögerung wird herausgerechnet (konzept/offen/auslastung.md) – nach Stufe 2. *(Auslastung)*
+
+## Startseite
+
+- [ ] TD-121 - **Frühere Jahre in der Inhaltsangabe:** Stücke früherer Jahre stehen oben unter „Stücke“ in einer eigenen Gruppe „Frühere Jahre“, ein Klick klappt sie auf und springt hin – bisher fehlten sie dort ganz. *(Süßer die Glocken)*
 
 ## Erledigt
 
