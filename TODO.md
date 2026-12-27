@@ -30,10 +30,10 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Lernpfad
 
-- [ ] TD-114 - **Nichts überspringen:** auch ein Teil mit denselben Noten wie ein früherer ist ein eigener Schritt an seiner Stelle (Canon in D, Gitarre 1: T49–53), „dieselben Noten wie Teil 2“ steht nur als Info dabei; zusammengelegt wird nur noch, wo sich fast alles wiederholt (Canon Gitarre 2, Schüttelei), und das steht dann auch im Notenblatt (Zweig nichts-ueberspringen). *(Canon Gitarre 1)*
 
 ## Erledigt
 
+- [x] TD-114 - **Nichts überspringen:** jeder Teil und jede Gruppe ist ein eigener Schritt an seiner Stelle (Canon in D, Gitarre 1: T49–53 ist Teil 13, mit „Dieselben Noten wie Teil 2 (T5–9)“); zusammengelegt wird nur noch, wo mehr als die Hälfte schon vorkam (Canon Gitarre 2, Schüttelei), und dort steht es auch im Notenblatt. Die Sterne von Canon Gitarre 1 und Milonga wandern mit (Zweig nichts-ueberspringen). [2026-12-27]
 - [x] TD-77 - **Ersten echten Lauf der Action ansehen:** grün mit allen Tests aus Stufe 1 (Neues früh erkennen), 7 min, beim Stück „Süßer die Glocken“ (konzept/erledigt/neues-stueck-schneller.md, Abschnitt 7). [2026-12-27]
 - [x] TD-110 - **Bass und Melodie gleichzeitig:** zugleich gezupfte Töne zählen als ein Anschlag, jeder der Töne ist richtig; dafür liest der Trainer die Töne je Anschlag aus dem Spektrum (konzept/erledigt/trainer.md, 6.3, Zweig bass-und-melodie). [2026-12-27]
 - [x] TD-111 - **Pause am Schluss:** die Stücklänge reicht jetzt bis zum Ende der letzten Pause, der letzte Teil des Lernpfads liegt im Stück und der Trainer wertet die Pause mit; vorhandene Stücke bauen unverändert (Zweig pause-am-schluss). [2026-12-27]
