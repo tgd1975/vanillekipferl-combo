@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-125
+Nächste Kennung: TD-126
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-125 - **Neustart in Firefox und mit dem Pedal ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=sopran genau dann neu starten, wenn das Blatt am Zeilenende weiterrollt – steht die Zeile, bei der es losgeht, gleich wieder oben? Bisher nur in Chrome geprüft. *(Auslastung)*
 - [ ] TD-115 - **Gleicher Resttakt bei „Stille Nacht“?** Deine Faustregel (bleibt am Schluss nur ein Takt, kommt er zum letzten Teil) gilt ab jetzt für neue Stücke. „Stille Nacht“ endet mit T9–11 und T11–12; nach der Regel wäre es ein Teil T9–12, also fünf statt sechs Teile, die Sterne der letzten zwei Teile fielen weg, und der Film zeigt noch sechs. Sag „Stille Nacht auch“ oder „bleibt so“. *(Canon Gitarre 1)*
 - [ ] TD-116 - **Canon Gitarre 2 anschauen:** https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=canon&part=gitarre2 – gleiche Teile sind dort noch zusammengelegt (11 Schritte), die Takte dazu im Blatt grau mit „wie Teil 1 (T1–5)“. Passt das so, oder soll auch dort jeder Teil ein eigener Schritt sein? Dasselbe gilt für die Schüttelei. *(Canon Gitarre 1)*
 - [ ] TD-112 - **„Süßer die Glocken“ mit der Gitarre ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=suesser-die-glocken&part=gitarre – Takte 1–4 und 7–10 aufnehmen, einmal richtig, einmal einen Akkord absichtlich falsch, einmal einen ausgelassen; dazu den letzten Teil mit abgedämpftem Schluss. Erkennt der Trainer Bass und Melodie zugleich, passt Achtel = 45 als Tempo, stimmt das Notenbild mit deinem Blatt überein? Bisher nur mit künstlichen Aufnahmen geprüft; was stört, mit „Protokoll kopieren“ in den Chat. *(Süßer die Glocken)*
