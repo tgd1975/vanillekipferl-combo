@@ -40,8 +40,9 @@ Zwei Wege, beide im Haupt-Checkout auf `main`:
 3. Die Schranke, an der Repo-Wurzel: `python3 tools/schranke.py`. Sie prüft Stempel (auf `main` den aktuellen), `TODO.md`,
    Tests, bei Noten den Neubau-Vergleich und bei der Seite das Layout der berührten Seiten (Näheres im `README.md`,
    „Trainer prüfen“); ein Commit direkt auf `main` braucht sie grün vor dem Push, am committeten Stand (mit
-   uncommitteten Änderungen prüft sie auch, merkt aber nichts). Im Zweig läuft sie vor dem Bericht (Agent `umsetzer`,
-   Schritt 3), bei der Übernahme ruft der Befehl sie selbst auf.
+   uncommitteten Änderungen prüft sie auch, merkt aber nichts). Im Zweig lässt der Umsetzer nur die betroffenen Tests
+   und `--einstufung` laufen (Agent `umsetzer`, Schritt 3); voll prüfen die Regie neben dem Prüfer (Skill `regie`,
+   Abschnitt 3) und die Übernahme, die sie selbst aufruft.
 4. Ansehen in hell und dunkel mit dem Skill `seite-ansehen` – Startseite und die Übungsseite des geänderten Stücks
    (bei einem neuen Stück: der Block auf der Startseite und je eine Stimme jeder Art).
 4a. Ändert sich, was Spielende sehen oder bedienen (Knopf, Einstellung, Ablauf, Bewertung), das Handbuch unter
