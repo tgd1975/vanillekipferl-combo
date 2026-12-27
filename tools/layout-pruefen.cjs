@@ -2,7 +2,8 @@
 /* Messskript für das Layout der Seite (Konzept konzept/erledigt/layout.md, Abschnitt 5).
  *
  * Es öffnet alle Seiten – mit Popups, Schrittliste, Mikro-Check und den Übungen des Gesangstrainers – bei 390×844, dem
- * kleinen iPhone 375×667 (hochkant-klein) und 844×390 mit Touch (Chromium, `pointer: coarse`) und meldet
+ * kleinen iPhone 375×667 (hochkant-klein) und 844×390 mit Touch (Chromium, `pointer: coarse`), den Lagentrainer mit laufender Frage auch bei 800×360
+ * (quer-flach), und meldet
  *   - jede antippbare Fläche unter 44px Höhe (Leitlinie 3; auch die Streifen über den Notenzeilen, `canvas.streifen`; Fließtext-Links im
  *     Handbuch ausgenommen),
  *   - nebeneinanderliegende Flächen mit weniger als 8px Abstand (Segmente einer Wahl, `.seg`, und die Stellen des Griffbretts im
@@ -27,7 +28,7 @@
  * ab dem sechsten abgelaufenen Zustand keiner mehr (dann ist es kein Ausreißer).
  *
  * Aufruf (an der Repo-Wurzel; der Server für docs/ wird selbst gestartet):
- *   node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein] [--seite <Teil des Namens>]
+ *   node tools/layout-pruefen.cjs [--nur hochkant|hochkant-klein|quer|quer-klein|quer-flach] [--seite <Teil des Namens>]
  *   node tools/layout-pruefen.cjs --geaendert [<Basis>]    nur die Seiten, die der Diff gegen die Basis (Vorgabe main) unter
  *                        docs/ berührt – dieselbe Zuordnung wie tools/bilder.cjs --geaendert; mit --liste nur nennen
  *   node tools/layout-pruefen.cjs --html <a.html,b.html>   nur die Zustände dieser Seiten (Pfade ab docs/)
@@ -523,8 +524,9 @@ const SEITEN = [
     vorher: async (p) => { await aufgabe("benennen")(p); await rundeSpielen(p); } },
   { name: "Lagen Rundenende · Aufschlüsselung (beides, mit Fehlern)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, endeAufschluesselung: true,
     vorher: async (p) => { await aufgabe("beides")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 5000; }); await rundeSpielen(p); } },
-  { name: "Lagen Benennen · Tasten (7 Töne)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await antworten("tasten")(p); await aufgabe("benennen")(p); } },
-  { name: "Lagen Benennen · Tasten · alle zwölf Töne", url: "/docs/lagen/", warte: "#brett svg", lagen: true, weiterQuerTief: true, vorher: async (p) => { await antworten("tasten")(p); await wahl({ aufgabe: "benennen", toene: "alle" })(p); } },
+  // `flachBekannt`: bei 800×360 (quer-flach) liegt hier schon auf main etwas unter dem Bildrand – genau dieser Befund wird als „BEKANNT“ genannt und nicht gezählt
+  { name: "Lagen Benennen · Tasten (7 Töne)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, flachBekannt: "Antworten ja, „Weiter“ nein", vorher: async (p) => { await antworten("tasten")(p); await aufgabe("benennen")(p); } },
+  { name: "Lagen Benennen · Tasten · alle zwölf Töne", url: "/docs/lagen/", warte: "#brett svg", lagen: true, weiterQuerTief: true, flachBekannt: "Antworten nein, „Weiter“ nein", vorher: async (p) => { await antworten("tasten")(p); await wahl({ aufgabe: "benennen", toene: "alle" })(p); } },
   { name: "Lagen Benennen · Kreis · alle zwölf Töne · richtige Antwort", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
     vorher: async (p) => { await wahl({ aufgabe: "benennen", toene: "alle" })(p); await p.evaluate(() => document.querySelector(`#tasten [data-ton="${VKL.runde.st.frage.ton}"]`).click()); await p.waitForTimeout(200); } },
   { name: "Lagen Benennen · Kreis · Ukulele · alle zwölf Töne", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, vorher: wahl({ aufgabe: "benennen", toene: "alle" }) },
@@ -624,7 +626,10 @@ const FORMATE = [
   { name: "hochkant-klein", w: 375, h: 667 },   // kleines iPhone: der Lagentrainer muss auch hier ohne Scrollen im Bild stehen
   { name: "quer", w: 844, h: 390 },
   { name: "quer-klein", w: 667, h: 375, nurLesen: true },   // kleines iPhone quer: bisher nur der Notenlesetrainer (alle anderen Seiten werden hier nicht gemessen)
+  // flaches Handy quer: nur der Lagentrainer mit laufender Frage – dort zählt jedes Pixel der Kopfleiste, sonst liegen Antworten unter dem Bildrand
+  { name: "quer-flach", w: 800, h: 360, nurFrage: true },
 ];
+const mitFrage = (s) => !!s.lagen && /^Lagen (E-Bass |Ukulele |gemischt · )?(Finden|Benennen|Frage|Blitzrunde(?! Ende))/.test(s.name);
 
 // ------------------------------------------------------------------ Messung im Browser
 function messen(MIN) {
@@ -834,6 +839,7 @@ function beruehrt(basis) {
       if (nurSeite && !s.name.toLowerCase().includes(nurSeite.toLowerCase())) continue;
       if (wahl && !wahl.includes(htmlVon(s.url))) continue;
       if (f.nurLesen && !s.lesen) continue;
+      if (f.nurFrage && !mitFrage(s)) continue;
       posten.push({ f, s });
     }
   }
@@ -848,6 +854,7 @@ function beruehrt(basis) {
   const messe = async (dran, wiederholung) => {
       const { f, s } = dran, zeilen = [], sage = (z) => zeilen.push(z);
       let meldungen = 0;
+      const bekannt = [];
       const ctx = await browser.newContext({ viewport: { width: f.w, height: f.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
       ctx.on("page", (p) => p.on("pageerror", (e) => sage(`  [Seitenfehler] ${e.message}`)));
       const p = await ctx.newPage();
@@ -993,7 +1000,10 @@ function beruehrt(basis) {
         }
         if (s.lagen && f.w > f.h && !(m.wahlZeile && !m.wahlZeile.zu) && !s.merkhilfeOffen) {   // Handy quer: das Griffbrett darf scrollen, die Antworten (Kreis, Tasten) und „Weiter“ nicht unter den Bildrand
           // Ausnahme `weiterQuerTief`: zwei Reihen Tasten (alle zwölf Töne, Darstellung „Tasten“) schieben „Weiter“ quer unter den Bildrand – schon vor Stufe 7 (main: 407px bei 390px)
-          if (m.tastenImBild === false || (m.weiterImBild === false && !s.weiterQuerTief)) m.sonst.push(`Lagen: quer liegen Antworten oder „Weiter“ unter dem Bildrand (Antworten ${m.tastenImBild === false ? "nein" : "ja"}, „Weiter“ ${m.weiterImBild === false ? "nein" : "ja"}; Bild ${f.h}px)`);
+          const lage = `Antworten ${m.tastenImBild === false ? "nein" : "ja"}, „Weiter“ ${m.weiterImBild === false ? "nein" : "ja"}`;
+          const meldung = `Lagen: quer liegen Antworten oder „Weiter“ unter dem Bildrand (${lage}; Bild ${f.h}px)`;
+          if (f.nurFrage && s.flachBekannt === lage) bekannt.push(`${meldung} – schon auf main so, nicht gezählt`);
+          else if (m.tastenImBild === false || (m.weiterImBild === false && (f.nurFrage || !s.weiterQuerTief))) m.sonst.push(meldung);
         }
         // Notenlesetrainer (Konzept Notenlesen, Abschnitt 3): hochkant alles ohne Scrollen im Bild (auch beim kleinen iPhone; mit offenen Einstellungen oder Merkhilfe darf die Seite
         // scrollen); quer in zwei Spalten, Bahn und Antworten (und das Ende) ganz im Bild; Antwortknöpfe 44px hoch, mindestens 40px breit; Einstellungen und Merkhilfe nur außerhalb der Runde
@@ -1054,7 +1064,7 @@ function beruehrt(basis) {
           }
         }
         if (s.gesang && f.name === "hochkant" && !m.reihenfolge) m.sonst.push("Gesang: Reihenfolge Anzeige – Knöpfe – Kurve – Rückmeldung stimmt nicht");
-        const status = m.klein.length || m.nah.length || m.ragt.length || m.sonst.length || m.hinweise.length ? "MELDUNG" : "ok";
+        const status = m.klein.length || m.nah.length || m.ragt.length || m.sonst.length || m.hinweise.length ? "MELDUNG" : bekannt.length ? "BEKANNT" : "ok";
         sage(`${status.padEnd(8)} ${s.name} – ${m.flaechen} Flächen${werte.length ? "; " + werte.join("; ") : ""}`);
         for (const k of m.klein) { sage(`           unter ${MIN_HOEHE}px: ${k}`); meldungen++; }
         for (const k of m.ragt) { sage(`           Beschriftung ragt über die Fläche: ${k}`); meldungen++; }
@@ -1062,6 +1072,8 @@ function beruehrt(basis) {
         for (const k of m.nah) { sage(`           Abstand unter ${MIN_ABSTAND}px: ${k}`); meldungen++; }
         for (const k of m.hinweise) { sage(`           Startseite: ${k}`); meldungen++; }
         if (m.ueberlauf) { sage(`           Überlauf: ${m.ueberlauf}`); meldungen++; }
+        for (const k of bekannt) sage(`           ${k}`);
+        dran.bekannt = bekannt.length;
       } catch (e) {
         if (e.name === "TimeoutError" && !wiederholung && nochmal.length < WIEDERHOLEN_HOECHSTENS) {
           nochmal.push(dran);
@@ -1089,6 +1101,8 @@ function beruehrt(basis) {
   drucken();
   await browser.close(); srv.close();
   if (zweite.length) console.log(`\nerst im zweiten Anlauf: ${zweite.join(", ")}`);
+  const bekannte = posten.reduce((n, x) => n + (x.bekannt || 0), 0);
+  if (bekannte) console.log(`\n${bekannte} bekannte(r) Befund(e) bei quer-flach, nicht gezählt (oben „BEKANNT“)`);
   console.log(`\n${gesamt ? gesamt + " Meldung(en)" : "keine Meldung"} (Höhe ≥ ${MIN_HOEHE}px, Abstand nebeneinander ≥ ${MIN_ABSTAND}px)`);
   process.exit(gesamt ? 1 : 0);
 })();
