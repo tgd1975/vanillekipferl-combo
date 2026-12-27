@@ -81,7 +81,8 @@ noch nicht geprüft); der Kopf im Block ist der Kopf des Zweigs (sonst den Aufru
 3. Befunde an den Umsetzer: `SendMessage` an seine Agent-ID, nummeriert, mit Fundstelle, in einer Nachricht.
 4. **Wenige Runden:** Korrekturen gehen in denselben Zweig. Nach den Korrekturen keine neue volle Prüfrunde: die
    Regie liest das Delta selbst gegen (`git diff <vorher>..<zweig>`), höchstens der Prüfer eng auf die offenen
-   Punkte. Auch keine neue volle Schranke: Der Umsetzer lässt nur die betroffenen Tests laufen, die Übernahme prüft voll.
+   Punkte. Auch keine neue volle Schranke, außer bei Film und Workflows: Der Umsetzer lässt nur die betroffenen Tests
+   laufen, die Übernahme prüft voll.
 5. **Reine Text-Befunde nach einer Freigabe** in Markdown-Doku (`README.md`, `konzept/`, `.claude/`) und in
    Code-Kommentaren außerhalb von `docs/` zieht die Regie selbst nach: im Worktree des Zweigs, dort committet, vor der
    Übernahme (Abschnitt 4) – nie Noten,
@@ -114,7 +115,7 @@ Vordergrund laufen darf: dann als Hintergrundlauf starten. Bis zum Push bleibt `
 
 - fremde uncommittete Änderungen an betroffenen Dateien: nicht anfassen, nicht stashen – dem Besitzer sagen und warten;
 - Konflikt (mehr als Stempel) oder rote Prüfung: an den Umsetzer (beheben, bei Konflikt `git merge main` im Worktree,
-  nur die betroffenen Tests), dann denselben Befehl noch einmal;
+  nur die betroffenen Tests). Ist der Stand danach `größer`, zuerst Abschnitt 3; dann denselben Befehl noch einmal;
 - „nicht prüfbar“ (etwa kein Browser oder kein `uv`): beheben und noch einmal. Nur wenn bewusst ohne diese Prüfung
   veröffentlicht werden soll, `--trotz-nicht-pruefbar` – und dem Besitzer sagen, was nicht geprüft ist;
 - abgewiesener Push: denselben Befehl noch einmal;

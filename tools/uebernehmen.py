@@ -69,7 +69,6 @@ SIGNALE = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 SELBST = ("tools/schranke.py", "tools/tests.mjs", "tools/stempel.py", "tools/browser.cjs", "tools/layout-pruefen.cjs", "tools/uebernehmen.py")
 SPERRE = "/tmp/vanillekipferl-schwerer-lauf.lock"   # wie tools/browser.cjs
 LISTEN = ("INHALT", "QUELLEN")          # die Listen in tools/stempel.py, die ein Zweig ergänzen darf
-NUR_IM_ZWEIG = ("konsistenz", "git")    # dort nur für --konsistent: am Setzen und an --check unbeteiligt
 
 
 class Abbruch(Exception):
@@ -443,17 +442,14 @@ def rechner_sperre(s):
 
 
 def stempel_teile(quelle):
-    """tools/stempel.py als Daten gelesen (ast, nichts davon läuft): die beiden Listen und alles, womit sonst gerechnet wird,
-    ohne Kommentare und Docstrings."""
+    """tools/stempel.py als Daten gelesen (ast, nichts davon läuft): die beiden Listen und aller übrige Code, ohne
+    Kommentare und Docstrings."""
     listen, rest = {}, []
     for k in ast.parse(quelle).body:
         if isinstance(k, ast.Expr) and isinstance(k.value, ast.Constant):
             continue
-        if isinstance(k, ast.FunctionDef):
-            if k.name in NUR_IM_ZWEIG:
-                continue
-            if ast.get_docstring(k) is not None:
-                del k.body[0]
+        if isinstance(k, ast.FunctionDef) and ast.get_docstring(k) is not None:
+            del k.body[0]
         name = getattr(k.targets[0], "id", None) if isinstance(k, ast.Assign) and len(k.targets) == 1 else None
         if name in LISTEN and name not in listen:
             listen[name] = ast.literal_eval(k.value)   # nur eine wörtliche Liste, sonst ValueError
@@ -464,9 +460,9 @@ def stempel_teile(quelle):
 
 def neue_listen(von_main, vom_zweig):
     """Womit main's stempel.py den Zweig prüfen darf: (Listen des Zweigs oder {} für seine eigenen, Grund für Rot oder None)."""
-    alt, rechnung = stempel_teile(von_main)
+    alt, rest_von_main = stempel_teile(von_main)
     try:
-        neu, andere = stempel_teile(vom_zweig)
+        neu, rest_vom_zweig = stempel_teile(vom_zweig)
         lesbar = all(isinstance(neu[n], list) and all(isinstance(e, str) for e in neu[n]) for n in LISTEN)
     except (SyntaxError, ValueError, TypeError, KeyError):
         lesbar = False
@@ -477,8 +473,8 @@ def neue_listen(von_main, vom_zweig):
         return {}, "in tools/stempel.py fehlt gegenüber main – " + ", ".join(fehlt)
     if neu == alt:   # an den Listen nichts: main's Code entscheidet an dem, was herauskommt
         return {}, None
-    if andere != rechnung:
-        return {}, "tools/stempel.py bringt neue Einträge und zugleich eine andere Rechnung – von Hand übernehmen"
+    if rest_vom_zweig != rest_von_main:
+        return {}, "tools/stempel.py bringt neue Einträge und zugleich andere Änderungen am Code – von Hand übernehmen"
     return neu, None
 
 

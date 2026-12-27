@@ -1,6 +1,6 @@
 # Konzept: Schneller arbeiten
 
-Stand: 2026-12-26 · Status: **umgesetzt** (Stufe 1–4, TD-100 bis TD-103, 2026-12-26) · betrifft `tools/`, `tests/`, `.claude/agents/`,
+Stand: 2026-12-26 · Status: **umgesetzt** (Stufe 1–4, TD-100 bis TD-103, 2026-12-26), nachgebessert 2026-12-27 (TD-122, TD-123) · betrifft `tools/`, `tests/`, `.claude/agents/`,
 `.claude/skills/`, `.claude/settings.json`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
@@ -156,4 +156,4 @@ Zweig `bass-und-melodie` lief sie nur wegen `git merge main` noch einmal (6 min)
 **Neue Dateien beim Stempel (TD-123).** Beim Zweig `lagenfarben` brach die Übernahme ab, weil der Zweig `lage.css` in
 `INHALT` aufnahm und die Nachprüfung die Fassung von `main` verlangte. Fügt ein Zweig nur Einträge zu `INHALT` oder
 `QUELLEN` hinzu, rechnet jetzt der Code von `main` mit den Listen des Zweigs (gelesen als Daten, nicht ausgeführt). Ein
-fehlender Eintrag oder eine zugleich geänderte Rechnung bleibt rot. Das engt die Grenze aus Abschnitt 6 ein.
+fehlender Eintrag oder zugleich geänderter Code bleibt rot. Das engt die Grenze aus Abschnitt 6 ein.

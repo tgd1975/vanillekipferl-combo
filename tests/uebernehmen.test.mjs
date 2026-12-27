@@ -599,9 +599,9 @@ kill -TERM $pid`);
     await w.keineKopien();
   });
 
-  test("stempel.py im Zweig: neue Einträge in INHALT und QUELLEN kommen durch, fehlende oder eine andere Rechnung nicht", async (t) => {
+  test("stempel.py im Zweig: neue Einträge in INHALT und QUELLEN kommen durch, fehlende oder zugleich anderer Code nicht", async (t) => {
     const liste = (o, name, wie) => ersetze(o, "tools/stempel.py", `${name} = [`, `${name} = [${wie}`);
-    const [dazu, weg, anders] = await Promise.all([welt(t), welt(t), welt(t)]);
+    const [dazu, weg, anders, stumpf] = await Promise.all([welt(t), welt(t), welt(t), welt(t)]);
     await dazu.zweig("dazu", (o) => {
       liste(o, "INHALT", '"neu/*.css", ');
       liste(o, "QUELLEN", '"neu/*.html", ');
@@ -615,15 +615,21 @@ kill -TERM $pid`);
       liste(o, "INHALT", '"neu/*.css", ');
       liste(o, "MUSTER", '\n    re.compile(r"""(data-x=")([^":?#]+\\.js)(\\?v=[0-9a-f]{8})?(")"""),');
     });
-    const vorher = await Promise.all([weg.kopf(), anders.kopf()]);
-    const [gruen, fehlt, rechnung] = await Promise.all([dazu.uebernehmen("dazu"), weg.uebernehmen("weg"), anders.uebernehmen("anders")]);
+    // die Prüfung für Zweige entschärft: am Stempel auf main ändert das nichts
+    await stumpf.zweig("stumpf", (o) => {
+      liste(o, "INHALT", '"neu/*.css", ');
+      ersetze(o, "tools/stempel.py", "def konsistenz():\n", "def konsistenz():\n    return\n");
+    });
+    const vorher = await Promise.all([weg.kopf(), anders.kopf(), stumpf.kopf()]);
+    const [gruen, fehlt, muster, stumpfe] = await Promise.all([dazu.uebernehmen("dazu"), weg.uebernehmen("weg"), anders.uebernehmen("anders"), stumpf.uebernehmen("stumpf")]);
 
     assert.equal(gruen.status, 0, gruen.aus);
     assert.match(gruen.aus, /nur neue Einträge/);
     assert.match((await dazu.aufOriginDatei("docs/neu/a.html")).aus, /a\.css\?v=[0-9a-f]{8}/);
-    for (const [r, muster, w, kopf] of [[fehlt, /fehlt gegenüber main – INHALT: lage\.css/, weg, vorher[0]], [rechnung, /andere Rechnung/, anders, vorher[1]]]) {
+    const anderer = /andere Änderungen am Code/;
+    for (const [r, grund, w, kopf] of [[fehlt, /fehlt gegenüber main – INHALT: lage\.css/, weg, vorher[0]], [muster, anderer, anders, vorher[1]], [stumpfe, anderer, stumpf, vorher[2]]]) {
       assert.equal(r.status, 3, r.aus);
-      assert.match(r.aus, muster);
+      assert.match(r.aus, grund);
       assert.match(r.aus, /Prüfung: ROT \(Stempel nach der Fassung von main\)/);
       assert.equal(await w.aufOrigin(), kopf);
     }

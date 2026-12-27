@@ -303,7 +303,7 @@ nicht wiederholt; „nicht prüfbar“ hält an, außer mit `--trotz-nicht-pruef
 (`tools/schranke.py`, `tests.mjs`, `stempel.py`, `browser.cjs`, `layout-pruefen.cjs`, `uebernehmen.py`), laufen dazu immer
 die Stempel-Prüfung in der Fassung von `main` und alle Testdateien. Fügt der Zweig in `stempel.py` nur Einträge zu den
 Listen `INHALT` oder `QUELLEN` hinzu, rechnet der Code von `main` mit diesen Listen; fehlt ein Eintrag von `main` oder ist
-zugleich die Rechnung anders, bleibt es rot (von Hand übernehmen). Alles geschieht in einer
+zugleich sonst Code anders (Kommentare zählen nicht), bleibt es rot (von Hand übernehmen). Alles geschieht in einer
 Wegwerf-Kopie, bis zum Push bleibt das lokale `main` unverändert –, pusht den geprüften Stand, spult `main` vor, wartet,
 bis Pages den neuen Stempel ausliefert, und entfernt Worktree und Zweig. Nach rot, Konflikt oder abgewiesenem Push ist
 nichts zurückzunehmen: derselbe Aufruf fängt neu an – Merge und Stempel von vorn, Rotes wird neu geprüft, nur schon Grünes kommt

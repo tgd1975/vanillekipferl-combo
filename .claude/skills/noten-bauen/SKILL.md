@@ -169,8 +169,8 @@ uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../
 4. Prüfen, an der Repo-Wurzel. Solange noch an den Noten gearbeitet wird, reichen die Tests
    des Stücks (`VK_NUR=<kennung>`, Befehl im `README.md` unter „Trainer prüfen“). Am Ende, am committeten Stand, die
    Schranke: Sie baut die betroffenen Stücke noch einmal in einer Kopie, vergleicht und lässt die ganze Suite laufen.
-   Direkt auf `main` rufst du sie vor dem Push selbst auf; auf einem Zweig nimmt der Umsetzer nur `--einstufung` (Agent
-   `umsetzer`, Schritt 3), voll prüfen Regie und Übernahme:
+   Direkt auf `main` rufst du sie vor dem Push selbst auf; auf einem Zweig nimmt der Umsetzer, außer bei Film und Workflows,
+   nur `--einstufung` (Agent `umsetzer`, Schritt 3), voll prüfen Regie und Übernahme:
 
    ```sh
    python3 tools/stempel.py          # nur direkt auf main; im Zweig nicht (Skill veroeffentlichen)
