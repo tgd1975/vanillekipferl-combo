@@ -20,8 +20,9 @@ Umsetzung (Skill `regie`). Stück: $ARGUMENTS
 | 4 Rückfragen | Haupt-Chat | Was ein Agent nicht entscheiden darf, als Formular; danach wieder Schritt 3 mit `weiter` |
 | 5 Ausliefern | Haupt-Chat (Skill `veroeffentlichen`) | Beide Prüfer haben freigegeben: Zweig nach `main`, veröffentlichen, Startseite hell und dunkel ansehen |
 
-Testläufe: Während der Arbeit am Stück laufen nur dessen Tests (`VK_NUR`), vor dem Bericht einmal die Schranke
-(`tools/schranke.py`) auf dem gemeldeten Stand – Befehle im Agenten `umsetzer`.
+Testläufe: Während der Arbeit am Stück laufen nur dessen Tests (`VK_NUR`). Vor dem Bericht läuft auf dem gemeldeten
+Stand im Workflow einmal die Schranke (`tools/schranke.py`), ohne Workflow nur `--einstufung` – Befehle im Agenten
+`umsetzer`.
 
 Ohne Quellen anfangen gilt nicht: fehlt etwas (Liedtext, Akkorde, die Noten selbst), zuerst danach fragen.
 
@@ -178,4 +179,5 @@ Ohne Workflow geht derselbe Weg mit den Agenten einzeln (Skill `regie`): `umsetz
 <titel> anlegen“, danach `notenlektor` und `pruefer` – gleichzeitig in einer Nachricht, wenn der Besitzer es erlaubt.
 Meldet der Umsetzer in seinem Bericht „Fehlt dem Trainer“, gilt dasselbe wie beim Halt des Workflows: erst die Fähigkeit
 nach `main` und `main` in den Zweig holen, dann Notenlektor und Prüfer.
+Die volle Schranke läuft dann neben den Prüfern (Skill `regie`, Abschnitt 3).
 Auch ein einzelnes Lied lässt sich so machen; für die Reihenfolge der Schritte und die Befunde gilt dasselbe.

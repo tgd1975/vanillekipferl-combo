@@ -4,6 +4,11 @@ stuft den Diff ein (Konzept konzept/erledigt/schneller-arbeiten.md, Abschnitt 3.
 
     python3 tools/schranke.py            # prüfen; was am selben Inhalt schon grün war, kommt aus dem Gemerkten
     python3 tools/schranke.py --neu      # auch Grünes neu prüfen (etwa nach einem Update von Chrome, Playwright oder LilyPond)
+    python3 tools/schranke.py --einstufung   # nur Einstufung und die billigen Prüfungen, in Sekunden – KEINE Prüfung des Stands
+
+--einstufung ist für den Bericht des Umsetzers: Stempel, TODO.md, Übernehmbarkeit und Einstufung, direkt am Worktree.
+Tests, Neubau und Layout laufen dabei NICHT, nichts wird gemerkt, und die Ausgabe hat keine „Stand … Kennung“-Zeile, an der
+tools/uebernehmen.py eine Prüfung erkennt.
 
 Ein **committeter** Stand wird in einer sauberen Wegwerf-Kopie von HEAD geprüft (`git worktree add --detach`; die Schranke
 ruft sich dort selbst auf): was nur im Worktree liegt, auch Ignoriertes aus .gitignore, zählt nicht mit. Mit
@@ -829,7 +834,17 @@ def druckbild_hinweis(liste):
     return None
 
 
-def pruefen(a):
+@dataclass
+class Bezug:
+    zweig: str            # Name des Zweigs ("" ohne Zweig)
+    auf_main: bool
+    basis: str            # danach richtet sich, was läuft
+    spitze: str           # der einzustufende Zweig (--zweig), sonst None
+    zweig_basis: str      # gemeinsamer Stand mit main (auf main: None)
+
+
+def bezug(a):
+    """Wo wir stehen und wogegen verglichen wird."""
     zweig_name = a.kopie if IN_KOPIE else subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=WURZEL,
                                                         capture_output=True, encoding="utf-8").stdout.strip()
     auf_main = zweig_name == "main" and not a.uebernahme
@@ -844,6 +859,52 @@ def pruefen(a):
         basis = git("merge-base", MAIN, "HEAD").strip()
     spitze = sha(a.zweig) if a.zweig else None
     zweig_basis = None if auf_main or not main_da else git("merge-base", MAIN, spitze or "HEAD").strip()
+    return Bezug(zweig_name, auf_main, basis, spitze, zweig_basis)
+
+
+def frische_pruefungen(a, b):
+    """Die billigen Prüfungen, gleichzeitig; gibt sie aus und zurück."""
+    streng = a.uebernahme or b.auf_main
+    frisch = [lambda: pruefe_stempel(streng), lambda: pruefe_todo(b.zweig_basis, b.spitze)]
+    if not a.uebernahme and not b.auf_main:
+        frisch.append(pruefe_uebernahme)
+    with ThreadPoolExecutor(len(frisch)) as pool:
+        ergebnisse = list(pool.map(gemessen, frisch))
+    for e in ergebnisse:
+        zeile(e)
+    return ergebnisse
+
+
+def nur_einstufen(a):
+    """--einstufung: die billigen Prüfungen und die Einstufung am Worktree. Keine Tests, kein Neubau, kein Layout, nichts
+    gemerkt – und bewusst ohne die Zeile „Stand … Kennung“, an der tools/uebernehmen.py eine Prüfung erkennt."""
+    b = bezug(a)
+    kopf = sha("HEAD")[:7]
+    offen = bool(git("status", "--porcelain", "--untracked-files=all").strip())
+    liste = aenderungen(b.basis)
+    print(f"Schranke, NUR EINSTUFUNG: {b.zweig or 'ohne Zweig'} bei {kopf}, gegen {b.basis[:7]}: {len(liste)} Dateien geändert")
+    if offen:
+        print("  Es gibt uncommittete Änderungen: eingestuft ist der Arbeitsbaum.")
+    ergebnisse = frische_pruefungen(a, b)
+    for name in ("Tests", "Neubau", "Layout"):
+        print(f"  {name:<10} NICHT GELAUFEN")
+    rot = any(e.status == ROT for e in ergebnisse)
+    offene = any(e.status == OFFEN for e in ergebnisse)
+    klasse, grund = einstufen(aenderungen(b.zweig_basis or b.basis, b.spitze), eingebunden(), not rot and not offene)
+    print("Für den Bericht:")
+    print(f"  Nur eingestuft, Kopf {kopf}{' mit uncommitteten Änderungen' if offen else ''}: "
+          + "; ".join(f"{e.name} {'ROT – ' + e.text if e.status == ROT else e.status}" for e in ergebnisse))
+    print("  TESTS, NEUBAU UND LAYOUT SIND NICHT GELAUFEN – geprüft ist damit nichts davon (voll: python3 tools/schranke.py).")
+    hinweis = druckbild_hinweis(liste)
+    if hinweis:
+        print(f"  Hinweis: {hinweis}")
+    print(f"  Einstufung: {klasse} – {grund}")
+    return 1 if rot else 2 if offene else 0
+
+
+def pruefen(a):
+    b = bezug(a)
+    zweig_name, basis, spitze, zweig_basis = b.zweig, b.basis, b.spitze, b.zweig_basis
 
     stand = Stand(a.neu)
     liste = aenderungen(basis)
@@ -856,14 +917,8 @@ def pruefen(a):
     if ignoriert:
         print(f"  Für die Läufe der Schranke ignoriert: {', '.join(ignoriert)}")
 
-    streng = a.uebernahme or auf_main
-    frisch = [lambda: pruefe_stempel(streng), lambda: pruefe_todo(zweig_basis, spitze)]
-    if not a.uebernahme and not auf_main:
-        frisch.append(pruefe_uebernahme)
-    with ThreadPoolExecutor(len(frisch)) as pool:
-        ergebnisse = list(pool.map(gemessen, frisch))
-    for e in ergebnisse:
-        zeile(e)
+    streng = a.uebernahme or b.auf_main
+    ergebnisse = frische_pruefungen(a, b)
 
     offen = []
 
@@ -908,18 +963,23 @@ def main():
     global IN_KOPIE
     p = argparse.ArgumentParser(description="Den Stand dieses Worktrees prüfen.", epilog="Näheres im Kopf der Datei.")
     p.add_argument("--neu", action="store_true", help="auch Grünes neu prüfen")
+    p.add_argument("--einstufung", action="store_true", help="nur Einstufung und die billigen Prüfungen – keine Tests, kein Neubau, kein Layout")
     p.add_argument("--basis", metavar="REF", help="statt des gemeinsamen Stands mit main: dagegen richtet sich, was läuft")
     p.add_argument("--zweig", metavar="REF", help="diesen Zweig einstufen (in der Übernahme)")
     p.add_argument("--uebernahme", action="store_true", help="in der Wegwerf-Kopie der Übernahme: strenger Stempel")
     p.add_argument("--kopie", help=argparse.SUPPRESS)   # Aufruf in der eigenen sauberen Kopie; der Wert: Name des Zweigs
     try:
         a = p.parse_args()
+        if a.einstufung and (a.neu or a.uebernahme):
+            p.error("--einstufung prüft nichts – nicht zusammen mit --neu oder --uebernahme")
     except SystemExit as e:
         return 0 if e.code == 0 else 2
     IN_KOPIE = a.kopie is not None
     for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(s, abbrechen)
     try:
+        if a.einstufung:
+            return nur_einstufen(a)
         if not IN_KOPIE:
             reste_wegraeumen()
             if not git("status", "--porcelain", "--untracked-files=all").strip():

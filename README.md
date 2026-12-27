@@ -210,11 +210,14 @@ in jedem Fall. Bei einem geschützten Stück gegen eine Kopie von `docs/`, die m
 VK_NUR=<kennung> node tools/tests.mjs tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
 ```
 
-Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei einem Stück mit `VK_NUR`). Vor einem Bericht und vor
-dem Push eines Commits auf `main` läuft die **Schranke**, am committeten Stand:
+Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei einem Stück mit `VK_NUR`). Voll geprüft wird mit
+der **Schranke**, am committeten Stand: auf einem Zweig von der Regie (bei `größer` neben dem Prüfer) und von der Übernahme am
+gemergten Stand, direkt auf `main` vor dem Push. Nichts kommt auf `main`, ohne dass sie grün war. Der Umsetzer stuft seinen
+Stand nur ein (`--einstufung`; Ausnahmen: die Workflows `neues-stueck` und `film-aendern` und der Film).
 
 ```sh
-python3 tools/schranke.py         # --neu: auch Grünes neu prüfen (nach einem Update von Chrome, Playwright oder LilyPond)
+python3 tools/schranke.py                # --neu: auch Grünes neu prüfen (nach einem Update von Chrome, Playwright oder LilyPond)
+python3 tools/schranke.py --einstufung   # Sekunden: Stempel, TODO.md, Übernehmbarkeit, Einstufung – keine Tests, kein Neubau, kein Layout
 ```
 
 Sie prüft in einem Aufruf Stempel, Form von `TODO.md`, Übernehmbarkeit nach `main`, die Tests (ganze Suite; nur die schnellen, wenn
@@ -309,7 +312,9 @@ python3 tools/uebernehmen.py <zweig> [--erledigt TD-<n> '<Text>']     # --trocke
 Er mergt, hakt die genannten Zeilen in `TODO.md` ab, stempelt und prüft mit der Schranke (strenger Stempel; gemerktes Grün wird
 nicht wiederholt; „nicht prüfbar“ hält an, außer mit `--trotz-nicht-pruefbar`). Ändert der Zweig die Prüfung selbst
 (`tools/schranke.py`, `tests.mjs`, `stempel.py`, `browser.cjs`, `layout-pruefen.cjs`, `uebernehmen.py`), laufen dazu immer
-die Stempel-Prüfung in der Fassung von `main` und alle Testdateien. Alles geschieht in einer
+die Stempel-Prüfung in der Fassung von `main` und alle Testdateien. Fügt der Zweig in `stempel.py` nur Einträge zu den
+Listen `INHALT` oder `QUELLEN` hinzu, rechnet der Code von `main` mit diesen Listen; fehlt ein Eintrag von `main` oder ist
+zugleich sonst Code anders (Kommentare zählen nicht), bleibt es rot (von Hand übernehmen). Alles geschieht in einer
 Wegwerf-Kopie, bis zum Push bleibt das lokale `main` unverändert –, pusht den geprüften Stand, spult `main` vor, wartet,
 bis Pages den neuen Stempel ausliefert, und entfernt Worktree und Zweig. Nach rot, Konflikt oder abgewiesenem Push ist
 nichts zurückzunehmen: derselbe Aufruf fängt neu an – Merge und Stempel von vorn, Rotes wird neu geprüft, nur schon Grünes kommt

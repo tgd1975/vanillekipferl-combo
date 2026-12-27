@@ -1,6 +1,6 @@
 # Konzept: Schneller arbeiten
 
-Stand: 2026-12-26 · Status: **umgesetzt** (Stufe 1–4, TD-100 bis TD-103, 2026-12-26) · betrifft `tools/`, `tests/`, `.claude/agents/`,
+Stand: 2026-12-26 · Status: **umgesetzt** (Stufe 1–4, TD-100 bis TD-103, 2026-12-26), nachgebessert 2026-12-27 (TD-122, TD-123) · betrifft `tools/`, `tests/`, `.claude/agents/`,
 `.claude/skills/`, `.claude/settings.json`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
@@ -138,3 +138,22 @@ Abweichungen von der Planung:
 - **Bekannte Grenze:** Eine Änderung an einer überall geladenen Datei (`kopf.css`) kostet beim ersten Mal rund 6 min, weil
   alle Seiten gemessen werden. Gegen absichtliches Umgehen (eine Datei in `tools/`, die ein Python-Modul verdeckt,
   Testfilter in `NODE_OPTIONS`) ist die Schranke nicht gebaut.
+
+## 7 Nachgebessert am 2026-12-27
+
+Bestätigt vom Besitzer am 2026-12-27 („ja alle“). Gilt anstelle von 3.3 und 3.1, wo die dem widersprechen.
+
+**Schranke seltener (TD-122).** Gemessen: Beim Zweig `nichts-ueberspringen` lief die Schranke im Zweig zweimal voll (5,7 und
+8 min von 37 min), das zweite Mal nach zwei Kleinigkeiten; danach prüfte die Übernahme den gemergten Stand ohnehin. Beim
+Zweig `bass-und-melodie` lief sie nur wegen `git merge main` noch einmal (6 min). Jetzt:
+
+- Der Umsetzer lässt die betroffenen Tests laufen und stuft ein (`schranke.py --einstufung`: Sekunden, merkt nichts).
+- Bei `größer` startet die Regie Prüfer und volle Schranke gleichzeitig; bei `klein` übernimmt sie gleich.
+- Nach Korrekturen und nach `git merge main` keine neue volle Schranke; `main` wird nur noch bei Bedarf in den Zweig
+  geholt. Die Übernahme prüft den gemergten Stand voll, vor dem Push.
+- Beim Alten bleiben die Workflows `neues-stueck` und `film-aendern` (sie führen selbst nichts aus) und der Film.
+
+**Neue Dateien beim Stempel (TD-123).** Beim Zweig `lagenfarben` brach die Übernahme ab, weil der Zweig `lage.css` in
+`INHALT` aufnahm und die Nachprüfung die Fassung von `main` verlangte. Fügt ein Zweig nur Einträge zu `INHALT` oder
+`QUELLEN` hinzu, rechnet jetzt der Code von `main` mit den Listen des Zweigs (gelesen als Daten, nicht ausgeführt). Ein
+fehlender Eintrag oder zugleich geänderter Code bleibt rot. Das engt die Grenze aus Abschnitt 6 ein.
