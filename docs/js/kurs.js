@@ -1,9 +1,9 @@
 // Lernpfad: Schritte aus den Teilen des Lieds, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=d48d14c7";
-import { bereichAnfang, taktGrenze } from "./uebung.js?v=d48d14c7";
-import * as TP from "./tempi.js?v=d48d14c7";
+import { sterne } from "./bewertung.js?v=df66c0e9";
+import { bereichAnfang, taktGrenze } from "./uebung.js?v=df66c0e9";
+import * as TP from "./tempi.js?v=df66c0e9";
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
 // Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
