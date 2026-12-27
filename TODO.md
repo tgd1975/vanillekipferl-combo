@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-118
+Nächste Kennung: TD-121
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -32,6 +32,12 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Mikro-Check
 
 - [ ] TD-117 - **Mikro-Check mit angestecktem Instrument:** Texte „zupfen, anschlagen oder klatschen“ statt nur „klatschen“, dazu in Schritt 4 (Verzögerung) ein eigener Weg für ein Instrument am Kabel ohne Kopfhörer, Handbuch passend – mit der E-Gitarre in den Händen kann niemand klatschen, und übers Kabel kommen die Klicks nicht an (Zweig mikro-check-kabel). *(E-Gitarre im Mikro-Check)*
+
+## Trainer bei ausgelastetem Rechner
+
+- [ ] TD-118 - **Stufe 1 (Eigener Faden):** die Tonerkennung von Übungsseite und Gesangstrainer rechnet in einem Worker, vor der Wertung wird ihr Rückstand abgewartet (konzept/offen/auslastung.md) – sie bremst unter Last Strich und Blatt. *(Auslastung)*
+- [ ] TD-119 - **Stufe 2 (Lastwächter):** der Trainer erkennt Ruckler und Rückstand selbst und spart in drei Laststufen bei der Anzeige, nie bei der Wertung (konzept/offen/auslastung.md, Abschnitt 4) – nach Stufe 1. *(Auslastung)*
+- [ ] TD-120 - **Stufe 3 (Tonpuffer):** nach Aussetzern bekommt der nächste Durchgang einen größeren Tonpuffer, die Verzögerung wird herausgerechnet (konzept/offen/auslastung.md) – nach Stufe 2. *(Auslastung)*
 
 ## Erledigt
 
