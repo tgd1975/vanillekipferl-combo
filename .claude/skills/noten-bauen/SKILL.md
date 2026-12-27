@@ -53,6 +53,10 @@ Der Bau liest `noten.ly` mit LilyPond und mit einigen Prüfungen; diese Regeln h
   genau ein `\tempo` mit Metronomangabe (`\tempo "Ruhig" 4. = 50`) und bei Auftakt `\partial`; Wechsel von Taktart
   oder Tempo und Wiederholungszeichen (`\repeat`, `\alternative`) gibt es nicht – Takte ausschreiben. Jede Stimme
   schließt wie in Stille Nacht mit `\bar "|."`.
+- **Länge des Stücks und Pause am Schluss:** das Stück reicht bis zum Ende des letzten Tons **oder der letzten Pause**
+  irgendeiner Stimme (`r`, `R`, auch die unsichtbare `s`). Pausen am Schluss also ausschreiben, der letzte Takt ist
+  vollständig; aufgerundet wird nicht, ein verkürzter Schlusstakt (Stück mit Auftakt) bleibt kurz. Ein ganzer Takt Pause
+  am Schluss gehört zum Stück und muss in `teile` stehen. Der Trainer wertet die Pause nach dem letzten Ton mit.
 - **Silben und Bindebögen:** der Liedtext steht in der Variable, die `text` in `lied.toml` nennt (`verseOne`),
   `\lyricmode`, Silben mit ` -- `, Haltezeichen ` __ `. Der Bau zählt: Noten außerhalb von Bindebögen `( )` gegen
   Silben – eine Silbe je Note, ein Bogen `( )` (Legatobogen) fasst Noten auf eine Silbe zusammen; ein Haltebogen

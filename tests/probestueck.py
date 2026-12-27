@@ -337,6 +337,68 @@ def geschuetzt(tmp, docs, mit_seite, bauen_schreibend):
                f"Leck-Test {'schlägt mit „Klartext aus“ an' if rot else 'bleibt grün'}: {name}")
 
 
+def schluss(tmp):
+    """Die Länge des Stücks: bis zum Ende des letzten Tons oder der letzten Pause irgendeiner Stimme – nicht auf ganze
+    Takte aufgerundet (ein verkürzter Schlusstakt bleibt kurz). Varianten des Probestücks (4/4, Viertel-Auftakt, vier
+    Takte: voll endet es bei 4,25) und des Probestücks ohne Gesang (acht Takte)."""
+    print("Länge des Stücks: Pause am Schluss, verkürzter Schlusstakt")
+    gesang, gitarre, ei = "g'1 \\bar", 'g\'1\\1\\fr "3" \\bar', "c4-> r r2 \\bar"
+
+    def variante(name, *aenderungen):
+        """aenderungen: (alt, neu) in noten.ly. Liefert (Ergebnis, Song oder None, Ordner, Ziel)."""
+        ordner = kopie(tmp, name, {})
+        text = (ordner / "noten.ly").read_text()
+        for alt, neu in aenderungen:
+            assert alt in text, f"noten.ly: „{alt}“ nicht gefunden"
+            text = text.replace(alt, neu, 1)
+        (ordner / "noten.ly").write_text(text)
+        docs = tmp / f"docs-{name}"
+        r = bauen(ordner, docs, "--web")
+        if r.returncode != 0:
+            print("   stdout/stderr:", (r.stdout + r.stderr)[-600:])
+        pfad = docs / "songs" / "probestueck.json"
+        return r, json.loads(pfad.read_text()) if r.returncode == 0 else None, ordner, docs
+
+    def ende(song, stimme):
+        return max(n["t"] + n["d"] for n in next(p for p in song["parts"] if p["id"] == stimme)["notes"])
+
+    r, song, ordner, docs = variante("schluss-pause", (gesang, "g'2. r4 \\bar"), (gitarre, 'g\'2.\\1\\fr "3" r4 \\bar'))
+    pruefe(song is not None and song["length"] == 4.25 and ende(song, "gesang") == ende(song, "gitarre") == 4.0,
+           f"Schlusspause: die Länge reicht bis zum Ende des letzten Takts (4,25), nicht nur bis zum letzten Ton (4,0) – {song and song['length']}")
+    if song:
+        r = subprocess.run(["node", "--test", "tests/stuecke.test.mjs", "tests/kurs.test.mjs", "tests/trainer.test.mjs"], cwd=WURZEL,
+                           capture_output=True, text=True, env={**os.environ, "VK_DOCS": str(docs), "VK_STUECKE": str(ordner)})
+        pruefe(r.returncode == 0, "node --test (stuecke, kurs, trainer) mit Schlusspause besteht: Teile liegen im Stück")
+        if r.returncode != 0:
+            print((r.stdout + r.stderr)[-2500:])
+    _, song, _, _ = variante("schluss-kurz", (gesang, "g'2. \\bar"), (gitarre, 'g\'2.\\1\\fr "3" \\bar'), (ei, "c4-> r r \\bar"))
+    pruefe(song is not None and song["length"] == 4.0, f"verkürzter Schlusstakt (Gegenstück zum Auftakt): bleibt kurz – {song and song['length']}")
+    _, song, _, _ = variante("schluss-kurz-pause", (gesang, "g'2 r4 \\bar"), (gitarre, 'g\'2\\1\\fr "3" r4 \\bar'), (ei, "c4-> r r4 \\bar"))
+    pruefe(song is not None and song["length"] == 4.0 and ende(song, "gesang") == 3.75,
+           f"verkürzter Schlusstakt mit Pause: bis zum Ende der Pause, nicht auf den ganzen Takt aufgerundet – {song and song['length']}")
+    _, song, _, _ = variante("schluss-eine-stimme", (gesang, "g'2. \\bar"), (gitarre, 'g\'2.\\1\\fr "3" s4 \\bar'), (ei, "c4-> r r \\bar"))
+    pruefe(song is not None and song["length"] == 4.25, f"unsichtbare Pause (s) in nur einer Stimme zählt auch – {song and song['length']}")
+
+    # ein ganzer Takt Pause am Schluss (R1): er gehört zum Stück, also muss ein Teil ihn nennen
+    ordner = tmp / "schluss-takt"
+    shutil.copytree(OHNE_GESANG, ordner)
+    text = (ordner / "noten.ly").read_text()
+    for alt, neu in (("d'1-2 \\bar", "d'1-2 | R1 \\bar"), ("d1 \\bar", "d1 | R1 \\bar")):
+        assert alt in text, f"noten.ly (ohne Gesang): „{alt}“ nicht gefunden"
+        text = text.replace(alt, neu, 1)
+    (ordner / "noten.ly").write_text(text)
+    r = bauen(ordner, tmp / "docs-schluss-takt-a", "--web")
+    pruefe(r.returncode != 0 and "lässt Takt 9 aus" in r.stdout + r.stderr, "ganztaktige Pause am Schluss: `teile` muss den Takt nennen")
+    lied = (ordner / "lied.toml").read_text()
+    assert "[5, 8]" in lied
+    (ordner / "lied.toml").write_text(lied.replace("[5, 8]", "[5, 9]"))
+    docs = tmp / "docs-schluss-takt"
+    r = bauen(ordner, docs, "--web")
+    pfad = docs / "songs" / "probestueck-ohne-gesang.json"
+    laenge = json.loads(pfad.read_text())["length"] if r.returncode == 0 else None
+    pruefe(laenge == 9.0, f"ganztaktige Pause am Schluss (R1): die Länge zählt sie mit – {laenge}")
+
+
 def mundharmonika(tmp):
     """Stück mit Mundharmonika (Konzept mundharmonika-stimme.md): die Lochzeile als Blatt, Lochangaben gegen die Belegung."""
     print("Stück mit Mundharmonika: Lochzeile, Lochangaben, leichte Takte")
@@ -356,13 +418,13 @@ def mundharmonika(tmp):
     pruefe([n["hole"] for n in harfe["notes"]] == [5, 6, 6, -6, 6, 7, 8, 7, -8, 7, -7, 7],
            "Löcher je Ton (negativ = ziehen), der Haltebogen über den Taktstrich ist ein Ton")
     pruefe([round(n["d"], 3) for n in harfe["notes"]] == [0.25, 0.25, 0.25, 0.25, 0.25, 0.5, 0.25, 0.5, 0.25, 0.25, 0.25, 0.5],
-           "Dauern: Auftakt, Haltebogen zusammengezogen (Viertel + Viertel = 0,5), Schlusspause nicht mitgezählt")
+           "Dauern: Auftakt, Haltebogen zusammengezogen (Viertel + Viertel = 0,5), die Schlusspause ist kein Ton")
     pruefe([n["m"] for n in harfe["notes"]] == [76, 79, 79, 81, 79, 84, 88, 84, 86, 84, 83, 84]
            and harfe["range"] == [60, 96] and [h["n"] for h in harfe["holes"]] == list(range(1, 11)),
            "Töne in Klanghöhe, Suchbereich c' bis c'''' und die Belegung (zehn Löcher) im JSON")
     pruefe([n["syl"] for n in harfe["notes"]][:3] == ["Wir", "sin-", "gen"] and len(harfe["notes"]) == len(parts["gesang"]["notes"]),
            "die Silben des Liedtexts stehen auch an den Tönen der Mundharmonika")
-    pruefe(song["pickup"] == 0.25 and song["length"] == 3.75, "Auftakt und Länge aus den Noten")
+    pruefe(song["pickup"] == 0.25 and song["length"] == 4.25, "Auftakt und Länge aus den Noten, die halbe Pause am Schluss zählt mit")
     blatt = [b for b in song["sheets"] if b.get("parts") == ["mundharmonika"]]
     pruefe(len(blatt) == 1 and blatt[0].get("print") is True and [b["id"] for b in song["sheets"]] == ["partitur", "ueb-gesang", "mundharmonika"],
            "Blätter: Partitur, Übungsblatt Gesang und die erzeugte Lochzeile (ohne [[blatt]] in lied.toml)")
@@ -377,7 +439,7 @@ def mundharmonika(tmp):
     schmal = (docs / "viewer" / blatt[0]["pagesNarrow"][0]).read_text()
     pruefe(len(blatt[0]["pagesNarrow"]) == 1 and len(set(re.findall(r'data-sys="([\d.]+)"', schmal))) == 5
            and len(set(re.findall(r'data-sys="([\d.]+)"', svg))) == 4
-           and blatt[0]["lines"] == [[0.0, 1.25], [1.25, 2.25], [2.25, 3.25], [3.25, 3.75]],
+           and blatt[0]["lines"] == [[0.0, 1.25], [1.25, 2.25], [2.25, 3.25], [3.25, 4.25]],
            "schmale Fassung fürs Handy: ein Takt je Zeile (auch der Auftakt), `lines` aus der breiten Fassung, die letzte endet mit dem Stück")
     from pypdf import PdfReader
     pdf = PdfReader(str(docs / "noten" / "probe-mundharmonika-notensatz.pdf"))
@@ -895,6 +957,7 @@ console.log(JSON.stringify(out));
 
         ohne_gesang(tmp)
         mundharmonika(tmp)
+        schluss(tmp)
 
     if fehler:
         sys.exit(f"{len(fehler)} Prüfung(en) fehlgeschlagen")
