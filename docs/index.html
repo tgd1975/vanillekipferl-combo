@@ -5,12 +5,12 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=d48d14c7"></script>
+<script src="js/thema.js?v=117e8adc"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=d48d14c7">
-<link rel="stylesheet" href="kopf.css?v=d48d14c7">
-<link rel="stylesheet" href="medaille.css?v=d48d14c7">
-<link rel="stylesheet" href="lage.css?v=d48d14c7">
+<link rel="stylesheet" href="style.css?v=117e8adc">
+<link rel="stylesheet" href="kopf.css?v=117e8adc">
+<link rel="stylesheet" href="medaille.css?v=117e8adc">
+<link rel="stylesheet" href="lage.css?v=117e8adc">
 </head>
 <body>
 <header class="kopf">
@@ -34,7 +34,7 @@
        (vk.film, Skript unten). Ein Link (Titel samt Zeile), seine Fläche deckt auch das Bild; die Checkbox liegt darüber -->
   <section class="filmkarte" id="filmkarte" aria-label="Einführungsfilm" hidden>
     <span class="filmkarte-bild" aria-hidden="true">
-      <img src="film/vorschau-quer.jpg?v=d48d14c7" alt="" width="640" height="360">
+      <img src="film/vorschau-quer.jpg?v=117e8adc" alt="" width="640" height="360">
       <svg class="filmkarte-play" viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="29"/><path d="M25 18.5 47 32 25 45.5Z"/></svg>
     </span>
     <div class="filmkarte-text">
@@ -392,21 +392,14 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=d48d14c7";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=d48d14c7";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=d48d14c7";
-  import { filmAusgeblendet, filmAusblenden } from "./js/film.js?v=d48d14c7";
-  import { halsAufKacheln } from "./js/hals.js?v=d48d14c7";
+  import { inhaltEinrichten } from "./js/inhalt.js?v=117e8adc";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=117e8adc";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=117e8adc";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=117e8adc";
+  import { filmAusgeblendet, filmAusblenden } from "./js/film.js?v=117e8adc";
+  import { halsAufKacheln } from "./js/hals.js?v=117e8adc";
   halsAufKacheln(document);   // Lagenübungen: in ihren Kacheln der kleine Gitarrenhals
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
-  // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
-  const inhalt = document.getElementById("inhaltStuecke");
-  for (const b of document.querySelectorAll("#stuecke > .song[data-song]")) {
-    const e = document.createElement("a");
-    e.href = "#" + b.id;
-    e.textContent = b.dataset.kurztitel || b.querySelector("h2").textContent;
-    inhalt.appendChild(e);
-  }
   for (const a of document.querySelectorAll("a[data-geschuetzt]")) {
     a.addEventListener("click", (e) => { e.preventDefault(); oeffneGeschuetzt(a.href, { name: a.dataset.name }); });
   }
@@ -442,6 +435,9 @@
     document.getElementById("weiterKnopf").href = k.href;
     document.getElementById("weiter").hidden = false;
   }
+  // Inhaltsangabe: je Stück ein Eintrag, frühere Jahre unter „Frühere Jahre“; zum Schluss, damit ein Sprungziel in der Adresse
+  // erst angesprungen wird, wenn „weiter üben“ und der Film-Block darüber stehen
+  inhaltEinrichten();
 </script>
 </body>
 </html>

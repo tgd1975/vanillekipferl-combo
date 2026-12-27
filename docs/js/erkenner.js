@@ -6,7 +6,7 @@
 // Die Messpunkte kommen darum etwas später: onFrame(punkt, zu) bekommt mit jedem, was beim Übergeben seines Blocks dazugehört
 // hat (`zu`, etwa der Lauf), und wer werten will, wartet mit danach() den Rückstand ab. Schrittweite, Fenster und Zeitstempel
 // (aus der Audio-Uhr, sie kommen mit dem Block) sind auf beiden Wegen gleich.
-import { Analysator, kammerton } from "./erkennung.js?v=d48d14c7";
+import { Analysator, kammerton } from "./erkennung.js?v=117e8adc";
 import { anlegen } from "./erkenner-kern.js";
 
 export const GRENZEN = {

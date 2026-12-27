@@ -1,9 +1,9 @@
 // Seite „Abzeichen“ (Konzept Abzeichen 6.2): die Medaillen nach Gruppen als Raster, unter jeder der Rang mit Datum oder der Fortschritt, die Einzelheiten in
 // der Sprechblase. Gruppen ohne jeden Stand erscheinen nicht. Die Seite schreibt nichts in `vk.lagen`; sie trägt nur Nachträgliches in `vk.abzeichen` ein
 // (beim Öffnen, 7.3) und merkt sich den Blick (`gesehen`), damit „neu“ danach verschwindet.
-import { holeMedaillen, feldEl, speicher } from "../js/medaille.js?v=d48d14c7";
-import { gruppen, zaehlen, istNeu, gesehenSetzen } from "../js/abzeichen.js?v=d48d14c7";
-import { BEREICHE, BEREICH_KNOPF, VORZEICHEN, VORZEICHEN_NAMEN } from "../js/notenlesen.js?v=d48d14c7";
+import { holeMedaillen, feldEl, speicher } from "../js/medaille.js?v=117e8adc";
+import { gruppen, zaehlen, istNeu, gesehenSetzen } from "../js/abzeichen.js?v=117e8adc";
+import { BEREICHE, BEREICH_KNOPF, VORZEICHEN, VORZEICHEN_NAMEN } from "../js/notenlesen.js?v=117e8adc";
 
 const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
 const ICON = { stuecke: "🎼", frueher: "📚", gesang: "🎤", lagen: "🎸", lesen: "👀", stimmen: "🎚" };
