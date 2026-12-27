@@ -6,25 +6,25 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=07551473";
+import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=2ad8f7d4";
 import { Erkennerdienst } from "../js/erkenner.js";
-import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=07551473";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=07551473";
-import { mikroCheck } from "../js/mikrocheck.js?v=07551473";
-import { wachHalter } from "../js/wach.js?v=07551473";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=07551473";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=07551473";
-import * as A from "../js/abzeichen.js?v=07551473";
-import * as K from "../js/kurs.js?v=07551473";
-import * as WD from "../js/wiedergabe.js?v=07551473";
-import * as ST from "./streifen.js?v=07551473";
-import * as U from "../js/uebung.js?v=07551473";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=07551473";
-import * as L from "../js/liste.js?v=07551473";
-import * as S from "../js/schutz.js?v=07551473";
-import { abfrage } from "../js/schutzabfrage.js?v=07551473";
-import { lageAus, zeigeLage } from "../js/hals.js?v=07551473";
-import { lageName } from "../js/griffbrett.js?v=07551473";
+import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=2ad8f7d4";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=2ad8f7d4";
+import { mikroCheck } from "../js/mikrocheck.js?v=2ad8f7d4";
+import { wachHalter } from "../js/wach.js?v=2ad8f7d4";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=2ad8f7d4";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=2ad8f7d4";
+import * as A from "../js/abzeichen.js?v=2ad8f7d4";
+import * as K from "../js/kurs.js?v=2ad8f7d4";
+import * as WD from "../js/wiedergabe.js?v=2ad8f7d4";
+import * as ST from "./streifen.js?v=2ad8f7d4";
+import * as U from "../js/uebung.js?v=2ad8f7d4";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=2ad8f7d4";
+import * as L from "../js/liste.js?v=2ad8f7d4";
+import * as S from "../js/schutz.js?v=2ad8f7d4";
+import { abfrage } from "../js/schutzabfrage.js?v=2ad8f7d4";
+import { lageAus, zeigeLage } from "../js/hals.js?v=2ad8f7d4";
+import { lageName } from "../js/griffbrett.js?v=2ad8f7d4";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -422,7 +422,7 @@ function drawCursor(force) {
   if (L && V.folgen && !force) vorBlaettern(s, L, box);
   if (V.breit && V.folgen && !(L && L.vorVon === sk)) {   // nach dem Vorblättern gehört das seitliche Scrollen der nächsten Zeile
     if (neu || force) cx = c.getBoundingClientRect().left - box.getBoundingClientRect().left;   // nach dem Zeilenwechsel genau messen
-    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: box.scrollLeft + cx - box.clientWidth * 0.3, behavior: V.lauf ? "smooth" : "auto" });
+    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: WD.blattSeitlich(box.scrollLeft, cx, box.clientWidth), behavior: V.lauf ? "smooth" : "auto" });
   }
   V.lastSys = s;
 }
@@ -437,11 +437,31 @@ function vorBlaettern(s, L, box) {
   const pr = nx.el.getBoundingClientRect(), Wn = seitenBreite(nx.el);
   const rTop = pr.top + (zeilenOben(nx) - 0.008) * Wn;
   const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
-  window.scrollTo({ top: window.scrollY + rTop - oben - ZEILE_RAND, behavior: "smooth" });
+  window.scrollTo({ top: WD.blattOben(window.scrollY, rTop, oben, ZEILE_RAND), behavior: "smooth" });
   if (V.breit) {
     const cx = pr.left + (xAt(nx, nx.t0) || 0) * Wn - 1.5 - box.getBoundingClientRect().left;
-    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: box.scrollLeft + cx - box.clientWidth * 0.3, behavior: "smooth" });
+    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: WD.blattSeitlich(box.scrollLeft, cx, box.clientWidth), behavior: "smooth" });
   }
+}
+
+// Start eines Laufs und Zurücksetzen der Stelle: das Blatt steht so wie im Lauf für die Zeile von V.pos – die Zeile samt Akkorden und
+// Text oben unter dem Kopfbereich, ein breites Blatt an ihrer Stelle –, auch wenn die Zeile dieselbe wie zuletzt oder noch zu sehen
+// ist. Sofort, nicht sanft. Läuft gerade noch ein sanftes Rollen (Vorblättern, zeigeGespielt), rechnet Chrome dessen letzten Schritt
+// auf den Sprung drauf (gemessen: bis 50 px daneben): darum zwei Bilder später nachfassen – außer es wird inzwischen vorgeblättert.
+function zurZeile() {
+  const s = systemAt(V.pos);
+  if (!V.folgen || !s || xAt(s, V.pos) === null) return;
+  rolleZu(s);
+  V.lastSys = s;   // gerollt ist schon: das erste Bild des Laufs rollt nicht noch einmal
+  const nr = startNr;
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (nr === startNr && systemAt(V.pos) === s && !V.lauf?.vorKey) rolleZu(s); }));
+}
+function rolleZu(s) {
+  const box = $("pages"), W = seitenBreite(s.el), pr = s.el.getBoundingClientRect();
+  const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
+  window.scrollTo({ top: WD.blattOben(window.scrollY, pr.top + (zeilenOben(s) - 0.008) * W, oben, ZEILE_RAND), behavior: "auto" });
+  V.breit = box.scrollWidth > box.clientWidth + 4;
+  if (V.breit) box.scrollTo({ left: WD.blattSeitlich(box.scrollLeft, pr.left + xAt(s, V.pos) * W - 1.5 - box.getBoundingClientRect().left, box.clientWidth), behavior: "auto" });
 }
 
 // Nach dem Ende einer Aufnahme wächst der klebende Kopfbereich um die Zusammenfassung. Weil der Browser dabei die Noten an ihrer
@@ -484,11 +504,14 @@ function seek(t) { const was = V.lauf && V.lauf.art; if (was) stop("Stopp (Sprun
 const taktNr = (t) => U.taktNr(V.song, t);
 const taktText = (nr) => U.taktKurz(nr);
 
-function setzeBereich(b) {
+// `imBlatt`: die Takte wurden im Blatt angetippt – dann bleibt es unter dem Finger stehen, solange die Stelle zu sehen ist
+function setzeBereich(b, imBlatt = false) {
   V.bereich = b;
   if (V.part) { V.frei = true; store.set("frei", true, V.part.id); store.set("bereich", b, V.part.id); }
-  V.pos = b ? b.from : 0; drawCursor(true);
-  zeichneBereich(); kopf();
+  V.pos = b ? b.from : 0;
+  zeichneBereich(); kopf();   // vor dem Rollen: der Kopf kann dabei seine Höhe ändern
+  drawCursor(true);
+  if (!imBlatt && !V.lauf) zurZeile();
 }
 
 function zeichneBereich() {
@@ -537,10 +560,10 @@ function zeichneWie() {
 
 function taktGewaehlt(t) {
   const b = U.bereichNr(V.song, t);   // ein Tipp in den Auftakt wählt Takt 1 (der Auftakt gehört dazu)
-  if (V.wahl === 0) { V.wahl = b; setzeBereich({ from: U.bereichAnfang(V.song, b), to: U.taktGrenze(V.song, b + 1) }); hinweis(`Anfang: Takt ${b}. Jetzt den letzten Takt antippen.`); return; }
+  if (V.wahl === 0) { V.wahl = b; setzeBereich({ from: U.bereichAnfang(V.song, b), to: U.taktGrenze(V.song, b + 1) }, true); hinweis(`Anfang: Takt ${b}. Jetzt den letzten Takt antippen.`); return; }
   const a = Math.min(V.wahl, b), e = Math.max(V.wahl, b);
   V.wahl = null;
-  setzeBereich({ from: U.bereichAnfang(V.song, a), to: U.taktGrenze(V.song, e + 1) });
+  setzeBereich({ from: U.bereichAnfang(V.song, a), to: U.taktGrenze(V.song, e + 1) }, true);
   hinweis(`Schleife: Takt ${a}–${e}`);
 }
 
@@ -565,7 +588,8 @@ function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
   V.pos = b.from;
   $("schrittListe").hidden = true;
   zeichneBereich(); kopf();
-  if (!still) { drawCursor(true); $("zusammenfassung").hidden = true; }
+  // erst die Zusammenfassung weg (sie gehört zum klebenden Kopf), dann rollen
+  if (!still) { $("zusammenfassung").hidden = true; drawCursor(true); zurZeile(); }
 }
 
 // „weiter ▶“ und Pedal B; wohin, sagt K.nachSchritt. false: man bleibt im Schritt, weil zuerst noch langsam gilt (steht die
@@ -865,6 +889,7 @@ async function starten(art) {
   planen(art, from, b.to, art === "rec" && V.anfangston);
   if (art === "rec") { $("zusammenfassung").hidden = true; ST.blasenWeg(V.systems); }
   knoepfe();
+  zurZeile();   // vor dem ersten Bild: beim Einzählen ist die erste Zeile schon zu sehen; ein Vorblättern kommt erst danach
   requestAnimationFrame(frame);
 }
 
@@ -1256,7 +1281,7 @@ function zusammenfassung(r, L, lage) {
     z.append(` · schwierigste Stelle: ${U.taktName(sm.schwersterTakt)} `);
     const b = document.createElement("button"); b.textContent = "üben"; b.className = "klein";
     b.title = "Diesen Takt langsam in Schleife üben";
-    b.onclick = () => { setzeBereich({ from: U.taktGrenze(V.song, sm.schwersterTakt), to: U.taktGrenze(V.song, sm.schwersterTakt + 1) }); V.tempo = Math.round(V.song.tempo * 0.7); V.wiederholen = true; kopf(); z.hidden = true; };
+    b.onclick = () => { z.hidden = true; V.tempo = Math.round(V.song.tempo * 0.7); V.wiederholen = true; setzeBereich({ from: U.taktGrenze(V.song, sm.schwersterTakt), to: U.taktGrenze(V.song, sm.schwersterTakt + 1) }); };
     z.appendChild(b);
   }
   const werte = document.createElement("p"); werte.className = "werte"; werte.textContent = sm.werte; z.append(werte);
