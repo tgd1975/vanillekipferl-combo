@@ -29,9 +29,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 - [ ] TD-77 - **Ersten echten Lauf der Action ansehen:** Sobald sich im privaten Repo wieder ein geschütztes Stück ändert, prüfen, ob die Action mit den Tests aus Stufe 1 (Neues früh erkennen) grün durchläuft; der letzte Lauf war davor – konzept/erledigt/neues-stueck-schneller.md, Abschnitt 7. *(Chat Zeitaufwand)*
 
-## Süßer die Glocken
-
-
 ## Erledigt
 
 - [x] TD-110 - **Bass und Melodie gleichzeitig:** zugleich gezupfte Töne zählen als ein Anschlag, jeder der Töne ist richtig; dafür liest der Trainer die Töne je Anschlag aus dem Spektrum (konzept/erledigt/trainer.md, 6.3, Zweig bass-und-melodie). [2026-12-27]
