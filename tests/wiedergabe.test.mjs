@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { wirksameSpuren, streifenZeigt, anlegen, bildGezaehlt, ausgabeStand, naechsteZeile, GRUPPEN, AUSKLANG, LANGES_BILD_MS, VORBLAETTERN } from "../docs/js/wiedergabe.js";
+import { wirksameSpuren, streifenZeigt, anlegen, bildGezaehlt, ausgabeStand, naechsteZeile, blattOben, blattSeitlich, BLATT_LINKS, GRUPPEN, AUSKLANG, LANGES_BILD_MS, VORBLAETTERN } from "../docs/js/wiedergabe.js";
 import { wiedergabeZeile } from "../docs/js/protokoll.js";
 import { spurenFuer } from "../docs/js/kurs.js";
 
@@ -176,4 +176,25 @@ test("viewer.js: Gruppe am Ereignis, Lautstärken vor dem ersten Anlegen, Einzä
   const dc = v.slice(v.indexOf("function drawCursor"), v.indexOf("function onPageClick"));
   assert.ok(!/querySelectorAll\("\.cursor"\)/.test(dc), "nicht alle Striche in jedem Bild");
   assert.ok(!/s\.el\.getBoundingClientRect\(\)\.width/.test(dc), "Seitenbreite aus der Messung");
+});
+
+test("Blatt-Ziel: die Zeile rückt unter den Kopf, seitlich die Stelle nach links – egal, wohin vorher gerollt war", () => {
+  // Zeile bei 900 px im Dokument, Kopf bis 120 px, Rand 12 px: vom selben Ziel aus, ob noch halb zu sehen oder schon vorgeblättert
+  for (const scrollY of [0, 500, 768, 1100]) assert.equal(blattOben(scrollY, 900 - scrollY, 120, 12), 768);
+  // Stelle bei 40 px im Blatt, das Blatt-Fenster 400 px breit: unabhängig davon, wie weit seitlich gerollt war
+  for (const scrollLeft of [0, 130, 300]) assert.equal(blattSeitlich(scrollLeft, 40 + 200 - scrollLeft, 400), 240 - 400 * BLATT_LINKS);
+});
+
+test("viewer.js: Start und Zurücksetzen rollen zur Zeile, ein Tipp ins Blatt nicht", () => {
+  const v = fs.readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
+  const teil = (von, bis) => v.slice(v.indexOf(von), v.indexOf(bis));
+  const start = teil("async function starten(art)", "function ersterAnschlag");
+  assert.ok(start.indexOf("zurZeile();") > start.indexOf("planen(art, from") && start.indexOf("zurZeile();") < start.indexOf("requestAnimationFrame(frame)"), "nach dem Planen, vor dem ersten Bild");
+  assert.ok(start.indexOf('$("zusammenfassung").hidden = true') < start.indexOf("zurZeile();"), "erst der Kopf, dann rollen");
+  assert.match(teil("function waehleSchritt", "function weiterGehen"), /\$\("zusammenfassung"\)\.hidden = true; drawCursor\(true\); zurZeile\(\);/);
+  assert.match(teil("function setzeBereich", "function zeichneBereich"), /if \(!imBlatt && !V\.lauf\) zurZeile\(\);/);
+  assert.equal(teil("function taktGewaehlt", "// ------------------------------------------------------------------ Lernpfad").match(/, true\);/g).length, 2, "im Blatt angetippte Takte");
+  assert.match(teil("function zurZeile", "function rolleZu"), /!V\.folgen/, "abgeschaltetes Mitscrollen bleibt");
+  assert.match(teil("function zurZeile", "function rolleZu"), /!V\.lauf\?\.vorKey\) rolleZu\(s\)/, "nachfassen, aber nie gegen das Vorblättern");
+  assert.ok(!/zurZeile/.test(teil("function onPageClick", "function setzeBereich")), "Tipp ins Blatt wie bisher");
 });
