@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-110
+Nächste Kennung: TD-112
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -28,6 +28,11 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Neues Stück schneller
 
 - [ ] TD-77 - **Ersten echten Lauf der Action ansehen:** Sobald sich im privaten Repo wieder ein geschütztes Stück ändert, prüfen, ob die Action mit den Tests aus Stufe 1 (Neues früh erkennen) grün durchläuft; der letzte Lauf war davor – konzept/erledigt/neues-stueck-schneller.md, Abschnitt 7. *(Chat Zeitaufwand)*
+
+## Süßer die Glocken
+
+- [ ] TD-110 - **Bass und Melodie gleichzeitig:** der Trainer erkennt bei der Gitarre zwei zugleich gezupfte Töne – sonst zählen in „Süßer die Glocken“ 17 richtig gespielte Stellen als Fehler. *(Süßer die Glocken)*
+- [ ] TD-111 - **Pause am Schluss:** `tools/lied.py` rechnet die Stücklänge bis zum Taktende, auch wenn ein Stück auf einer Pause endet – sonst reicht der letzte Teil über das Stück hinaus. *(Süßer die Glocken)*
 
 ## Erledigt
 
