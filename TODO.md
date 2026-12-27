@@ -26,7 +26,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Lagenfarben
 
-- [ ] TD-108 - **Lagen auseinanderhalten:** Farbe je Lage (0. Petrol, II. Blau, V. Violett, VII. Beere) und Gitarrenhals mit hellen Bünden auf den Kacheln der fünf Lagenübungen, in der Kopfleiste der Übungsseite und im Lagentrainer – vom Besitzer nach Probebild bestätigt (2026-12-27). *(Lagenfarben)*
 
 ## Neues Stück schneller
 
@@ -34,6 +33,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-108 - **Lagenfarben und Gitarrenhals:** Jede Lage hat ihre Farbe (0. petrol, II. blau, V. violett, VII. beere) und zeigt ihren Gitarrenhals – auf den Kacheln der Lagenübungen, beim Üben und im Lagentrainer (Zweig lagenfarben). [2026-12-27]
 - [x] TD-102 - **Stufe 3 (Schranke):** `python3 tools/schranke.py` prüft alles Rechenbare in einem Aufruf, merkt Grünes je Stand und stuft den Diff ein (bei „klein“ kein Prüfer, E-2); die Übernahme wiederholt nichts, was schon grün war (Zweig schranke). [2026-12-26]
 - [x] TD-103 - **Stufe 4 (Werkzeuge schneller):** Layout-Prüfung misst gleichzeitig (gemessen 4 statt 21 min), `zu-spaet`- und `rhythmus`-Tests geteilt, ganze Suite und ganze Layout-Prüfung stehen am Rechner an (`node tools/tests.mjs`, `--schnell` in 17 s), `bilder.cjs --geaendert` mit Bogen je Schema; die ganze Suite braucht 63 s statt der angepeilten 45 s (Zweig werkzeuge-schneller). [2026-12-26]
 - [x] TD-105 - **Rhythmus und Pausen im Ergebnis:** je Note ein Urteil zur Zeit und zum Ton, „Rhythmus … · Töne …“ (Rhythmus zählt für die Sterne doppelt), ab einem halben Schlag rot mit dem Abstand in Notenwerten, Pausen mit eigenem Feld im Streifen und auf der Schüttelei-Karte (konzept/erledigt/trainer.md, 6.3, E-7 bis E-9). [2026-12-26] *(Rhythmus und Pausen)*
