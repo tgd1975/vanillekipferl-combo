@@ -233,6 +233,44 @@ test("Anzahl ändern: die Enden bleiben, dazwischen gleich verteilt, immer aufst
   }
 });
 
+test("Von einem langsamen Tempo aus: als langsamstes 70 % von ihm, am unteren Rand des Reglers rückt das schnellste hinauf", () => {
+  assert.deepEqual(TP.mitAnzahl([35], 2, song), [25, 35], "nicht [34, 35]");
+  assert.deepEqual(TP.mitAnzahl([34], 3, song), [25, 30, 34]);
+  assert.deepEqual(TP.mitAnzahl([36], 2, song), [35, 36], "über der Vorgabe bleibt die Vorgabe das langsamste");
+  assert.deepEqual(TP.mitAnzahl([30], 5, song), [25, 26, 28, 29, 30]);
+  assert.deepEqual(TP.mitAnzahl([25], 2, song), [25, 26]);
+  assert.deepEqual(TP.mitAnzahl([26], 5, song), [25, 26, 27, 28, 29]);
+});
+
+test("Zwei Tabs: die gemerkte Zahl der Schritte und der Tempi stammen beide aus der Liste, in der geübt wurde", () => {
+  mit(speicher(), (sp) => {
+    const l = K.schritte(song, sopran);
+    TP.speichere(song, [35, 43, 50]);   // der andere Tab stellt um, hier läuft noch die alte Liste
+    K.eintragen(song, sopran, nachId(l, "teil1-tempo"), null, l.length);
+    assert.equal(K.standText(song, sopran), "1 von 31 Schritten");
+    K.eintragen(song, sopran, K.anStelle(nachId(l, "teil2-tempo"), { from: 0, to: 4, von: 1, bis: 1, titel: "x" }), null, l.length);
+    assert.equal(K.standText(song, sopran), "2 von 31 Schritten");
+    TP.speichere(song, null);
+    assert.equal(K.standText(song, sopran), "2 von 21 Schritten");
+    assert.equal("nTempi" in JSON.parse(sp.getItem("vk.kurs.stille-nacht.sopran")), false);
+  });
+});
+
+test("Der Hinweis nennt das nächste Tempo, in dem noch etwas offen ist", () => {
+  mit(speicher(eingestellt(30, 35, 40, 50)), () => {
+    const l = K.schritte(song, sopran), st = () => K.stand(song, sopran), ganz = nachId(l, "ganz-langsam");
+    const text = (s = ganz) => K.zuerstLangsamText(true, s, l, st());
+    schaffe(sopran, l, "mittel1");
+    assert.equal(text(), "Zuerst langsam: Mit ★★ in diesem Schritt geht es mittel 2 weiter.");
+    schaffe(sopran, l, "mittel2");
+    assert.equal(text(), "Zuerst langsam: Mit ★★ in diesem Schritt geht es im Tempo weiter.");
+    // an der Stelle eines Verweises geübt: dieselbe Antwort, obwohl der Schritt eine Kopie ist
+    assert.equal(text(K.anStelle(ganz, { from: 0, to: 4, von: 1, bis: 1, titel: "x" })), "Zuerst langsam: Mit ★★ in diesem Schritt geht es im Tempo weiter.");
+    schaffe(sopran, l, "tempo");
+    assert.equal(text(), "Zuerst langsam: Mit ★★ in diesem Schritt geht es im Tempo weiter.");
+  });
+});
+
 test("Ein Tempo verstellen: nie bis an die Nachbarn und nie über den Regler", () => {
   assert.deepEqual(TP.mitTempo([35, 43, 50], 1, 60, song), [35, 49, 50]);
   assert.deepEqual(TP.mitTempo([35, 43, 50], 1, 10, song), [35, 36, 50]);

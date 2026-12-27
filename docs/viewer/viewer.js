@@ -608,7 +608,7 @@ function weiterGehen() {
   nachlaufEnde("regulär zu Ende (weiter)");   // erst werten, dann mit dem neuen Stand weitergehen
   const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt, V.stelle);
   if (s !== V.schritt) { waehleSchritt(s); return true; }
-  zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen), s, V.schritte));
+  zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen), s, V.schritte, st));
   return false;
 }
 

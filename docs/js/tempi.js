@@ -67,14 +67,17 @@ export function speichere(song, tempi, speicher) {
 }
 
 /** Die Tempi mit anderer Anzahl: das langsamste und das schnellste bleiben, dazwischen gleich verteilt. Bei einem Tempo bleibt das schnellste;
- *  von einem aus kommt als langsamstes die Vorgabe (70 %) dazu. */
+ *  von einem aus kommt als langsamstes die Vorgabe (70 % des Originals) dazu – liegt das eine Tempo nicht darüber, 70 % von ihm. Nie unter den
+ *  Regler; reicht der Platz nicht für `n` verschiedene, rückt das schnellste hinauf. */
 export function mitAnzahl(tempi, n, song) {
   n = Math.max(1, Math.min(MAX, n));
   if (n === tempi.length) return tempi;
   let hoch = tempi.at(-1);
   if (n === 1) return [hoch];
   const { min, max } = tempoBereich(song.tempo);
-  const tief = Math.max(min, Math.min(tempi.length > 1 ? tempi[0] : Math.round(song.tempo * LANGSAM), hoch - (n - 1)));
+  let tief = tempi.length > 1 ? tempi[0] : Math.round(song.tempo * LANGSAM);
+  if (tempi.length === 1 && hoch <= tief) tief = Math.round(hoch * LANGSAM);
+  tief = Math.max(min, Math.min(tief, hoch - (n - 1)));
   hoch = Math.min(max, Math.max(hoch, tief + n - 1));
   return Array.from({ length: n }, (_, i) => Math.round(tief + ((hoch - tief) * i) / (n - 1)));
 }

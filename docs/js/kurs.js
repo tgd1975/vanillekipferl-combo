@@ -144,7 +144,7 @@ export function einTeil(song) {
 // Deckt ein einziger Teil das ganze Stück ab (einTeil), gibt es keine Teil-Schritte.
 // `immerZusammen`: die Liste, wie sie bis 2026-12-26 für jede Stimme war – nur für uebernimmVerweise. `tempi`: die Tempi in
 // Schlägen pro Minute; ohne Angabe die auf dem Gerät eingestellten, `null` die Vorgabe. Jeder Schritt nennt sein `tempo` als
-// Anteil am Original, seine Kennung des Tempos (`art`) und dessen Namen (`wort`).
+// Anteil am Original, seine Kennung des Tempos (`art`), dessen Namen (`wort`) und die Zahl der Tempi der Liste (`nTempi`).
 export function schritte(song, part, { immerZusammen = false, tempi = TP.lade(song) } = {}) {
   const len = song.length, phrasen = song.phrases || [];
   const anteile = tempi ? tempi.map((bpm) => bpm / song.tempo) : [TP.LANGSAM, 1], wege = TP.arten(anteile.length);
@@ -185,11 +185,12 @@ export function schritte(song, part, { immerZusammen = false, tempi = TP.lade(so
   // Teil-Nummern nur, solange kein Teil dieser Stimme zusammengelegt ist (sonst zählte „Teil n“ anders als im Lied): dann die Takte
   const nummern = teile.length === phrasen.length;
 
-  const out = [{ id: "anhoeren", abschnitt: "Kennenlernen", titel: "Anhören", from: 0, to: len, tempo: anteile.at(-1), spuren: "anhoeren", aufnahme: false }];
+  const nTempi = wege.length;   // steht in jedem Schritt: eintragen() merkt Zahl der Schritte und der Tempi aus derselben Liste
+  const out = [{ id: "anhoeren", abschnitt: "Kennenlernen", titel: "Anhören", from: 0, to: len, tempo: anteile.at(-1), spuren: "anhoeren", aufnahme: false, nTempi }];
   for (const [nr, art] of wege.entries()) {
     const schnellstes = art === "tempo", wort = TP.artName(art, wege.length);
     const schritt = (id, titel, kurz, from, to, spuren) => ({ id: `${id}-${art}`, abschnitt: wort[0].toUpperCase() + wort.slice(1), art, wort,
-      titel: `${titel} – ${wort}`, kurz: `${kurz} ${wort}`, from, to, tempo: anteile[nr], spuren: schnellstes ? spuren : "langsam", aufnahme: true });
+      titel: `${titel} – ${wort}`, kurz: `${kurz} ${wort}`, from, to, tempo: anteile[nr], spuren: schnellstes ? spuren : "langsam", aufnahme: true, nTempi });
     // die Verweise eines Eintrags für diesen Abschnitt: `ziel` ist der gemeinsame Schritt, `wie` sein Name in der Verweis-Zeile,
     // `titel` je Stelle der Name, unter dem er dort geübt wird
     const verweise = (liste, eigene, kennung, wie, titel) => liste.map((v) => {
@@ -308,7 +309,8 @@ export function geschafft(schritt, st) {
   return schritt.aufnahme ? (r.sterne >= 2 || (r.geuebt && !r.mitMikro)) : !!r.geuebt;
 }
 
-// Ergebnis eintragen: pct = Gesamtwert aus Rhythmus und Tönen (mit Mikrofon) oder null (ohne Mikrofon: „geübt“)
+// Ergebnis eintragen: pct = Gesamtwert aus Rhythmus und Tönen (mit Mikrofon) oder null (ohne Mikrofon: „geübt“). `gesamt` ist die Länge
+// der Liste, aus der `schritt` stammt; die Zahl der Tempi dazu nennt der Schritt selbst (nicht der Speicher: ein zweiter Tab kann umstellen).
 export function eintragen(song, part, schritt, pct, gesamt) {
   const st = stand(song, part);
   const alt = st.schritte[schritt.id] || {};
@@ -320,7 +322,7 @@ export function eintragen(song, part, schritt, pct, gesamt) {
     neu.sterne = sterne(neu.best);
   }
   st.schritte[schritt.id] = neu;
-  if (gesamt) setzeAnzahl(st, gesamt, TP.anzahl(song.id));
+  if (gesamt) setzeAnzahl(st, gesamt, schritt.nTempi || 2);
   speichern(song, part, st);
   return neu;
 }
@@ -346,9 +348,11 @@ export function nachSchritt(liste, st, aktuell, stelle = null) {
   return danach.find(offen) || danach[0] || liste[0];
 }
 // Der Hinweis dazu. `mitSternen`: der Schritt braucht ★★ (Mikrofon an oder schon einmal damit aufgenommen), sonst reicht „geübt“.
-// `schritt` und `liste`: in welchem Tempo man bleibt und welches danach kommt (ohne sie: langsam, dann im Tempo).
-export function zuerstLangsamText(mitSternen, schritt = null, liste = []) {
-  const jetzt = schritt?.wort || "langsam", danach = liste.slice(liste.indexOf(schritt) + 1).find((s) => s.art && s.art !== schritt?.art)?.wort || "im Tempo";
+// `schritt`, `liste` und `st`: in welchem Tempo man bleibt und welches schnellere als nächstes noch etwas Offenes hat (ohne sie: langsam,
+// dann im Tempo).
+export function zuerstLangsamText(mitSternen, schritt = null, liste = [], st = { schritte: {} }) {
+  const jetzt = schritt?.wort || "langsam", rang = TP.ARTEN.indexOf(schritt?.art);
+  const danach = liste.find((s) => TP.ARTEN.indexOf(s.art) > rang && !geschafft(s, st))?.wort || "im Tempo";
   return mitSternen
     ? `Zuerst ${jetzt}: Mit ★★ in diesem Schritt geht es ${danach} weiter.`
     : `Zuerst ${jetzt}: Spiel diesen Schritt einmal ganz mit ▶ ab, dann geht es ${danach} weiter.`;
