@@ -329,6 +329,7 @@ const SEITEN = [
   { name: "Übung sopran", url: `${SN}&part=sopran`, warte: "#pages svg", zeilen: true },
   { name: "Übung sopran · Schrittliste", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#schrittName") },
   { name: "Übung sopran · Popup Tempo", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#tempoBtn") },
+  { name: "Übung sopran · Popup Tempo, fünf Tempi", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: async (p) => { await klick("#tempoBtn")(p); await klick("#pop .seg button[data-n='5']")(p); } },
   { name: "Übung sopran · Popup Schleife", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#loopBtn") },
   { name: "Übung sopran · Popup Spuren", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#spurenBtn") },
   { name: "Übung sopran · Popup Mehr", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: klick("#mehrBtn") },
