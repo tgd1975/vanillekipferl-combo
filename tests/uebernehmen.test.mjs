@@ -599,6 +599,42 @@ kill -TERM $pid`);
     await w.keineKopien();
   });
 
+  test("stempel.py im Zweig: neue Einträge in INHALT und QUELLEN kommen durch, fehlende oder zugleich anderer Code nicht", async (t) => {
+    const liste = (o, name, wie) => ersetze(o, "tools/stempel.py", `${name} = [`, `${name} = [${wie}`);
+    const [dazu, weg, anders, stumpf] = await Promise.all([welt(t), welt(t), welt(t), welt(t)]);
+    await dazu.zweig("dazu", (o) => {
+      liste(o, "INHALT", '"neu/*.css", ');
+      liste(o, "QUELLEN", '"neu/*.html", ');
+      schreibe(o, "docs/neu/a.css", "p { margin: 0; }\n");
+      schreibe(o, "docs/neu/a.html", '<link rel="stylesheet" href="a.css">\n');
+    });
+    // „lage.css“ trifft hier keine Datei: am Stempel fiele das Entfernen nicht auf
+    await weg.zweig("weg", (o) => ersetze(o, "tools/stempel.py", '"lage.css", ', ""));
+    // das zusätzliche Muster ändert hier nichts an der Ausgabe
+    await anders.zweig("anders", (o) => {
+      liste(o, "INHALT", '"neu/*.css", ');
+      liste(o, "MUSTER", '\n    re.compile(r"""(data-x=")([^":?#]+\\.js)(\\?v=[0-9a-f]{8})?(")"""),');
+    });
+    // die Prüfung für Zweige entschärft: am Stempel auf main ändert das nichts
+    await stumpf.zweig("stumpf", (o) => {
+      liste(o, "INHALT", '"neu/*.css", ');
+      ersetze(o, "tools/stempel.py", "def konsistenz():\n", "def konsistenz():\n    return\n");
+    });
+    const vorher = await Promise.all([weg.kopf(), anders.kopf(), stumpf.kopf()]);
+    const [gruen, fehlt, muster, stumpfe] = await Promise.all([dazu.uebernehmen("dazu"), weg.uebernehmen("weg"), anders.uebernehmen("anders"), stumpf.uebernehmen("stumpf")]);
+
+    assert.equal(gruen.status, 0, gruen.aus);
+    assert.match(gruen.aus, /nur neue Einträge/);
+    assert.match((await dazu.aufOriginDatei("docs/neu/a.html")).aus, /a\.css\?v=[0-9a-f]{8}/);
+    const anderer = /andere Änderungen am Code/;
+    for (const [r, grund, w, kopf] of [[fehlt, /fehlt gegenüber main – INHALT: lage\.css/, weg, vorher[0]], [muster, anderer, anders, vorher[1]], [stumpfe, anderer, stumpf, vorher[2]]]) {
+      assert.equal(r.status, 3, r.aus);
+      assert.match(r.aus, grund);
+      assert.match(r.aus, /Prüfung: ROT \(Stempel nach der Fassung von main\)/);
+      assert.equal(await w.aufOrigin(), kopf);
+    }
+  });
+
   test("Stempel-Test: im Zweig nur in sich stimmig, auf main und mit VK_STEMPEL=streng aktuell", async (t) => {
     const w = await welt(t);
     const baum = join(w.dir, "zweig");
