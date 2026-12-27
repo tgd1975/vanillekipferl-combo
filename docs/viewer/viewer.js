@@ -885,6 +885,7 @@ async function starten(art) {
   stop("Stopp (neuer Start)");
   if (V.abzMeldung) { V.abzMeldung = ""; kopf(); }   // ein neuer Lauf: die Meldung vom letzten ist erledigt
   if (art === "rec") V.neuNr++;   // die Zusammenfassung der vorigen Aufnahme gehört nicht mehr hierher
+  wartetWeg();
   const b = V.bereich || { from: 0, to: V.song.length };
   let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;
   if (art === "rec") from = V.frei ? U.taktBeginn(V.song, from) : b.from;
@@ -1138,7 +1139,19 @@ function auswerten(L, bis, live = false) {
 function werten(L) {
   const lage = { schritt: V.schritt, frei: V.frei, ort: V.schritt && amOrt(), sr: V.mik && V.mik.sr, ana: V.ana, neu: V.neuNr };
   const roh = behalten(L);
-  erkennung.danach(() => abschliessen(L, lage, roh), L.bisBlock || 0);
+  let fertig = false;
+  erkennung.danach(() => { fertig = true; wartetWeg(); abschliessen(L, lage, roh); }, L.bisBlock || 0);
+  // am ausgelasteten Rechner kann das dauern: nach einer halben Sekunde steht das dort, wo das Ergebnis erscheint
+  if (!fertig) setTimeout(() => {
+    if (fertig || V.lauf || lage.neu !== V.neuNr) return;
+    const z = $("zusammenfassung"); z.className = "zusammenfassung"; delete z.dataset.ergebnis; z.textContent = WARTET; z.hidden = false;
+  }, 500);
+}
+
+const WARTET = "wird ausgewertet …";
+function wartetWeg() {
+  const z = $("zusammenfassung");
+  if (z.textContent === WARTET) { z.hidden = true; z.textContent = ""; }
 }
 
 // Das Blatt zur zuletzt gespielten Zeile rücken – nach der Wertung, mit dem Stand beim Ende der Aufnahme

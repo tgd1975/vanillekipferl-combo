@@ -151,8 +151,8 @@ test("Rückstand: danach wartet, bis die Blöcke bis dahin erkannt sind; ein neu
   assert.ok(gleich);
 });
 
-test("Obergrenze: antwortet der Worker gar nicht, rechnet die Seite den Rest – vollständig, dann wird gewertet", async () => {
-  const { d, w, log } = dienst({ grenzen: { ...GRENZEN, warten: 20 } }), ist = [];
+test("Ende: antwortet der Worker gar nicht, rechnet die Seite den Rest – vollständig, dann wird gewertet", async () => {
+  const { d, w, log } = dienst({ grenzen: { ...GRENZEN, stille: 20, start: 20 } }), ist = [];
   const e = d.neu(OPT, (f) => ist.push(f));
   fuettern(e);
   const laenge = await new Promise((r) => d.danach(() => r(ist.length)));
@@ -163,18 +163,26 @@ test("Obergrenze: antwortet der Worker gar nicht, rechnet die Seite den Rest –
   assert.match(log.at(-1), /rechnet auf der Seite weiter \(keine Antwort/);
 });
 
-test("Obergrenze: ist der Worker nur langsam, wird ohne den Rest gewertet und er rechnet weiter", async () => {
-  const { d, w, log } = dienst({ grenzen: { ...GRENZEN, warten: 30 } }), ist = [];
+test("Ende: ist der Worker nur langsam, wird gewartet, bis alles erkannt ist – auch mit über 3 s Rückstand und weit über die Frist", async () => {
+  let uhr = 0;   // eigene Uhr: die Frist von 30 zählt ab der letzten Antwort, zwischen zwei Antworten vergehen nur 20
+  const { d, w, log } = dienst({ grenzen: { ...GRENZEN, stille: 30, start: 30 }, jetzt: () => uhr }), ist = [];
   const e = d.neu(OPT, (f) => ist.push(f));
   fuettern(e);
-  const fertig = new Promise((r) => d.danach(() => r(ist.length)));
-  setTimeout(() => w.pumpe(20), 5);
-  const laenge = await fertig;
-  assert.ok(laenge > 0 && laenge < direkt().punkte.length);
-  assert.ok(!w.beendet);
-  assert.match(log.at(-1), /Rückstand \d+ ms/);
-  w.pumpe();
+  assert.ok(d.rueckstand > GRENZEN.rueckstand, `nur ${d.rueckstand} s Rückstand`);
+  let gewertet = null;
+  d.danach(() => { gewertet = ist.length; });
+  while (w.post.length) {
+    uhr += 20;
+    w.pumpe(8);
+    await new Promise((r) => setTimeout(r, 12));
+    if (w.post.length) assert.equal(gewertet, null, "noch nicht gewertet, solange etwas aussteht");
+  }
+  assert.ok(uhr > 10 * 30, "die Frist wäre längst vorbei");
+  assert.equal(gewertet, direkt().punkte.length);
   assert.deepStrictEqual(ist, direkt().punkte);
+  assert.ok(!w.beendet);
+  assert.equal(d.weg, "Worker");
+  assert.deepStrictEqual(log, ["läuft im Worker"]);
 });
 
 test("Ohne Worker (der Browser kann keinen): die Seite rechnet wie früher, gleich beim Übergeben", () => {

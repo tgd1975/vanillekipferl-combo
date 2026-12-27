@@ -10,9 +10,8 @@ import { Analysator, kammerton } from "./erkennung.js?v=2ad8f7d4";
 import { anlegen } from "./erkenner-kern.js";
 
 export const GRENZEN = {
-  warten: 3000,      // ms: so lange wartet danach() höchstens auf den Rückstand
   rueckstand: 3,     // s Ton ohne Antwort …
-  stille: 3000,      // … und so viele ms kam nichts: der Worker ist tot
+  stille: 3000,      // … und so viele ms kam nichts: der Worker ist tot (gilt auch beim Warten in danach())
   start: 8000,       // ms bis zur ersten Antwort (Laden des Moduls am ausgelasteten Rechner)
   vorlauf: 0.7,      // s Ton, die beim Rückfall die Erkennung auf der Seite zuerst nachhört (Fenster bis 0,34 s, Akkorde 0,6 s)
 };
@@ -44,13 +43,13 @@ export class Erkennerdienst {
   }
 
   /* fn läuft, sobald alle Blöcke bis Nummer `bis` erkannt sind (ohne Angabe: alle bis jetzt übergebenen) – gleich, wenn nichts
-   * aussteht (dann true), sonst später, in der Reihenfolge der Aufrufe. Höchstens GRENZEN.warten lang: kam in der Zeit gar
-   * nichts, rechnet die Seite den Rest selbst; ist der Worker nur langsam, läuft fn ohne den Rest. */
+   * aussteht (dann true), sonst später, in der Reihenfolge der Aufrufe. Solange Antworten kommen, wird gewartet, auch lange:
+   * fn läuft nie ohne den Rest. Sagt der Worker GRENZEN.stille lang nichts mehr, rechnet die Seite den Rest selbst. */
   danach(fn, bis = this.nr) {
     if (!this.warten.length && (!this.worker || bis <= this.fertigNr)) { fn(); return true; }
     const w = { bis, fn, seit: this.jetzt() };
     this.warten.push(w);
-    w.uhr = setTimeout(() => this._zuLang(w), this.g.warten);
+    w.uhr = setTimeout(() => this._zuLang(w), this.g.stille);
     return false;
   }
 
@@ -85,21 +84,19 @@ export class Erkennerdienst {
   }
 
   _abarbeiten() {
-    while (this.warten.length && (!this.worker || this.warten[0].bis <= this.fertigNr)) this._naechstes();
-  }
-  _naechstes() {
-    const w = this.warten.shift();
-    clearTimeout(w.uhr);
-    try { w.fn(); } catch (e) { console.error(e); }
-    return w;
+    while (this.warten.length && (!this.worker || this.warten[0].bis <= this.fertigNr)) {
+      const w = this.warten.shift();
+      clearTimeout(w.uhr);
+      try { w.fn(); } catch (e) { console.error(e); }
+    }
   }
 
+  // Schweigt der Worker, seit gewartet wird? Die Frist zählt ab seiner letzten Antwort – vor der ersten gilt die zum Laden.
   _zuLang(w) {
     if (!this.warten.includes(w)) return;
-    if (this.worker && this.antwortZeit < w.seit) { this._rueckfall("keine Antwort beim Warten auf den Rückstand"); return; }
-    this.log(`Rückstand ${Math.round(this.sek * 1000)} ms nach ${this.g.warten / 1000} s Warten – weiter ohne den Rest`);
-    while (this.warten.length && this._naechstes() !== w);
-    this._abarbeiten();
+    const rest = (this.beantwortet ? this.g.stille : this.g.start) - (this.jetzt() - Math.max(this.antwortZeit, w.seit));
+    if (rest > 0) { w.uhr = setTimeout(() => this._zuLang(w), rest); return; }
+    this._rueckfall("keine Antwort beim Warten auf den Rückstand");
   }
 
   // Antwortet der Worker nicht mehr (etwa vom Browser beendet: dafür gibt es kein Ereignis)?
