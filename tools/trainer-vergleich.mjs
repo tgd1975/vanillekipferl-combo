@@ -274,7 +274,7 @@ function ausgabe(gruppen, alleNoten, noteName) {
 
 const liste = (l) => (l.length ? l.map((x) => `${x.name.replace(" · ", "/")} ${x.n}`).join(", ") : "nichts");
 
-function bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, kerne, nichts }) {
+function bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, bauzeit, kerne, nichts }) {
   const worse = summe.schlechter.length > 0, code = worse ? 1 : fehlt.length ? 2 : 0;
   console.log("\nFür den Bericht");
   console.log(`Trainer-Vergleich: ${kopf}`);
@@ -286,7 +286,7 @@ function bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, kerne
     console.log(`Besser: ${liste(summe.besser)} · Anders: ${liste(summe.anders)}`);
   }
   console.log(`Nicht geprüft: ${fehlt.length ? fehlt.map((f) => `${f.was} (${f.warum})`).join("; ") : "nichts"}`);
-  const daten = gebaut + gemerkt ? `, geschützte Stücke: ${gebaut} gebaut, ${gemerkt} aus dem Zwischenspeicher` : "";
+  const daten = gebaut + gemerkt ? `, geschützte Stücke: ${gebaut} gebaut${gebaut ? ` (${bauzeit} s)` : ""}, ${gemerkt} aus dem Zwischenspeicher` : "";
   const warten = gewartet >= 1000 ? ` (dazu ${Math.round(gewartet / 1000)} s an der Sperre gewartet)` : "";
   console.log(`Dauer: ${Math.round((Date.now() - start - gewartet) / 1000)} s${warten}${daten}; Last ${zahl(loadavg()[0].toFixed(1))} bei ${availableParallelism()} Kernen${kerne ? `, ${kerne} Fäden` : ""}`);
   console.log(`Ergebnis: ${code === 1 ? "etwas wurde SCHLECHTER" : code === 2 ? "NICHT ganz prüfbar" : summe.besser.length || summe.anders.length ? "nichts schlechter (anderes oben genannt)" : "nichts anders"} (Rückgabe ${code})`);
@@ -318,7 +318,9 @@ async function lauf(argv) {
   }
   const [eAlt, eNeu] = [alt, neu].map((d) => JSON.stringify(module_(d, "erkennung.js")));
 
+  const vorBau = Date.now();
   const { songs, fehlt, gebaut, gemerkt } = await stueckeLaden(o, tmp);
+  const bauzeit = Math.round((Date.now() - vorBau) / 1000);
   for (const f of fehlt) console.log(`NICHT GEPRÜFT: ${f.was} – ${f.warum}`);
   const faNeu = await fassungLaden(neu);
 
@@ -372,7 +374,7 @@ async function lauf(argv) {
   if (!gruppen.some((g) => g.faelle.length)) console.log("\nKeine Stimme wurde verglichen.");
 
   const summe = ausgabe(gruppen.filter((g) => g.faelle.length), o.alleNoten, faNeu.b.noteName ?? String);
-  return bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, kerne });
+  return bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, bauzeit, kerne });
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
