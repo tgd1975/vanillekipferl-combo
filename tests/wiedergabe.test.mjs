@@ -197,4 +197,5 @@ test("viewer.js: Start und Zurücksetzen rollen zur Zeile, ein Tipp ins Blatt ni
   assert.match(teil("function zurZeile", "function rolleZu"), /!V\.folgen/, "abgeschaltetes Mitscrollen bleibt");
   assert.match(teil("function zurZeile", "function rolleZu"), /!V\.lauf\?\.vorKey\) rolleZu\(s\)/, "nachfassen, aber nie gegen das Vorblättern");
   assert.ok(!/zurZeile/.test(teil("function onPageClick", "function setzeBereich")), "Tipp ins Blatt wie bisher");
+  assert.match(teil("async function openCheck", "function ampel"), /waehleSchritt\(V\.schritt, true\); drawCursor\(true\); if \(!V\.lauf\) zurZeile\(\);/, "nach dem Mikro-Check ziehen Strich und Blatt nach");
 });

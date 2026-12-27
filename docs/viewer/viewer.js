@@ -824,7 +824,9 @@ async function openCheck(schritt) {
   stop("Stopp (Mikro-Check geöffnet)");
   await mikroCheck({ mikro: V.mik, part: V.part, synth: SY, start: schritt || (V.mik.offen ? 2 : 1) });
   if (V.mik.offen) verbinden();
-  if (V.schritt && !V.frei) waehleSchritt(V.schritt, true);   // Spuren je nach Kopfhörer neu setzen
+  // Spuren je nach Kopfhörer neu setzen; die Stelle steht danach am Anfang des Schritts – Strich und Blatt ziehen nach (der Dialog
+  // ist hier schon zu)
+  if (V.schritt && !V.frei) { waehleSchritt(V.schritt, true); drawCursor(true); if (!V.lauf) zurZeile(); }
 }
 
 function ampel() {
