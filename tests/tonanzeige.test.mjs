@@ -97,6 +97,14 @@ test("verklungen: blass, wieder kräftig erst mit mehreren Messpunkten; leere() 
   assert.deepEqual(a.leere(), { m: null, klingt: false });
 });
 
+test("bleiben die Messpunkte aus, bleibt der Ton blass stehen und wird erst mit mehreren wieder kräftig", () => {
+  const a = neueAnzeige();
+  fuettern(a, punkt(57, { onset: true }), 10);
+  assert.deepEqual(a.verklinge(), { m: 57, klingt: false });
+  assert.deepEqual(fuettern(a, punkt(57), ANZEIGE.gleich - 1), { m: 57, klingt: false });
+  assert.deepEqual(a.hoere(punkt(57)), { m: 57, klingt: true });
+});
+
 test("beim Abspielen aus dem Lautsprecher zeigt die Anzeige nichts – mit Kopfhörern, beim Aufnehmen und nur mit Metronom schon", () => {
   const wirk = (w) => ({ art: "play", wirk: { leit: 0, begleitung: 0, bass: 0, andere: 0, metro: 0, aufn: 0, ...w } });
   assert.equal(trainerKlingt(null, false, 0), false);

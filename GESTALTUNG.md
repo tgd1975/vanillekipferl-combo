@@ -441,7 +441,8 @@ Kopfbereich oben. Zugeklappt kostet sie eine Zeile (44px-Flächen).
 - **Gehörter Ton** (`.gehoert`): Schalter „👂 Gehörter Ton“ (`aria-pressed`; an: Rahmen in Akzent), daneben der Ton groß und fett
   (2,75rem, quer 2,3rem), verklungen mit 55 % Deckkraft, vor dem ersten Ton „–“. Ohne offenes Mikrofon steht statt des Tons der
   Knopf „🎙 Mikrofon einschalten“. Nie richtig/falsch-Farben. Schmal und zugeklappt steht alles in einer Zeile (ohne das Wort
-  „zeigen“); quer mit offener Griffhilfe steht der Ton unter dem Schalter.
+  „zeigen“); quer mit offener Griffhilfe steht der Ton unter dem Schalter, der Knopf heißt dort kurz „🎙 an“ (voller Text als
+  `aria-label`).
 
 ## 8 Symbole
 

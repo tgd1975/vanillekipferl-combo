@@ -13,7 +13,7 @@ export const ANZEIGE = {
 
 const OBERTOENE = [12, 19, 24];   // Halbtöne: Oktave, Duodezime, zwei Oktaven
 
-/** → { hoere(messpunkt), leere() }; beide geben den Stand { m: MIDI-Zahl | null, klingt: bool }. */
+/** → { hoere(messpunkt), verklinge(), leere() }; alle geben den Stand { m: MIDI-Zahl | null, klingt: bool }. */
 export function neueAnzeige(regeln = ANZEIGE) {
   let m, klingt, kandidat, folge, ohne, anschlag;
   const stand = () => ({ m, klingt });
@@ -21,6 +21,8 @@ export function neueAnzeige(regeln = ANZEIGE) {
   leere();
   return {
     leere,
+    // es kommen keine Messpunkte mehr (das Mikrofon verbindet sich neu): der Ton bleibt blass stehen
+    verklinge() { klingt = false; kandidat = null; folge = 0; return stand(); },
     hoere(f) {
       // nur ein Sprung im Pegel ist ein Anschlag; `ton` heißt: bloß am Wechsel der Tonhöhe erkannt
       if (f.onset && !f.ton) anschlag = 0; else anschlag++;

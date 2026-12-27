@@ -26,6 +26,7 @@
 .gehoert button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .ge-schalter[aria-pressed="true"] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
 .gehoert button.ge-mikro { color: var(--acc); }
+.ge-mikro .kurz { display: none; }
 .ge-ton { min-width: 2.2em; font-size: 2.75rem; font-weight: 800; line-height: 1; text-align: center; white-space: nowrap; }
 .ge-ton.leise { opacity: .55; }
 .gehoert [hidden] { display: none; }
@@ -63,12 +64,14 @@
 /* Handy quer: wenig Höhe – ohne Überschrift, die Tabelle oben neben dem Brett */
 @media (max-height: 500px) {
   .lagenhilfe { padding-top: 2px; padding-bottom: 2px; }
-  .griffhilfe .mh-inhalt { max-height: max(92px, calc(100vh - 292px)); max-height: max(92px, calc(100dvh - 292px)); padding: 3px 10px 6px; }
+  .griffhilfe .mh-inhalt { max-height: max(68px, calc(100vh - 304px)); max-height: max(68px, calc(100dvh - 304px)); padding: 3px 10px 6px; }
   .griffhilfe .mh-kopf { display: none; }
   .gh-teile { align-items: flex-start; }
   .ge-ton { font-size: 2.3rem; }
   /* offene Griffhilfe: Ton unter den Schalter, damit die Tabelle neben dem Brett Platz behält */
   .lagenhilfe:has(.griffhilfe[open]) .gehoert { flex-direction: column; flex-wrap: nowrap; }
+  .lagenhilfe:has(.griffhilfe[open]) .ge-mikro .lang { display: none; }
+  .lagenhilfe:has(.griffhilfe[open]) .ge-mikro .kurz { display: inline; }
 }
 /* dort stehen Kopfleiste und Schritt-Zeile in einem Raster (viewer.css): die Zeile nimmt die ganze Breite */
 @media (max-height: 500px) and (min-width: 600px) {

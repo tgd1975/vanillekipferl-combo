@@ -6,6 +6,7 @@ import { neueAnzeige } from "../js/tonanzeige.js";
 
 const MERKER = "vk.gehoert";   // „an“ oder „aus“ (fehlt: aus) – ein Schalter für alle Lagen und Lagenübungen
 const NACHHALL = 600;          // ms: so lange nach dem letzten Ton des Trainers aus dem Lautsprecher bleibt die Anzeige leer
+const AUSBLEIBEN = 300;        // ms ohne Messpunkt: der Ton gilt als verklungen
 
 const gemerkt = () => { try { return localStorage.getItem(MERKER) === "an"; } catch { return false; } };
 const merken = (an) => { try { localStorage.setItem(MERKER, an ? "an" : "aus"); } catch {} };
@@ -19,10 +20,10 @@ export function gehoerterTon(platz, { offen, oeffnen, klingt }) {
   box.className = "gehoert";
   box.innerHTML = `<button type="button" class="ge-schalter">👂 <span>Gehörter Ton</span></button>
     <span class="ge-ton" title="zuletzt gehörter Ton"></span>
-    <button type="button" class="ge-mikro">🎙 Mikrofon einschalten</button>`;
+    <button type="button" class="ge-mikro" aria-label="Mikrofon einschalten">🎙 <span class="lang">Mikrofon einschalten</span><span class="kurz">an</span></button>`;
   const [schalter, ton, mikro] = box.children;
   const anzeige = neueAnzeige();
-  let an = gemerkt(), stand = anzeige.leere(), stummBis = 0;
+  let an = gemerkt(), stand = anzeige.leere(), stummBis = 0, zuletzt = 0;
 
   // der Trainer selbst oder ein offener Dialog (Mikro-Check, Stimmgerät spielen Töne): nichts zeigen
   const still = () => {
@@ -52,13 +53,18 @@ export function gehoerterTon(platz, { offen, oeffnen, klingt }) {
     zeigen();
   });
   mikro.addEventListener("click", () => oeffnen());
-  setInterval(() => { if (an && still()) stand = anzeige.leere(); zeigen(); }, 250);   // Mikrofon auf oder zu, Trainer spielt
+  setInterval(() => {                                      // Mikrofon auf oder zu, Trainer spielt, Messpunkte bleiben aus
+    if (an && still()) stand = anzeige.leere();
+    else if (stand.klingt && performance.now() - zuletzt > AUSBLEIBEN) stand = anzeige.verklinge();
+    zeigen();
+  }, 250);
   platz.append(box);
   zeigen();
 
   return {
     hoere(f) {
       if (!an) return;
+      zuletzt = performance.now();
       stand = still() ? anzeige.leere() : anzeige.hoere(f);
       zeigen();
     },
