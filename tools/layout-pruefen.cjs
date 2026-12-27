@@ -14,7 +14,8 @@
  *     390×844 (so legt es das Konzept fest, Stufe 4) die erste Kachelreihe des obersten Stücks im ersten Bild, wenn es kein
  *     „weiter üben“ gibt (die Abzeichen-Reihe zählt dabei mit höchstens 80px nicht mit, die Film-Karte mit höchstens
  *     135px), dessen Kacheln enden vor zwei
- *     Bildschirmhöhen, die jedes weiteren Stücks höchstens eine Bildschirmhöhe unter dem Anfang seines Blocks;
+ *     Bildschirmhöhen, die jedes weiteren Stücks höchstens eine Bildschirmhöhe unter dem Anfang seines Blocks; bei beiden
+ *     Regeln zum obersten Stück zählt der Teil „Frühere Jahre“ der Inhaltsangabe mit höchstens 80px nicht mit;
  *     Schüttelei-Karte hochkant: nichts seitlich, kein Scrollen im Rahmen, Ei-Zellen 44px hoch (Meldung, sonst).
  * Kein Teil von `node --test`: das Projekt hat kein package.json, Playwright kommt von außerhalb (tools/browser.cjs sucht es).
  *
@@ -52,6 +53,10 @@ const ABZ_REIHE_PLATZ = 80;
 // 44px hohen Checkbox; auf Wunsch des Besitzers seit 2026-12-23 statt einer Zeile). Wächst er, fällt das auf; die Regel ohne
 // Block prüft „Startseite ohne Film-Karte“.
 const FILM_KARTE_PLATZ = 135;
+// Und der Teil „Frühere Jahre“ der Inhaltsangabe (Zwischenüberschrift samt Einträgen), bei der ersten Kachelreihe und bei den
+// zwei Bildschirmhöhen (Entscheidung des Besitzers, 2026-12-28: alle Stücke bleiben einzeln in der Liste). Höchstens so viel,
+// wie ein früheres Stück bei 390px braucht; mehr davon oder ein weiteres Stück dieses Jahres fällt auf.
+const FRUEHERE_PLATZ = 80;
 // ------------------------------------------------------------------ Seiten und Zustände
 const SN = "/docs/viewer/?song=stille-nacht";
 const klick = (sel) => async (p) => { await p.click(sel); await p.waitForTimeout(300); };
@@ -730,6 +735,9 @@ function messen(MIN) {
   // – Ausnahme Abzeichen-Reihe: sie steht nach Entscheidung des Besitzers zwischen „Weiter üben“ und Inhaltsangabe
   //   (konzept/erledigt/abzeichen.md, E-7). Für die erste Kachelreihe wird der Platz abgezogen, den sie im Fluss braucht (gemessen:
   //   Lage der Reihe mit und ohne sie), aber höchstens ABZ_REIHE_PLATZ. Ohne Abzeichen-Reihe und für „weiter üben“ gilt die Grenze unverändert.
+  // – Ausnahme „Frühere Jahre“ in der Inhaltsangabe: die Zwischenüberschrift und die Einträge darunter. Gemessen wird ebenso, um
+  //   wie viel die oberste Kachelreihe ohne sie höher läge (nichts, wenn die Spalte „Stücke“ nicht die höchste ist), höchstens
+  //   FRUEHERE_PLATZ; das gilt für die erste Kachelreihe und für die zwei Bildschirmhöhen.
   const hinweise = [];
   const weiter = rect("#weiter");
   if (weiter) m.weiterKarte = `${Math.round(weiter.top)}–${Math.round(weiter.bottom)}px${weiter.bottom <= H ? " im Bild" : " NICHT im Bild"}`;
@@ -742,6 +750,18 @@ function messen(MIN) {
       const unten = Math.max(...rs.map((r) => r.bottom)) + scrollY, block = unten - (b.getBoundingClientRect().top + scrollY);
       const reihe = ersteReihe(ts), hoeheMax = Math.max(...rs.map((r) => r.height));
       if (MIN.format === "hochkant" && i === 0) {
+        let fruehere = 0;
+        const unter = document.querySelector("#inhaltStuecke .inh-unter");
+        if (unter) {
+          const teil = [unter];
+          while (teil[teil.length - 1].nextElementSibling) teil.push(teil[teil.length - 1].nextElementSibling);
+          teil.forEach((x) => { x.style.display = "none"; });
+          const braucht = reihe - ersteReihe(ts);
+          teil.forEach((x) => { x.style.display = ""; });
+          m.fruehereJahrePlatz = Math.round(braucht * 10) / 10;
+          fruehere = Math.min(braucht, MIN.fruehere);
+        }
+        const abzug = fruehere ? `, ${Math.round(fruehere)}px für „Frühere Jahre“ abgezogen` : "";
         if (!weiter) {
           let platz = 0;
           const abz = document.getElementById("abzReihe");
@@ -749,9 +769,9 @@ function messen(MIN) {
           let film = 0;
           const karte = document.getElementById("filmkarte");
           if (karte && sichtbar(karte)) { karte.hidden = true; const braucht = reihe - ersteReihe(ts); karte.hidden = false; m.filmKartePlatz = Math.round(braucht * 10) / 10; film = Math.min(braucht, MIN.filmKarte); }
-          if (reihe - platz - film > H) hinweise.push(`erste Kachelreihe nicht ganz im ersten Bild (unten ${Math.round(reihe)}px${platz ? `, davon ${Math.round(platz)}px für die Abzeichen-Reihe abgezogen` : ""}${film ? `, ${Math.round(film)}px für die Film-Karte` : ""})`);
+          if (reihe - platz - film - fruehere > H) hinweise.push(`erste Kachelreihe nicht ganz im ersten Bild (unten ${Math.round(reihe)}px${platz ? `, davon ${Math.round(platz)}px für die Abzeichen-Reihe abgezogen` : ""}${film ? `, ${Math.round(film)}px für die Film-Karte` : ""}${abzug})`);
         }
-        if (unten > 2 * H) hinweise.push(`Kacheln von ${b.dataset.song} enden bei ${Math.round(unten)}px, nach mehr als zwei Bildschirmhöhen (${2 * H}px)`);
+        if (unten - fruehere > 2 * H) hinweise.push(`Kacheln von ${b.dataset.song} enden bei ${Math.round(unten)}px, nach mehr als zwei Bildschirmhöhen (${2 * H}px)${abzug}`);
       }
       if (MIN.format === "hochkant" && i > 0 && block > H) hinweise.push(`Kacheln von ${b.dataset.song} enden ${Math.round(block)}px unter dem Anfang des Blocks, mehr als eine Bildschirmhöhe (${H}px)`);
       return `${b.dataset.song}: Kacheln enden bei ${Math.round(unten)}px (${(unten / H).toFixed(2)} Bildschirmhöhen, Block bis dahin ${Math.round(block)}px), erste Reihe unten bei ${Math.round(reihe)}px, höchste Kachel ${Math.round(hoeheMax)}px`;
@@ -865,7 +885,7 @@ function beruehrt(basis) {
         await p.waitForTimeout(600);
         if (!await p.evaluate(() => matchMedia("(pointer: coarse)").matches)) sage("  [Warnung] pointer: coarse trifft nicht zu");
         if (s.vorher) await s.vorher(p);
-        const m = await p.evaluate(messen, { hoehe: MIN_HOEHE, abstand: MIN_ABSTAND, breite: f.w, format: f.name, abzReihe: ABZ_REIHE_PLATZ, filmKarte: FILM_KARTE_PLATZ });
+        const m = await p.evaluate(messen, { hoehe: MIN_HOEHE, abstand: MIN_ABSTAND, breite: f.w, format: f.name, abzReihe: ABZ_REIHE_PLATZ, filmKarte: FILM_KARTE_PLATZ, fruehere: FRUEHERE_PLATZ });
         // quer kürzt viewer.css den langen Namen „Das ganze Stück“ in der Kopfzeile mit „…“ – gewollt
         if (s.nachAufnahme) m.ragt = m.ragt.filter((t) => !t.startsWith("button#schrittName"));
         const werte = [];
@@ -891,6 +911,7 @@ function beruehrt(basis) {
         if (m.stuecke) werte.push(m.stuecke);
         if (m.abzReihePlatz) werte.push(`Abzeichen-Reihe braucht ${m.abzReihePlatz}px`);
         if (m.filmKartePlatz) werte.push(`Film-Karte braucht ${m.filmKartePlatz}px`);
+        if (m.fruehereJahrePlatz) werte.push(`„Frühere Jahre“ braucht ${m.fruehereJahrePlatz}px`);
         if (s.nachAufnahme) {   // zuletzt gespielte Zeile samt Rückmelde-Streifen und Liedtext zwischen Kopf und Leiste
           const a = await p.evaluate(() => {
             const z = VKV.systems.filter((x) => x.t0 < window.__gespielt - 1e-3).at(-1), r = z.el.getBoundingClientRect();
