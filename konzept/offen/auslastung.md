@@ -1,6 +1,6 @@
 # Konzept: Trainer bei ausgelastetem Rechner
 
-Stand: 2026-12-27 · Status: **in Umsetzung (Stufe 1 von 3)** · betrifft `docs/viewer/`, `docs/gesang/`, `docs/js/`
+Stand: 2026-12-27 · Status: **in Umsetzung (Stufe 1 von 3 umgesetzt)** · betrifft `docs/viewer/`, `docs/gesang/`, `docs/js/`
 (`erkennung.js`, `mikro.js`, `synth.js`, `wiedergabe.js`, neue Module), `docs/handbuch/`, `tests/`
 
 ## 1 Ziel
@@ -68,3 +68,21 @@ Entschieden am 2026-12-27 (im Chat). Offen ist nichts.
 | E-1 (Tests bremsen) | Sollen Testsuite und Schranke nachrangig laufen? | **Nein.** „ich will sogar, dass das viben so schnell wie möglich arbeite“; außerdem kommt die Last nicht immer von uns. |
 | E-2 (Anpassen) | Fest sparsamer oder nach Bedarf? | **Nach Bedarf:** „eher adaptiver … auf prozessorlast reagierend“. |
 | E-3 (Umfang) | Eigener Faden, Lastwächter und Tonpuffer wie vorgeschlagen? | **Ja, alles umsetzen und veröffentlichen**, Reihenfolge nach Wahl der Regie. |
+
+### Umgesetzt am 2026-12-27: Stufe 1 (Eigener Faden)
+
+- **Wo:** `docs/js/erkenner.js` (Dienst auf der Seite), `erkenner-kern.js` (die Nachrichten, ohne Browser prüfbar),
+  `erkenner-worker.js`. Benutzt von der Übungsseite und vom Gesangstrainer; Stimmgerät und Mikro-Check rechnen wie bisher.
+- **Gleiche Messpunkte:** `tests/erkenner.test.mjs` vergleicht den Weg über die Nachrichten mit `Analysator.feed()` direkt,
+  dazu Rückstand, Ende und Rückfall.
+- **Rückfall:** Kann der Browser keinen Modul-Worker, lädt er nicht, meldet er einen Fehler oder antwortet er 3 s lang nicht,
+  rechnet die Seite weiter. Sie füttert dafür die letzten 0,7 s noch einmal ein und holt die offenen Blöcke nach; es fehlt
+  kein Messpunkt. Die Protokollzeile „erkennung“ nennt den Weg.
+- **Ende:** Gewertet wird, wenn die Blöcke bis zum Ende des Laufs erkannt sind. Obergrenze 3 s – antwortet der Worker
+  danach noch, aber zu langsam, wird ohne den Rest gewertet (steht im Protokoll). Ein neuer Lauf wartet nicht: seine
+  Vorgängerin zählt noch für Sterne und Bestwert, ihre Zusammenfassung wird nicht mehr gezeigt.
+- **Für Stufe 2:** Der Rückstand steht als `rueckstand` am Dienst (Sekunden Ton, die noch nicht erkannt sind); das Protokoll
+  nennt am Ende jedes Laufs den größten.
+- **Messung (Firefox, je 8 s Aufnahme, `main` und Zweig gleichzeitig):** ohne zusätzliche Volllast, der Rechner mit anderem
+  beschäftigt (Last rund 17 auf 18 Kernen), kein Unterschied: `main` 503, 459, 476 Bilder, Zweig 457, 425, 478, leere Seite
+  554, 473, 484. Größter Rückstand der Erkennung 21 bis 43 ms. Die Messung unter Volllast wie in 2 steht noch aus.
