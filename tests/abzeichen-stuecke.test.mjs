@@ -560,7 +560,7 @@ test("Übungsseite: prüft nach jeder bewerteten Aufnahme und nach einem Durchga
   assert.match(v, /A\.meldungBehalten\(V\.abzMeldung, neu, V\.stuecke\)/, "ein Ereignis ohne Neues leert die Meldung nicht");
   assert.match(v, /V\.stuecke = A\.stueckeVon\(liste\)/);
   assert.match(v, /a\.href = "\.\.\/abzeichen\/"/, "Link zur Liste in der Zusammenfassung");
-  assert.match(v, /\.neu\.filter\(\(n\) => \/\^\(stueck\|langsam\)\\\.\/\.test\(n\.id\)\)/, "meldet beide Medaillen der Stimme: im Tempo und langsam");
+  assert.match(v, /\.neu\.filter\(\(n\) => \/\^\(stueck\|langsam\|mittel\\d\)\\\.\/\.test\(n\.id\)\)/, "meldet alle Medaillen der Stimme: je Tempo eine");
   // der Link steht nur in der Zusammenfassung (nach der Aufnahme), nicht in der Schrittzeile
   assert.ok(!/schrittHinweis[^\n]*abzeichen\//.test(v));
   // die Meldung wird bei einem anderen Schritt und bei einem neuen Lauf geleert

@@ -1,6 +1,6 @@
 # Konzept: Layout – Übersicht und Bedienung
 
-Stand: 2026-12-21 · Status: **umgesetzt (Stufen 1 bis 4 am 2026-12-21)** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
+Stand: 2026-12-28 · Status: **umgesetzt (Stufen 1 bis 4 am 2026-12-21)** · betrifft `docs/index.html`, `docs/style.css`, `docs/js/thema.js`, `docs/js/kurs.js`, `docs/viewer/`
 (`index.html`, `viewer.css`, `viewer.js`, `streifen.js`), `docs/gesang/` (`index.html`, `gesang.css`, `gesang.js`),
 `docs/handbuch/`, `tools/`, `GESTALTUNG.md`
 
@@ -156,6 +156,11 @@ Stufe nach.
 | Stufe 2 (Gesang) | 4.4 | Bei 390×844 liegen Anzeige, „Start“ und die ganze Kurve ohne Scrollen im Bild, in allen vier Übungen |
 | Stufe 3 (Übung quer) | 4.3 | Bei 844×390: Kopf und Leiste zusammen ≤ 100px; vor der ersten Aufnahme keine graue Grundlinie |
 | Stufe 4 (Startseite) | 4.2 samt `vk.zuletzt` | Bei 390×844 ist „weiter üben“ bzw. die erste Kachelreihe ohne Scrollen sichtbar und alle Kacheln eines Stücks nach höchstens einer Bildschirmhöhe |
+
+*Ausnahme zu Stufe 4 (2026-12-28):* Der Teil „Frühere Jahre“ der Inhaltsangabe (Zwischenüberschrift samt Einträgen, TD-121)
+zählt bei der ersten Kachelreihe und bei den zwei Bildschirmhöhen des obersten Stücks nicht mit, höchstens 80px, gemessen am
+tatsächlichen Zuwachs der Seite. Grund: Der Besitzer will frühere Jahre oben sehen und alle Stücke einzeln in der Liste; dafür
+dürfen die Kacheln am Handy tiefer rücken. Ein weiteres Stück dieses Jahres fällt weiterhin auf.
 
 **Stufe 1 (Kopf und Daumen) umgesetzt am 2026-12-21** (Zweig `layout-kopf`). Gemessen mit
 `tools/layout-pruefen.cjs` bei 390×844 (vorher `main`, nachher Zweig):
