@@ -31,7 +31,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Mikro-Check
 
-- [ ] TD-117 - **Mikro-Check mit angestecktem Instrument:** Texte „zupfen, anschlagen oder klatschen“ statt nur „klatschen“, dazu in Schritt 4 (Verzögerung) ein eigener Weg für ein Instrument am Kabel ohne Kopfhörer, Handbuch passend – mit der E-Gitarre in den Händen kann niemand klatschen, und übers Kabel kommen die Klicks nicht an (Zweig mikro-check-kabel). *(E-Gitarre im Mikro-Check)*
 
 ## Trainer bei ausgelastetem Rechner
 
@@ -62,6 +61,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-117 - **Mikro-Check mit angestecktem Instrument:** Schritt 3 von den Einstellungen verlangt nur noch ein kurzes Geräusch (zupfen, anschlagen oder klatschen), Schritt 4 (Verzögerung) hat den eigenen Weg „nein, per Kabel“ (mitzupfen, gemerkt „ohne Kopfhörer“), Handbuch passend (Zweig mikro-check-kabel). [2026-12-27]
 - [x] TD-122 - **Schranke seltener:** der Umsetzer stuft nur noch ein (`schranke.py --einstufung`, eine halbe Sekunde), die Regie lässt die volle Schranke neben dem Prüfer laufen, die Übernahme prüft den gemergten Stand (Zweig schranke-seltener). [2026-12-27]
 - [x] TD-123 - **Neue Dateien beim Versionsstempel:** neue Einträge in den Listen von `tools/stempel.py` kommen bei der Übernahme durch; fehlende Einträge oder anderer Code bleiben rot (Zweig schranke-seltener). [2026-12-27]
 - [x] TD-107 - **Gleich noch einmal aufnehmen: Blatt zurück zum Anfang rollen?** Ja, immer: bei jedem Start und beim Zurücksetzen der Stelle steht die Zeile wieder oben, auch wenn das Blatt am Zeilenende schon weitergerückt war (Zweig blatt-zuruecksetzen). [2026-12-27]
