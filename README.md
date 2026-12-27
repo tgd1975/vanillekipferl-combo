@@ -240,7 +240,8 @@ Jede Stimme geht mit künstlichen Aufnahmen (`tests/klang.mjs`) durch beide Fass
 Note für Note verglichen. Voreinstellung: Tempo 0,5× bis 1,6× (die Enden des Reglers), abgedämpft und liegende Saiten, mehrere
 Zufallsreihen (mehr für Stimmen mit Zweiklängen oder dichten Anschlägen), falsche, ausgelassene und verspätete Töne, die ganze
 Aufnahme verschoben, falscher Zweiklang; bei Stücken über eine Minute nimmt jede Aufnahme reihum nur einen Abschnitt von rund
-30 Sekunden (zusammen alles). `--gruendlich` nimmt ein Vielfaches davon, immer das ganze Stück. „Schlechter“ heißt: weiter weg vom richtigen
+30 Sekunden (zusammen alles). `--gruendlich` nimmt ein Vielfaches davon, immer das ganze Stück – über alle Stücke dauert das
+rund siebenmal so lang, also besser mit `--nur`. „Schlechter“ heißt: weiter weg vom richtigen
 Urteil – auch ein falscher Ton, der auf einmal grün ist. Rückgabe 0 nichts schlechter (Besseres und anders Benanntes steht dabei),
 1 etwas schlechter, 2 nicht prüfbar (ein Stück oder eine Stimme ging nicht; sie werden genannt). Geschützte Stücke baut es aus den
 Quellen des privaten Repos (`--privat`, Vorgabe `../vanillekipferl-combo-privat`) mit einem Probe-Passwort und merkt sie
