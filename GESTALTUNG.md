@@ -262,7 +262,9 @@ Wahl, `.seg`, zählen als ein Bedienelement). Jedes Stylesheet hat dafür am End
 Kopfleiste nimmt `--kz`. Fließtext-Links im Handbuch sind ausgenommen. Gemessen mit `tools/layout-pruefen.cjs`. Ein Link mitten in
 einer kurzen Zeile (Metazeile eines Stücks, „Satz: …“) bekommt nur senkrechten Innenabstand am inline-Element: die Tippfläche wird
 44px hoch, keine Zeile verschiebt sich. Im Werkzeug zählt bei der ersten Kachelreihe der Startseite der Platz der Abzeichen-Reihe
-mit höchstens 80px nicht mit (sie steht nach E-7 des Konzepts Abzeichen zwischen „Weiter üben“ und Inhaltsangabe).
+mit höchstens 80px nicht mit (sie steht nach E-7 des Konzepts Abzeichen zwischen „Weiter üben“ und Inhaltsangabe). Ebenso
+zählt seit 2026-12-28 der Teil „Frühere Jahre“ der Inhaltsangabe mit höchstens 80px nicht mit, bei der ersten Kachelreihe und
+bei den zwei Bildschirmhöhen des obersten Stücks: alle Stücke stehen einzeln in der Liste (Entscheidung des Besitzers).
 
 Auf der Startseite ist `.btn.primary` in beiden Schemata Akzent-Fläche mit `--auf-akzent`; die dunkle Regel für `.btn` gilt nur für
 `.btn:not(.primary)` (sonst schlüge ihre höhere Spezifität die Fläche; geprüft in `tests/kontrast.test.mjs`).
