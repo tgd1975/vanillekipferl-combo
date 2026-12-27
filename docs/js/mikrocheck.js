@@ -424,7 +424,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
             msg.innerHTML = `<b>Nichts gehört</b> (lautester Pegel: ${db}). ${rat}`;
           } else {
             const ab = naechsterKlick(klicks, ons).slice(0, 8).map((x) => `${x > 0 ? "+" : ""}${Math.round(x * 1000)}`).join(", ");
-            msg.innerHTML = `<b>Nur ${diffs.length} von 8 Klicks gehört</b> – ${ons.length} Geräusche erkannt, aber nicht im Takt der Klicks. ${mitspielen ? `${tun} genau bei jedem Klick.` : "Lautsprecher lauter drehen."} Nochmal – oder überspringen.
+            msg.innerHTML = `<b>Nur ${diffs.length} von 8 Klicks gehört</b> – ${ons.length} ${ons.length === 1 ? "Geräusch" : "Geräusche"} erkannt, aber nicht im Takt der Klicks. ${mitspielen ? `${tun} genau bei jedem Klick.` : "Lautsprecher lauter drehen."} Nochmal – oder überspringen.
               <div class="mc-muted">Abstand zum nächsten Klick (ms): ${ab}</div>`;
           }
           const row = el(`<div class="mc-row"><button class="mc-btn prim" data-a="nochmal">↻ nochmal</button></div>`);

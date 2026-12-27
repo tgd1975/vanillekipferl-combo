@@ -46,9 +46,9 @@ function dialog(t) {
     tipp(wo, auswahl) { klicks.length = 0; wo.querySelector(auswahl).onclick(); },
     nochmal() { const reihe = box.angehaengt.at(-1); klicks.length = 0; reihe.querySelector("[data-a=nochmal]").onclick(); },
     // Zu jedem Messklick (den letzten acht) ein gezupfter Ton, um versatz[i] Sekunden verschoben; null = keiner (ganz ohne versatz: nichts zu hören)
-    hoere(versatz) {
+    hoere(versatz, klang = "saite") {
       const mess = klicks.slice(-8), ende = klicks.at(-1) + 1.8;
-      const toene = mess.flatMap((zeit, i) => (versatz && versatz[i] !== null ? [{ t: zeit + versatz[i], d: 1.1, m: 45, klang: "saite", ausklingen: 1.5, ring: 1.5 }] : []));
+      const toene = mess.flatMap((zeit, i) => (versatz && versatz[i] !== null ? [{ t: zeit + versatz[i], d: 1.1, m: 45, klang, ausklingen: 1.5, ring: 1.5 }] : []));
       const aufnahme = render(toene, { dauer: ende });
       for (let i = 0; i < aufnahme.length; i += 1024) mikro.hoerer(aufnahme.subarray(i, i + 1024), i / mikro.sr);
       t.mock.timers.tick(20000);
@@ -125,3 +125,12 @@ for (const [name, versatz, meldung] of [
     assert.equal(d.gemerkt().headphones, false);
   });
 }
+
+test("genau ein Einsatz heißt „1 Geräusch“, auf allen drei Wegen", (t) => {
+  const d = dialog(t);
+  for (const [weg, knopf] of Object.entries(KNOPF)) {
+    d.tipp(d.b, knopf);
+    d.hoere([0.2, null, null, null, null, null, null, null], "schuettel");   // ein kurzer Stoß: genau ein Einsatz
+    assert.match(d.msg().innerHTML, /Nur 1 von 8 Klicks gehört<\/b> – 1 Geräusch erkannt,/, weg);
+  }
+});
