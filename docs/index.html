@@ -392,6 +392,7 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
+  import { inhaltEinrichten } from "./js/inhalt.js";
   import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=07551473";
   import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=07551473";
   import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=07551473";
@@ -399,14 +400,6 @@
   import { halsAufKacheln } from "./js/hals.js?v=07551473";
   halsAufKacheln(document);   // Lagenübungen: in ihren Kacheln der kleine Gitarrenhals
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
-  // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
-  const inhalt = document.getElementById("inhaltStuecke");
-  for (const b of document.querySelectorAll("#stuecke > .song[data-song]")) {
-    const e = document.createElement("a");
-    e.href = "#" + b.id;
-    e.textContent = b.dataset.kurztitel || b.querySelector("h2").textContent;
-    inhalt.appendChild(e);
-  }
   for (const a of document.querySelectorAll("a[data-geschuetzt]")) {
     a.addEventListener("click", (e) => { e.preventDefault(); oeffneGeschuetzt(a.href, { name: a.dataset.name }); });
   }
@@ -442,6 +435,9 @@
     document.getElementById("weiterKnopf").href = k.href;
     document.getElementById("weiter").hidden = false;
   }
+  // Inhaltsangabe: je Stück ein Eintrag, frühere Jahre unter „Frühere Jahre“; zum Schluss, damit ein Sprungziel in der Adresse
+  // erst angesprungen wird, wenn „weiter üben“ und der Film-Block darüber stehen
+  inhaltEinrichten();
 </script>
 </body>
 </html>

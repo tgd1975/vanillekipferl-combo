@@ -301,7 +301,9 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
 - **Startseite, Aufbau**: Titel → „Weiter üben“ (nur nach dem ersten Üben) → Film-Block → Abzeichen-Reihe → Inhaltsangabe → Gruppen. Die Inhaltsangabe
   (`nav.inhalt`) hat drei Kästchen nebeneinander, auch am Handy: Rand oben 4px in der Farbe der Gruppe, Titel als kleine
   Großbuchstaben (keine Tippfläche), darunter die Einträge als Sprunglinks (auf Touch 44px hoch); die Stücke trägt das Skript
-  aus den Stück-Blöcken ein. Unter „Werkzeuge“ stehen auch „Einführungsfilm“ und „Hilfe“ (Handbuch). Am Handy richten sich
+  aus den Stück-Blöcken ein (`docs/js/inhalt.js`): zuerst die dieses Jahres mit Kurztitel; gibt es frühere, darunter die
+  kleine Zwischenüberschrift „Frühere Jahre“ (`.inh-unter`: gedämpft, feine Linie darüber, keine Tippfläche) und je Stück
+  „Kurztitel (Jahr)“. Ein Sprungziel in „Frühere Jahre“ klappt den Aufklapper selbst auf. Unter „Werkzeuge“ stehen auch „Einführungsfilm“ und „Hilfe“ (Handbuch). Am Handy richten sich
   die Spalten nach dem Inhalt, lange Wörter haben weiche Trennstellen (`&shy;`). Jede Gruppe (`div.gruppe.gr-…` mit `h2.gruppe-titel`, Linie bis zum Rand) hält ihre Karten; jede
   Karte darin hat links 5px Rand in der Gruppenfarbe. Reihenfolge: Stücke, Trainer (Gesangstrainer, Lagentrainer, Notenlesetrainer), Werkzeuge
   (Stimmgerät, „Welche Stimmlage habe ich?“, Einstellungen). Ein kleines Werkzeug ohne Auswahl ist eine **kompakte Karte** (`.song.kompakt`):

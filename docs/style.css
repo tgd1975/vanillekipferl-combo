@@ -119,6 +119,7 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
 .inh-titel { display: block; color: var(--accent); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; padding: 2px 0 4px; }
 .inh-liste a { display: block; color: var(--ink); font-weight: 600; text-decoration: none; padding: 3px 0; }
 .inh-liste a:hover { text-decoration: underline; }
+.inh-unter { display: block; margin-top: 8px; padding: 6px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; font-weight: 600; line-height: 1.25; }   /* „Frühere Jahre“ in der Spalte „Stücke“ */
 #inhaltAbzeichen { white-space: nowrap; }   /* das Zeichen bleibt beim Wort, auch in der schmalen Spalte */
 .gruppe:target .gruppe-titel, .song:target { scroll-margin-top: 10px; }
 /* dunkel: schwarzer Grund, helle Schrift */
@@ -162,6 +163,7 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
   .inh-gruppe { padding: 6px 8px 6px; }
   .inh-titel { font-size: .68rem; letter-spacing: .3px; padding: 0; }
   .inh-liste a { font-size: .88rem; line-height: 1.25; }
+  .inh-unter { margin-top: 4px; padding-top: 4px; font-size: .72rem; }
   .gruppe { margin-top: 26px; }
 }
 /* schmales Handy (320 bis 364px): die drei Kästchen der Inhaltsangabe bleiben nebeneinander im Bild – in der normalen Größe
@@ -171,6 +173,7 @@ footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top:
   .inh-gruppe { padding: 6px 5px; }
   .inh-titel { font-size: .62rem; letter-spacing: 0; }
   .inh-liste a { font-size: .8rem; }
+  .inh-unter { font-size: .66rem; }
 }
 /* Touch (Leitlinie 3, Konzept Layout): alles Antippbare mindestens 44px hoch; Fließtext-Links ausgenommen */
 @media (pointer: coarse) {
