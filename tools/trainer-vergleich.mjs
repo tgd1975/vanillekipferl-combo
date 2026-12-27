@@ -85,13 +85,13 @@ function fassung(was, ziel) {
 }
 
 // Alle Module, von denen `einstieg` abhängt, ohne Versionsstempel: {Name: Inhalt}
-export function module_(ordner, einstieg, gesehen = {}) {
+export function abhaengigkeiten(ordner, einstieg, gesehen = {}) {
   if (einstieg in gesehen) return gesehen;
   const pfad = join(ordner, "docs", "js", einstieg);
   if (!existsSync(pfad)) throw new Nichts(`${einstieg} fehlt in der Fassung ${ordner}`);
   const text = readFileSync(pfad, "utf8").replace(/\?v=\w+/g, "");
   gesehen[einstieg] = text;
-  for (const m of text.matchAll(/(?:from|import)\s*\(?\s*"\.\/([\w.-]+\.js)"/g)) module_(ordner, m[1], gesehen);
+  for (const m of text.matchAll(/(?:from|import)\s*\(?\s*"\.\/([\w.-]+\.js)"/g)) abhaengigkeiten(ordner, m[1], gesehen);
   return gesehen;
 }
 
@@ -257,7 +257,8 @@ function ausgabe(gruppen, alleNoten, noteName) {
   const summe = { schlechter: [], besser: [], anders: [] };
   for (const g of gruppen) {
     const b = buendeln(g.abweichungen), name = `${g.song.id} · ${g.part.id}`;
-    const faelle = g.faelle.map((f) => `${f.name} ${f.richtig[0] === f.richtig[1] ? f.richtig[0] : `${f.richtig[0]}→${f.richtig[1]}`}`).join(", ");
+    // bei einem Abschnitt steht dahinter, wie viele Noten er hat
+    const faelle = g.faelle.map((f) => `${f.name} ${f.richtig[0] === f.richtig[1] ? f.richtig[0] : `${f.richtig[0]}→${f.richtig[1]}`}${f.fall.teil ? `/${f.noten}` : ""}`).join(", ");
     console.log(`\n${name} (${g.noten} Noten${b.length ? "" : ", nichts anders"}) – ganz richtig: ${faelle}`);
     for (const wie of WIE) {
       const l = b.filter((x) => x.wie === wie);
@@ -272,6 +273,7 @@ function ausgabe(gruppen, alleNoten, noteName) {
   return summe;
 }
 
+const anzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 const liste = (l) => (l.length ? l.map((x) => `${x.name.replace(" · ", "/")} ${x.n}`).join(", ") : "nichts");
 
 function bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, bauzeit, kerne, nichts }) {
@@ -309,14 +311,14 @@ async function lauf(argv) {
   const kopf = `${nameAlt} → ${nameNeu}`;
   console.log(`Trainer-Vergleich: ${kopf}`);
 
-  const [mAlt, mNeu] = [alt, neu].map((d) => module_(d, "bewertung.js", module_(d, "erkennung.js")));
+  const [mAlt, mNeu] = [alt, neu].map((d) => abhaengigkeiten(d, "bewertung.js", abhaengigkeiten(d, "erkennung.js")));
   const anders = [...new Set([...Object.keys(mAlt), ...Object.keys(mNeu)])].filter((n) => mAlt[n] !== mNeu[n]).sort();
   const module = anders.length ? anders.join(", ") : "keine";
   if (!anders.length && !o.trotzdem) {
     return bericht({ kopf, module, summe: { schlechter: [], besser: [], anders: [] }, fehlt: [], gebaut: 0, gemerkt: 0,
       nichts: "Erkennung und Bewertung sind in beiden Fassungen dieselben – nichts zu vergleichen (--trotzdem rechnet dennoch)." });
   }
-  const [eAlt, eNeu] = [alt, neu].map((d) => JSON.stringify(module_(d, "erkennung.js")));
+  const [eAlt, eNeu] = [alt, neu].map((d) => JSON.stringify(abhaengigkeiten(d, "erkennung.js")));
 
   const vorBau = Date.now();
   const { songs, fehlt, gebaut, gemerkt } = await stueckeLaden(o, tmp);
@@ -331,7 +333,7 @@ async function lauf(argv) {
       const empfindlich = !!(faNeu.b.flussFuer?.(part) || faNeu.b.akkordeFuer?.(part));
       const tempi = o.tempi?.map((t) => (t > 4 ? t / song.tempo : t)) ?? null;
       const faelle = faelleFuer(part, { gruendlich: o.gruendlich, empfindlich, tempi, arten: o.arten, seeds: o.seeds, teile: abschnitte(song) });
-      const g = { song, part, noten: 0, faelle: [], abweichungen: [] };
+      const g = { song, part, noten: faNeu.b.zielNoten(part).length, faelle: [], abweichungen: [] };
       gruppen.push(g);
       for (const fall of faelle) auftraege.push({ g, song: s, part: p, fall, aufwand: dauerVon(song, fall) * (empfindlich ? 3 : 1), dauer: dauerVon(song, fall) });
     });
@@ -339,7 +341,7 @@ async function lauf(argv) {
   if (!auftraege.length && !fehlt.length) throw new Nichts("kein Fall ausgewählt: --nur, --stimme, --faelle prüfen");
 
   const tempi = [...new Set(auftraege.map((a) => a.fall.faktor))].sort((a, b) => a - b).map((t) => `${zahl(+t.toFixed(3))}×`);
-  const abdeckung = `${new Set(gruppen.map((g) => g.song.id)).size} Stücke, ${gruppen.length} Stimmen, ${auftraege.length} Aufnahmen` +
+  const abdeckung = `${anzahl(new Set(gruppen.map((g) => g.song.id)).size, "Stück", "Stücke")}, ${anzahl(gruppen.length, "Stimme", "Stimmen")}, ${anzahl(auftraege.length, "Aufnahme", "Aufnahmen")}` +
     ` – Tempi ${tempi.length > 8 ? `${tempi[0]} bis ${tempi.at(-1)}` : tempi.join("/")}, Fälle ${[...new Set(auftraege.map((a) => a.fall.art))].join(", ")}` +
     `${auftraege.some((a) => a.fall.teil) ? ", lange Stücke je Aufnahme nur ein Abschnitt (A1, A2 …)" : ""}` +
     `${o.gruendlich ? " (gründlich)" : ""}${o.nur || o.stimme || o.tempi || o.arten || o.seeds ? " (eingeschränkt)" : " (Voreinstellung; mehr: --gruendlich)"}`;
@@ -364,8 +366,7 @@ async function lauf(argv) {
   auftraege.forEach((a, i) => {
     const { ergebnis, fehler } = ergebnisse[i];
     if (fehler) { kaputt.set(`${a.g.song.id}/${a.g.part.id}`, fehler); return; }
-    a.g.noten = ergebnis.noten;
-    a.g.faelle.push({ name: fallName(a.fall), fall: a.fall, richtig: ergebnis.richtig });
+    a.g.faelle.push({ name: fallName(a.fall), fall: a.fall, richtig: ergebnis.richtig, noten: ergebnis.noten });
     a.g.abweichungen.push(...ergebnis.abweichungen.map((x) => ({ fall: fallName(a.fall), a: x })));
   });
   for (const [was, warum] of kaputt) { fehlt.push({ was, warum }); console.log(`NICHT GEPRÜFT: ${was} – ${warum}`); }
