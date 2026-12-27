@@ -75,6 +75,13 @@ export function naechsteZeile(systeme, s, pos, spw, to, vorSek = VORBLAETTERN) {
   return pos >= s.t1 - vorSek / spw - 1e-9 && pos < s.t1 ? next : null;
 }
 
+// Wohin das Blatt rollt – beim Vorblättern wie beim Start und beim Zurücksetzen der Stelle. Senkrecht: die Oberkante der Zeile
+// (`zeileOben`, vom oberen Rand des Fensters) rückt `rand` Pixel unter den Kopfbereich (`kopfUnten`). Seitlich (breites Blatt): die
+// Stelle (`cx`, vom linken Rand des Blatt-Fensters) rückt auf BLATT_LINKS seiner `breite`. Über die Enden hinaus kappt der Browser.
+export const BLATT_LINKS = 0.3;
+export const blattOben = (scrollY, zeileOben, kopfUnten, rand) => scrollY + zeileOben - kopfUnten - rand;
+export const blattSeitlich = (scrollLeft, cx, breite) => scrollLeft + cx - breite * BLATT_LINKS;
+
 // Zeigt der Rückmelde-Streifen über einer Notenzeile gerade etwas? Nur dann zählt er beim Blättern zur Oberkante der Zeile;
 // sonst (reines Abspielen, leerer Streifen) steht die Zeile ganz oben. Er zeigt etwas, solange eine Aufnahme läuft, solange eine
 // Blase dort steht oder wenn für Noten dieser Zeile Urteile oder gewertete Bereiche einer Aufnahme da sind (wie streifen.js: zeichnen).
