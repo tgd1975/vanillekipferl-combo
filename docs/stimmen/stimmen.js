@@ -1,16 +1,16 @@
 // Stimmgerät als eigene Seite: Gitarre, Ukulele (hohes g / low G) und E-Bass, ohne Stück.
 // Instrumente, Saitenwahl, Urteil und Texte stehen ohne Browser in ../js/stimmgeraet.js (Test tests/stimmen.test.mjs);
 // hier nur Mikrofon, Erkennung und Anzeige. Die Wahl liegt unter „vk.stimmen“, der Kammerton gilt wie überall für alle Seiten.
-import { Mikro, oeffner, einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl } from "../js/mikro.js?v=8d843b57";
-import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=8d843b57";
-import { wachHalter } from "../js/wach.js?v=8d843b57";
-import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=8d843b57";
-import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=8d843b57";
-import { noteName } from "../js/bewertung.js?v=8d843b57";
+import { Mikro, oeffner, einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl } from "../js/mikro.js?v=aad12c2f";
+import { mikroCheck, mcStil, skala, skalaHtml } from "../js/mikrocheck.js?v=aad12c2f";
+import { wachHalter } from "../js/wach.js?v=aad12c2f";
+import { protokoll as P, seitenStempel } from "../js/protokoll.js?v=aad12c2f";
+import { Analysator, median, kammerton, setzeKammerton, KAMMERTOENE } from "../js/erkennung.js?v=aad12c2f";
+import { noteName } from "../js/bewertung.js?v=aad12c2f";
 import { STIMM_INSTRUMENTE, STIMM_TOL, STIMM_HALTEN, stimmInstrument, stimmPart, saitenReihe, stimmBereich, stimmUrteil,
-  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=8d843b57";
-import * as A from "../js/abzeichen.js?v=8d843b57";
-import { mikroName, mikroHinweis, geraeteAuswahl } from "../js/mikroinfo.js?v=8d843b57";
+  stimmWahlLesen, stimmWahlText, gestimmtText, STIMMEN_KEY } from "../js/stimmgeraet.js?v=aad12c2f";
+import * as A from "../js/abzeichen.js?v=aad12c2f";
+import { mikroName, mikroHinweis, geraeteAuswahl } from "../js/mikroinfo.js?v=aad12c2f";
 
 const $ = (id) => document.getElementById(id);
 const STILLE_FRAMES = 75;   // 1,5 s ohne Ton: Anzeige zurück auf „–“
