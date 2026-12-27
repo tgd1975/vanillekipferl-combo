@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Analysator, rangeFor } from "../docs/js/erkennung.js";
-import { bewerte, luecken, rauschdeckel, flussFuer } from "../docs/js/bewertung.js";
+import { bewerte, luecken, rauschdeckel, flussFuer, akkordeFuer } from "../docs/js/bewertung.js";
 import { render, rauschen } from "./klang.mjs";
 import { SR, SPW, NACH_PAUSE, VOR_PAUSE, stimme, aufnehmen, werten, lauf, sagt, stufen, pausen } from "./rhythmus-helfer.mjs";
 
@@ -87,7 +87,7 @@ test("Saiten: lange durchgespielt, die Saite vor der Pause nicht abgedämpft –
     });
     const s = render(ev, { sr: SR, dauer: 1 + song.length * spw + 1.5 });
     const a = new Analysator({ sr: SR, range: rangeFor(part) });
-    a.setNoise(0.0008); a.deckel = rauschdeckel(part, 0.0008); a.fluss = flussFuer(part);
+    a.setNoise(0.0008); a.deckel = rauschdeckel(part, 0.0008); a.fluss = flussFuer(part); a.akkorde = akkordeFuer(part);
     for (let i = 0; i < s.length; i += 1024) a.feed(s.subarray(i, i + 1024), i / SR);
     return bewerte(part, a.frames, { spw, beatLength: song.beatLength, barLength: song.barLength, pickup: song.pickup || 0,
       laenge: song.length, zuSong: (t) => (t - 1) / spw }).pausen[0];

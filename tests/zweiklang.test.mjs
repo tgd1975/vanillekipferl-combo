@@ -108,3 +108,42 @@ test("Zweiklänge: ein später Anschlag heißt „zu spät“, auch weit daneben
   assert.equal(r.noten[i].urteil, "spaet", kurz(r, i));
   assert.equal(r.noten[i].ton, "ok", kurz(r, i));
 });
+
+// Ein schnelles Arpeggio, dessen Töne auch in Zweiklängen vorkommen, die anderswo im Stück stehen: in einem Abschnitt nach dem
+// Anschlag liegen dann zwei davon (der nächste Ton steckt schon darin). Als Zweiklang zählt ein Einsatz aber nur, wo laut Noten
+// einer steht – sonst fiele der richtige Anschlag danach weg.
+function arpeggio(figur, zwei) {
+  const notes = [...note(0, 0.25, ...zwei[0]), ...note(0.25, 0.25, ...zwei[1])];
+  [45, 40, 45, 41].forEach((bass, k) => {
+    const t = 0.5 + k * 0.5;
+    notes.push(...note(t, 0.5, bass), ...figur.flatMap((m, i) => note(t + (i + 1) / 16, 1 / 16, m)));
+  });
+  return { ...STIMME, notes };
+}
+
+test("Zweiklänge: Töne eines anderswo stehenden Zweiklangs stören die Einzeltöne eines schnellen Arpeggios nicht", () => {
+  for (const [figur, zwei, tempo, seed] of [
+    [[64, 69, 72, 76, 72, 69, 64], [[64, 69], [69, 72]], 70, 1],
+    [[57, 60, 64, 69, 64, 60, 57], [[64, 69], [69, 72]], 100, 1],
+    [[52, 59, 64, 67, 71, 67, 64], [[59, 64], [64, 67]], 70, 3],
+  ]) {
+    const p = arpeggio(figur, zwei), spw = 60 / tempo / 0.25, rnd = zufall(seed), ev = [];
+    for (const n of zielNoten(p)) {
+      const t0 = n.t * spw + 0.5 + (rnd() * 2 - 1) * 0.03;
+      for (const o of p.notes.filter((o) => o.t === n.t)) ev.push({ t: t0, d: n.d * spw * 0.95, m: o.m, klang: "saite", ring: 2 });
+    }
+    const s = render(ev, { sr: SR, dauer: 2.5 * spw + 1.5 });
+    const urteile = (akkorde) => {
+      const a = new Analysator({ sr: SR, range: rangeFor(p) });
+      a.setNoise(0.0008);
+      a.deckel = rauschdeckel(p, 0.0008);
+      a.fluss = flussFuer(p);
+      a.akkorde = akkorde;
+      for (let i = 0; i < s.length; i += 1024) a.feed(s.subarray(i, i + 1024), i / SR);
+      return bewerte(p, a.frames, { spw, barLength: 0.5, zuSong: (t) => (t - 0.5) / spw }).noten;
+    };
+    const ohne = urteile(false), mit = urteile(akkordeFuer(p));
+    const schlechter = mit.filter((r, i) => !r.n.alt && r.stufe !== "ok" && ohne[i].stufe === "ok").map((r) => `t=${r.n.t} ${r.urteil}`);
+    assert.deepEqual(schlechter, [], `tempo ${tempo}, ${figur.join(" ")}`);
+  }
+});

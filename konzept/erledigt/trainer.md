@@ -497,10 +497,13 @@ Umgesetzt am 2026-12-27 (Nachschärfung zu 6.3, TD-110, „Bass und Melodie glei
 Melodie in einem System spielt, wurde der gemeinsame Anschlag im künstlichen Durchlauf nicht erkannt: die Einsätze kamen an,
 aber die Periodensuche fand für die Summe keine Tonhöhe („Ton fehlt“) oder einen Unterton („falsch“). Jetzt wie oben
 beschrieben. Die weiteren Einsätze, die aus dem Schweben der Akkordtöne entstehen, fallen nach einem solchen Anschlag kurz weg
-(höchstens 0,28 s, nie weiter als 0,6 des kleinsten Notenabstands der Stimme). Gemessen nur mit künstlichen Aufnahmen; mit
+(höchstens 0,28 s ab dem ersten Einsatz, nie weiter als 0,6 des kleinsten Notenabstands der Stimme; nur dort, wo laut Noten
+beim Einsatz ein Zweiklang steht). Gemessen nur mit künstlichen Aufnahmen; mit
 echter Gitarre steht es aus. Grenzen: Ist bei so einem Stück die ganze Aufnahme um 0,45 oder 0,6 s verschoben, erkennt der
 Trainer den gemeinsamen Versatz nicht (vorher ebenso); und wird ein Anschlag ausgelassen, während derselbe Ton noch klingt,
-gilt er wie bei einzelnen Tönen als gespielt.
+gilt er wie bei einzelnen Tönen als gespielt. Am Schluss des Canon in D (Gitarre 2, T57) zählt der Akkord jetzt (vorher
+„Ton fehlt“, obwohl richtig gespielt); das einzelne D eine Achtel danach bleibt meist „fehlt“ – eine alte Grenze der
+Einsatzerkennung, das frühere „zu früh“ dort war der Anschlag des Akkords.
 
 Umgesetzt am 2026-12-25 (Nachschärfung zu 5.2 und 6.3, TD-90): Wer richtig, aber um 0,35 bis 0,6 s zu spät spielte,
 las falsche Töne – jede Note wurde mit dem Ton davor verglichen. Der Mikro-Check nahm eine Verzögerung von 560 bis

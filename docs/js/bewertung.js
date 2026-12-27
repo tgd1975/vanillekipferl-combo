@@ -104,25 +104,31 @@ const GLEICHAUF = 0.3;   // Halbtöne
 export const akkordeFuer = (part) => !!part && part.kind === "fretted" && part.role !== "bass" && part.notes.some((n) => n.alt && n.alt.length);
 
 /* Zugleich gezupfte Töne sind EIN Anschlag (Konzept trainer.md, 6.3): sie schweben gegeneinander, und die Erkennung meldet in den
- * Zehntelsekunden danach weitere Einsätze. Die fallen weg, wenn zum Anschlag mindestens zwei Töne eines Zweiklangs der Stimme zu
- * hören sind – höchstens SPERRE lang und nie weiter als 0,6 des kleinsten Abstands zweier Noten der Stimme. Bringt ein Einsatz in
- * dieser Zeit mehr Neues (`akkord.kraft`), war er der Anschlag und tritt an die Stelle des ersten. `onsets` nach der Zeit geordnet,
- * mit `ot` (Sekunden) und `akkord`. */
+ * Zehntelsekunden danach weitere Einsätze. Die fallen weg, wenn laut Noten beim Einsatz ein Zweiklang steht und mindestens zwei
+ * seiner Töne angeschlagen wurden – und nur dann: in einem schnellen Arpeggio liegen Töne eines anderswo stehenden Zweiklangs
+ * auch in einem Anschlag (der nächste Ton steckt schon im Abschnitt). Die Sperre zählt ab diesem ersten Einsatz, höchstens SPERRE
+ * lang und nie weiter als 0,6 des kleinsten Abstands zweier Noten der Stimme. Bringt ein Einsatz in dieser Zeit mehr Neues
+ * (`akkord.kraft`), war er der Anschlag und tritt an die Stelle des bisherigen; die Sperre endet trotzdem wie begonnen.
+ * `onsets` nach der Zeit geordnet, mit `st` (ganze Noten), `ot` (Sekunden) und `akkord`. */
 const SPERRE = 0.28;   // Sekunden
 function einAnschlag(part, onsets, spw, R) {
-  const mehr = part.notes.filter((n) => n.alt).map((n) => [n.m, ...n.alt]);
+  const mehr = part.notes.filter((n) => n.alt);
   if (!mehr.length || !onsets.some((f) => f.akkord)) return onsets;
   const zeiten = [...new Set(part.notes.map((n) => n.t))].sort((a, b) => a - b);
   const sperre = Math.min(SPERRE, ...zeiten.slice(1).map((t, i) => 0.6 * (t - zeiten[i]) * spw));
-  const zweiklang = (a) => !!a && mehr.some((toene) => a.grund.filter((h) => toene.some((m) => Math.abs(h - m) * 100 <= R.tol)).length >= 2);
+  const zweiklang = (f) => !!f.akkord && mehr.some((n) => Math.abs(f.st - n.t) * spw <= R.early &&
+    f.akkord.grund.filter((h) => [n.m, ...n.alt].some((m) => Math.abs(h - m) * 100 <= R.tol)).length >= 2);
   const out = [];
-  let erster = null;   // der laufende Zweiklang-Anschlag
+  let erster = null, bis = -Infinity;   // der Anschlag des laufenden Zweiklangs und das Ende seiner Sperre
   for (const f of onsets) {
-    if (erster && f.ot < erster.ot + sperre) {
+    if (f.ot < bis) {
       if (!(f.akkord?.kraft > erster.akkord.kraft)) continue;
       out.splice(out.indexOf(erster), 1);
       erster = f;
-    } else erster = zweiklang(f.akkord) ? f : null;
+    } else if (zweiklang(f)) {
+      erster = f;
+      bis = f.ot + sperre;
+    }
     out.push(f);
   }
   return out;
@@ -315,7 +321,7 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
     if (tu !== "ok" && r.urteil !== "fehlt" && r.urteil !== "falsch") continue;   // ein gehörter Ton wird dadurch nie schlechter
     Object.assign(r, {
       urteil: tu === "ok" ? zeitUrteil(echt, R, n, singt ? null : ziel[i - 1], singt ? null : ziel[i + 1], spw) : tu,
-      dt: echt, cents: nah ? Math.round(nah.d * 100) : null, heard: nah ? m : null, tm: nah?.tm, gemessen: true, u: e,
+      dt: echt, cents: nah ? Math.round(nah.d * 100) : null, heard: nah ? m : null, tm: z?.tm, gemessen: true, u: e,
     });
   }
   // weiter weg (bis zu einer halben Note), nur wenn eindeutig
@@ -324,7 +330,7 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
     const hoerbar = m !== null && part.kind !== "shaker" && part.kind !== "keys";
     const nah = hoerbar ? z || nearest(m, r.n, R.octaveFree) : null;
     Object.assign(r, { urteil: "spaet", dt: dt + versch, cents: nah ? Math.round(nah.d * 100) : null, heard: nah ? m : null,
-      tm: nah?.tm, gemessen: true, u: e, weit: true });
+      tm: z?.tm, gemessen: true, u: e, weit: true });
   }
 
   const versatz = versatzMass(noten.filter((r) => !r.weit), R);

@@ -1,7 +1,7 @@
 // Gemeinsames der Rhythmus-Tests (rhythmus*.test.mjs, auf mehrere Dateien verteilt, damit sie gleichzeitig laufen): die
 // erfundene Tonfolge mit Pausen, die künstliche Aufnahme (tests/klang.mjs) und ihre Bewertung.
 import { Analysator, rangeFor } from "../docs/js/erkennung.js";
-import { bewerte, rauschdeckel, flussFuer } from "../docs/js/bewertung.js";
+import { bewerte, rauschdeckel, flussFuer, akkordeFuer } from "../docs/js/bewertung.js";
 import { render, klangFuer } from "./klang.mjs";
 
 export const SR = 48000, SPW = 2.4, BEAT = 0.25;       // ♩ = 100: Viertel 0,6 s, halbe Note 1,2 s
@@ -36,7 +36,7 @@ export function aufnehmen(part, { versatz = 0, fehler = {}, zusatz = [], noise =
   const s = render([...ev, ...zusatz.map((z) => ({ klang: klangFuer(part), m: 62, ...z, t: 1 + z.t }))], { sr: SR, dauer: 1 + LAENGE * spw + 1.5 });
   if (noise) noise(s);
   const a = new Analysator({ sr: SR, range: rangeFor(part) });
-  a.setNoise(0.0008); a.deckel = rauschdeckel(part, 0.0008); a.fluss = flussFuer(part);
+  a.setNoise(0.0008); a.deckel = rauschdeckel(part, 0.0008); a.fluss = flussFuer(part); a.akkorde = akkordeFuer(part);
   for (let i = 0; i < s.length; i += 1024) a.feed(s.subarray(i, i + 1024), i / SR);
   return a.frames;
 }
