@@ -8,10 +8,10 @@
 /* global SY */
 import * as G from "../js/griffbrett.js?v=2ad8f7d4";
 import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=2ad8f7d4";
-import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=2ad8f7d4";
+import { brettSvg, brettLageVon, markeSvg, geometrie, key, html, LINKS, OBEN, UNTEN } from "./brett.js?v=2ad8f7d4";
 import * as A from "../js/abzeichen.js?v=2ad8f7d4";
 import { feldEl } from "../js/medaille.js?v=2ad8f7d4";
-import { halsHtml, zeigeLage } from "../js/hals.js?v=2ad8f7d4";
+import { halsHtml, faerbeLage } from "../js/hals.js?v=2ad8f7d4";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
@@ -52,7 +52,8 @@ const abzeichenPruefen = () => { const neu = G.pruefeAbzeichen(stand, G.heuteIso
 
 // ------------------------------------------------------------------ Griffbrett zeichnen
 // Höhe einer Stelle (Tippfläche): mindestens 44px; auf hohen Bildschirmen bis 56px, damit das Griffbrett den Platz nutzt, ohne dass
-// die Seite scrollt (die übrigen Teile der Seite brauchen rund 720px, der Hals oben zählt mit)
+// die Seite scrollt (die übrigen Teile der Seite brauchen rund 720px samt 18px für den Hals über dem Griffbrett; was Hals und Lupe
+// darüber hinaus brauchen, kommt dazu – die Lupe ragt um den freien Rand OBEN ins Griffbrett)
 // Am Rundenende und im Startbild (das Griffbrett zeigt nur, nichts wird getippt) genügen 20–24px; die Zeile wird so hoch, wie der Platz
 // unter dem Griffbrett es lässt (abzüglich dessen, was darunter noch steht: Rückmeldung, „Runde starten“).
 const darunter = () => {
@@ -67,7 +68,8 @@ const darunter = () => {
 // Mit vier Saiten (E-Bass, Ukulele) bleibt dieselbe Höhe für das Griffbrett: die Zeilen werden höher (bis 72px), die Tippflächen größer
 const zeilenHoehe = (ende = false) => {
   const n = saitenZahl(), grenze = n === 6 ? 56 : 72;
-  if (!ende) return Math.max(44, Math.min(grenze, Math.floor((6 * 46 + window.innerHeight - 718) / n)));
+  const mehr = Math.max(0, $("brettHals").getBoundingClientRect().height - OBEN - 18);
+  if (!ende) return Math.max(44, Math.min(grenze, Math.floor((6 * 46 + window.innerHeight - 718 - mehr) / n)));
   // Aufgeklappte Kästen über dem Griffbrett (Einstellungen, Merkhilfe) zählen nicht: bei offenem Kasten darf die Seite scrollen, das Griffbrett
   // behält seine Höhe wie bei zugeklapptem
   const offen = [$("wahl"), $("merkhilfe")].reduce((h, d) => h + (d && d.open && !d.hidden ? d.getBoundingClientRect().height - d.querySelector("summary").getBoundingClientRect().height : 0), 0);
@@ -84,18 +86,45 @@ const ohneTippen = () => !!R && (R.phase === "ende" || R.phase === "bereit");
 // Der Kreis (E-30) braucht noch mehr Platz als zwei Reihen Tasten, und am kleinen iPhone nimmt der Zeitbonus-Balken auch den Tasten die letzten Pixel:
 // bei „Benennen“ passt sich das Griffbrett dem Platz darunter an
 const passend = () => ohneTippen() || (!!R && !!R.st && R.st.frage.art === "benennen" && (R.toene === "alle" || (!querformat() && (kreisDa() || window.innerHeight <= 700))));
-// Die Lage, die das Griffbrett zeigt: bei „gemischt“ die der laufenden Frage; im Startbild und nach der Runde gibt es dort kein Griffbrett
-const brettLage = () => (R.lage === G.GEMISCHT && R.st && R.phase !== "bereit" ? R.st.frage.lage : R.lage);
-const brettDa = () => !(R.lage === G.GEMISCHT && (R.phase === "bereit" || R.phase === "ende"));
+// Die Lage, die Griffbrett und Hals darüber zeigen; null = kein Griffbrett (brett.js)
+const brettLage = () => brettLageVon(R.lage, R.phase, R.st && R.st.frage);
 let marken = new Map();   // "saite.bund" → { art: gefragt | richtig | falsch | antwort | zeig, text }
+
+// Der Hals über dem Griffbrett (GESTALTUNG.md 7.8): Bund 0 bis 15 in der Lagenfarbe, so breit wie die Saiten darunter und in ihrer Flucht,
+// die Bünde der Lage hell. Die „Lupe“ verbindet ihren linken und rechten Rand mit den Rändern des Griffbretts. `lage` null (kein
+// Griffbrett): nichts hell, keine Lupe. Er zeigt nur die Lage, nie die gefragte Stelle.
+function zeigeHals(lage) {
+  faerbeLage($("brettHals"), lage);
+  const inhalt = halsHtml({ lage, bis: G.MAX_BUND }), e = $("halsStreifen");
+  if (e.innerHTML !== inhalt) e.innerHTML = inhalt;
+}
+// Breite und Flucht nach den Maßen des Griffbretts (in Prozent, damit beide auch gemeinsam schrumpfen), die Lupe nach den hellen Zellen
+function richteHals(g) {
+  const hals = $("brettHals"), streifen = $("halsStreifen"), lupe = $("lupe");
+  const links = (100 * LINKS) / g.w, rechts = (100 * (LINKS + g.spalten * g.zelle)) / g.w;
+  hals.style.width = `${g.w}px`;
+  streifen.style.marginLeft = `${links}%`; streifen.style.width = `${rechts - links}%`;
+  const hell = streifen.querySelectorAll("i.an"), rand = hals.getBoundingClientRect();
+  let flaeche = "", linien = "";
+  if (hell.length && rand.width) {
+    const x = (px) => (100 * (px - rand.left)) / rand.width;
+    const a = x(hell[0].getBoundingClientRect().left), b = x(hell[hell.length - 1].getBoundingClientRect().right);
+    flaeche = `${a},0 ${b},0 ${rechts},10 ${links},10`;
+    linien = `M${a} 0L${links} 10M${b} 0L${rechts} 10`;
+  }
+  lupe.querySelector("polygon").setAttribute("points", flaeche);
+  lupe.querySelector("path").setAttribute("d", linien);
+}
 
 function zeichneBrett(tippbar) {
   const box = $("brett"), lage = brettLage();
-  box.parentElement.hidden = !brettDa();
-  if (!brettDa()) { box.innerHTML = ""; return; }
   // 1px Luft: sonst skaliert max-width die Zeichnung unter 44px
-  box.innerHTML = brettSvg({ lage, stimmung: stimmung(), breite: (box.getBoundingClientRect().width || 340) - 1, zeile: zeilenHoehe(passend()), marken, tippbar,
-    beschreibung: G.instrumentText(cfg.instrument, cfg.uke) });
+  const breite = (box.getBoundingClientRect().width || 340) - 1, saiten = saitenZahl();
+  zeigeHals(lage);   // vor der Zeilenhöhe: der Hals zählt beim Platz mit
+  if (lage === null) { box.innerHTML = ""; richteHals(geometrie({ breite, lage: 1, zeile: 44, saiten })); return; }
+  const zeile = zeilenHoehe(passend());
+  box.innerHTML = brettSvg({ lage, stimmung: stimmung(), breite, zeile, marken, tippbar, beschreibung: G.instrumentText(cfg.instrument, cfg.uke) });
+  richteHals(geometrie({ breite, lage, zeile, saiten }));
 }
 
 function markiere(stelle, m) {
@@ -613,8 +642,8 @@ function einstellungenZeigen() {
   $("rueckfrageText").textContent = `Alle Sterne, Bestwerte, Abzeichen und der Stand aller Stellen der ${G.INSTRUMENT_NAMEN[cfg.instrument]} werden gelöscht – die anderen Instrumente, Lage, Aufgabe und Klang bleiben. Das lässt sich nicht rückgängig machen.`;
   $("resetBtn").title = `Sterne, Bestwerte, Abzeichen und Stand aller Stellen der ${G.INSTRUMENT_NAMEN[cfg.instrument]} löschen`;
   an("lage", cfg.lage); an("lage2", cfg.lage); an("lageMehr", cfg.lage);
-  // Kopfleiste und Hals zeigen die gewählte Lage; „gemischt“ ist braun und hebt nichts hervor (auch nicht die gerade gefragte Lage)
-  zeigeLage($("kopfbereich"), $("halsleiste"), cfg.lage === G.GEMISCHT ? null : cfg.lage, G.MAX_BUND);
+  // Die Kopfleiste zeigt die gewählte Lage; „gemischt“ bleibt braun (der Hals über dem Griffbrett zeigt dagegen die Lage des Griffbretts)
+  faerbeLage($("kopfbereich"), cfg.lage === G.GEMISCHT ? null : cfg.lage);
   an("aufgabe", cfg.aufgabe); an("toene", cfg.toene); an("antworten", cfg.antworten); an("klang", cfg.klang ? "an" : "aus");
   if (G.WEITERE_LAGEN.includes(cfg.lage)) mehrOffen = true;
   $("lageMehr").hidden = !mehrOffen;

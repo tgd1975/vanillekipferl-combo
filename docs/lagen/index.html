@@ -21,7 +21,6 @@
   <a href="../handbuch/lagen.html" class="hilfe" target="_blank" rel="noopener" title="Hilfe: Handbuch (öffnet in neuem Tab)" aria-label="Hilfe – Handbuch, öffnet in neuem Tab">?</a>
   <button class="thema-kopf" data-thema-knopf type="button"></button>
 </header>
-<div id="halsleiste" class="halsleiste"></div>
 </div>
 
 <main class="wrap">
@@ -101,6 +100,11 @@
 
     <div class="brettbox">
       <p class="brett-kopf" id="brettKopf"></p>
+      <!-- Der Hals direkt über dem Griffbrett (lagen.js: zeichneHals) und darunter die „Lupe“ von den hellen Bünden zum Ausschnitt; nur Anzeige -->
+      <div class="brett-hals" id="brettHals" aria-hidden="true">
+        <div class="brett-hals-streifen" id="halsStreifen"></div>
+        <svg class="lupe" id="lupe" viewBox="0 0 100 10" preserveAspectRatio="none" focusable="false"><polygon></polygon><path></path></svg>
+      </div>
       <div class="griffbrett" id="brett"></div>
     </div>
 

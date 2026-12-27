@@ -16,7 +16,7 @@
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
 [hidden] { display: none !important; }
 
-.kopfbereich { position: sticky; top: 0; z-index: 5; }   /* Leiste und Hals bleiben oben; Aussehen: ../kopf.css und ../lage.css */
+.kopfbereich { position: sticky; top: 0; z-index: 5; }   /* die Leiste bleibt oben; Aussehen: ../kopf.css und ../lage.css */
 
 .wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 24px; }
 /* Einstellungen: immer eingeklappt, die Zeile zeigt die Wahl (wie im Gesangstrainer) */
@@ -64,6 +64,14 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .brettbox { margin-top: 6px; }
 .brett-kopf { margin: 0 0 2px; text-align: center; font-size: .9rem; font-weight: 600; color: var(--muted); }
 .brett-kopf b { color: var(--ink); }
+/* Der Hals direkt über dem Griffbrett (../lage.css): so breit wie die Saiten und in ihrer Flucht (lagen.js setzt Breite und Rand), darunter die
+   „Lupe“ von den hellen Bünden zu den Rändern des Ausschnitts. Lagen ohne Farbe: das Braun der Leiste. Nur Anzeige. */
+.brett-hals { --hals-grund: var(--lage-farbe, var(--kopf-bg)); --lupe: var(--hals-grund); max-width: 100%; margin: 0 auto; pointer-events: none; }
+.brett-hals .hals { height: 22px; font-size: 13px; }
+:root[data-thema="dunkel"] .brett-hals { --lupe: color-mix(in srgb, var(--lage-farbe, #a98d6b) 45%, #fff); }   /* auf der dunklen Karte aufgehellt */
+.lupe { display: block; width: 100%; height: 22px; margin-bottom: -6px; overflow: visible; }   /* ragt in den freien Rand über dem Griffbrett (brett.js: OBEN) */
+.lupe polygon { fill: var(--lupe); fill-opacity: .18; }
+.lupe path { fill: none; stroke: var(--lupe); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .griffbrett { display: flex; justify-content: center; }
 .griffbrett svg { display: block; max-width: 100%; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .griffbrett text { font-family: inherit; }
@@ -269,6 +277,8 @@ body.ende-da .brett-kopf { margin-top: 2px; }
   .frage { font-size: 1.2rem; margin: 0 0 2px; }
   .kaestchen { font-size: 1.5rem; }
   .brettbox { margin-top: 2px; }
+  .brett-hals .hals { height: 18px; font-size: 12px; }
+  .lupe { height: 14px; }
   .rat { min-height: 2.4em; margin: 4px 0 2px; }
   .tasten { margin: 2px 0 6px; }
 }
@@ -296,21 +306,24 @@ body.ende-da .brett-kopf { margin-top: 2px; }
 /* Kleines iPhone hochkant: mit dem Instrument vorn („Gitarre · 0. Lage · Benennen · Klang an“) bricht die Zeile der Einstellungen in zwei Zeilen um –
    etwas weniger Polster oben und unten, damit das Bild trotzdem ohne Scrollen reicht (die Gitarre hat sechs Zeilen und gibt keinen Platz her) */
 @media (max-height: 700px) and (max-width: 760px) { .wahl > summary { padding-top: 3px; padding-bottom: 3px; } }
-/* Kleines iPhone hochkant: auch der Hals unter der Leiste braucht seinen Platz – Leiste, Hals, Abstände darunter und die
-   Farbbänder der Lagen-Kacheln werden etwas knapper (Bedienflächen bleiben 44px) */
+/* Kleines iPhone hochkant: auch der Hals über dem Griffbrett braucht seinen Platz – Leiste, Abstände darunter und die Farbbänder
+   der Lagen-Kacheln sind etwas knapper, Hals und Lupe flacher (Bedienflächen bleiben 44px) */
 @media (max-height: 700px) and (max-width: 760px) {
   .kopfbereich .kopf { padding-top: 4px; padding-bottom: 4px; }
-  .halsleiste .hals { height: 14px; font-size: 10.5px; }
+  .brett-hals .hals { height: 14px; font-size: 10.5px; }
+  .lupe { height: 8px; }
+  .buehne.ende-an .lupe { height: 6px; }   /* am Rundenende zählt jedes Pixel: die Lupe liegt ganz im freien Rand des Griffbretts */
   main.wrap { padding-top: 2px; }
   .buehne { margin-top: 4px; }
   .kachel .k-farbe { margin-bottom: 1px; padding-top: 1px; padding-bottom: 2px; }
   .kachel .k-farbe .hals { height: 6px; margin-top: 1px; }
 }
-/* Handy quer: Leiste und Hals zusammen so hoch wie die Leiste allein (44 + 12 = 56px) – sonst rutschen die Antworten unter den
-   Bildrand. Steht nach dem Block darüber, denn 667×375 trifft beide */
+/* Handy quer: die Leiste ohne Innenabstand oben und unten (44px), die 12px gehören dem Hals über dem Griffbrett – sonst wächst die
+   Seite. Steht nach dem Block darüber, denn 667×375 trifft beide */
 @media (max-height: 500px) and (min-width: 600px) {
   .kopfbereich .kopf { padding-top: 0; padding-bottom: 0; }
-  .halsleiste .hals { height: 12px; font-size: 10px; }
+  .brett-hals .hals { height: 12px; font-size: 10px; }
+  .lupe { height: 6px; }
 }
 @media (pointer: coarse) {
   .seg button { min-height: 44px; }

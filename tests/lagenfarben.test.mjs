@@ -6,8 +6,9 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { FOKUS_LAGEN } from "../docs/js/griffbrett.js";
-import { HALS_BUND, hatFarbe, halsHtml, imHals, lageAus, zeigeLage } from "../docs/js/hals.js";
+import { ALLE_LAGEN, FOKUS_LAGEN, GEMISCHT, GITARRE, MAX_BUND, lageUeberschrift, stimmungVon } from "../docs/js/griffbrett.js";
+import { HALS_BUND, faerbeLage, hatFarbe, halsHtml, imHals, lageAus, zeigeLage } from "../docs/js/hals.js";
+import { brettLageVon, brettSvg } from "../docs/lagen/brett.js";
 
 const WURZEL = fileURLToPath(new URL("..", import.meta.url));
 const zellen = (html) => [...html.matchAll(/<i( class="an")?>(\d*)<\/i>/g)].map((m, bund) => ({ bund, an: !!m[1], zahl: m[2] }));
@@ -72,4 +73,36 @@ test("tools/lied.py: die Kacheln einer Lagenübung tragen die Lage und statt des
   assert.equal(kacheln[0], '<a class="tile" data-lage="0" href="viewer/?song=uebung&amp;part=lage0"><span class="ico"></span><b>lage0</b><small>x</small></a>');
   assert.match(kacheln[1], /data-lage="7"[^>]*><span class="ico"><\/span>/);
   assert.equal(kacheln[2], '<a class="tile" href="viewer/?song=uebung&amp;part=gitarre"><span class="ico">🎸</span><b>gitarre</b><small>x</small></a>');
+});
+
+// ---------------------------------------------------------------- Lagentrainer: der Hals direkt über dem Griffbrett
+test("Lagentrainer: Hals, Überschrift und Griffbrett zeigen dieselbe Lage – bei „gemischt“ die der Frage, ohne Griffbrett keine", () => {
+  const frage = { lage: 7 };
+  for (const phase of ["bereit", "frage", "pause", "weiter", "ende"]) assert.equal(brettLageVon(2, phase, phase === "bereit" ? null : frage), 2, phase);
+  assert.equal(brettLageVon(0, "frage", frage), 0, "die 0. Lage ist eine Lage, nicht „keine“");
+  for (const phase of ["frage", "pause", "weiter"]) assert.equal(brettLageVon(GEMISCHT, phase, frage), 7, phase);
+  for (const phase of ["bereit", "ende"]) assert.equal(brettLageVon(GEMISCHT, phase, frage), null, phase);
+  assert.deepEqual(hell({ lage: brettLageVon(GEMISCHT, "bereit", null), bis: MAX_BUND }), []);
+  // für jede Lage und jedes Instrument: die hellen Bünde im Hals sind genau die Spalten des Griffbretts darunter
+  for (const lage of ALLE_LAGEN) for (const stimmung of [GITARRE, stimmungVon("e-bass"), stimmungVon("ukulele", "hoch")]) {
+    const brett = brettSvg({ lage, stimmung, breite: 340, zeile: 44 });
+    const spalten = [...new Set([...brett.matchAll(/data-bund="(\d+)"/g)].map((m) => Number(m[1])))];
+    assert.deepEqual(hell({ lage, bis: MAX_BUND }), spalten, `${lage}. Lage, ${stimmung.id}`);
+    assert.ok(brett.includes(lageUeberschrift(lage)));
+  }
+});
+
+test("Lagentrainer: der Hals steht in der Karte zwischen Überschrift und Griffbrett, nicht mehr unter der Kopfleiste", () => {
+  const h = readFileSync(`${WURZEL}/docs/lagen/index.html`, "utf8"), js = readFileSync(`${WURZEL}/docs/lagen/lagen.js`, "utf8");
+  assert.ok(!h.includes('id="halsleiste"'));
+  assert.match(h, /id="brettKopf"><\/p>\s*(<!--[\s\S]*?-->\s*)?<div class="brett-hals" id="brettHals" aria-hidden="true">[\s\S]*?id="halsStreifen"[\s\S]*?id="lupe"[\s\S]*?<div class="griffbrett" id="brett">/);
+  // ein Ort bestimmt die Lage von Hals und Griffbrett; die Kopfleiste zeigt die gewählte, „gemischt“ bleibt braun
+  assert.match(js, /const box = \$\("brett"\), lage = brettLage\(\);[\s\S]*?zeigeHals\(lage\);/);
+  assert.match(js, /faerbeLage\(\$\("kopfbereich"\), cfg\.lage === G\.GEMISCHT \? null : cfg\.lage\);/);
+});
+
+test("faerbeLage: `data-lage` nur bei Lagen mit Farbe", () => {
+  const el = { dataset: {} };
+  faerbeLage(el, 0); assert.equal(el.dataset.lage, 0);
+  for (const lage of [3, null]) { faerbeLage(el, lage); assert.ok(!("lage" in el.dataset), String(lage)); }
 });
