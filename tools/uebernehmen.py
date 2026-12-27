@@ -14,7 +14,8 @@ Ablauf in sieben Schritten: Vorprüfung (main wird auf origin/main vorgespult) �
 allein von den `?v=`-Stempeln kommen; mit --erledigt wandert die TODO-Zeile nach „Erledigt“) – Versionsstempel als eigener
 Commit – Prüfung (tools/schranke.py: Stempel streng, TODO.md, Tests, bei Noten der Neubau, bei der Seite das Layout; was
 am selben Inhalt schon grün war, etwa im Zweig bei unbewegtem main, läuft nicht noch einmal. Berührt der Zweig die
-Prüfung selbst (SELBST), dazu immer `stempel.py --check` in der Fassung von main und alle Testdateien) – Push des geprüften Stands,
+Prüfung selbst (SELBST), dazu immer `stempel.py --check` in der Fassung von main und alle Testdateien; hat der Zweig in
+stempel.py nur Einträge zu INHALT oder QUELLEN hinzugefügt, rechnet main's Code mit seinen Listen) – Push des geprüften Stands,
 danach `main` im Haupt-Checkout
 vorspulen – Kontrolle, dass Pages den neuen Stempel ausliefert – Worktree und Zweig entfernen. Fremde uncommittete
 Änderungen werden weder gestasht noch mitcommittet oder überschrieben; berühren sie eine Datei des Zweigs, eine zu
@@ -37,10 +38,12 @@ Für die Tests (tests/uebernehmen.test.mjs, tests/schranke.test.mjs): VK_PAGES (
 VK_PAGES_PAUSE (Sekunden), VK_SPERRE (Datei der Rechner-Sperre).
 """
 import argparse
+import ast
 import contextlib
 import datetime
 import fcntl
 import http.client
+import json
 import os
 import re
 import shutil
@@ -65,6 +68,7 @@ SIGNALE = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 # womit geprüft wird: ändert ein Zweig davon etwas, verlässt sich die Übernahme nicht auf seine Fassung allein
 SELBST = ("tools/schranke.py", "tools/tests.mjs", "tools/stempel.py", "tools/browser.cjs", "tools/layout-pruefen.cjs", "tools/uebernehmen.py")
 SPERRE = "/tmp/vanillekipferl-schwerer-lauf.lock"   # wie tools/browser.cjs
+LISTEN = ("INHALT", "QUELLEN")          # die Listen in tools/stempel.py, die ein Zweig ergänzen darf
 
 
 class Abbruch(Exception):
@@ -437,17 +441,63 @@ def rechner_sperre(s):
         yield
 
 
+def stempel_teile(quelle):
+    """tools/stempel.py als Daten gelesen (ast, nichts davon läuft): die beiden Listen und aller übrige Code, ohne
+    Kommentare und Docstrings."""
+    listen, rest = {}, []
+    for k in ast.parse(quelle).body:
+        if isinstance(k, ast.Expr) and isinstance(k.value, ast.Constant):
+            continue
+        if isinstance(k, ast.FunctionDef) and ast.get_docstring(k) is not None:
+            del k.body[0]
+        name = getattr(k.targets[0], "id", None) if isinstance(k, ast.Assign) and len(k.targets) == 1 else None
+        if name in LISTEN and name not in listen:
+            listen[name] = ast.literal_eval(k.value)   # nur eine wörtliche Liste, sonst ValueError
+            k.value = ast.Constant(None)
+        rest.append(ast.dump(k))
+    return listen, rest
+
+
+def neue_listen(von_main, vom_zweig):
+    """Womit main's stempel.py den Zweig prüfen darf: (Listen des Zweigs oder {} für seine eigenen, Grund für Rot oder None)."""
+    alt, rest_von_main = stempel_teile(von_main)
+    try:
+        neu, rest_vom_zweig = stempel_teile(vom_zweig)
+        lesbar = all(isinstance(neu[n], list) and all(isinstance(e, str) for e in neu[n]) for n in LISTEN)
+    except (SyntaxError, ValueError, TypeError, KeyError):
+        lesbar = False
+    if not lesbar:
+        return {}, "INHALT und QUELLEN in tools/stempel.py sind nicht als Listen von Texten lesbar"
+    fehlt = [f"{n}: {e}" for n in LISTEN for e in alt[n] if e not in neu[n]]
+    if fehlt:
+        return {}, "in tools/stempel.py fehlt gegenüber main – " + ", ".join(fehlt)
+    if neu == alt:   # an den Listen nichts: main's Code entscheidet an dem, was herauskommt
+        return {}, None
+    if rest_vom_zweig != rest_von_main:
+        return {}, "tools/stempel.py bringt neue Einträge und zugleich andere Änderungen am Code – von Hand übernehmen"
+    return neu, None
+
+
 def nachpruefen(kopie, vor, env, s):
     """Der Zweig ändert die Prüfung selbst: dazu der Stempel-Test in der Fassung von main und alle Testdateien, ohne
-    Gemerktes und ohne seine tests.mjs. Gibt zurück, was rot ist (oder None)."""
+    Gemerktes und ohne seine tests.mjs. Neue Einträge in INHALT und QUELLEN nimmt main's Code dabei vom Zweig. Gibt zurück,
+    was rot ist (oder None)."""
     beruehrt = sorted(set(SELBST) & set(namen("diff", "--name-only", "--no-renames", "-z", f"{vor['basis']}...{vor['tip']}")))
     if not beruehrt:
         return None
     s.zwischen(f"der Zweig ändert die Prüfung ({', '.join(beruehrt)}): dazu Stempel-Prüfung von main und alle Testdateien")
     pfad = str(kopie / "tools" / "stempel.py")   # als stünde die Fassung von main dort – geschrieben wird nichts
-    ausfuehrbar = ("import sys; p = sys.argv[1]; sys.argv = [p, '--check']; "
-                   "exec(compile(sys.stdin.read(), p, 'exec'), {'__name__': '__main__', '__file__': p})")
-    r = subprocess.run([sys.executable, "-c", ausfuehrbar, pfad], input=git("show", f"{vor['basis']}:tools/stempel.py", code=3),
+    von_main = git("show", f"{vor['basis']}:tools/stempel.py", code=3)
+    listen, grund = neue_listen(von_main, Path(pfad).read_text(encoding="utf-8"))
+    if grund:
+        sag("  " + grund)
+        return "Stempel nach der Fassung von main"
+    if listen:
+        sag("  tools/stempel.py hat nur neue Einträge: gerechnet wie auf main, mit den Listen des Zweigs")
+    ausfuehrbar = ("import json, sys; p, listen = sys.argv[1], json.loads(sys.argv[2]); sys.argv = [p, '--check']; "
+                   "g = {'__name__': 'stempel_von_main', '__file__': p}; exec(compile(sys.stdin.read(), p, 'exec'), g); "
+                   "g.update(listen); g['main']()")
+    r = subprocess.run([sys.executable, "-c", ausfuehrbar, pfad, json.dumps(listen)], input=von_main,
                        cwd=kopie, env=env, capture_output=True, encoding="utf-8")
     if r.returncode != 0:
         sag("  " + (r.stdout + r.stderr).strip().replace("\n", "\n  "))

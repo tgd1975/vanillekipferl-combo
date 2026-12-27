@@ -16,7 +16,7 @@ veröffentlichte Seite. Deshalb liefert der Umsetzer nur einen Zweig; übernehme
 Auch Kleinigkeiten (ein Tippfehler, eine Bundangabe, eine Farbe, ein Verweis) gehen an den `umsetzer`, solange der
 Haupt-Chat auf Fable oder Opus läuft: Umsetzen, Testen und Ansehen kosten dort ein Vielfaches
 (Besitzer, 2026-12-21). Ob danach der `pruefer` dazukommt, entscheidet nicht das Gefühl, sondern die Einstufung der
-Schranke (`tools/schranke.py`): Bei `klein` entfällt er und die Regie liest selbst (E-2, Abschnitt 3).
+Schranke (`tools/schranke.py --einstufung`): Bei `klein` entfällt er und die Regie liest selbst (E-2, Abschnitt 3).
 Ausnahme: reine Text-Kleinigkeiten aus den Befunden nach einer Freigabe (Abschnitt 3).
 
 **Ein neues Stück** ist kein Schritt aus einem Konzept, sondern hat seinen eigenen Ablauf: Skill `neues-stueck`
@@ -58,27 +58,31 @@ Bilder: hell und dunkel, Pfade im Bericht.
 Kurzname für Zweig und Worktree: klavier-tonhoehe
 ```
 
-Schranke, ihr Block im Bericht und Bilder mit `--geaendert` stehen in der Definition des Agents; im Auftrag stehen sie
+Betroffene Tests, `tools/schranke.py --einstufung` im Bericht und Bilder mit `--geaendert` stehen in der Definition des Agents; im Auftrag stehen sie
 nicht noch einmal. Vorgaben des Besitzers wörtlich weitergeben. Was der Umsetzer selbst entscheiden darf (Technik) und was er fragen
 muss (Aussehen, Wortlaut, Musikalisches), steht in seiner Definition. Dem Besitzer vorab sagen, wie lange es etwa
 dauert, und je Schritt eine Zeile zum Stand.
 
 ## 3. Prüfen
 
-Meldet der Umsetzer „Halt“ (Zweig grün), zuerst den Block der Schranke in seinem Bericht lesen; „Stand“ ist der Kopf des
-Zweigs (sonst `python3 tools/schranke.py` im Worktree).
+Meldet der Umsetzer „Halt“, zuerst den Block in seinem Bericht lesen (`--einstufung`: Tests, Neubau und Layout sind damit
+noch nicht geprüft); der Kopf im Block ist der Kopf des Zweigs (sonst den Aufruf im Worktree wiederholen).
 
-- **Einstufung `klein`** (E-2): kein `pruefer`. Die Regie liest `git diff main...<zweig>` und die Bögen der Bilder hell und
-  dunkel selbst; Befunde nach Punkt 3.
+- **Einstufung `klein`** (E-2): kein `pruefer` und keine Schranke vorab. Die Regie liest `git diff main...<zweig>` und die
+  Bögen der Bilder hell und dunkel selbst (Befunde nach Punkt 3) und übernimmt gleich; die volle Prüfung macht die Übernahme.
 - **`größer`**, ohne Einstufung oder im Zweifel: Punkte 1 und 2.
 
-1. Agent `pruefer` mit Zweig, Worktree, Schritt, Konzept und dem Bericht des Umsetzers (Block der Schranke, Pfade der
-   Bilder) – er rechnet nichts davon noch einmal und macht nur Bilder, die fehlen.
+1. In **einer** Nachricht zweierlei starten: den Agenten `pruefer` (Zweig, Worktree, Schritt, Konzept und der Bericht des
+   Umsetzers samt Bildpfaden) und im Worktree `python3 tools/schranke.py` als Hintergrundlauf (`run_in_background`). Auf
+   beide warten. Gibt es keine Korrekturen, nimmt die Übernahme das gemerkte Grün in Sekunden; Rotes geht mit den Befunden
+   in derselben Nachricht zurück (Punkt 3). Ausnahme: Hat der Umsetzer die volle Schranke selbst laufen lassen (Workflows,
+   Film), läuft keine zweite.
 2. Die Befunde selbst gegenlesen – das Urteil bleibt bei der Regie. Die Bilder hell und dunkel selbst ansehen.
 3. Befunde an den Umsetzer: `SendMessage` an seine Agent-ID, nummeriert, mit Fundstelle, in einer Nachricht.
 4. **Wenige Runden:** Korrekturen gehen in denselben Zweig. Nach den Korrekturen keine neue volle Prüfrunde: die
    Regie liest das Delta selbst gegen (`git diff <vorher>..<zweig>`), höchstens der Prüfer eng auf die offenen
-   Punkte.
+   Punkte. Auch keine neue volle Schranke, außer bei Film und Workflows: Der Umsetzer lässt nur die betroffenen Tests
+   laufen, die Übernahme prüft voll.
 5. **Reine Text-Befunde nach einer Freigabe** in Markdown-Doku (`README.md`, `konzept/`, `.claude/`) und in
    Code-Kommentaren außerhalb von `docs/` zieht die Regie selbst nach: im Worktree des Zweigs, dort committet, vor der
    Übernahme (Abschnitt 4) – nie Noten,
@@ -101,15 +105,17 @@ im Text wird zu `’` (für die Shell kein Anführungszeichen); muss es das gera
 
 Der Befehl macht alles in einem: Vorprüfung, Merge, TODO-Zeile abhaken (`--erledigt`, mit dem Text aus dem Bericht des
 Umsetzers, mehrfach möglich; meldet er eine Überschrift ohne offene Zeile, entfernt sie die Regie danach auf `main`),
-Versionsstempel, Prüfung (die Schranke, mit strengem Stempel; was am selben Inhalt schon grün war, etwa im Zweig bei
-unbewegtem `main`, läuft nicht noch einmal, Rotes immer; ändert der Zweig die Prüf-Werkzeuge selbst, läuft dazu die ganze
-Suite) – all das in einer Wegwerf-Kopie –, dann Push, `main` vorspulen,
+Versionsstempel, Prüfung (die Schranke, mit strengem Stempel, am gemergten Stand; was am selben Inhalt schon grün war,
+etwa aus dem Lauf der Regie bei unbewegtem `main`, läuft nicht noch einmal, Rotes immer; ändert der Zweig die
+Prüf-Werkzeuge selbst, läuft dazu die ganze Suite – neue Einträge in `INHALT` oder `QUELLEN` von `tools/stempel.py` gehen
+dabei durch) – all das in einer Wegwerf-Kopie –, dann Push, `main` vorspulen,
 Kontrolle, dass Pages den neuen Stempel ausliefert, Worktree und Zweig entfernen (Schritte und Rückgabewerte im Kopf der
-Datei). Bis zum Push bleibt `main`, wie es ist; bei Abbruch ist nichts zurückzunehmen, und er sagt, was zu tun ist:
+Datei). Ohne gemerktes Grün und bei belastetem Rechner dauert er auch über 10 Minuten, länger als ein Befehl im
+Vordergrund laufen darf: dann als Hintergrundlauf starten. Bis zum Push bleibt `main`, wie es ist; bei Abbruch ist nichts zurückzunehmen, und er sagt, was zu tun ist:
 
 - fremde uncommittete Änderungen an betroffenen Dateien: nicht anfassen, nicht stashen – dem Besitzer sagen und warten;
-- Konflikt (mehr als Stempel) oder rote Prüfung: an den Umsetzer (beheben, bei Konflikt `git merge main` im Worktree),
-  dann denselben Befehl noch einmal;
+- Konflikt (mehr als Stempel) oder rote Prüfung: an den Umsetzer (beheben, bei Konflikt `git merge main` im Worktree,
+  nur die betroffenen Tests). Ist der Stand danach `größer`, zuerst Abschnitt 3; dann denselben Befehl noch einmal;
 - „nicht prüfbar“ (etwa kein Browser oder kein `uv`): beheben und noch einmal. Nur wenn bewusst ohne diese Prüfung
   veröffentlicht werden soll, `--trotz-nicht-pruefbar` – und dem Besitzer sagen, was nicht geprüft ist;
 - abgewiesener Push: denselben Befehl noch einmal;

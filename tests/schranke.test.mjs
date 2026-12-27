@@ -216,6 +216,27 @@ describe("schranke.py", { concurrency: true, timeout: 300_000 }, () => {
     assert.match(zeile(await w.schranke(baum, 1, ["--uebernahme"]), "Stempel"), /ROT/);
   });
 
+  test("--einstufung: nur Einstufung und die billigen Prüfungen – nichts läuft, nichts wird gemerkt, keine Prüfung für die Übernahme", async (t) => {
+    const w = await welt(t);
+    const baum = await w.zweig("stil", (o) => stil(o, 4));
+    const aus = await w.schranke(baum, 0, ["--einstufung"]);
+    assert.deepEqual(w.laeufe(), [], "weder Tests noch Bau noch Layout");
+    assert.deepEqual(w.gemerkt(), []);
+    assert.deepEqual(await w.kopien(), []);
+    for (const name of ["Stempel", "TODO.md", "Übernahme"]) assert.match(zeile(aus, name), /grün/);
+    for (const name of ["Tests", "Neubau", "Layout"]) assert.match(zeile(aus, name), /NICHT GELAUFEN/);
+    assert.match(aus, /TESTS, NEUBAU UND LAYOUT SIND NICHT GELAUFEN/);
+    assert.match(aus, /^ {2}Einstufung: klein – 1 Dateien, 1 Zeilen$/m);
+    assert.doesNotMatch(aus, /^ {2}Stand |Kennung/m, "daran erkennt uebernehmen.py eine Prüfung");
+    // uncommittet zählt mit, und Rotes der billigen Prüfungen bleibt rot
+    appendFileSync(join(baum, "TODO.md"), "- [ ] TD-3 - im Zweig\n");
+    const rot = await w.schranke(baum, 1, ["--einstufung"]);
+    assert.match(rot, /mit uncommitteten Änderungen: .*TODO\.md ROT/);
+    assert.match(rot, /^ {2}Einstufung: größer/m);
+    for (const dazu of ["--neu", "--uebernahme"]) assert.match(await w.schranke(baum, 2, ["--einstufung", dazu]), /prüft nichts/);
+    assert.deepEqual(w.laeufe(), []);
+  });
+
   test("schnelle Tests zählen nicht als ganze Suite; eine unbekannte Datei löst alles aus", async (t) => {
     const w = await welt(t);
     const anfang = await w.git(["rev-parse", "HEAD"]);
