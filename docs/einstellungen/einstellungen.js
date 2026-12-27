@@ -135,7 +135,7 @@ async function wechseln() {
   await listeLaden();
 }
 
-// Der Mikro-Check misst alles neu; „Klatsch dreimal“ passt für Gesang und Instrument
+// Der Mikro-Check misst alles neu; „dreimal ein kurzes Geräusch“ (Art „clap“) passt für Gesang und Instrument
 async function pruefen() {
   fehler("");
   mikroAnlegen();
