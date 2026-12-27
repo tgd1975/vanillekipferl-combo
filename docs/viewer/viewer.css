@@ -191,6 +191,12 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .kopfbereich .schrittliste, .kopfbereich .zusammenfassung { grid-column: 1 / -1; grid-row: auto;
     margin: 0 calc(-1 * max(10px, env(safe-area-inset-right))) 0 calc(-1 * max(10px, env(safe-area-inset-left))); }
   .kopfbereich .schrittliste { background: var(--u-panel); }
+  /* Lagenübungen: der Hals als zweite Zeile über die ganze Breite, hier etwas flacher – quer zählt jede Zeile */
+  .kopfbereich.mit-hals { padding-bottom: 0; }
+  .kopfbereich .halsleiste { grid-column: 1 / -1; grid-row: 2;
+    margin: 0 calc(-1 * max(10px, env(safe-area-inset-right))) 0 calc(-1 * max(10px, env(safe-area-inset-left))); }
+  .kopfbereich .halsleiste .hals { height: 14px; font-size: 10.5px; }
+  .kopfbereich.mit-hals #schrittDavor { grid-row: 3; margin-top: 0; }
 }
 
 /* ---------------------------------------------------------------- Touch: Daumengröße (Leitlinie 3, Konzept Layout)

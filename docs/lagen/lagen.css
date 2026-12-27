@@ -16,7 +16,7 @@
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
 [hidden] { display: none !important; }
 
-.kopf { position: sticky; top: 0; z-index: 5; }   /* Aussehen der Leiste: ../kopf.css */
+.kopfbereich { position: sticky; top: 0; z-index: 5; }   /* Leiste und Hals bleiben oben; Aussehen: ../kopf.css und ../lage.css */
 
 .wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 24px; }
 /* Einstellungen: immer eingeklappt, die Zeile zeigt die Wahl (wie im Gesangstrainer) */
@@ -145,6 +145,12 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
   border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px 6px; cursor: pointer; }
 .kachel.aktuell { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
 .kachel .k-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+/* Die vier Fokus-Lagen: oben ein Band in der Lagenfarbe mit Name, Bünden und kleinem Hals (../lage.css); darunter bleiben
+   Stand, Balken und Sterne auf der Fläche der Kachel */
+.kachel .k-farbe { display: block; margin: -6px -10px 3px; padding: 4px 10px 5px; border-radius: 11px 11px 0 0; background: var(--lage-farbe);
+  color: var(--lage-ink); --hals-grund: var(--lage-farbe); }
+.kachel .k-farbe .k-name, .kachel .k-farbe .k-bund { color: inherit; }
+.kachel .k-farbe .hals { height: 8px; margin-top: 2px; }
 .kachel .k-name { font-size: 1.12rem; line-height: 1.15; color: var(--acc); white-space: nowrap; }
 .kachel .k-bund { color: var(--muted); font-size: .8rem; white-space: nowrap; }
 .kachel .k-stand { font-size: .9rem; font-weight: 600; margin-top: 1px; line-height: 1.3; }
@@ -290,6 +296,16 @@ body.ende-da .brett-kopf { margin-top: 2px; }
 /* Kleines iPhone hochkant: mit dem Instrument vorn („Gitarre · 0. Lage · Benennen · Klang an“) bricht die Zeile der Einstellungen in zwei Zeilen um –
    etwas weniger Polster oben und unten, damit das Bild trotzdem ohne Scrollen reicht (die Gitarre hat sechs Zeilen und gibt keinen Platz her) */
 @media (max-height: 700px) and (max-width: 760px) { .wahl > summary { padding-top: 3px; padding-bottom: 3px; } }
+/* Kleines iPhone hochkant: auch der Hals unter der Leiste braucht seinen Platz – Leiste, Hals, Abstände darunter und die
+   Farbbänder der Lagen-Kacheln werden etwas knapper (Bedienflächen bleiben 44px) */
+@media (max-height: 700px) and (max-width: 760px) {
+  .kopfbereich .kopf { padding-top: 4px; padding-bottom: 4px; }
+  .halsleiste .hals { height: 14px; font-size: 10.5px; }
+  main.wrap { padding-top: 2px; }
+  .buehne { margin-top: 4px; }
+  .kachel .k-farbe { margin-bottom: 1px; padding-top: 1px; padding-bottom: 2px; }
+  .kachel .k-farbe .hals { height: 6px; margin-top: 1px; }
+}
 @media (pointer: coarse) {
   .seg button { min-height: 44px; }
 }

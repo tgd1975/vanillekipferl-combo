@@ -1,0 +1,36 @@
+/* Lagenfarben und Gitarrenhals (GESTALTUNG.md 3.5 und 7.8) – ein Baustein für Startseite, Übungsseite und Lagentrainer,
+   gezeichnet von js/hals.js. Jede Lage 0., II., V. und VII. hat ihre Farbe, in beiden Schemata gleich, mit weißer Schrift darauf.
+   Bei den Stücken kommt die Lage aus der Kennung `lage<n>` der Stimme bzw. des Blatts. Farbe nie allein: Name der Lage und Hals
+   stehen dabei. Nie auf den Noten. Laden nach style.css bzw. kopf.css. */
+:root {
+  --lage-0: #0f5257; --lage-2: #1d4b8f; --lage-5: #5a3791; --lage-7: #852456; --auf-lage: #fff;
+  --lage-0-hover: #0b3f43; --lage-2-hover: #173c73; --lage-5-hover: #482c75; --lage-7-hover: #6a1d45;   /* Kachel bei Hover und Fokus */
+  --hals-linie: rgba(255, 255, 255, .55); --hals-zahl: rgba(255, 255, 255, .75);                        /* Bundstäbe, Sattel und Zahlen */
+  --ampel-grund: rgba(0, 0, 0, .45);   /* dunkler Grund der Mikrofon-Ampel auf den farbigen Leisten: Rot und Grau bleiben sichtbar (3:1) */
+}
+[data-lage="0"] { --lage-farbe: var(--lage-0); --lage-hover: var(--lage-0-hover); --lage-ink: var(--auf-lage); }
+[data-lage="2"] { --lage-farbe: var(--lage-2); --lage-hover: var(--lage-2-hover); --lage-ink: var(--auf-lage); }
+[data-lage="5"] { --lage-farbe: var(--lage-5); --lage-hover: var(--lage-5-hover); --lage-ink: var(--auf-lage); }
+[data-lage="7"] { --lage-farbe: var(--lage-7); --lage-hover: var(--lage-7-hover); --lage-ink: var(--auf-lage); }
+
+/* Kopfleiste in der Lagenfarbe (Übung: der ganze Kopfbereich). `data-lage` steht hier nur an Lagen mit Farbe (js/hals.js). */
+.kopf[data-lage], .kopfbereich[data-lage] { --kopf-bg: var(--lage-farbe); --kopf-ink: var(--lage-ink); }
+.kopf[data-lage] .ampel, .kopfbereich[data-lage] .ampel { background: var(--ampel-grund); }
+
+/* Der Hals: liegend, Bund 0 (leere Saite) links vom dicken Sattel, dann die Bundstäbe; die Bünde der Lage hell gefüllt.
+   Grund ist die Leiste darüber (`--kopf-bg`) bzw. die Kachel (`--hals-grund`). */
+.hals { display: flex; box-sizing: border-box; height: 18px; border: 1px solid var(--hals-linie); background: var(--hals-grund, var(--kopf-bg));
+  color: var(--hals-zahl); font: 700 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+.hals i { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  font-style: normal; border-right: 1px solid var(--hals-linie); }
+.hals i:first-child { flex-grow: .6; border-right-width: 4px; }
+.hals i:last-child { border-right: 0; }
+.hals i.an { background: var(--auf-lage); color: var(--hals-grund, var(--kopf-bg)); }
+
+/* Kachel einer Lagenübung auf der Startseite: Lagenfarbe statt Gruppenfarbe, statt des Emoji der kleine Hals ohne Zahlen.
+   Ohne Farbe (andere Lage) bleibt die Kachel, wie sie ist, und bekommt nur den Hals. */
+.tile[data-lage] { background: var(--lage-farbe, var(--accent)); color: var(--lage-ink, var(--auf-akzent)); --hals-grund: var(--lage-farbe, var(--accent)); }
+.tile[data-lage]:hover, .tile[data-lage]:focus-visible { background: var(--lage-hover, var(--akzent-hover)); --hals-grund: var(--lage-hover, var(--akzent-hover)); }
+.tile[data-lage] .ico { display: block; align-self: stretch; min-height: 22px; }   /* Platz für den Hals schon vor dem Skript */
+.tile .hals { width: 100px; max-width: 100%; height: 12px; margin: 4px auto 6px; }
+:root .tile[data-lage] .stand { background: rgba(0, 0, 0, .18); }   /* Stand-Pille: in beiden Schemata dunkel unterlegt, die Schrift ist weiß */

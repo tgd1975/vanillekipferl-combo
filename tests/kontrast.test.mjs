@@ -237,6 +237,45 @@ for (const schema of ["hell", "dunkel"])
       PAARE.push({ name: `Startseite: ${g} als Schrift auf ${grund}`, datei: "style.css", schema, schrift: g, grund, min: 4.5 });
   }
 
+// Lagenfarben (docs/lage.css, GESTALTUNG.md 3.5): vier Farben, in beiden Schemata gleich. Weiß auf Fläche und Hover (Kopfleiste,
+// Kachel, Band der Lagen-Ansicht) und die helle Füllung des Halses; der Pfeil/die Sterne der Kopfleiste; Titelzusatz, Hals-Zahlen
+// und Stand-Pille durchscheinend darüber; die Töne der Mikrofon-Ampel auf dem dunklen Grund hinter ihr.
+const LAGEN = [0, 2, 5, 7];
+for (const n of LAGEN) for (const schema of ["hell", "dunkel"]) {
+  const lage = (name, schrift, grund, min, deckend) => PAARE.push({ name: `Lage ${n}: ${name}`, datei: "lage.css", schema, schrift, grund, min, ...(deckend ? { deckend } : {}) });
+  lage("Weiß auf der Lagenfarbe (Leiste, Kachel, Hals)", "--auf-lage", `--lage-${n}`, 4.5);
+  lage("Weiß auf der Kachel bei Hover", "--auf-lage", `--lage-${n}-hover`, 4.5);
+  for (const grund of [`--lage-${n}`, `--lage-${n}-hover`]) lage(`Stand-Pille auf ${grund}`, "--auf-lage", grund, 4.5, "rgba(0, 0, 0, .18)");
+}
+test("Lagenfarben: die vier Werte, in beiden Schemata gleich", () => {
+  const h = farben("lage.css", "hell");
+  assert.deepEqual([h["--lage-0"], h["--lage-2"], h["--lage-5"], h["--lage-7"]], ["#0f5257", "#1d4b8f", "#5a3791", "#852456"]);
+  assert.equal(h["--auf-lage"], "#fff");
+  assert.deepEqual(farben("lage.css", "dunkel"), h);
+});
+test("Lagenfarben: Pfeil, Titelzusatz, Hals-Zahlen und Mikrofon-Ampel auf den farbigen Leisten", () => {
+  const css = text("lage.css"), kopf = text("kopf.css"), h = farben("lage.css", "hell");
+  const variable = (name) => rgba(new RegExp(`${name}:\\s*(rgba\\([^)]*\\))`).exec(css)[1]);
+  const zahl = variable("--hals-zahl"), grundAmpel = variable("--ampel-grund");
+  assert.match(css, /\.kopf\[data-lage\] \.ampel, \.kopfbereich\[data-lage\] \.ampel \{ background: var\(--ampel-grund\); \}/);
+  const akz = farben("kopf.css", "hell")["--kopf-akz"];
+  for (const ton of ["#8a7d6d", "#3fcf6e", "#f0b429", "#ff5c4d"]) assert.ok(kopf.includes(ton), `Ton der Ampel ${ton} steht nicht mehr in kopf.css`);
+  for (const n of LAGEN) {
+    const farbe = hex(h[`--lage-${n}`]);
+    assert.ok(kontrast(hex(akz), farbe) >= 4.5, `Lage ${n}: Pfeil und Sterne ${kontrast(hex(akz), farbe).toFixed(2)}:1`);
+    assert.ok(kontrast(ueber([255, 255, 255], .75, farbe), farbe) >= 4.5, `Lage ${n}: Titelzusatz (75 %)`);
+    assert.ok(kontrast(ueber(zahl.rgb, zahl.a, farbe), farbe) >= 4.5, `Lage ${n}: Hals-Zahlen`);
+    const ampel = ueber(grundAmpel.rgb, grundAmpel.a, farbe);
+    for (const ton of ["#8a7d6d", "#3fcf6e", "#f0b429", "#ff5c4d"])
+      assert.ok(kontrast(hex(ton), ampel) >= 3, `Lage ${n}: Ampel ${ton} ${kontrast(hex(ton), ampel).toFixed(2)}:1`);
+  }
+  // die übrigen Lagen und „gemischt“: die braune Leiste
+  for (const schema of ["hell", "dunkel"]) {
+    const braun = hex(farben("kopf.css", schema)["--kopf-bg"]);
+    assert.ok(kontrast(ueber(zahl.rgb, zahl.a, braun), braun) >= 4.5, `braune Leiste ${schema}: Hals-Zahlen`);
+  }
+});
+
 for (const p of PAARE) {
   test(`${p.name} (${p.datei}, ${p.schema})${p.deckend ? ` mit ${p.deckend}` : ""}`, () => {
     const vars = farben(p.datei, p.schema);
