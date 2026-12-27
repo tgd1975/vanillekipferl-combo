@@ -525,8 +525,8 @@ const SEITEN = [
   { name: "Lagen Rundenende · Aufschlüsselung (beides, mit Fehlern)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, endeAufschluesselung: true,
     vorher: async (p) => { await aufgabe("beides")(p); await p.evaluate(() => { VKL.runde.uhr.summe += 5000; }); await rundeSpielen(p); } },
   // `flachBekannt`: bei 800×360 (quer-flach) liegt hier schon auf main etwas unter dem Bildrand – genau dieser Befund wird als „BEKANNT“ genannt und nicht gezählt
-  { name: "Lagen Benennen · Tasten (7 Töne)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, flachBekannt: "Antworten ja, „Weiter“ nein", vorher: async (p) => { await antworten("tasten")(p); await aufgabe("benennen")(p); } },
-  { name: "Lagen Benennen · Tasten · alle zwölf Töne", url: "/docs/lagen/", warte: "#brett svg", lagen: true, weiterQuerTief: true, flachBekannt: "Antworten nein, „Weiter“ nein", vorher: async (p) => { await antworten("tasten")(p); await wahl({ aufgabe: "benennen", toene: "alle" })(p); } },
+  { name: "Lagen Benennen · Tasten (7 Töne)", url: "/docs/lagen/", warte: "#brett svg", lagen: true, vorher: async (p) => { await antworten("tasten")(p); await aufgabe("benennen")(p); } },
+  { name: "Lagen Benennen · Tasten · alle zwölf Töne", url: "/docs/lagen/", warte: "#brett svg", lagen: true, weiterQuerTief: true, flachBekannt: "Antworten ja, „Weiter“ nein", vorher: async (p) => { await antworten("tasten")(p); await wahl({ aufgabe: "benennen", toene: "alle" })(p); } },
   { name: "Lagen Benennen · Kreis · alle zwölf Töne · richtige Antwort", url: "/docs/lagen/", warte: "#brett svg", lagen: true,
     vorher: async (p) => { await wahl({ aufgabe: "benennen", toene: "alle" })(p); await p.evaluate(() => document.querySelector(`#tasten [data-ton="${VKL.runde.st.frage.ton}"]`).click()); await p.waitForTimeout(200); } },
   { name: "Lagen Benennen · Kreis · Ukulele · alle zwölf Töne", url: "/docs/lagen/?instrument=ukulele", warte: "#brett svg", lagen: true, instrumentIst: "ukulele", saiten: 4, vorher: wahl({ aufgabe: "benennen", toene: "alle" }) },
