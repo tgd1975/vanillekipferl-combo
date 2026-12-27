@@ -123,6 +123,50 @@ export function fft(re, im) {
   }
 }
 
+/* Die Töne eines Anschlags (Analysator.akkorde, Saitenstimmen mit Zweiklängen und Akkorden). Warum: die Periodensuche liefert
+ * einen Ton je Messpunkt. Zupft jemand Bass und Melodie zugleich, hat die Summe keine gemeinsame Periode – sie findet nichts
+ * oder einen Unterton (E mit a' wird als F gelesen). Hier wird stattdessen das Spektrum kurz nach dem Anschlag mit dem kurz
+ * davor verglichen: was neu dazugekommen ist, sind die angeschlagenen Saiten (was nachklingt, wird nicht lauter).
+ * nach, vor: gleich lange Abschnitte der Aufnahme. Liefert {grund, kraft}: `grund` als MIDI-Kommazahlen die deutlichen neuen
+ * Spitzen des Spektrums, die kein Oberton einer tieferen sind (die Töne selbst; die Oktave über einem Basston fällt damit weg – in der
+ * Bewertung zählt jeder Ton des Zweiklangs, der tiefere genügt). Zwei Töne, die weniger als rund 10 Hz auseinanderliegen,
+ * werden nicht getrennt; ein Ton, dessen Grundton das Mikrofon nicht liefert, erscheint als sein zweiter Teilton. `kraft`: die
+ * Summe des Neuen dieser Spitzen – daran erkennt die Bewertung unter mehreren Einsätzen den eigentlichen Anschlag. */
+// Abschnitt nach dem Anschlag (Sekunden ab ot) und Ende des gleich langen davor; so lange hält der Speicher die Aufnahme
+const AKKORD_AB = 0.015, AKKORD_BIS = 0.225, AKKORD_VOR = 0.02, AKKORD_SPEICHER = 0.6;
+const AKKORD_N = 16384;          // Länge der Transformation (mit Nullen aufgefüllt, feine Frequenzschritte)
+const AKKORD_ANTEIL = 0.12;      // eine Spitze zählt ab diesem Anteil der stärksten neuen
+const AKKORD_NEU = 0.5;          // … und wenn mindestens die Hälfte ihres Betrags neu ist
+const OBERTON = 0.015;           // ein Vielfaches gilt auf 1,5 % genau (rund 25 Cent) als Oberton
+export function anschlagToene(nach, vor, sr, fmin, fmax) {
+  const spek = (x) => {
+    const re = new Float64Array(AKKORD_N), im = new Float64Array(AKKORD_N), n = Math.min(x.length, AKKORD_N);
+    for (let i = 0; i < n; i++) re[i] = x[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / n));
+    fft(re, im);
+    const a = new Float64Array(AKKORD_N / 2);
+    for (let k = 0; k < a.length; k++) a[k] = Math.hypot(re[k], im[k]);
+    return a;
+  };
+  const a = spek(nach), b = spek(vor), df = sr / AKKORD_N;
+  const lo = Math.max(1, Math.floor(fmin / df)), hi = Math.min(a.length - 2, Math.ceil(fmax / df));
+  const neu = (k) => a[k] - b[k];
+  let max = 0;
+  for (let k = lo; k <= hi; k++) if (a[k] >= a[k - 1] && a[k] > a[k + 1] && neu(k) > max) max = neu(k);
+  const spitzen = [];
+  let kraft = 0;
+  for (let k = lo; k <= hi; k++) {
+    if (!(a[k] >= a[k - 1] && a[k] > a[k + 1]) || neu(k) < AKKORD_ANTEIL * max || neu(k) < AKKORD_NEU * a[k]) continue;
+    const l = Math.log(a[k - 1] + 1e-12), m = Math.log(a[k] + 1e-12), r = Math.log(a[k + 1] + 1e-12), den = l - 2 * m + r;
+    spitzen.push((k + (den < 0 ? clamp((l - r) / (2 * den), -0.5, 0.5) : 0)) * df);
+    kraft += neu(k);
+  }
+  const grund = [];
+  for (const f of spitzen) {
+    if (!grund.some((g) => { const h = Math.round(f / g); return h >= 2 && h <= 10 && Math.abs(f / (h * g) - 1) < OBERTON; })) grund.push(f);
+  }
+  return { grund: grund.map(hzToMidi), kraft };
+}
+
 /* Einsätze aus dem spektralen Fluss (Analysator.fluss). Warum: Der Pegelsprung (short > slow·1,8 oder > before·1,45) sieht einen
  * Anschlag nur, wenn der Gesamtpegel merklich steigt. Bei dichten Anschlägen über einem noch klingenden Ton (Sechzehntel-
  * Arpeggio über einer Basshalben, ♩ = 70 bis 130: Abstand 0,21 bis 0,115 s) klingen immer zwei, drei Töne nach, der neue
@@ -150,6 +194,8 @@ const FLUSS_ABSTAND = 0.05;   // Sekunden zum vorigen Einsatz (Sechzehntel bei �
  * hoerGate: die Schwelle für „ich höre dich“ (Ampel, Pegelbalken).
  * fluss (Vorgabe: aus): Einsätze auch aus dem spektralen Fluss, siehe oben; der Aufrufer schaltet ihn für Stimmen mit dichten
  * Anschlägen über klingendem Ton ein (flussFuer in bewertung.js).
+ * akkorde (Vorgabe: aus): zu jedem Anschlag rund 0,23 s später die neu angeschlagenen Töne (anschlagToene) an den dann fälligen
+ * Messpunkt hängen: akkord = {ot (Zeit des Anschlags), grund, kraft}. Für Stimmen mit Zweiklängen (akkordeFuer in bewertung.js).
  */
 export class Analysator {
   constructor({ sr, range = null, hop = 0.02, onFrame = null } = {}) {
@@ -166,6 +212,8 @@ export class Analysator {
     this.prevM = null; this.stableM = null;
     this.frames = [];
     this.fluss = false;          // Einsätze auch aus dem spektralen Fluss (dichte Anschläge über klingendem Ton, flussFuer in bewertung.js)
+    this.akkorde = false;        // Töne je Anschlag mitschreiben (Zweiklänge, akkordeFuer in bewertung.js)
+    this.offen = [];             // Anschläge, deren Töne noch nicht bestimmt sind (Zeitpunkte)
   }
 
   setRange(range) {
@@ -193,6 +241,23 @@ export class Analysator {
     this.fL = new Float32Array(N / 2); this.fPrev = new Float32Array(N / 2);
     this.fHist = []; this.fLetzte = [{ flux: 0, t: 0 }, { flux: 0, t: 0 }, { flux: 0, t: 0 }];
     this.fRing = new Float32Array(N + this.hopN); this.fPos = 0; this.fFilled = 0;   // letzte Abtastwerte für zwei Fenster je Messpunkt
+    this.aRing = new Float32Array(Math.ceil(AKKORD_SPEICHER * this.sr)); this.aPos = 0;    // für die Töne je Anschlag
+  }
+
+  /* Die Töne des ältesten offenen Anschlags, sobald genug Aufnahme dahinter liegt: Abschnitte gleicher Länge davor und danach.
+   * tEnd: Zeit des letzten Abtastwerts im Speicher. */
+  akkordFaellig(tEnd) {
+    const ot = this.offen[0];
+    if (ot === undefined || tEnd < ot + AKKORD_BIS) return null;
+    this.offen.shift();
+    const R = this.aRing.length, lang = Math.round((AKKORD_BIS - AKKORD_AB) * this.sr);
+    const abschnitt = (bis) => {
+      const out = new Float32Array(lang), ende = this.aPos - Math.round((tEnd - bis) * this.sr);
+      for (let i = 0; i < lang; i++) out[i] = this.aRing[(((ende - lang + i) % R) + R) % R];
+      return out;
+    };
+    const fmin = this.range ? this.range.fmin : 80, fmax = this.range ? this.range.fmax : 2000;
+    return { ot, ...anschlagToene(abschnitt(ot + AKKORD_BIS), abschnitt(ot - AKKORD_VOR), this.sr, fmin, fmax) };
   }
 
   setNoise(n) { this.noise = Math.max(1e-5, n); }
@@ -237,6 +302,7 @@ export class Analysator {
     for (let i = 0; i < samples.length; i++) {
       this.buf[this.pos] = samples[i];
       this.pos = (this.pos + 1) % this.win;
+      if (this.akkorde) { this.aRing[this.aPos] = samples[i]; this.aPos = (this.aPos + 1) % this.aRing.length; }
       if (this.fluss) { this.fRing[this.fPos] = samples[i]; this.fPos = (this.fPos + 1) % this.fRing.length; if (this.fFilled < this.fRing.length) this.fFilled++; }
       if (this.filled < this.win) this.filled++;
       if (++this.sinceHop >= this.hopN) {
@@ -296,8 +362,12 @@ export class Analysator {
     if (m === null && short < this.tonGate) this.stableM = null;
     this.prevM = m;
     if (onset) { this.lastOnset = ot; if (!ton) this.lastAnschlag = ot; }
+    if (this.akkorde && onset && !ton) this.offen.push(ot);   // ein bloßer Tonwechsel ist kein Anschlag
+    const akkord = this.akkorde ? this.akkordFaellig(tEnd) : null;
     // t: Mitte des Tonhöhen-Fensters (dort gilt die gemessene Tonhöhe), ot: Zeitpunkt des Einsatzes
-    return { t: m !== null ? tPitch : tShort, tl: tShort, rms: short, m, clarity, onset, ot, ton };
+    const fr = { t: m !== null ? tPitch : tShort, tl: tShort, rms: short, m, clarity, onset, ot, ton };
+    if (akkord) fr.akkord = akkord;
+    return fr;
   }
 }
 

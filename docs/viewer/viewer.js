@@ -7,7 +7,7 @@
 // daraus werden Strich- und Streifenposition interpoliert.
 
 import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=aad12c2f";
-import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=aad12c2f";
+import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=aad12c2f";
 import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=aad12c2f";
 import { mikroCheck } from "../js/mikrocheck.js?v=aad12c2f";
 import { wachHalter } from "../js/wach.js?v=aad12c2f";
@@ -731,6 +731,7 @@ function verbinden() {
   V.ana.setNoise(e.noise || 0.002);
   V.ana.deckel = rauschdeckel(V.part, e.noise || 0.002);   // nur Stimmen mit klingendem Ton unter dem nächsten (Konzept E-10)
   V.ana.fluss = flussFuer(V.part);                        // nur Stimmen mit dichten Anschlägen über klingendem Ton (Sechzehntel)
+  V.ana.akkorde = akkordeFuer(V.part);                    // Stimmen mit Zweiklängen: die Töne je Anschlag
   if (V.offBlock) V.offBlock();
   V.offBlock = V.mik.onBlock((d, t) => {
     const L = V.lauf;

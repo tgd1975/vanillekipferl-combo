@@ -46,7 +46,7 @@ export function gespielteToene(part, frames, onsets, spw) {
       const bis = Math.min(o.st + 0.3 / spw, weiter ? weiter.st : Infinity);
       const ms = [];
       for (let k = ab(zeiten, o.st + 0.03 / spw); k < zeiten.length && zeiten[k] < bis; k++) ms.push(stimmhaft[k].m);
-      return { st: o.st, ende: bis, m: median(ms), ton: !!o.ton };
+      return { st: o.st, ende: bis, m: median(ms), ton: !!o.ton, ...(o.akkord && { akkord: o.akkord }) };
     });
   }
   const out = [];
@@ -81,6 +81,8 @@ export function gespielteToene(part, frames, onsets, spw) {
 const passtTon = (part, e, n, passt, nurEinsatz) => {
   if (part.kind === "shaker" || part.kind === "keys") return true;
   if (nurEinsatz(n)) return !e.ton;
+  const zweiklang = n.alt && e.zweiklang ? e.zweiklang(n) : null;   // Zweiklang: die Töne des Anschlags (bewertung.js)
+  if (zweiklang !== null) return zweiklang;
   return e.m !== null && passt(e.m, n);
 };
 

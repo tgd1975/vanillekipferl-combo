@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { Analysator, rangeFor, median, isDigitalSilence, peak } from "../docs/js/erkennung.js";
-import { bewerte, zielNoten, abstandText, klingtNoch, rauschdeckel, flussFuer } from "../docs/js/bewertung.js";
+import { bewerte, zielNoten, abstandText, klingtNoch, rauschdeckel, flussFuer, akkordeFuer } from "../docs/js/bewertung.js";
 import { render, klangFuer, zufall } from "./klang.mjs";
 import { stuecke } from "./stuecke.mjs";
 
@@ -16,6 +16,7 @@ function analysiere(samples, p, sr = SR) {
   a.setNoise(0.0008);
   a.deckel = rauschdeckel(p, 0.0008);   // wie im Viewer (nur Stimmen mit klingendem Ton unter dem nächsten)
   a.fluss = flussFuer(p);               // … und dichten Anschlägen darüber
+  a.akkorde = akkordeFuer(p);           // … und Zweiklängen: die Töne je Anschlag
   for (let i = 0; i < samples.length; i += 1024) a.feed(samples.subarray(i, i + 1024), i / sr);
   return a.frames;
 }
