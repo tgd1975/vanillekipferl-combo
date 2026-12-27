@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-132
+Nächste Kennung: TD-133
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-132 - **Eigene Tempi am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1 unter 🐢 Tempo auf 3 Tempi stellen, die Regler mit dem Finger ziehen (hochkant und quer), einen Schritt „mittel“ aufnehmen, dann „Zurück zur Vorgabe“; dasselbe Popup kurz in Firefox ansehen – trifft der Finger die Regler, stimmen Lernpfad und Medaillen? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Tempi je Stück)*
 - [ ] TD-130 - **Mikro-Check mit der E-Gitarre am Kabel ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ „🎙️ Mikro-Check“ – in Schritt 3 dreimal zupfen, in Schritt 4 (Verzögerung) „🔌 nein, per Kabel“ und nach vier Klicks Einzählen bei jedem Klick mitzupfen; kommt „✓ Verzögerung gemessen“? Wenn nicht, die Meldung in den Chat. Bisher nur mit künstlichen Tönen geprüft. *(E-Gitarre im Mikro-Check)*
 - [ ] TD-125 - **Neustart in Firefox und mit dem Pedal ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=sopran genau dann neu starten, wenn das Blatt am Zeilenende weiterrollt – steht die Zeile, bei der es losgeht, gleich wieder oben? Bisher nur in Chrome geprüft. *(Auslastung)*
 - [ ] TD-115 - **Gleicher Resttakt bei „Stille Nacht“?** Deine Faustregel (bleibt am Schluss nur ein Takt, kommt er zum letzten Teil) gilt ab jetzt für neue Stücke. „Stille Nacht“ endet mit T9–11 und T11–12; nach der Regel wäre es ein Teil T9–12, also fünf statt sechs Teile, die Sterne der letzten zwei Teile fielen weg, und der Film zeigt noch sechs. Sag „Stille Nacht auch“ oder „bleibt so“. *(Canon Gitarre 1)*
@@ -49,10 +50,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 - [ ] TD-126 - **Hals beim Griffbrett:** der Gitarrenhals mit den hellen Bünden steht im Lagentrainer direkt über dem Griffbrett statt unter der Kopfleiste, mit Linien zum großen Ausschnitt; oben bleibt die Lagenfarbe – beim Rätsel schaut man in die Mitte, nicht an den oberen Rand. *(Hals beim Griffbrett)*
 
-## Tempi je Stück
-
-- [ ] TD-127 - **Tempi je Stück einstellen:** auf der Übungsseite unter 🐢 Tempo je Stück ein bis fünf Tempi mit eigener Geschwindigkeit wählen (Vorgabe wie bisher langsam und im Tempo); der Lernpfad führt durch alle, je Tempo eine Medaille, Sterne bleiben beim Verstellen, PDF und Noten bleiben gleich (Zweig tempi-je-stueck) – Wunsch vom 2026-12-27. *(Tempi je Stück)*
-
 ## Lagenübungen
 
 - [ ] TD-128 - **Griffhilfe im Trainer:** bei den Lagenübungen (Morgengruß & Co.) ein aufklappbarer Kasten mit den Griffen von Seite 2 des PDFs für die gewählte Lage, wie die Merkhilfe im Lagentrainer (Zweig lagen-griffhilfe) – Wunsch vom 2026-12-27. *(Tonanzeige und Griffhilfen)*
@@ -60,6 +57,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-127 - **Tempi je Stück einstellen:** auf der Übungsseite unter 🐢 Tempo 1 bis 5 Tempi je Stück mit eigener Geschwindigkeit, eine Medaille je Tempo, Sterne bleiben beim Verstellen; Noten und PDF unverändert (Zweig tempi-je-stueck). [2026-12-28]
 - [x] TD-117 - **Mikro-Check mit angestecktem Instrument:** Schritt 3 von den Einstellungen verlangt nur noch ein kurzes Geräusch (zupfen, anschlagen oder klatschen), Schritt 4 (Verzögerung) hat den eigenen Weg „nein, per Kabel“ (mitzupfen, gemerkt „ohne Kopfhörer“), Handbuch passend (Zweig mikro-check-kabel). [2026-12-27]
 - [x] TD-122 - **Schranke seltener:** der Umsetzer stuft nur noch ein (`schranke.py --einstufung`, eine halbe Sekunde), die Regie lässt die volle Schranke neben dem Prüfer laufen, die Übernahme prüft den gemergten Stand (Zweig schranke-seltener). [2026-12-27]
 - [x] TD-123 - **Neue Dateien beim Versionsstempel:** neue Einträge in den Listen von `tools/stempel.py` kommen bei der Übernahme durch; fehlende Einträge oder anderer Code bleiben rot (Zweig schranke-seltener). [2026-12-27]

@@ -6,25 +6,27 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=d1dea557";
+import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=d48d14c7";
 import { Erkennerdienst } from "../js/erkenner.js";
-import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=d1dea557";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=d1dea557";
-import { mikroCheck } from "../js/mikrocheck.js?v=d1dea557";
-import { wachHalter } from "../js/wach.js?v=d1dea557";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=d1dea557";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=d1dea557";
-import * as A from "../js/abzeichen.js?v=d1dea557";
-import * as K from "../js/kurs.js?v=d1dea557";
-import * as WD from "../js/wiedergabe.js?v=d1dea557";
-import * as ST from "./streifen.js?v=d1dea557";
-import * as U from "../js/uebung.js?v=d1dea557";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=d1dea557";
-import * as L from "../js/liste.js?v=d1dea557";
-import * as S from "../js/schutz.js?v=d1dea557";
-import { abfrage } from "../js/schutzabfrage.js?v=d1dea557";
-import { lageAus, zeigeLage } from "../js/hals.js?v=d1dea557";
-import { lageName } from "../js/griffbrett.js?v=d1dea557";
+import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=d48d14c7";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=d48d14c7";
+import { mikroCheck } from "../js/mikrocheck.js?v=d48d14c7";
+import { wachHalter } from "../js/wach.js?v=d48d14c7";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=d48d14c7";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=d48d14c7";
+import * as A from "../js/abzeichen.js?v=d48d14c7";
+import * as K from "../js/kurs.js?v=d48d14c7";
+import * as TP from "../js/tempi.js?v=d48d14c7";
+import { tempoWahl } from "./tempowahl.js?v=d48d14c7";
+import * as WD from "../js/wiedergabe.js?v=d48d14c7";
+import * as ST from "./streifen.js?v=d48d14c7";
+import * as U from "../js/uebung.js?v=d48d14c7";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=d48d14c7";
+import * as L from "../js/liste.js?v=d48d14c7";
+import * as S from "../js/schutz.js?v=d48d14c7";
+import { abfrage } from "../js/schutzabfrage.js?v=d48d14c7";
+import { lageAus, zeigeLage } from "../js/hals.js?v=d48d14c7";
+import { lageName } from "../js/griffbrett.js?v=d48d14c7";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -218,8 +220,7 @@ async function loadSheet() {
   if (!V.sheet.html) inner.appendChild(ende);   // Platz unten (platzUnten)
   neuMessen();
   if (V.part) {
-    V.schritte = K.schritte(V.song, V.part);
-    K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
+    baueSchritte();
     abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
     // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben
     const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
@@ -592,6 +593,22 @@ function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
   if (!still) { $("zusammenfassung").hidden = true; drawCursor(true); zurZeile(); }
 }
 
+function baueSchritte() {
+  V.schritte = K.schritte(V.song, V.part);
+  K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
+}
+// Die Tempi des Lernpfads wurden umgestellt (Popup „Tempo“): die Liste neu bauen; der gewählte Schritt bleibt gewählt, wenn es ihn
+// noch gibt, sonst der nächste offene. Beim freien Üben bleiben Bereich und Tempo, wie sie sind.
+function tempiNeu() {
+  if (V.lauf) stop("Stopp (Tempo geändert)");
+  baueSchritte();
+  const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
+  const s = gleich || K.naechster(V.schritte, K.stand(V.song, V.part));
+  if (V.frei) { V.schritt = s; V.stelle = null; kopf(); return; }
+  waehleSchritt(s, !!gleich, gleich ? V.stelle : null);
+  drawCursor(false);
+}
+
 // „weiter ▶“ und Pedal B; wohin, sagt K.nachSchritt. false: man bleibt im Schritt, weil zuerst noch langsam gilt (steht die
 // Wertung noch aus, entscheidet sich das erst mit ihr, die Antwort ist dann true). nieVonVorn (Pedal): nicht zum ersten Schritt
 function weiterGehen(nieVonVorn = false) {
@@ -603,7 +620,7 @@ function weiterGehen(nieVonVorn = false) {
     const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt, V.stelle);
     if (nieVonVorn && V.schritte.indexOf(V.schritt) + 1 >= V.schritte.length && s === V.schritte[0]) { ging = false; return; }
     if (s !== V.schritt) { waehleSchritt(s); return; }
-    zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen)));
+    zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen), s, V.schritte, st));
     ging = false;
   }, 0);   // wartet nur, wenn eine Wertung wartet
   return ging;
@@ -1137,7 +1154,7 @@ function auswerten(L, bis, live = false) {
 // Eine Aufnahme ist zu Ende: die Abtastwerte sofort behalten (zum Anhören), gewertet wird, sobald alle ihre Blöcke erkannt
 // sind (gleich, wenn nichts aussteht). `lage`: was jetzt gilt – bis dahin kann ein anderer Schritt gewählt oder neu gestartet sein.
 function werten(L) {
-  const lage = { schritt: V.schritt, frei: V.frei, ort: V.schritt && amOrt(), sr: V.mik && V.mik.sr, ana: V.ana, neu: V.neuNr };
+  const lage = { schritt: V.schritt, anzahl: V.schritte.length, frei: V.frei, ort: V.schritt && amOrt(), sr: V.mik && V.mik.sr, ana: V.ana, neu: V.neuNr };
   const roh = behalten(L);
   let fertig = false;
   erkennung.danach(() => { fertig = true; wartetWeg(); abschliessen(L, lage, roh); }, L.bisBlock || 0);
@@ -1285,7 +1302,7 @@ function zusammenfassung(r, L, lage) {
   const istSchritt = lage.schritt && !lage.frei && Math.abs(L.from - lage.ort.from) < 1e-6 && L.to >= lage.ort.to - 1e-6;
   let abz = [];
   if (istSchritt) {
-    K.eintragen(V.song, V.part, lage.schritt, sm.pct, V.schritte.length);
+    K.eintragen(V.song, V.part, lage.schritt, sm.pct, lage.anzahl);
     abz = abzeichenPruefen(sichtbar);
     const b = document.createElement("b"); b.className = "sterne"; b.textContent = K.sternText(sterne(sm.pct)); z.append(b, " ");
   }
@@ -1296,7 +1313,7 @@ function zusammenfassung(r, L, lage) {
     z.append(` · schwierigste Stelle: ${U.taktName(sm.schwersterTakt)} `);
     const b = document.createElement("button"); b.textContent = "üben"; b.className = "klein";
     b.title = "Diesen Takt langsam in Schleife üben";
-    b.onclick = () => { z.hidden = true; V.tempo = Math.round(V.song.tempo * 0.7); V.wiederholen = true; setzeBereich({ from: U.taktGrenze(V.song, sm.schwersterTakt), to: U.taktGrenze(V.song, sm.schwersterTakt + 1) }); };
+    b.onclick = () => { z.hidden = true; V.tempo = TP.langsamTempo(V.song); V.wiederholen = true; setzeBereich({ from: U.taktGrenze(V.song, sm.schwersterTakt), to: U.taktGrenze(V.song, sm.schwersterTakt + 1) }); };
     z.appendChild(b);
   }
   const werte = document.createElement("p"); werte.className = "werte"; werte.textContent = sm.werte; z.append(werte);
@@ -1322,7 +1339,8 @@ function zusammenfassung(r, L, lage) {
 // Ohne `melden` nur abgleichen (beim Öffnen: Nachträgliches, 7.3). → die Meldungen dieses Ereignisses
 function abzeichenPruefen(melden) {
   try {
-    const neu = A.abgleichen(localStorage, new Date(), V.stuecke).neu.filter((n) => /^(stueck|langsam)\./.test(n.id));
+    const r = A.abgleichen(localStorage, new Date(), V.stuecke), neu = r.neu.filter((n) => /^(stueck|langsam|mittel\d)\./.test(n.id));
+    V.stuecke = r.ctx.stuecke;   // mit der Zahl der Tempi: für die Namen der Medaillen („mittel 1“)
     if (!melden) return [];
     V.abzMeldung = A.meldungBehalten(V.abzMeldung, neu, V.stuecke);
     return A.meldungen(neu, V.stuecke);
@@ -1508,7 +1526,11 @@ function popup(btn, fill) {
   if (popOffen === btn) { popupZu(); return; }
   popOffen = btn;
   p.innerHTML = ""; fill(p); p.hidden = false;
-  const r = btn.getBoundingClientRect();
+  popupLegen();
+}
+// An den Knopf legen: am Rechner daneben, mit der Leiste unten darüber – auch neu, wenn sich die Höhe des offenen Popups ändert
+function popupLegen() {
+  const p = $("pop"), r = popOffen.getBoundingClientRect();
   if (LEISTE_UNTEN.matches) { Object.assign(p.style, { left: "8px", right: "8px", top: "auto", bottom: `${window.innerHeight - r.top + 8}px`, maxHeight: `${r.top - 16}px` }); }
   else Object.assign(p.style, { left: `${r.right + 10}px`, right: "auto", bottom: "auto", maxHeight: "", top: `${Math.max(8, Math.min(r.top, window.innerHeight - p.offsetHeight - 10))}px` });
 }
@@ -1528,6 +1550,8 @@ function tempoPop(p) {
   r.oninput = () => set(+r.value);
   box.querySelector("button").onclick = () => set(V.song.tempo);
   p.appendChild(box);
+  // darunter: die Tempi des Lernpfads (oben bleibt: Tempo nur für jetzt)
+  if (V.part) p.appendChild(tempoWahl({ song: V.song, geaendert: () => { tempiNeu(); v.textContent = V.tempo; r.value = V.tempo; }, groesser: popupLegen }));
 }
 
 function schleifePop(p) {

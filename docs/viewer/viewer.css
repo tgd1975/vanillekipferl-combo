@@ -122,7 +122,7 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
 
 /* ---------------------------------------------------------------- Popups */
 .pop { position: fixed; z-index: 10; overflow: auto; background: var(--u-panel); color: var(--u-ink); border: 1px solid var(--u-line); border-radius: 14px;
-  box-shadow: 0 8px 30px rgba(0,0,0,.25); padding: 12px 14px; width: min(340px, calc(100vw - 16px)); }
+  box-shadow: 0 8px 30px rgba(0,0,0,.25); padding: 12px 14px; width: min(340px, calc(100vw - 16px)); max-height: calc(100vh - 16px); }
 .pop h3 { margin: 0 0 8px; font-size: .8rem; text-transform: uppercase; letter-spacing: .6px; color: var(--u-muted); }
 .pop h3.abst { margin-top: 14px; }
 .pop .zeile { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
@@ -136,6 +136,16 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
 .pop .leise { color: var(--u-muted); font-size: .85rem; }
 .pop .warn { color: var(--near-t); font-size: .85rem; }
 .pop details { margin-top: 8px; font-size: .9rem; }
+/* Popup „Tempo“: die Tempi des Lernpfads (tempowahl.js) */
+.tempi-wahl .anzahl .seg { display: inline-flex; border: 1px solid var(--u-line); border-radius: 10px; overflow: hidden; }
+.tempi-wahl .seg button { font: inherit; font-weight: 600; min-width: 44px; padding: 6px 0; border: 0; border-right: 1px solid var(--u-line); background: transparent; color: var(--u-ink); cursor: pointer; }
+.tempi-wahl .seg button:last-child { border-right: 0; }
+.tempi-wahl .seg button.an { background: var(--u-acc); color: var(--auf-akzent); }
+.tempi-wahl .tname { flex: 0 0 5em; white-space: nowrap; }
+.tempi-wahl .tempi-liste input { min-width: 0; }
+.tempi-wahl .tempi-liste b { flex: 0 0 2.2em; text-align: right; }
+.tempi-vorgabe { margin-top: 6px; }
+.tempi-vorgabe:disabled { opacity: .45; cursor: default; }
 .leg { font-weight: 800; }
 .leg.ok { color: var(--ok-t); } .leg.near { color: var(--near-t); } .leg.bad { color: var(--bad-t); }
 
@@ -205,6 +215,18 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .kopfbereich.mit-hals #schrittDavor { grid-row: 3; margin: 2px 0 2px 4px; }
 }
 
+/* quer und breit genug: das Popup „Tempo“ zweispaltig – links das Tempo für jetzt und die Anzahl, rechts je Tempo eine Zeile und darunter „Zurück zur Vorgabe“ */
+@media (max-height: 500px) and (min-width: 600px) {
+  .pop:has(.tempi-wahl) { width: min(680px, calc(100vw - 16px)); display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; column-gap: 22px; align-content: start; }
+  .pop .tempi-wahl { display: contents; }
+  .pop .tempi-wahl > * { grid-column: 1; }
+  .pop .tempi-wahl > h3.abst { margin-top: 6px; }
+  .pop .tempi-wahl > p { margin: 0; }
+  .pop .tempi-wahl > .tempi-liste { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+  .pop .tempi-wahl .tempi-liste .zeile { margin: 0; }
+  .pop .tempi-wahl > .tempi-vorgabe { grid-column: 2; grid-row: 4; justify-self: start; align-self: start; }
+}
+
 /* ---------------------------------------------------------------- Touch: Daumengröße (Leitlinie 3, Konzept Layout)
    Alles Antippbare mindestens 44px hoch, nebeneinanderliegende Knöpfe mit verschiedener Wirkung mindestens 8px Abstand. */
 @media (pointer: coarse) {
@@ -221,6 +243,7 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .pop input[type=checkbox] { width: 22px; height: 22px; flex: none; }
   .pop input[type=range] { min-height: 44px; }
   .pop select { min-height: 44px; }
+  .tempi-wahl .seg button { min-height: 44px; }
   .pop details summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
 }
 [hidden] { display: none !important; }

@@ -555,12 +555,12 @@ test("Übungsseite: prüft nach jeder bewerteten Aufnahme und nach einem Durchga
   const v = lies("docs/viewer/viewer.js");
   assert.match(v, /K\.merkeAnzahl\(V\.song, V\.part, V\.schritte\.length, K\.anzahlTeile\(V\.schritte\)\)/);
   assert.match(v, /K\.eintragen\(V\.song, V\.part, V\.schritt, null, V\.schritte\.length\); abzeichenPruefen\(true\)/, "ohne Mikrofon");
-  assert.match(v, /K\.eintragen\(V\.song, V\.part, lage\.schritt, sm\.pct, V\.schritte\.length\);\s*abz = abzeichenPruefen\(sichtbar\)/, "nach der Aufnahme (mit dem Schritt von ihrem Ende)");
+  assert.match(v, /K\.eintragen\(V\.song, V\.part, lage\.schritt, sm\.pct, lage\.anzahl\);\s*abz = abzeichenPruefen\(sichtbar\)/, "nach der Aufnahme (mit Schritt und Länge der Liste von ihrem Ende)");
   assert.match(v, /\$\("schrittHinweis"\)\.textContent = V\.abzMeldung \|\|/);
   assert.match(v, /A\.meldungBehalten\(V\.abzMeldung, neu, V\.stuecke\)/, "ein Ereignis ohne Neues leert die Meldung nicht");
   assert.match(v, /V\.stuecke = A\.stueckeVon\(liste\)/);
   assert.match(v, /a\.href = "\.\.\/abzeichen\/"/, "Link zur Liste in der Zusammenfassung");
-  assert.match(v, /\.neu\.filter\(\(n\) => \/\^\(stueck\|langsam\)\\\.\/\.test\(n\.id\)\)/, "meldet beide Medaillen der Stimme: im Tempo und langsam");
+  assert.match(v, /\.neu\.filter\(\(n\) => \/\^\(stueck\|langsam\|mittel\\d\)\\\.\/\.test\(n\.id\)\)/, "meldet alle Medaillen der Stimme: je Tempo eine");
   // der Link steht nur in der Zusammenfassung (nach der Aufnahme), nicht in der Schrittzeile
   assert.ok(!/schrittHinweis[^\n]*abzeichen\//.test(v));
   // die Meldung wird bei einem anderen Schritt und bei einem neuen Lauf geleert
