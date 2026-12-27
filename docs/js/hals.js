@@ -1,7 +1,7 @@
 // Lagenfarbe und Gitarrenhals: ein Baustein für Startseite, Übungsseite und Lagentrainer (GESTALTUNG.md 3.5 und 7.8, Farben und
 // Aussehen in ../lage.css). Bei den Stücken steht die Lage in der Kennung der Stimme bzw. des Blatts: `lage<n>` (lage0, lage2,
 // lage5, lage7). Welche Bünde zu einer Lage gehören, sagt griffbrett.js. Ohne Browser bis auf die zwei Helfer am Ende.
-import { FOKUS_LAGEN, MAX_LAGE, lageBuende } from "./griffbrett.js?v=2ad8f7d4";
+import { FOKUS_LAGEN, MAX_LAGE, lageBuende } from "./griffbrett.js?v=d1dea557";
 
 export const HALS_BUND = 12;                  // so weit reicht der Hals auf der Übungsseite und auf den Kacheln
 export const HALS_ZAHLEN = [3, 5, 7, 9, 12];   // außerhalb der Lage nur diese Nummern

@@ -160,7 +160,7 @@ test("Seiten: eine gemeinsame Aufbereitung, Kennungen im HTML, Gerätenamen nie 
   assert.match(e, /\$\("startBtn"\)\.onclick = \(\) => \(an\(\) \|\| unterwegs\(\) \? mikAus\(\) : mikEin\(\)\)/);
   assert.ok(!/^\s*mikEin\(\);/m.test(e), "das Mikrofon geht nie von selbst an");
   assert.match(lies("docs/js/mikrocheck.js"), /diagnoseZeile\(\{/);
-  assert.match(lies("docs/js/mikrocheck.js"), /part\.kind === "clap"\) return \{ onsets: 3, text: "Klatsch dreimal in die Hände\." \}/);
+  assert.match(lies("docs/js/mikrocheck.js"), /part\.kind === "clap"\) return \{ onsets: 3, text: "Mach dreimal ein kurzes Geräusch: Saite zupfen, Taste anschlagen oder klatschen\." \}/);
 });
 
 test("Wege dorthin: Startseite, Übungsseite, Gesangstrainer, Stimmgerät", () => {
