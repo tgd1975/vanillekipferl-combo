@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-128
+Nächste Kennung: TD-130
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -56,6 +56,11 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Tempi je Stück
 
 - [ ] TD-127 - **Tempi je Stück einstellen:** auf der Übungsseite unter 🐢 Tempo je Stück ein bis fünf Tempi mit eigener Geschwindigkeit wählen (Vorgabe wie bisher langsam und im Tempo); der Lernpfad führt durch alle, je Tempo eine Medaille, Sterne bleiben beim Verstellen, PDF und Noten bleiben gleich (Zweig tempi-je-stueck) – Wunsch vom 2026-12-27. *(Tempi je Stück)*
+
+## Lagenübungen
+
+- [ ] TD-128 - **Griffhilfe im Trainer:** bei den Lagenübungen (Morgengruß & Co.) ein aufklappbarer Kasten mit den Griffen von Seite 2 des PDFs für die gewählte Lage, wie die Merkhilfe im Lagentrainer (Zweig lagen-griffhilfe) – Wunsch vom 2026-12-27. *(Tonanzeige und Griffhilfen)*
+- [ ] TD-129 - **Gehörter Ton:** bei den Lagenübungen zuschaltbar, welchen Ton der Trainer gerade erkannt hat (a, a', c …), auch ohne Aufnahme – hilft beim Erarbeiten (Zweig lagen-griffhilfe). *(Tonanzeige und Griffhilfen)*
 
 ## Erledigt
 
