@@ -32,10 +32,10 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Süßer die Glocken
 
 - [ ] TD-110 - **Bass und Melodie gleichzeitig:** der Trainer erkennt bei der Gitarre zwei zugleich gezupfte Töne – sonst zählen in „Süßer die Glocken“ 17 richtig gespielte Stellen als Fehler. *(Süßer die Glocken)*
-- [ ] TD-111 - **Pause am Schluss:** `tools/lied.py` rechnet die Stücklänge bis zum Taktende, auch wenn ein Stück auf einer Pause endet – sonst reicht der letzte Teil über das Stück hinaus. *(Süßer die Glocken)*
 
 ## Erledigt
 
+- [x] TD-111 - **Pause am Schluss:** die Stücklänge reicht jetzt bis zum Ende der letzten Pause, der letzte Teil des Lernpfads liegt im Stück und der Trainer wertet die Pause mit; vorhandene Stücke bauen unverändert (Zweig pause-am-schluss). [2026-12-27]
 - [x] TD-108 - **Lagenfarben und Gitarrenhals:** Jede Lage hat ihre Farbe (0. petrol, II. blau, V. violett, VII. beere) und zeigt ihren Gitarrenhals – auf den Kacheln der Lagenübungen, beim Üben und im Lagentrainer (Zweig lagenfarben). [2026-12-27]
 - [x] TD-102 - **Stufe 3 (Schranke):** `python3 tools/schranke.py` prüft alles Rechenbare in einem Aufruf, merkt Grünes je Stand und stuft den Diff ein (bei „klein“ kein Prüfer, E-2); die Übernahme wiederholt nichts, was schon grün war (Zweig schranke). [2026-12-26]
 - [x] TD-103 - **Stufe 4 (Werkzeuge schneller):** Layout-Prüfung misst gleichzeitig (gemessen 4 statt 21 min), `zu-spaet`- und `rhythmus`-Tests geteilt, ganze Suite und ganze Layout-Prüfung stehen am Rechner an (`node tools/tests.mjs`, `--schnell` in 17 s), `bilder.cjs --geaendert` mit Bogen je Schema; die ganze Suite braucht 63 s statt der angepeilten 45 s (Zweig werkzeuge-schneller). [2026-12-26]

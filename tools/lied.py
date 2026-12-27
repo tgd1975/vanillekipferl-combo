@@ -32,6 +32,9 @@ die Angabe von Saite und Bund, rechnet es den niedrigsten Bund aus, auf dem der 
 wie von Hand an die Note (g'8.\\3\\fr "0", direkt nach der Dauer, vor Bögen). Vorhandene Angaben bleiben; passt eine nicht zum
 Ton, bricht der Bau mit Stimme und Takt ab. Mit --pruefen und --alle wird nicht geschrieben: fehlende Angaben sind ein Fehler.
 
+Die Länge des Stücks (`length` im JSON) reicht bis zum Ende des letzten Tons oder der letzten Pause irgendeiner Stimme (r, R, s):
+Endet das Stück auf einer Pause, zählt sie mit; aufgerundet wird nicht (ein verkürzter Schlusstakt bleibt kurz).
+
 Ein Stück ohne Gesang ist erlaubt (Konzept geschuetzte-stuecke.md, E-7): `melodie` darf eine Instrumentalstimme sein, `text`
 entfällt, die Teile des Lernpfads heißen dann „Takt a–b“. Eine Saitenstimme darf ohne \\N\\fr-Angaben auskommen (E-8): mit
 `bund_in_noten = false` schreibt das Werkzeug nichts in noten.ly und rechnet Saite und Bund für den Trainer wie beim E-Bass
@@ -572,9 +575,9 @@ def staves(st: dict):
 
 
 def parse_notes_file(path: pathlib.Path):
-    """Export -> (Noten {t, d, m, pos, slurStart, slurEnd, tie}, Tempi [(t, Ganze Noten pro Minute)]); pos = (Zeile,
-    Spalte, Datei) des Tons in der Quelle."""
-    notes, by_t, tempi = [], {}, []
+    """Export -> (Noten {t, d, m, pos, slurStart, slurEnd, tie}, Tempi [(t, Ganze Noten pro Minute)], Ende der letzten
+    Pause in ganzen Noten, 0 ohne Pause); pos = (Zeile, Spalte, Datei) des Tons in der Quelle."""
+    notes, by_t, tempi, pausen_ende = [], {}, [], 0.0
     for line in path.read_text().splitlines():
         f = line.split("\t")
         t = round(float(f[0]), 6)
@@ -591,6 +594,8 @@ def parse_notes_file(path: pathlib.Path):
                     n["slurStart"] = True
                 else:
                     n["slurEnd"] = True
+        elif kind == "rest":
+            pausen_ende = max(pausen_ende, round(t + float(f[2]), 6))
         elif kind == "tempo":
             tempi.append((t, float(f[2])))
         elif kind == "grace":
@@ -606,7 +611,7 @@ def parse_notes_file(path: pathlib.Path):
             prev["slurEnd"] = prev.get("slurEnd") or n.get("slurEnd")
             continue
         merged.append(n)
-    return merged, tempi
+    return merged, tempi, pausen_ende
 
 
 def tempo_aus_export(alle_tempi: list, schlag: Fraction) -> int:
@@ -873,7 +878,8 @@ def pruefe_teile(teile: list, takte: int):
 
 
 def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
-    """Notenereignisse aller Stimmen -> (Stimmen fürs JSON, Taktdaten samt Tempo). Fehlende Bundangaben trägt der
+    """Notenereignisse aller Stimmen -> (Stimmen fürs JSON, Taktdaten samt Tempo und `pausen_ende`, dem Ende der
+    letzten Pause in irgendeiner Stimme). Fehlende Bundangaben trägt der
     Bau in noten.ly ein (`schreiben`) oder meldet sie als Fehler."""
     pfad = s["ordner"] / "noten.ly"
     quelle = pfad.read_bytes().decode("utf-8")
@@ -885,21 +891,23 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
     (work / "trainer.ly").write_text(trainer_ly(s))
     lilypond_lauf(lilypond, ["trainer.ly"], s["ordner"], work, "Export der Notenereignisse")
     syllables = lyric_syllables(ly_variable(ly_text, s["text"])) if "text" in s else []
-    parts, alle_tempi, ergaenzungen = [], [], []
+    parts, alle_tempi, ergaenzungen, pausen_ende = [], [], [], 0.0
     for st in s["stimme"]:
         kind = ARTEN[st["art"]]
         if kind == "keys":
             notes = []
             for name, _ in staves(st):
-                gruppe, tempi = parse_notes_file(work / f"trainer-{name}.notes")
+                gruppe, tempi, pause = parse_notes_file(work / f"trainer-{name}.notes")
                 alle_tempi += tempi
+                pausen_ende = max(pausen_ende, pause)
                 for n in gruppe:
                     n["hand"] = name[-2:]
                     notes.append(n)
             notes.sort(key=lambda n: (n["t"], -n["m"]))
         else:
-            notes, tempi = parse_notes_file(work / f"trainer-{st['kennung']}.notes")
+            notes, tempi, pause = parse_notes_file(work / f"trainer-{st['kennung']}.notes")
             alle_tempi += tempi
+            pausen_ende = max(pausen_ende, pause)
         if not notes:
             abbruch(f"{st['name']}: keine Noten in `{st['variable']}`")
         if kind == "voice" or (kind == "harmonica" and syllables and st.get("silben", True)):
@@ -930,9 +938,18 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
             part["range"] = [min(toene), max(toene)]    # Suchbereich der Tonerkennung: das Instrument, nicht nur das Stück
         parts.append(part)
     takt["tempo"] = tempo_aus_export(alle_tempi, takt["beatLength"])
+    takt["pausen_ende"] = pausen_ende
     if any(st["art"] == "saiten" and st["bund_in_noten"] for st in s["stimme"]):
         bundangaben_schreiben(pfad, quelle, ergaenzungen, schreiben)
     return parts, takt
+
+
+def stuecklaenge(parts: list, pausen_ende: float) -> float:
+    """Länge des Stücks in ganzen Noten: bis zum Ende des letzten Tons oder der letzten Pause irgendeiner Stimme. Endet
+    das Stück auf einer Pause, zählt sie also mit; ein verkürzter Schlusstakt (Stück mit Auftakt) bleibt kurz, weil
+    nicht auf ganze Takte aufgerundet wird."""
+    toene = max(n["t"] + n["d"] for p in parts for n in p["notes"])
+    return pausen_ende if pausen_ende > toene + 1e-6 else toene
 
 
 # ---------------------------------------------------------------- Ausgabe (offen oder verschlüsselt)
@@ -1288,7 +1305,7 @@ def bauen(s: dict, docs: pathlib.Path, nur_web: bool, in_stueck_pdf: bool, schre
         tmp = pathlib.Path(tmp)
         parts, takt = export_trainer(lilypond, s, tmp, schreiben)
         melodie = next(p for p in parts if p["id"] == s["melodie"])
-        laenge = max(n["t"] + n["d"] for n in melodie["notes"])
+        laenge = stuecklaenge(parts, takt["pausen_ende"])
         pruefe_teile(s["teile"], sum(1 for nr, _, _ in lochzeile.takte_von(takt, laenge) if nr))
         sheets = export_viewer(lilypond, s, tmp, aus, lochzeilen_bauen(s, parts, takt, laenge, kopf, False))
         karte = f"{kennung}-schuettelei.html"        # je Stück, damit ein zweites Stück die Karte nicht ersetzt
