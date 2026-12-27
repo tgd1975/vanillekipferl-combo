@@ -90,6 +90,11 @@ async function init() {
   try { U.uebernehmeAlte(localStorage); } catch { /* kein Speicher: nichts zu übernehmen */ }
   V.part = V.song.parts.find((p) => p.id === q.get("part")) || null;
   document.body.classList.toggle("mit-stimme", !!V.part);
+  // Gemerkten Stand umschreiben, noch vor dem ersten `await`: „fertig“ (Knopf, Pedal) darf erst danach schreiben können
+  if (V.part) {
+    K.uebernimmEinTeil(V.song, V.part);   // ohne „Teil 1“: sein Ergebnis gehört jetzt „Das ganze Stück“
+    K.uebernimmVerweise(V.song, V.part);   // nichts mehr übersprungen: die Ergebnisse wandern mit den Nummern
+  }
   K.merkeZuletzt(V.song, V.part);   // „weiter üben“ auf der Startseite
   // Kopfleiste: am Handy nur der Name („Sopran“, bei langen Namen der Kurzname der Stimme: „Ukulele“), das Eingeklammerte
   // („Melodie“) und das Stück stehen klein daneben (ab 600px) bzw. im Tooltip und für Vorleser (kopf.css)
@@ -208,8 +213,6 @@ async function loadSheet() {
   neuMessen();
   if (V.part) {
     V.schritte = K.schritte(V.song, V.part);
-    K.uebernimmEinTeil(V.song, V.part);   // ohne „Teil 1“: sein Ergebnis gehört jetzt „Das ganze Stück“
-    K.uebernimmVerweise(V.song, V.part);   // nichts mehr übersprungen: die Ergebnisse wandern mit den Nummern
     K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
     abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
     // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben
@@ -518,7 +521,7 @@ function zeichneWie() {
       const oben = s.oben === undefined ? s.top : s.oben;
       const feld = document.createElement("div"); feld.className = "wie";
       Object.assign(feld.style, { left: `${xa * W}px`, width: `${(xb - xa) * W}px`, top: `${(oben - 0.004) * W}px`, height: `${(s.bottom - oben + 0.016) * W}px` });
-      const text = document.createElement("div"); text.className = "wie-text"; text.textContent = `wie ${wie}`;
+      const text = document.createElement("div"); text.className = "wie-text"; text.textContent = `wie ${wie}`.replace(/(Teil|Teile|Takt) /g, "$1\u00a0").replace(/–/g, "–\u2060");   // bricht nicht im Taktbereich um
       text.style.top = `${(s.lane ? s.lane.top + s.lane.h / 2 : oben - 0.012) * W}px`;
       if (streifen && s.lane) { text.classList.add("daneben"); text.style.width = `${s.lane.x0 * W - 4}px`; }
       else text.style.left = `${xa * W + 2}px`;

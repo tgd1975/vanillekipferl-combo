@@ -235,13 +235,14 @@ export function stand(song, part) {
   if (st.aufbau !== AUFBAU) delete st.n;
   return st;
 }
-// jeTeil: mit der Nummerierung seit 2026-12-27 geschrieben (uebernimmVerweise); ältere Seiten lassen das Feld stehen
-function speichern(song, part, st) { try { localStorage.setItem(key(song, part), JSON.stringify({ ...st, jeTeil: true })); } catch { /* egal */ } }
+function speichern(song, part, st) { try { localStorage.setItem(key(song, part), JSON.stringify(st)); } catch { /* egal */ } }
 
 // Stimmen, die seit 2026-12-27 nicht mehr zusammenlegen, aber notengleiche Teile oder Gruppen haben (Canon Gitarre 1, Milonga):
 // die Nummern dahinter sind gewandert (bei Gitarre 1 war „teil13“ T53–57, jetzt ist es „teil14“). Beim ersten Öffnen der
 // Übungsseite wandern die gespeicherten Ergebnisse an den Schritt mit demselben Bereich; der neu eigene beginnt leer. Zahl der
 // Schritte und Teile im selben Schreibvorgang. Bei allen anderen Stimmen bleibt der Stand unberührt.
+// Die Marke `jeTeil` („Nummern wie seit 2026-12-27“) setzt nur diese Funktion, auch in einen frischen Stand: die Übungsseite
+// ruft sie beim Öffnen auf, bevor irgendetwas anderes schreibt – so wird nie zweimal und nie ein neuer Stand verschoben.
 export function uebernimmVerweise(song, part) {
   const alt = schritte(song, part, { immerZusammen: true }), neu = schritte(song, part);
   if (alt.length === neu.length) return;
@@ -256,7 +257,7 @@ export function uebernimmVerweise(song, part) {
     delete st.schritte[s.id];
   }
   Object.assign(st.schritte, gewandert);
-  st.n = neu.length; st.aufbau = AUFBAU; st.nTeile = anzahlTeile(neu);
+  st.n = neu.length; st.aufbau = AUFBAU; st.nTeile = anzahlTeile(neu); st.jeTeil = true;
   speichern(song, part, st);
 }
 

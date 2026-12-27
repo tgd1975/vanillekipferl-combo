@@ -6,7 +6,7 @@ import { stuecke } from "./stuecke.mjs";
 import { bereichAnfang, taktGrenze } from "../docs/js/uebung.js";
 import { mitKopfhoerern, schritte, stand, standText, eintragen, geschafft, naechster, nachSchritt, zuerstLangsamText, gruppen, TEILE_STAND, AUFBAU, merkeAnzahl,
   eintraege, verweisText, stelleLabel, stellenName, davorText, anStelle, anzahlTeile, platz, vorSchritt, einTeil, uebernimmEinTeil,
-  gleichText, blattVerweise, uebernimmVerweise } from "../docs/js/kurs.js";
+  gleichText, blattVerweise, uebernimmVerweise, setzeFertig } from "../docs/js/kurs.js";
 
 const song = JSON.parse(readFileSync(new URL("../docs/songs/stille-nacht.json", import.meta.url)));
 const part = (id) => song.parts.find((p) => p.id === id);
@@ -497,6 +497,21 @@ test("Alter Stand: wo nicht mehr zusammengelegt wird, wandern die Sterne mit den
     uebernimmVerweise(canonartig, e);
     const s = stand(canonartig, e).schritte;
     assert.deepEqual([s["teil2-langsam"].best, s["teil5-langsam"], s["teil6-langsam"].best], [81, undefined, 96]);
+  });
+});
+
+test("Alter Stand: was vor dem Wandern schreibt („fertig“ per Knopf oder Pedal), schaltet es nicht ab", () => {
+  const { song: k, part: p } = achtTeile(), key = `vk.kurs.${k.id}.${p.id}`;
+  mitSpeicher((sp) => {
+    sp.set(key, JSON.stringify({ teile: TEILE_STAND, schritte: { "teil5-langsam": R(96) } }));
+    setzeFertig(k, p, true);
+    assert.equal(stand(k, p).jeTeil, undefined);
+    uebernimmVerweise(k, p);
+    const st = stand(k, p);
+    assert.deepEqual([st.schritte["teil5-langsam"], st.schritte["teil8-langsam"].best, st.fertig], [undefined, 96, true]);
+    const roh = sp.get(key);
+    uebernimmVerweise(k, p);
+    assert.equal(sp.get(key), roh);
   });
 });
 
