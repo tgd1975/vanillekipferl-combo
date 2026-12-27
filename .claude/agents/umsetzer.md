@@ -32,15 +32,17 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
 2. Umsetzen. Erzeugte Dateien (`pdf/`, `docs/songs/`, `docs/viewer/svg/`, `docs/noten/`,
    `docs/viewer/<kennung>-schuettelei.html`, die Stück-Blöcke in `docs/index.html` zwischen `stuecke:anfang` und
    `stuecke:ende`) nie von Hand ändern – Quelle ändern und bauen.
-3. **Testläufe:** Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (`node tools/tests.mjs <Dateien>`,
-   sonst `node tools/tests.mjs --schnell`), bei einem Stück die über alle Stücke mit `VK_NUR` (unten, „Ein neues Stück
-   anlegen“, Schritt 4). **Vor dem Bericht läuft einmal die Schranke**, `python3 tools/schranke.py`, auf dem committeten
-   Stand, den du meldest – nach dem Ansehen der Bilder und auch dann, wenn `docs/` unberührt bleibt. Sie prüft Stempel,
-   `TODO.md`, Übernehmbarkeit nach `main`, die Tests (ganze Suite, außer der Diff kann die langsamen nicht berühren), bei
-   Noten den Neubau-Vergleich, bei der Seite das Layout der berührten Seiten, und stuft den Diff ein (`klein` oder
-   `größer`). Ihr Block „Für den Bericht“ kommt wörtlich in den Bericht. Nach jedem weiteren Commit (eigene Korrektur,
-   Befunde der Regie, Merge von `main`) noch einmal; am unveränderten grünen Stand antwortet sie in Sekunden. Rot: beheben.
-   „Nicht prüfbar“: im Bericht sagen, was und warum.
+3. **Testläufe:** Es laufen nur die Testdateien, die zur Änderung gehören (`node tools/tests.mjs <Dateien>`,
+   findest du keine Zuordnung: `node tools/tests.mjs --schnell`), bei einem Stück die über alle Stücke mit `VK_NUR` (unten,
+   „Ein neues Stück anlegen“, Schritt 4). **Die volle Schranke läuft bei dir nicht:** Die Regie lässt sie neben dem Prüfer
+   laufen, und die Übernahme prüft den gemergten Stand. Vor dem Bericht rufst du nur
+   `python3 tools/schranke.py --einstufung` auf dem committeten Stand auf, den du meldest (Sekunden: Stempel, `TODO.md`,
+   Übernehmbarkeit und die Einstufung `klein` oder `größer`; Tests, Neubau und Layout laufen dabei nicht). Ihr Block „Für
+   den Bericht“ kommt wörtlich in den Bericht, dazu die Testdateien, die grün waren. Nach Befunden und nach `git merge
+   main` genauso: betroffene Tests, committen, `--einstufung`.
+   **Ausnahme – die volle Schranke** (`python3 tools/schranke.py`, ihr Block in den Bericht, Rotes beheben, nach jedem
+   weiteren Commit noch einmal): wenn der Auftrag sie verlangt (Workflows `neues-stueck` und `film-aendern`, sie führen
+   selbst nichts aus) und bei jedem Auftrag zum Film (Skill `film-drehen`). „Nicht prüfbar“: sagen, was und warum.
    **Im Zweig wird nicht gestempelt** (`tools/stempel.py` nicht ausführen; das macht `tools/uebernehmen.py` auf `main`):
    vorhandene `?v=` bleiben stehen, neue Verweise unter `docs/` schreibst du ohne. Nur wenn ein neuer `import` in der
    Vorschau dieselbe Modul-Instanz braucht wie die anderen, nimmst du das `?v=` der Nachbarzeile mit (nach einem Merge
@@ -58,11 +60,11 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
    Zuschreibungszeile, die dir die Umgebung vorgibt. `README.md` und das Konzept („Umgesetzt am …“, Abweichungen) gehen
    im selben Zweig mit. **`TODO.md` fasst du nicht an** (zwei Zweige kollidierten dort immer): den Text deiner erledigten
    Zeile lieferst du im Bericht, die Regie hakt sie beim Übernehmen ab; neue Zeilen nennst du ebenfalls dort.
-6. Ist `main` inzwischen weiter: `git merge main` im Worktree (kein Rebase, auch danach nicht stempeln). Kollidiert eine
-   Zeile nur wegen eines `?v=`, nimm den Stempel von `main` (neue Verweise bleiben ohne). Am besten vor der
-   Schranke; lief sie schon, läuft sie danach noch einmal.
-7. **Halt – Bericht, dann Ende.** Sobald die Schranke aus Schritt 3 grün ist (oder nach zwei erfolglosen Reparaturen rot), meldest du
-   und hörst auf. Nicht in `main` mergen, nicht pushen, den Worktree stehen lassen.
+6. `git merge main` im Worktree nur, wenn die Übernahme sonst einen Konflikt hätte (Zeile „Übernahme“ rot) oder dein
+   Schritt etwas von `main` braucht (kein Rebase, auch danach nicht stempeln). Kollidiert eine Zeile nur wegen eines `?v=`,
+   nimm den Stempel von `main` (neue Verweise bleiben ohne).
+7. **Halt – Bericht, dann Ende.** Sobald die Tests aus Schritt 3 grün sind und der Stand eingestuft ist (oder nach zwei
+   erfolglosen Reparaturen rot), meldest du und hörst auf. Nicht in `main` mergen, nicht pushen, den Worktree stehen lassen.
 8. Die Regie setzt dich mit einer Nachricht fort: Befunde (beheben, committen, wieder Halt) oder das Ende.
 
 ## Ein neues Stück anlegen
@@ -98,7 +100,7 @@ Entscheidungen des Besitzers stehen im Auftrag und gehören ins README des Stüc
      node tools/tests.mjs tests/{stuecke,trainer,kurs,ueberlappung,schnelle-noten,liste,geschuetzt}.test.mjs
    ```
 
-   Vor dem Bericht die Schranke (Ablauf, Schritt 3). Danach auf der Seite ansehen mit
+   Vor dem Bericht Ablauf, Schritt 3 (Einstufung bzw. im Workflow die Schranke). Danach auf der Seite ansehen mit
    `node tools/bilder.cjs <kennung> --ziel <Scratchpad>/bilder-<kurzname>` (Startseite mit dem Block, je eine Stimme jeder Art, hell
    und dunkel; geschützt mit `--docs <Scratchpad>/seite/docs`).
 5. **Was Werkzeug oder Trainer nicht können**, meldest du eigens: eine neue Taktart oder Stimmenart, Anschläge dichter als
@@ -215,7 +217,8 @@ Geändert: <ein bis fünf Zeilen>
 Abweichungen vom Auftrag: <keine | was und warum>
 Erledigt: <TD-n: Text der erledigten Zeile, etwa „**Stufe 5 (Klavier-Tonhöhe):** was daraus wurde (Zweig klavier-tonhoehe).“ | keine Zeile>
 Neu für TODO.md: <nichts | je Zeile: Abschnitt und Text ohne Kennung; nachzuziehende Links: alt -> neu>
-Geprüft: <der Block „Für den Bericht“ der Schranke, wörtlich>; Diff ohne Stempel-Änderung; nicht prüfbar: <was>
+Geprüft: <Testdateien, grün>; <der Block „Für den Bericht“ von `--einstufung` (Ausnahme: der Schranke), wörtlich>;
+          Diff ohne Stempel-Änderung; nicht prüfbar: <was>
 Fehlt dem Trainer: <nichts | was, Stimme, Takt, roter Test>   (nur bei einem neuen Stück)
 Bilder: <Pfade> (hell und dunkel), Stand <Commit>
 Für den Besitzer zum Ausprobieren: <keine | was, mit welcher Stimme>

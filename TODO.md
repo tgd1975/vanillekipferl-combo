@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-125
+Nächste Kennung: TD-130
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,12 +8,12 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-125 - **Neustart in Firefox und mit dem Pedal ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=sopran genau dann neu starten, wenn das Blatt am Zeilenende weiterrollt – steht die Zeile, bei der es losgeht, gleich wieder oben? Bisher nur in Chrome geprüft. *(Auslastung)*
 - [ ] TD-115 - **Gleicher Resttakt bei „Stille Nacht“?** Deine Faustregel (bleibt am Schluss nur ein Takt, kommt er zum letzten Teil) gilt ab jetzt für neue Stücke. „Stille Nacht“ endet mit T9–11 und T11–12; nach der Regel wäre es ein Teil T9–12, also fünf statt sechs Teile, die Sterne der letzten zwei Teile fielen weg, und der Film zeigt noch sechs. Sag „Stille Nacht auch“ oder „bleibt so“. *(Canon Gitarre 1)*
 - [ ] TD-116 - **Canon Gitarre 2 anschauen:** https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=canon&part=gitarre2 – gleiche Teile sind dort noch zusammengelegt (11 Schritte), die Takte dazu im Blatt grau mit „wie Teil 1 (T1–5)“. Passt das so, oder soll auch dort jeder Teil ein eigener Schritt sein? Dasselbe gilt für die Schüttelei. *(Canon Gitarre 1)*
 - [ ] TD-112 - **„Süßer die Glocken“ mit der Gitarre ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=suesser-die-glocken&part=gitarre – Takte 1–4 und 7–10 aufnehmen, einmal richtig, einmal einen Akkord absichtlich falsch, einmal einen ausgelassen; dazu den letzten Teil mit abgedämpftem Schluss. Erkennt der Trainer Bass und Melodie zugleich, passt Achtel = 45 als Tempo, stimmt das Notenbild mit deinem Blatt überein? Bisher nur mit künstlichen Aufnahmen geprüft; was stört, mit „Protokoll kopieren“ in den Chat. *(Süßer die Glocken)*
 - [ ] TD-113 - **Satz fürs Handbuch bestätigen:** „Zupfst du Bass und Melodie zugleich, zählt das als ein Anschlag: richtig ist er, wenn einer der Töne stimmt – ob der andere fehlt, hört der Trainer nicht.“ – im Chat „Satz passt“ oder dein Wortlaut, dann kommt er zur Rückmeldung (docs/handbuch/rueckmeldung.html). *(Süßer die Glocken)*
 - [ ] TD-109 - **Lagenfarben am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ Morgengruß in zwei, drei Lagen öffnen (hochkant und quer), dann im Lagentrainer https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ die Lage wechseln – sind die Lagen beim Üben jetzt gut auseinanderzuhalten, hilft der Hals unter der Kopfleiste, sind seine Zahlen quer noch lesbar? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Lagenfarben)*
-- [ ] TD-107 - **Gleich noch einmal aufnehmen: Blatt zurück zum Anfang rollen?** Drückt man nach einer Aufnahme sofort wieder ⏺ Aufnehmen, bleibt das Blatt unten stehen; am Handy quer ist die erste Zeile dann beim Einzählen nicht zu sehen (schon länger so). Sag in einem Chat hier „Neustart beheben“ oder „bleibt so“. *(Lernpfad)*
 - [ ] TD-106 - **Pausen und Rhythmus mit echter Gitarre und Stimme ausprobieren:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=gitarre (und eine Gesangsstimme, z. B. part=alt1) ganz aufnehmen, einmal mit abgedämpfter Saite in der Pause (Takt 10), einmal mit durchklingender – wird die Pause richtig erkannt, ist das Ausklingen zu streng oder zu mild, passen „eine … zu spät“ und das Ergebnis zum Gefühl? Bisher nur mit künstlichen Aufnahmen und gefälschtem Mikrofon geprüft; was stört, mit „Protokoll kopieren“ in den Chat. *(Rhythmus und Pausen)*
 - [ ] TD-92 - **Einstellungsseite und Stimmgerät mit den echten Mikrofonen ausprobieren:** nach dem Veröffentlichen https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ und https://tgd1975.github.io/vanillekipferl-combo/docs/stimmen/ am Rechner und am Handy – steht nach „🎤 Mikrofon an“ das richtige Mikrofon da, klappt der Wechsel aus der Liste, kommt nach dem Abstecken „ist nicht da – es läuft …“, ist unter „Technik“ ein Filter rot? Dazu: Mikrofon abstecken, einschalten, wieder anstecken, neu einschalten – läuft wieder das gewählte? Was stört, mit „Kopieren“ in den Chat. Bisher nur mit gefälschtem Mikrofon im Chrome ohne Fenster geprüft. *(Einstellungsseite)*
 - [ ] TD-89 - **Verzögerung neu messen, dann Canon noch einmal aufnehmen:** sobald online, im Mikro-Check Schritt 4 neu messen (Kopfhörer ans Mikrofon halten geht), dann Canon in D, Gitarre 1, Teil 1 langsam aufnehmen; ist noch etwas falsch (vor allem „fis“ statt fis'), gleich danach unter ⋯ Mehr „Aufnahme speichern (WAV)“, dann „Protokoll kopieren“ in den Chat – bisher nur mit künstlichen Aufnahmen geprüft. *(Tonerkennung Canon)*
@@ -45,12 +45,26 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Schneller arbeiten
 
-- [ ] TD-122 - **Schranke seltener:** die volle Prüfung läuft einmal, bei der Übernahme oder gleichzeitig mit dem Prüfer; nach kleinen Korrekturen nur die betroffenen Tests (konzept/erledigt/schneller-arbeiten.md) – beim Lernpfad gingen 14 von 37 min dafür drauf. *(Schneller arbeiten)*
-- [ ] TD-123 - **Neue Dateien beim Versionsstempel:** die Übernahme kommt damit zurecht, wenn ein Zweig dem Stempel Dateien hinzufügt – bei den Lagenfarben brach sie ab. *(Schneller arbeiten)*
 - [ ] TD-124 - **Vergleichswerkzeug für den Trainer:** ein Befehl bewertet alle Stücke vorher und nachher, in mehreren Tempi und auf allen Kernen – bei TD-110 gingen rund 100 min für selbst geschriebene Klangversuche drauf. *(Schneller arbeiten)*
+
+## Lagentrainer
+
+- [ ] TD-126 - **Hals beim Griffbrett:** der Gitarrenhals mit den hellen Bünden steht im Lagentrainer direkt über dem Griffbrett statt unter der Kopfleiste, mit Linien zum großen Ausschnitt; oben bleibt die Lagenfarbe – beim Rätsel schaut man in die Mitte, nicht an den oberen Rand. *(Hals beim Griffbrett)*
+
+## Tempi je Stück
+
+- [ ] TD-127 - **Tempi je Stück einstellen:** auf der Übungsseite unter 🐢 Tempo je Stück ein bis fünf Tempi mit eigener Geschwindigkeit wählen (Vorgabe wie bisher langsam und im Tempo); der Lernpfad führt durch alle, je Tempo eine Medaille, Sterne bleiben beim Verstellen, PDF und Noten bleiben gleich (Zweig tempi-je-stueck) – Wunsch vom 2026-12-27. *(Tempi je Stück)*
+
+## Lagenübungen
+
+- [ ] TD-128 - **Griffhilfe im Trainer:** bei den Lagenübungen (Morgengruß & Co.) ein aufklappbarer Kasten mit den Griffen von Seite 2 des PDFs für die gewählte Lage, wie die Merkhilfe im Lagentrainer (Zweig lagen-griffhilfe) – Wunsch vom 2026-12-27. *(Tonanzeige und Griffhilfen)*
+- [ ] TD-129 - **Gehörter Ton:** bei den Lagenübungen zuschaltbar, welchen Ton der Trainer gerade erkannt hat (a, a', c …), auch ohne Aufnahme – hilft beim Erarbeiten (Zweig lagen-griffhilfe). *(Tonanzeige und Griffhilfen)*
 
 ## Erledigt
 
+- [x] TD-122 - **Schranke seltener:** der Umsetzer stuft nur noch ein (`schranke.py --einstufung`, eine halbe Sekunde), die Regie lässt die volle Schranke neben dem Prüfer laufen, die Übernahme prüft den gemergten Stand (Zweig schranke-seltener). [2026-12-27]
+- [x] TD-123 - **Neue Dateien beim Versionsstempel:** neue Einträge in den Listen von `tools/stempel.py` kommen bei der Übernahme durch; fehlende Einträge oder anderer Code bleiben rot (Zweig schranke-seltener). [2026-12-27]
+- [x] TD-107 - **Gleich noch einmal aufnehmen: Blatt zurück zum Anfang rollen?** Ja, immer: bei jedem Start und beim Zurücksetzen der Stelle steht die Zeile wieder oben, auch wenn das Blatt am Zeilenende schon weitergerückt war (Zweig blatt-zuruecksetzen). [2026-12-27]
 - [x] TD-114 - **Nichts überspringen:** jeder Teil und jede Gruppe ist ein eigener Schritt an seiner Stelle (Canon in D, Gitarre 1: T49–53 ist Teil 13, mit „Dieselben Noten wie Teil 2 (T5–9)“); zusammengelegt wird nur noch, wo mehr als die Hälfte schon vorkam (Canon Gitarre 2, Schüttelei), und dort steht es auch im Notenblatt. Die Sterne von Canon Gitarre 1 und Milonga wandern mit (Zweig nichts-ueberspringen). [2026-12-27]
 - [x] TD-77 - **Ersten echten Lauf der Action ansehen:** grün mit allen Tests aus Stufe 1 (Neues früh erkennen), 7 min, beim Stück „Süßer die Glocken“ (konzept/erledigt/neues-stueck-schneller.md, Abschnitt 7). [2026-12-27]
 - [x] TD-110 - **Bass und Melodie gleichzeitig:** zugleich gezupfte Töne zählen als ein Anschlag, jeder der Töne ist richtig; dafür liest der Trainer die Töne je Anschlag aus dem Spektrum (konzept/erledigt/trainer.md, 6.3, Zweig bass-und-melodie). [2026-12-27]
