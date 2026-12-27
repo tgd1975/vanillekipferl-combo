@@ -6,24 +6,24 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=f96eeae7";
-import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=f96eeae7";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=f96eeae7";
-import { mikroCheck } from "../js/mikrocheck.js?v=f96eeae7";
-import { wachHalter } from "../js/wach.js?v=f96eeae7";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=f96eeae7";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=f96eeae7";
-import * as A from "../js/abzeichen.js?v=f96eeae7";
-import * as K from "../js/kurs.js?v=f96eeae7";
-import * as WD from "../js/wiedergabe.js?v=f96eeae7";
-import * as ST from "./streifen.js?v=f96eeae7";
-import * as U from "../js/uebung.js?v=f96eeae7";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=f96eeae7";
-import * as L from "../js/liste.js?v=f96eeae7";
-import * as S from "../js/schutz.js?v=f96eeae7";
-import { abfrage } from "../js/schutzabfrage.js?v=f96eeae7";
-import { lageAus, zeigeLage } from "../js/hals.js?v=f96eeae7";
-import { lageName } from "../js/griffbrett.js?v=f96eeae7";
+import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=07551473";
+import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=07551473";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=07551473";
+import { mikroCheck } from "../js/mikrocheck.js?v=07551473";
+import { wachHalter } from "../js/wach.js?v=07551473";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=07551473";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=07551473";
+import * as A from "../js/abzeichen.js?v=07551473";
+import * as K from "../js/kurs.js?v=07551473";
+import * as WD from "../js/wiedergabe.js?v=07551473";
+import * as ST from "./streifen.js?v=07551473";
+import * as U from "../js/uebung.js?v=07551473";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=07551473";
+import * as L from "../js/liste.js?v=07551473";
+import * as S from "../js/schutz.js?v=07551473";
+import { abfrage } from "../js/schutzabfrage.js?v=07551473";
+import { lageAus, zeigeLage } from "../js/hals.js?v=07551473";
+import { lageName } from "../js/griffbrett.js?v=07551473";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
