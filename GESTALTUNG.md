@@ -263,7 +263,9 @@ Wahl, `.seg`, zählen als ein Bedienelement). Jedes Stylesheet hat dafür am End
 Kopfleiste nimmt `--kz`. Fließtext-Links im Handbuch sind ausgenommen. Gemessen mit `tools/layout-pruefen.cjs`. Ein Link mitten in
 einer kurzen Zeile (Metazeile eines Stücks, „Satz: …“) bekommt nur senkrechten Innenabstand am inline-Element: die Tippfläche wird
 44px hoch, keine Zeile verschiebt sich. Im Werkzeug zählt bei der ersten Kachelreihe der Startseite der Platz der Abzeichen-Reihe
-mit höchstens 80px nicht mit (sie steht nach E-7 des Konzepts Abzeichen zwischen „Weiter üben“ und Inhaltsangabe).
+mit höchstens 80px nicht mit (sie steht nach E-7 des Konzepts Abzeichen zwischen „Weiter üben“ und Inhaltsangabe). Ebenso
+zählt seit 2026-12-28 der Teil „Frühere Jahre“ der Inhaltsangabe mit höchstens 80px nicht mit, bei der ersten Kachelreihe und
+bei den zwei Bildschirmhöhen des obersten Stücks: alle Stücke stehen einzeln in der Liste (Entscheidung des Besitzers).
 
 Auf der Startseite ist `.btn.primary` in beiden Schemata Akzent-Fläche mit `--auf-akzent`; die dunkle Regel für `.btn` gilt nur für
 `.btn:not(.primary)` (sonst schlüge ihre höhere Spezifität die Fläche; geprüft in `tests/kontrast.test.mjs`).
@@ -302,7 +304,9 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
 - **Startseite, Aufbau**: Titel → „Weiter üben“ (nur nach dem ersten Üben) → Film-Block → Abzeichen-Reihe → Inhaltsangabe → Gruppen. Die Inhaltsangabe
   (`nav.inhalt`) hat drei Kästchen nebeneinander, auch am Handy: Rand oben 4px in der Farbe der Gruppe, Titel als kleine
   Großbuchstaben (keine Tippfläche), darunter die Einträge als Sprunglinks (auf Touch 44px hoch); die Stücke trägt das Skript
-  aus den Stück-Blöcken ein. Unter „Werkzeuge“ stehen auch „Einführungsfilm“ und „Hilfe“ (Handbuch). Am Handy richten sich
+  aus den Stück-Blöcken ein (`docs/js/inhalt.js`): zuerst die dieses Jahres mit Kurztitel; gibt es frühere, darunter die
+  kleine Zwischenüberschrift „Frühere Jahre“ (`.inh-unter`: gedämpft, feine Linie darüber, keine Tippfläche) und je Stück
+  „Kurztitel (Jahr)“. Ein Sprungziel in „Frühere Jahre“ klappt den Aufklapper selbst auf. Unter „Werkzeuge“ stehen auch „Einführungsfilm“ und „Hilfe“ (Handbuch). Am Handy richten sich
   die Spalten nach dem Inhalt, lange Wörter haben weiche Trennstellen (`&shy;`). Jede Gruppe (`div.gruppe.gr-…` mit `h2.gruppe-titel`, Linie bis zum Rand) hält ihre Karten; jede
   Karte darin hat links 5px Rand in der Gruppenfarbe. Reihenfolge: Stücke, Trainer (Gesangstrainer, Lagentrainer, Notenlesetrainer), Werkzeuge
   (Stimmgerät, „Welche Stimmlage habe ich?“, Einstellungen). Ein kleines Werkzeug ohne Auswahl ist eine **kompakte Karte** (`.song.kompakt`):

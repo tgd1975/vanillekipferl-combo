@@ -1,6 +1,6 @@
 # Konzept: Neues Stück anlegen
 
-Stand: 2026-12-21 · Status: **umgesetzt** (Stufen 1–6, TD-16 bis TD-21, Probelauf TD-25, 2026-12-21) · betrifft
+Stand: 2026-12-27 · Status: **umgesetzt** (Stufen 1–6, TD-16 bis TD-21, Probelauf TD-25, 2026-12-21) · betrifft
 `stille-nacht-heilige-nacht-2026/build.py`, `tools/`, `docs/index.html`, `docs/viewer/`, `docs/js/kurs.js`,
 `docs/js/bewertung.js`, `docs/js/synth.js`, `docs/gesang/gesang.js`, `docs/handbuch/`, `tests/`, `.claude/`
 (Skills, Agenten, Workflows)
@@ -195,7 +195,9 @@ Gitarre und Klavier, die für sich üben.
 - Der Übe-Hinweis („Du übst am Notenblatt: Schritt für Schritt, Teil für Teil …“) *(entfällt – Layout E-9 hat ihn gestrichen, Stufe 3 setzt ihn nicht wieder ein)* steht einmal über allen Stücken,
   gleich unter der Überschrift der Seite (E-12 (Übe-Hinweis)).
 - Stücke des neuesten Jahrs stehen offen oben, in der Reihenfolge aus `lied.toml`. Stücke früherer Jahre liegen
-  darunter eingeklappt unter „Frühere Jahre“.
+  darunter eingeklappt unter „Frühere Jahre“. *(Ergänzt 2026-12-27, TD-121:)* Die Inhaltsangabe oben nennt in der Spalte
+  „Stücke“ auch sie, immer sichtbar unter der Zwischenüberschrift „Frühere Jahre“ als „Kurztitel (Jahr)“; ein Sprung zu einem
+  davon klappt den Aufklapper auf (`docs/js/inhalt.js`).
 - Ein neues Stück erscheint, sobald es veröffentlicht ist – ohne Entwurfsstufe (E-7 (Veröffentlichen)).
 - Der Satz beim Gesangstrainer lautet künftig (E-11 (Satz Gesangstrainer)): „Mit Sequenzen vom Anfänger bis zum
   Hobbychor, den Tönen deiner Stimme in einem unserer Lieder der Reihe nach, oder frei singen und sehen, welcher Ton
