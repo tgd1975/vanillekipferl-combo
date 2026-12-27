@@ -14,6 +14,7 @@ Notensätze der Familien-Weihnachtsband.
 | Die Spieluhr (Gitarre solo, Lagenübung in der 0., II., V. und VII. Lage, Komponist Ali; nur für die Combo) | `spieluhr-2026/` im privaten Repo (kein Link) |
 | Abendlied (Gitarre solo, Lagenübung in der 0., II., V. und VII. Lage, Komponist Ali; nur für die Combo) | `abendlied-2026/` im privaten Repo (kein Link) |
 | Über die Brücke (Gitarre solo, Lagenübung in der 0., II., V. und VII. Lage, Komponist Ali; nur für die Combo) | `ueber-die-bruecke-2026/` im privaten Repo (kein Link) |
+| Süßer die Glocken nie klingen (Gitarre solo; nur für die Combo) | `suesser-die-glocken-2025/` im privaten Repo (kein Link) |
 
 Jeder Ordner enthält die Notensatz-Quelle (LilyPond, `.ly`), die Stückbeschreibung `lied.toml` und die fertigen PDFs
 unter `pdf/`. Die Besetzung der Combo steht einmal in [`besetzung.toml`](besetzung.toml) (Lagen je Gesangsstimme,
