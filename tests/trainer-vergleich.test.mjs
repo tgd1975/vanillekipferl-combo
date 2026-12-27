@@ -3,12 +3,13 @@
 // der eine Grenze verstellt ist.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { abschnitte, abstand, faelleFuer, vergleiche } from "../tools/trainer-vergleich-kern.mjs";
+import { aufraeumen } from "../tools/trainer-vergleich.mjs";
+import { EINSTELLUNGEN, abschnitte, abstand, faelleFuer, vergleiche } from "../tools/trainer-vergleich-kern.mjs";
 
 const WURZEL = fileURLToPath(new URL("..", import.meta.url));
 const urteil = (u, stufe = u === "ok" ? "ok" : "bad") => ({ urteil: u, stufe, zeichen: "", hinweis: u });
@@ -57,6 +58,93 @@ test("Fälle: beide Enden des Reglers, liegende Saiten nur wo etwas klingt, mehr
     const gedeckt = [...new Map(f.map((x) => [x.von, x.bis])).entries()].sort((a, b) => a[0] - b[0]);
     assert.equal(gedeckt[0][0], 0);
     gedeckt.forEach(([, bis], i) => assert.equal(bis, gedeckt[i + 1]?.[0] ?? 40));
+    // richtig und im Originaltempo gespielt wird jede Stelle – nicht nur, was der Reihe nach bei „rein“ landet
+    const rein = f.filter((x) => x.art === "rein" && x.faktor === 1).sort((a, b) => a.von - b.von);
+    assert.equal(rein[0].von, 0);
+    rein.forEach((x, i) => assert.equal(x.bis, rein[i + 1]?.von ?? 40));
+  }
+});
+
+/* Womit docs/viewer/viewer.js den Analysator einstellt: {Name: Funktion}. Gelesen werden die Zuweisungen dort, gleich ob der
+ * Analysator direkt angelegt wird oder ein Objekt mit den Einstellungen an eine Zwischenschicht geht (erkennung.neu({…})). */
+function klammer(text, ab) {   // von der öffnenden Klammer bei `ab` bis zu ihrem Ende
+  for (let i = ab, tief = 0; i < text.length; i++) {
+    if ("({[".includes(text[i])) tief++;
+    else if (")}]".includes(text[i]) && !--tief) return text.slice(ab + 1, i);
+  }
+  return "";
+}
+
+function einstellungenDerSeite(viewer, kern = "") {
+  const gefunden = new Map(), funktion = (wert) => wert?.match(/^\s*([A-Za-z_]\w*)\(/)?.[1] ?? null;
+  const code = (text) => text.replace(/\/\/[^\n]*/g, "");
+  viewer = code(viewer);
+  for (const m of viewer.matchAll(/V\.ana\s*=\s*(?:new\s+Analysator|[\w.]+)\(\s*(?=\{)/g)) {
+    const teile = [""];
+    let tief = 0;
+    for (const z of klammer(viewer, m.index + m[0].length)) {
+      if ("({[".includes(z)) tief++; else if (")}]".includes(z)) tief--;
+      if (z === "," && !tief) teile.push(""); else teile[teile.length - 1] += z;
+    }
+    for (const t of teile.map((t) => t.trim()).filter(Boolean)) {
+      const [, name, wert] = t.match(/^(\w+)\s*(?::\s*([^]*))?$/) || [null, t];
+      gefunden.set(name, funktion(wert));
+    }
+  }
+  for (const m of viewer.matchAll(/V\.ana\.(\w+)\s*=(?!=)\s*([^\n]*)/g)) gefunden.set(m[1], funktion(m[2]));
+  for (const m of viewer.matchAll(/V\.ana\.set(\w)(\w*)\(/g)) gefunden.set(m[1].toLowerCase() + m[2], null);
+  // eine Zwischenschicht darf selbst nichts dazustellen, was hier niemand kennt
+  const anlegen = code(kern).match(/function anlegen\([^]*?\)\s*\{/);
+  if (anlegen) {
+    const rumpf = klammer(code(kern), anlegen.index + anlegen[0].length - 1);
+    for (const m of rumpf.matchAll(/\ba\.(?:set(\w)(\w*)\(|(\w+)\s*=(?!=))/g)) {
+      const name = m[3] ?? m[1].toLowerCase() + m[2];
+      if (!gefunden.has(name)) gefunden.set(name, null);
+    }
+  }
+  gefunden.delete("sr");
+  return Object.fromEntries(gefunden);
+}
+
+test("Einstellungen: der Vergleich stellt den Analysator so ein wie die Übungsseite", () => {
+  const lies = (p) => (existsSync(join(WURZEL, p)) ? readFileSync(join(WURZEL, p), "utf8") : "");
+  const seite = einstellungenDerSeite(lies("docs/viewer/viewer.js"), lies("docs/js/erkenner-kern.js"));
+  assert.ok(seite.range, "wie docs/viewer/viewer.js den Analysator anlegt, erkennt der Test nicht mehr – einstellungenDerSeite nachziehen");
+  const { noise, ...rest } = seite;
+  assert.equal(noise, null, "das Grundrauschen aus dem Mikro-Check (setNoise bzw. noise)");
+  assert.deepEqual(rest, EINSTELLUNGEN, "die Seite stellt anders ein als tools/trainer-vergleich-kern.mjs (EINSTELLUNGEN)");
+});
+
+test("Zwischenspeicher: aufgeräumt werden nur die eigenen, alten Einträge", () => {
+  const cache = mkdtempSync(join(tmpdir(), "vk-vergleich-cache-"));
+  const alt = new Date(Date.now() - 40 * 86400e3), eigen = "0123456789abcdef01234567";
+  for (const name of [eigen, "Fotos", `${eigen}-kopie`]) { mkdirSync(join(cache, name)); utimesSync(join(cache, name), alt, alt); }
+  mkdirSync(join(cache, "f".repeat(24)));
+  aufraeumen(cache);
+  assert.deepEqual(readdirSync(cache).sort(), [`${eigen}-kopie`, "Fotos", "f".repeat(24)].sort());
+  rmSync(cache, { recursive: true, force: true });
+});
+
+test("Sperre: wer noch wartet, lässt sich abbrechen und räumt dabei auf", async () => {
+  const ordner = mkdtempSync(join(tmpdir(), "vk-vergleich-sperre-")), datei = join(ordner, "sperre"), rest = join(ordner, "aufgeraeumt");
+  const halter = spawn("flock", [datei, "sleep", "30"], { stdio: "ignore", detached: true });
+  try {
+    while (spawnSync("flock", ["--nonblock", datei, "true"]).status === 0) await new Promise((r) => setTimeout(r, 20));
+    const kind = spawn(process.execPath, ["-e", `
+      const { sperreAbwarten } = require(${JSON.stringify(join(WURZEL, "tools", "browser.cjs"))});
+      process.on("exit", () => require("fs").writeFileSync(${JSON.stringify(rest)}, "ja"));
+      process.on("SIGTERM", () => process.exit(2));
+      sperreAbwarten("Test", ${JSON.stringify(datei)}).then(() => process.exit(0));`], { stdio: ["ignore", "ignore", "pipe"] });
+    const code = await new Promise((fertig) => {
+      kind.stderr.on("data", (d) => { if (/wartet auf/.test(d)) kind.kill("SIGTERM"); });
+      setTimeout(() => kind.kill("SIGKILL"), 10000).unref();
+      kind.on("exit", fertig);
+    });
+    assert.equal(code, 2);
+    assert.ok(existsSync(rest));
+  } finally {
+    process.kill(-halter.pid, "SIGKILL");
+    rmSync(ordner, { recursive: true, force: true });
   }
 });
 
@@ -70,13 +158,18 @@ before(() => {
     parts: [{ id: "stimme", name: "Stimme", kind: "voice", role: "uebrige", notes: [60, 62, 64, 65, 67, 65, 64, 62].map((m, i) => note(i, m)) }] };
   const lege = (ordner, dateien) => { mkdirSync(join(tmp, ordner), { recursive: true }); for (const [n, x] of Object.entries(dateien)) writeFileSync(join(tmp, ordner, n), JSON.stringify(x)); };
   lege("daten", { "erfunden.json": stueck });
+  lege("zwei", { "erfunden.json": { ...stueck, parts: [...stueck.parts, { ...stueck.parts[0], id: "gitarre", name: "Gitarre", kind: "fretted" }] } });
   lege("kaputt", { "erfunden.json": stueck, "banjo.json": { ...stueck, id: "banjo", parts: [{ ...stueck.parts[0], kind: "banjo" }] },
     "index.json": { stuecke: [{ id: "geheimnis", protected: true }] } });
-  for (const name of ["gleich", "streng"]) cpSync(join(WURZEL, "docs", "js"), join(tmp, name, "docs", "js"), { recursive: true });
-  const datei = join(tmp, "streng", "docs", "js", "bewertung.js"), text = readFileSync(datei, "utf8");
-  const streng = text.replace(/(voice:\s*\{ inTime: )[\d.]+/, "$10.001");   // „im Takt“ gibt es so gut wie nicht mehr
-  assert.notEqual(streng, text, "die Zeile der Gesangs-Regel in REGELN sieht anders aus als erwartet");
-  writeFileSync(datei, streng);
+  for (const name of ["gleich", "streng", "kurz", "defekt"]) cpSync(join(WURZEL, "docs", "js"), join(tmp, name, "docs", "js"), { recursive: true });
+  const verstellt = (name, suche, ersatz) => {
+    const datei = join(tmp, name, "docs", "js", "bewertung.js"), text = readFileSync(datei, "utf8"), neu = text.replace(suche, ersatz);
+    assert.notEqual(neu, text, `bewertung.js sieht anders aus als erwartet (Fassung ${name})`);
+    writeFileSync(datei, neu);
+  };
+  verstellt("streng", /(voice:\s*\{ inTime: )[\d.]+/, "$10.001");   // „im Takt“ gibt es so gut wie nicht mehr
+  verstellt("kurz", "if (n.x || n.t < from - 1e-6", "if (n.x || n.t > 0.9 || n.t < from - 1e-6");   // wertet nur die ersten vier Noten
+  verstellt("defekt", "export function zielNoten", "export function zielNoten(");
 });
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -108,6 +201,14 @@ test("Befehl: schlechter gibt 1 und nennt die Noten, nur Besseres gibt 0 und nen
   assert.match(besser.aus, /Besser: erfunden\/stimme \d+/);
 });
 
+test("Befehl: Noten, die die neue Fassung nicht mehr wertet, sind schlechter", () => {
+  const r = befehl("gleich", "kurz");
+  assert.equal(r.code, 1, r.aus);
+  assert.match(r.aus, /erfunden · stimme \(8 Noten\)/);
+  assert.match(r.aus, /schlechter \(4\):\n {4}Takt 2, \S+ \(t 1\): ok → nicht bewertet/);
+  assert.equal(befehl("kurz", "gleich").code, 0, "mehr Noten zu werten ist nicht schlechter");
+});
+
 test("Befehl: was sich nicht prüfen lässt, wird genannt und gibt 2", () => {
   const r = befehl("gleich", "gleich", "kaputt", "--trotzdem");
   assert.equal(r.code, 2, r.aus);
@@ -117,4 +218,18 @@ test("Befehl: was sich nicht prüfen lässt, wird genannt und gibt 2", () => {
   const unbekannt = befehl("gleich", "streng", "daten", "--nur", "gibtsnicht");
   assert.equal(unbekannt.code, 2);
   assert.match(unbekannt.aus, /nicht prüfbar: --nur/);
+  const stimme = befehl("gleich", "gleich", "zwei", "--trotzdem", "--stimme", "stime");
+  assert.equal(stimme.code, 2, stimme.aus);
+  assert.match(stimme.aus, /nicht prüfbar: --stimme: „stime“ gibt es nicht \(gitarre, stimme\)/);
+  const defekt = befehl("gleich", "defekt");
+  assert.equal(defekt.code, 2, defekt.aus);
+  assert.match(defekt.aus, /nicht prüfbar: Fassung nachher lädt nicht/);
+  assert.match(befehl("defekt", "gleich").aus, /Fassung vorher lädt nicht/);
+});
+
+test("Befehl: eine Stimme ohne einen Fall wird genannt und nicht mitgezählt", () => {
+  const r = befehl("gleich", "gleich", "zwei", "--trotzdem", "--faelle", "klingend");
+  assert.equal(r.code, 0, r.aus);
+  assert.match(r.aus, /Abdeckung: 1 Stück, 1 Stimme, /);
+  assert.match(r.aus, /Nicht geprüft: erfunden\/stimme \(kein Fall für diese Stimme\)/);
 });

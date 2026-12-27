@@ -49,7 +49,8 @@ Was im Konzept unter „Entscheidungen“ steht oder im Auftrag als entschieden 
    von `main` nachziehen).
    Neues Verhalten in `docs/js/erkennung.js` oder `docs/js/bewertung.js` bekommt einen Test mit künstlichen
    Aufnahmen (`tests/klang.mjs`); beide Module bleiben reine Funktionen ohne Browser. Hast du sie oder `docs/js/zuordnung.js`
-   geändert, läuft vor dem Bericht `node tools/trainer-vergleich.mjs` (alle Stücke vorher/nachher; kein eigenes Skript dafür),
+   geändert, läuft vor dem Bericht `node tools/trainer-vergleich.mjs` (alle Stücke vorher/nachher; kein eigenes Skript dafür; mit
+   Zeitgrenze 10 min oder im Hintergrund, er wartet hinter anderen schweren Läufen),
    sein Block „Für den Bericht“ kommt wörtlich in den Bericht; „schlechter“ beheben oder begründen.
 4. Sichtbares ansehen: `node tools/bilder.cjs --geaendert --ziel <Scratchpad>/bilder-<kurzname>` aus deinem Worktree (Skill
    `seite-ansehen`; ein neues oder geändertes Stück mit `<kennung>`, aus einer Kopie mit `--docs`) – hell **und** dunkel,

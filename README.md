@@ -241,19 +241,20 @@ node tools/trainer-vergleich.mjs --von <Commit> --bis <Commit>     # beliebige F
 node tools/trainer-vergleich.mjs --nur milonga --stimme gitarre --tempo 0.7,1 --faelle rein,klingend --seeds 1,2,3 --alle-noten
 ```
 
-Jede Stimme geht mit künstlichen Aufnahmen (`tests/klang.mjs`) durch beide Fassungen, eingestellt wie auf der Übungsseite, und wird
-Note für Note verglichen. Voreinstellung: Tempo 0,5× bis 1,6× (die Enden des Reglers), abgedämpft und liegende Saiten, mehrere
-Zufallsreihen (mehr für Stimmen mit Zweiklängen oder dichten Anschlägen), falsche, ausgelassene und verspätete Töne, die ganze
-Aufnahme verschoben, falscher Zweiklang; bei Stücken über 45 Sekunden nimmt jede Aufnahme reihum nur einen Abschnitt von rund
-20 Sekunden (zusammen alles). `--gruendlich` nimmt ein Vielfaches davon, immer das ganze Stück – über alle Stücke dauert das
-rund zehnmal so lang, also besser mit `--nur`. „Schlechter“ heißt: weiter weg vom richtigen
-Urteil – auch ein falscher Ton, der auf einmal grün ist. Rückgabe 0 nichts schlechter (Besseres und anders Benanntes steht dabei),
-1 etwas schlechter, 2 nicht prüfbar (ein Stück oder eine Stimme ging nicht; sie werden genannt). Geschützte Stücke baut es aus den
-Quellen des privaten Repos (`--privat`, Vorgabe `../vanillekipferl-combo-privat`) mit einem Probe-Passwort und merkt sie
+Jede Stimme geht mit künstlichen Aufnahmen (`tests/klang.mjs`) durch beide Fassungen, eingestellt wie auf der Übungsseite, und
+wird Note für Note verglichen. Voreinstellung: Tempo 0,5× bis 1,6× (die Enden des Reglers), abgedämpft und liegende Saiten,
+mehrere Zufallsreihen (mehr für Stimmen mit Zweiklängen oder dichten Anschlägen), falsche, ausgelassene und verspätete Töne, die
+ganze Aufnahme verschoben, falscher Zweiklang; bei Stücken über 45 Sekunden nimmt jede Aufnahme reihum nur einen Abschnitt von
+rund 20 Sekunden – richtig gespielt wird im Originaltempo jeder Abschnitt, die anderen Fälle hört jeweils nur ein Teil des
+Stücks. `--gruendlich` nimmt ein Vielfaches davon, immer das ganze Stück – über alle Stücke dauert das rund zehnmal so lang,
+also besser mit `--nur`. „Schlechter“ heißt: weiter weg vom richtigen Urteil – auch ein falscher Ton, der auf einmal grün ist.
+Rückgabe 0 nichts schlechter (Besseres und anders Benanntes steht dabei), 1 etwas schlechter, 2 nicht prüfbar (ein Stück oder
+eine Stimme ging nicht; sie werden genannt, ebenso Stimmen, für die `--faelle` keinen Fall lässt). Geschützte Stücke baut es aus
+den Quellen des privaten Repos (`--privat`, Vorgabe `../vanillekipferl-combo-privat`) mit einem Probe-Passwort und merkt sie
 verschlüsselt unter `~/.cache/vanillekipferl-combo/trainer-vergleich/`; das echte Passwort braucht es nicht. Die Noten sind für
 beide Fassungen dieselben (die von heute). Es rechnet auf allen Kernen bis auf zwei, mit `nice`, und steht bei großen Läufen wie
-die schweren an der Sperre an. Sind Erkennung und Bewertung in beiden Fassungen gleich, ist es sofort fertig (`--trotzdem` rechnet
-dennoch).
+die schweren an der Sperre an. Sind Erkennung und Bewertung in beiden Fassungen gleich, ist es sofort fertig (`--trotzdem`
+rechnet dennoch).
 
 Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
 Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).

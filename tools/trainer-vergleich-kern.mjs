@@ -30,8 +30,8 @@ export function abschnitte(song) {
 /* Die Fälle einer Stimme: {art, faktor (Tempo als Vielfaches des Originals), ring, seed, versatz, akkord (Halbtöne), von, bis}.
  * `empfindlich`: Stimmen mit Zweiklängen oder dichten Anschlägen (akkordeFuer, flussFuer) – dort kippt die Erkennung am
  * ehesten, sie bekommen mehr Fälle. `tempi`, `arten`, `seeds` schränken ein oder ersetzen die Vorgabe. `teile` (abschnitte):
- * bei langen Stücken nimmt jeder Fall reihum einen Abschnitt, zusammen decken sie alles ab (bei weniger Fällen als
- * Abschnitten werden benachbarte zusammengelegt); gründlich läuft jeder über das ganze Stück. */
+ * bei langen Stücken nimmt jeder Fall reihum nur einen Abschnitt (bei weniger Fällen als Abschnitten werden benachbarte
+ * zusammengelegt), dazu läuft „rein“ im Originaltempo in jedem Abschnitt; gründlich läuft jeder über das ganze Stück. */
 export function faelleFuer(part, { gruendlich = false, empfindlich = false, tempi = null, arten = null, seeds = null, teile = null } = {}) {
   const klingt = KLINGT.has(klangFuer(part)), zweiklang = part.notes.some((n) => n.alt?.length);
   const plan = [];   // [art, faktor, seed, zusatz]
@@ -76,7 +76,14 @@ export function faelleFuer(part, { gruendlich = false, empfindlich = false, temp
   const n = gruendlich || !teile ? 1 : Math.min(teile.length, faelle.length);
   if (n < 2) return faelle;
   const stueck = (k) => ({ von: teile[Math.floor(k * teile.length / n)][0], bis: teile[Math.floor((k + 1) * teile.length / n) - 1][1], teil: k + 1 });
-  return faelle.map((f, i) => ({ ...f, ...stueck(i % n) }));
+  const verteilt = faelle.map((f, i) => ({ ...f, ...stueck(i % n) }));
+  // sauber gespielt muss jede Stelle einmal gehört werden, sonst fiele ein Fehler dort nur bei manchen Fallarten auf
+  const basis = faelle.find((f) => f.art === "rein" && f.faktor === 1) || faelle.find((f) => f.art === "rein");
+  for (let k = 0; basis && k < n; k++) {
+    const da = (f) => f.art === "rein" && f.faktor === basis.faktor && f.seed === basis.seed && f.teil === k + 1;
+    if (!verteilt.some(da)) verteilt.push({ ...basis, ...stueck(k) });
+  }
+  return verteilt;
 }
 
 export const zahl = (x) => String(x).replace(".", ",");
@@ -118,9 +125,12 @@ export function fehlerPlan(part, ziel, fall, spw, frei) {
 // Die künstliche Aufnahme eines Falls: {samples, spw, soll (je Ziel-Note das richtige Urteil oder "ok")}
 export function aufnahme(song, part, ziel, fall, frei) {
   const spw = 60 / tempoVon(song, fall) / song.beatLength, rnd = zufall(fall.seed), klang = klangFuer(part);
-  const fehler = fehlerPlan(part, ziel, fall, spw, frei), versatz = fall.versatz || 0, ev = [];
-  const soll = ziel.map((n, i) => fehler.get(i)?.soll ?? (fall.art === "verschoben" ? (versatz > 0 ? "spaet" : "frueh") : "ok"));
-  ziel.forEach((n, i) => {
+  // gespielt wird jede Anschlagzeit nur einmal, auch wenn die beiden Fassungen dort verschiedene Noten werten
+  const stellen = [];
+  const stelle = ziel.map((n) => { if (!stellen.length || n.t - stellen.at(-1).t > 1e-6) stellen.push(n); return stellen.length - 1; });
+  const fehler = fehlerPlan(part, stellen, fall, spw, frei), versatz = fall.versatz || 0, ev = [];
+  const soll = stelle.map((i) => fehler.get(i)?.soll ?? (fall.art === "verschoben" ? (versatz > 0 ? "spaet" : "frueh") : "ok"));
+  stellen.forEach((n, i) => {
     const f = fehler.get(i) || {};
     if (f.weg) return;
     const t = Math.max(0, (n.t - (fall.von ?? 0)) * spw + VORLAUF + (rnd() * 2 - 1) * JITTER + (f.spaet || 0) + versatz);
@@ -139,14 +149,15 @@ export async function fassungLaden(ordner) {
   return { e: await import(url("erkennung.js")), b: await import(url("bewertung.js")) };
 }
 
+// Womit die Übungsseite den Analysator je Stimme einstellt, je Einstellung die Funktion dafür (dazu das Grundrauschen aus dem
+// Mikro-Check). tests/trainer-vergleich.test.mjs hält das gegen docs/viewer/viewer.js: eine neue Einstellung der Seite gehört
+// auch hierher.
+export const EINSTELLUNGEN = { range: "rangeFor", deckel: "rauschdeckel", fluss: "flussFuer", akkorde: "akkordeFuer" };
+
 // Die Einstellungen des Analysators wie auf der Übungsseite dieser Fassung; was es dort noch nicht gibt, entfällt
 export function einstellungen({ e, b }, part) {
-  return {
-    range: e.rangeFor(part),
-    deckel: b.rauschdeckel?.(part, RAUSCHEN),
-    fluss: b.flussFuer?.(part),
-    akkorde: b.akkordeFuer?.(part),
-  };
+  return Object.fromEntries(Object.entries(EINSTELLUNGEN).map(([name, f]) =>
+    [name, f === "rangeFor" ? e[f](part) : f === "rauschdeckel" ? b[f]?.(part, RAUSCHEN) : b[f]?.(part)]));
 }
 
 function erkennen(fassung, part, samples) {
@@ -211,11 +222,21 @@ export function vergleiche(alt, neu, ziel, soll, { pausenStill = false } = {}) {
   return { richtig, noten: ziel.length, abweichungen };
 }
 
+const in_ = (name, was) => { try { return was(); } catch (e) { throw new Error(`Fassung ${name}: ${e.message}`); } };
+
+// Die Ziel-Noten beider Fassungen zusammen: was nur noch eine davon wertet, wird trotzdem gespielt und verglichen
+export function zielBeider(alt, neu, part, von, bis) {
+  const alle = new Map();
+  for (const [name, f] of [["vorher", alt], ["nachher", neu]]) {
+    for (const n of in_(name, () => f.b.zielNoten(part, von, bis))) alle.set(kennzeichen(n), n);
+  }
+  return [...alle.values()].sort((a, b) => a.t - b.t);
+}
+
 /* Ein Fall durch beide Fassungen. `gleicheErkennung`: deren Erkennung ist Byte für Byte dieselbe – dann wird bei gleichen
  * Einstellungen nur einmal erkannt. Fehler in einer Fassung kommen mit ihrem Namen. */
 export function rechne(alt, neu, song, part, fall, gleicheErkennung = false) {
-  const in_ = (name, was) => { try { return was(); } catch (e) { throw new Error(`Fassung ${name}: ${e.message}`); } };
-  const ziel = in_("nachher", () => neu.b.zielNoten(part, fall.von ?? 0, fall.bis ?? song.length));
+  const ziel = zielBeider(alt, neu, part, fall.von ?? 0, fall.bis ?? song.length);
   const frei = (n) => !neu.b.klingtNoch?.(part, n);
   const { samples, spw, soll } = aufnahme(song, part, ziel, fall, frei);
   const teilen = gleicheErkennung && JSON.stringify(einstellungen(alt, part)) === JSON.stringify(einstellungen(neu, part));

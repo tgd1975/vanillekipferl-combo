@@ -23,7 +23,7 @@ import { availableParallelism, getPriority, homedir, loadavg, setPriority, tmpdi
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { ARTEN, abschnitte, dauerVon, faelleFuer, fallName, fassungLaden, zahl } from "./trainer-vergleich-kern.mjs";
+import { ARTEN, abschnitte, dauerVon, faelleFuer, fallName, fassungLaden, zahl, zielBeider } from "./trainer-vergleich-kern.mjs";
 
 const WURZEL = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const KERN = new URL("./trainer-vergleich-kern.mjs", import.meta.url);
@@ -122,12 +122,18 @@ function cacheOrdner() {
   return o;
 }
 
-const ablauf = (befehl, args) => new Promise((fertig) => {
-  const k = spawn(befehl, args, { cwd: WURZEL, stdio: ["ignore", "pipe", "pipe"], timeout: 600000 });
-  let aus = "";
-  for (const s of [k.stdout, k.stderr]) s.on("data", (d) => { aus += d; });
-  k.on("error", (e) => fertig({ status: -1, aus: e.message }));
-  k.on("close", (status, signal) => fertig({ status, signal, aus }));
+const kinder = new Set();   // laufende Bauläufe, jeder in seiner eigenen Prozessgruppe (uv → Python → LilyPond)
+const abschiessen = (k) => { try { process.kill(-k.pid, "SIGKILL"); } catch { /* schon zu Ende */ } };
+
+/* TMPDIR: was der Bau und LilyPond zwischendurch ablegen (die Noten im Klartext), landet im eigenen Zwischenordner und geht
+ * mit ihm weg, auch bei einem Abbruch. Seine Ausgabe wird verworfen: Meldungen von LilyPond zeigen Quellzeilen. */
+const ablauf = (befehl, args, tmp) => new Promise((fertig) => {
+  const k = spawn(befehl, args, { cwd: WURZEL, stdio: "ignore", detached: true, env: { ...process.env, TMPDIR: tmp } });
+  kinder.add(k);
+  const frist = setTimeout(() => abschiessen(k), 600000);
+  const ende = (r) => { clearTimeout(frist); kinder.delete(k); fertig(r); };
+  k.on("error", (e) => ende({ status: -1, startfehler: e.message }));
+  k.on("close", (status, signal) => ende({ status, signal }));
 });
 
 // Die verschlüsselte Datei eines geschützten Stücks: aus dem Zwischenspeicher oder frisch gebaut
@@ -135,9 +141,13 @@ async function geschuetzteDaten(ordner, kennung, cache, geheim, tmp) {
   const platz = join(cache, quellenSchluessel(ordner)), datei = join(platz, `${kennung}.json.enc`);
   if (existsSync(datei)) { const jetzt = new Date(); utimesSync(platz, jetzt, jetzt); return { datei, gebaut: false }; }
   const bau = mkdtempSync(join(tmp, "bau-"));
-  const r = await ablauf("nice", ["-n", "10", "uv", "run", "--with", "lilypond", "--with", "cryptography", "python", "tools/vergleich-daten.py", ordner, bau, geheim]);
+  const r = await ablauf("nice", ["-n", "10", "uv", "run", "--with", "lilypond", "--with", "cryptography", "python", "tools/vergleich-daten.py", ordner, bau, geheim], bau);
   const neu = join(bau, `${kennung}.json.enc`);
-  if (r.status !== 0 || !existsSync(neu)) throw new Nichts(`Bau ging nicht (${r.status}${r.signal ? ", " + r.signal : ""}): ${r.aus.trim().split("\n").slice(-3).join(" | ") || "ohne Ausgabe"}`);
+  if (r.status !== 0 || !existsSync(neu)) {
+    throw new Nichts(`Bau ging nicht (${r.startfehler ?? `Status ${r.status}${r.signal ? ", " + r.signal : ""}`}) – die Ursache zeigt: ` +
+      `uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ${relative(WURZEL, ordner)} --pruefen ` +
+      "--docs <Kopie von docs/> --geheim <Datei mit Probe-Passwort> (dessen Meldungen zeigen Quellzeilen: nicht weitergeben)");
+  }
   mkdirSync(platz, { recursive: true });
   const halb = `${datei}.${process.pid}`;
   cpSync(neu, halb);
@@ -145,9 +155,10 @@ async function geschuetzteDaten(ordner, kennung, cache, geheim, tmp) {
   return { datei, gebaut: true };
 }
 
-function aufraeumen(cache) {
+// nur die eigenen Einträge (quellenSchluessel): in einem falsch gesetzten VK_VERGLEICH_CACHE liegt vielleicht anderes
+export function aufraeumen(cache) {
   if (!existsSync(cache)) return;
-  for (const d of readdirSync(cache)) {
+  for (const d of readdirSync(cache).filter((d) => /^[0-9a-f]{24}$/.test(d))) {
     const p = join(cache, d);
     try { if (Date.now() - statSync(p).mtimeMs > 30 * 86400e3) rmSync(p, { recursive: true, force: true }); } catch { /* ein anderer Lauf war schneller */ }
   }
@@ -231,6 +242,7 @@ function rechnen(auftraege, workerData, kerne, fortschritt) {
         if (!offen) { ende(); fertig(ergebnisse); } else gib(w);
       });
       w.on("error", (e) => { ende(); fehler(e); });
+      w.on("exit", (code) => { if (offen) { ende(); fehler(new Nichts(`ein Rechenfaden endete ohne Ergebnis (Code ${code})`)); } });
       gib(w);
     }
     if (!auftraege.length) fertig(ergebnisse);
@@ -294,7 +306,7 @@ function ausgabe(gruppen, alleNoten, noteName) {
 const anzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 const liste = (l) => (l.length ? l.map((x) => `${x.name.replace(" · ", "/")} ${x.n}`).join(", ") : "nichts");
 
-function bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, bauzeit, kerne, nichts }) {
+function bericht({ kopf, module, abdeckung, summe, fehlt, ohneFall = [], gebaut, gemerkt, bauzeit, kerne, nichts }) {
   const worse = summe.schlechter.length > 0, code = worse ? 1 : fehlt.length ? 2 : 0;
   console.log("\nFür den Bericht");
   console.log(`Trainer-Vergleich: ${kopf}`);
@@ -305,7 +317,8 @@ function bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, bauze
     console.log(`Schlechter (Noten je Stimme): ${liste(summe.schlechter)}`);
     console.log(`Besser: ${liste(summe.besser)} · Anders: ${liste(summe.anders)}`);
   }
-  console.log(`Nicht geprüft: ${fehlt.length ? fehlt.map((f) => `${f.was} (${f.warum})`).join("; ") : "nichts"}`);
+  const offen = [...fehlt, ...ohneFall];
+  console.log(`Nicht geprüft: ${offen.length ? offen.map((f) => `${f.was} (${f.warum})`).join("; ") : "nichts"}`);
   const daten = gebaut + gemerkt ? `, geschützte Stücke: ${gebaut} gebaut${gebaut ? ` (${bauzeit} s)` : ""}, ${gemerkt} aus dem Zwischenspeicher` : "";
   const warten = gewartet >= 1000 ? ` (dazu ${Math.round(gewartet / 1000)} s an der Sperre gewartet)` : "";
   console.log(`Dauer: ${Math.round((Date.now() - start - gewartet) / 1000)} s${warten}${daten}; Last ${zahl(loadavg()[0].toFixed(1))} bei ${availableParallelism()} Kernen${kerne ? `, ${kerne} Fäden` : ""}`);
@@ -318,7 +331,10 @@ function bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, bauze
 async function lauf(argv) {
   const o = angaben(argv);
   const tmp = mkdtempSync(join(tmpdir(), "vk-vergleich-"));
-  process.on("exit", () => rmSync(tmp, { recursive: true, force: true }));
+  process.on("exit", () => {
+    kinder.forEach(abschiessen);
+    try { rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); } catch { /* bleibt liegen */ }
+  });
   for (const z of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(z, () => process.exit(2));
 
   const bis = o.bis ?? null;
@@ -336,39 +352,53 @@ async function lauf(argv) {
       nichts: "Erkennung und Bewertung sind in beiden Fassungen dieselben – nichts zu vergleichen (--trotzdem rechnet dennoch)." });
   }
   const [eAlt, eNeu] = [alt, neu].map((d) => JSON.stringify(abhaengigkeiten(d, "erkennung.js")));
+  const laden = (name, ordner) => fassungLaden(ordner).catch((e) => { throw new Nichts(`Fassung ${name} lädt nicht: ${e.message}`); });
+  const faAlt = await laden("vorher", alt), faNeu = await laden("nachher", neu);
 
   const vorBau = Date.now();
   const { songs, fehlt, gebaut, gemerkt } = await stueckeLaden(o, tmp);
   const bauzeit = Math.round((Date.now() - vorBau) / 1000);
-  for (const f of fehlt) console.log(`NICHT GEPRÜFT: ${f.was} – ${f.warum}`);
-  const faNeu = await fassungLaden(neu).catch((e) => { throw new Nichts(`Fassung nachher lädt nicht: ${e.message}`); });
+  const stimmen = new Set(songs.flatMap((song) => song.parts.map((p) => p.id)));
+  for (const s of o.stimme || []) {
+    if (stimmen.has(s)) continue;
+    if (!fehlt.length) throw new Nichts(`--stimme: „${s}“ gibt es nicht (${[...stimmen].sort().join(", ")})`);
+    fehlt.push({ was: `--stimme ${s}`, warum: "in keinem geladenen Stück" });
+  }
 
-  const gruppen = [], auftraege = [];
+  const gruppen = [], auftraege = [], ohneFall = [];
   songs.forEach((song, s) => {
     song.parts.forEach((part, p) => {
       if (o.stimme && !o.stimme.includes(part.id)) return;
-      const empfindlich = !!(faNeu.b.flussFuer?.(part) || faNeu.b.akkordeFuer?.(part));
+      // empfindlich und die Zahl der Noten nach beiden Fassungen: was die neue verliert, darf die Prüfung nicht verkleinern
+      const empfindlich = [faAlt, faNeu].some((f) => f.b.flussFuer?.(part) || f.b.akkordeFuer?.(part));
       const tempi = o.tempi?.map((t) => (t > 4 ? t / song.tempo : t)) ?? null;
       const faelle = faelleFuer(part, { gruendlich: o.gruendlich, empfindlich, tempi, arten: o.arten, seeds: o.seeds, teile: abschnitte(song) });
-      const g = { song, part, noten: faNeu.b.zielNoten(part).length, faelle: [], abweichungen: [] };
+      // ohne --faelle hat jede Stimme Fälle; fehlen sie doch, ist der Lauf unvollständig
+      if (!faelle.length) { (o.arten ? ohneFall : fehlt).push({ was: `${song.id}/${part.id}`, warum: "kein Fall für diese Stimme" }); return; }
+      let noten = 0;
+      try { noten = zielBeider(faAlt, faNeu, part, 0, song.length).length; } catch { /* meldet der Rechenfaden */ }
+      const g = { song, part, noten, faelle: [], abweichungen: [] };
       gruppen.push(g);
       for (const fall of faelle) auftraege.push({ g, song: s, part: p, fall, aufwand: dauerVon(song, fall) * (empfindlich ? 3 : 1), dauer: dauerVon(song, fall) });
     });
   });
+  for (const f of [...fehlt, ...ohneFall]) console.log(`NICHT GEPRÜFT: ${f.was} – ${f.warum}`);
   if (!auftraege.length && !fehlt.length) throw new Nichts("kein Fall ausgewählt: --nur, --stimme, --faelle prüfen");
 
-  const tempi = [...new Set(auftraege.map((a) => a.fall.faktor))].sort((a, b) => a - b).map((t) => `${zahl(+t.toFixed(2))}×`);
-  const abdeckung = `${anzahl(new Set(gruppen.map((g) => g.song.id)).size, "Stück", "Stücke")}, ${anzahl(gruppen.length, "Stimme", "Stimmen")}, ${anzahl(auftraege.length, "Aufnahme", "Aufnahmen")}` +
-    ` – Tempi ${tempi.length > 8 ? `${tempi[0]} bis ${tempi.at(-1)}` : tempi.join("/")}, Fälle ${ARTEN.filter((art) => auftraege.some((a) => a.fall.art === art)).join(", ")}` +
-    `${auftraege.some((a) => a.fall.teil) ? ", lange Stücke je Aufnahme nur ein Abschnitt (A1, A2 …)" : ""}` +
-    `${o.gruendlich ? " (gründlich)" : ""}${o.nur || o.stimme || o.tempi || o.arten || o.seeds ? " (eingeschränkt)" : " (Voreinstellung; mehr: --gruendlich)"}`;
-  console.log(`Geänderte Module: ${module}\nAbdeckung: ${abdeckung}`);
+  const abdeckungVon = (liste) => {
+    const tempi = [...new Set(liste.map((a) => a.fall.faktor))].sort((a, b) => a - b).map((t) => `${zahl(+t.toFixed(2))}×`);
+    return `${anzahl(new Set(liste.map((a) => a.g.song.id)).size, "Stück", "Stücke")}, ${anzahl(new Set(liste.map((a) => a.g)).size, "Stimme", "Stimmen")}, ${anzahl(liste.length, "Aufnahme", "Aufnahmen")}` +
+      ` – Tempi ${tempi.length > 8 ? `${tempi[0]} bis ${tempi.at(-1)}` : tempi.join("/") || "keine"}, Fälle ${ARTEN.filter((art) => liste.some((a) => a.fall.art === art)).join(", ") || "keine"}` +
+      `${liste.some((a) => a.fall.teil) ? ", lange Stücke in Abschnitten (A1, A2 …): rein in jedem, die übrigen Fälle je in einem" : ""}` +
+      `${o.gruendlich ? " (gründlich)" : ""}${o.nur || o.stimme || o.tempi || o.arten || o.seeds ? " (eingeschränkt)" : " (Voreinstellung; mehr: --gruendlich)"}`;
+  };
+  console.log(`Geänderte Module: ${module}\nAbdeckung: ${abdeckungVon(auftraege)}`);
 
   // ein großer Lauf tritt zurück (nice) und steht an; ein kleiner (auch der Test) tut beides nicht
   if (auftraege.reduce((x, a) => x + a.dauer, 0) > KLEIN) {
     try { if (getPriority() < 10) setPriority(10); } catch { /* dann eben ohne */ }
     const vor = Date.now();
-    createRequire(import.meta.url)("./browser.cjs").sperreNehmen("Trainer-Vergleich");
+    await createRequire(import.meta.url)("./browser.cjs").sperreAbwarten("Trainer-Vergleich");
     gewartet = Date.now() - vor;
   }
   const kerne = Math.max(1, Math.min(Number(o.kerne) || Infinity, availableParallelism() - 2));
@@ -389,15 +419,17 @@ async function lauf(argv) {
     a.g.abweichungen.push(...ergebnis.abweichungen.map((x) => ({ fall: fallName(a.fall), a: x })));
   });
   for (const [was, warum] of kaputt) { fehlt.push({ was, warum }); console.log(`NICHT GEPRÜFT: ${was} – ${warum}`); }
-  for (const g of gruppen) g.faelle.sort((a, b) => ARTEN.indexOf(a.fall.art) - ARTEN.indexOf(b.fall.art) || a.fall.faktor - b.fall.faktor || a.fall.seed - b.fall.seed);
+  for (const g of gruppen) g.faelle.sort((a, b) => ARTEN.indexOf(a.fall.art) - ARTEN.indexOf(b.fall.art) || a.fall.faktor - b.fall.faktor || a.fall.seed - b.fall.seed || (a.fall.teil || 0) - (b.fall.teil || 0));
 
   if (!gruppen.some((g) => g.faelle.length)) console.log("\nKeine Stimme wurde verglichen.");
 
   const summe = ausgabe(gruppen.filter((g) => g.faelle.length), o.alleNoten, faNeu.b.noteName ?? String);
-  return bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, bauzeit, kerne });
+  const abdeckung = abdeckungVon(auftraege.filter((a, i) => !ergebnisse[i].fehler));
+  return bericht({ kopf, module, abdeckung, summe, fehlt, ohneFall, gebaut, gemerkt, bauzeit, kerne });
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = 2;   // bleibt stehen, falls der Lauf endet, ohne je fertig zu werden
   lauf(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (e) => {
     console.error(e instanceof Nichts ? `nicht prüfbar: ${e.message}` : e);
     process.exitCode = 2;
