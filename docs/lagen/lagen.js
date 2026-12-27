@@ -52,8 +52,8 @@ const abzeichenPruefen = () => { const neu = G.pruefeAbzeichen(stand, G.heuteIso
 
 // ------------------------------------------------------------------ Griffbrett zeichnen
 // Höhe einer Stelle (Tippfläche): mindestens 44px; auf hohen Bildschirmen bis 56px, damit das Griffbrett den Platz nutzt, ohne dass
-// die Seite scrollt (die übrigen Teile der Seite brauchen rund 720px samt 18px für den Hals über dem Griffbrett; was Hals und Lupe
-// darüber hinaus brauchen, kommt dazu – die Lupe ragt um den freien Rand OBEN ins Griffbrett)
+// die Seite scrollt (die übrigen Teile der Seite brauchen rund 720px, der Hals über dem Griffbrett zählt mit; die Lupe darunter liegt im
+// freien Rand OBEN oder bekommt ihren Platz nur, wo ohnehin genug Höhe ist – lagen.css)
 // Am Rundenende und im Startbild (das Griffbrett zeigt nur, nichts wird getippt) genügen 20–24px; die Zeile wird so hoch, wie der Platz
 // unter dem Griffbrett es lässt (abzüglich dessen, was darunter noch steht: Rückmeldung, „Runde starten“).
 const darunter = () => {
@@ -68,8 +68,7 @@ const darunter = () => {
 // Mit vier Saiten (E-Bass, Ukulele) bleibt dieselbe Höhe für das Griffbrett: die Zeilen werden höher (bis 72px), die Tippflächen größer
 const zeilenHoehe = (ende = false) => {
   const n = saitenZahl(), grenze = n === 6 ? 56 : 72;
-  const mehr = Math.max(0, $("brettHals").getBoundingClientRect().height - OBEN - 18);
-  if (!ende) return Math.max(44, Math.min(grenze, Math.floor((6 * 46 + window.innerHeight - 718 - mehr) / n)));
+  if (!ende) return Math.max(44, Math.min(grenze, Math.floor((6 * 46 + window.innerHeight - 718) / n)));
   // Aufgeklappte Kästen über dem Griffbrett (Einstellungen, Merkhilfe) zählen nicht: bei offenem Kasten darf die Seite scrollen, das Griffbrett
   // behält seine Höhe wie bei zugeklapptem
   const offen = [$("wahl"), $("merkhilfe")].reduce((h, d) => h + (d && d.open && !d.hidden ? d.getBoundingClientRect().height - d.querySelector("summary").getBoundingClientRect().height : 0), 0);
@@ -91,8 +90,8 @@ const brettLage = () => brettLageVon(R.lage, R.phase, R.st && R.st.frage);
 let marken = new Map();   // "saite.bund" → { art: gefragt | richtig | falsch | antwort | zeig, text }
 
 // Der Hals über dem Griffbrett (GESTALTUNG.md 7.8): Bund 0 bis 15 in der Lagenfarbe, so breit wie die Saiten darunter und in ihrer Flucht,
-// die Bünde der Lage hell. Die „Lupe“ verbindet ihren linken und rechten Rand mit den Rändern des Griffbretts. `lage` null (kein
-// Griffbrett): nichts hell, keine Lupe. Er zeigt nur die Lage, nie die gefragte Stelle.
+// die Bünde der Lage hell. Die „Lupe“ verbindet ihren linken und rechten Rand mit den Rändern des Griffbretts. Er zeigt nur die Lage,
+// nie die gefragte Stelle; ohne Griffbrett gibt es auch ihn nicht (beide liegen in der ausgeblendeten .brettbox).
 function zeigeHals(lage) {
   faerbeLage($("brettHals"), lage);
   const inhalt = halsHtml({ lage, bis: G.MAX_BUND }), e = $("halsStreifen");
@@ -106,7 +105,7 @@ function richteHals(g) {
   streifen.style.marginLeft = `${links}%`; streifen.style.width = `${rechts - links}%`;
   const hell = streifen.querySelectorAll("i.an"), rand = hals.getBoundingClientRect();
   let flaeche = "", linien = "";
-  if (hell.length && rand.width) {
+  if (rand.width) {   // 0, solange die Ansicht „Üben“ ausgeblendet ist: gezeichnet wird beim Zurückkommen
     const x = (px) => (100 * (px - rand.left)) / rand.width;
     const a = x(hell[0].getBoundingClientRect().left), b = x(hell[hell.length - 1].getBoundingClientRect().right);
     flaeche = `${a},0 ${b},0 ${rechts},10 ${links},10`;
@@ -118,10 +117,11 @@ function richteHals(g) {
 
 function zeichneBrett(tippbar) {
   const box = $("brett"), lage = brettLage();
+  box.parentElement.hidden = lage === null;   // „gemischt“ vor und nach der Runde: weder Griffbrett noch Hals
+  if (lage === null) { box.innerHTML = ""; return; }
   // 1px Luft: sonst skaliert max-width die Zeichnung unter 44px
   const breite = (box.getBoundingClientRect().width || 340) - 1, saiten = saitenZahl();
   zeigeHals(lage);   // vor der Zeilenhöhe: der Hals zählt beim Platz mit
-  if (lage === null) { box.innerHTML = ""; richteHals(geometrie({ breite, lage: 1, zeile: 44, saiten })); return; }
   const zeile = zeilenHoehe(passend());
   box.innerHTML = brettSvg({ lage, stimmung: stimmung(), breite, zeile, marken, tippbar, beschreibung: G.instrumentText(cfg.instrument, cfg.uke) });
   richteHals(geometrie({ breite, lage, zeile, saiten }));

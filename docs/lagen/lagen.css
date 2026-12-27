@@ -65,13 +65,28 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .brett-kopf { margin: 0 0 2px; text-align: center; font-size: .9rem; font-weight: 600; color: var(--muted); }
 .brett-kopf b { color: var(--ink); }
 /* Der Hals direkt über dem Griffbrett (../lage.css): so breit wie die Saiten und in ihrer Flucht (lagen.js setzt Breite und Rand), darunter die
-   „Lupe“ von den hellen Bünden zu den Rändern des Ausschnitts. Lagen ohne Farbe: das Braun der Leiste. Nur Anzeige. */
+   „Lupe“ von den hellen Bünden zu den Rändern des Ausschnitts. Lagen ohne Farbe: das Braun der Leiste. Nur Anzeige.
+   Höhen: Die 6px der Lupe liegen ganz im freien Rand über dem Griffbrett – Hals und Lupe kosten so viel wie der Hals allein (18px,
+   kleines iPhone 14, quer 12). Höher werden sie nur, wo dadurch nichts scrollt (die Blöcke darunter). */
 .brett-hals { --hals-grund: var(--lage-farbe, var(--kopf-bg)); --lupe: var(--hals-grund); max-width: 100%; margin: 0 auto; pointer-events: none; }
-.brett-hals .hals { height: 22px; font-size: 13px; }
 :root[data-thema="dunkel"] .brett-hals { --lupe: color-mix(in srgb, var(--lage-farbe, #a98d6b) 45%, #fff); }   /* auf der dunklen Karte aufgehellt */
-.lupe { display: block; width: 100%; height: 22px; margin-bottom: -6px; overflow: visible; }   /* ragt in den freien Rand über dem Griffbrett (brett.js: OBEN) */
+.lupe { display: block; width: 100%; height: 6px; margin-bottom: -6px; overflow: visible; }   /* ragt in den freien Rand über dem Griffbrett (brett.js: OBEN) */
 .lupe polygon { fill: var(--lupe); fill-opacity: .18; }
 .lupe path { fill: none; stroke: var(--lupe); stroke-width: 2; vector-effect: non-scaling-stroke; }
+/* Rechner und Laptop: eine höhere Lupe, ihre 8px kommen aus den Abständen über der Bühne (mit und ohne Merkhilfe darüber) –
+   alles ab dem Griffbrett steht, wo es stünde. Am Handy bleibt es beim Grundfall: dort gingen sie von den Zeilen ab. */
+@media (min-width: 761px) and (min-height: 701px) {
+  main.wrap { padding-top: 10px; }   /* ohne Merkhilfe (während einer Frage): 4 + 4 */
+  #buehne { margin-top: 6px; }
+  #merkhilfe { margin-top: 4px; }   /* mit Merkhilfe (vor und nach der Runde): 4 + 2 + 2 */
+  .merkhilfe:not([hidden]) + #buehne { margin-top: 4px; }
+  .lupe { height: 14px; }
+}
+/* sehr hoher Bildschirm: auch mit Hals und Lupe in voller Größe schrumpft keine Zeile und nichts scrollt */
+@media (min-width: 761px) and (min-height: 1000px) {
+  .brett-hals .hals { height: 22px; font-size: 13px; }
+  .lupe { height: 22px; }
+}
 .griffbrett { display: flex; justify-content: center; }
 .griffbrett svg { display: block; max-width: 100%; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .griffbrett text { font-family: inherit; }
@@ -277,8 +292,6 @@ body.ende-da .brett-kopf { margin-top: 2px; }
   .frage { font-size: 1.2rem; margin: 0 0 2px; }
   .kaestchen { font-size: 1.5rem; }
   .brettbox { margin-top: 2px; }
-  .brett-hals .hals { height: 18px; font-size: 12px; }
-  .lupe { height: 14px; }
   .rat { min-height: 2.4em; margin: 4px 0 2px; }
   .tasten { margin: 2px 0 6px; }
 }
@@ -307,12 +320,10 @@ body.ende-da .brett-kopf { margin-top: 2px; }
    etwas weniger Polster oben und unten, damit das Bild trotzdem ohne Scrollen reicht (die Gitarre hat sechs Zeilen und gibt keinen Platz her) */
 @media (max-height: 700px) and (max-width: 760px) { .wahl > summary { padding-top: 3px; padding-bottom: 3px; } }
 /* Kleines iPhone hochkant: auch der Hals über dem Griffbrett braucht seinen Platz – Leiste, Abstände darunter und die Farbbänder
-   der Lagen-Kacheln sind etwas knapper, Hals und Lupe flacher (Bedienflächen bleiben 44px) */
+   der Lagen-Kacheln sind etwas knapper, der Hals flacher (Bedienflächen bleiben 44px) */
 @media (max-height: 700px) and (max-width: 760px) {
   .kopfbereich .kopf { padding-top: 4px; padding-bottom: 4px; }
   .brett-hals .hals { height: 14px; font-size: 10.5px; }
-  .lupe { height: 8px; }
-  .buehne.ende-an .lupe { height: 6px; }   /* am Rundenende zählt jedes Pixel: die Lupe liegt ganz im freien Rand des Griffbretts */
   main.wrap { padding-top: 2px; }
   .buehne { margin-top: 4px; }
   .kachel .k-farbe { margin-bottom: 1px; padding-top: 1px; padding-bottom: 2px; }
@@ -323,7 +334,6 @@ body.ende-da .brett-kopf { margin-top: 2px; }
 @media (max-height: 500px) and (min-width: 600px) {
   .kopfbereich .kopf { padding-top: 0; padding-bottom: 0; }
   .brett-hals .hals { height: 12px; font-size: 10px; }
-  .lupe { height: 6px; }
 }
 @media (pointer: coarse) {
   .seg button { min-height: 44px; }

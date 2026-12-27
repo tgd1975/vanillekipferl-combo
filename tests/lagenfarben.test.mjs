@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ALLE_LAGEN, FOKUS_LAGEN, GEMISCHT, GITARRE, MAX_BUND, lageUeberschrift, stimmungVon } from "../docs/js/griffbrett.js";
 import { HALS_BUND, faerbeLage, hatFarbe, halsHtml, imHals, lageAus, zeigeLage } from "../docs/js/hals.js";
-import { brettLageVon, brettSvg } from "../docs/lagen/brett.js";
+import { brettLageVon, brettSvg, OBEN } from "../docs/lagen/brett.js";
 
 const WURZEL = fileURLToPath(new URL("..", import.meta.url));
 const zellen = (html) => [...html.matchAll(/<i( class="an")?>(\d*)<\/i>/g)].map((m, bund) => ({ bund, an: !!m[1], zahl: m[2] }));
@@ -82,7 +82,6 @@ test("Lagentrainer: Hals, Überschrift und Griffbrett zeigen dieselbe Lage – b
   assert.equal(brettLageVon(0, "frage", frage), 0, "die 0. Lage ist eine Lage, nicht „keine“");
   for (const phase of ["frage", "pause", "weiter"]) assert.equal(brettLageVon(GEMISCHT, phase, frage), 7, phase);
   for (const phase of ["bereit", "ende"]) assert.equal(brettLageVon(GEMISCHT, phase, frage), null, phase);
-  assert.deepEqual(hell({ lage: brettLageVon(GEMISCHT, "bereit", null), bis: MAX_BUND }), []);
   // für jede Lage und jedes Instrument: die hellen Bünde im Hals sind genau die Spalten des Griffbretts darunter
   for (const lage of ALLE_LAGEN) for (const stimmung of [GITARRE, stimmungVon("e-bass"), stimmungVon("ukulele", "hoch")]) {
     const brett = brettSvg({ lage, stimmung, breite: 340, zeile: 44 });
@@ -98,7 +97,16 @@ test("Lagentrainer: der Hals steht in der Karte zwischen Überschrift und Griffb
   assert.match(h, /id="brettKopf"><\/p>\s*(<!--[\s\S]*?-->\s*)?<div class="brett-hals" id="brettHals" aria-hidden="true">[\s\S]*?id="halsStreifen"[\s\S]*?id="lupe"[\s\S]*?<div class="griffbrett" id="brett">/);
   // ein Ort bestimmt die Lage von Hals und Griffbrett; die Kopfleiste zeigt die gewählte, „gemischt“ bleibt braun
   assert.match(js, /const box = \$\("brett"\), lage = brettLage\(\);[\s\S]*?zeigeHals\(lage\);/);
+  // ohne Griffbrett auch kein Hals: beide liegen in der .brettbox, die dann ausgeblendet ist
+  assert.match(js, /box\.parentElement\.hidden = lage === null;/);
   assert.match(js, /faerbeLage\(\$\("kopfbereich"\), cfg\.lage === G\.GEMISCHT \? null : cfg\.lage\);/);
+});
+
+test("Lagentrainer: Hals und Lupe kosten im Grundfall so viel wie der Hals allein – die Lupe liegt ganz im freien Rand des Griffbretts", () => {
+  const css = readFileSync(`${WURZEL}/docs/lagen/lagen.css`, "utf8");
+  const grund = css.match(/^\.lupe \{[^}]*height: (\d+)px; margin-bottom: -(\d+)px;/m);
+  assert.ok(grund, "Grundregel der Lupe");
+  assert.deepEqual([Number(grund[1]), Number(grund[2])], [OBEN, OBEN]);
 });
 
 test("faerbeLage: `data-lage` nur bei Lagen mit Farbe", () => {

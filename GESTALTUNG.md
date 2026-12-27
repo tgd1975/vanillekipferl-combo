@@ -419,16 +419,24 @@ bis n+3, wie in `griffbrett.js`). Er ist Beiwerk (`aria-hidden`): Die Lage steht
 | Wo | Höhe | Bünde | Zahlen |
 |---|---|---|---|
 | Unter der Kopfleiste der Übungsseite | 18px (quer 12px) | 0–12 | die der Lage, sonst 3, 5, 7, 9, 12 |
-| Lagentrainer, direkt über dem Griffbrett | 22px (Handy hochkant 18px, kleines iPhone 14px, quer 12px) | 0–15 (reicht bis zur XII. Lage) | ebenso |
+| Lagentrainer, direkt über dem Griffbrett | 18px (Rechner ab 1000px Höhe 22px, kleines iPhone 14px, quer 12px) | 0–15 (reicht bis zur XII. Lage) | ebenso |
 | Kachel der Startseite | 12px, 100px breit | 0–12 | keine |
 | Kachel in der Ansicht „Lagen“ | 8px (kleines iPhone 6px) | 0–15 | keine |
 
 **Im Lagentrainer** (`.brett-hals`) ist der Hals so breit wie die Saiten des Griffbretts darunter (ohne die Spalte der
 Saitennamen) und steht in ihrer Flucht. Darunter die **Lupe** (`.lupe`): zwei 2px-Linien und eine zarte Fläche in der
 Lagenfarbe (ohne Farbe: das Braun der Leiste; dunkel aufgehellt) vom linken und rechten Rand der hellen Bünde zu den Rändern
-des Griffbretts. Sie ist 22px hoch (Handy hochkant 14px, kleines iPhone 8px, quer 6px) und ragt 6px in den freien Rand über
-dem Brett. Der Hals zeigt immer die Lage des Griffbretts, auch bei „gemischt“, und nie die gefragte Stelle; ohne Griffbrett
-(„gemischt“ vor und nach der Runde) ist nichts hell und es gibt keine Lupe. Er lässt sich nicht antippen.
+des Griffbretts. Der Hals zeigt immer die Lage des Griffbretts, auch bei „gemischt“, und nie die gefragte Stelle; ohne
+Griffbrett („gemischt“ vor und nach der Runde) gibt es ihn nicht. Er lässt sich nicht antippen.
+
+**Höhen:** Die Seite darf durch Hals und Lupe nicht länger werden. Die Lupe ragt 6px in den freien Rand über dem Brett und ist
+im Grundfall genau 6px hoch – beide kosten dann so viel wie der Hals allein. Höher nur, wo Platz ist:
+
+| Bild | Hals | Lupe |
+|---|---|---|
+| Grundfall, auch am Handy hochkant | 18px (kleines iPhone 14px, quer 12px) | 6px |
+| Rechner ab 701px Höhe (ab 761px Breite) | 18px | 14px; die 8px kommen aus den Abständen über der Bühne (`.wrap` oben 10px, Bühne 6px; mit Merkhilfe darüber: Merkhilfe und Bühne je 4px) |
+| Rechner ab 1000px Höhe (ab 761px Breite) | 22px | 22px |
 
 **Quer am Handy** (Höhe unter 500px, Breite ab 600px) hat die Kopfleiste hier und auf der Übungsseite keinen Innenabstand oben
 und unten, die 44px-Flächen bleiben. Im Lagentrainer sind die 12px der Platz für den Hals über dem Griffbrett – Kreis und
