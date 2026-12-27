@@ -1,6 +1,6 @@
 # Gestaltung – Vanillekipferl-Combo
 
-Stand: 2026-12-23 (Filmkarte und Filmseite; Schüttelei-Karte am Handy, Tippfläche des Links in der Metazeile; davor Startseite in drei Gruppen mit Inhaltsangabe, Kopfleiste, Daumengröße, Gesangstrainer und Startseite: Konzept Layout, Stufe 1, 2 und 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
+Stand: 2026-12-27 (Lagenfarben und Gitarrenhals, 3.5 und 7.8; davor Filmkarte und Filmseite; Schüttelei-Karte am Handy, Tippfläche des Links in der Metazeile; davor Startseite in drei Gruppen mit Inhaltsangabe, Kopfleiste, Daumengröße, Gesangstrainer und Startseite: Konzept Layout, Stufe 1, 2 und 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
 
 Diese Richtlinie beschreibt, wie die Seite heute aussieht, und legt fest, wie neue Teile aussehen sollen. Grundlage
 sind die vorhandenen Stylesheets; wo der Bestand von der Richtlinie abweicht, steht das in Abschnitt 13 – dort
@@ -32,6 +32,8 @@ wird nichts stillschweigend als Regel übernommen.
 | Datei | Inhalt |
 |---|---|
 | `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite (Stück-Block, Karte „weiter üben“, Filmkarte, Kacheln), Knopf `.btn` |
+| `docs/lage.css` | Lagenfarben (`--lage-*`) und der Gitarrenhals (`.hals`) für Startseite, Übungsseite und Lagentrainer (3.5, 7.8) |
+| `docs/js/hals.js` | zeichnet den Hals und färbt Kopfleiste und Kacheln einer Lage; die Bünde kommen aus `griffbrett.js` |
 | `docs/film/film.css` | Filmseite: Film in 4:5 (nie höher als das Fenster), Zeile mit Dauer und Download, Text zum Nachlesen |
 | `docs/kopf.css` | Kopfleiste für **alle** Seiten (`.kopf`, `.kopf-titel`, `.zur`, `.hilfe`, `.thema-kopf`, `.ampel`, `.fertig`), ihre Farben `--kopf-*` und die Höhe der Bedienflächen `--kz` (38px, auf Touch-Geräten 44px) |
 | `docs/pedal.css` | Hinweis beim Fußpedal (`.pedal-hinweis`, unten in der Mitte) in den Farben der Kopfleiste, Ring der Kopfleisten-Knöpfe (`.pedal-an`); Übung und Gesang laden sie nach `kopf.css` |
@@ -97,6 +99,9 @@ Hauptknöpfe, Gruppentitel und der Rand der Karten nehmen sie so von selbst. Die
 Blau und Violett sind keine Rückmeldefarben; sie stehen nur für die Gruppe, nie für eine Bewertung. Als Schrift (Gruppentitel)
 haben beide auf `--bg` und `--card` mindestens 5,9:1 (Test `kontrast.test.mjs`).
 
+**Ausnahme Lagenfarben** (3.5): Auch die II. Lage ist blau und die V. violett. Auf den Kacheln eines Lagenstücks und auf den
+Leisten der Lagen meinen diese Farben die Lage, nicht die Gruppe; dort stehen immer Name der Lage oder Stück und der Hals dabei.
+
 ### 3.2 Rückmeldung
 
 | Bedeutung | Variable | hell (Fläche/Grafik) | hell (Text) | dunkel |
@@ -132,7 +137,7 @@ Regeln:
 - Das Aufnahme-Zeichen ⏺ im Ruhezustand ist `--rec-symbol` `#d4453b` in beiden Schemata (Symbol, 3:1: 4,38 hell, 3,73 dunkel).
 - Die Fehlermeldung beim Laden (`.ladefehler`) nimmt `--bad-t` auf `--u-bg` (4,77:1 hell, 7,39:1 dunkel).
 - Die Mikrofon-Ampel hat eigene, kräftigere Töne (`#3fcf6e`, `#f0b429`, `#ff5c4d`, aus `#8a7d6d`), weil sie auf der
-  dunklen Kopfleiste steht.
+  dunklen Kopfleiste steht. Auf den farbigen Leisten der Lagen (3.5) liegt hinter ihr ein dunkler Grund (`--ampel-grund`).
 
 ### 3.3 Neue Farben
 
@@ -157,6 +162,33 @@ etwas anderes). Das Notenblatt hat dieselben Werte wie `--u-page`/`--u-note`; Sc
 Die Marken der Karte „Meine Noten“ (Stufe 5) nehmen die festen Töne von Abschnitt 3 (`--ok-fest`, `--near-fest`, `--bad-fest`, Weiß `--auf-fest`) und `--muted` für den leeren Ring – nie auf den Noten selbst.
 
 Gesperrte Bereiche sind blass (`--muted`, halb durchsichtig) mit Text darunter – kein 🔒 (das Schloss steht für geschützte Stücke, Abschnitt 8).
+
+### 3.5 Lagenfarben
+
+Die Lagenübungen und der Lagentrainer sehen sonst alle gleich aus. Darum hat jede der vier Lagen, die wir üben, ihre
+Farbe (Wunsch des Besitzers, 2026-12-27). Die Werte stehen nur in `docs/lage.css`, sind in **beiden** Schemata gleich
+und tragen weiße Schrift (`--auf-lage`).
+
+| Lage | Variable | Farbe | Hover/Fokus der Kachel | Weiß darauf | Pfeil `#e8c07a` | Ampel rot / grau auf `--ampel-grund` |
+|---|---|---|---|---|---|---|
+| 0. | `--lage-0` (Petrol) | `#0f5257` | `#0b3f43` | 8,88:1 | 5,18:1 | 4,82:1 · 3,66:1 |
+| II. | `--lage-2` (Blau) | `#1d4b8f` | `#173c73` | 8,55:1 | 4,99:1 | 4,74:1 · 3,61:1 |
+| V. | `--lage-5` (Violett) | `#5a3791` | `#482c75` | 8,79:1 | 5,13:1 | 4,79:1 · 3,64:1 |
+| VII. | `--lage-7` (Beere) | `#852456` | `#6a1d45` | 8,81:1 | 5,14:1 | 4,84:1 · 3,68:1 |
+
+Dazu `--hals-linie` (Weiß 55 %: Bundstäbe und Sattel), `--hals-zahl` (Weiß 75 %, auf den vier Farben mindestens 5,5:1)
+und `--ampel-grund` (Schwarz 45 %). Ohne den dunklen Grund käme das Rot der Ampel auf den Farben nur auf 2,8:1 und das
+Grau auf 2,1:1.
+
+Regeln:
+
+- **Die Lage kommt aus der Kennung:** Heißt eine Stimme oder ein Notenblatt `lage<n>` (in den Lagenstücken `lage0`,
+  `lage2`, `lage5`, `lage7`), bekommt die Seite Farbe und Hals der n. Lage. Ein neues Lagenstück muss seine Stimmen so
+  nennen. Im Lagentrainer gilt die gewählte Lage.
+- Farbe nie allein: Der Name der Lage und der Hals stehen immer dabei.
+- Die übrigen Lagen (I, III, IV, VI, VIII–XII) behalten die braune Leiste und Akzent-Kacheln und bekommen nur den Hals.
+  Bei „gemischt“ bleibt die Leiste braun und im Hals ist nichts hervorgehoben.
+- Die Noten bleiben schwarz-weiß, auf dem Notenblatt wird nichts gefärbt. Grün, Orange und Rot bleiben der Rückmeldung.
 
 ## 4 Schrift
 
@@ -247,6 +279,8 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   (`#9a5416`, Weiß darauf 5,75:1), dunkel heller (`#d98a45`, `#1a120b` darauf 6,76:1); Fortschritt als Pille `.stand`
   darunter – hell dunkel unterlegt `rgba(0,0,0,.18)` (Weiß darauf 6,78:1), dunkel hell aufgehellt `rgba(255,255,255,.22)`
   (7,15:1).
+  Kacheln der Lagenübungen (`.tile[data-lage]`) haben statt der Akzent-Fläche die Lagenfarbe (3.5) und statt des Emoji
+  den kleinen Hals ohne Zahlen (7.8); die Stand-Pille ist dort in beiden Schemata `rgba(0,0,0,.18)`.
 - **Stück-Block** der Startseite (`<section class="song" data-song data-kurztitel>`): Karte mit Titel `h2`, einer Metazeile
   `.meta`, den Kacheln `.tiles` und den Noten in zwei Bereichen mit kleiner grauer Zwischenzeile `h4.noten-art`: „Im Browser“
   (`.links.blaetter`, jedes Blatt ein gleichrangiger Knopf `.btn`, kein Hauptknopf – am Handy zwei Spalten, Text mittig und
@@ -301,6 +335,10 @@ mit. „Start“ steht dort über die volle Breite, die beiden anderen Knöpfe n
 
 **Griffbrett** (Lagentrainer, `docs/lagen/`, Baustein `.griffbrett`): SVG, hohes e oben, Sattel links (dick, in `--nut`), Saiten in `--saite` (1 bis 3,2px), Bundstäbchen in `--bund`, blasse Punkteinlagen in `--einlage`; Saiten links als „3 · G“, die Bundnummer vom Sattel unter jedem Bund. Jede Stelle ist eine Tippfläche von 44 bis 56px Höhe (`tabindex`, `role="button"`); die Stellen eines Griffbretts zählen für die Messung als ein Bedienelement wie `.seg`. Markierungen sind Kreise mit dem Tonnamen und weißem Ring: Frage „?“ in Akzent, richtig `--ok-fest` mit ✓, falsch `--bad-fest` mit ✗, Antwort bei „Benennen“ `--near-fest`, „Zeig’s mir“ gestrichelter Ring in `--ok-fest` – nie nur Farbe. Die Farben stehen nur als Variablen in `lagen.css`; das SVG liest sie nicht im Skript, Hell/Dunkel wechselt ohne Neuzeichnen.
 
+**Lagen-Kacheln** (Lagentrainer, Ansicht „Lagen“): Die Kacheln der 0., II., V. und VII. Lage haben oben ein Band in der
+Lagenfarbe (`.k-farbe`) mit Name, Bünden und einem schmalen Hals bis Bund 15; Stand, Balken und Sterne stehen darunter
+auf der Fläche der Kachel und bleiben lesbar.
+
 **Notenbahn** (Notenlesetrainer, `docs/lesen/`, Baustein `.bahn`): ein SVG, das `lesen/zeile.js` als Text zeichnet – dieselbe Funktion für die Bahn, die kleinen Zeilen der
 Merkhilfe und des Ergebnisses. Blatt `--lesen-blatt` mit 1px Rand `--line`, fünf Linien und links der gewählte Schlüssel (Violinschlüssel auf der G-Linie, Bassschlüssel auf der f-Linie), die **Ziellinie** (`--lesen-ziel`) gleich dahinter, die
 Noten als ganze Noten im Abstand eines Takts, die Bahn überall **vier Takte** lang (am Rechner größer gezeichnet, nicht länger); ihre Höhe richtet sich nach dem Bereich
@@ -333,6 +371,10 @@ Reihenfolge links nach rechts:
 Alle Flächen sind auf Touch-Geräten 44px hoch (`--kz`), Abstand 8px, Leiste 56px hoch. Fokus: 2px Ring in `--kopf-akz`.
 Auf der Übungsseite quer (Höhe unter 500px, Breite ab 600px) steht der Lernpfad in derselben Zeile: `← Name · Schritt n von m ▾ ★★☆ … weiter ▶ ? ☾ 🎙 fertig`,
 50px hoch (3px Rand um die 44px-Flächen); „weiter“ und „nochmal“ in der Leiste sind Umriss-Knöpfe in `--kopf-ink`, „weiter ▶“ bleibt der Akzent-Knopf.
+
+**In einer Lage** (Übungsseite einer Stimme oder eines Blatts `lage<n>`, Lagentrainer) ist die ganze Kopfleiste samt
+Schritt-Zeile bzw. Umrandung in der Lagenfarbe (`data-lage`, 3.5), und direkt darunter liegt über die volle Breite der
+Hals (7.8). Er klebt mit der Leiste oben. Beim Notenblatt ohne Stimme steht der Name der Lage als Titel.
 
 ### 7.4 Rückmeldung am Notenblatt
 
@@ -367,6 +409,24 @@ Abzeichen (Konzept [`konzept/erledigt/abzeichen.md`](konzept/erledigt/abzeichen.
 - Stücke (Stufe 2): je Stück ein Block (`.abz-unter-gruppe` mit `h3` und „n von m“) in der Gruppe „Stücke <Jahr>“; „Frühere Jahre“ ist ein `<details class="abz-gruppe abz-frueher">`, eingeklappt, Pfeil ▸/▾ vor der Überschrift. Meldung auf der Übungsseite: die Schrittzeile, nach einer Aufnahme `p.abz-meldung` in der Zusammenfassung mit dem Link „alle Abzeichen ›“.
 - Notenlesetrainer (Stufe 4): je Set eine Medaille 👀, das Zeichen unten rechts aus Vorzeichen und Bereich (♯ ♭ ♯♭ oder nichts, dazu nichts ↑ ↓ ↕); die Medaillen im Bassschlüssel tragen davor im selben Schildchen einen kleinen Bassschlüssel (`.m-bass`, SVG-Pfad aus `notenzeichen.js`, 12px hoch, schwarz bzw. weiß), Violin-Medaillen nichts Zusätzliches. Auf der Seite „Abzeichen“ je Schlüssel ein Raster mit Beschriftung (`table.abz-lesen`, Zeilen Vorzeichen, Spalten Bereich; gesperrte Sets sind leere Felder, E-4). Im Trainer: die **Übersicht der Sets** (`details.uebersicht`, `table.ue-tab`) im Startbild – je Feld ein Knopf (`.ue-feld`, mindestens 44px hoch, 8px Luft) mit der Medaille nur als Bild (`medailleEl(m, { bild: true })`: ein Knopf darf keinen Knopf enthalten) und dem Bestwert der Challenge darunter; das gewählte Feld ist in Akzent umrandet, gesperrte sind blass mit gestrichelter leerer Scheibe (nie 🔒). Die Medaille des Sets steht im Startbild und am Ende der Runde links neben dem Text (`.medaille-platz`, Platz für das Zeichen, das aus ihr ragt), mit Sprechblase. Hochkant stehen Übersicht und Merkhilfe zugeklappt nebeneinander in einer Zeile (nur der Pfeil), quer Einstellungen, Übersicht und Merkhilfe in drei Spalten; aufgeklappt nimmt die Übersicht die ganze Breite (die Seite darf dann scrollen).
 
+### 7.8 Hals
+
+Ein liegender Gitarrenhals als schmaler Streifen (`.hals`, `docs/lage.css`, gezeichnet von `docs/js/hals.js`): links Bund 0
+(die leere Saite), dann der dicke Sattel und die Bundstäbe. Die Bünde der Lage sind hell gefüllt (0. Lage: 0–4, sonst n
+bis n+3, wie in `griffbrett.js`). Er ist Beiwerk (`aria-hidden`): Die Lage steht immer auch als Text da.
+
+| Wo | Höhe | Bünde | Zahlen |
+|---|---|---|---|
+| Unter der Kopfleiste der Übungsseite | 18px (quer 12px) | 0–12 | die der Lage, sonst 3, 5, 7, 9, 12 |
+| Unter der Kopfleiste des Lagentrainers | 18px (kleines iPhone hochkant 14px, quer 12px) | 0–15 (reicht bis zur XII. Lage) | ebenso |
+| Kachel der Startseite | 12px, 100px breit | 0–12 | keine |
+| Kachel in der Ansicht „Lagen“ | 8px (kleines iPhone 6px) | 0–15 | keine |
+
+**Quer am Handy** (Höhe unter 500px, Breite ab 600px) hat die Kopfleiste hier keinen Innenabstand oben und unten, die 44px-Flächen
+bleiben. Im Lagentrainer sind Leiste und Hals damit zusammen 56px hoch, so viel wie die Leiste allein – Kreis und Antworten
+behalten ihren Platz auch bei 800×360. Auf der Übungsseite sind es ebenfalls 56px statt 50px; zusammen mit der Leiste unten
+gemessen **105px**. Das ist die bewusste Ausnahme von der 100px-Regel (Abschnitt 10): Der Hals bleibt auch quer im Bild.
+
 ## 8 Symbole
 
 Emoji und Unicode-Zeichen, kein Icon-Font, kein SVG-Satz. Symbole sind `aria-hidden` oder stehen neben einem Wort.
@@ -390,7 +450,7 @@ Feste Zuordnung – nicht umdeuten:
 | ☾ / ☀ | Dunkel / Hell |
 | ★ ☆ | Sterne (0–3) |
 | ✓ / ✗ | getroffen / falsch |
-| 🎤 🎸 🪕 🎹 🥚 | Gesang, Gitarre/E-Bass, Ukulele, Klavier, Schüttelei |
+| 🎤 🎸 🪕 🎹 🥚 | Gesang, Gitarre/E-Bass, Ukulele, Klavier, Schüttelei (bei den Lagenübungen steht statt 🎸 der Hals, 7.8) |
 | 🎵 📄 📖 | Üben, Noten, Handbuch |
 | 👀 | Notenlesetrainer (Block auf der Startseite; Motiv seiner Medaillen) |
 | 🏅 | Abzeichen; Meldung „Neues Abzeichen“; „Übersicht der Sets“ im Notenlesetrainer |
@@ -411,7 +471,7 @@ Feste Zuordnung – nicht umdeuten:
 |---|---|
 | `max-width: 760px` oder `max-height: 500px` | Übungsseite: Randleiste wird Leiste unten (`env(safe-area-inset-bottom)` beachten), Hinweis in der Schritt-Zeile entfällt |
 | `max-height: 500px` | Handy quer: Kopf und Schritt-Zeile schmaler; Hell/Dunkel nur als Symbol |
-| `max-height: 500px` und `min-width: 600px` | Übungsseite quer: Kopfleiste und Schritt-Zeile sind **eine** Zeile (Raster auf `.kopfbereich`, `display: contents` für Kopf, Schrittzeile, Lernpfad; Name des Schritts schrumpft mit „…“), Leiste unten; Kopf und Leiste zusammen unter 100px (Konzept Layout, Stufe 3) |
+| `max-height: 500px` und `min-width: 600px` | Übungsseite quer: Kopfleiste und Schritt-Zeile sind **eine** Zeile (Raster auf `.kopfbereich`, `display: contents` für Kopf, Schrittzeile, Lernpfad; Name des Schritts schrumpft mit „…“), Leiste unten; Kopf und Leiste zusammen unter 100px (Konzept Layout, Stufe 3). **Ausnahme Lagenübungen:** Dort bleibt der Hals samt Bundnummern im Bild, Kopf (44px), Hals (12px) und Leiste (49px) sind gemessen 105px (7.8) |
 | `max-width: 699px` | Übungsseite: Lochzeile in der schmalen Fassung, Schüttelei-Karte auf ganze Breite |
 | `max-width: 590px` im Rahmen der Schüttelei-Karte | schmaler Stil der Karte (7.2) |
 | `max-width: 599px` | Kopfleiste: Titel nur der Name, Hell/Dunkel nur Symbol, Ampel ohne Wort |

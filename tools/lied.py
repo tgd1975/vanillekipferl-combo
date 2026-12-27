@@ -1179,9 +1179,14 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
     k = e["id"]
     schloss = ('<span class="schloss" role="img" aria-label="geschützt – nur mit Passwort" title="Nur für die Combo – mit Passwort">🔒</span>'
                if e.get("protected") else "")
-    kacheln = "\n".join(
-        f'      <a class="tile" href="viewer/?song={esc(k)}&amp;part={esc(p["id"])}"><span class="ico">{esc(p["tile"]["icon"])}</span>'
-        f'<b>{esc(p["tile"]["title"])}</b><small>{esc(p["tile"]["sub"])}</small>{schloss}</a>' for p in e["parts"])
+    # Eine Stimme mit der Kennung `lage<n>` (Lagenübung) trägt ihre Lage an der Kachel: Lagenfarbe und statt des Emoji der
+    # kleine Hals, beides im Browser (docs/lage.css, docs/js/hals.js; GESTALTUNG.md 3.5)
+    def kachel(p):
+        lage = re.fullmatch(r"lage(\d|1[0-2])", p["id"])
+        wahl, bild = (f' data-lage="{lage[1]}"', "") if lage else ("", esc(p["tile"]["icon"]))
+        return (f'      <a class="tile"{wahl} href="viewer/?song={esc(k)}&amp;part={esc(p["id"])}"><span class="ico">{bild}</span>'
+                f'<b>{esc(p["tile"]["title"])}</b><small>{esc(p["tile"]["sub"])}</small>{schloss}</a>')
+    kacheln = "\n".join(kachel(p) for p in e["parts"])
     arr = e.get("arranger")
     satz = ""
     if arr:

@@ -22,6 +22,8 @@ import { pedalAnbinden } from "../js/pedalanzeige.js?v=8d843b57";
 import * as L from "../js/liste.js?v=8d843b57";
 import * as S from "../js/schutz.js?v=8d843b57";
 import { abfrage } from "../js/schutzabfrage.js?v=8d843b57";
+import { lageAus, zeigeLage } from "../js/hals.js";
+import { lageName } from "../js/griffbrett.js?v=8d843b57";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -56,6 +58,18 @@ const V = {
 };
 globalThis.VKV = V;        // zum Nachsehen in der Browser-Konsole
 
+// ------------------------------------------------------------------ Lage
+// Stimme bzw. Blatt `lage<n>` (Lagenübungen): Kopfbereich in der Lagenfarbe, darunter der Gitarrenhals (../js/hals.js). Alle
+// anderen Stücke und Blätter bleiben, wie sie sind.
+function zeigeHals(kennung) {
+  const lage = lageAus(kennung), kopfbereich = document.querySelector(".kopfbereich"), leiste = $("halsleiste");
+  if (lage !== null) zeigeLage(kopfbereich, leiste, lage);
+  else delete kopfbereich.dataset.lage;
+  leiste.hidden = lage === null;
+  kopfbereich.classList.toggle("mit-hals", lage !== null);
+  return lage;
+}
+
 // ------------------------------------------------------------------ Start
 // Versionsstempel (tools/stempel.py) auch an die Daten hängen, sonst mischt der Browser alte und neue Stände
 const VER = new URL(import.meta.url).search;
@@ -65,6 +79,7 @@ async function init() {
   P.anbinden({ stempel: seitenStempel() });
   P.schreibe("seite", SPUR_LEGENDE);
   const q = new URLSearchParams(location.search);
+  zeigeHals(q.get("part") || q.get("sheet"));   // schon vor dem Laden (und vor der Passwortfrage) in der richtigen Farbe
   // ohne Angabe eines Stücks das erste der Liederliste (Konzept 5.5)
   // Ein geschütztes Stück (`protected` in der Liste) liegt verschlüsselt (.enc): die Seite fragt nach dem Passwort (js/schutz.js)
   const liste = await L.ladeListe("../", VER).catch(() => null);
@@ -78,13 +93,16 @@ async function init() {
   K.merkeZuletzt(V.song, V.part);   // „weiter üben“ auf der Startseite
   // Kopfleiste: am Handy nur der Name („Sopran“, bei langen Namen der Kurzname der Stimme: „Ukulele“), das Eingeklammerte
   // („Melodie“) und das Stück stehen klein daneben (ab 600px) bzw. im Tooltip und für Vorleser (kopf.css)
+  // Das Notenblatt einer Lage ohne Stimme (?sheet=lage0) nennt die Lage statt „Noten“: die Farbe steht nie allein.
   const kn = L.kopfName(V.part), handy = matchMedia("(max-width: 599px)");
-  const kopfNameSetzen = () => { $("partName").textContent = handy.matches ? kn.kurz : kn.name; };
-  kopfNameSetzen();
-  handy.addEventListener("change", kopfNameSetzen);
-  $("songTitle").textContent = [kn.klammer, V.song.title].filter(Boolean).join(" · ");
-  $("kopfTitel").title = `${kn.voll} · ${V.song.title}`;
-  document.title = `${V.part ? V.part.name : "Noten"} · ${V.song.title}`;
+  const kopfSetzen = () => {
+    const lage = zeigeHals(V.part ? V.part.id : $("sheetSelect").value), blatt = !V.part && lage !== null ? lageName(lage) : null;
+    $("partName").textContent = blatt || (handy.matches ? kn.kurz : kn.name);
+    $("songTitle").textContent = [blatt ? "Noten" : kn.klammer, V.song.title].filter(Boolean).join(" · ");
+    $("kopfTitel").title = `${blatt ? `Noten · ${blatt}` : kn.voll} · ${V.song.title}`;
+    document.title = `${V.part ? V.part.name : blatt ? `Noten ${blatt}` : "Noten"} · ${V.song.title}`;
+  };
+  handy.addEventListener("change", kopfSetzen);
 
   // Blatt: das eigene der Stimme (nur sie), sonst das erste, auf dem sie steht
   const sel = $("sheetSelect");
@@ -92,6 +110,7 @@ async function init() {
   const eigen = V.part && U.eigenesBlatt(V.song.sheets, V.part.id);
   sel.value = q.get("sheet") || (eigen ? eigen.id : store.get("sheet", "partitur"));
   if (!V.song.sheets.some((s) => s.id === sel.value)) sel.value = V.song.sheets[0].id;
+  kopfSetzen();
 
   const pk = V.part ? V.part.id : "-";
   V.tempo = store.get("tempo", V.song.tempo, pk);
@@ -104,7 +123,7 @@ async function init() {
   V.frei = store.get("frei", false, pk);
   ladeAufnahme();
 
-  sel.addEventListener("change", async () => { if (!V.part) store.set("sheet", sel.value); stop("Stopp (Blatt gewechselt)"); await loadSheet(); });
+  sel.addEventListener("change", async () => { if (!V.part) store.set("sheet", sel.value); kopfSetzen(); stop("Stopp (Blatt gewechselt)"); await loadSheet(); });
   $("playBtn").addEventListener("click", () => (V.lauf ? stop() : starten("play")));
   $("recBtn").addEventListener("click", aufnehmenDruecken);
   $("tempoBtn").addEventListener("click", (e) => popup(e.currentTarget, tempoPop));

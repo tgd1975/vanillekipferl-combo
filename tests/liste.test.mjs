@@ -94,8 +94,8 @@ test("Startseite: ein Block je Stück der Liste, in der Reihenfolge der Liste, m
   assert.deepEqual(ids, liste.stuecke.map((s) => s.id));
   for (const e of liste.stuecke) {
     const block = mitte.slice(mitte.indexOf(`id="${e.id}"`));
-    const kacheln = [...block.slice(0, block.indexOf("</section>")).matchAll(/part=([^"]+)"><span class="ico">([^<]+)<\/span><b>([^<]+)<\/b><small>([^<]+)<\/small>/g)];
-    assert.deepEqual(kacheln.map((k) => [k[1], k[2], k[3], k[4]]), e.parts.map((p) => [p.id, p.tile.icon, p.tile.title, p.tile.sub]), `${e.id}: Kacheln`);
+    const kacheln = [...block.slice(0, block.indexOf("</section>")).matchAll(/part=([^"]+)"><span class="ico">([^<]*)<\/span><b>([^<]+)<\/b><small>([^<]+)<\/small>/g)];
+    assert.deepEqual(kacheln.map((k) => [k[1], k[2], k[3], k[4]]), e.parts.map((p) => [p.id, /^lage\d+$/.test(p.id) ? "" : p.tile.icon, p.tile.title, p.tile.sub]), `${e.id}: Kacheln`);   // Lagenübung: statt des Emoji der Hals
     assert.ok(block.includes(`🖨️ PDF, ${e.pdf.pages} ${e.pdf.pages === 1 ? "Seite" : "Seiten"}</a>`), `${e.id}: PDF-Knopf mit Seitenzahl`);
     const blaetter = block.slice(0, block.indexOf("</section>")).match(/<div class="links blaetter">([\s\S]*?)<\/div>/)[1];
     assert.deepEqual([...blaetter.matchAll(/sheet=([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), e.sheets.map((b) => [b.id, b.title]),

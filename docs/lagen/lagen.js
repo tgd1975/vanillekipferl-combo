@@ -11,6 +11,7 @@ import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=8d843b57";
 import { brettSvg, markeSvg, key, html, OBEN, UNTEN } from "./brett.js?v=8d843b57";
 import * as A from "../js/abzeichen.js?v=8d843b57";
 import { feldEl } from "../js/medaille.js?v=8d843b57";
+import { halsHtml, zeigeLage } from "../js/hals.js";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
@@ -51,7 +52,7 @@ const abzeichenPruefen = () => { const neu = G.pruefeAbzeichen(stand, G.heuteIso
 
 // ------------------------------------------------------------------ Griffbrett zeichnen
 // Höhe einer Stelle (Tippfläche): mindestens 44px; auf hohen Bildschirmen bis 56px, damit das Griffbrett den Platz nutzt, ohne dass
-// die Seite scrollt (die übrigen Teile der Seite brauchen rund 700px)
+// die Seite scrollt (die übrigen Teile der Seite brauchen rund 720px, der Hals oben zählt mit)
 // Am Rundenende und im Startbild (das Griffbrett zeigt nur, nichts wird getippt) genügen 20–24px; die Zeile wird so hoch, wie der Platz
 // unter dem Griffbrett es lässt (abzüglich dessen, was darunter noch steht: Rückmeldung, „Runde starten“).
 const darunter = () => {
@@ -66,7 +67,7 @@ const darunter = () => {
 // Mit vier Saiten (E-Bass, Ukulele) bleibt dieselbe Höhe für das Griffbrett: die Zeilen werden höher (bis 72px), die Tippflächen größer
 const zeilenHoehe = (ende = false) => {
   const n = saitenZahl(), grenze = n === 6 ? 56 : 72;
-  if (!ende) return Math.max(44, Math.min(grenze, Math.floor((6 * 46 + window.innerHeight - 700) / n)));
+  if (!ende) return Math.max(44, Math.min(grenze, Math.floor((6 * 46 + window.innerHeight - 718) / n)));
   // Aufgeklappte Kästen über dem Griffbrett (Einstellungen, Merkhilfe) zählen nicht: bei offenem Kasten darf die Seite scrollen, das Griffbrett
   // behält seine Höhe wie bei zugeklapptem
   const offen = [$("wahl"), $("merkhilfe")].reduce((h, d) => h + (d && d.open && !d.hidden ? d.getBoundingClientRect().height - d.querySelector("summary").getBoundingClientRect().height : 0), 0);
@@ -474,7 +475,8 @@ function zeichneKacheln() {
       return `<span class="k-zeile"><span>${html(G.AUFGABEN_NAMEN[aufgabe][0].toUpperCase() + G.AUFGABEN_NAMEN[aufgabe].slice(1))}</span><span class="sterne${b ? "" : " leer"}" role="img" aria-label="${b ? sterneLabel(n) : "noch nicht gespielt"}">${G.sterneText(n)}</span></span>`;
     }).join("");
     return `<button type="button" class="kachel fokus${aktuell(lage)}" data-lage="${lage}" aria-label="${html(G.lageUeberschrift(lage))}, ${html(G.sitzenText(z))}">` +
-      `<span class="k-kopf"><b class="k-name">${html(G.lageName(lage))}</b><span class="k-bund">Bund ${leer ? 0 : von}–${bis}</span></span>` +
+      `<span class="k-farbe"><span class="k-kopf"><b class="k-name">${html(G.lageName(lage))}</b><span class="k-bund">Bund ${leer ? 0 : von}–${bis}</span></span>` +
+      `${halsHtml({ lage, bis: G.MAX_BUND, nummern: false })}</span>` +
       `<span class="k-stand">${z.sitzen} von ${z.gesamt} sitzen</span><span class="k-balken" aria-hidden="true">${standBalken(z)}</span>${zeilen}</button>`;
   }).join("");
   $("kachelnMehr").innerHTML = G.WEITERE_LAGEN.map((lage) => {
@@ -611,6 +613,8 @@ function einstellungenZeigen() {
   $("rueckfrageText").textContent = `Alle Sterne, Bestwerte, Abzeichen und der Stand aller Stellen der ${G.INSTRUMENT_NAMEN[cfg.instrument]} werden gelöscht – die anderen Instrumente, Lage, Aufgabe und Klang bleiben. Das lässt sich nicht rückgängig machen.`;
   $("resetBtn").title = `Sterne, Bestwerte, Abzeichen und Stand aller Stellen der ${G.INSTRUMENT_NAMEN[cfg.instrument]} löschen`;
   an("lage", cfg.lage); an("lage2", cfg.lage); an("lageMehr", cfg.lage);
+  // Kopfleiste und Hals zeigen die gewählte Lage; „gemischt“ ist braun und hebt nichts hervor (auch nicht die gerade gefragte Lage)
+  zeigeLage($("kopfbereich"), $("halsleiste"), cfg.lage === G.GEMISCHT ? null : cfg.lage, G.MAX_BUND);
   an("aufgabe", cfg.aufgabe); an("toene", cfg.toene); an("antworten", cfg.antworten); an("klang", cfg.klang ? "an" : "aus");
   if (G.WEITERE_LAGEN.includes(cfg.lage)) mehrOffen = true;
   $("lageMehr").hidden = !mehrOffen;
