@@ -1,10 +1,10 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak, verzoegerungMessen, KLICK } from "./erkennung.js?v=14e11107";
-import { noteName, lochText } from "./bewertung.js?v=14e11107";
-import { einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=14e11107";
-import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=14e11107";
-import { hoerSchwelle, diagnoseZeile } from "./mikroinfo.js?v=14e11107";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak, verzoegerungMessen, KLICK } from "./erkennung.js?v=f96eeae7";
+import { noteName, lochText } from "./bewertung.js?v=f96eeae7";
+import { einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=f96eeae7";
+import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=f96eeae7";
+import { hoerSchwelle, diagnoseZeile } from "./mikroinfo.js?v=f96eeae7";
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;

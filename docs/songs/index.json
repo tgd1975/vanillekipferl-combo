@@ -643,6 +643,46 @@
     }
    ],
    "protected": true
+  },
+  {
+   "id": "suesser-die-glocken",
+   "title": "Süßer die Glocken nie klingen",
+   "kurztitel": "Süßer die Glocken",
+   "year": 2025,
+   "order": 1,
+   "abzeichen": "🔔",
+   "credits": "Fr. W. Kritzinger / Volksweise",
+   "key": "D-Dur",
+   "time": [
+    6,
+    8
+   ],
+   "parts": [
+    {
+     "id": "gitarre",
+     "name": "Gitarre",
+     "kind": "fretted",
+     "tile": {
+      "icon": "🎸",
+      "title": "Gitarre",
+      "sub": "Solo"
+     }
+    }
+   ],
+   "pdf": {
+    "file": "noten/suesser-die-glocken-notensatz.pdf.enc",
+    "pages": 1
+   },
+   "pages": [
+    "1 Gitarre"
+   ],
+   "sheets": [
+    {
+     "id": "gitarre",
+     "title": "Gitarre"
+    }
+   ],
+   "protected": true
   }
  ]
 }

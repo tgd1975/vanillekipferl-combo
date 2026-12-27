@@ -5,12 +5,12 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=14e11107"></script>
+<script src="js/thema.js?v=f96eeae7"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=14e11107">
-<link rel="stylesheet" href="kopf.css?v=14e11107">
-<link rel="stylesheet" href="medaille.css?v=14e11107">
-<link rel="stylesheet" href="lage.css?v=14e11107">
+<link rel="stylesheet" href="style.css?v=f96eeae7">
+<link rel="stylesheet" href="kopf.css?v=f96eeae7">
+<link rel="stylesheet" href="medaille.css?v=f96eeae7">
+<link rel="stylesheet" href="lage.css?v=f96eeae7">
 </head>
 <body>
 <header class="kopf">
@@ -34,7 +34,7 @@
        (vk.film, Skript unten). Ein Link (Titel samt Zeile), seine Fläche deckt auch das Bild; die Checkbox liegt darüber -->
   <section class="filmkarte" id="filmkarte" aria-label="Einführungsfilm" hidden>
     <span class="filmkarte-bild" aria-hidden="true">
-      <img src="film/vorschau-quer.jpg?v=14e11107" alt="" width="640" height="360">
+      <img src="film/vorschau-quer.jpg?v=f96eeae7" alt="" width="640" height="360">
       <svg class="filmkarte-play" viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="29"/><path d="M25 18.5 47 32 25 45.5Z"/></svg>
     </span>
     <div class="filmkarte-text">
@@ -287,6 +287,32 @@
       </ul>
     </div>
   </section>
+
+  <details class="pdf-liste fruehere">
+    <summary>Frühere Jahre</summary>
+    <section class="song" id="suesser-die-glocken" data-song="suesser-die-glocken" data-kurztitel="Süßer die Glocken" data-geschuetzt>
+      <h2>Süßer die Glocken nie klingen (2025)</h2>
+      <p class="meta">Fr. W. Kritzinger / Volksweise · D-Dur, 6/8</p>
+
+      <h3 class="cta">🎵 Üben mit dem Trainer – wähle deine Stimme:</h3>
+      <div class="tiles">
+        <a class="tile" href="viewer/?song=suesser-die-glocken&amp;part=gitarre"><span class="ico">🎸</span><b>Gitarre</b><small>Solo</small><span class="schloss" role="img" aria-label="geschützt – nur mit Passwort" title="Nur für die Combo – mit Passwort">🔒</span></a>
+      </div>
+
+      <h3 class="cta">📄 Noten – ansehen und anhören:</h3>
+      <h4 class="noten-art">Im Browser</h4>
+      <div class="links blaetter">
+        <a class="btn" href="viewer/?song=suesser-die-glocken&amp;sheet=gitarre">Gitarre</a>
+      </div>
+      <h4 class="noten-art">Zum Ausdrucken</h4>
+      <div class="links druck">
+        <a class="btn" href="noten/suesser-die-glocken-notensatz.pdf.enc" data-geschuetzt data-name="suesser-die-glocken-notensatz.pdf">🖨️ PDF, 1 Seite</a>
+        <ul class="pages">
+          <li><span>1 Gitarre</span></li>
+        </ul>
+      </div>
+    </section>
+  </details>
   <!-- stuecke:ende -->
 
   </div>
@@ -366,11 +392,11 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=14e11107";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=14e11107";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=14e11107";
-  import { filmAusgeblendet, filmAusblenden } from "./js/film.js?v=14e11107";
-  import { halsAufKacheln } from "./js/hals.js?v=14e11107";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=f96eeae7";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=f96eeae7";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=f96eeae7";
+  import { filmAusgeblendet, filmAusblenden } from "./js/film.js?v=f96eeae7";
+  import { halsAufKacheln } from "./js/hals.js?v=f96eeae7";
   halsAufKacheln(document);   // Lagenübungen: in ihren Kacheln der kleine Gitarrenhals
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   // Inhaltsangabe: je Stück dieses Jahres ein Eintrag (Kurztitel); die Stücke früherer Jahre liegen eingeklappt und bleiben weg
