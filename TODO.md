@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-116
+Nächste Kennung: TD-117
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -9,6 +9,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Für dich
 
 - [ ] TD-115 - **Gleicher Resttakt bei „Stille Nacht“?** Deine Faustregel (bleibt am Schluss nur ein Takt, kommt er zum letzten Teil) gilt ab jetzt für neue Stücke. „Stille Nacht“ endet mit T9–11 und T11–12; nach der Regel wäre es ein Teil T9–12, also fünf statt sechs Teile, die Sterne der letzten zwei Teile fielen weg, und der Film zeigt noch sechs. Sag „Stille Nacht auch“ oder „bleibt so“. *(Canon Gitarre 1)*
+- [ ] TD-116 - **Canon Gitarre 2 anschauen:** https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=canon&part=gitarre2 – gleiche Teile sind dort noch zusammengelegt (11 Schritte), die Takte dazu im Blatt grau mit „wie Teil 1 (T1–5)“. Passt das so, oder soll auch dort jeder Teil ein eigener Schritt sein? Dasselbe gilt für die Schüttelei. *(Canon Gitarre 1)*
 - [ ] TD-112 - **„Süßer die Glocken“ mit der Gitarre ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=suesser-die-glocken&part=gitarre – Takte 1–4 und 7–10 aufnehmen, einmal richtig, einmal einen Akkord absichtlich falsch, einmal einen ausgelassen; dazu den letzten Teil mit abgedämpftem Schluss. Erkennt der Trainer Bass und Melodie zugleich, passt Achtel = 45 als Tempo, stimmt das Notenbild mit deinem Blatt überein? Bisher nur mit künstlichen Aufnahmen geprüft; was stört, mit „Protokoll kopieren“ in den Chat. *(Süßer die Glocken)*
 - [ ] TD-113 - **Satz fürs Handbuch bestätigen:** „Zupfst du Bass und Melodie zugleich, zählt das als ein Anschlag: richtig ist er, wenn einer der Töne stimmt – ob der andere fehlt, hört der Trainer nicht.“ – im Chat „Satz passt“ oder dein Wortlaut, dann kommt er zur Rückmeldung (docs/handbuch/rueckmeldung.html). *(Süßer die Glocken)*
 - [ ] TD-109 - **Lagenfarben am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ Morgengruß in zwei, drei Lagen öffnen (hochkant und quer), dann im Lagentrainer https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ die Lage wechseln – sind die Lagen beim Üben jetzt gut auseinanderzuhalten, hilft der Hals unter der Kopfleiste, sind seine Zahlen quer noch lesbar? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Lagenfarben)*
@@ -27,9 +28,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-48 - **Lagentrainer mit E-Bass und Ukulele am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im Block „🎸 Lagentrainer“ die Knöpfe „E-Bass“ und „Ukulele“ – ein paar Runden, Merkhilfe der 0. Lage lesen, bei der Ukulele hohes g / low G umschalten; ist der Bass am Handylautsprecher hörbar? Was stört, in den Chat. Bisher nur im Chrome ohne Fenster geprüft. *(Lagentrainer)*
 - [ ] TD-88 - **Neue Pedal-Belegung mit dem Fuß ausprobieren:** die Datei ist seit 2026-12-25 am Pedal – auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1 ein paar Tritte: A zurück, B weiter, startet C mit einem Tritt die Aufnahme, D „fertig“? Bisher nur die Übertragung geprüft, kein Tritt. *(Pedal)*
 - [ ] TD-50 - **Canon in D mit der anderen Gitarre üben:** Gitarre 1 und Gitarre 2 je einmal öffnen – „Anhören“ spielt beide, alle anderen Schritte und das freie Üben nur die andere; wer unter ♫ Spuren schon etwas eingestellt hat, behält das beim freien Üben (die Schritte setzen es neu). Dazu im Mikro-Check Schritt 4 „↻ nochmal“. *(Canon Gegenstimme)*
-
-## Lernpfad
-
 
 ## Erledigt
 
