@@ -25,6 +25,8 @@ import { abfrage } from "../js/schutzabfrage.js?v=2ad8f7d4";
 import { lageAus, zeigeLage } from "../js/hals.js?v=2ad8f7d4";
 import { lageName } from "../js/griffbrett.js?v=2ad8f7d4";
 import { griffhilfe } from "./griffhilfe.js";
+import { gehoerterTon } from "./gehoert.js";
+import { trainerKlingt } from "../js/tonanzeige.js";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -51,6 +53,7 @@ const V = {
   stelle: null,            // Schritt an der Stelle eines Verweises geübt (notengleicher Teil): sonst null
   lauf: null,              // laufendes Abspielen/Aufnehmen
   mik: null, ana: null, offBlock: null,
+  gehoert: null,           // Anzeige „Gehörter Ton“ (nur Lagenübungen, gehoert.js)
   aufn: { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] },
   roh: null,               // letzte Aufnahme (Abtastwerte) zum Anhören
   wahl: null,              // Schleife: 0 = Anfangstakt antippen, Zahl = Anfang gewählt
@@ -71,13 +74,18 @@ function zeigeHals(kennung) {
   return lage;
 }
 
-// Unter der Kopfleiste einer Lagenübung mit Stimme: die Griffhilfe (griffhilfe.js). Ändert die Zeile ihre Höhe, richtet sich
-// das Blatt danach (kopfGeaendert)
+// Unter der Kopfleiste einer Lagenübung mit Stimme: die Griffhilfe (griffhilfe.js) und der gehörte Ton (gehoert.js). Ändert
+// die Zeile ihre Höhe, richtet sich das Blatt danach (kopfGeaendert)
 function lagenZeile() {
   if (!V.part || lageAus(V.part.id) === null) return;
   const zeile = $("lagenhilfe");
   zeile.hidden = false;
   griffhilfe(zeile, V.part);
+  V.gehoert = gehoerterTon(zeile, {
+    offen: () => !!(V.mik && V.mik.offen && SY.ctx.state === "running"),
+    oeffnen: () => { SY.ensure(); SY.ctx.resume(); if (!(V.mik && V.mik.offen)) micEin(false); },
+    klingt: () => !!V.lauf && trainerKlingt(V.lauf, kopfhoerer(), SY.ctx.currentTime),
+  });
   let hoehe = null;
   new ResizeObserver(() => { const h = zeile.offsetHeight; if (hoehe !== null && h !== hoehe) kopfGeaendert(); hoehe = h; }).observe(zeile);
 }
@@ -817,7 +825,7 @@ function verbinden() {
     const L = V.lauf;
     const mit = L && L.art === "rec" && t >= L.T0 - L.vorlauf - 0.1;   // ab dem Einzählen, ohne den Anfangston
     if (mit) L.roh.push({ t, d: new Float32Array(d) });
-    for (const f of V.ana.feed(d, t)) if (mit) L.frames.push(f);
+    for (const f of V.ana.feed(d, t)) { V.gehoert?.hoere(f); if (mit) L.frames.push(f); }
   });
 }
 

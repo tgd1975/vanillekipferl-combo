@@ -323,6 +323,15 @@ Griffhilfe in `notensatz.ly` des Stücks (`\griffzeile … "c" "5" "3" "3" …`:
 und VII. Lage). `tools/lied.py` schreibt sie je Stimme als `grips` in die Trainer-Daten (`[{"m": 48, "s": 5, "f": 3, "finger": 3}, …]`)
 und bricht ab, wenn Saite und Bund nicht den Ton samt Oktave ergeben oder die Töne nicht genau die der Stimme sind; ein Stück ohne
 Griffzeilen bekommt das Feld nicht, die Seite dann keinen Kasten. Test `tests/griffhilfe.test.mjs`.
+
+**Gehörter Ton** (ebenda, `docs/viewer/gehoert.js`): der Schalter „👂 Gehörter Ton“, beim ersten Mal aus, gemerkt für alle
+Lagenübungen (`vk.gehoert`: `an`/`aus`), zeigt groß den zuletzt erkannten Ton (a, a', c …), sobald das Mikrofon offen ist, mit und
+ohne Aufnahme; öffnen lässt er es nur auf einen Fingertipp. Die Glättung ist eine reine Funktion (`docs/js/tonanzeige.js`, Test
+`tests/tonanzeige.test.mjs`): ein Ton erscheint nach 100 ms, ohne neuen Anschlag nach 200 ms, ein Sprung um eine Oktave oder
+Duodezime ohne Anschlag erst nach 500 ms; verklungen bleibt er blasser stehen. Spielt der Trainer ohne Kopfhörer hörbar oder ist
+ein Dialog offen, bleibt die Anzeige leer. Erkennung und Bewertung sind unverändert, daher ihre Grenzen: Töne mehr als gut eine
+Oktave über dem höchsten Ton des Lieds liest sie eine Oktave tiefer, und klingen zwei Saiten kräftig zusammen, hört sie
+manchmal einen dritten Ton.
 Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt (`--geaendert`: nur die vom Diff berührten Seiten; eine abgelaufene Wartezeit wird einmal allein wiederholt). Die Layout-Prüfung misst mehrere Zustände gleichzeitig, jeden in einem eigenen Kontext, und gibt sie in fester Reihenfolge aus. Bildschirmfotos macht `node tools/bilder.cjs <kennung>`: Startseite, Block des Stücks und je eine Stimme jeder Art, hell und dunkel, groß und am Handy (Skill `seite-ansehen`); `node tools/bilder.cjs --geaendert` fotografiert stattdessen nur die Seiten, die der Diff gegen `main` unter `docs/` berührt; `--nur quer` bzw. `--nur flach` macht sie dazu am Handy quer (844×390 bzw. 800×360). Jeder Aufruf legt je Schema einen Bogen mit allen Bildern an (`bogen-hell.png`, `bogen-dunkel.png`). Wie die beiden Prüfskripte sucht es Playwright und Chrome selbst (`tools/browser.cjs`; Playwright über `NODE_PATH`, sonst im Zwischenspeicher von `npx`); fehlt Playwright: `npx --yes playwright-core --version`. Die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs`. Die Startseite zeigt je Stück einen Block (vom Werkzeug erzeugt, neuestes Jahr offen, frühere Jahre unter „Frühere Jahre“) und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/erledigt/layout.md`](konzept/erledigt/layout.md), Skill `seite-ansehen`.
 `tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/erledigt/kontrast.md`](konzept/erledigt/kontrast.md)).
 

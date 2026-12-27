@@ -1,5 +1,5 @@
-/* Übungsseite, nur Lagenübungen: die Zeile unter der Kopfleiste mit „💡 Griffhilfe“ (griffhilfe.js). Der Kasten sieht aus wie
-   die Merkhilfe im Lagentrainer (../lagen/merkhilfe.css) – deren Variablen kommen hier aus denen der Übungsseite. */
+/* Übungsseite, nur Lagenübungen: die Zeile unter der Kopfleiste mit „💡 Griffhilfe“ (griffhilfe.js) und „👂 Gehörter Ton“
+   (gehoert.js). Der Kasten sieht aus wie die Merkhilfe im Lagentrainer (../lagen/merkhilfe.css) – deren Variablen kommen hier aus denen der Übungsseite. */
 .lagenhilfe { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; padding: 4px 8px; background: var(--u-panel); border-bottom: 1px solid var(--u-line);
   --panel: var(--u-panel); --line: var(--u-line); --ink: var(--u-ink); --muted: var(--u-muted); --acc: var(--u-acc);
   --saite: #8a7a66; --bund: #9a8b75; --nut: #2b2118; --einlage: #e6dccb; }   /* Griffbrett: dieselben Töne wie in ../lagen/lagen.css */
@@ -18,6 +18,17 @@
 .gh-tab th { text-align: left; font-size: .82rem; color: var(--muted); font-weight: 600; padding-left: 0; }
 .gh-tab td { text-align: center; min-width: 1.6em; }
 .gh-tab tr:first-child td { font-weight: 700; }
+
+/* Gehörter Ton: Schalter, daneben groß der Ton (aus Spielentfernung lesbar), verklungen blasser */
+.gehoert { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.gehoert button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink);
+  font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; }
+.gehoert button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.ge-schalter[aria-pressed="true"] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.gehoert button.ge-mikro { color: var(--acc); }
+.ge-ton { min-width: 2.2em; font-size: 2.75rem; font-weight: 800; line-height: 1; text-align: center; white-space: nowrap; }
+.ge-ton.leise { opacity: .55; }
+.gehoert [hidden] { display: none; }
 
 /* Griffbrett (SVG aus ../lagen/brett.js): wie im Lagentrainer */
 .lagenhilfe .griffbrett { display: flex; justify-content: center; }
@@ -39,6 +50,15 @@
   .griffhilfe .mh-kopf { margin-top: 4px; }
   .gh-tab th, .gh-tab td { padding-left: 5px; padding-right: 5px; }
   .gh-tab th { padding-left: 0; }
+  .lagenhilfe:has(.ge-schalter[aria-pressed="true"]) .griffhilfe[open] .mh-inhalt { max-height: clamp(110px, calc(100dvh - 516px), 380px); }
+}
+/* schmales Handy, Ton-Anzeige an: Griffhilfe, Schalter und Ton in einer Zeile – ohne das Wort „zeigen“ */
+@media (max-width: 480px) {
+  .lagenhilfe:has(.ge-schalter[aria-pressed="true"]) .griffhilfe:not([open]) .wort { display: none; }
+  .lagenhilfe:has(.ge-schalter[aria-pressed="true"]) .griffhilfe:not([open]) > summary { padding: 8px 10px; gap: 6px; }
+  .gehoert { flex-wrap: nowrap; gap: 6px; }
+  .gehoert button { padding: 8px; font-size: .88rem; }
+  .ge-ton { min-width: 1.6em; }
 }
 /* Handy quer: wenig Höhe – ohne Überschrift, die Tabelle oben neben dem Brett */
 @media (max-height: 500px) {
@@ -46,6 +66,9 @@
   .griffhilfe .mh-inhalt { max-height: max(92px, calc(100vh - 292px)); max-height: max(92px, calc(100dvh - 292px)); padding: 3px 10px 6px; }
   .griffhilfe .mh-kopf { display: none; }
   .gh-teile { align-items: flex-start; }
+  .ge-ton { font-size: 2.3rem; }
+  /* offene Griffhilfe: Ton unter den Schalter, damit die Tabelle neben dem Brett Platz behält */
+  .lagenhilfe:has(.griffhilfe[open]) .gehoert { flex-direction: column; flex-wrap: nowrap; }
 }
 /* dort stehen Kopfleiste und Schritt-Zeile in einem Raster (viewer.css): die Zeile nimmt die ganze Breite */
 @media (max-height: 500px) and (min-width: 600px) {

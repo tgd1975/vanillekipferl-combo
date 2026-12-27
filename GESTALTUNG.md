@@ -33,7 +33,7 @@ wird nichts stillschweigend als Regel übernommen.
 |---|---|
 | `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite (Stück-Block, Karte „weiter üben“, Filmkarte, Kacheln), Knopf `.btn` |
 | `docs/lage.css` | Lagenfarben (`--lage-*`) und der Gitarrenhals (`.hals`) für Startseite, Übungsseite und Lagentrainer (3.5, 7.8) |
-| `docs/viewer/lagenhilfe.css` | Übungsseite einer Lagenübung: die Zeile unter der Kopfleiste (7.9) samt Griffbrett der Griffhilfe; lädt nach `lagen/merkhilfe.css` |
+| `docs/viewer/lagenhilfe.css` | Übungsseite einer Lagenübung: die Zeile unter der Kopfleiste (7.9) mit Griffhilfe und gehörtem Ton; lädt nach `lagen/merkhilfe.css` |
 | `docs/js/hals.js` | zeichnet den Hals und färbt Kopfleiste und Kacheln einer Lage; die Bünde kommen aus `griffbrett.js` |
 | `docs/film/film.css` | Filmseite: Film in 4:5 (nie höher als das Fenster), Zeile mit Dauer und Download, Text zum Nachlesen |
 | `docs/kopf.css` | Kopfleiste für **alle** Seiten (`.kopf`, `.kopf-titel`, `.zur`, `.hilfe`, `.thema-kopf`, `.ampel`, `.fertig`), ihre Farben `--kopf-*` und die Höhe der Bedienflächen `--kz` (38px, auf Touch-Geräten 44px) |
@@ -438,6 +438,10 @@ Kopfbereich oben. Zugeklappt kostet sie eine Zeile (44px-Flächen).
   Markierungen; eine Streckung über die Lage hinaus bekommt eine Spalte mehr), darunter bzw. daneben die Tabelle mit den Zeilen Ton,
   Saite, Bund, Finger und der Satz zu Saiten und Fingern wie im PDF. Die Höhe ist begrenzt (innen scrollen), damit die aktuelle
   Notenzeile darunter zu sehen bleibt; quer am Handy ohne Überschrift, die Saiten enger (22px).
+- **Gehörter Ton** (`.gehoert`): Schalter „👂 Gehörter Ton“ (`aria-pressed`; an: Rahmen in Akzent), daneben der Ton groß und fett
+  (2,75rem, quer 2,3rem), verklungen mit 55 % Deckkraft, vor dem ersten Ton „–“. Ohne offenes Mikrofon steht statt des Tons der
+  Knopf „🎙 Mikrofon einschalten“. Nie richtig/falsch-Farben. Schmal und zugeklappt steht alles in einer Zeile (ohne das Wort
+  „zeigen“); quer mit offener Griffhilfe steht der Ton unter dem Schalter.
 
 ## 8 Symbole
 
@@ -458,6 +462,8 @@ Feste Zuordnung – nicht umdeuten:
 | 🎚 | Stimmen/Lautstärke |
 | ⋯ | Mehr |
 | 🎙 | Mikrofon (Ampel) |
+| 👂 | Gehörter Ton (Lagenübungen, 7.9) |
+| 💡 | Merkhilfe (Lagentrainer), Griffhilfe (Lagenübungen) |
 | ← | zurück |
 | ☾ / ☀ | Dunkel / Hell |
 | ★ ☆ | Sterne (0–3) |

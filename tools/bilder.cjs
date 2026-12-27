@@ -15,7 +15,7 @@
  *   --blatt [<Blatt>]      dazu das Notenblatt ohne Stimme (z. B. partitur)
  *   --seite <Pfad>         dazu eine Seite, Pfad ab docs/ (mehrfach möglich; samt ?…&… in Anführungszeichen)
  *   --klick <Auswahl>      auf den --seite-Seiten vor dem Foto antippen (CSS-Auswahl, mehrfach möglich, der Reihe nach)
- *   --mikro                mit gefälschtem Mikrofon und erteilter Erlaubnis (Chrome), etwa mit --klick "#startBtn"
+ *   --mikro [<wav>]        mit gefälschtem Mikrofon und erteilter Erlaubnis (Chrome), etwa mit --klick "#startBtn"; mit WAV-Datei hört es diese (in Schleife)
  *   --speicher <Schlüssel>=<Wert>  gemerkter Stand (localStorage) vor dem Laden (mehrfach möglich), etwa vk.mikro={"label":"X"}
  *   --nur hell,handy       nur diese Schemata (hell, dunkel) und Größen (gross, handy; nur wenn genannt: `quer` = Handy quer 844×390, `flach` = flaches Handy quer 800×360)
  *
@@ -57,7 +57,7 @@ function lies(argv) {
     else if (x === "--blatt") a.blatt = argv[i + 1] !== undefined && !argv[i + 1].startsWith("--") ? argv[++i] : "";
     else if (x === "--seite") a.seiten.push(wert().replace(/^\/?(docs\/)?/, ""));
     else if (x === "--klick") a.klicks.push(wert());
-    else if (x === "--mikro") a.mikro = true;
+    else if (x === "--mikro") { a.mikro = true; if (/\.wav$/i.test(argv[i + 1] || "")) a.ton = path.resolve(argv[++i]); }
     else if (x === "--speicher") {
       const w = wert(), i = w.indexOf("=");
       if (i < 1) throw new Aufruf("--speicher braucht <Schlüssel>=<Wert>");
@@ -367,7 +367,8 @@ async function lauf() {
   const seiten = seitenListe(a, g.liste);
   if (!seiten.length) return;
   const { chromium } = lade("playwright-core");
-  const browser = await starteChrome(chromium, a.mikro ? { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } : {});
+  const browser = await starteChrome(chromium, a.mikro ? { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
+    ...(a.ton ? [`--use-file-for-fake-audio-capture=${a.ton}`] : [])] } : {});
   const fehler = new Map();   // Meldung → wo
   const melde = (text, wo) => { if (!fehler.has(text)) fehler.set(text, new Set()); fehler.get(text).add(wo); };
   const auftraege = seiten.flatMap((seite) => a.formate.flatMap((format) => a.schemata.map((schema) => ({ seite, format, schema }))));
