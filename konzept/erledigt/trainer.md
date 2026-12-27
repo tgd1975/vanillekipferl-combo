@@ -205,11 +205,22 @@ verfallen.)*
 Abschnitten; alte Ergebnisse von „Teil 1“ gehen beim Öffnen der Übungsseite an „Das ganze Stück“; Grund: Wunsch des
 Besitzers, „wenn die teil 1 geich dem ganzen stück ist, dann entfernen wir doch bitte teil 1“.)*
 
+*(Geändert am 2026-12-27 – der Lernpfad überspringt nichts mehr: Jeder Teil und jede Zusammensetz-Gruppe ist ein eigener
+Schritt an seiner Stelle, mit eigener Nummer, Kennung und eigenem Stand. Zusammengelegt (mit Verweisen wie unten beschrieben)
+wird nur noch bei Stimmen, in denen **mehr als die Hälfte** der Teile des Lieds notengleich mit einem früheren ist; diese eine
+Bedingung je Stimme gilt für Teile und Gruppen und wird aus den Noten berechnet (kein Feld in `lied.toml` oder im JSON). Im
+eigenen Schritt, dessen Noten schon vorkamen, sagt das nur die Zeile unter dem Namen („Dieselben Noten wie Teil 2 (T5–9)“).
+Bei zusammenlegenden Stimmen sind die übrigen Takte im Lernpfad auch im Blatt und auf der Schüttelei-Karte grau
+hinterlegt und beschriftet („wie Teil 1 (T1–5)“). Gespeicherte Ergebnisse von Stimmen, die nicht mehr zusammenlegen,
+wandern beim ersten Öffnen der Übungsseite mit den Nummern; der neu eigene Schritt beginnt leer. Grund: Wunsch des
+Besitzers, „wenn es einen Teil schon mal gab … ich will ihn üben, an der Stelle, wo er ist“ und „ich war nur irritiert …
+ich wusste nicht, warum diese Takte übersprungen werden“.)*
+
 - **Teile** sind die Textzeilen des Stücks, je um einen Takt verlängert, damit sich benachbarte Teile überlappen (bei
   „Stille Nacht“ sechs Teile: „Stille Nacht, heilige Nacht“ T1–3, „Alles schläft, einsam wacht“ T3–5, …, zuletzt T11–12
   bis zum Schluss). Der Name ist der Text der Zeile, die im Teil beginnt (die ersten zwei Takte). Sie stehen im
-  Lied-JSON (`phrases`: Name, Takt von–bis), eingetragen einmal je Stück in `build.py`. Teile, die für eine Stimme
-  notengleich sind, werden zu einem Schritt zusammengelegt (ebenso notengleiche Zusammensetz-Gruppen); an ihrer Stelle im
+  Lied-JSON (`phrases`: Name, Takt von–bis), eingetragen einmal je Stück in `build.py`. Bei Stimmen, die zusammenlegen
+  (oben, 2026-12-27), werden notengleiche Teile zu einem Schritt (ebenso notengleiche Zusammensetz-Gruppen); an ihrer Stelle im
   Stück steht in der Schrittliste ein Verweis ohne Nummer und ohne eigene Kennung („T49–53: dieselben Noten wie Teil 2
   (T5–9)“, aufeinanderfolgende mit demselben Vorbild in einer Zeile mit je einem Knopf), der den gemeinsamen Schritt dort
   üben lässt, und der Schritt danach nennt die übersprungenen Takte und das Vorbild. „weiter“ und am Pedal „zurück“ zählen

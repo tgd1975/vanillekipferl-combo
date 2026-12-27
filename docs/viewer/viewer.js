@@ -209,6 +209,7 @@ async function loadSheet() {
   if (V.part) {
     V.schritte = K.schritte(V.song, V.part);
     K.uebernimmEinTeil(V.song, V.part);   // ohne „Teil 1“: sein Ergebnis gehört jetzt „Das ganze Stück“
+    K.uebernimmVerweise(V.song, V.part);   // nichts mehr übersprungen: die Ergebnisse wandern mit den Nummern
     K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
     abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
     // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben
@@ -495,6 +496,35 @@ function zeichneBereich() {
     Object.assign(s.band.style, { left: `${xa * W}px`, width: `${(xb - xa) * W}px`, top: `${(top - 0.006) * W}px`, height: `${(s.bottom - top + 0.014) * W}px` });
     s.band.hidden = false;
   }
+  zeichneWie();
+}
+
+// Im Lernpfad einer Stimme, die zusammenlegt: die Takte, die nicht eigens zu üben sind, sind im Blatt als „wie Teil 1 (T1–5)“
+// gekennzeichnet – dezent hinter den Noten, der Text in dem freien Streifen über jeder Notenzeile der Strecke. Zeigt dort eine
+// Aufnahme ihren Streifen, rückt der Text links neben ihn. Nichts davon nimmt Tipps an.
+function zeichneWie() {
+  const strecken = V.part && !V.frei && V.schritt ? K.blattVerweise(V.schritte, V.schritt, amOrt()) : [];
+  document.querySelectorAll(".page > .wie, .page > .wie-text").forEach((e) => e.remove());
+  wieKarte(strecken);
+  if (!strecken.length) return;
+  const ziel = zielNoten(V.part).map((n) => ({ n, i: V.part.notes.indexOf(n) }));
+  for (const s of V.systems) {
+    if (!s.pts.length) continue;
+    const W = seitenBreite(s.el), streifen = WD.streifenZeigt(s, { ziel, urteile: V.aufn.urteile, bereiche: V.aufn.bereiche });
+    for (const { from, to, wie } of strecken) {
+      if (to <= s.t0 + 1e-6 || from >= s.t1 - 1e-6) continue;
+      const xa = from <= s.t0 ? s.pts[0].x - 0.01 : xAt(s, from) - 0.008;
+      const xb = to >= s.t1 ? s.pts[s.pts.length - 1].x + 0.004 : xAt(s, to) - 0.008;
+      const oben = s.oben === undefined ? s.top : s.oben;
+      const feld = document.createElement("div"); feld.className = "wie";
+      Object.assign(feld.style, { left: `${xa * W}px`, width: `${(xb - xa) * W}px`, top: `${(oben - 0.004) * W}px`, height: `${(s.bottom - oben + 0.016) * W}px` });
+      const text = document.createElement("div"); text.className = "wie-text"; text.textContent = `wie ${wie}`;
+      text.style.top = `${(s.lane ? s.lane.top + s.lane.h / 2 : oben - 0.012) * W}px`;
+      if (streifen && s.lane) { text.classList.add("daneben"); text.style.width = `${s.lane.x0 * W - 4}px`; }
+      else text.style.left = `${xa * W + 2}px`;
+      s.el.append(feld, text);
+    }
+  }
 }
 
 function taktGewaehlt(t) {
@@ -572,7 +602,7 @@ function kopf() {
     $("nochmalBtn").hidden = !V.schritt.aufnahme || !r.geuebt;
     $("schrittHinweis").classList.toggle("abz", !!V.abzMeldung);
     $("schrittHinweis").textContent = V.abzMeldung || (V.schritt.aufnahme ? `${jetzt.titel} · ⏺ Aufnehmen drücken` : "▶ Abspielen drücken und zuhören");
-    const davor = V.stelle ? "" : K.davorText(V.schritt.davor);
+    const davor = V.stelle ? "" : K.gleichText(V.schritt) || K.davorText(V.schritt.davor);
     $("schrittDavor").textContent = davor; $("schrittDavor").title = davor; $("schrittDavor").hidden = !davor;
   } else $("schrittDavor").hidden = true;
   const ul = $("schrittListe"); ul.innerHTML = "";
@@ -1124,6 +1154,7 @@ function aufnahmeProtokoll(L, r) {
 function zeichneAlle(bis, nur = null) {
   if (!V.part) return;
   if (V.karte) karteZeichnen();
+  if (!nur) zeichneWie();   // wo Streifen dazugekommen oder weg sind, weicht der Text „wie …“ aus
   const ziel = zielNoten(V.part).map((n) => ({ n, i: V.part.notes.indexOf(n) }));
   const d = { part: V.part, ziel, urteile: V.aufn.urteile, env: V.aufn.env, linie: V.aufn.linie, bereiche: V.aufn.bereiche, xAt, bis: typeof bis === "number" ? bis : null,
     pausen: V.aufn.pausen, luecken: luecken(V.part, V.song.length) };
@@ -1238,7 +1269,7 @@ function ladeAufnahme() {
 // (viewer.css) Grund und Zeichen um: Weiß wird Schwarz, die dunklen Töne werden hell (Test: tests/kontrast.test.mjs).
 const karteCss = () => {
   const f = getComputedStyle(document.documentElement), w = (n) => f.getPropertyValue(n).trim();
-  return `:root { --vk-ok: ${w("--ok-fest")}; --vk-near: ${w("--near-fest")}; --vk-bad: ${w("--bad-fest")}; }${KARTE_CSS}`;
+  return `:root { --vk-ok: ${w("--ok-fest")}; --vk-near: ${w("--near-fest")}; --vk-bad: ${w("--bad-fest")}; --vk-wie: ${w("--wie-fest")}; --vk-wie-grund: ${w("--wie-fest-grund")}; }${KARTE_CSS}`;
 };
 const KARTE_CSS = `
 .egg { transition: transform .12s, filter .12s; transform-origin: 50% 70%; cursor: pointer; }
@@ -1247,7 +1278,12 @@ const KARTE_CSS = `
 .top { position: relative; }
 .vk-z { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font: 800 18px/1 system-ui, sans-serif; }
 .vk-z.ok { color: var(--vk-ok); } .vk-z.near { color: var(--vk-near); } .vk-z.bad { color: var(--vk-bad); }
-.egg.vk-bad { opacity: .45; }`;
+.egg.vk-bad { opacity: .45; }
+.row.vk-wie-zeile { position: relative; z-index: 0; padding-bottom: 22px; }
+.cell.vk-wie { position: relative; align-self: stretch; justify-content: flex-end; }
+.cell.vk-wie::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: -20px; left: -2.5mm; right: -2.5mm; background: var(--vk-wie-grund); pointer-events: none; }
+.cell.vk-wie-anfang::after { content: attr(data-wie); position: absolute; left: 0; top: 100%; margin-top: 3px; font: 600 13px/1.2 system-ui, sans-serif;
+  color: var(--vk-wie); white-space: nowrap; pointer-events: none; }`;
 
 function karteVerbinden(fr) {
   if (!V.part || V.part.kind !== "shaker") return;
@@ -1272,7 +1308,24 @@ function karteVerbinden(fr) {
   V.karte = { doc, eier, ziel: ziel.map((n) => ({ n, i: V.part.notes.indexOf(n) })), pausen: pausenFelder };
   // Tippfläche ist die ganze Zelle (Ei und Silbe): sie schrumpft am Handy nicht mit dem Ei
   eier.forEach((e, k) => { const zelle = e.closest(".cell"); zelle.classList.add("vk-tipp"); zelle.addEventListener("click", () => seek(V.karte.ziel[k].n.t)); });
-  karteZeichnen(); karteJetzt();
+  karteZeichnen(); karteJetzt(); zeichneWie();
+}
+
+// Dasselbe auf der Karte: die Zellen der gekennzeichneten Takte grau hinterlegt, je Liedzeile darunter „wie …“. Eine Zelle
+// ohne Ei gehört zur Zeit des Eis davor.
+function wieKarte(strecken) {
+  const K2 = V.karte; if (!K2) return;
+  let k = -1;
+  for (const zelle of K2.doc.querySelectorAll(".row .cell")) {
+    if (zelle.querySelector(".egg")) k++;
+    zelle.classList.remove("vk-wie", "vk-wie-anfang"); delete zelle.dataset.wie;
+    const t = K2.ziel[Math.max(k, 0)].n.t;
+    zelle.vkStrecke = zelle.querySelector(".psst") ? undefined : strecken.find((s) => t >= s.from - 1e-6 && t < s.to - 1e-6);
+    if (!zelle.vkStrecke) continue;
+    zelle.classList.add("vk-wie");
+    if (zelle.previousElementSibling?.vkStrecke !== zelle.vkStrecke) { zelle.classList.add("vk-wie-anfang"); zelle.dataset.wie = `wie ${zelle.vkStrecke.wie}`; }
+  }
+  for (const zeile of K2.doc.querySelectorAll(".row")) zeile.classList.toggle("vk-wie-zeile", !!zeile.querySelector(".vk-wie"));
 }
 
 // Schmale Darstellung der Karte (Handy): die Karte aus tools/karte.py ist für A4 gesetzt und braucht rund 580 px. Schmaler
@@ -1299,6 +1352,7 @@ const KARTE_SCHMAL_CSS = `
   .end { font-size: min(3.9vw, 18px); margin-top: 1vw; }
   .adult { font-size: min(3.8vw, 16px); margin-top: 3vw; }
   .vk-z { font-size: min(4vw, 18px); top: -3vw; }
+  .cell.vk-wie::before { left: -.5vw; right: -.5vw; }
 }`;
 
 // Stil für schmale Rahmen hineingeben und den Rahmen so hoch machen wie die Karte, damit in ihm nichts gescrollt wird. Das

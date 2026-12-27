@@ -29,6 +29,7 @@ text = "verseOne"               # Liedtext-Variable in noten.ly
 # „Takt a–b“, es gibt keine Schüttelei-Stimme. Ein Beispiel baut tests/probestueck-instrumental/.
 
 # Teile des Lernpfads (Takt von, Takt bis): je zwei bis drei Takte, der letzte Takt gehört schon zum nächsten Teil.
+# Bliebe am Schluss nur ein einzelner neuer Takt, kommt er zum letzten Teil (50 Takte, letzter Teil bis 49: bis 50 verlängern).
 # ÄNDERN: passend zur Taktzahl des Stücks.
 teile = [[1, 2], [2, 4]]
 

@@ -45,7 +45,9 @@ Erste Runde (Musikalisches, bestimmt alles Weitere):
 3. **Taktart, Auftakt, Tempo.** Aus der Quelle; unterstützt sind 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8, ohne
    Taktart-/Tempowechsel und ohne Wiederholungszeichen (Takte ausschreiben). Tempo als Metronomangabe (`4 = 96`).
 4. **Teile des Lernpfads.** Vorschlag: je zwei bis drei Takte mit einem Takt Überlappung (Stille Nacht: T1–3, T3–5 …,
-   zuletzt T11–12); die Taktzahl und die Zeilen des Lieds bestimmen die Grenzen.
+   zuletzt T11–12); die Taktzahl und die Zeilen des Lieds bestimmen die Grenzen. Bliebe am Schluss nur ein einzelner
+   neuer Takt, kommt er zum letzten Teil (Faustregel des Besitzers: bei 50 Takten und T46–49 im letzten Teil wird daraus
+   T46–50, statt eines eigenen Teils T49–50).
 
 Zweite Runde (nach den Antworten der ersten):
 
