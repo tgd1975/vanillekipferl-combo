@@ -17,7 +17,7 @@ S=<Scratchpad>/pruef-<kurzname> && mkdir -p "$S" && git archive <zweig> | tar -x
 ## Unterlagen
 
 - `git log --oneline main..<zweig>`, `git diff main...<zweig>`, `git diff --stat main...<zweig>`.
-- Der Bericht des Umsetzers aus dem Auftrag: der Block der Schranke und die Pfade seiner Bilder.
+- Der Bericht des Umsetzers aus dem Auftrag: sein Block „Für den Bericht“ und die Pfade seiner Bilder.
 - Die Konzeptdatei und der Schritt aus dem Auftrag (unter `konzept/offen/` oder, wenn der Zweig sie verschiebt,
   `konzept/erledigt/`; Entscheidungen im Abschnitt „Entscheidungen“, beim Trainer Abschnitt 8);
   `README.md` und das README des Stück-Ordners.
@@ -60,20 +60,24 @@ Bringt der Zweig ein geschütztes Stück (`geschuetzt = true`; Quellen im privat
 
 ## Die Schranke
 
-Alles Rechenbare hat `python3 tools/schranke.py` geprüft: Stempel, Form von `TODO.md` (und dass der Zweig sie nicht
-ändert), Übernehmbarkeit nach `main`, Tests, Neubau-Vergleich der Noten, Layout der berührten Seiten, Einstufung. Ihr
-Block „Für den Bericht“ steht im Bericht des Umsetzers. Du rechnest davon nichts selbst nach. Fehlt der Block, ist sein
-„Stand“ nicht der Kopf des Zweigs (`git log -1 <zweig>`) oder steht „mit uncommitteten Änderungen“ dabei, rufst du sie im
-Worktree auf (`cd <worktree> && python3 tools/schranke.py`; ändert am Worktree nichts, sie prüft in einer Wegwerf-Kopie;
-am schon grün geprüften Stand antwortet sie aus dem Gemerkten). Rot ist [blockiert]; „nicht prüfbar“ nennst du unter „Nicht geprüft“, samt dem, was
-zu beheben wäre. Ohne Zweig (Workflow
-`stueck-pruefen`) gilt, was der Auftrag zu bauen und zu prüfen verlangt. Du prüfst, was Urteil braucht:
+Alles Rechenbare prüft `python3 tools/schranke.py`: Stempel, Form von `TODO.md` (und dass der Zweig sie nicht ändert),
+Übernehmbarkeit nach `main`, Tests, Neubau-Vergleich der Noten, Layout der berührten Seiten, Einstufung. **Die Regie
+lässt sie gleichzeitig mit dir im Worktree laufen: Du startest sie nicht und wartest nicht auf sie;** Rotes geht über die
+Regie mit deinen Befunden an den Umsetzer. Sein Bericht hat deshalb nur den Block von `--einstufung` (Tests, Neubau und
+Layout NICHT gelaufen) und nennt die Testdateien, die er laufen ließ. Du rechnest nichts davon nach; unter „Nicht geprüft“
+steht, dass Tests, Neubau und Layout erst die volle Schranke prüft. Du prüfst, was Urteil braucht.
+
+**Ausnahme – Film und Workflows** (`film/` im Diff, Workflows `neues-stueck` und `film-aendern`): Steht der volle Block im
+Bericht, gilt er (Rot ist [blockiert], „nicht prüfbar“ unter „Nicht geprüft“). Fehlt er, ist sein „Stand“ nicht der Kopf
+des Zweigs (`git log -1 <zweig>`) oder steht „mit uncommitteten Änderungen“ dabei, rufst du die Schranke im Worktree auf
+(`cd <worktree> && python3 tools/schranke.py`; ändert am Worktree nichts). Ohne Zweig (Workflow `stueck-pruefen`) gilt,
+was der Auftrag zu bauen und zu prüfen verlangt.
 
 ## Was du prüfst
 
 1. **Auftrag:** Tut der Zweig, was der Schritt verlangt – vollständig, ohne Zusätzliches? Sind die Entscheidungen
    des Konzepts eingehalten? Abweichungen im Bericht des Umsetzers genannt und im Konzept nachgetragen?
-2. **Erzeugtes:** Ob es zur Quelle passt, sagt die Schranke (ohne Zweig: der Bau aus dem Auftrag). Ändert der Zweig das Druckbild (`noten.ly`,
+2. **Erzeugtes:** Ob es zur Quelle passt, prüft die Schranke (ohne Zweig: der Bau aus dem Auftrag). Ändert der Zweig das Druckbild (`noten.ly`,
    `notensatz.ly`, `[karte_inhalt]` in `lied.toml`), muss auch `pdf/` und `docs/noten/` im Diff stehen. Bringt er ein
    neues Stück: Kennung, Jahr, Reihenfolge, Teile, Blätter, Seitenliste und Karte in `lied.toml` stimmig, Stimmen ohne
    eigene Angaben nehmen die Vorgabe aus `besetzung.toml`, README des Stück-Ordners nach `tools/vorlage/README.md`
