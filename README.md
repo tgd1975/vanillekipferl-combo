@@ -79,6 +79,13 @@ zählt Schritte ohne Eingangskanäle nur mit, höchstens eine Zeile je Sekunde).
 Schritt) in den Chat; „Aufnahme speichern (WAV)“ speichert die letzte Aufnahme. `tools/mikro-pruefen.cjs` prüft die Zeilen im Browser, dazu den stillen Eingang
 (`--nur-stille`, `--protokoll <Datei>` schreibt das Protokoll). Handbuch: `docs/handbuch/mikrofon.html#protokoll`.
 
+Die **Tonerkennung der Übungsseite und des Gesangstrainers** rechnet in einem Modul-Worker (`docs/js/erkenner.js`, `erkenner-worker.js`,
+gemeinsame Arbeit in `erkenner-kern.js`; Konzept [`konzept/offen/auslastung.md`](konzept/offen/auslastung.md)), damit die Seite auch am
+ausgelasteten Rechner flüssig zeichnet. Die Messpunkte sind dieselben wie bei `Analysator.feed` und kommen nur etwas später: jeder trägt, was
+beim Übergeben seines Blocks dazugehört hat (Lauf, Zielton), und vor jeder Wertung wird der Rückstand abgewartet (höchstens 3 s). Kann der Browser
+keinen Modul-Worker, lädt er nicht, stirbt er oder antwortet nicht mehr, rechnet die Seite weiter wie früher (im Protokoll: Zeile „erkennung“;
+der größte Rückstand steht am Ende jeder Aufnahme). Stimmgerät und Mikro-Check rechnen auf der Seite. Test `tests/erkenner.test.mjs`.
+
 **Abspielen im Viewer** (`docs/js/wiedergabe.js`, Test `tests/wiedergabe.test.mjs`): Töne und Klicks werden gesammelt und nur zwei Sekunden voraus angelegt; Töne
 einer Gruppe, die gerade stumm ist (Lautstärke 0, auch Aufnehmen ohne Kopfhörer), legt `anlegen` gar nicht an – Alt 1 „frei“ rechnet nur noch Alt 1, Klavier und E-Bass
 statt aller elf Stimmen (am Handy stotterte es). Wird eine Spur während des Laufs lauter gedreht, setzt sie bis zu zwei Sekunden später ein; Einzählklicks und der Anfangston
