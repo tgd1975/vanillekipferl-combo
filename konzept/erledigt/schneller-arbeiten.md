@@ -1,6 +1,6 @@
 # Konzept: Schneller arbeiten
 
-Stand: 2026-12-26 · Status: **umgesetzt** (Stufe 1–4, TD-100 bis TD-103, 2026-12-26), nachgebessert 2026-12-27 (TD-122, TD-123) · betrifft `tools/`, `tests/`, `.claude/agents/`,
+Stand: 2026-12-26 · Status: **umgesetzt** (Stufe 1–4, TD-100 bis TD-103, 2026-12-26), nachgebessert 2026-12-27 und 2026-12-28 (TD-122 bis TD-124) · betrifft `tools/`, `tests/`, `.claude/agents/`,
 `.claude/skills/`, `.claude/settings.json`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
@@ -157,3 +157,8 @@ Zweig `bass-und-melodie` lief sie nur wegen `git merge main` noch einmal (6 min)
 `INHALT` aufnahm und die Nachprüfung die Fassung von `main` verlangte. Fügt ein Zweig nur Einträge zu `INHALT` oder
 `QUELLEN` hinzu, rechnet jetzt der Code von `main` mit den Listen des Zweigs (gelesen als Daten, nicht ausgeführt). Ein
 fehlender Eintrag oder zugleich geänderter Code bleibt rot. Das engt die Grenze aus Abschnitt 6 ein.
+
+**Vergleichswerkzeug für den Trainer (TD-124, 2026-12-28).** Bei TD-110 warteten Umsetzer und Prüfer rund 100 von 145 min auf
+selbst geschriebene Klangversuche, und einen Fehler in der Milonga fand erst der Prüfer. `tools/trainer-vergleich.mjs` ersetzt
+diese Skripte: jede Stimme jedes Stücks vorher und nachher mit künstlichen Aufnahmen, Note für Note. Den Milonga-Fehler findet
+es in der Voreinstellung. Gemessen: 200 s auf belastetem Rechner, dazu das Warten an der Rechner-Sperre.
