@@ -152,9 +152,11 @@ test("Rückstand: danach wartet, bis die Blöcke bis dahin erkannt sind; ein neu
 });
 
 test("Ende: antwortet der Worker gar nicht, rechnet die Seite den Rest – vollständig, dann wird gewertet", async () => {
-  const { d, w, log } = dienst({ grenzen: { ...GRENZEN, stille: 20, start: 20 } }), ist = [];
+  let laeuft = false;   // die Uhr steht beim Füttern: sonst merkt es auf einem langsamen Rechner schon der Wächter beim Übergeben
+  const { d, w, log } = dienst({ grenzen: { ...GRENZEN, stille: 20, start: 20 }, jetzt: () => (laeuft ? performance.now() : 0) }), ist = [];
   const e = d.neu(OPT, (f) => ist.push(f));
   fuettern(e);
+  laeuft = true;
   const laenge = await new Promise((r) => d.danach(() => r(ist.length)));
   assert.equal(laenge, direkt().punkte.length);
   assert.deepStrictEqual(ist, direkt().punkte);
