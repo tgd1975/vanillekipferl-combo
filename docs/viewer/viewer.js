@@ -24,6 +24,7 @@ import * as S from "../js/schutz.js?v=2ad8f7d4";
 import { abfrage } from "../js/schutzabfrage.js?v=2ad8f7d4";
 import { lageAus, zeigeLage } from "../js/hals.js?v=2ad8f7d4";
 import { lageName } from "../js/griffbrett.js?v=2ad8f7d4";
+import { griffhilfe } from "./griffhilfe.js";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -68,6 +69,17 @@ function zeigeHals(kennung) {
   leiste.hidden = lage === null;
   kopfbereich.classList.toggle("mit-hals", lage !== null);
   return lage;
+}
+
+// Unter der Kopfleiste einer Lagenübung mit Stimme: die Griffhilfe (griffhilfe.js). Ändert die Zeile ihre Höhe, richtet sich
+// das Blatt danach (kopfGeaendert)
+function lagenZeile() {
+  if (!V.part || lageAus(V.part.id) === null) return;
+  const zeile = $("lagenhilfe");
+  zeile.hidden = false;
+  griffhilfe(zeile, V.part);
+  let hoehe = null;
+  new ResizeObserver(() => { const h = zeile.offsetHeight; if (hoehe !== null && h !== hoehe) kopfGeaendert(); hoehe = h; }).observe(zeile);
 }
 
 // ------------------------------------------------------------------ Start
@@ -116,6 +128,7 @@ async function init() {
   sel.value = q.get("sheet") || (eigen ? eigen.id : store.get("sheet", "partitur"));
   if (!V.song.sheets.some((s) => s.id === sel.value)) sel.value = V.song.sheets[0].id;
   kopfSetzen();
+  lagenZeile();
 
   const pk = V.part ? V.part.id : "-";
   V.tempo = store.get("tempo", V.song.tempo, pk);
@@ -341,6 +354,16 @@ function platzUnten() {
   const r = s.el.getBoundingClientRect();
   const ziel = window.scrollY + r.top + ((s.oben === undefined ? s.top : s.oben) - 0.008) * seitenBreite(s.el) - document.querySelector(".kopfbereich").getBoundingClientRect().bottom - ZEILE_RAND;
   sp.style.height = `${Math.max(0, Math.ceil(ziel + window.innerHeight - inhalt))}px`;
+}
+
+// Der Kopfbereich ist höher oder niedriger geworden: Platz unten neu, und die aktuelle Notenzeile bleibt ganz zu sehen
+function kopfGeaendert() {
+  platzUnten();
+  const s = systemAt(V.pos); if (!s) return;
+  const r = s.el.getBoundingClientRect(), W = seitenBreite(s.el);
+  const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
+  const unten = window.innerHeight - (LEISTE_UNTEN.matches ? document.querySelector(".randleiste").offsetHeight : 0);
+  if (r.top + (zeilenOben(s) - 0.008) * W < oben || r.top + (s.unten ?? s.bottom) * W > unten) rolleZu(s);
 }
 
 const systemAt = (t) => { let s = null; for (const x of V.systems) if (x.t0 <= t + 1e-9) s = x; return s; };

@@ -33,6 +33,7 @@ wird nichts stillschweigend als Regel übernommen.
 |---|---|
 | `docs/style.css` | Grundfarben (`--bg`, `--ink`, `--accent` …), Grundschrift, Startseite (Stück-Block, Karte „weiter üben“, Filmkarte, Kacheln), Knopf `.btn` |
 | `docs/lage.css` | Lagenfarben (`--lage-*`) und der Gitarrenhals (`.hals`) für Startseite, Übungsseite und Lagentrainer (3.5, 7.8) |
+| `docs/viewer/lagenhilfe.css` | Übungsseite einer Lagenübung: die Zeile unter der Kopfleiste (7.9) samt Griffbrett der Griffhilfe; lädt nach `lagen/merkhilfe.css` |
 | `docs/js/hals.js` | zeichnet den Hals und färbt Kopfleiste und Kacheln einer Lage; die Bünde kommen aus `griffbrett.js` |
 | `docs/film/film.css` | Filmseite: Film in 4:5 (nie höher als das Fenster), Zeile mit Dauer und Download, Text zum Nachlesen |
 | `docs/kopf.css` | Kopfleiste für **alle** Seiten (`.kopf`, `.kopf-titel`, `.zur`, `.hilfe`, `.thema-kopf`, `.ampel`, `.fertig`), ihre Farben `--kopf-*` und die Höhe der Bedienflächen `--kz` (38px, auf Touch-Geräten 44px) |
@@ -333,7 +334,7 @@ hochkant (`max-width: 760px`) füllt `main` den Bildschirm unter der Kopfleiste,
 Anzeige, Knöpfe und ganze Kurve stehen ohne Scrollen im Bild; „So funktioniert's“ liegt im Fuß darunter und zählt nicht
 mit. „Start“ steht dort über die volle Breite, die beiden anderen Knöpfe nebeneinander darunter.
 
-**Griffbrett** (Lagentrainer, `docs/lagen/`, Baustein `.griffbrett`): SVG, hohes e oben, Sattel links (dick, in `--nut`), Saiten in `--saite` (1 bis 3,2px), Bundstäbchen in `--bund`, blasse Punkteinlagen in `--einlage`; Saiten links als „3 · G“, die Bundnummer vom Sattel unter jedem Bund. Jede Stelle ist eine Tippfläche von 44 bis 56px Höhe (`tabindex`, `role="button"`); die Stellen eines Griffbretts zählen für die Messung als ein Bedienelement wie `.seg`. Markierungen sind Kreise mit dem Tonnamen und weißem Ring: Frage „?“ in Akzent, richtig `--ok-fest` mit ✓, falsch `--bad-fest` mit ✗, Antwort bei „Benennen“ `--near-fest`, „Zeig’s mir“ gestrichelter Ring in `--ok-fest` – nie nur Farbe. Die Farben stehen nur als Variablen in `lagen.css`; das SVG liest sie nicht im Skript, Hell/Dunkel wechselt ohne Neuzeichnen.
+**Griffbrett** (Lagentrainer, `docs/lagen/`, Baustein `.griffbrett`): SVG, hohes e oben, Sattel links (dick, in `--nut`), Saiten in `--saite` (1 bis 3,2px), Bundstäbchen in `--bund`, blasse Punkteinlagen in `--einlage`; Saiten links als „3 · G“, die Bundnummer vom Sattel unter jedem Bund. Jede Stelle ist eine Tippfläche von 44 bis 56px Höhe (`tabindex`, `role="button"`); die Stellen eines Griffbretts zählen für die Messung als ein Bedienelement wie `.seg`. Markierungen sind Kreise mit dem Tonnamen und weißem Ring: Frage „?“ in Akzent, richtig `--ok-fest` mit ✓, falsch `--bad-fest` mit ✗, Antwort bei „Benennen“ `--near-fest`, „Zeig’s mir“ gestrichelter Ring in `--ok-fest` – nie nur Farbe. Die Farben stehen nur als Variablen in `lagen.css` (auf der Übungsseite mit denselben Werten in `viewer/lagenhilfe.css`, `tests/griffhilfe.test.mjs`); das SVG liest sie nicht im Skript, Hell/Dunkel wechselt ohne Neuzeichnen.
 
 **Lagen-Kacheln** (Lagentrainer, Ansicht „Lagen“): Die Kacheln der 0., II., V. und VII. Lage haben oben ein Band in der
 Lagenfarbe (`.k-farbe`) mit Name, Bünden und einem schmalen Hals bis Bund 15; Stand, Balken und Sterne stehen darunter
@@ -426,6 +427,17 @@ bis n+3, wie in `griffbrett.js`). Er ist Beiwerk (`aria-hidden`): Die Lage steht
 bleiben. Im Lagentrainer sind Leiste und Hals damit zusammen 56px hoch, so viel wie die Leiste allein – Kreis und Antworten
 behalten ihren Platz auch bei 800×360. Auf der Übungsseite sind es ebenfalls 56px statt 50px; zusammen mit der Leiste unten
 gemessen **105px**. Das ist die bewusste Ausnahme von der 100px-Regel (Abschnitt 10): Der Hals bleibt auch quer im Bild.
+
+### 7.9 Zeile der Lagenübungen
+
+Nur auf der Übungsseite einer Stimme `lage<n>`: eine schmale Zeile (`.lagenhilfe`) unter der Schritt-Zeile, sie klebt mit dem
+Kopfbereich oben. Zugeklappt kostet sie eine Zeile (44px-Flächen).
+
+- **Griffhilfe** (`.merkhilfe.griffhilfe`): Aussehen und Bedienung wie die Merkhilfe im Lagentrainer (`lagen/merkhilfe.css`),
+  zugeklappt beim Öffnen. Inhalt: „Das Griffbrett der II. Lage“, das Griffbrett (7.2, nur die Töne des Lieds als kräftige
+  Markierungen; eine Streckung über die Lage hinaus bekommt eine Spalte mehr), darunter bzw. daneben die Tabelle mit den Zeilen Ton,
+  Saite, Bund, Finger und der Satz zu Saiten und Fingern wie im PDF. Die Höhe ist begrenzt (innen scrollen), damit die aktuelle
+  Notenzeile darunter zu sehen bleibt; quer am Handy ohne Überschrift, die Saiten enger (22px).
 
 ## 8 Symbole
 

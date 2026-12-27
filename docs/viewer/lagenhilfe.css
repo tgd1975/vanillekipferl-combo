@@ -1,0 +1,53 @@
+/* Übungsseite, nur Lagenübungen: die Zeile unter der Kopfleiste mit „💡 Griffhilfe“ (griffhilfe.js). Der Kasten sieht aus wie
+   die Merkhilfe im Lagentrainer (../lagen/merkhilfe.css) – deren Variablen kommen hier aus denen der Übungsseite. */
+.lagenhilfe { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; padding: 4px 8px; background: var(--u-panel); border-bottom: 1px solid var(--u-line);
+  --panel: var(--u-panel); --line: var(--u-line); --ink: var(--u-ink); --muted: var(--u-muted); --acc: var(--u-acc);
+  --saite: #8a7a66; --bund: #9a8b75; --nut: #2b2118; --einlage: #e6dccb; }   /* Griffbrett: dieselben Töne wie in ../lagen/lagen.css */
+:root[data-thema="dunkel"] .lagenhilfe { --saite: #a8987f; --bund: #7a6b5a; --nut: #f1e8da; --einlage: #3d3229; }
+
+.lagenhilfe .griffhilfe { flex: 0 1 auto; min-width: 0; margin: 0; }
+.lagenhilfe .griffhilfe[open] { flex: 1 1 340px; }
+.griffhilfe > summary:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+.griffhilfe .aendern { flex: 0 0 auto; color: var(--acc); white-space: nowrap; font-weight: 600; }
+/* Höhe begrenzt, innen scrollen: die aktuelle Notenzeile bleibt darunter zu sehen */
+.griffhilfe .mh-inhalt { max-height: min(46vh, 420px); max-height: min(46dvh, 420px); overflow: auto; overscroll-behavior: contain; }
+.gh-teile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 18px; }
+.gh-brett { flex: 1 1 320px; min-width: 0; max-width: 490px; }
+.gh-tab { flex: 0 0 auto; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.gh-tab th, .gh-tab td { padding: 1px 7px; border-bottom: 1px solid var(--line); line-height: 1.35; }
+.gh-tab th { text-align: left; font-size: .82rem; color: var(--muted); font-weight: 600; padding-left: 0; }
+.gh-tab td { text-align: center; min-width: 1.6em; }
+.gh-tab tr:first-child td { font-weight: 700; }
+
+/* Griffbrett (SVG aus ../lagen/brett.js): wie im Lagentrainer */
+.lagenhilfe .griffbrett { display: flex; justify-content: center; }
+.lagenhilfe .griffbrett svg { display: block; max-width: 100%; user-select: none; -webkit-user-select: none; }
+.lagenhilfe .griffbrett text { font-family: inherit; }
+.lagenhilfe .griffbrett .saite { stroke: var(--saite); }
+.lagenhilfe .griffbrett .bund { stroke: var(--bund); stroke-width: 2; }
+.lagenhilfe .griffbrett .sattel { stroke: var(--nut); stroke-width: 5; }
+.lagenhilfe .griffbrett .einlage { fill: var(--einlage); }
+.lagenhilfe .griffbrett .name, .lagenhilfe .griffbrett .nummer { fill: var(--muted); font-size: 13px; font-weight: 600; }
+.lagenhilfe .griffbrett .nummer { text-anchor: middle; }
+.lagenhilfe .griffbrett .flaeche { fill: transparent; stroke: none; }
+.lagenhilfe .griffbrett .marke text { text-anchor: middle; dominant-baseline: central; font-weight: 700; }
+.lagenhilfe .griffbrett .marke.merk rect.m { fill: var(--acc); stroke: var(--acc); stroke-width: 1.5; }
+.lagenhilfe .griffbrett .marke.merk .ton { fill: var(--auf-akzent); }
+
+@media (max-width: 760px) {
+  .griffhilfe .mh-inhalt { max-height: clamp(130px, calc(100vh - 460px), 380px); max-height: clamp(130px, calc(100dvh - 460px), 380px); padding: 2px 8px 8px; }
+  .griffhilfe .mh-kopf { margin-top: 4px; }
+  .gh-tab th, .gh-tab td { padding-left: 5px; padding-right: 5px; }
+  .gh-tab th { padding-left: 0; }
+}
+/* Handy quer: wenig Höhe – ohne Überschrift, die Tabelle oben neben dem Brett */
+@media (max-height: 500px) {
+  .lagenhilfe { padding-top: 2px; padding-bottom: 2px; }
+  .griffhilfe .mh-inhalt { max-height: max(92px, calc(100vh - 292px)); max-height: max(92px, calc(100dvh - 292px)); padding: 3px 10px 6px; }
+  .griffhilfe .mh-kopf { display: none; }
+  .gh-teile { align-items: flex-start; }
+}
+/* dort stehen Kopfleiste und Schritt-Zeile in einem Raster (viewer.css): die Zeile nimmt die ganze Breite */
+@media (max-height: 500px) and (min-width: 600px) {
+  .kopfbereich .lagenhilfe { grid-column: 1 / -1; margin: 0 calc(-1 * max(10px, env(safe-area-inset-right))) 0 calc(-1 * max(10px, env(safe-area-inset-left))); }
+}

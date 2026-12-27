@@ -41,6 +41,11 @@ entfällt, die Teile des Lernpfads heißen dann „Takt a–b“. Eine Saitensti
 selbst; Fingersatz (-0 … -4), Lage (\\markup) und Halb-Barré (TextSpanner) stehen LilyPond-eigen in noten.ly und sind für den
 Export keine Noten. `griff_nennen = false` in der Stimme: die Hinweise des Trainers nennen keine Saite und keinen Bund (JSON `noGrip`).
 
+Griffhilfe der Lagenübungen: Stehen in notensatz.ly Zeilen `\\griffzeile \\score { … } \\griffLayout "c" "5" "3" "3" …` (klingender Ton,
+dann Saite, Bund und Finger in der 0., II., V. und VII. Lage), bekommt jede Saitenstimme `lage0`, `lage2`, `lage5`, `lage7` ihre
+Spalte als `grips` ins JSON (die Übungsseite zeigt sie aufklappbar). Der Bau bricht ab, wenn Saite und Bund nicht den Ton samt
+Oktave ergeben oder die Töne nicht genau die der Stimme sind. Ohne Griffzeilen kommt kein Feld dazu.
+
 Eine Mundharmonika-Stimme (`art = \"mundharmonika\"`, Belegung `blasen`/`ziehen` aus besetzung.toml) steht in noten.ly mit einer Lochangabe an
 jeder Note (`g''8\\loch \"6\"`, `\\loch \"-6\"` = ziehen); der Bau prüft jede Angabe gegen die Belegung und bricht ab, wo ein Ton ohne
 Bending nicht spielbar ist. Ihr Blatt ist die Lochzeile (tools/lochzeile.py, ohne LilyPond), im Viewer und als Seite des PDFs; die
@@ -838,6 +843,83 @@ def bundangaben_schreiben(pfad: pathlib.Path, quelle: str, ergaenzungen: list, s
           ", ".join(f"{stimme} {len(takte)}" for stimme, takte in je_stimme.items()) + ")")
 
 
+# ---------------------------------------------------------------- Griffhilfe der Lagenübungen
+
+GRIFF_STIMMEN = ("lage0", "lage2", "lage5", "lage7")   # die Spalten einer Griffzeile: 0., II., V., VII. Lage
+GRIFFZEILE = re.compile(r"\\griffzeile\b")
+GRIFF_TON = re.compile(r"([CDEFGAHBcdefgahb])(is|es|s)?([′']*)")
+
+
+def griff_midi(name: str, wo: str) -> int:
+    """Ein klingender Ton wie in der Griffhilfe (deutsch, c = MIDI 48, c′ = 60, E = 40; b = B, h = H)."""
+    m = GRIFF_TON.fullmatch(name)
+    if not m or (m.group(2) == "s" and m.group(1).lower() not in "ea") or (m.group(1).isupper() and m.group(3)):
+        abbruch(f"{wo}: „{name}“ ist kein Ton (klingend wie in der Griffhilfe: E, c, fis, b, h, c′)")
+    ton = m.group(1).lower()
+    halb = 10 if ton == "b" else BASIS_TON[ton]
+    vorzeichen = {"is": 1, "es": -1, "s": -1, None: 0}[m.group(2)]
+    return (36 if m.group(1).isupper() else 48) + halb + vorzeichen + 12 * len(m.group(3))
+
+
+def klang_name(midi: int) -> str:
+    """MIDI-Nummer -> klingender Ton wie in der Griffhilfe, nur für Meldungen."""
+    name = ["c", "cis", "d", "es", "e", "f", "fis", "g", "as", "a", "b", "h"][midi % 12]
+    return name.capitalize() if midi < 48 else name + "′" * (midi // 12 - 4)
+
+
+def griffzeilen(notensatz_text: str) -> list:
+    """Die Zeilen der Griffhilfe aus notensatz.ly: `\\griffzeile \\score { … } \\griffLayout "c" "5" "3" "3" …` – der Ton und
+    je Lage (0., II., V., VII.) Saite, Bund, Finger. -> [{"name", "m", "griffe": [(Saite, Bund, Finger)] * 4}]; ohne
+    Griffzeilen leer."""
+    t = ohne_kommentare(notensatz_text)
+    zeilen = []
+    for nr, treffer in enumerate(GRIFFZEILE.finditer(t), 1):
+        wo = f"notensatz.ly, Griffzeile {nr}"
+        unlesbar = (f"{wo}: nicht lesbar – erwartet wird `\\griffzeile \\score {{ … }} \\griffLayout`, der Ton und zwölf Zahlen "
+                    "(Saite, Bund, Finger in der 0., II., V. und VII. Lage), je in Anführungszeichen")
+        kopf = re.compile(r"\s*\\score\s*(?=\{)").match(t, treffer.end())
+        if not kopf:
+            abbruch(unlesbar)
+        _, ende = klammer_bereich(t, kopf.end())
+        werte = re.compile(r'\s*(?:\\[A-Za-z]+\s*)?((?:"[^"]*"\s*){13})(?!\s*")').match(t, ende + 1)
+        if not werte:
+            abbruch(unlesbar)
+        name, *zahlen = re.findall(r'"([^"]*)"', werte.group(1))
+        if not all(re.fullmatch(r"\d+", z) for z in zahlen):
+            abbruch(unlesbar)
+        griffe = [tuple(int(z) for z in zahlen[i:i + 3]) for i in range(0, 12, 3)]
+        zeilen.append({"name": name, "m": griff_midi(name, wo), "griffe": griffe})
+    return zeilen
+
+
+def griffe_fuer(zeilen: list, st: dict, notes: list) -> list:
+    """Die Griffhilfe einer Lagen-Stimme fürs JSON: [{"m", "s", "f", "finger"}], tiefster Ton zuerst. Bricht ab, wenn Saite
+    und Bund nicht den Ton samt Oktave ergeben oder die Töne nicht genau die der Stimme sind."""
+    spalte = GRIFF_STIMMEN.index(st["kennung"])
+    wo = f"Griffhilfe (notensatz.ly), {st['name']}"
+    saiten = st["saiten"]
+    griffe = []
+    for z in zeilen:
+        saite, bund, finger = z["griffe"][spalte]
+        if not 1 <= saite <= len(saiten):
+            abbruch(f"{wo}, Ton {z['name']}: Saite {saite} gibt es nicht (1–{len(saiten)})")
+        if saiten[saite - 1] + bund != z["m"]:
+            abbruch(f"{wo}, Ton {z['name']}: Saite {saite} Bund {bund} ergibt {klang_name(saiten[saite - 1] + bund)}, "
+                    f"nicht {klang_name(z['m'])}")
+        if not 0 <= finger <= 4:
+            abbruch(f"{wo}, Ton {z['name']}: Finger {finger} gibt es nicht (0–4)")
+        griffe.append({"m": z["m"], "s": saite, "f": bund, "finger": finger})
+    genannt = sorted(g["m"] for g in griffe)
+    gespielt = sorted({m for n in notes for m in [n["m"], *n.get("alt", [])]})
+    if genannt != gespielt:
+        fehlt = [klang_name(m) for m in gespielt if m not in genannt]
+        zuviel = [klang_name(m) for m in sorted(set(genannt)) if m not in gespielt]
+        doppelt = [klang_name(m) for m in sorted(set(genannt)) if genannt.count(m) > 1]
+        teile = [f"{was} {', '.join(liste)}" for was, liste in (("es fehlt:", fehlt), ("nicht in den Noten:", zuviel), ("doppelt:", doppelt)) if liste]
+        abbruch(f"{wo}: die Töne sind nicht genau die der Stimme – " + "; ".join(teile))
+    return sorted(griffe, key=lambda g: g["m"])
+
+
 def teile_mit_namen(melody, teile, bar_len, pickup=0.0):
     """Teile mit Namen aus den Silben der Melodie, z. B. „Stille Nacht, heilige Nacht“ – nur die Zeile, die im Teil
     beginnt (die ersten NAME_TAKTE Takte), nicht der Text des überlappenden Takts. Takt 1 ist der erste volle Takt;
@@ -886,6 +968,7 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
     ly_text = ohne_kommentare(quelle)
     pruefe_noten_text(ly_text)
     takt = taktart(ly_text)
+    griff = griffzeilen((s["ordner"] / s["notensatz"]).read_text(encoding="utf-8"))   # Griffhilfe der Lagenübungen, sonst leer
     work = tmp / "trainer"
     work.mkdir()
     (work / "trainer.ly").write_text(trainer_ly(s))
@@ -927,6 +1010,8 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
         if st.get("allein"):
             part["alone"] = True
         part["notes"] = notes
+        if griff and kind == "fretted" and st["kennung"] in GRIFF_STIMMEN:
+            part["grips"] = griffe_fuer(griff, st, notes)   # Griffhilfe auf der Übungsseite (docs/viewer/griffhilfe.js)
         if kind == "fretted" and st.get("griff_nennen") is False:
             part["noGrip"] = True     # die Hinweise des Trainers nennen keine Saite und keinen Bund (E-8)
         if kind == "fretted":
