@@ -357,6 +357,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       box.innerHTML = `<div class="mc-box warn" data-a="msg">${anweisung}</div>
         <div class="mc-level"><i></i></div><div class="mc-ping">${mitspielen ? "✓ gehört" : "🔊 Klick gehört"}</div>
         <div class="mc-dots">${"<b></b>".repeat(8)}</div>`;
+      box.scrollIntoView?.({ block: "nearest" });   // auf kleinen Bildschirmen stehen Anweisung und Punkte sonst unter dem Rand
       wegKnoepfe().forEach((x) => { x.disabled = true; });
       synth.ensure();
       const ctx = synth.ctx, iv = KLICK.abstand, start = ctx.currentTime + 0.6, vor = mitspielen ? 4 : 0;
