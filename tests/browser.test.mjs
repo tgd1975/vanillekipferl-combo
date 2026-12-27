@@ -70,7 +70,7 @@ test("bilder.cjs: falsche Angaben enden mit 2 und dem Aufruf, ein anderes Passwo
     [["gibtsnicht"], /Stück „gibtsnicht“ steht nicht in/],
     [["stille-nacht", "--stimmen", "tuba"], /keine Stimme „tuba“/],
     [["stille-nacht", "--passwort", "x"], /Unbekannte Angabe „--passwort“/],
-    [["stille-nacht", "--nur", "quer"], /--nur kennt „quer“ nicht/],
+    [["stille-nacht", "--nur", "schraeg"], /--nur kennt „schraeg“ nicht/],
     [["stille-nacht", "--docs", "tests"], /hat keine index\.html/],
   ]) {
     const lauf = spawnSync(process.execPath, ["tools/bilder.cjs", ...argumente], { cwd: WURZEL, encoding: "utf8" });
