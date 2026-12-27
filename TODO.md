@@ -51,7 +51,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Tempi je Stück
 
-- [ ] TD-127 - **Tempi je Stück einstellen:** auf der Übungsseite unter 🐢 Tempo je Stück ein bis fünf Tempi mit eigener Geschwindigkeit wählen (Vorgabe wie bisher langsam und im Tempo); der Lernpfad führt durch alle, je Tempo eine Medaille, Sterne bleiben beim Verstellen, PDF und Noten bleiben gleich (Zweig tempi-je-stueck) – Wunsch vom 2026-12-27. *(Tempi je Stück)*
 
 ## Lagenübungen
 
@@ -60,6 +59,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-127 - **Tempi je Stück einstellen:** auf der Übungsseite unter 🐢 Tempo 1 bis 5 Tempi je Stück mit eigener Geschwindigkeit, eine Medaille je Tempo, Sterne bleiben beim Verstellen; Noten und PDF unverändert (Zweig tempi-je-stueck). [2026-12-28]
 - [x] TD-117 - **Mikro-Check mit angestecktem Instrument:** Schritt 3 von den Einstellungen verlangt nur noch ein kurzes Geräusch (zupfen, anschlagen oder klatschen), Schritt 4 (Verzögerung) hat den eigenen Weg „nein, per Kabel“ (mitzupfen, gemerkt „ohne Kopfhörer“), Handbuch passend (Zweig mikro-check-kabel). [2026-12-27]
 - [x] TD-122 - **Schranke seltener:** der Umsetzer stuft nur noch ein (`schranke.py --einstufung`, eine halbe Sekunde), die Regie lässt die volle Schranke neben dem Prüfer laufen, die Übernahme prüft den gemergten Stand (Zweig schranke-seltener). [2026-12-27]
 - [x] TD-123 - **Neue Dateien beim Versionsstempel:** neue Einträge in den Listen von `tools/stempel.py` kommen bei der Übernahme durch; fehlende Einträge oder anderer Code bleiben rot (Zweig schranke-seltener). [2026-12-27]
