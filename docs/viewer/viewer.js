@@ -15,6 +15,8 @@ import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunkt
 import { stimmgeraet } from "../js/stimmgeraet.js?v=d1dea557";
 import * as A from "../js/abzeichen.js?v=d1dea557";
 import * as K from "../js/kurs.js?v=d1dea557";
+import * as TP from "../js/tempi.js?v=d1dea557";
+import { tempoWahl } from "./tempowahl.js?v=d1dea557";
 import * as WD from "../js/wiedergabe.js?v=d1dea557";
 import * as ST from "./streifen.js?v=d1dea557";
 import * as U from "../js/uebung.js?v=d1dea557";
@@ -212,8 +214,7 @@ async function loadSheet() {
   if (!V.sheet.html) inner.appendChild(ende);   // Platz unten (platzUnten)
   neuMessen();
   if (V.part) {
-    V.schritte = K.schritte(V.song, V.part);
-    K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
+    baueSchritte();
     abzeichenPruefen(false);   // was der Stand schon hergibt (7.3), jetzt, wo die Zahl der Teile da ist: ohne Meldung
     // die Liste ist neu gebaut: den gewählten Schritt über die Kennung auf ihr Objekt umhängen, Tempo, Spuren und Stelle bleiben
     const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
@@ -586,12 +587,28 @@ function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
   if (!still) { $("zusammenfassung").hidden = true; drawCursor(true); zurZeile(); }
 }
 
+function baueSchritte() {
+  V.schritte = K.schritte(V.song, V.part);
+  K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
+}
+// Die Tempi des Lernpfads wurden umgestellt (Popup „Tempo“): die Liste neu bauen; der gewählte Schritt bleibt gewählt, wenn es ihn
+// noch gibt, sonst der nächste offene. Beim freien Üben bleiben Bereich und Tempo, wie sie sind.
+function tempiNeu() {
+  if (V.lauf) stop("Stopp (Tempo geändert)");
+  baueSchritte();
+  const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
+  const s = gleich || K.naechster(V.schritte, K.stand(V.song, V.part));
+  if (V.frei) { V.schritt = s; V.stelle = null; kopf(); return; }
+  waehleSchritt(s, !!gleich, gleich ? V.stelle : null);
+  drawCursor(false);
+}
+
 // „weiter ▶“ und Pedal B; wohin, sagt K.nachSchritt. false: man bleibt im Schritt, weil zuerst noch langsam gilt
 function weiterGehen() {
   nachlaufEnde("regulär zu Ende (weiter)");   // erst werten, dann mit dem neuen Stand weitergehen
   const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt, V.stelle);
   if (s !== V.schritt) { waehleSchritt(s); return true; }
-  zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen)));
+  zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen), s, V.schritte, st));
   return false;
 }
 
@@ -1237,7 +1254,7 @@ function zusammenfassung(r, L) {
     z.append(` · schwierigste Stelle: ${U.taktName(sm.schwersterTakt)} `);
     const b = document.createElement("button"); b.textContent = "üben"; b.className = "klein";
     b.title = "Diesen Takt langsam in Schleife üben";
-    b.onclick = () => { z.hidden = true; V.tempo = Math.round(V.song.tempo * 0.7); V.wiederholen = true; setzeBereich({ from: U.taktGrenze(V.song, sm.schwersterTakt), to: U.taktGrenze(V.song, sm.schwersterTakt + 1) }); };
+    b.onclick = () => { z.hidden = true; V.tempo = TP.langsamTempo(V.song); V.wiederholen = true; setzeBereich({ from: U.taktGrenze(V.song, sm.schwersterTakt), to: U.taktGrenze(V.song, sm.schwersterTakt + 1) }); };
     z.appendChild(b);
   }
   const werte = document.createElement("p"); werte.className = "werte"; werte.textContent = sm.werte; z.append(werte);
@@ -1263,7 +1280,8 @@ function zusammenfassung(r, L) {
 // Ohne `melden` nur abgleichen (beim Öffnen: Nachträgliches, 7.3). → die Meldungen dieses Ereignisses
 function abzeichenPruefen(melden) {
   try {
-    const neu = A.abgleichen(localStorage, new Date(), V.stuecke).neu.filter((n) => /^(stueck|langsam)\./.test(n.id));
+    const r = A.abgleichen(localStorage, new Date(), V.stuecke), neu = r.neu.filter((n) => /^(stueck|langsam|mittel\d)\./.test(n.id));
+    V.stuecke = r.ctx.stuecke;   // mit der Zahl der Tempi: für die Namen der Medaillen („mittel 1“)
     if (!melden) return [];
     V.abzMeldung = A.meldungBehalten(V.abzMeldung, neu, V.stuecke);
     return A.meldungen(neu, V.stuecke);
@@ -1449,7 +1467,11 @@ function popup(btn, fill) {
   if (popOffen === btn) { popupZu(); return; }
   popOffen = btn;
   p.innerHTML = ""; fill(p); p.hidden = false;
-  const r = btn.getBoundingClientRect();
+  popupLegen();
+}
+// An den Knopf legen: am Rechner daneben, mit der Leiste unten darüber – auch neu, wenn sich die Höhe des offenen Popups ändert
+function popupLegen() {
+  const p = $("pop"), r = popOffen.getBoundingClientRect();
   if (LEISTE_UNTEN.matches) { Object.assign(p.style, { left: "8px", right: "8px", top: "auto", bottom: `${window.innerHeight - r.top + 8}px`, maxHeight: `${r.top - 16}px` }); }
   else Object.assign(p.style, { left: `${r.right + 10}px`, right: "auto", bottom: "auto", maxHeight: "", top: `${Math.max(8, Math.min(r.top, window.innerHeight - p.offsetHeight - 10))}px` });
 }
@@ -1469,6 +1491,8 @@ function tempoPop(p) {
   r.oninput = () => set(+r.value);
   box.querySelector("button").onclick = () => set(V.song.tempo);
   p.appendChild(box);
+  // darunter: die Tempi des Lernpfads (oben bleibt: Tempo nur für jetzt)
+  if (V.part) p.appendChild(tempoWahl({ song: V.song, geaendert: () => { tempiNeu(); v.textContent = V.tempo; r.value = V.tempo; }, groesser: popupLegen }));
 }
 
 function schleifePop(p) {
