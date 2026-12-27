@@ -339,11 +339,20 @@ beste passende Ereignis:
 | „zu früh / zu spät“ | bis ±400 ms | bis ±300 ms | bis ±300 ms |
 | Tonhöhe | Median über den gehaltenen Teil, ±50 Cent | Median der ersten 300 ms nach dem Einsatz, ±40 Cent | – |
 | Oktave | egal (jede Oktave zählt) | muss stimmen | – |
-| Zweiklang (E-Bass T11) | – | jeder der beiden Töne zählt | – |
+| Zweiklang, Akkord (zugleich gezupft) | – | ein Anschlag; jeder der Töne zählt | – |
 
 Urteile je Note, **zwei getrennte** (keines verdeckt das andere): zur **Zeit** (im Takt, zu früh, zu spät) und zum **Ton**
 (richtig, knapp, falsch), dazu **nicht gehört**. „Knapp daneben“ (orange) ist ein Ton bis zum Doppelten der Toleranz. Gezupfte Töne müssen nicht
 bis zum Notenende klingen (M-8). Die Fenster sind Startwerte; sie werden an den Aufnahmen aus 6.1 nachgestellt.
+
+**Zugleich gezupfte Töne** (Bass und Melodie, Akkorde; E-Bass T11 bei „Stille Nacht“): sie sind **ein** Anschlag, und jeder
+der zugleich klingenden Töne zählt als richtiger Ton. „Falsch“ heißt er, wenn keiner davon stimmt; „fehlt“ und „zu spät“
+wie bei einzelnen Tönen. Nur ein Teil gezupft (Bass ohne Melodieton oder umgekehrt) merkt der Trainer damit nicht. Die
+Periodensuche liefert für die Summe zweier Saiten oft nichts oder einen Unterton, darum bestimmt der Analysator für
+Saitenstimmen mit Zweiklängen (`akkordeFuer`) zu jedem Anschlag die neu dazugekommenen Töne aus dem Spektrum
+(`anschlagToene`: rund 0,2 s danach gegen 0,2 s davor, Obertöne tieferer Töne zählen nicht als eigene). Ein Ton, der eine
+Oktave oder Duodezime über einem anderen gezupften liegt, wird so nicht eigens gehört. Der E-Bass bleibt bei der
+Periodensuche samt Untertönen: seine Grundtöne liefert ein kleines Mikrofon kaum.
 
 **Punkte und Gesamtwert** (E-7). Rhythmus je Note: im Takt 1, knapp daneben 0,5, ab einem halben Schlag oder nicht gehört 0.
 Töne je Note: richtig 1, knapp 0,5, falsch oder nicht gehört 0. Noten ohne Tonhöhenurteil (Klavier, Schüttelei,
@@ -483,6 +492,18 @@ können; auch das Tonhöhen-Fenster einer freien Note lässt dort die letzten 30
 dessen Anschlag). Alle anderen Stimmen (Stille Nacht, Canon, Gesang, Klavier, Schüttelei) bleiben bei jedem Tempo bei ±120 ms bzw.
 ±200 ms Gesang. Gemessen nur mit künstlichen Aufnahmen; mit echter Gitarre
 steht es aus.
+
+Umgesetzt am 2026-12-27 (Nachschärfung zu 6.3, TD-110, „Bass und Melodie gleichzeitig“): Bei einer Gitarre, die Bass und
+Melodie in einem System spielt, wurde der gemeinsame Anschlag im künstlichen Durchlauf nicht erkannt: die Einsätze kamen an,
+aber die Periodensuche fand für die Summe keine Tonhöhe („Ton fehlt“) oder einen Unterton („falsch“). Jetzt wie oben
+beschrieben. Die weiteren Einsätze, die aus dem Schweben der Akkordtöne entstehen, fallen nach einem solchen Anschlag kurz weg
+(höchstens 0,28 s ab dem ersten Einsatz, nie weiter als 0,6 des kleinsten Notenabstands der Stimme; nur dort, wo laut Noten
+beim Einsatz ein Zweiklang steht). Gemessen nur mit künstlichen Aufnahmen; mit
+echter Gitarre steht es aus. Grenzen: Ist bei so einem Stück die ganze Aufnahme um 0,45 oder 0,6 s verschoben, erkennt der
+Trainer den gemeinsamen Versatz nicht (vorher ebenso); und wird ein Anschlag ausgelassen, während derselbe Ton noch klingt,
+gilt er wie bei einzelnen Tönen als gespielt. Am Schluss des Canon in D (Gitarre 2, T57) zählt der Akkord jetzt (vorher
+„Ton fehlt“, obwohl richtig gespielt); das einzelne D eine Achtel danach bleibt meist „fehlt“ – eine alte Grenze der
+Einsatzerkennung, das frühere „zu früh“ dort war der Anschlag des Akkords.
 
 Umgesetzt am 2026-12-25 (Nachschärfung zu 5.2 und 6.3, TD-90): Wer richtig, aber um 0,35 bis 0,6 s zu spät spielte,
 las falsche Töne – jede Note wurde mit dem Ton davor verglichen. Der Mikro-Check nahm eine Verzögerung von 560 bis

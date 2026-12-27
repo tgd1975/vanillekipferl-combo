@@ -6,6 +6,8 @@
 %    <zeit>  note   <midi>  <dauer>  <länge>  <zeile>  <spalte>  <datei>
 %                  (zeile ab 1, spalte = Zeichen ab 0 in der Zeile – Tabulatoren zählen als ein Zeichen –, datei = Name
 %                   der Quelle: die Stelle des Tons in der Quelle, tools/lied.py ergänzt dort die Bundangaben)
+%    <zeit>  rest   <länge>          (Pause, auch ganztaktig R oder unsichtbar s: nur damit ein Schluss ohne Ton
+%                                   zur Länge des Stücks zählt)
 %    <zeit>  tie
 %    <zeit>  slur   <-1 = Anfang, 1 = Ende>
 %    <zeit>  tempo  <Schläge × Länge der Schlagnote in ganzen Noten pro Minute>
@@ -45,6 +47,11 @@
                        (cadr o) (caddr o) (basename (car o)))
              (vk-zeile engraver "grace")))))
 
+#(define (vk-pause engraver event)
+   (let ((dauer (ly:event-property event 'duration)))
+     (if (ly:duration? dauer)
+         (vk-zeile engraver "rest" (vk-zahl (ly:moment-main (ly:duration-length dauer)))))))
+
 #(define (vk-tempo engraver event)
    (let ((zahl (ly:event-property event 'metronome-count))
          (einheit (ly:event-property event 'tempo-unit)))
@@ -64,6 +71,9 @@
     (listeners
      (tempo-change-event . vk-tempo)
      (note-event . vk-note)
+     (rest-event . vk-pause)
+     (multi-measure-rest-event . vk-pause)
+     (skip-event . vk-pause)
      (slur-event . vk-bogen)
      (tie-event . vk-haltebogen))))
 

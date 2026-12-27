@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Analysator, rangeFor, median } from "../docs/js/erkennung.js";
-import { bewerte, zielNoten, klingtNoch, rauschdeckel, flussFuer, TAKT_ANTEIL } from "../docs/js/bewertung.js";
+import { bewerte, zielNoten, klingtNoch, rauschdeckel, flussFuer, akkordeFuer, TAKT_ANTEIL } from "../docs/js/bewertung.js";
 import { render, zufall } from "./klang.mjs";
 import { stuecke } from "./stuecke.mjs";
 
@@ -36,6 +36,7 @@ function analysiere(samples, p) {
   a.setNoise(0.0008);
   a.deckel = rauschdeckel(p, 0.0008);   // wie im Viewer
   a.fluss = flussFuer(p);
+  a.akkorde = akkordeFuer(p);
   for (let i = 0; i < samples.length; i += 1024) a.feed(samples.subarray(i, i + 1024), i / SR);
   return a.frames;
 }
@@ -101,7 +102,7 @@ for (const tempo of [70, 100, 130]) {
 // --------------------------------------------------------------- der Fluss meldet nichts, wo nichts angeschlagen wird
 const einsaetze = (samples, noise = 0.0008) => {
   const a = new Analysator({ sr: SR, range: rangeFor(part) });
-  a.setNoise(noise); a.deckel = rauschdeckel(part, noise); a.fluss = true;
+  a.setNoise(noise); a.deckel = rauschdeckel(part, noise); a.fluss = true; a.akkorde = akkordeFuer(part);
   for (let i = 0; i < samples.length; i += 1024) a.feed(samples.subarray(i, i + 1024), i / SR);
   return a.frames.filter((f) => f.onset);
 };

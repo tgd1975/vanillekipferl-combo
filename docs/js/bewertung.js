@@ -4,9 +4,9 @@
 // Zeiten: Noten in ganzen Noten (wie im Lied-JSON), Messpunkte mit `st` ebenfalls in ganzen Noten
 // (vom Aufrufer schon um Verzögerung und Startzeit bereinigt). spw = Sekunden pro ganzer Note.
 
-import { median, noiseFloor } from "./erkennung.js?v=aad12c2f";
-import { taktNr } from "./uebung.js?v=aad12c2f";
-import { gespielteToene, versatzSuche, nachholen, weitNachholen } from "./zuordnung.js?v=aad12c2f";
+import { median, noiseFloor } from "./erkennung.js?v=14e11107";
+import { taktNr } from "./uebung.js?v=14e11107";
+import { gespielteToene, versatzSuche, nachholen, weitNachholen } from "./zuordnung.js?v=14e11107";
 
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
 export function noteName(m) {
@@ -86,6 +86,54 @@ function nearest(m, n, octaveFree) {
   return best;
 }
 
+/* Zweiklang oder Akkord aus den Tönen des Anschlags (erkennung.js, anschlagToene): welcher Ton der Note ist zu hören? Jeder der
+ * zugleich klingenden zählt (Konzept trainer.md, 6.3). Liefert {d (Halbtöne), tm (gemeinter Ton), heard (gehörter)} zum besten
+ * Paar – bei Gleichstand gewinnt der tiefste Ton der Note – oder null, wenn nichts Neues zu hören war. */
+export function akkordTon(akkord, n) {
+  if (!akkord || !akkord.grund.length) return null;
+  let best = null;
+  for (const tm of [n.m, ...(n.alt || [])]) {
+    for (const h of akkord.grund) if (!best || Math.abs(h - tm) < Math.abs(best.d) - GLEICHAUF) best = { d: h - tm, tm, heard: h };
+  }
+  return best;
+}
+const GLEICHAUF = 0.3;   // Halbtöne
+
+// Soll der Analysator die Töne je Anschlag mitschreiben (Analysator.akkorde)? Für Saitenstimmen mit Zweiklängen oder Akkorden,
+// nicht für den E-Bass: dessen Grundtöne liefert ein kleines Mikrofon kaum, dort bleibt es bei der Periodensuche (samt Untertönen).
+export const akkordeFuer = (part) => !!part && part.kind === "fretted" && part.role !== "bass" && part.notes.some((n) => n.alt && n.alt.length);
+
+/* Zugleich gezupfte Töne sind EIN Anschlag (Konzept trainer.md, 6.3): sie schweben gegeneinander, und die Erkennung meldet in den
+ * Zehntelsekunden danach weitere Einsätze. Die fallen weg, wenn laut Noten beim Einsatz ein Zweiklang steht und mindestens zwei
+ * seiner Töne angeschlagen wurden – und nur dann: in einem schnellen Arpeggio liegen Töne eines anderswo stehenden Zweiklangs
+ * auch in einem Anschlag (der nächste Ton steckt schon im Abschnitt). Die Sperre zählt ab diesem ersten Einsatz, höchstens SPERRE
+ * lang und nie weiter als 0,6 des kleinsten Abstands zweier Noten der Stimme. Bringt ein Einsatz in dieser Zeit mehr Neues
+ * (`akkord.kraft`), war er der Anschlag und tritt an die Stelle des bisherigen; die Sperre endet trotzdem wie begonnen.
+ * `onsets` nach der Zeit geordnet, mit `st` (ganze Noten), `ot` (Sekunden) und `akkord`. */
+const SPERRE = 0.28;   // Sekunden
+function einAnschlag(part, onsets, spw, R) {
+  const mehr = part.notes.filter((n) => n.alt);
+  if (!mehr.length || !onsets.some((f) => f.akkord)) return onsets;
+  const zeiten = [...new Set(part.notes.map((n) => n.t))].sort((a, b) => a - b);
+  const sperre = Math.min(SPERRE, ...zeiten.slice(1).map((t, i) => 0.6 * (t - zeiten[i]) * spw));
+  const zweiklang = (f) => !!f.akkord && mehr.some((n) => Math.abs(f.st - n.t) * spw <= R.early &&
+    f.akkord.grund.filter((h) => [n.m, ...n.alt].some((m) => Math.abs(h - m) * 100 <= R.tol)).length >= 2);
+  const out = [];
+  let erster = null, bis = -Infinity;   // der Anschlag des laufenden Zweiklangs und das Ende seiner Sperre
+  for (const f of onsets) {
+    if (f.ot < bis) {
+      if (!(f.akkord?.kraft > erster.akkord.kraft)) continue;
+      out.splice(out.indexOf(erster), 1);
+      erster = f;
+    } else if (zweiklang(f)) {
+      erster = f;
+      bis = f.ot + sperre;
+    }
+    out.push(f);
+  }
+  return out;
+}
+
 // Zu bewertende Noten: Zweiklang-Nebentöne (x) und bei Klavier gleichzeitige Töne nur einmal
 export function zielNoten(part, from = 0, to = Infinity) {
   const out = [], seen = new Set();
@@ -161,6 +209,8 @@ function zeitText(k, r) {
 
 function tonText(part, n, r) {
   const k = part.kind;
+  // Zweiklang: gemeint ist der Ton der Note, dem der gehörte am nächsten liegt
+  if (r.tm != null && r.tm !== n.m) n = part.notes.find((o) => o.m === r.tm && Math.abs(o.t - n.t) < 1e-6) || n;
   if (r.ton === "knapp") {
     const dir = r.cents > 0 ? "zu hoch" : "zu tief";
     return k === "fretted" ? `etwas ${dir} – Saite nachstimmen?` : `etwas ${dir}`;
@@ -204,7 +254,10 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
   }
   const ziel = zielNoten(part, from, to);
   const singt = part.kind === "voice" || part.kind === "harmonica";
-  const einsaetze = (fr) => fr.filter((f) => f.onset).map((f) => ({ ...f, st: f.sot ?? f.st })).sort((a, b) => a.st - b.st);
+  // die Töne je Anschlag (Zweiklänge): jedem Einsatz seine
+  const akkorde = new Map(frames.filter((f) => f.akkord).map((f) => [f.akkord.ot, f.akkord]));
+  const einsaetze = (fr) => einAnschlag(part, fr.filter((f) => f.onset).map((f) => ({ ...f, st: f.sot ?? f.st, akkord: akkorde.get(f.ot) }))
+    .sort((a, b) => a.st - b.st), spw, R);
   const nurEinsatz = (n) => part.kind === "fretted" && klingtNoch(part, n);
   const daneben = (m, n) => Math.abs(nearest(m, n, R.octaveFree).d) * 100;
   const passt = (m, n) => daneben(m, n) <= (R.knapp ?? 2 * R.tol);   // „knapp“ zählt als der Ton der Note
@@ -213,6 +266,10 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
 
   let onsets = einsaetze(frames);
   let toene = gespielteToene(part, frames, onsets, spw);
+  // Zweiklänge: ob ein Anschlag zur Note passt, sagen seine Töne (null: keine vorhanden, dann wie sonst die Periodensuche)
+  for (const e of toene) {
+    if (e.akkord) e.zweiklang = (n) => { const t = zweiklangTon(e.akkord, e.m, n, R); return t && Math.abs(t.d) * 100 <= R.tol; };
+  }
   const versch = versatzSuche(part, ziel, frames, toene, { ...hilfen, passt: hilfen.genau });
   if (versch) {
     const d = versch / spw;
@@ -229,7 +286,8 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
     if (singt) r = bewerteGesang(n, prev, R, inRange, spw);
     // Saitenstimme mit klingendem Nachbarton in der Stimme (Arpeggio über Basshalben): die Tonhöhe eines Anschlags über
     // einem noch klingenden Ton ist aus dem Mikrofon nicht herauszuhören (ein Ton je Messpunkt) – dort zählt nur der Einsatz
-    else if (part.kind === "fretted") r = klingtNoch(part, n) ? bewerteEinsatz(n, prev, next, R, onsets, spw, true) : bewerteGezupft(n, prev, next, R, inRange, onsets, spw);
+    else if (part.kind === "fretted") r = klingtNoch(part, n) ? bewerteEinsatz(n, prev, next, R, onsets, spw, true)
+      : bewerteZweiklang(bewerteGezupft(n, prev, next, R, inRange, onsets, spw), n, prev, next, R, onsets, spw);
     else r = bewerteEinsatz(n, prev, next, R, onsets, spw);
     r.n = n;
     // welcher gespielte Ton gehört dieser Note? Gesang: das Stück Tonhöhe, das die meiste gehaltene Zeit deckt
@@ -256,21 +314,23 @@ export function bewerte(part, frames, { from = 0, to = Infinity, spw, barLength 
   const gehoert = frames.length ? frames[frames.length - 1].st : 0;
   for (const { i, e, dt } of nachholen(part, noten, toene, { ...hilfen, passt: singt ? hilfen.genau : passt, onsetArt: !singt, gehoert })) {
     const r = noten[i], n = r.n, ton = toene[e], echt = dt + versch;
-    const hoerbar = ton.m !== null && !nurEinsatz(n) && part.kind !== "shaker" && part.kind !== "keys";
-    const nah = hoerbar ? nearest(ton.m, n, R.octaveFree) : null;
+    const z = zweiklangTon(ton.akkord, ton.m, n, R), m = z ? z.heard : ton.m;
+    const hoerbar = m !== null && !nurEinsatz(n) && part.kind !== "shaker" && part.kind !== "keys";
+    const nah = hoerbar ? z || nearest(m, n, R.octaveFree) : null;
     const tu = nah ? tonUrteil(Math.round(nah.d * 100), R) : "ok";
     if (tu !== "ok" && r.urteil !== "fehlt" && r.urteil !== "falsch") continue;   // ein gehörter Ton wird dadurch nie schlechter
     Object.assign(r, {
       urteil: tu === "ok" ? zeitUrteil(echt, R, n, singt ? null : ziel[i - 1], singt ? null : ziel[i + 1], spw) : tu,
-      dt: echt, cents: nah ? Math.round(nah.d * 100) : null, heard: nah ? ton.m : null, gemessen: true, u: e,
+      dt: echt, cents: nah ? Math.round(nah.d * 100) : null, heard: nah ? m : null, tm: z?.tm, gemessen: true, u: e,
     });
   }
   // weiter weg (bis zu einer halben Note), nur wenn eindeutig
   for (const { i, e, dt } of weitNachholen(part, noten, toene, { ...hilfen, passt: hilfen.genau, onsetArt: !singt, gehoert })) {
-    const r = noten[i], ton = toene[e], hoerbar = ton.m !== null && part.kind !== "shaker" && part.kind !== "keys";
-    const nah = hoerbar ? nearest(ton.m, r.n, R.octaveFree) : null;
-    Object.assign(r, { urteil: "spaet", dt: dt + versch, cents: nah ? Math.round(nah.d * 100) : null, heard: nah ? ton.m : null,
-      gemessen: true, u: e, weit: true });
+    const r = noten[i], ton = toene[e], z = zweiklangTon(ton.akkord, ton.m, r.n, R), m = z ? z.heard : ton.m;
+    const hoerbar = m !== null && part.kind !== "shaker" && part.kind !== "keys";
+    const nah = hoerbar ? z || nearest(m, r.n, R.octaveFree) : null;
+    Object.assign(r, { urteil: "spaet", dt: dt + versch, cents: nah ? Math.round(nah.d * 100) : null, heard: nah ? m : null,
+      tm: z?.tm, gemessen: true, u: e, weit: true });
   }
 
   const versatz = versatzMass(noten.filter((r) => !r.weit), R);
@@ -583,6 +643,34 @@ function bewerteGezupft(n, prev, next, R, inRange, onsets, spw) {
   if (!on && Math.abs(cents) > 2 * R.tol) return { urteil: "fehlt", dt: null, cents: null, heard: null };
   const tu = tonUrteil(cents, R);
   return { urteil: tu === "ok" ? zeitUrteil(dt, R, n, prev, next, spw) : tu, dt, cents, heard, gemessen: !!on, on };
+}
+
+/* Zugleich gezupfte Töne: ein Anschlag (Konzept trainer.md, 6.3). Die Periodensuche (bewerteGezupft, `r`) liefert dafür oft
+ * nichts oder einen Unterton – und dessen Umrechnung (UNTERTON) passt auch auf manchen ganz falschen Akkord. Wo Töne zum
+ * Anschlag vorliegen (zweiklangTon), zählen darum sie: ein Ton der Note darunter ist richtig, sonst sagen sie, was daneben
+ * war. Liegen mehrere Einsätze im Fenster (die Töne eines Akkords schweben gegeneinander), ist der Anschlag der, bei dem am
+ * meisten dazukommt. Ohne Anschlag bzw. ohne neue Töne bleibt das Urteil `r`. */
+function bewerteZweiklang(r, n, prev, next, R, onsets, spw) {
+  if (!n.alt) return r;
+  const [lo, hi] = fenster(n, prev, next, R, spw);
+  let on = null;
+  for (const f of onsets) if (f.st >= lo && f.st < hi && f.akkord?.grund.length && (!on || f.akkord.kraft > on.akkord.kraft)) on = f;
+  const t = on && zweiklangTon(on.akkord, r.heard, n, R);
+  if (!t) return r;
+  const dt = (on.st - n.t) * spw, cents = Math.round(t.d * 100), tu = tonUrteil(cents, R);
+  return { urteil: tu === "ok" ? zeitUrteil(dt, R, n, prev, next, spw) : tu, dt, cents, heard: t.heard, tm: t.tm, gemessen: true, on };
+}
+
+/* Der gehörte Ton eines Anschlags zu einem Zweiklang, aus den Tönen des Anschlags (`akkord`). Ausnahme für den Grundton, den ein
+ * kleines Mikrofon kaum liefert: ist keiner der Töne einer der Note, hört die Periodensuche (`m`) aber ohne Umrechnung einen Ton
+ * der Note und sind dessen zweiter und dritter Teilton angeschlagen, zählt er. (Ohne die Teiltöne ist es nur ein gemeinsamer
+ * Unterton der anderen Töne.) null, wenn zum Anschlag keine neuen Töne vorliegen. */
+function zweiklangTon(akkord, m, n, R) {
+  const t = n.alt ? akkordTon(akkord, n) : null;
+  if (!t || m == null || Math.abs(t.d) * 100 <= R.tol) return t;
+  const da = (x) => akkord.grund.some((h) => Math.abs(h - x) * 100 <= R.tol);
+  const tm = [n.m, ...n.alt].find((x) => Math.abs(m - x) * 100 <= R.tol && da(x + 12) && da(x + 12 * Math.log2(3)));
+  return tm === undefined ? t : { d: m - tm, tm, heard: m };
 }
 
 // ohneTon: Einsätze, die nur am Wechsel der Tonhöhe erkannt wurden, zählen nicht (über einem klingenden Ton wechselt die

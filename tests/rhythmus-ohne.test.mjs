@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Analysator, rangeFor } from "../docs/js/erkennung.js";
-import { bewerte, sterne, rauschdeckel, flussFuer, zielNoten } from "../docs/js/bewertung.js";
+import { bewerte, sterne, rauschdeckel, flussFuer, akkordeFuer, zielNoten } from "../docs/js/bewertung.js";
 import { render, klangFuer, zufall } from "./klang.mjs";
 import { SR, stimme, lauf, sagt, stufen } from "./rhythmus-helfer.mjs";
 
@@ -23,7 +23,7 @@ function ohneRhythmus(part, fall, seed = 1) {
   }
   const s = render(ev, { sr: SR, dauer: 1 + SN_ENDE + 2 });
   const a = new Analysator({ sr: SR, range: rangeFor(part) });
-  a.setNoise(0.0008); a.deckel = rauschdeckel(part, 0.0008); a.fluss = flussFuer(part);
+  a.setNoise(0.0008); a.deckel = rauschdeckel(part, 0.0008); a.fluss = flussFuer(part); a.akkorde = akkordeFuer(part);
   for (let i = 0; i < s.length; i += 1024) a.feed(s.subarray(i, i + 1024), i / SR);
   return bewerte(part, a.frames, { spw: SN_SPW, beatLength: SN.beatLength, barLength: SN.barLength, pickup: SN.pickup || 0,
     laenge: SN.length, zuSong: (t) => (t - 1) / SN_SPW });

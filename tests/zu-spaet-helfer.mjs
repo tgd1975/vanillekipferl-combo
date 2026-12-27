@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Analysator, rangeFor } from "../docs/js/erkennung.js";
-import { bewerte, rauschdeckel, flussFuer } from "../docs/js/bewertung.js";
+import { bewerte, rauschdeckel, flussFuer, akkordeFuer } from "../docs/js/bewertung.js";
 import { readFileSync } from "node:fs";
 import { render, klangFuer, zufall } from "./klang.mjs";
 
@@ -30,7 +30,7 @@ export function aufnehmen(part, { versatz = 0, fehler = {}, jitter = 0.015, seed
   });
   const s = render(ev, { sr: SR, dauer: 1 + ende + 1 });
   const a = new Analysator({ sr: SR, range: rangeFor(part) });
-  a.setNoise(0.0008); a.deckel = rauschdeckel(part, 0.0008); a.fluss = flussFuer(part);
+  a.setNoise(0.0008); a.deckel = rauschdeckel(part, 0.0008); a.fluss = flussFuer(part); a.akkorde = akkordeFuer(part);
   for (let i = 0; i < s.length; i += 1024) a.feed(s.subarray(i, i + 1024), i / SR);
   return { frames: a.frames, ende };
 }

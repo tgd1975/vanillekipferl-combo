@@ -3,7 +3,7 @@
 // (Mikrofon-Erkennung liefert einen Ton je Messpunkt). Freie Noten bleiben bei Höhe und Zeit. Reine Rechnung, ohne Aufnahme.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bewerte, klingtNoch, rauschdeckel } from "../docs/js/bewertung.js";
+import { bewerte, klingtNoch, rauschdeckel, akkordeFuer } from "../docs/js/bewertung.js";
 import { Analysator, rangeFor } from "../docs/js/erkennung.js";
 import { render } from "./klang.mjs";
 import { stuecke } from "./stuecke.mjs";
@@ -64,6 +64,7 @@ const analysator = (part, sr = 48000) => {
   const a = new Analysator({ sr, range: rangeFor(part) });
   a.setNoise(0.0008);
   a.deckel = rauschdeckel(part, 0.0008);   // so setzt der Viewer es beim Verbinden des Mikrofons
+  a.akkorde = akkordeFuer(part);
   return a;
 };
 const fuettern = (a, s, sr = 48000) => { for (let i = 0; i < s.length; i += 1024) a.feed(s.subarray(i, i + 1024), i / sr); };
