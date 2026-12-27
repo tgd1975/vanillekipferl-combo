@@ -167,13 +167,14 @@ uv run --with lilypond --with pypdf --with cryptography python tools/lied.py ../
    uv run --with lilypond --with pypdf --with cryptography python tools/lied.py --alle 2>&1 | cat; echo "exit ${PIPESTATUS[0]}"
    ```
 4. Prüfen, an der Repo-Wurzel. Solange noch an den Noten gearbeitet wird, reichen die Tests
-   des Stücks (`VK_NUR=<kennung>`, Befehl im `README.md` unter „Trainer prüfen“). Am Ende die Schranke, am committeten
-   Stand – beim Umsetzer vor dem Bericht, direkt auf `main` vor dem Push; sie baut die betroffenen Stücke noch einmal in
-   einer Kopie, vergleicht und lässt die ganze Suite laufen:
+   des Stücks (`VK_NUR=<kennung>`, Befehl im `README.md` unter „Trainer prüfen“). Am Ende, am committeten Stand, die
+   Schranke: Sie baut die betroffenen Stücke noch einmal in einer Kopie, vergleicht und lässt die ganze Suite laufen.
+   Direkt auf `main` rufst du sie vor dem Push selbst auf; auf einem Zweig nimmt der Umsetzer nur `--einstufung` (Agent
+   `umsetzer`, Schritt 3), voll prüfen Regie und Übernahme:
 
    ```sh
    python3 tools/stempel.py          # nur direkt auf main; im Zweig nicht (Skill veroeffentlichen)
-   python3 tools/schranke.py         # nach dem Commit (Schritt 7)
+   python3 tools/schranke.py         # nach dem Commit (Schritt 7); Umsetzer im Zweig: --einstufung
    ```
 5. `git status` ansehen: erwartet sind die Quelle, `pdf/`, `docs/noten/`, `docs/songs/*.json` (samt `index.json`), `docs/viewer/svg/`, die Blöcke in `docs/index.html` und,
    direkt auf `main`, die gestempelten Dateien. Ein Lauf ohne Quelländerung erzeugt keinen Unterschied – taucht trotzdem einer auf, war
