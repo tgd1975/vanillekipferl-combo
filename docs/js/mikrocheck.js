@@ -1,10 +1,19 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak, verzoegerungMessen, KLICK } from "./erkennung.js?v=2ad8f7d4";
-import { noteName, lochText } from "./bewertung.js?v=2ad8f7d4";
-import { einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=2ad8f7d4";
-import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=2ad8f7d4";
-import { hoerSchwelle, diagnoseZeile } from "./mikroinfo.js?v=2ad8f7d4";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak, verzoegerungMessen, KLICK } from "./erkennung.js?v=d1dea557";
+import { noteName, lochText } from "./bewertung.js?v=d1dea557";
+import { einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=d1dea557";
+import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=d1dea557";
+import { hoerSchwelle, diagnoseZeile } from "./mikroinfo.js?v=d1dea557";
+
+/* Die drei Wege in Schritt 4. kopfhoerer: was gemerkt wird (entscheidet, ob beim Aufnehmen Begleitung klingt).
+ * mitspielen: Einzählen, dann jeden Klick selbst mitspielen, mit der Toleranz fürs Mitspielen; sonst misst das Mikrofon die
+ * Klicks aus dem Lautsprecher. „kabel“: ein angestecktes Instrument hört diese Klicks nie, also auch dort mitspielen. */
+const WEGE = {
+  kopfhoerer: { name: "Kopfhörer", kopfhoerer: true, mitspielen: true, tun: "Klatsch oder zupf", tunMitten: "klatsch oder zupf" },
+  kabel: { name: "Kabel", kopfhoerer: false, mitspielen: true, tun: "Zupf", tunMitten: "zupf" },
+  lautsprecher: { name: "Lautsprecher", kopfhoerer: false, mitspielen: false },
+};
 
 const CSS = `
 .mc { border: 0; border-radius: 16px; padding: 0; width: min(560px, 94vw); max-height: 92vh;
@@ -243,7 +252,7 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
         timbre: "reed", jetzt: "Jetzt du – spiel den Ton nach." };
     }
     if (part.kind === "shaker") return { onsets: 3, text: "Schüttel dreimal." };
-    if (part.kind === "clap") return { onsets: 3, text: "Klatsch dreimal in die Hände." };   // Einstellungsseite: keine Stimme gewählt
+    if (part.kind === "clap") return { onsets: 3, text: "Mach dreimal ein kurzes Geräusch: Saite zupfen, Taste anschlagen oder klatschen." };   // Einstellungsseite: keine Stimme gewählt
     return { onsets: 3, text: "Schlag dreimal eine Taste an." };
   }
 
@@ -327,24 +336,32 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
     const b = show(4, `
       <p class="mc-big">Übst du mit Kopfhörern?</p>
       <p class="mc-muted">Ohne Kopfhörer hört das Mikrofon die Begleitung mit. Dann spielt der Trainer beim Aufnehmen nur Einzählen und Metronom.</p>
-      <p class="mc-muted">Gleich danach wird die Verzögerung gemessen. Mit Kopfhörern geht das statt mit Klatschen auch so: Kopfhörer ans Mikrofon halten – das ist genauer.</p>
+      <p class="mc-muted">Gleich danach wird die Verzögerung gemessen.</p>
       <div class="mc-row"><button class="mc-btn prim" data-a="kh">🎧 ja, mit Kopfhörern</button><button class="mc-btn prim" data-a="ls">🔈 nein, Lautsprecher</button></div>
+      <p class="mc-muted">Instrument per Kabel angesteckt? Dann hört es die Klicks nicht – zupf stattdessen bei jedem Klick mit.</p>
+      <div class="mc-row"><button class="mc-btn" data-a="kabel">🔌 nein, per Kabel</button></div>
       <div data-a="mess"></div>
       <div class="mc-row"><button class="mc-btn" data-a="zur">‹ zurück</button><span class="sp"></span><button class="mc-btn" data-a="skip">überspringen</button></div>`);
     b.querySelector("[data-a=zur]").onclick = () => schritt3();
     b.querySelector("[data-a=skip]").onclick = () => { einstellungen.speichern({ latency: standardVerzoegerung(mikro.ctx), latencyGemessen: false }); fertig(); };
-    b.querySelector("[data-a=kh]").onclick = () => messen(true);
-    b.querySelector("[data-a=ls]").onclick = () => messen(false);
-    function messen(kh) {
-      einstellungen.speichern({ headphones: kh });
+    b.querySelector("[data-a=kh]").onclick = () => messen("kopfhoerer");
+    b.querySelector("[data-a=ls]").onclick = () => messen("lautsprecher");
+    b.querySelector("[data-a=kabel]").onclick = () => messen("kabel");
+    const wegKnoepfe = () => b.querySelectorAll("[data-a=kh],[data-a=ls],[data-a=kabel]");
+    function messen(weg) {
+      const { name, kopfhoerer, mitspielen, tun, tunMitten } = WEGE[weg];
+      einstellungen.speichern({ headphones: kopfhoerer });
       const box = b.querySelector("[data-a=mess]");
-      box.innerHTML = `<div class="mc-box warn" data-a="msg">${kh ? "Klatsch bei jedem Klick mit – nach vier Klicks Einzählen geht's los. Oder halte den Kopfhörer ans Mikrofon, das ist genauer." : "Bitte still sein – ich spiele acht Klicks und messe, wann das Mikrofon sie hört."}</div>
-        <div class="mc-level"><i></i></div><div class="mc-ping">${kh ? "👏 Klatscher gehört" : "🔊 Klick gehört"}</div>
+      const anweisung = !mitspielen ? "Bitte still sein – ich spiele acht Klicks und messe, wann das Mikrofon sie hört."
+        : `${tun} bei jedem Klick mit – nach vier Klicks Einzählen geht's los.${kopfhoerer ? " Oder halte den Kopfhörer ans Mikrofon, das ist genauer." : ""}`;
+      box.innerHTML = `<div class="mc-box warn" data-a="msg">${anweisung}</div>
+        <div class="mc-level"><i></i></div><div class="mc-ping">${mitspielen ? "✓ gehört" : "🔊 Klick gehört"}</div>
         <div class="mc-dots">${"<b></b>".repeat(8)}</div>`;
-      b.querySelectorAll("[data-a=kh],[data-a=ls]").forEach((x) => { x.disabled = true; });
+      box.scrollIntoView?.({ block: "nearest" });   // auf kleinen Bildschirmen stehen Anweisung und Punkte sonst unter dem Rand
+      wegKnoepfe().forEach((x) => { x.disabled = true; });
       synth.ensure();
-      const ctx = synth.ctx, iv = KLICK.abstand, start = ctx.currentTime + 0.6, vor = kh ? 4 : 0;
-      const g = ctx.createGain(); g.gain.value = kh ? 0.8 : 1; g.connect(synth.master);
+      const ctx = synth.ctx, iv = KLICK.abstand, start = ctx.currentTime + 0.6, vor = mitspielen ? 4 : 0;
+      const g = ctx.createGain(); g.gain.value = mitspielen ? 0.8 : 1; g.connect(synth.master);
       const klicks = [];
       for (let k = 0; k < vor + 8; k++) { const t = start + k * iv; synth.click(g, t, k >= vor && (k - vor) % 4 === 0 || k === 0); if (k >= vor) klicks.push(t); }
       const a = new Analysator({ sr: mikro.sr, range: null });
@@ -369,10 +386,11 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
       });
       setTimeout(() => {
         cleanup();
-        const erg = verzoegerungMessen(klicks, ons, { kopfhoerer: kh });
+        // kopfhoerer heißt in erkennung.js die weitere Toleranz fürs Mitspielen
+        const erg = verzoegerungMessen(klicks, ons, { kopfhoerer: mitspielen });
         const diffs = erg.diffs, msg = box.querySelector("[data-a=msg]");
         diag.klicks = diffs.length;
-        P.schreibe("check", `Schritt 4 (${kh ? "Klatschen" : "Lautsprecher"}): ${erg.ok ? "gemessen" : `nicht angenommen (${erg.grund})`}, ` +
+        P.schreibe("check", `Schritt 4 (${name}): ${erg.ok ? "gemessen" : `nicht angenommen (${erg.grund})`}, ` +
           `Abstände ${diffs.map((x) => Math.round(x * 1000)).join(", ") || "–"} ms, Einsätze ${ons.length}`);
         if (erg.ok) {
           const latency = erg.latency;
@@ -380,36 +398,39 @@ export function mikroCheck({ mikro, part, synth, start = 1 }) {
           msg.className = "mc-box ok";
           msg.textContent = `✓ Verzögerung gemessen: ${Math.round(latency * 1000)} ms – wird beim Bewerten abgezogen.`;
           const row = el(`<div class="mc-row"><button class="mc-btn" data-a="nochmal">↻ nochmal</button><span class="sp"></span><button class="mc-btn prim" data-a="weiter">weiter ›</button></div>`);
-          row.querySelector("[data-a=nochmal]").onclick = () => messen(kh);
+          row.querySelector("[data-a=nochmal]").onclick = () => messen(weg);
           row.querySelector("[data-a=weiter]").onclick = fertig; box.appendChild(row);
         } else {
           msg.className = "mc-box bad";
           const db = lautest ? `${Math.round(20 * Math.log10(lautest))} dBFS` : "nichts";
           if (erg.grund === "kurz") {
-            msg.innerHTML = `<b>Das kann nicht stimmen.</b> Gemessen wären ${Math.round(erg.latency * 1000)} ms – bis ein Klick beim Mikrofon ankommt, vergeht immer etwas Zeit. ${kh
-              ? "Klatsch mit dem Klick, nicht davor."
+            msg.innerHTML = `<b>Das kann nicht stimmen.</b> Gemessen wären ${Math.round(erg.latency * 1000)} ms – bis ein Klick beim Mikrofon ankommt, vergeht immer etwas Zeit. ${mitspielen
+              ? `${tun} mit dem Klick, nicht davor.`
               : "Still sein, während die Klicks spielen."}`;
           } else if (erg.grund === "verschoben") {
-            msg.innerHTML = `<b>Die Messung passt nicht zu den Klicks.</b> Beim ersten Klick kam nichts, nach dem letzten noch etwas – ${kh
-              ? "klatsch vom ersten Klick nach dem Einzählen an mit und hör mit dem letzten auf."
+            msg.innerHTML = `<b>Die Messung passt nicht zu den Klicks.</b> Beim ersten Klick kam nichts, nach dem letzten noch etwas – ${mitspielen
+              ? `${tunMitten} vom ersten Klick nach dem Einzählen an mit und hör mit dem letzten auf.`
               : "die Ausgabe braucht länger als eine Sekunde (etwa über einen entfernten Lautsprecher) oder etwas anderes war zu hören."}`;
           } else if (erg.grund === "ungleich") {
-            msg.innerHTML = `<b>Zu ungleichmäßig.</b> Die Abstände zu den Klicks streuen zu weit, daraus lässt sich keine Verzögerung ablesen. ${kh
-              ? "Klatsch gleichmäßig mit jedem Klick."
+            msg.innerHTML = `<b>Zu ungleichmäßig.</b> Die Abstände zu den Klicks streuen zu weit, daraus lässt sich keine Verzögerung ablesen. ${mitspielen
+              ? `${tun} gleichmäßig mit jedem Klick.`
               : "Still sein, während die Klicks spielen."}`;
           } else if (!ons.length) {
-            msg.innerHTML = `<b>Nichts gehört</b> (lautester Pegel: ${db}). ${kh
-              ? "Näher ans Mikrofon klatschen (oder den Kopfhörer ans Mikrofon halten). Schlägt die Pegelanzeige dabei nicht aus, filtert dein System oder Mikrofon Klatscher heraus – dann bei jedem Klick laut „Ta“ sagen, oder überspringen."
-              : "Lautsprecher lauter drehen und das Mikrofon näher an den Lautsprecher – oder überspringen."}`;
+            const rat = weg === "kopfhoerer"
+              ? "Näher ans Mikrofon klatschen oder spielen (oder den Kopfhörer ans Mikrofon halten). Schlägt die Pegelanzeige beim Klatschen nicht aus, filtert dein System oder Mikrofon Klatscher heraus – dann bei jedem Klick laut „Ta“ sagen, oder überspringen."
+              : weg === "kabel"
+                ? "Lautstärke am Instrument aufdrehen und prüfen, ob in Schritt 2 das richtige Gerät gewählt ist – oder überspringen."
+                : "Lautsprecher lauter drehen und das Mikrofon näher an den Lautsprecher – oder überspringen.";
+            msg.innerHTML = `<b>Nichts gehört</b> (lautester Pegel: ${db}). ${rat}`;
           } else {
             const ab = naechsterKlick(klicks, ons).slice(0, 8).map((x) => `${x > 0 ? "+" : ""}${Math.round(x * 1000)}`).join(", ");
-            msg.innerHTML = `<b>Nur ${diffs.length} von 8 Klicks gehört</b> – ${ons.length} ${kh ? "Klatscher" : "Geräusche"} erkannt, aber nicht im Takt der Klicks. ${kh ? "Klatsch genau bei jedem Klick." : "Lautsprecher lauter drehen."} Nochmal – oder überspringen.
+            msg.innerHTML = `<b>Nur ${diffs.length} von 8 Klicks gehört</b> – ${ons.length} ${ons.length === 1 ? "Geräusch" : "Geräusche"} erkannt, aber nicht im Takt der Klicks. ${mitspielen ? `${tun} genau bei jedem Klick.` : "Lautsprecher lauter drehen."} Nochmal – oder überspringen.
               <div class="mc-muted">Abstand zum nächsten Klick (ms): ${ab}</div>`;
           }
           const row = el(`<div class="mc-row"><button class="mc-btn prim" data-a="nochmal">↻ nochmal</button></div>`);
-          row.querySelector("[data-a=nochmal]").onclick = () => messen(kh); box.appendChild(row);
+          row.querySelector("[data-a=nochmal]").onclick = () => messen(weg); box.appendChild(row);
         }
-        b.querySelectorAll("[data-a=kh],[data-a=ls]").forEach((x) => { x.disabled = false; });
+        wegKnoepfe().forEach((x) => { x.disabled = false; });
       }, (start - ctx.currentTime + (vor + 8) * iv + 0.6) * 1000);
     }
   }

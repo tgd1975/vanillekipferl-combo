@@ -18,7 +18,7 @@
  *   media.navigator.streams.fake und media.navigator.permission.disabled. Dort gibt es nur ein Fälschgerät: die Teile, die
  *   zwischen zwei Geräten wechseln (Wechsel aus der Liste, Tipp und Verlassen während des Öffnens), sind Chrome vorbehalten.
  * Einstellungsseite und Stimmgerät: ein gemerktes Gerät, das fehlt („„X“ ist nicht da – es läuft „Y““), Wechsel aus der Liste,
- * Mikro-Check von der Einstellungsseite (dreimal klatschen) und die Werte danach. Auf beiden Seiten außerdem, mit angehaltenem
+ * Mikro-Check von der Einstellungsseite (dreimal ein Geräusch) und die Werte danach. Auf beiden Seiten außerdem, mit angehaltenem
  * getUserMedia: Tipp während des Wechsels, Doppeltipp und Verlassen während des Öffnens; dann ein anderswo geänderter Kammerton
  * beim Zurückkommen.
  * Gemerktes Mikrofon (Einstellungsseite, Stimmgerät, Übungsseite, Gesangstrainer): fehlt es, bleibt `vk.mikro` auch nach dem
@@ -162,7 +162,7 @@ async function welchesMikro(B, basis) {
       await p.click("#pruefBtn");
       await bis(p, () => { const w = document.querySelector("dialog.mc [data-a=weiter]"); return w && !w.disabled; }, null, 15000);
       await p.click("dialog.mc [data-a=weiter]");
-      pruefe("Einstellungen: Mikro-Check Schritt 3 „Klatsch dreimal in die Hände.“", await p.evaluate(() => document.querySelector("dialog.mc .mc-big").textContent === "Klatsch dreimal in die Hände."));
+      pruefe("Einstellungen: Mikro-Check Schritt 3 „Mach dreimal ein kurzes Geräusch: …“", await p.evaluate(() => document.querySelector("dialog.mc .mc-big").textContent === "Mach dreimal ein kurzes Geräusch: Saite zupfen, Taste anschlagen oder klatschen."));
       await p.click("dialog.mc [data-a=skip]");
       await p.click("dialog.mc [data-a=skip]");
       const zeile = await p.evaluate(() => document.querySelector("dialog.mc .mc-diag").textContent);

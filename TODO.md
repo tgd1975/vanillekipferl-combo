@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-130
+Nächste Kennung: TD-132
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-130 - **Mikro-Check mit der E-Gitarre am Kabel ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ „🎙️ Mikro-Check“ – in Schritt 3 dreimal zupfen, in Schritt 4 (Verzögerung) „🔌 nein, per Kabel“ und nach vier Klicks Einzählen bei jedem Klick mitzupfen; kommt „✓ Verzögerung gemessen“? Wenn nicht, die Meldung in den Chat. Bisher nur mit künstlichen Tönen geprüft. *(E-Gitarre im Mikro-Check)*
 - [ ] TD-125 - **Neustart in Firefox und mit dem Pedal ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=sopran genau dann neu starten, wenn das Blatt am Zeilenende weiterrollt – steht die Zeile, bei der es losgeht, gleich wieder oben? Bisher nur in Chrome geprüft. *(Auslastung)*
 - [ ] TD-115 - **Gleicher Resttakt bei „Stille Nacht“?** Deine Faustregel (bleibt am Schluss nur ein Takt, kommt er zum letzten Teil) gilt ab jetzt für neue Stücke. „Stille Nacht“ endet mit T9–11 und T11–12; nach der Regel wäre es ein Teil T9–12, also fünf statt sechs Teile, die Sterne der letzten zwei Teile fielen weg, und der Film zeigt noch sechs. Sag „Stille Nacht auch“ oder „bleibt so“. *(Canon Gitarre 1)*
 - [ ] TD-116 - **Canon Gitarre 2 anschauen:** https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=canon&part=gitarre2 – gleiche Teile sind dort noch zusammengelegt (11 Schritte), die Takte dazu im Blatt grau mit „wie Teil 1 (T1–5)“. Passt das so, oder soll auch dort jeder Teil ein eigener Schritt sein? Dasselbe gilt für die Schüttelei. *(Canon Gitarre 1)*
@@ -29,10 +30,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-88 - **Neue Pedal-Belegung mit dem Fuß ausprobieren:** die Datei ist seit 2026-12-25 am Pedal – auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1 ein paar Tritte: A zurück, B weiter, startet C mit einem Tritt die Aufnahme, D „fertig“? Bisher nur die Übertragung geprüft, kein Tritt. *(Pedal)*
 - [ ] TD-50 - **Canon in D mit der anderen Gitarre üben:** Gitarre 1 und Gitarre 2 je einmal öffnen – „Anhören“ spielt beide, alle anderen Schritte und das freie Üben nur die andere; wer unter ♫ Spuren schon etwas eingestellt hat, behält das beim freien Üben (die Schritte setzen es neu). Dazu im Mikro-Check Schritt 4 „↻ nochmal“. *(Canon Gegenstimme)*
 
-## Mikro-Check
-
-- [ ] TD-117 - **Mikro-Check mit angestecktem Instrument:** Texte „zupfen, anschlagen oder klatschen“ statt nur „klatschen“, dazu in Schritt 4 (Verzögerung) ein eigener Weg für ein Instrument am Kabel ohne Kopfhörer, Handbuch passend – mit der E-Gitarre in den Händen kann niemand klatschen, und übers Kabel kommen die Klicks nicht an (Zweig mikro-check-kabel). *(E-Gitarre im Mikro-Check)*
-
 ## Trainer bei ausgelastetem Rechner
 
 - [ ] TD-118 - **Stufe 1 (Eigener Faden):** die Tonerkennung von Übungsseite und Gesangstrainer rechnet in einem Worker, vor der Wertung wird ihr Rückstand abgewartet (konzept/offen/auslastung.md) – sie bremst unter Last Strich und Blatt. *(Auslastung)*
@@ -46,6 +43,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Schneller arbeiten
 
 - [ ] TD-124 - **Vergleichswerkzeug für den Trainer:** ein Befehl bewertet alle Stücke vorher und nachher, in mehreren Tempi und auf allen Kernen – bei TD-110 gingen rund 100 min für selbst geschriebene Klangversuche drauf. *(Schneller arbeiten)*
+- [ ] TD-131 - **Rote Prüfung in `tools/mikro-pruefen.cjs`:** „Übung: Protokoll: Ende der Aufnahme mit Art (Stopp) und Ergebnis“ schlägt auch auf `main` fehl (98 von 99 grün, 2026-12-27) – Ursache suchen, vermutlich digital stille Blöcke vom Fälschgerät. *(E-Gitarre im Mikro-Check)*
 
 ## Lagentrainer
 
@@ -62,6 +60,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-117 - **Mikro-Check mit angestecktem Instrument:** Schritt 3 von den Einstellungen verlangt nur noch ein kurzes Geräusch (zupfen, anschlagen oder klatschen), Schritt 4 (Verzögerung) hat den eigenen Weg „nein, per Kabel“ (mitzupfen, gemerkt „ohne Kopfhörer“), Handbuch passend (Zweig mikro-check-kabel). [2026-12-27]
 - [x] TD-122 - **Schranke seltener:** der Umsetzer stuft nur noch ein (`schranke.py --einstufung`, eine halbe Sekunde), die Regie lässt die volle Schranke neben dem Prüfer laufen, die Übernahme prüft den gemergten Stand (Zweig schranke-seltener). [2026-12-27]
 - [x] TD-123 - **Neue Dateien beim Versionsstempel:** neue Einträge in den Listen von `tools/stempel.py` kommen bei der Übernahme durch; fehlende Einträge oder anderer Code bleiben rot (Zweig schranke-seltener). [2026-12-27]
 - [x] TD-107 - **Gleich noch einmal aufnehmen: Blatt zurück zum Anfang rollen?** Ja, immer: bei jedem Start und beim Zurücksetzen der Stelle steht die Zeile wieder oben, auch wenn das Blatt am Zeilenende schon weitergerückt war (Zweig blatt-zuruecksetzen). [2026-12-27]
