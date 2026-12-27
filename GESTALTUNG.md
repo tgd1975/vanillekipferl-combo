@@ -417,10 +417,15 @@ bis n+3, wie in `griffbrett.js`). Er ist Beiwerk (`aria-hidden`): Die Lage steht
 
 | Wo | Höhe | Bünde | Zahlen |
 |---|---|---|---|
-| Unter der Kopfleiste der Übungsseite | 18px (quer 14px) | 0–12 | die der Lage, sonst 3, 5, 7, 9, 12 |
-| Unter der Kopfleiste des Lagentrainers | 18px (kleines iPhone hochkant 14px) | 0–15 (reicht bis zur XII. Lage) | ebenso |
+| Unter der Kopfleiste der Übungsseite | 18px (quer 12px) | 0–12 | die der Lage, sonst 3, 5, 7, 9, 12 |
+| Unter der Kopfleiste des Lagentrainers | 18px (kleines iPhone hochkant 14px, quer 12px) | 0–15 (reicht bis zur XII. Lage) | ebenso |
 | Kachel der Startseite | 12px, 100px breit | 0–12 | keine |
 | Kachel in der Ansicht „Lagen“ | 8px (kleines iPhone 6px) | 0–15 | keine |
+
+**Quer am Handy** (Höhe unter 500px, Breite ab 600px) hat die Kopfleiste hier keinen Innenabstand oben und unten, die 44px-Flächen
+bleiben. Im Lagentrainer sind Leiste und Hals damit zusammen 56px hoch, so viel wie die Leiste allein – Kreis und Antworten
+behalten ihren Platz auch bei 800×360. Auf der Übungsseite sind es ebenfalls 56px statt 50px; zusammen mit der Leiste unten
+gemessen **105px**. Das ist die bewusste Ausnahme von der 100px-Regel (Abschnitt 10): Der Hals bleibt auch quer im Bild.
 
 ## 8 Symbole
 
@@ -466,7 +471,7 @@ Feste Zuordnung – nicht umdeuten:
 |---|---|
 | `max-width: 760px` oder `max-height: 500px` | Übungsseite: Randleiste wird Leiste unten (`env(safe-area-inset-bottom)` beachten), Hinweis in der Schritt-Zeile entfällt |
 | `max-height: 500px` | Handy quer: Kopf und Schritt-Zeile schmaler; Hell/Dunkel nur als Symbol |
-| `max-height: 500px` und `min-width: 600px` | Übungsseite quer: Kopfleiste und Schritt-Zeile sind **eine** Zeile (Raster auf `.kopfbereich`, `display: contents` für Kopf, Schrittzeile, Lernpfad; Name des Schritts schrumpft mit „…“), Leiste unten; Kopf und Leiste zusammen unter 100px (Konzept Layout, Stufe 3); bei den Lagenübungen kommt der Hals dazu, dort sind es rund 113px |
+| `max-height: 500px` und `min-width: 600px` | Übungsseite quer: Kopfleiste und Schritt-Zeile sind **eine** Zeile (Raster auf `.kopfbereich`, `display: contents` für Kopf, Schrittzeile, Lernpfad; Name des Schritts schrumpft mit „…“), Leiste unten; Kopf und Leiste zusammen unter 100px (Konzept Layout, Stufe 3). **Ausnahme Lagenübungen:** Dort bleibt der Hals samt Bundnummern im Bild, Kopf (44px), Hals (12px) und Leiste (49px) sind gemessen 105px (7.8) |
 | `max-width: 699px` | Übungsseite: Lochzeile in der schmalen Fassung, Schüttelei-Karte auf ganze Breite |
 | `max-width: 590px` im Rahmen der Schüttelei-Karte | schmaler Stil der Karte (7.2) |
 | `max-width: 599px` | Kopfleiste: Titel nur der Name, Hell/Dunkel nur Symbol, Ampel ohne Wort |

@@ -306,6 +306,12 @@ body.ende-da .brett-kopf { margin-top: 2px; }
   .kachel .k-farbe { margin-bottom: 1px; padding-top: 1px; padding-bottom: 2px; }
   .kachel .k-farbe .hals { height: 6px; margin-top: 1px; }
 }
+/* Handy quer: Leiste und Hals zusammen so hoch wie die Leiste allein (44 + 12 = 56px) – sonst rutschen die Antworten unter den
+   Bildrand. Steht nach dem Block darüber, denn 667×375 trifft beide */
+@media (max-height: 500px) and (min-width: 600px) {
+  .kopfbereich .kopf { padding-top: 0; padding-bottom: 0; }
+  .halsleiste .hals { height: 12px; font-size: 10px; }
+}
 @media (pointer: coarse) {
   .seg button { min-height: 44px; }
 }
