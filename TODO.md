@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-126
+Nächste Kennung: TD-127
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -48,6 +48,10 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-122 - **Schranke seltener:** die volle Prüfung läuft einmal, bei der Übernahme oder gleichzeitig mit dem Prüfer; nach kleinen Korrekturen nur die betroffenen Tests (konzept/erledigt/schneller-arbeiten.md) – beim Lernpfad gingen 14 von 37 min dafür drauf. *(Schneller arbeiten)*
 - [ ] TD-123 - **Neue Dateien beim Versionsstempel:** die Übernahme kommt damit zurecht, wenn ein Zweig dem Stempel Dateien hinzufügt – bei den Lagenfarben brach sie ab. *(Schneller arbeiten)*
 - [ ] TD-124 - **Vergleichswerkzeug für den Trainer:** ein Befehl bewertet alle Stücke vorher und nachher, in mehreren Tempi und auf allen Kernen – bei TD-110 gingen rund 100 min für selbst geschriebene Klangversuche drauf. *(Schneller arbeiten)*
+
+## Lagentrainer
+
+- [ ] TD-126 - **Hals beim Griffbrett:** der Gitarrenhals mit den hellen Bünden steht im Lagentrainer direkt über dem Griffbrett statt unter der Kopfleiste, mit Linien zum großen Ausschnitt; oben bleibt die Lagenfarbe – beim Rätsel schaut man in die Mitte, nicht an den oberen Rand. *(Hals beim Griffbrett)*
 
 ## Erledigt
 
