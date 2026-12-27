@@ -555,7 +555,7 @@ test("Übungsseite: prüft nach jeder bewerteten Aufnahme und nach einem Durchga
   const v = lies("docs/viewer/viewer.js");
   assert.match(v, /K\.merkeAnzahl\(V\.song, V\.part, V\.schritte\.length, K\.anzahlTeile\(V\.schritte\)\)/);
   assert.match(v, /K\.eintragen\(V\.song, V\.part, V\.schritt, null, V\.schritte\.length\); abzeichenPruefen\(true\)/, "ohne Mikrofon");
-  assert.match(v, /K\.eintragen\(V\.song, V\.part, V\.schritt, sm\.pct, V\.schritte\.length\);\s*abz = abzeichenPruefen\(true\)/, "nach der Aufnahme");
+  assert.match(v, /K\.eintragen\(V\.song, V\.part, lage\.schritt, sm\.pct, V\.schritte\.length\);\s*abz = abzeichenPruefen\(sichtbar\)/, "nach der Aufnahme (mit dem Schritt von ihrem Ende)");
   assert.match(v, /\$\("schrittHinweis"\)\.textContent = V\.abzMeldung \|\|/);
   assert.match(v, /A\.meldungBehalten\(V\.abzMeldung, neu, V\.stuecke\)/, "ein Ereignis ohne Neues leert die Meldung nicht");
   assert.match(v, /V\.stuecke = A\.stueckeVon\(liste\)/);
@@ -570,7 +570,7 @@ test("Übungsseite: prüft nach jeder bewerteten Aufnahme und nach einem Durchga
 
 test("Gesangstrainer: das Lied wird vor dem Bestwert geprüft, mit Stück, Stimme, Punkten, Genauigkeit und Teil; die Meldung steht in der Manöverkritik", () => {
   const g = lies("docs/gesang/gesang.js");
-  assert.match(g, /A\.liedGesungen\(localStorage, \{ stueck, stimme, punkte: erg\.punkte, genau: cfg\.genau, teil: cfg\.teil \}, G\.liste\)/);
+  assert.match(g, /A\.liedGesungen\(localStorage, \{ stueck, stimme, punkte: erg\.punkte, genau: wahl\.genau, teil: wahl\.teil \}, G\.liste\)/);
   assert.match(g, /A\.abgleichen\(localStorage, new Date\(\), G\.liste\)/, "mit der Liste abgleichen, sobald sie da ist");
   assert.match(g, /A\.meldungen\(neu, A\.stueckeVon\(G\.liste\)\)/);
   assert.match(g, /for \(const t of K\.abz \|\| \[\]\) el\.append\(neu\("p", "k-abz", t\)\)/);

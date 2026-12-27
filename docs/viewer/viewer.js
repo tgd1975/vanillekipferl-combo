@@ -6,7 +6,8 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { Analysator, rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=07551473";
+import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=07551473";
+import { Erkennerdienst } from "../js/erkenner.js";
 import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=07551473";
 import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=07551473";
 import { mikroCheck } from "../js/mikrocheck.js?v=07551473";
@@ -50,6 +51,7 @@ const V = {
   stelle: null,            // Schritt an der Stelle eines Verweises geübt (notengleicher Teil): sonst null
   lauf: null,              // laufendes Abspielen/Aufnehmen
   mik: null, ana: null, offBlock: null,
+  neuNr: 0,                // zählt neue Aufnahmen und Schrittwechsel: eine spätere Wertung zeigt sich dann nicht mehr (werten)
   aufn: { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] },
   roh: null,               // letzte Aufnahme (Abtastwerte) zum Anhören
   wahl: null,              // Schleife: 0 = Anfangstakt antippen, Zahl = Anfang gewählt
@@ -57,6 +59,10 @@ const V = {
   abzMeldung: "",          // „🏅 Sopran · Stille Nacht ist jetzt Silber: Ganzes Stück“ in der Schrittzeile, bis ein anderer Schritt oder ein neuer Lauf kommt
 };
 globalThis.VKV = V;        // zum Nachsehen in der Browser-Konsole
+
+// Die Tonerkennung rechnet im Worker (js/erkenner.js): die Messpunkte kommen etwas später, darum wartet alles, was einen Lauf
+// wertet oder auf der Wertung aufbaut, den Rückstand ab (erkennung.danach)
+const erkennung = new Erkennerdienst({ log: (t) => P.schreibe("erkennung", t) });
 
 // ------------------------------------------------------------------ Lage
 // Stimme bzw. Blatt `lage<n>` (Lagenübungen): Kopfbereich in der Lagenfarbe, darunter der Gitarrenhals (../js/hals.js). Alle
@@ -443,8 +449,7 @@ function vorBlaettern(s, L, box) {
 // Rand – darüber steht so viel Blatt, wie Platz hat –, aber nie so weit, dass sie oben unter den Kopf gerät (quer: sie steht oben).
 // Ein einziges Mal, und nicht, wenn inzwischen etwas anderes geschieht (neuer Lauf, anderer Schritt, Tipp ins Blatt) oder das
 // Mitscrollen abgeschaltet ist.
-function zeigeGespielt(L) {
-  const pos = V.pos, nr = startNr;
+function zeigeGespielt(L, pos, nr) {
   // erst im übernächsten Bild: dann hat der Kopf seine neue Höhe und der Browser die Noten verankert
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const s = systemAt(L.to - 1e-3);
@@ -551,6 +556,7 @@ function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
   V.stelle = stelle;
   V.schritt = s; V.frei = false; store.set("frei", false, V.part.id);
   V.abzMeldung = "";
+  if (!still) V.neuNr++;   // die Zusammenfassung des vorigen Schritts gehört nicht mehr hierher
   V.tempo = Math.round(V.song.tempo * s.tempo);
   V.spuren = K.spurenFuer(V.part, s.spuren, V.song);
   const b = amOrt();
@@ -562,13 +568,21 @@ function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
   if (!still) { drawCursor(true); $("zusammenfassung").hidden = true; }
 }
 
-// „weiter ▶“ und Pedal B; wohin, sagt K.nachSchritt. false: man bleibt im Schritt, weil zuerst noch langsam gilt
-function weiterGehen() {
+// „weiter ▶“ und Pedal B; wohin, sagt K.nachSchritt. false: man bleibt im Schritt, weil zuerst noch langsam gilt (steht die
+// Wertung noch aus, entscheidet sich das erst mit ihr, die Antwort ist dann true). nieVonVorn (Pedal): nicht zum ersten Schritt
+function weiterGehen(nieVonVorn = false) {
   nachlaufEnde("regulär zu Ende (weiter)");   // erst werten, dann mit dem neuen Stand weitergehen
-  const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt, V.stelle);
-  if (s !== V.schritt) { waehleSchritt(s); return true; }
-  zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen)));
-  return false;
+  const nr = startNr, vorher = V.schritt;
+  let ging = true;
+  erkennung.danach(() => {
+    if (nr !== startNr || V.schritt !== vorher) return;   // inzwischen etwas anderes getan
+    const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt, V.stelle);
+    if (nieVonVorn && V.schritte.indexOf(V.schritt) + 1 >= V.schritte.length && s === V.schritte[0]) { ging = false; return; }
+    if (s !== V.schritt) { waehleSchritt(s); return; }
+    zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen)));
+    ging = false;
+  }, 0);   // wartet nur, wenn eine Wertung wartet
+  return ging;
 }
 
 // Der Hinweis „Zuerst langsam“ ersetzt kein Aufnahme-Ergebnis: steht eines da, kommt er (nur einmal) darunter und bleibt
@@ -698,10 +712,8 @@ function pedalSeite() {
     // langsamer offen ist. Im letzten offenen langsamen geht es auch nicht (Hinweis wie beim Knopf)
     weiter() {
       nachlaufEnde("regulär zu Ende (weiter)");
-      const i = V.schritte.indexOf(V.schritt);
-      if (V.frei || i < 0) return false;
-      if (i + 1 >= V.schritte.length && K.nachSchritt(V.schritte, K.stand(V.song, V.part), V.schritt, V.stelle) === V.schritte[0]) return false;
-      return weiterGehen() && { knopf: "weiterBtn" };
+      if (V.frei || V.schritte.indexOf(V.schritt) < 0) return false;
+      return weiterGehen(true) && { knopf: "weiterBtn" };
     },
     fertig() {
       const neu = !K.stand(V.song, V.part).fertig;
@@ -726,8 +738,12 @@ function mikroAnlegen() {
       // wie „Stopp“: bis zum angefangenen Takt werten, den Rest nicht still als verpasst zählen
       const z = $("zusammenfassung"); z.hidden = true; z.textContent = "";
       stop("Mikrofon verloren");
-      if (z.hidden) hinweis("Das Mikrofon ist ausgefallen – die Aufnahme ist beendet. Es verbindet sich neu, dann nochmal aufnehmen.", "bad");
-      else z.append(" · Das Mikrofon ist ausgefallen, gewertet ist nur bis dahin.");
+      const nr = startNr;
+      erkennung.danach(() => {   // erst mit der Wertung steht fest, ob es ein Ergebnis gibt
+        if (nr !== startNr) return;
+        if (z.hidden) hinweis("Das Mikrofon ist ausgefallen – die Aufnahme ist beendet. Es verbindet sich neu, dann nochmal aufnehmen.", "bad");
+        else z.append(" · Das Mikrofon ist ausgefallen, gewertet ist nur bis dahin.");
+      }, 0);
     }
   });
 }
@@ -760,17 +776,20 @@ async function micEin(still) {
 
 function verbinden() {
   const e = einstellungen.laden();
-  V.ana = new Analysator({ sr: V.mik.sr, range: rangeFor(V.part) });
-  V.ana.setNoise(e.noise || 0.002);
-  V.ana.deckel = rauschdeckel(V.part, e.noise || 0.002);   // nur Stimmen mit klingendem Ton unter dem nächsten (Konzept E-10)
-  V.ana.fluss = flussFuer(V.part);                        // nur Stimmen mit dichten Anschlägen über klingendem Ton (Sechzehntel)
-  V.ana.akkorde = akkordeFuer(V.part);                    // Stimmen mit Zweiklängen: die Töne je Anschlag
+  if (V.ana) V.ana.schliessen();
+  V.ana = erkennung.neu({
+    sr: V.mik.sr, range: rangeFor(V.part), noise: e.noise || 0.002,
+    deckel: rauschdeckel(V.part, e.noise || 0.002),   // nur Stimmen mit klingendem Ton unter dem nächsten (Konzept E-10)
+    fluss: flussFuer(V.part),                        // nur Stimmen mit dichten Anschlägen über klingendem Ton (Sechzehntel)
+    akkorde: akkordeFuer(V.part),                    // Stimmen mit Zweiklängen: die Töne je Anschlag
+  }, (f, L) => { if (L) L.frames.push(f); });         // zum Lauf, der beim Übergeben des Blocks lief – auch wenn er schon zu Ende ist
   if (V.offBlock) V.offBlock();
   V.offBlock = V.mik.onBlock((d, t) => {
     const L = V.lauf;
     const mit = L && L.art === "rec" && t >= L.T0 - L.vorlauf - 0.1;   // ab dem Einzählen, ohne den Anfangston
     if (mit) L.roh.push({ t, d: new Float32Array(d) });
-    for (const f of V.ana.feed(d, t)) if (mit) L.frames.push(f);
+    const nr = V.ana.feed(d, t, mit ? L : null);
+    if (mit) L.bisBlock = nr;                    // bis dahin wartet die Wertung
   });
 }
 
@@ -839,6 +858,7 @@ async function starten(art) {
   if (nr !== startNr) return;
   stop("Stopp (neuer Start)");
   if (V.abzMeldung) { V.abzMeldung = ""; kopf(); }   // ein neuer Lauf: die Meldung vom letzten ist erledigt
+  if (art === "rec") V.neuNr++;   // die Zusammenfassung der vorigen Aufnahme gehört nicht mehr hierher
   const b = V.bereich || { from: 0, to: V.song.length };
   let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;
   if (art === "rec") from = V.frei ? U.taktBeginn(V.song, from) : b.from;
@@ -946,7 +966,7 @@ function frame() {
   if (wartet && !L.nachlauf) { L.nachlauf = true; knoepfe(); }   // für die Spielenden ist Schluss: der Knopf zeigt „Aufnehmen“
   if (vorbei && !wartet && (L.art === "rec" || p >= L.to + Math.max(0.01, L.nach / L.spw))) {
     endeLog(L, "regulär zu Ende");
-    if (L.art === "rec") { L.ende = "regulär zu Ende"; abschliessen(L); }
+    if (L.art === "rec") { L.ende = "regulär zu Ende"; werten(L); }
     else if (V.schritt && !V.frei && L.from <= amOrt().from + 1e-6 && L.to >= amOrt().to - 1e-6 &&
       (!V.schritt.aufnahme || !(V.mik && V.mik.offen))) { K.eintragen(V.song, V.part, V.schritt, null, V.schritte.length); abzeichenPruefen(true); kopf(); }
     if (V.wiederholen && V.bereich) {
@@ -959,7 +979,7 @@ function frame() {
     V.lauf = null; stopAudio(L); $("einzaehlen").hidden = true; knoepfe();
     V.pos = L.to >= V.song.length - 1e-6 ? (V.bereich ? V.bereich.from : 0) : L.to;
     drawCursor();
-    if (L.art === "rec") zeigeGespielt(L);
+    if (L.art === "rec") gespieltZeigen(L);
     return;
   }
   requestAnimationFrame(frame);
@@ -981,7 +1001,7 @@ function stop(wie = "Stopp (Knopf oder Taste)") {
   if (L.art === "rec") {
     // vorzeitig beendet: bis zum angefangenen Takt werten
     const p = clamp(V.pos, L.from, L.to);
-    if (p > L.from + V.song.beatLength) { const g = { ...L, to: Math.min(L.to, U.taktSchluss(V.song, p)), ende: wie }; abschliessen(g); zeigeGespielt(g); }
+    if (p > L.from + V.song.beatLength) { const g = { ...L, to: Math.min(L.to, U.taktSchluss(V.song, p)), ende: wie }; werten(g); gespieltZeigen(g); }
     else P.schreibe("uebung", "Aufnahme zu kurz, nicht gewertet");
   }
   knoepfe();
@@ -992,11 +1012,11 @@ function nachlaufEnde(wie) {
   const L = V.lauf; if (!L || !L.nachlauf) return false;
   V.lauf = null; stopAudio(L); $("einzaehlen").hidden = true;
   endeLog(L, wie);
-  L.ende = wie; abschliessen(L);
+  L.ende = wie; werten(L);
   knoepfe();
   V.pos = L.to >= V.song.length - 1e-6 ? (V.bereich ? V.bereich.from : 0) : L.to;
   drawCursor();
-  zeigeGespielt(L);
+  gespieltZeigen(L);
   return true;
 }
 
@@ -1086,21 +1106,40 @@ function auswerten(L, bis, live = false) {
   return r;
 }
 
-function abschliessen(L) {
+// Eine Aufnahme ist zu Ende: die Abtastwerte sofort behalten (zum Anhören), gewertet wird, sobald alle ihre Blöcke erkannt
+// sind (gleich, wenn nichts aussteht). `lage`: was jetzt gilt – bis dahin kann ein anderer Schritt gewählt oder neu gestartet sein.
+function werten(L) {
+  const lage = { schritt: V.schritt, frei: V.frei, ort: V.schritt && amOrt(), sr: V.mik && V.mik.sr, ana: V.ana, neu: V.neuNr };
+  const roh = behalten(L);
+  erkennung.danach(() => abschliessen(L, lage, roh), L.bisBlock || 0);
+}
+
+// Das Blatt zur zuletzt gespielten Zeile rücken – nach der Wertung, mit dem Stand beim Ende der Aufnahme
+function gespieltZeigen(L) {
+  const pos = V.pos, nr = startNr;
+  erkennung.danach(() => zeigeGespielt(L, pos, nr), L.bisBlock || 0);
+}
+
+// Die Aufnahme zum Anhören behalten (nur im Arbeitsspeicher)
+function behalten(L) {
+  if (!(L.roh && L.roh.length && V.mik)) return null;
+  const n = L.roh.reduce((a, c) => a + c.d.length, 0);
+  const buf = SY.ctx.createBuffer(1, n, V.mik.sr);
+  const ch = buf.getChannelData(0); let o = 0;
+  for (const c of L.roh) { ch.set(c.d, o); o += c.d.length; }
+  return (V.roh = { buf, t0: L.roh[0].t, T0: L.T0, from: L.from, to: L.to, spw: L.spw, lat: latenz(), rechne: "", nach: 0 });
+}
+
+function abschliessen(L, lage, roh) {
   const r = auswerten(L, L.to);
-  const rechne = aufnahmeProtokoll(L, r);
+  const rechne = aufnahmeProtokoll(L, r, lage);
   zeichneAlle();
   speichereAufnahme();
-  if (L.roh && L.roh.length && V.mik) {   // Aufnahme zum Anhören behalten (nur im Arbeitsspeicher)
-    const n = L.roh.reduce((a, c) => a + c.d.length, 0);
-    const buf = SY.ctx.createBuffer(1, n, V.mik.sr);
-    const ch = buf.getChannelData(0); let o = 0;
-    for (const c of L.roh) { ch.set(c.d, o); o += c.d.length; }
-    V.roh = { buf, t0: L.roh[0].t, T0: L.T0, from: L.from, to: L.to, spw: L.spw, lat: latenz(), rechne,
-      nach: L.nachlauf ? clamp((letzterMesspunkt(L) - L.to) * L.spw, 0, NACHLAUF) : 0 };
-  }
-  blasen(L);
-  zusammenfassung(r, L);
+  if (roh) { roh.rechne = rechne; roh.nach = L.nachlauf ? clamp((letzterMesspunkt(L) - L.to) * L.spw, 0, NACHLAUF) : 0; }
+  const laeuft = V.lauf && V.lauf !== L && V.lauf.art === "rec" ? V.lauf : null;   // (beim Ende in frame() läuft L noch)
+  if (laeuft) { laeuft.gezeichnet = false; laeuft.lastEval = 0; }   // schon die nächste: ihr Streifen wird neu gezeichnet
+  else blasen(L);
+  zusammenfassung(r, L, lage);
 }
 
 // ------------------------------------------------------------------ Protokoll (nur mitschreiben)
@@ -1113,6 +1152,7 @@ function protokollStart(L, mitTon) {
 }
 function protokollStart2(L, mitTon) {
   const e = einstellungen.laden(), ms = Math.round(latenz() * 1000), a = V.ana;
+  erkennung.spitze(true);
   if (L.art === "rec" && a) L.ana0 = { noise: a.noise, tonGate: a.tonGate };
   const bez = (t) => taktText(taktNr(Math.max(0, t)));
   P.schreibe("uebung", `Start ${L.art === "rec" ? "Aufnehmen" : "Abspielen"}: Stück ${V.song.id}, Stimme ${V.part ? V.part.id : "–"}, ` +
@@ -1126,14 +1166,15 @@ function endeLog(L, wie) {
 }
 function endeLog2(L, wie) {
   P.schreibe("uebung", `Ende ${L.art === "rec" ? "Aufnahme" : "Abspielen"}: ${wie}, bei ${taktBez(V.pos)}, Messpunkte ${L.frames.length}, Rohblöcke ${L.roh.length}, ` +
-    `Kosten der Live-Auswertung ${L.kosten == null ? "–" : `${L.kosten.toFixed(1)} ms`}, Takt der Live-Auswertung ${Math.round(L.takt)} ms`);
+    `Kosten der Live-Auswertung ${L.kosten == null ? "–" : `${L.kosten.toFixed(1)} ms`}, Takt der Live-Auswertung ${Math.round(L.takt)} ms, ` +
+    `Erkennung ${erkennung.weg}, größter Rückstand ${Math.round(erkennung.spitze() * 1000)} ms`);
   P.schreibe("uebung", wiedergabeZeile(L, SY.ctx, L.ausgabe0));
 }
 
 // Am Ende einer Aufnahme: alles zum Nachrechnen, Messpunkte, fehlende Noten, Pegel-/Tonspur (Konzept: nur lesen, nichts ändern)
-function aufnahmeProtokoll(L, r) {
+function aufnahmeProtokoll(L, r, lage) {
   try {
-    const sr = V.mik ? V.mik.sr : 0, a = V.ana, rs = rohStatistik(L.roh || [], sr || 48000), ms = Math.round(latenz() * 1000);
+    const sr = lage.sr || 0, a = lage.ana, rs = rohStatistik(L.roh || [], sr || 48000), ms = Math.round(latenz() * 1000);
     const rechne = `Stück ${V.song.id}, Stimme ${V.part.id}, from ${L.from.toFixed(4)}, to ${L.to.toFixed(4)}, spw ${L.spw.toFixed(5)}, T0 ${L.T0.toFixed(4)} s, ` +
       `Verzögerung ${ms} ms, Abtastrate ${sr}, erster Rohblock t=${rs.erster == null ? "–" : rs.erster.toFixed(4)} s, Rohblöcke ${rs.bloecke}, Abtastwerte ${rs.samples}, ` +
       `Lücken zwischen Rohblöcken ${rs.luecken} (Summe ${Math.round(rs.lueckenMs)} ms, größte ${Math.round(rs.maxMs)} ms), ` +
@@ -1193,16 +1234,19 @@ function tippStreifen(s, e) {
   ST.blase(s, xAt(s, hit.von + Math.min(hit.d, s.t1 - hit.von) / 2), `${taktText(taktNr(hit.von))}: ${hit.text}`, hit.stufe);
 }
 
-function zusammenfassung(r, L) {
-  const z = $("zusammenfassung"); z.innerHTML = ""; z.className = "zusammenfassung"; z.hidden = false;
-  z.dataset.ergebnis = ""; clearTimeout(hinweis.t);
+function zusammenfassung(r, L, lage) {
+  // ist inzwischen neu aufgenommen oder ein anderer Schritt gewählt, werden Sterne und Abzeichen eingetragen, aber nichts gezeigt
+  const sichtbar = lage.neu === V.neuNr;
+  const z = sichtbar ? $("zusammenfassung") : document.createElement("div");
+  z.innerHTML = ""; z.className = "zusammenfassung"; z.hidden = false;
+  z.dataset.ergebnis = ""; if (sichtbar) clearTimeout(hinweis.t);
   const sm = r.summary;
   if (!sm.total) { z.hidden = true; return; }
-  const istSchritt = V.schritt && !V.frei && Math.abs(L.from - amOrt().from) < 1e-6 && L.to >= amOrt().to - 1e-6;
+  const istSchritt = lage.schritt && !lage.frei && Math.abs(L.from - lage.ort.from) < 1e-6 && L.to >= lage.ort.to - 1e-6;
   let abz = [];
   if (istSchritt) {
-    K.eintragen(V.song, V.part, V.schritt, sm.pct, V.schritte.length);
-    abz = abzeichenPruefen(true);
+    K.eintragen(V.song, V.part, lage.schritt, sm.pct, V.schritte.length);
+    abz = abzeichenPruefen(sichtbar);
     const b = document.createElement("b"); b.className = "sterne"; b.textContent = K.sternText(sterne(sm.pct)); z.append(b, " ");
   }
   // bei Stimmen mit Tönen setzt sich der Gesamtwert aus zwei Werten zusammen, sonst ist er der Rhythmus

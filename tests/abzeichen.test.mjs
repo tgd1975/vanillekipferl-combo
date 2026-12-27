@@ -425,7 +425,7 @@ test("Lagentrainer: die Ansicht „Abzeichen“ hat die Medaillen und „alle Ab
 
 test("Gesangstrainer, Stimmgerät und Übungsseite melden das Abzeichen dort, wo es erreicht wird", () => {
   const g = lies("docs/gesang/gesang.js");
-  assert.match(g, /A\.sequenzGesungen\(localStorage, \{ seq: cfg\.seq, punkte: erg\.punkte, genau: cfg\.genau \}/);
+  assert.match(g, /A\.sequenzGesungen\(localStorage, \{ seq: wahl\.seq, punkte: erg\.punkte, genau: wahl\.genau \}/);   // die Wahl beim Ende der Übung
   assert.ok(g.indexOf("A.sequenzGesungen") < g.indexOf("bestwertNehmen(punkteLesen"), "geprüft vor dem Schreiben des Bestwerts");
   assert.ok(g.indexOf("A.liedGesungen") < g.indexOf("bestwertNehmen(punkteLesen"), "ein Lied ebenso");
   assert.match(g, /A\.stimmlageGemessen\(localStorage\)/);

@@ -8,7 +8,8 @@ import { Mikro, einstellungen, fehlerText, gemerkteKennung } from "../js/mikro.j
 import { mikroCheck } from "../js/mikrocheck.js?v=07551473";
 import { wachHalter } from "../js/wach.js?v=07551473";
 import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=07551473";
-import { Analysator, midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=07551473";
+import { midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=07551473";
+import { Erkennerdienst } from "../js/erkenner.js";
 import { noteName } from "../js/bewertung.js?v=07551473";
 import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=07551473";
 import * as A from "../js/abzeichen.js?v=07551473";
@@ -54,8 +55,13 @@ if (URLQ.get("part")) {
 }
 const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* egal */ } };
 
+// Die Tonerkennung rechnet im Worker (js/erkenner.js): die Messpunkte kommen etwas später, darum trägt jeder Block mit, wozu
+// er gehört (blockLage), und was am Ende einer Übung zählt, wartet den Rückstand ab (erkennung.danach)
+const erkennung = new Erkennerdienst({ log: (t) => P.schreibe("erkennung", t) });
+
 const G = {
   mik: null, ana: null, off: null,
+  bereichNr: 0,         // zählt jeden Wechsel des Erkennungsbereichs: Messpunkte von davor gelten nicht mehr
   laeuft: false, phase: "aus",          // aus | hoeren | singen | getroffen | frei
   ziel: null, halten: null, reihe: null, songs: {}, liste: null, lieder: [], singenAb: 0, weiterAb: 0, tStart: 0, anteil: 0, dauer: 0,
   letzte: [], ist: null, verlauf: [],
@@ -300,14 +306,20 @@ function verbinden() {
   // Stimmlage ±1 Oktave (Oktave tiefer/höher gesungen bleibt erkennbar); beim Messen der Bereich des Schritts (js/stimmlage.js)
   const range = stimm() ? (G.messung ? G.messung.bereichAkt() : SPRECH_HZ)
     : { fmin: Math.max(30, midiToHz(l.lo - 14) * 0.95), fmax: midiToHz(l.hi + 14) * 1.05 };
-  G.ana = new Analysator({ sr: G.mik.sr, range });
   const rauschen = einstellungen.laden().noise || 0.002;
-  G.ana.setNoise(rauschen);
-  // Ein lange gehaltener Ton ohne Pause soll nicht als „Grundrauschen“ gelten und verschwinden
-  G.ana.deckel = Math.max(0.004, rauschen * 4);
-  G.letzte = [];
+  if (G.ana) G.ana.schliessen();
+  // deckel: ein lange gehaltener Ton ohne Pause soll nicht als „Grundrauschen“ gelten und verschwinden
+  G.ana = erkennung.neu({ sr: G.mik.sr, range, noise: rauschen, deckel: Math.max(0.004, rauschen * 4) }, messpunkt);
+  G.letzte = []; G.bereichNr++;
   if (G.off) G.off();
-  G.off = G.mik.onBlock((d, t) => { for (const f of G.ana.feed(d, t)) messpunkt(f); });
+  G.off = G.mik.onBlock((d, t) => G.ana.feed(d, t, blockLage()));
+}
+
+// Wozu ein Block gehört, wenn er ankommt: danach richtet sich, wofür seine Messpunkte zählen
+function blockLage() {
+  const singt = G.phase === "singen", rec = singt ? aufnahme() : null, M = G.laeuft ? G.messung : null;
+  return { nr: G.bereichNr, halten: singt ? G.halten : null, ziel: G.ziel, tStart: G.tStart, rec: rec && !rec.fertig ? rec : null,
+    prot: G.laeuft ? G.protFrames : null, messung: M, mphase: M && M.phase };
 }
 
 // ------------------------------------------------------------------ Ablauf
@@ -321,6 +333,7 @@ async function starten() {
   kritikWeg();
   G.laeuft = true;
   G.protFrames = [];
+  erkennung.spitze(true);
   P.schreibe("gesang", `Start: Übung ${cfg.uebung}, ${wahlText()}, Genauigkeit ${cfg.genau}, Hilfston ${cfg.hilfston ? "ja" : "nein"}, Mikrofon ${G.mik.label}, ` +
     `Rauschen ${(G.ana.noise).toPrecision(3)}, Schwelle ${(G.ana.tonGate).toPrecision(3)}`);
   if (stimm()) messungStarten();
@@ -340,8 +353,10 @@ const STARTTEXT = {
 
 function stoppen(text) {
   if (G.laeuft) {
-    P.schreibe("gesang", `Ende: ${text ? `„${text}“` : "Stopp"}, Treffer ${G.stat.treffer}, ausgelassen ${G.stat.ausgelassen}`);
-    if (G.protFrames.length) P.schreibe("gesang", messpunktStatistik(G.protFrames, G.ana ? G.ana.tonGate : 0.002).text);
+    P.schreibe("gesang", `Ende: ${text ? `„${text}“` : "Stopp"}, Treffer ${G.stat.treffer}, ausgelassen ${G.stat.ausgelassen}, ` +
+      `Erkennung ${erkennung.weg}, größter Rückstand ${Math.round(erkennung.spitze() * 1000)} ms`);
+    const punkte = G.protFrames, ana = G.ana;
+    erkennung.danach(() => { if (punkte.length) P.schreibe("gesang", messpunktStatistik(punkte, ana ? ana.tonGate : 0.002).text); });
   }
   G.laeuft = false; G.phase = "aus"; G.anteil = 0;
   if (G.messung) { G.messung = null; G.ziel = null; }   // eine abgebrochene Messung ist verworfen, nichts wird gemerkt
@@ -383,7 +398,10 @@ function weiter() {
   const text = `✓ ${cfg.uebung === "lied" ? "Bis zum Ende" : "Sequenz"} – ${R.ok.size} von ${R.toene.length} Tönen getroffen${R.aus.size ? `, ${R.aus.size} ausgelassen` : ""}`;
   R.fertig = true;
   stoppen(`${text}. „Start“ für ${cfg.uebung === "lied" ? "noch einmal" : "die nächste Sequenz"}.`);
-  kritikBerechnen();
+  // die Wahl von jetzt: bis der Rückstand da ist, kann schon neu gestartet oder umgestellt sein
+  const lied = cfg.uebung === "lied";
+  const wahl = { lied, w: lied ? liedWahl() : null, seq: cfg.seq, stueckStimme: cfg.lied, teil: cfg.teil, genau: cfg.genau, tol: tol(), schluessel: bestwertSchluessel() };
+  erkennung.danach(() => kritikBerechnen(R, wahl));
 }
 
 function reiheZeichnen() {
@@ -418,29 +436,30 @@ function nochmal() {
 
 const bestwertSchluessel = () => (cfg.uebung === "sequenz" ? `sequenz:${cfg.seq}:${lageSchluessel(cfg.lage, lageAkt())}` : `lied:${cfg.lied}:${cfg.teil}`);
 
-function kritikBerechnen() {
-  const R = G.reihe, lied = cfg.uebung === "lied", w = lied && liedWahl();
+function kritikBerechnen(R, wahl) {
+  const { lied, w } = wahl;
   const toene = [];
   R.toene.forEach((x, i) => {
     const r = R.aufn[i]; if (!r || !r.fertig) return;      // übersprungene Töne zählen nicht
     toene.push({ nr: i, ziel: x.m, vorher: i > 0 ? R.toene[i - 1].m : null, vorherGetroffen: i > 0 && R.ok.has(i - 1), vorgespielt: r.vorgespielt,
       punkte: r.punkte, zeit: r.zeit, ausgelassen: r.ausgelassen, nochmal: r.nochmal, silbe: x.syl || "", takt: lied && w ? taktNr(w.song, x.t) : null });
   });
-  const erg = auswerten(toene, { tol: tol(), halt: REIHE_HALTEN, lied });
+  const erg = auswerten(toene, { tol: wahl.tol, halt: REIHE_HALTEN, lied });
   if (!erg) return;
   // Abzeichen prüfen – vor dem Bestwert (der enthält auch „locker“), mit der Genauigkeit von jetzt (E-10)
   let abz = [];
   try {
-    const [stueck, stimme] = cfg.lied.split(":");
-    abz = abzeichenText(lied ? A.liedGesungen(localStorage, { stueck, stimme, punkte: erg.punkte, genau: cfg.genau, teil: cfg.teil }, G.liste)
-      : A.sequenzGesungen(localStorage, { seq: cfg.seq, punkte: erg.punkte, genau: cfg.genau }, new Date(), G.liste));
+    const [stueck, stimme] = wahl.stueckStimme.split(":");
+    abz = abzeichenText(lied ? A.liedGesungen(localStorage, { stueck, stimme, punkte: erg.punkte, genau: wahl.genau, teil: wahl.teil }, G.liste)
+      : A.sequenzGesungen(localStorage, { seq: wahl.seq, punkte: erg.punkte, genau: wahl.genau }, new Date(), G.liste));
   } catch { /* ohne Speicher keine Abzeichen */ }
   // Bestwert je Übung (Sequenz: Stufe und Stimmlage; Lied: Stimme und Teil)
   let best = { bisher: null, neu: false, bestwert: erg.punkte };
   try {
-    best = bestwertNehmen(punkteLesen(localStorage.getItem(KEY_PUNKTE)), bestwertSchluessel(), erg.punkte);
+    best = bestwertNehmen(punkteLesen(localStorage.getItem(KEY_PUNKTE)), wahl.schluessel, erg.punkte);
     localStorage.setItem(KEY_PUNKTE, JSON.stringify(best.stand));
   } catch { /* ohne Speicher: kein Bestwert, die Kritik gibt es trotzdem */ }
+  if (G.reihe !== R || G.laeuft) return;   // inzwischen läuft Neues: gemerkt ist sie, gezeigt wird sie nicht
   G.kritik = { erg, abz, bestwert: best.bestwert, neu: best.neu, nr: new Map(erg.toene.map((m) => [m.nr, m])) };
   G.marke = [];
   kritikZeigen(); reiheZeichnen();
@@ -551,7 +570,7 @@ function messungStarten() {
   G.phase = "sprech"; G.ziel = null; G.anteil = 0;
   G.messung = new Messung({
     spiele: (m) => { SY.ensure(); SY.tone(SY.master, SY.ctx.currentTime + MESS.vorlauf, m, MESS.vor, timbreFuer(m), 0.9); },
-    bereich: (b) => { if (G.ana) { G.ana.setRange(b); G.letzte.length = 0; } },
+    bereich: (b) => { if (G.ana) { G.ana.setRange(b); G.letzte.length = 0; G.bereichNr++; } },
   });
   G.messung.starten();
 }
@@ -641,9 +660,10 @@ function lagenZeigen() {
 }
 
 // ------------------------------------------------------------------ Messpunkte
-function messpunkt(f) {
-  if (G.ana.frames.length > 500) G.ana.frames.length = 0;      // nicht endlos sammeln
-  if (G.laeuft && G.protFrames.length < 6000) G.protFrames.push({ rms: f.rms, m: f.m });
+// `L`: wozu der Block beim Ankommen gehört hat (blockLage) – seither kann das Ziel gewechselt oder die Übung geendet haben
+function messpunkt(f, L) {
+  if (L.prot && L.prot.length < 6000) L.prot.push({ rms: f.rms, m: f.m });
+  if (L.nr !== G.bereichNr) return;                             // aus einem früheren Erkennungsbereich
   if (f.m == null) G.letzte.length = 0;
   else { G.letzte.push(f.m); if (G.letzte.length > 5) G.letzte.shift(); }
   const m = G.letzte.length >= 3 ? median(G.letzte) : null;
@@ -661,10 +681,11 @@ function messpunkt(f) {
   G.ist = ist;
   G.verlauf.push({ t: f.t, m: ist ? ist.m : null, z: ist ? ist.z : null });
   while (G.verlauf.length && G.verlauf[0].t < f.t - FENSTER - 1) G.verlauf.shift();
-  if (stimm()) { if (G.laeuft && G.messung) G.messung.frame(f.t, m); return; }
-  if (G.phase === "singen") {
-    const rec = aufnahme();
-    if (rec && !rec.fertig) rec.punkte.push({ t: rec.basis + Math.max(0, f.t - G.tStart), c: ist ? ist.cents : null });
+  if (stimm()) { const M = G.messung; if (G.laeuft && M && L.messung === M && L.mphase === M.phase && L.ziel === M.ziel) M.frame(f.t, m); return; }
+  // Aufzeichnung für die Kritik: auch was erst nach „auslassen“ erkannt ist, aber nichts nach dem Treffer
+  const rec = L.rec;
+  if (rec && (!rec.fertig || rec.ausgelassen)) rec.punkte.push({ t: rec.basis + Math.max(0, f.t - L.tStart), c: m != null ? Math.round((falte(m, L.ziel).m - L.ziel) * 100) : null });
+  if (G.phase === "singen" && L.halten === G.halten) {
     const r = G.halten.feed(f.t, ist ? ist.cents : null);
     G.anteil = r.anteil;
     if (r.zustand === "getroffen") getroffen(f.t);
