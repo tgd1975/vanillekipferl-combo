@@ -135,7 +135,7 @@ async function geschuetzteDaten(ordner, kennung, cache, geheim, tmp) {
   const platz = join(cache, quellenSchluessel(ordner)), datei = join(platz, `${kennung}.json.enc`);
   if (existsSync(datei)) { const jetzt = new Date(); utimesSync(platz, jetzt, jetzt); return { datei, gebaut: false }; }
   const bau = mkdtempSync(join(tmp, "bau-"));
-  const r = await ablauf("uv", ["run", "--with", "lilypond", "--with", "cryptography", "python", "tools/vergleich-daten.py", ordner, bau, geheim]);
+  const r = await ablauf("nice", ["-n", "10", "uv", "run", "--with", "lilypond", "--with", "cryptography", "python", "tools/vergleich-daten.py", ordner, bau, geheim]);
   const neu = join(bau, `${kennung}.json.enc`);
   if (r.status !== 0 || !existsSync(neu)) throw new Nichts(`Bau ging nicht (${r.status}${r.signal ? ", " + r.signal : ""}): ${r.aus.trim().split("\n").slice(-3).join(" | ") || "ohne Ausgabe"}`);
   mkdirSync(platz, { recursive: true });
@@ -179,6 +179,14 @@ async function stueckeLaden(o, tmp) {
     bekannt.add(e.id);
     if (gewollt(e.id) && !quellen.has(e.id)) {
       fehlt.push({ was: e.id, warum: privat && existsSync(privat) ? `geschützt, aber keine Quellen in ${privat}` : `geschützt, das private Repo fehlt (${privat ?? "--privat"})` });
+    }
+  }
+  // ein neues offenes Stück, das noch nicht gebaut ist, hätte keine Daten – auch das nicht still übergehen
+  if (!o.daten) {
+    for (const d of readdirSync(WURZEL, { withFileTypes: true })) {
+      const toml = join(WURZEL, d.name, "lied.toml");
+      const kennung = d.isDirectory() && existsSync(toml) ? readFileSync(toml, "utf8").match(/^kennung\s*=\s*"([^"]+)"/m)?.[1] : null;
+      if (kennung && !bekannt.has(kennung) && gewollt(kennung)) { bekannt.add(kennung); fehlt.push({ was: kennung, warum: `keine Daten in docs/songs/ – erst bauen (${d.name})` }); }
     }
   }
   const cache = cacheOrdner(), geheim = join(tmp, "geheim-probe.toml");
@@ -253,13 +261,23 @@ function zeile(song, x, noteName) {
 
 const WIE = ["schlechter", "besser", "anders"];
 
+// die Zahlen je Fall in Zeilen von höchstens 150 Zeichen
+function umbrechen(teile, breite = 150) {
+  const zeilen = [""];
+  for (const t of teile) {
+    if (zeilen.at(-1) && zeilen.at(-1).length + t.length + 2 > breite) zeilen.push("");
+    zeilen[zeilen.length - 1] += (zeilen.at(-1) ? "; " : "") + t;
+  }
+  return zeilen.map((z) => `    ${z}`).join("\n");
+}
+
 function ausgabe(gruppen, alleNoten, noteName) {
   const summe = { schlechter: [], besser: [], anders: [] };
   for (const g of gruppen) {
     const b = buendeln(g.abweichungen), name = `${g.song.id} · ${g.part.id}`;
     // bei einem Abschnitt steht dahinter, wie viele Noten er hat
-    const faelle = g.faelle.map((f) => `${f.name} ${f.richtig[0] === f.richtig[1] ? f.richtig[0] : `${f.richtig[0]}→${f.richtig[1]}`}${f.fall.teil ? `/${f.noten}` : ""}`).join(", ");
-    console.log(`\n${name} (${g.noten} Noten${b.length ? "" : ", nichts anders"}) – ganz richtig: ${faelle}`);
+    const faelle = g.faelle.map((f) => `${f.name}: ${f.richtig[0] === f.richtig[1] ? f.richtig[0] : `${f.richtig[0]}→${f.richtig[1]}`}${f.fall.teil ? `/${f.noten}` : ""}`);
+    console.log(`\n${name} (${g.noten} Noten${b.length ? "" : ", nichts anders"}) – ganz richtig:\n${umbrechen(faelle)}`);
     for (const wie of WIE) {
       const l = b.filter((x) => x.wie === wie);
       if (!l.length) continue;
@@ -299,7 +317,6 @@ function bericht({ kopf, module, abdeckung, summe, fehlt, gebaut, gemerkt, bauze
 
 async function lauf(argv) {
   const o = angaben(argv);
-  try { if (getPriority() < 10) setPriority(10); } catch { /* dann eben ohne */ }
   const tmp = mkdtempSync(join(tmpdir(), "vk-vergleich-"));
   process.on("exit", () => rmSync(tmp, { recursive: true, force: true }));
   for (const z of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(z, () => process.exit(2));
@@ -324,7 +341,7 @@ async function lauf(argv) {
   const { songs, fehlt, gebaut, gemerkt } = await stueckeLaden(o, tmp);
   const bauzeit = Math.round((Date.now() - vorBau) / 1000);
   for (const f of fehlt) console.log(`NICHT GEPRÜFT: ${f.was} – ${f.warum}`);
-  const faNeu = await fassungLaden(neu);
+  const faNeu = await fassungLaden(neu).catch((e) => { throw new Nichts(`Fassung nachher lädt nicht: ${e.message}`); });
 
   const gruppen = [], auftraege = [];
   songs.forEach((song, s) => {
@@ -340,14 +357,16 @@ async function lauf(argv) {
   });
   if (!auftraege.length && !fehlt.length) throw new Nichts("kein Fall ausgewählt: --nur, --stimme, --faelle prüfen");
 
-  const tempi = [...new Set(auftraege.map((a) => a.fall.faktor))].sort((a, b) => a - b).map((t) => `${zahl(+t.toFixed(3))}×`);
+  const tempi = [...new Set(auftraege.map((a) => a.fall.faktor))].sort((a, b) => a - b).map((t) => `${zahl(+t.toFixed(2))}×`);
   const abdeckung = `${anzahl(new Set(gruppen.map((g) => g.song.id)).size, "Stück", "Stücke")}, ${anzahl(gruppen.length, "Stimme", "Stimmen")}, ${anzahl(auftraege.length, "Aufnahme", "Aufnahmen")}` +
-    ` – Tempi ${tempi.length > 8 ? `${tempi[0]} bis ${tempi.at(-1)}` : tempi.join("/")}, Fälle ${[...new Set(auftraege.map((a) => a.fall.art))].join(", ")}` +
+    ` – Tempi ${tempi.length > 8 ? `${tempi[0]} bis ${tempi.at(-1)}` : tempi.join("/")}, Fälle ${ARTEN.filter((art) => auftraege.some((a) => a.fall.art === art)).join(", ")}` +
     `${auftraege.some((a) => a.fall.teil) ? ", lange Stücke je Aufnahme nur ein Abschnitt (A1, A2 …)" : ""}` +
     `${o.gruendlich ? " (gründlich)" : ""}${o.nur || o.stimme || o.tempi || o.arten || o.seeds ? " (eingeschränkt)" : " (Voreinstellung; mehr: --gruendlich)"}`;
   console.log(`Geänderte Module: ${module}\nAbdeckung: ${abdeckung}`);
 
+  // ein großer Lauf tritt zurück (nice) und steht an; ein kleiner (auch der Test) tut beides nicht
   if (auftraege.reduce((x, a) => x + a.dauer, 0) > KLEIN) {
+    try { if (getPriority() < 10) setPriority(10); } catch { /* dann eben ohne */ }
     const vor = Date.now();
     createRequire(import.meta.url)("./browser.cjs").sperreNehmen("Trainer-Vergleich");
     gewartet = Date.now() - vor;

@@ -83,7 +83,7 @@ test("Befehl: gleiche Fassungen geben 0, auch wenn wirklich gerechnet wird", () 
   assert.match(kurz.aus, /nichts zu vergleichen/);
   const r = befehl("gleich", "gleich", "daten", "--trotzdem");
   assert.equal(r.code, 0, r.aus);
-  assert.match(r.aus, /erfunden · stimme \(8 Noten, nichts anders\) – ganz richtig: rein 1× s3 8/);
+  assert.match(r.aus, /erfunden · stimme \(8 Noten, nichts anders\) – ganz richtig:\n {4}rein 1× s3: 8\n/);
   assert.match(r.aus, /Ergebnis: nichts anders \(Rückgabe 0\)/);
 });
 

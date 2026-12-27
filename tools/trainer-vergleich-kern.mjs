@@ -80,7 +80,7 @@ export function faelleFuer(part, { gruendlich = false, empfindlich = false, temp
 }
 
 export const zahl = (x) => String(x).replace(".", ",");
-export const fallName = (f) => `${f.art}${f.akkord ? (f.akkord > 0 ? "+" : "") + f.akkord : ""}${f.versatz < 0 ? "-früh" : ""} ${zahl(f.faktor)}×${f.liegt && f.ring ? " liegend" : ""} s${f.seed}${f.teil ? ` A${f.teil}` : ""}`;
+export const fallName = (f) => `${f.art}${f.akkord ? (f.akkord > 0 ? "+" : "") + f.akkord : ""}${f.versatz < 0 ? "-früh" : ""} ${zahl(+f.faktor.toFixed(2))}×${f.liegt && f.ring ? " liegend" : ""} s${f.seed}${f.teil ? ` A${f.teil}` : ""}`;
 
 // Sekunden Aufnahme dieses Falls (für die Reihenfolge und die Frage, ob der Lauf klein ist)
 export const dauerVon = (song, fall) => ((fall.bis ?? song.length) - (fall.von ?? 0)) * 60 / tempoVon(song, fall) / song.beatLength + VORLAUF + 1.5;
