@@ -228,6 +228,27 @@ antwortet in Sekunden, und die Übernahme wiederholt nichts, was `main` nicht ve
 prüft es neu. `VK_NUR` und die anderen `VK_`-Variablen reicht sie an die Läufe nicht weiter. Die Action des privaten Repos setzt
 `VK_NUR` nie.
 
+**Vorher/nachher** – ändert sich Erkennung, Bewertung oder Zuordnung, zeigt ein Befehl, was das für jede Stimme jedes Stücks heißt:
+
+```sh
+node tools/trainer-vergleich.mjs                                   # Merge-Basis mit main gegen den Arbeitsstand
+node tools/trainer-vergleich.mjs --von <Commit> --bis <Commit>     # beliebige Fassungen
+node tools/trainer-vergleich.mjs --nur milonga --stimme gitarre --tempo 0.7,1 --faelle rein,klingend --seeds 1,2,3 --alle-noten
+```
+
+Jede Stimme geht mit künstlichen Aufnahmen (`tests/klang.mjs`) durch beide Fassungen, eingestellt wie auf der Übungsseite, und wird
+Note für Note verglichen. Voreinstellung: Tempo 0,5× bis 1,6× (die Enden des Reglers), abgedämpft und liegende Saiten, mehrere
+Zufallsreihen (mehr für Stimmen mit Zweiklängen oder dichten Anschlägen), falsche, ausgelassene und verspätete Töne, die ganze
+Aufnahme verschoben, falscher Zweiklang; bei Stücken über eine Minute nimmt jede Aufnahme reihum nur einen Abschnitt von rund
+30 Sekunden (zusammen alles). `--gruendlich` nimmt ein Vielfaches davon, immer das ganze Stück. „Schlechter“ heißt: weiter weg vom richtigen
+Urteil – auch ein falscher Ton, der auf einmal grün ist. Rückgabe 0 nichts schlechter (Besseres und anders Benanntes steht dabei),
+1 etwas schlechter, 2 nicht prüfbar (ein Stück oder eine Stimme ging nicht; sie werden genannt). Geschützte Stücke baut es aus den
+Quellen des privaten Repos (`--privat`, Vorgabe `../vanillekipferl-combo-privat`) mit einem Probe-Passwort und merkt sie
+verschlüsselt unter `~/.cache/vanillekipferl-combo/trainer-vergleich/`; das echte Passwort braucht es nicht. Die Noten sind für
+beide Fassungen dieselben (die von heute). Es rechnet auf allen Kernen bis auf zwei, mit `nice`, und steht bei großen Läufen wie
+die schweren an der Sperre an. Sind Erkennung und Bewertung in beiden Fassungen gleich, ist es sofort fertig (`--trotzdem` rechnet
+dennoch).
+
 Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
 Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).
 Die Rauschschätzung steigt nur, wenn es lange nirgends leiser war (ohne Tonhöhe 5 s, mit Tonhöhe 20 s; digitale Stille zählt nie); Tests für leisen
