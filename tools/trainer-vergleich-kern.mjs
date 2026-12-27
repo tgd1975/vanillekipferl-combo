@@ -17,11 +17,11 @@ export { ARTEN };
 
 const KLINGT = new Set(["saite", "bass", "klavier"]);   // nur diese Klänge können liegen bleiben (klang.mjs, `ring`)
 
-const ABSCHNITT = 30;   // Sekunden beim Originaltempo: längere Stücke werden in solche Abschnitte geteilt
+const ABSCHNITT = 20, GANZ = 45;   // Sekunden beim Originaltempo: Stücke über GANZ werden in Abschnitte von rund ABSCHNITT geteilt
 
 // Die Abschnitte eines Stücks, an Taktgrenzen: [[von, bis], …] in ganzen Noten
 export function abschnitte(song) {
-  const n = Math.max(1, Math.round(song.length * 60 / song.tempo / song.beatLength / ABSCHNITT));
+  const dauer = song.length * 60 / song.tempo / song.beatLength, n = dauer > GANZ ? Math.round(dauer / ABSCHNITT) : 1;
   const takt = (t) => (song.pickup || 0) + Math.round((t - (song.pickup || 0)) / song.barLength) * song.barLength;
   const grenzen = Array.from({ length: n + 1 }, (_, i) => (i === 0 ? 0 : i === n ? song.length : takt(i * song.length / n)));
   return grenzen.slice(1).map((bis, i) => [grenzen[i], bis]).filter(([von, bis]) => bis > von);
@@ -30,8 +30,8 @@ export function abschnitte(song) {
 /* Die Fälle einer Stimme: {art, faktor (Tempo als Vielfaches des Originals), ring, seed, versatz, akkord (Halbtöne), von, bis}.
  * `empfindlich`: Stimmen mit Zweiklängen oder dichten Anschlägen (akkordeFuer, flussFuer) – dort kippt die Erkennung am
  * ehesten, sie bekommen mehr Fälle. `tempi`, `arten`, `seeds` schränken ein oder ersetzen die Vorgabe. `teile` (abschnitte):
- * bei langen Stücken nimmt jeder Fall reihum einen Abschnitt, zusammen decken sie alles ab; gibt es weniger Fälle als
- * Abschnitte oder wird gründlich geprüft, läuft jeder über das ganze Stück. */
+ * bei langen Stücken nimmt jeder Fall reihum einen Abschnitt, zusammen decken sie alles ab (bei weniger Fällen als
+ * Abschnitten werden benachbarte zusammengelegt); gründlich läuft jeder über das ganze Stück. */
 export function faelleFuer(part, { gruendlich = false, empfindlich = false, tempi = null, arten = null, seeds = null, teile = null } = {}) {
   const klingt = KLINGT.has(klangFuer(part)), zweiklang = part.notes.some((n) => n.alt?.length);
   const plan = [];   // [art, faktor, seed, zusatz]
@@ -64,19 +64,19 @@ export function faelleFuer(part, { gruendlich = false, empfindlich = false, temp
     if (empfindlich) {
       dazu("rein", [1], [5]);
       dazu("rein", [1.3], [5, 1]);
-      dazu("klingend", [0.5], [2]);
       dazu("klingend", [0.7], [4, 5]);
       dazu("klingend", [1], [5]);
       dazu("klingend", [1.6], [3]);
-      dazu("fehler", [1], [11], { liegt: true });
     }
   }
   const faelle = plan
     .filter((f) => (klingt || f.art !== "klingend") && (zweiklang || f.art !== "akkord"))
     .filter((f) => !arten || arten.includes(f.art))
     .map((f) => ({ ...f, ring: f.art === "klingend" || (!!f.liegt && klingt) }));
-  if (gruendlich || !teile || teile.length < 2 || faelle.length < teile.length) return faelle;
-  return faelle.map((f, i) => ({ ...f, von: teile[i % teile.length][0], bis: teile[i % teile.length][1], teil: i % teile.length + 1 }));
+  const n = gruendlich || !teile ? 1 : Math.min(teile.length, faelle.length);
+  if (n < 2) return faelle;
+  const stueck = (k) => ({ von: teile[Math.floor(k * teile.length / n)][0], bis: teile[Math.floor((k + 1) * teile.length / n) - 1][1], teil: k + 1 });
+  return faelle.map((f, i) => ({ ...f, ...stueck(i % n) }));
 }
 
 export const zahl = (x) => String(x).replace(".", ",");

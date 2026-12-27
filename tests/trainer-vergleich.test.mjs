@@ -8,7 +8,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { abstand, faelleFuer, vergleiche } from "../tools/trainer-vergleich-kern.mjs";
+import { abschnitte, abstand, faelleFuer, vergleiche } from "../tools/trainer-vergleich-kern.mjs";
 
 const WURZEL = fileURLToPath(new URL("..", import.meta.url));
 const urteil = (u, stufe = u === "ok" ? "ok" : "bad") => ({ urteil: u, stufe, zeichen: "", hinweis: u });
@@ -48,6 +48,16 @@ test("Fälle: beide Enden des Reglers, liegende Saiten nur wo etwas klingt, mehr
   assert.ok(saite.length > faelleFuer(stimme("fretted", { alt: [64] })).length);
   assert.ok(faelleFuer(stimme("fretted"), { gruendlich: true }).length > 2 * saite.length);
   assert.deepEqual(faelleFuer(stimme("fretted"), { tempi: [0.7], arten: ["rein"] }).map((f) => [f.art, f.faktor]), [["rein", 0.7]]);
+
+  // ein langes Stück: die Abschnitte schließen an Taktgrenzen aneinander an, und auch wenige Fälle decken zusammen alles ab
+  const teile = abschnitte({ length: 40, tempo: 60, beatLength: 0.25, barLength: 1, pickup: 0 });   // 160 s
+  assert.ok(teile.length > 3);
+  for (const eingabe of [stimme("fretted"), stimme("voice")]) {
+    const f = faelleFuer(eingabe, { teile });
+    const gedeckt = [...new Map(f.map((x) => [x.von, x.bis])).entries()].sort((a, b) => a[0] - b[0]);
+    assert.equal(gedeckt[0][0], 0);
+    gedeckt.forEach(([, bis], i) => assert.equal(bis, gedeckt[i + 1]?.[0] ?? 40));
+  }
 });
 
 // ------------------------------------------------------------------ der Befehl
