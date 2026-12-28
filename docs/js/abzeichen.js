@@ -112,7 +112,8 @@ function zuPfad(parts) {
 export function kursLesen(speicher, stueck, stimme, lagen = null) {
   let o;
   try {
-    const roh = (id) => JSON.parse(speicher.getItem(`${KURS_KEY}${stueck}.${id}`));
+    // jeder Eintrag für sich: ein kaputter einer Lage nimmt die anderen nicht mit
+    const roh = (id) => { try { return JSON.parse(speicher.getItem(`${KURS_KEY}${stueck}.${id}`)); } catch { return null; } };
     if (!lagen) o = roh(stimme);
     // gemeinsamer Pfad eines Lagenstücks: samt dem, was noch unter den Schlüsseln der Lagen liegt; ohne jeden Eintrag gibt es keinen Stand
     else if ([LAGEN_PFAD, ...lagen.map((l) => `lage${l}`)].some((id) => istObjekt(roh(id))))

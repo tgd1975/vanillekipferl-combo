@@ -729,7 +729,7 @@ function wechsleStimme(id) {
   if (!p) return;
   V.part = p;
   store.set("lage", lageAus(id), V.pfad.id);
-  V.aufn = leereAufnahme(); V.roh = null;
+  V.aufn = leereAufnahme();   // die letzte Aufnahme (V.roh) bleibt: zum Speichern, mitgespielt wird sie nur in ihrer Lage
   ladeAufnahme();
   const eigen = U.eigenesBlatt(V.song.sheets, id);
   if (eigen) $("sheetSelect").value = eigen.id;
@@ -818,7 +818,9 @@ function kopf() {
   // Rechner: die Abzeichen-Meldung als eigene Zeile rechts der Leiste (am Handy steht sie in der Schrittzeile, viewer.css)
   $("abzZeile").textContent = V.abzMeldung; $("abzZeile").hidden = !V.abzMeldung || V.frei;
   if (V.frei) {
-    $("freiText").textContent = V.bereich ? `Frei üben · ${U.bereichText(V.song, V.bereich.from, V.bereich.to)}` : "Frei üben · ganzes Stück";
+    const was = V.bereich ? U.bereichText(V.song, V.bereich.from, V.bereich.to) : "ganzes Stück";
+    const wort = document.createElement("span"); wort.className = "frei-wort"; wort.textContent = "Frei üben · ";
+    $("freiText").replaceChildren(wort, was);   // bei Lagenstücken entfällt das Wort quer am Handy (viewer.css)
   } else if (V.schritt) {
     const i = V.schritte.indexOf(V.schritt), r = st.schritte[V.schritt.id] || {};
     const jetzt = amOrt();
@@ -1173,7 +1175,7 @@ function planen(art, from, to, { mitTon = false, einzaehlen = false } = {}) {
   ev.sort((a, b) => a.w - b.w);
   // eigene Aufnahme mitspielen (nach einer Aufnahme dieses Bereichs, gleiches Tempo), samt dem, was nach ihrem Ende noch kam
   let nach = 0;
-  if (art === "play" && V.roh && Math.abs(V.roh.spw - spw) < 1e-6) {
+  if (art === "play" && V.roh && V.roh.part === V.part.id && Math.abs(V.roh.spw - spw) < 1e-6) {
     const r = V.roh;
     const s0 = r.from + (r.t0 - r.lat - r.T0) / r.spw;   // Song-Zeit des ersten Abtastwerts
     if (r.to > from && s0 < to) {
@@ -1438,31 +1440,36 @@ function behalten(L) {
   const buf = SY.ctx.createBuffer(1, n, V.mik.sr);
   const ch = buf.getChannelData(0); let o = 0;
   for (const c of L.roh) { ch.set(c.d, o); o += c.d.length; }
-  return (V.roh = { buf, t0: L.roh[0].t, T0: L.T0, from: L.from, to: L.to, spw: L.spw, lat: latenz(L), rechne: "", nach: 0 });
+  return (V.roh = { buf, part: V.part.id, t0: L.roh[0].t, T0: L.T0, from: L.from, to: L.to, spw: L.spw, lat: latenz(L), rechne: "", nach: 0 });
 }
 
 function abschliessen(L, lage, roh) {
   if (lage.loesch !== V.loeschNr) { nurZaehlen(L, lage); return; }
-  if (lage.part !== V.part) { zusammenfassung(abseitsWerten(L, lage, true), L, lage); return; }   // inzwischen eine andere Lage
+  if (lage.part !== V.part) { zusammenfassung(abseitsWerten(L, lage, true, roh), L, lage); return; }   // inzwischen eine andere Lage
   const r = auswerten(L, L.to);
   const rechne = aufnahmeProtokoll(L, r, lage);
   zeichneAlle();
   speichereAufnahme();
-  if (roh) { roh.rechne = rechne; roh.nach = L.nachlauf ? clamp((letzterMesspunkt(L) - L.to) * L.spw, 0, NACHLAUF) : 0; }
+  rohErgaenzen(roh, L, rechne);
   const laeuft = V.lauf && V.lauf !== L && V.lauf.art === "rec" ? V.lauf : null;   // (beim Ende in frame() läuft L noch)
   if (laeuft) wiederAuswerten(laeuft);   // schon die nächste: ihr Streifen wird neu gewertet und gezeichnet
   else blasen(L);
   zusammenfassung(r, L, lage);
 }
 
+// Was die behaltene Aufnahme erst nach dem Werten weiß: die Zahlen zum Nachrechnen und was nach ihrem Ende noch kam
+function rohErgaenzen(roh, L, rechne) {
+  if (roh) { roh.rechne = rechne; roh.nach = L.nachlauf ? clamp((letzterMesspunkt(L) - L.to) * L.spw, 0, NACHLAUF) : 0; }
+}
+
 // Gewertet wird mit den Noten der Aufnahme: beim Lagenstück kann inzwischen eine andere Lage gewählt sein. `merken`: die
 // Streifen kommen in den Stand ihrer Lage und sind beim nächsten Besuch da
-function abseitsWerten(L, lage, merken) {
+function abseitsWerten(L, lage, merken, roh = null) {
   const gemerkt = [V.aufn, V.part];
   V.part = lage.part; V.aufn = leereAufnahme();
   if (merken) ladeAufnahme();
   const r = auswerten(L, L.to);
-  aufnahmeProtokoll(L, r, lage);
+  rohErgaenzen(roh, L, aufnahmeProtokoll(L, r, lage));
   if (merken) speichereAufnahme();
   [V.aufn, V.part] = gemerkt;
   zeichneAlle();
@@ -1859,7 +1866,7 @@ function spurenPop(p) {
     ${V.part ? `${chk("kh", kh, "🎧 Ich habe Kopfhörer auf")}<p class="leise">${kh ? "Beim Abspielen und beim Aufnehmen:" : "Beim Abspielen:"}</p>` : ""}
     ${rows.map((k) => `<div class="zeile"><label class="chk"><input type="checkbox" data-k="${k}" ${V.spuren[k] > 0 ? "checked" : ""}> ${name[k]}</label><input type="range" min="0" max="100" data-v="${k}" value="${Math.round((V.spuren[k] || 0.5) * 100)}"></div>`).join("")}
     <div class="zeile"><label class="chk"><input type="checkbox" data-k="metro" ${V.spuren.metro ? "checked" : ""}> Metronom</label></div>
-    ${V.roh ? `<div class="zeile"><label class="chk"><input type="checkbox" data-k="aufn" ${V.aufnSpur > 0 ? "checked" : ""}> meine letzte Aufnahme</label></div>` : ""}
+    ${V.roh && V.roh.part === V.part.id ? `<div class="zeile"><label class="chk"><input type="checkbox" data-k="aufn" ${V.aufnSpur > 0 ? "checked" : ""}> meine letzte Aufnahme</label></div>` : ""}
     ${V.part ? `<h3 class="abst">Beim Aufnehmen</h3>
       ${kh ? "" : `<p class="leise">Ohne Kopfhörer klingt nichts mit – so hört das Mikrofon nur dich.</p>${chk("rmetro", V.aufnMetro, "Metronom trotzdem")}`}
       ${chk("ton", V.anfangston, "Anfangston vor dem Einzählen")}` : ""}</div>`);
@@ -1930,7 +1937,7 @@ function mehrPop(p) {
 // Die letzte Aufnahme (lückenlos aneinandergehängte Rohblöcke) als WAV-Datei, zum Nachrechnen außerhalb der Seite
 function aufnahmeSpeichern() {
   if (!V.roh) return;
-  const samples = V.roh.buf.getChannelData(0), name = `aufnahme-${V.song.id}-${V.part.id}.wav`;
+  const samples = V.roh.buf.getChannelData(0), name = `aufnahme-${V.song.id}-${V.roh.part}.wav`;
   const url = URL.createObjectURL(wav(samples, V.roh.buf.sampleRate));
   const link = document.createElement("a"); link.href = url; link.download = name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);

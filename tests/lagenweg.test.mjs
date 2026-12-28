@@ -189,3 +189,29 @@ test("Andere Stücke: keine Lagenstücke, Lernpfad, Stand und Medaillen je Stimm
     assert.deepEqual(kacheln, K.lagenVon(s.parts) ? ["lagen"] : s.parts.map((p) => p.id), s.id);
   }
 });
+
+test("Abzeichen: ein kaputter Eintrag einer Lage nimmt die anderen nicht mit", () => {
+  const sp = speicher({ ...VIER_ALTE(), [key("lage0")]: "{kaputt" });
+  const liste = medaillen(sp).filter((m) => m.bereich === "stuecke");
+  assert.deepEqual(liste.map((m) => m.id), ["langsam.probe-lagen.lagen", "stueck.probe-lagen.lagen"]);
+  assert.equal(liste[0].naechster.text, "Bronze „Alle Lagen“: 2 von 4 Lagen langsam");
+  assert.deepEqual(medaillen(speicher({ [key("lage0")]: "{kaputt" })), [], "nur Kaputtes: keine Medaille");
+});
+
+// ---------------------------------------------------------------- Übungsseite (am Quelltext, wie tests/tempi.test.mjs)
+const VIEWER = readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
+
+test("viewer.js: wird die Lage vor dem Ende der Auswertung gewechselt, zählt die Lage der Aufnahme", () => {
+  assert.match(VIEWER, /const lage = \{ schritt: V\.schritt,[^}]*part: V\.part \};/, "werten merkt die Stimme");
+  assert.match(VIEWER, /if \(lage\.part !== V\.part\) \{ zusammenfassung\(abseitsWerten\(L, lage, true, roh\), L, lage\); return; \}/, "abschliessen prüft sie");
+  const abseits = VIEWER.slice(VIEWER.indexOf("function abseitsWerten"), VIEWER.indexOf("function nurZaehlen"));
+  assert.match(abseits, /V\.part = lage\.part; V\.aufn = leereAufnahme\(\);\s*if \(merken\) ladeAufnahme\(\);[\s\S]*if \(merken\) speichereAufnahme\(\);\s*\[V\.aufn, V\.part\] = gemerkt;/);
+});
+
+test("viewer.js: die letzte Aufnahme übersteht den Lagenwechsel, mitgespielt wird sie nur in ihrer Lage", () => {
+  const wechsel = VIEWER.slice(VIEWER.indexOf("function wechsleStimme"), VIEWER.indexOf("function wechsleStimme") + 900);
+  assert.doesNotMatch(wechsel, /V\.roh = null/);
+  assert.match(VIEWER, /V\.roh = \{ buf, part: V\.part\.id,/);
+  assert.match(VIEWER, /art === "play" && V\.roh && V\.roh\.part === V\.part\.id &&/);
+  assert.match(VIEWER, /aufnahme-\$\{V\.song\.id\}-\$\{V\.roh\.part\}\.wav/, "der Dateiname nennt die Lage der Aufnahme");
+});
