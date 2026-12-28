@@ -117,13 +117,14 @@ function lagenZeile() {
   new ResizeObserver(() => { const h = zeile.offsetHeight; if (hoehe !== null && h !== hoehe) kopfGeaendert(); hoehe = h; }).observe(zeile);
 }
 
-// Rechner (Leiste links): die Leiste steht fest am Bildschirm, direkt unter dem Kopf ohne das, was nur zeitweise dasteht
-// (Zusammenfassung, aufgeklappte Schrittliste oder Griffhilfe – die überdecken sie oder stehen daneben). Gemerkt wird die größte
-// Höhe seit dem letzten Ändern der Fenstergröße: bricht die Schrittzeile einmal um, rückt die Leiste einmal nach, nicht hin und her.
+// Rechner (Leiste links): die Leiste steht fest am Bildschirm, direkt unter Kopfleiste, Hals und Schrittzeile. Was im Kopf
+// darunter folgt (Griffhilfe, Abzeichen-Meldung, Zusammenfassung), steht rechts daneben (viewer.css); die aufgeklappte
+// Schrittliste darf sie überdecken. Gemerkt wird die größte Höhe seit dem letzten Ändern der Fenstergröße.
+const LEISTE_UNTER = [".kopf", "#halsleiste", ".schrittzeile"];
 let leisteOben = 0;
 function leisteSetzen() {
-  if (!$("schrittListe").hidden || document.querySelector("#lagenhilfe details[open]")) return;
-  const h = [".kopf", "#halsleiste", ".schrittzeile", "#lagenhilfe"]
+  if (!$("schrittListe").hidden) return;
+  const h = LEISTE_UNTER
     .reduce((summe, sel) => summe + (document.querySelector(`.kopfbereich ${sel}`)?.offsetHeight || 0), 0);
   if (h <= leisteOben) return;
   leisteOben = h;
@@ -131,7 +132,7 @@ function leisteSetzen() {
 }
 function leisteBeobachten() {
   const beobachter = new ResizeObserver(leisteSetzen);
-  for (const sel of [".kopf", "#halsleiste", ".schrittzeile", "#lagenhilfe"]) beobachter.observe(document.querySelector(`.kopfbereich ${sel}`));
+  for (const sel of LEISTE_UNTER) beobachter.observe(document.querySelector(`.kopfbereich ${sel}`));
   addEventListener("resize", () => { leisteOben = 0; leisteSetzen(); });
 }
 
@@ -717,6 +718,8 @@ function kopf() {
   $("fertigBtn").textContent = st.fertig ? "✓ fertig" : "fertig";
   $("fertigBtn").classList.toggle("an", !!st.fertig);
   $("pfad").hidden = V.frei; $("freiZeile").hidden = !V.frei;
+  // Rechner: die Abzeichen-Meldung als eigene Zeile rechts der Leiste (am Handy steht sie in der Schrittzeile, viewer.css)
+  $("abzZeile").textContent = V.abzMeldung; $("abzZeile").hidden = !V.abzMeldung || V.frei;
   if (V.frei) {
     $("freiText").textContent = V.bereich ? `Frei üben · ${U.bereichText(V.song, V.bereich.from, V.bereich.to)}` : "Frei üben · ganzes Stück";
   } else if (V.schritt) {
@@ -730,6 +733,7 @@ function kopf() {
     $("nochmalBtn").hidden = !V.schritt.aufnahme || !r.geuebt;
     $("schrittHinweis").classList.toggle("abz", !!V.abzMeldung);
     $("schrittHinweis").textContent = V.abzMeldung || (V.schritt.aufnahme ? `${jetzt.titel} · ⏺ Aufnehmen drücken` : "▶ Abspielen drücken und zuhören");
+    $("schrittHinweis").title = $("schrittHinweis").textContent;
     const davor = V.stelle ? "" : K.gleichText(V.schritt) || K.davorText(V.schritt.davor);
     $("schrittDavor").textContent = davor; $("schrittDavor").title = davor; $("schrittDavor").hidden = !davor;
   } else $("schrittDavor").hidden = true;

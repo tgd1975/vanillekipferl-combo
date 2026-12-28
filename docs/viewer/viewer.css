@@ -77,15 +77,16 @@ body.gesperrt .randleiste, body.gesperrt .flaeche, body.gesperrt .nur-stimme { d
 
 /* ---------------------------------------------------------------- Randleiste + Blatt */
 .flaeche { display: flex; align-items: flex-start; }
-/* Rechner: die Leiste steht fest am Bildschirm, unter dem Kopf ohne Zusammenfassung und ohne aufgeklappte Griffhilfe oder
-   Schrittliste (--leiste-oben, viewer.js: leisteSetzen). Sie bleibt beim Rollen, beim Start und nach der Aufnahme, wo sie ist;
-   die Zusammenfassung steht rechts daneben. Ist das Fenster zu niedrig, rollt die Leiste in sich. */
+/* Rechner: die Leiste steht fest am Bildschirm, unter Kopfleiste, Hals und Schrittzeile (--leiste-oben, viewer.js: leisteSetzen).
+   Sie bleibt beim Rollen, beim Start und nach der Aufnahme, wo sie ist; was im Kopf darunter folgt (Griffhilfe, Abzeichen-Meldung,
+   Zusammenfassung), steht rechts daneben. Ist das Fenster zu niedrig, rollt die Leiste in sich. */
 .randleiste { position: fixed; left: 0; top: var(--leiste-oben, 132px); max-height: calc(100vh - var(--leiste-oben, 132px)); overflow-y: auto;
   width: 94px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; z-index: 4;
   overflow-x: hidden; scrollbar-width: thin; }
-/* der Kopfbereich liegt darüber (z 6): links neben der Zusammenfassung ist er leer und lässt die Leiste sehen und antippen */
+/* der Kopfbereich liegt darüber (z 6): links neben dem, was rechts der Leiste steht, ist er leer und lässt sie sehen und antippen */
 .kopfbereich { pointer-events: none; }
 .kopfbereich > * { pointer-events: auto; }
+.abzzeile { display: none; }   /* am Handy steht die Abzeichen-Meldung in der Schrittzeile */
 .randleiste button { display: flex; flex-direction: column; flex: none; align-items: center; gap: 2px; width: 78px; padding: 9px 4px; border-radius: 12px;
   border: 1px solid var(--u-line); background: var(--u-panel); color: var(--u-ink); cursor: pointer; font: inherit; }
 .randleiste button b { font-size: 1.35rem; line-height: 1.1; font-weight: 400; }
@@ -161,6 +162,27 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
 /* ---------------------------------------------------------------- Fußpedal: der Knopf, den ein Pedaldruck auslöst, leuchtet kurz auf
    (Ring in Akzent; der Hinweis unten in der Mitte steht in ../pedal.css, in der Kopfleiste auch der Ring) */
 .pedal-an, .randleiste button.pedal-an, .schrittzeile .pedal-an { box-shadow: 0 0 0 3px var(--u-acc); }
+
+/* ---------------------------------------------------------------- Rechner (Leiste links): nichts im Kopf verschiebt oder verdeckt sie */
+@media (min-width: 761px) and (min-height: 501px) {
+  /* Die Schrittzeile bleibt eine Zeile, sonst rückte alles darunter nach: gekürzt wird mit „…“ (der volle Text steht im title),
+     zuerst der Hinweis, dann der Vermerk zu gleichen Noten, zuletzt der Name */
+  #pfad, #freiZeile { flex-wrap: nowrap; }
+  #pfad > *, #freiZeile > * { flex: 0 0 auto; white-space: nowrap; }
+  #pfad > .sp, #freiZeile > .sp { flex: 1 1 0; }
+  #pfad > .schrittname, #pfad > .schrittdavor, #freiZeile > #freiText { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #pfad > .schrittdavor { flex-shrink: 100; }
+  #pfad > .schritthinweis:not(.abz) { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #pfad > .schritthinweis:not(.abz) ~ .sp { display: none; }
+  /* die Meldung eines Abzeichens darf umbrechen: als eigene Zeile darunter, rechts der Leiste */
+  #pfad > .schritthinweis.abz { display: none; }
+  .abzzeile { display: block; margin: 0 0 0 94px; padding: 6px 14px; background: var(--u-panel); border-bottom: 1px solid var(--u-line);
+    border-left: 1px solid var(--u-line); font-size: .85rem; font-weight: 600; }
+  /* steht sie schon in der Zusammenfassung (nach einer Aufnahme, mit Link), dann nur dort */
+  .kopfbereich:has(.zusammenfassung:not([hidden]) .abz-meldung) > .abzzeile { display: none; }
+  /* Lagenübungen: Griffhilfe und „Gehörter Ton“ stehen rechts der Leiste, auch aufgeklappt */
+  .kopfbereich > .lagenhilfe { margin-left: 94px; border-left: 1px solid var(--u-line); }
+}
 
 /* ---------------------------------------------------------------- Handy: Leiste unten (hochkant und quer) */
 @media (max-width: 760px), (max-height: 500px) {
