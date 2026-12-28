@@ -88,7 +88,8 @@ function einstellungenDerSeite(viewer, kern = "") {
     }
     for (const t of teile.map((t) => t.trim()).filter(Boolean)) {
       const [, name, wert] = t.match(/^(\w+)\s*(?::\s*([^]*))?$/) || [null, t];
-      gefunden.set(name, funktion(wert));
+      // derselbe Spread ein zweites Mal ginge in der Map unter; so bleibt er sichtbar
+      gefunden.set(name.startsWith("...") && gefunden.has(name) ? `${name} (noch einmal)` : name, funktion(wert));
     }
   }
   for (const m of viewer.matchAll(/V\.ana\.(\w+)\s*=(?!=)\s*([^\n]*)/g)) gefunden.set(m[1], funktion(m[2]));
@@ -106,11 +107,17 @@ function einstellungenDerSeite(viewer, kern = "") {
   return Object.fromEntries(gefunden);
 }
 
+/* Die eine Ausnahme: „Ton für Ton“ wird nicht mit bewerte() gewertet, der Vergleich prüft nur gewertete Aufnahmen. In den
+ * gewerteten Schritten und beim freien Üben liefert optionen() null, der Spread stellt dort also nichts um (Beleg:
+ * tests/tonfuerton-seite.test.mjs, „die Erkennung hört nur in diesem Schritt anders und wird beim Verlassen zurückgestellt“).
+ * Ausgenommen ist genau dieser Eintrag, wörtlich und einmal. */
+const OHNE_WERTUNG = "...tft.optionen(e.noise || 0.002)";
+
 test("Einstellungen: der Vergleich stellt den Analysator so ein wie die Übungsseite", () => {
   const lies = (p) => (existsSync(join(WURZEL, p)) ? readFileSync(join(WURZEL, p), "utf8") : "");
   const seite = einstellungenDerSeite(lies("docs/viewer/viewer.js"), lies("docs/js/erkenner-kern.js"));
   assert.ok(seite.range, "wie docs/viewer/viewer.js den Analysator anlegt, erkennt der Test nicht mehr – einstellungenDerSeite nachziehen");
-  const { noise, ...rest } = seite;
+  const { noise, [OHNE_WERTUNG]: _tonFuerTon, ...rest } = seite;
   assert.equal(noise, null, "das Grundrauschen aus dem Mikro-Check (setNoise bzw. noise)");
   assert.deepEqual(rest, EINSTELLUNGEN, "die Seite stellt anders ein als tools/trainer-vergleich-kern.mjs (EINSTELLUNGEN)");
 });
