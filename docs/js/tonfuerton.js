@@ -12,6 +12,7 @@
 export const TONFUERTON = {
   klarheit: 0.8,         // darunter zählt ein Messpunkt nicht für „richtig“ …
   klarheitFalsch: 0.85,  // … und darunter nicht für „falsch“
+  klarheitSofort: 0.9,   // ab hier gilt ein neuer Zielton sofort, ohne auf die Töne je Anschlag zu warten
   toleranz: 0.5,         // Halbtöne: so nah am Ziel gilt der Ton (näher an keinem anderen)
   richtig: 4,            // so viele Messpunkte hintereinander mit dem Zielton (80 ms; ein Metronomklick gibt höchstens 3)
   falsch: 9,             // … mit einem anderen Ton, bis er als Fehler zählt (180 ms)
@@ -26,7 +27,7 @@ export const TONFUERTON = {
   // Pegel jetzt gegen den kurz vor dem Anschlag – so viel muss er gestiegen sein:
   anstiegSofort: 2.5,    // für den Zielton, der noch klingen kann: so viel heißt ohne Zweifel neu gezupft
   anstiegRichtig: 1.15,  // … sonst so viel, wenn die neu angeschlagenen Töne nichts anderes nennen (dieselbe Note noch einmal)
-  anstiegFalsch: 1.1,    // für einen neuen falschen Ton
+  anstiegNeu: 1.1,       // für den sofort gezählten neuen Zielton und für einen neuen falschen Ton
   anstiegAlt: 1.5,       // für einen falschen Ton, der noch klingen kann (voriger Ton, Oberton)
   klingt: 6,             // s: so lange kann ein gezählter Ton noch klingen, nachdem er zuletzt gehört wurde
 };
@@ -121,10 +122,16 @@ export function neuesTonFuerTon(folge, regeln = TONFUERTON) {
     if (m !== null && !toene.includes(m) && klar >= R.falsch && f.clarity >= R.klarheitFalsch &&
         // beide Wege müssen sich einig sein: was die Periodensuche hört, muss auch neu angeschlagen sein (sonst ein Unterton)
         (anschlag.neu ? anschlag.neu.some((g) => Math.abs(g - m) <= R.toleranz) : anschlag.alter >= R.aufAkkord) &&
-        gestiegen(kannKlingen(m, f.tl) ? R.anstiegAlt : R.anstiegFalsch)) return m;
+        gestiegen(kannKlingen(m, f.tl) ? R.anstiegAlt : R.anstiegNeu)) return m;
+    // klingt Älteres noch, hört die Periodensuche oft nichts Brauchbares: dann genügt genau ein neu angeschlagener Ton, der nicht
+    // von früher klingen kann
+    if (toene.length === 1 && anschlag.alter >= R.falsch && anschlag.neu?.length && !anschlag.laerm) {
+      const neu = [...new Set(anschlag.neu.map(Math.round))];
+      if (neu.length === 1 && !toene.includes(neu[0]) && !kannKlingen(neu[0], f.tl) && gestiegen(R.anstiegNeu)) return neu[0];
+    }
     // ein falscher Zweiklang hat keine gemeinsame Periode: dort genügen die neu angeschlagenen Töne
     if (toene.length > 1 && anschlag.alter >= R.falsch && anschlag.neu?.length > 1 &&
-        !anschlag.neu.some((g) => zielTon(toene, g) !== undefined) && gestiegen(R.anstiegFalsch)) return Math.round(Math.min(...anschlag.neu));
+        !anschlag.neu.some((g) => zielTon(toene, g) !== undefined) && gestiegen(R.anstiegNeu)) return Math.round(Math.min(...anschlag.neu));
     return null;
   }
 
@@ -178,14 +185,14 @@ export function neuesTonFuerTon(folge, regeln = TONFUERTON) {
       }
     }
 
-    // was die Periodensuche hört: ein neuer Ton genügt für sich. Kann er noch von früher klingen, hört sie vielleicht nur den
-    // Nachklang (etwa unter der falschen Oktave) – dann entscheidet der Pegel: deutlich gestiegen sofort, ein wenig erst, wenn
-    // die neu angeschlagenen Töne nichts anderes nennen
+    // was die Periodensuche hört: ein neuer, klarer Ton bei gestiegenem Pegel genügt für sich, deutlich gestiegener Pegel auch.
+    // Sonst hört sie vielleicht nur den Nachklang oder eine Mischung (etwa unter der falschen Oktave) – dann entscheiden die neu
+    // angeschlagenen Töne: nennen sie etwas anderes, ist es nicht richtig; nennen sie nichts, braucht es ein wenig mehr Pegel
     const gehoertRichtig = () => {
       if (m === null || !toene.includes(m)) return false;
       if (!anschlag) return lauf >= R.ohneAnschlag && f.clarity >= R.klarheitFalsch && !kannKlingen(m, f.tl);
       if (lauf < R.richtig) return false;
-      if (!kannKlingen(m, f.tl) || gestiegen(R.anstiegSofort)) return true;
+      if (gestiegen(R.anstiegSofort) || (!kannKlingen(m, f.tl) && f.clarity >= R.klarheitSofort && gestiegen(R.anstiegNeu))) return true;
       return (anschlag.neu ? !anschlag.neu.length : !anschlag.laerm && anschlag.alter >= R.aufAkkord) && gestiegen(R.anstiegRichtig);
     };
     const richtig = ausAkkord !== undefined || gehoertRichtig();
