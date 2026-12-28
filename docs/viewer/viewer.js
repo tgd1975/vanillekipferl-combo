@@ -72,10 +72,11 @@ globalThis.VKV = V;        // zum Nachsehen in der Browser-Konsole
 // wertet oder auf der Wertung aufbaut, den Rückstand ab (erkennung.danach)
 const erkennung = new Erkennerdienst({ log: (t) => P.schreibe("erkennung", t) });
 // Nach Aussetzern bekommt der nächste Durchgang einen größeren Tonpuffer; was der später klingt, rechnen Strich und Wertung ein
-const puffer = new Tonpuffer(SY, { log: (t) => P.schreibe("uebung", t) });
+const puffer = new Tonpuffer(SY, { log: (t) => P.schreibe("uebung", t), darf: () => !V.lauf });
 V.puffer = puffer;   // zum Nachsehen und Messen
 // Wer die Seite verlässt, während „wird ausgewertet …“ steht, soll Sterne und Streifen nicht verlieren
 addEventListener("pagehide", () => erkennung.sofort());
+addEventListener("pagehide", () => startAbbrechen());   // ein wartender Start soll nicht erst beim Zurückkommen beginnen
 addEventListener("pageshow", (e) => { if (e.persisted && V.mik && V.mik.offen && !V.lauf) verbinden(); });
 
 // ------------------------------------------------------------------ Lage
@@ -166,8 +167,8 @@ async function init() {
   V.frei = store.get("frei", false, pk);
   ladeAufnahme();
 
-  sel.addEventListener("change", async () => { if (!V.part) store.set("sheet", sel.value); kopfSetzen(); stop("Stopp (Blatt gewechselt)"); await loadSheet(); });
-  $("playBtn").addEventListener("click", () => (V.lauf ? stop() : starten("play")));
+  sel.addEventListener("change", async () => { if (!V.part) store.set("sheet", sel.value); kopfSetzen(); anhalten("Stopp (Blatt gewechselt)"); await loadSheet(); });
+  $("playBtn").addEventListener("click", () => (V.lauf || wartend ? anhalten() : starten("play")));
   $("recBtn").addEventListener("click", aufnehmenDruecken);
   $("tempoBtn").addEventListener("click", (e) => popup(e.currentTarget, tempoPop));
   $("loopBtn").addEventListener("click", (e) => popup(e.currentTarget, schleifePop));
@@ -205,7 +206,7 @@ async function init() {
     if (!U.schmaleAnsicht(V.sheet) || V.schmal === SCHMAL.matches) return;
     V.zoom = store.get("zoom", window.innerWidth < 700 ? 1.6 : 1);     // ohne gemerkte Größe gilt die Vorgabe der neuen Breite
     if (V.sheet.html) { V.schmal = SCHMAL.matches; applyZoom(); neuMessen(); return; }   // die Karte bleibt geladen, sie passt sich selbst an
-    if (V.lauf) stop("Stopp (Bildschirm gedreht)");
+    if (V.lauf || wartend) anhalten("Stopp (Bildschirm gedreht)");
     await loadSheet();
   });
   document.addEventListener("vk-thema", () => zeichneAlle());
@@ -538,7 +539,7 @@ function onPageClick(e, pg) {
   seek(clamp(t, best.t0, best.t1 - 1e-6));
 }
 
-function seek(t) { const was = V.lauf && V.lauf.art; if (was) stop("Stopp (Sprung im Blatt)"); V.pos = t; drawCursor(true); if (was === "play") starten("play"); }
+function seek(t) { const was = V.lauf ? V.lauf.art : wartend; if (was) anhalten("Stopp (Sprung im Blatt)"); V.pos = t; drawCursor(true); if (was === "play") starten("play"); }
 
 // ------------------------------------------------------------------ Bereich (Schleife, Schritt)
 // Takt 1 ist der erste volle Takt, davor steht der Auftakt (js/uebung.js)
@@ -616,7 +617,7 @@ const amOrt = () => (V.stelle ? K.anStelle(V.schritt, V.stelle) : V.schritt);   
 
 function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
   if (!s || !V.part) return;
-  stop("Stopp (anderer Schritt gewählt)");
+  anhalten("Stopp (anderer Schritt gewählt)");
   V.stelle = stelle;
   V.schritt = s; V.frei = false; store.set("frei", false, V.part.id);
   V.abzMeldung = "";
@@ -640,7 +641,7 @@ function baueSchritte() {
 // Die Tempi des Lernpfads wurden umgestellt (Popup „Tempo“): die Liste neu bauen; der gewählte Schritt bleibt gewählt, wenn es ihn
 // noch gibt, sonst der nächste offene. Beim freien Üben bleiben Bereich und Tempo, wie sie sind.
 function tempiNeu() {
-  if (V.lauf) stop("Stopp (Tempo geändert)");
+  if (V.lauf || wartend) anhalten("Stopp (Tempo geändert)");
   baueSchritte();
   const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
   const s = gleich || K.naechster(V.schritte, K.stand(V.song, V.part));
@@ -765,14 +766,14 @@ function pedalSeite() {
   // läuft etwas: Stopp; sonst Start der Hauptsache
   function startstopp() {
     nachlaufEnde("regulär zu Ende (Taste)");   // fertig gespielt: wie außerhalb eines Laufs geht es von vorn los
-    if (V.lauf) { const art = V.lauf.art; stop("Stopp (Taste)"); return { aktion: "stopp", knopf: artKnopf(art) }; }
+    if (V.lauf || wartend) { const art = V.lauf ? V.lauf.art : wartend; anhalten("Stopp (Taste)"); return { aktion: "stopp", knopf: artKnopf(art) }; }
     const art = hauptArt(); starten(art);
     return { aktion: "start", knopf: artKnopf(art) };
   }
   // Aufnehmen bzw. Abspielen vom Anfang des Abschnitts; läuft es schon, von vorn (eine angefangene Aufnahme wird verworfen).
   // Läuft das andere (Abspielen statt Aufnehmen), endet es ohne Wertung.
   function neustart() {
-    const art = pedalArt(), lief = !!V.lauf && V.lauf.art === art;
+    const art = pedalArt(), lief = (V.lauf ? V.lauf.art : wartend) === art;
     abbrechen();
     V.pos = V.bereich ? V.bereich.from : 0;
     starten(art);
@@ -839,6 +840,7 @@ async function mikroWarten(ms) {
 
 async function micEin(still) {
   SY.ensure();
+  if (puffer.umbau) await puffer.umbau;   // das Mikrofon gehört in den Kontext, der danach gilt
   mikroAnlegen();
   // offen, aber gerade ohne Signal (Wiederverbinden nach Sperre oder Ausfall): nichts starten, das ins Leere hört
   // verbindet sich gerade neu (nach Sperre oder App-Wechsel): kurz warten statt ablehnen – sonst braucht der Start mehrere Tritte
@@ -876,15 +878,23 @@ function verbinden() {
   });
 }
 
+let checkKommt = false;   // der Mikro-Check ist angefordert, der Tonpuffer wird noch zurückgestellt
 async function openCheck(schritt) {
-  if (!V.part) return;
+  if (!V.part || checkKommt) return;
   SY.ensure();
-  mikroAnlegen();
-  stop("Stopp (Mikro-Check geöffnet)");
-  // gemessen und geschätzt wird die Verzögerung immer beim normalen Tonpuffer; zieht das offene Mikrofon nicht mit, geht es zu
-  await puffer.angleichen(V.mik, false);
-  if (puffer.gross) { V.mik.close(); await puffer.angleichen(V.mik, false); }
-  if (V.mik.offen) verbinden();
+  anhalten("Stopp (Mikro-Check geöffnet)");
+  const nr = startNr;
+  checkKommt = true;
+  try {
+    if (puffer.umbau) await puffer.umbau;
+    mikroAnlegen();
+    // gemessen und geschätzt wird die Verzögerung immer beim normalen Tonpuffer; zieht das offene Mikrofon nicht mit, geht es zu
+    let neu = await puffer.angleichen(V.mik, false);
+    if (nr === startNr && puffer.gross) { V.mik.close(); neu = await puffer.angleichen(V.mik, false); }
+    if (neu && V.mik.offen) verbinden();
+  } finally { checkKommt = false; }
+  if (nr !== startNr) return;   // inzwischen wurde gestartet: der letzte Druck gilt
+  if (puffer.gross) { hinweis("Der Ton lässt sich gerade nicht umstellen – bitte die Seite neu laden, dann den Mikro-Check nochmal öffnen.", "bad"); return; }
   await mikroCheck({ mikro: V.mik, part: V.part, synth: SY, start: schritt || (V.mik.offen ? 2 : 1) });
   if (V.mik.offen) verbinden();
   // Spuren je nach Kopfhörer neu setzen; die Stelle steht danach am Anfang des Schritts – Strich und Blatt ziehen nach (der Dialog
@@ -935,34 +945,53 @@ function lautstaerken(L) {
 // Jeder Start bekommt eine Nummer: wartet er noch (Mikrofon, Audio), und kommt inzwischen ein neuer Start (zweiter Tritt,
 // zweiter Klick), gibt der ältere auf – es startet genau einmal, mit dem letzten Druck.
 let startNr = 0;
+// Art des Starts, der auf den neuen Tonpuffer wartet: sein Knopf zeigt schon „Stopp“ bzw. „Pause“
+let wartend = null;
+// Den wartenden Start verwerfen: was einen laufenden Durchgang beendet (Stopp, Schritt, Sprung, Mikro-Check …), gilt auch ihm
+function startAbbrechen() {
+  if (!wartend) return;
+  startNr++; wartend = null;
+  knoepfe();
+  P.schreibe("uebung", "Start verworfen, bevor er begonnen hat");
+}
+function anhalten(wie) { startAbbrechen(); stop(wie); }
+
 async function starten(art) {
   const nr = ++startNr;
   popupZu();
   // Größerer oder wieder normaler Tonpuffer (js/tonpuffer.js): nur hier, zwischen zwei Durchgängen
-  if (puffer.faellig(V.lauf && V.lauf.ton)) {
-    stop("Stopp (neuer Start)");
-    if (await puffer.angleichen(V.mik) && V.mik && V.mik.offen) verbinden();
+  const umstellen = puffer.faellig(V.lauf && V.lauf.ton);
+  if (umstellen) stop("Stopp (neuer Start)");
+  if (umstellen || wartend) { wartend = art; knoepfe(); }
+  try {
+    if (umstellen) {
+      if (await puffer.angleichen(V.mik) && V.mik && V.mik.offen) verbinden();
+      if (nr !== startNr) return;
+    }
+    if (art === "rec") {
+      if (!V.part) return;
+      // kommt gleich der Mikro-Check, wartet der Start auf ihn und nicht mehr auf den Tonpuffer
+      if (wartend && !(V.mik && V.mik.offen) && !einstellungen.laden().geprueft) { wartend = null; knoepfe(); }
+      if (!(await micEin(false)) || nr !== startNr) return;
+    }
+    SY.ensure();
+    if (SY.ctx.state === "suspended") await SY.ctx.resume();
     if (nr !== startNr) return;
+    stop("Stopp (neuer Start)");
+    if (V.abzMeldung) { V.abzMeldung = ""; kopf(); }   // ein neuer Lauf: die Meldung vom letzten ist erledigt
+    if (art === "rec") V.neuNr++;   // die Zusammenfassung der vorigen Aufnahme gehört nicht mehr hierher
+    wartetWeg();
+    const b = V.bereich || { from: 0, to: V.song.length };
+    let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;
+    if (art === "rec") from = V.frei ? U.taktBeginn(V.song, from) : b.from;
+    planen(art, from, b.to, art === "rec" && V.anfangston);
+    if (art === "rec") { $("zusammenfassung").hidden = true; ST.blasenWeg(V.systems); }
+    knoepfe();
+    zurZeile();   // vor dem ersten Bild: beim Einzählen ist die erste Zeile schon zu sehen; ein Vorblättern kommt erst danach
+    requestAnimationFrame(frame);
+  } finally {
+    if (nr === startNr && wartend) { wartend = null; knoepfe(); }
   }
-  if (art === "rec") {
-    if (!V.part) return;
-    if (!(await micEin(false)) || nr !== startNr) return;
-  }
-  SY.ensure();
-  if (SY.ctx.state === "suspended") await SY.ctx.resume();
-  if (nr !== startNr) return;
-  stop("Stopp (neuer Start)");
-  if (V.abzMeldung) { V.abzMeldung = ""; kopf(); }   // ein neuer Lauf: die Meldung vom letzten ist erledigt
-  if (art === "rec") V.neuNr++;   // die Zusammenfassung der vorigen Aufnahme gehört nicht mehr hierher
-  wartetWeg();
-  const b = V.bereich || { from: 0, to: V.song.length };
-  let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;
-  if (art === "rec") from = V.frei ? U.taktBeginn(V.song, from) : b.from;
-  planen(art, from, b.to, art === "rec" && V.anfangston);
-  if (art === "rec") { $("zusammenfassung").hidden = true; ST.blasenWeg(V.systems); }
-  knoepfe();
-  zurZeile();   // vor dem ersten Bild: beim Einzählen ist die erste Zeile schon zu sehen; ein Vorblättern kommt erst danach
-  requestAnimationFrame(frame);
 }
 
 // Anfangston: der erste eigene Ton (bei Akkorden alle Töne des ersten Anschlags) ab `from`, vor dem Einzählen
@@ -1031,14 +1060,15 @@ function nachplanen(L) {
   if (WD.anlegen(L, jetzt + VORAUS, jetzt)) clearInterval(L.uhr);
 }
 
-const songZeit = (L, sec) => L.from + (sec - latenz(L) - L.T0) / L.spw;
+// `lat`: wer viele Messpunkte umrechnet, holt die Verzögerung einmal vorab – sie gilt dann für alle gleich
+const songZeit = (L, sec, lat = latenz(L)) => L.from + (sec - lat - L.T0) / L.spw;
 
 // Beim Aufnehmen hört das Mikrofon nach dem Ende bis zu NACHLAUF Sekunden weiter, solange noch etwas offen ist: wer zu spät
 // kommt (oder wessen Verzögerung nicht stimmt), soll auch beim letzten Ton „zu spät“ lesen, nicht „fehlt“. Offen ist nichts
 // mehr, wenn die Messpunkte bis ans Ende da sind (sie hinken um die Verzögerung nach, sonst bliebe eine Pause am Ende „nicht
 // gewertet“), die Aufnahme nicht verschoben bewertet wird und jede Note der letzten Sekunde ihren Ton hat.
 const NACHLAUF = 1;   // Sekunden
-const letzterMesspunkt = (L) => L.frames.length ? songZeit(L, L.frames[L.frames.length - 1].tl) : -Infinity;
+const letzterMesspunkt = (L, lat) => L.frames.length ? songZeit(L, L.frames[L.frames.length - 1].tl, lat) : -Infinity;
 const gehoert = (L) => bisZumEndeGehoert(L.stand, letzterMesspunkt(L), L.to, L.spw);
 const offen = (L) => !gehoert(L) || L.stand.verschoben !== 0 ||
   L.stand.noten.some((x) => x.n.t + x.n.d > L.to - 1 / L.spw && (x.urteil === "fehlt" || x.ton === "falsch"));
@@ -1123,7 +1153,7 @@ function nachlaufEnde(wie) {
 // Aufnehmen-Knopf und Taste r: läuft etwas, Stopp – sonst (auch im Nachlauf) eine neue Aufnahme
 function aufnehmenDruecken() {
   nachlaufEnde("regulär zu Ende (neue Aufnahme)");
-  if (V.lauf) stop(); else starten("rec");
+  if (V.lauf || wartend) anhalten(); else starten("rec");
 }
 
 // Abbrechen ohne zu werten (Neustart per Pedal): anders als stop() wird eine angefangene Aufnahme nicht ausgewertet
@@ -1135,12 +1165,12 @@ function abbrechen() {
 }
 
 function knoepfe() {
-  const L = V.lauf;
-  $("playBtn").classList.toggle("an", !!L && L.art === "play");
-  const nimmtAuf = !!L && L.art === "rec" && !L.nachlauf;
+  const L = V.lauf, spielt = (L ? L.art : wartend) === "play";
+  const nimmtAuf = L ? L.art === "rec" && !L.nachlauf : wartend === "rec";
+  $("playBtn").classList.toggle("an", spielt);
   $("recBtn").classList.toggle("an", nimmtAuf);
-  $("playBtn").querySelector("b").textContent = L && L.art === "play" ? "⏸" : "▶";
-  $("playBtn").querySelector("small").textContent = L && L.art === "play" ? "Pause" : "Ab\u00ADspielen";
+  $("playBtn").querySelector("b").textContent = spielt ? "⏸" : "▶";
+  $("playBtn").querySelector("small").textContent = spielt ? "Pause" : "Ab\u00ADspielen";
   $("recBtn").querySelector("small").textContent = nimmtAuf ? "Stopp" : "Auf\u00ADnehmen";
   $("recBtn").querySelector("b").textContent = nimmtAuf ? "■" : "⏺";
   wachHalten();
@@ -1165,13 +1195,13 @@ function live(L, bis) {
 }
 
 function auswerten(L, bis, live = false) {
-  const zuSong = (sec) => songZeit(L, sec);
+  const lat = latenz(L), zuSong = (sec) => songZeit(L, sec, lat);
   // ohne Kopfhörer hört das Mikrofon das Metronom mit: seine Klicks sagen über eine Pause nichts
   const klicks = !kopfhoerer() && L.wirk && L.wirk.metro > 0 ? U.metronomSchlaege(V.song, L.from, L.to).map((c) => c.t) : [];
   const r = bewerte(V.part, L.frames, { from: L.from, to: bis, spw: L.spw, barLength: V.song.barLength, pickup: V.song.pickup || 0,
     beatLength: V.song.beatLength, laenge: V.song.length, klicks,
     // solange die Messpunkte bis ans Ende noch unterwegs sind, gilt die Aufnahme als laufend: nichts springt um
-    laufend: bis < L.to - 1e-9 || (live && !bisZumEndeGehoert(L.stand, letzterMesspunkt(L), L.to, L.spw)), zuSong });
+    laufend: bis < L.to - 1e-9 || (live && !bisZumEndeGehoert(L.stand, letzterMesspunkt(L, lat), L.to, L.spw)), zuSong });
   // Bereich dieser Aufnahme ersetzen, der Rest bleibt stehen
   const A = V.aufn;
   const inL = (t) => t >= L.from - 1e-6 && t < L.to - 1e-6;
@@ -1299,7 +1329,7 @@ function endeLog2(L, wie) {
 // Am Ende einer Aufnahme: alles zum Nachrechnen, Messpunkte, fehlende Noten, Pegel-/Tonspur (Konzept: nur lesen, nichts ändern)
 function aufnahmeProtokoll(L, r, lage) {
   try {
-    const sr = lage.sr || 0, a = lage.ana, rs = rohStatistik(L.roh || [], sr || 48000), ms = Math.round(latenz(L) * 1000);
+    const sr = lage.sr || 0, a = lage.ana, rs = rohStatistik(L.roh || [], sr || 48000), lat = latenz(L), ms = Math.round(lat * 1000);
     const rechne = `Stück ${V.song.id}, Stimme ${V.part.id}, from ${L.from.toFixed(4)}, to ${L.to.toFixed(4)}, spw ${L.spw.toFixed(5)}, T0 ${L.T0.toFixed(4)} s, ` +
       `Verzögerung ${ms} ms, Abtastrate ${sr}, erster Rohblock t=${rs.erster == null ? "–" : rs.erster.toFixed(4)} s, Rohblöcke ${rs.bloecke}, Abtastwerte ${rs.samples}, ` +
       `Lücken zwischen Rohblöcken ${rs.luecken} (Summe ${Math.round(rs.lueckenMs)} ms, größte ${Math.round(rs.maxMs)} ms), ` +
@@ -1308,7 +1338,7 @@ function aufnahmeProtokoll(L, r, lage) {
     P.schreibe("aufn", `Nachrechnen: ${rechne}`);
     // die Schwelle wandert während der Aufnahme: je Messpunkt die zu seiner Zeit gültige (aus der Schwellenspur), sonst die vom Ende
     const gate = L.schwelle && L.schwelle.length ? (f) => schwelleBei(L.schwelle, f.t) : (a ? a.tonGate : 0.002);
-    const zuSong = (sec) => songZeit(L, sec);
+    const zuSong = (sec) => songZeit(L, sec, lat);
     P.schreibe("aufn", messpunktStatistik(L.frames, gate).text);
     P.schreibe("aufn", urteilSumme(r.noten).text);
     P.schreibe("aufn", pausenZeile(r.pausen, taktBez));
@@ -1576,8 +1606,9 @@ function karteZeichnen() {
 // ------------------------------------------------------------------ Stimmgerät / Anfangston
 async function stimmen() {
   popupZu();
+  startAbbrechen();
   if (!V.part || !(await micEin(false))) return;
-  stop("Stopp (Stimmgerät)");
+  anhalten("Stopp (Stimmgerät)");
   const from = V.bereich ? V.bereich.from : V.pos;
   const n = V.part.notes.find((x) => x.t >= from - 1e-6) || V.part.notes[0];
   // Abzeichen „Gestimmt“ (Konzept Abzeichen 4.3a): das Instrument zu den Saiten dieser Stimme, falls das Stimmgerät es kennt
@@ -1614,7 +1645,7 @@ function tempoPop(p) {
   const box = h(`<div><h3>Tempo</h3><div class="zeile"><input type="range" min="${tb.min}" max="${tb.max}" step="1" value="${V.tempo}"><b>${V.tempo}</b></div>
     <p class="leise">Schläge pro Minute · Original ${V.song.tempo} <button class="klein">Original</button></p></div>`);
   const r = box.querySelector("input"), v = box.querySelector("b");
-  const set = (x) => { if (V.lauf) stop("Stopp (Tempo geändert)"); V.tempo = x; v.textContent = x; r.value = x; store.set("tempo", x, pk); kopf(); };
+  const set = (x) => { if (V.lauf || wartend) anhalten("Stopp (Tempo geändert)"); V.tempo = x; v.textContent = x; r.value = x; store.set("tempo", x, pk); kopf(); };
   r.oninput = () => set(+r.value);
   box.querySelector("button").onclick = () => set(V.song.tempo);
   p.appendChild(box);

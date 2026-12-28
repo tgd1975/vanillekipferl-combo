@@ -117,6 +117,10 @@ Entschieden am 2026-12-27 (im Chat). Offen ist nichts.
   beendete Durchgang ausgeklungen ist (höchstens rund 0,6 s): ein kleiner Kontext, der schon nach 150 ms dazukommt, störte
   dessen Ausklang (Sprünge bis 0,08 bei einem Sinus, dessen größter Schritt 0,009 ist; nach 700 ms und in der anderen Richtung
   keine).
+- **Während des Umstellens:** der Knopf zeigt schon „Stopp“ bzw. „Pause“; was einen laufenden Durchgang beendet (Stopp,
+  Pedal, Schritt, Sprung im Blatt, Tempo, Blatt, Mikro-Check, Stimmgerät, Seite verlassen), verwirft auch den wartenden Start.
+  Ein weiterer Start wartet das Umstellen ab. Solange ein Durchgang läuft, wird nie umgestellt. Lässt sich für den Mikro-Check
+  nicht auf klein zurückstellen (zweiter Versuch mit geschlossenem Mikrofon), bittet die Seite ums Neuladen.
 - **Verzögerung:** `vk.mikro` bleibt, wie es ist. Dazugerechnet wird der Unterschied von `outputLatency + baseLatency` (Median
   über die Durchgänge) zwischen beiden Puffern; der Mikro-Check stellt vorher auf klein. Beim großen Puffer nimmt auch der
   Strich den Median – Chromes Angabe springt dort um ±60 ms.

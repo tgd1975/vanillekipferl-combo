@@ -45,9 +45,9 @@ export function pufferRegel(stand, { aussetzer, sek, gross }, r = PUFFER) {
 }
 
 // Um so viel (s) kommt der Ton beim größeren Puffer später heraus. Proben: outputLatency + baseLatency in s
-export function zusatzLatenz(gross, normal) {
+export function zusatzLatenz(gross, normal, mitte = median) {
   if (!gross.length || !normal.length) return 0;
-  return Math.max(0, median(gross) - median(normal));
+  return Math.max(0, mitte(gross) - mitte(normal));
 }
 
 const ausgabe = (ctx) => (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
@@ -55,8 +55,11 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Die Übungsseite hält eine davon. `synth` ist SY (synth.js): bauen(), nimm(), ctx, master. */
 export class Tonpuffer {
-  constructor(synth, { log = () => {}, regeln = PUFFER, jetzt = () => performance.now() } = {}) {
-    Object.assign(this, { synth, log, r: regeln, jetzt });
+  // `darf`: darf gerade umgestellt werden? Nie, solange ein Durchgang läuft
+  constructor(synth, { log = () => {}, darf = () => true, regeln = PUFFER, jetzt = () => performance.now() } = {}) {
+    Object.assign(this, { synth, log, darf, r: regeln, jetzt });
+    this.neueProben = 0;      // zählt die Proben mit: erst eine neue lässt den Median neu rechnen
+    this.mitten = new WeakMap();
     this.stand = anfang();
     this.gross = false;       // womit der jetzige Kontext läuft
     this.normal = [];         // Proben der Ausgabe-Verzögerung beim normalen Puffer (bleiben beim Umstellen erhalten)
@@ -71,6 +74,14 @@ export class Tonpuffer {
     if (!c || c.state !== "running" || c.currentTime < this.r.anlauf) return;
     this.proben.push(ausgabe(c));
     if (this.proben.length > this.r.proben) this.proben.shift();
+    this.neueProben++;
+  }
+
+  // Median der Proben, gemerkt bis zur nächsten: die Übungsseite fragt bei jedem Bild und jeder Auswertung, Sortieren ist teuer
+  _mitte(proben) {
+    let z = this.mitten.get(proben);
+    if (!z || z.stand !== this.neueProben || z.n !== proben.length) this.mitten.set(proben, (z = { stand: this.neueProben, n: proben.length, wert: median(proben) }));
+    return z.wert;
   }
 
   // Ein Durchgang beginnt: was zu ihm gehört (L.ton der Übungsseite), für latenz(), ausgabe() und ende()
@@ -104,6 +115,7 @@ export class Tonpuffer {
 
   // Braucht der nächste Durchgang einen anderen Puffer? `ton`: der gerade laufende, der dafür gleich enden würde
   faellig(ton = null) {
+    if (this.umbau) return true;   // wer jetzt starten will, wartet das Umstellen ab
     const s = ton && !ton.fertig ? pufferRegel(this.stand, this._ergebnis(ton), this.r) : this.stand;
     return s.gross !== this.gross;
   }
@@ -113,7 +125,7 @@ export class Tonpuffer {
    * Geht etwas schief (Kontext läuft nicht, das Mikrofon zieht nicht mit), bleibt alles beim Alten. */
   angleichen(mikro, gross = this.stand.gross) {
     if (this.umbau) return this.umbau.then(() => this.angleichen(mikro, gross));
-    if (gross === this.gross || !this.synth.ctx) return Promise.resolve(false);
+    if (gross === this.gross || !this.synth.ctx || !this.darf()) return Promise.resolve(false);
     this.umbau = this._umbauen(mikro, gross).finally(() => { this.umbau = null; });
     return this.umbau;
   }
@@ -131,13 +143,16 @@ export class Tonpuffer {
       neu = this.synth.bauen({ latencyHint: gross ? this.r.gross : this.r.normal }, this.synth.master.gain.value);
       if (neu.ctx.state !== "running") await Promise.race([neu.ctx.resume(), warte(1500)]);
       if (neu.ctx.state !== "running") throw new Error(`der neue Kontext läuft nicht (${neu.ctx.state})`);
+      const laeuft = "inzwischen läuft ein Durchgang";
+      if (!this.darf()) throw new Error(laeuft);
       if (mikro && !(await mikro.umziehen(neu.ctx))) throw new Error("das Mikrofon zieht nicht mit");
+      if (!this.darf()) { if (mikro) await mikro.umziehen(alt); throw new Error(laeuft); }
     } catch (e) {
       if (neu) neu.ctx.close().catch(() => {});
       this.log(`Tonpuffer: bleibt, wie er ist – ${e && e.message}`);
       return false;
     }
-    if (!this.gross && !this.normal.length) this.normal.push(ausgabe(alt));   // noch keine Probe: die Angabe von jetzt
+    if (!this.gross && !this.normal.length) { this.normal.push(ausgabe(alt)); this.neueProben++; }   // noch keine Probe: die Angabe von jetzt
     this.synth.nimm(neu);
     this.gross = gross;
     this.proben = gross ? [] : this.normal;
@@ -153,17 +168,17 @@ export class Tonpuffer {
   }
 
   // Um so viel (s) liegt der Durchgang hinter dem normalen Puffer; ohne Angabe: der jetzige Kontext
-  zusatz(ton = this) { return ton && ton.gross ? zusatzLatenz(ton.proben, this.normal) : 0; }
+  zusatz(ton = this) { return ton && ton.gross ? zusatzLatenz(ton.proben, this.normal, (p) => this._mitte(p)) : 0; }
 
   // Die Ausgabe-Verzögerung für den Strich (s). Beim größeren Puffer der Median: die Angabe des Browsers springt dort um ±60 ms
   ausgabe(ton) {
-    return ton && ton.gross && ton.proben.length ? median(ton.proben) : ausgabe(this.synth.ctx);
+    return ton && ton.gross && ton.proben.length ? this._mitte(ton.proben) : ausgabe(this.synth.ctx);
   }
 
   /* Die Verzögerung eines Durchgangs (s), mit der gewertet wird: die gemerkte (`gemerkt`, sonst die Schätzung `schaetze(ctx)`
    * für den normalen Puffer) plus der Zusatz. Ohne `ton`: die Angabe für den normalen Puffer. */
   latenz(ton, gemerkt, schaetze) {
-    const basis = gemerkt ?? schaetze(this.gross && this.normal.length ? { outputLatency: median(this.normal), baseLatency: 0 } : this.synth.ctx);
-    return basis + this.zusatz(ton);
+    const basis = gemerkt ?? schaetze(this.gross && this.normal.length ? { outputLatency: this._mitte(this.normal), baseLatency: 0 } : this.synth.ctx);
+    return basis + (ton ? this.zusatz(ton) : 0);
   }
 }

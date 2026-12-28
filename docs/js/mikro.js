@@ -267,13 +267,15 @@ export class Mikro {
       const src = ctx.createMediaStreamSource(this.stream);
       await worklet(ctx);
       if (gen !== this._gen) return false;   // inzwischen geschlossen oder neu geöffnet
+      // erst der neue Abgriff, dann weg mit dem alten: scheitert der neue, läuft alles weiter wie vorher
+      const ab = await this.abgriff(ctx, src, false);   // das Modul ist geladen: wartet nicht mehr
+      if (gen !== this._gen) { try { ab.node.disconnect(); ab.sink.disconnect(); src.disconnect(); } catch { /* */ } aufhoeren(ab.node); ab.node.onaudioprocess = null; return false; }
       for (const c of this._ctxMit) c.removeEventListener("statechange", this._ctxAenderung);
       this._ctxMit.clear();
       if (this.node) { try { this.node.disconnect(); } catch { /* */ } aufhoeren(this.node); this.node.onaudioprocess = null; }
       if (this.src) try { this.src.disconnect(); } catch { /* */ }
       if (this.sink) try { this.sink.disconnect(); } catch { /* */ }
       this.ctx = ctx;
-      const ab = await this.abgriff(ctx, src, false);   // das Modul ist geladen: wartet nicht mehr
       this.src = src; this.node = ab.node; this.sink = ab.sink; this._abgleich = ab.abgleich;
       this.inCtx = ctx; this.sr = ctx.sampleRate;
       this.letzterBlock = this.ruheSeit = performance.now();   // die Wache zählt ab hier

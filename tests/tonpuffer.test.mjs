@@ -246,3 +246,83 @@ test("Gehörter Ton: nach dem Trainer um den Zusatz des größeren Puffers läng
     assert.equal(g.stumm(), false, `Zusatz ${mehr}`);
   }
 });
+
+test("Während des Umstellens: wer starten will, wartet es ab und stellt nicht ein zweites Mal um", async () => {
+  const { p, uhr, synth, kontexte } = puffer();
+  await durchgang(p, uhr, 1);
+  const erstes = p.angleichen(null);
+  synth.ctx.playbackStats.underrunEvents = 0;
+  assert.equal(p.faellig(), true, "noch nicht umgestellt");
+  const zweites = p.angleichen(null);
+  assert.deepEqual([await erstes, await zweites], [true, false]);
+  assert.equal(kontexte.length, 2);
+  assert.equal(p.faellig(), false);
+  // auch während des Einschwingens, wenn der neue Kontext schon gilt
+  synth.ctx.playbackStats.underrunEvents = 0;
+  for (let i = 0; i < 3; i++) await durchgang(p, uhr, 0);
+  await p.angleichen(null);
+  await durchgang(p, uhr, 1);
+  const hin = p.angleichen(null);
+  while (synth.ctx.hint !== PUFFER.gross) await warte(2);
+  assert.equal(p.gross, true);
+  assert.equal(p.faellig(), true);
+  await hin;
+  assert.equal(p.faellig(), false);
+});
+
+test("Nie umstellen, solange ein Durchgang läuft – auch wenn er währenddessen beginnt", async () => {
+  let laeuft = true;
+  const k = klang(), uhr = { t: 0 };
+  const p = new Tonpuffer(k.synth, { regeln: REGELN_KURZ, jetzt: () => (uhr.t += 1), darf: () => !laeuft });
+  await durchgang(p, uhr, 1);
+  const alt = k.synth.ctx;
+  assert.equal(await p.angleichen(null), false);
+  assert.equal(k.kontexte.length, 1);
+  // er beginnt, während das Mikrofon umzieht: es zieht zurück
+  laeuft = false;
+  const umzuege = [];
+  const mikro = { umziehen: async (ctx) => { umzuege.push(ctx); laeuft = true; return true; } };
+  assert.equal(await p.angleichen(mikro), false);
+  assert.equal(k.synth.ctx, alt);
+  assert.equal(p.gross, false);
+  assert.equal(umzuege.at(-1), alt);
+  assert.equal(k.kontexte.at(-1).zu, true);
+});
+
+test("Verzögerung ohne Durchgang (Hinweis „zu spät“): ohne den Zusatz, auch wenn gerade der große Puffer läuft", async () => {
+  const { p, uhr } = puffer();
+  await durchgang(p, uhr, 1);
+  await p.angleichen(null);
+  assert.ok(p.zusatz() > 0.3);
+  assert.equal(p.latenz(undefined, 0.08, standardVerzoegerung), 0.08);
+  assert.equal(p.latenz(null, 0.08, standardVerzoegerung), 0.08);
+});
+
+test("Zusatz: gemerkt bis zur nächsten Probe, dann neu", async () => {
+  const { p, uhr, synth } = puffer();
+  await durchgang(p, uhr, 1);
+  await p.angleichen(null);
+  const ton = p.beginne();
+  await warte(30);
+  const vorher = p.zusatz(ton);
+  synth.ctx.outputLatency += 0.05;
+  await warte(200);
+  assert.ok(Math.abs(p.zusatz(ton) - vorher - 0.05) < 1e-9, `${vorher} -> ${p.zusatz(ton)}`);
+  p.ende(ton);
+});
+
+test("Mikrofon: scheitert der neue Abgriff, hört der alte weiter", async () => {
+  const u = umgebung(), m = new Mikro(u.ctx);
+  await m.open(null, { merken: false });
+  const node = m.node, kommt = node.onaudioprocess;
+  const schlecht = { ...u.ctx, createScriptProcessor: () => { throw new Error("kein Abgriff"); } };
+  assert.equal(await m.umziehen(schlecht), false);
+  assert.equal(m.ctx, u.ctx);
+  assert.equal(m.node, node);
+  assert.equal(node.onaudioprocess, kommt);
+  const zeiten = [];
+  m.onBlock((d, t) => zeiten.push(t));
+  node.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(2048).fill(0.1) }, playbackTime: 2 });
+  assert.equal(zeiten.length, 1);
+  m.close();
+});

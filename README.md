@@ -107,7 +107,9 @@ Durchgangs, nie mitten darin und nicht innerhalb einer Schleife: ein `latencyHin
 das Mikrofon hängt seinen laufenden Strom um (`Mikro.umziehen`, keine neue Rückfrage). Die gemerkte oder geschätzte Verzögerung gilt für
 den normalen Puffer und bleibt unberührt; der Unterschied der Ausgabe-Verzögerung (`outputLatency` + `baseLatency`, Median) wird je
 Durchgang dazugerechnet, für Strich, Wertung, „eigene Aufnahme mitspielen“ und „Gehörter Ton“ (in Chrome gemessen rund 0,36 s). Der
-Mikro-Check stellt vorher auf normal zurück. Nur wo der Browser Unterläufe zählt (neues Chrome und Edge), passiert etwas – Firefox zählt sie nicht und
+Mikro-Check stellt vorher auf normal zurück (geht das nicht, bittet die Seite ums Neuladen). Das Umstellen dauert bis knapp eine
+Sekunde: der Knopf zeigt dabei schon „Stopp“ bzw. „Pause“, und was einen laufenden Durchgang beendet, verwirft auch den wartenden
+Start. Nur wo der Browser Unterläufe zählt (neues Chrome und Edge), passiert etwas – Firefox zählt sie nicht und
 lässt `latencyHint` ohne Wirkung. Der Stand wird nicht gespeichert, nach dem Neuladen gilt wieder der normale Puffer; jede Umstellung
 steht im Protokoll. Test `tests/tonpuffer.test.mjs`.
 
