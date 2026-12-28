@@ -190,6 +190,7 @@ Regeln:
   die Lage; Kopfleiste, Hals, Blatt und Griffhilfe wechseln mit. In der Schrittliste steht der Name der Lage als Marke in
   ihrer Farbe (`.lage-marke`), beim freien Üben in der Zeile „Frei üben“ je Lage ein Knopf „0.“ „II.“ „V.“ „VII.“
   (`.frei-lagen`, die gewählte in ihrer Farbe, davor das Wort „Lage“, das quer am Handy entfällt; `aria-label` nennt die Lage).
+  Quer am Handy entfällt dort auch „Frei üben ·“ vor dem Bereich, damit „Takt 5–6“ lesbar bleibt.
 - Farbe nie allein: Der Name der Lage und der Hals stehen immer dabei.
 - Die übrigen Lagen (I, III, IV, VI, VIII–XII) behalten die braune Leiste und Akzent-Kacheln und bekommen nur den Hals.
   Bei „gemischt“ bleibt die Leiste braun; der Hals im Lagentrainer zeigt die Lage der laufenden Frage.

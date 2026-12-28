@@ -241,6 +241,8 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .kopfbereich .sp { grid-column: 5; margin: 0; }
   .kopfbereich #nochmalBtn { grid-column: 6; }
   .kopfbereich .frei-lagen { grid-column: 6; }
+  /* daneben bliebe vom Text nur „Frei üben · g…“: bei Lagenstücken steht quer nur der Bereich */
+  .kopfbereich:has(.frei-lagen) #freiText .frei-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .kopfbereich .frei-lagen-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .kopfbereich .frei-lagen button { min-height: var(--kz); min-width: 34px; padding: 0 4px; color: var(--kopf-ink); border-color: var(--kopf-rand); }
   .kopfbereich .frei-lagen button.an { border-color: var(--kopf-ink); color: var(--lage-ink); }
