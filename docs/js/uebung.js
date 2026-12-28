@@ -88,6 +88,11 @@ export function einzaehlSchlaege(song, from) {
   return out;
 }
 
+// Wie lange vor dem Anfang `from` eingezählt wird (Sekunden; `spw`: Sekunden je Zeiteinheit). Beim Aufnehmen immer ein
+// Takt, beim Abspielen nur, wenn `einzaehlen` es verlangt (Pedal C: die Hände sind am Instrument), sonst 0.
+export const vorlaufDauer = (song, art, from, spw, einzaehlen = false) =>
+  art === "rec" || einzaehlen ? (from - einzaehlStart(song, from)) * spw : 0;
+
 // Zahl, die beim Einzählen groß erscheint, wenn die Zeit p (vor `from`) läuft: 1, 2, …
 export const einzaehlZahl = (song, from, p) => Math.floor((p - einzaehlStart(song, from)) / song.beatLength + EPS) + 1;
 

@@ -117,6 +117,24 @@ function lagenZeile() {
   new ResizeObserver(() => { const h = zeile.offsetHeight; if (hoehe !== null && h !== hoehe) kopfGeaendert(); hoehe = h; }).observe(zeile);
 }
 
+// Rechner (Leiste links): die Leiste steht fest am Bildschirm, direkt unter dem Kopf ohne das, was nur zeitweise dasteht
+// (Zusammenfassung, aufgeklappte Schrittliste oder Griffhilfe – die überdecken sie oder stehen daneben). Gemerkt wird die größte
+// Höhe seit dem letzten Ändern der Fenstergröße: bricht die Schrittzeile einmal um, rückt die Leiste einmal nach, nicht hin und her.
+let leisteOben = 0;
+function leisteSetzen() {
+  if (!$("schrittListe").hidden || document.querySelector("#lagenhilfe details[open]")) return;
+  const h = [".kopf", "#halsleiste", ".schrittzeile", "#lagenhilfe"]
+    .reduce((summe, sel) => summe + (document.querySelector(`.kopfbereich ${sel}`)?.offsetHeight || 0), 0);
+  if (h <= leisteOben) return;
+  leisteOben = h;
+  document.documentElement.style.setProperty("--leiste-oben", `${h}px`);
+}
+function leisteBeobachten() {
+  const beobachter = new ResizeObserver(leisteSetzen);
+  for (const sel of [".kopf", "#halsleiste", ".schrittzeile", "#lagenhilfe"]) beobachter.observe(document.querySelector(`.kopfbereich ${sel}`));
+  addEventListener("resize", () => { leisteOben = 0; leisteSetzen(); });
+}
+
 // ------------------------------------------------------------------ Start
 // Versionsstempel (tools/stempel.py) auch an die Daten hängen, sonst mischt der Browser alte und neue Stände
 const VER = new URL(import.meta.url).search;
@@ -164,6 +182,7 @@ async function init() {
   if (!V.song.sheets.some((s) => s.id === sel.value)) sel.value = V.song.sheets[0].id;
   kopfSetzen();
   lagenZeile();
+  leisteBeobachten();
 
   const pk = V.part ? V.part.id : "-";
   V.tempo = store.get("tempo", V.song.tempo, pk);
@@ -769,6 +788,7 @@ function verweisZeile(verweis, st) {
 // Die Leertaste (nur Tastatur) folgt E-7: mit Stimme ist die Hauptsache Aufnehmen, ohne Stimme Abspielen; läuft gerade das
 // andere, stoppt sie es. Pedal C (Pos1) folgt E-8: Aufnehmen, und läuft die Aufnahme schon, sofort von vorn mit Einzählen –
 // nie Stopp, damit ein zweiter Tritt nichts beendet; im Schritt „Anhören“ (ohne Aufnahme) und ohne Stimme Abspielen.
+// Seit E-9 zählt C auch vor dem Abspielen einen Takt ein (der Knopf ▶ beginnt sofort, eine Schleife zählt nur vor dem ersten Durchgang).
 const hauptArt = () => (V.part ? "rec" : "play");
 const pedalArt = () => (V.part && !(V.schritt && !V.frei && !V.schritt.aufnahme) ? "rec" : "play");
 const artKnopf = (art) => (art === "rec" ? "recBtn" : "playBtn");
@@ -786,7 +806,7 @@ function pedalSeite() {
     const art = pedalArt(), lief = (V.lauf ? V.lauf.art : wartend) === art;
     abbrechen();
     V.pos = V.bereich ? V.bereich.from : 0;
-    starten(art);
+    starten(art, { einzaehlen: true });
     return { aktion: lief ? "neustart" : "start", knopf: artKnopf(art) };
   }
   // Ohne Stimme gibt es keinen Lernpfad: Bild auf/ab und Ende gehören dem Browser (scrollen das Notenblatt)
@@ -969,7 +989,8 @@ function startAbbrechen() {
 }
 function anhalten(wie) { startAbbrechen(); stop(wie); }
 
-async function starten(art) {
+// `einzaehlen`: auch ein Abspielen beginnt mit einem Takt Einzählen (Pedal C); beim Aufnehmen wird immer eingezählt
+async function starten(art, { einzaehlen = false } = {}) {
   const nr = ++startNr;
   popupZu();
   // Größerer oder wieder normaler Tonpuffer (js/tonpuffer.js): nur hier, zwischen zwei Durchgängen
@@ -997,7 +1018,7 @@ async function starten(art) {
     const b = V.bereich || { from: 0, to: V.song.length };
     let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;
     if (art === "rec") from = V.frei ? U.taktBeginn(V.song, from) : b.from;
-    planen(art, from, b.to, art === "rec" && V.anfangston);
+    planen(art, from, b.to, { mitTon: art === "rec" && V.anfangston, einzaehlen });
     if (art === "rec") { $("zusammenfassung").hidden = true; ST.blasenWeg(V.systems); }
     knoepfe();
     zurZeile();   // vor dem ersten Bild: beim Einzählen ist die erste Zeile schon zu sehen; ein Vorblättern kommt erst danach
@@ -1014,12 +1035,12 @@ function ersterAnschlag(from) {
   return n ? V.part.notes.filter((x) => Math.abs(x.t - n.t) < 1e-6).map((x) => x.m) : [];
 }
 
-function planen(art, from, to, mitTon = false) {
+function planen(art, from, to, { mitTon = false, einzaehlen = false } = {}) {
   const ctx = SY.ctx, spw = 60 / V.tempo / V.song.beatLength;
   const out = ctx.createGain(); out.connect(SY.master);
   const g = {};
   for (const k of ["leit", "begleitung", "bass", "andere", "metro", "aufn"]) { g[k] = ctx.createGain(); g[k].connect(out); }
-  const vorlauf = art === "rec" ? (from - U.einzaehlStart(V.song, from)) * spw : 0;
+  const vorlauf = U.vorlaufDauer(V.song, art, from, spw, einzaehlen);
   const ton = mitTon && V.part ? ersterAnschlag(from) : [];
   const vorTon = ton.length ? TON + TON_PAUSE : 0;
   const T0 = ctx.currentTime + 0.15 + vorTon + vorlauf;
@@ -1352,7 +1373,7 @@ function protokollStart2(L, mitTon) {
   P.schreibe("uebung", `Start ${L.art === "rec" ? "Aufnehmen" : "Abspielen"}: Stück ${V.song.id}, Stimme ${V.part ? V.part.id : "–"}, ` +
     `${V.schritt && !V.frei ? `Schritt „${amOrt().kurz || amOrt().titel}“` : "frei"}, Bereich ${bez(L.from)}–${bez(L.to - 1e-3)}, Tempo ${V.tempo}, ` +
     `Kopfhörer ${e.headphones === true ? "ja" : e.headphones === false ? "nein" : "?"}, Anfangston ${mitTon ? "ja" : "nein"}, ` +
-    `Verzögerung ${ms} ms (${e.latencyGemessen ? "gemessen" : "geschätzt"}${L.ton.gross ? `, davon ${mehr} ms größerer Tonpuffer` : ""}), Schleife ${V.wiederholen ? "ja" : "nein"}`);
+    `Einzählen ${L.vorlauf ? "ja" : "nein"}, Verzögerung ${ms} ms (${e.latencyGemessen ? "gemessen" : "geschätzt"}${L.ton.gross ? `, davon ${mehr} ms größerer Tonpuffer` : ""}), Schleife ${V.wiederholen ? "ja" : "nein"}`);
 }
 
 function endeLog(L, wie) {

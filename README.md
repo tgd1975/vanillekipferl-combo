@@ -106,7 +106,9 @@ gehen immer durch. Der Strich (`drawCursor`) liest nur bei Zeilenwechsel und Spr
 Zeilenende zur nächsten Zeile – diese steht samt Akkorden und Rückmelde-Streifen oben unter dem Kopfbereich (`zeilenOben`), unten hängt `platzUnten` Platz an, damit auch die
 letzte Zeile ganz hinaufrücken kann. Beim Start jedes Laufs und beim Zurücksetzen der
 Stelle (Schrittwechsel, Schleife über das Menü oder „üben“; nicht beim Antippen im Blatt, solange nichts läuft) rückt `zurZeile` die Zeile der Stelle sofort dorthin – auch
-wenn sie noch zu sehen ist; ein noch laufendes Vorblättern endet damit. Am Ende jedes Laufs schreibt das Protokoll eine Zeile „Wiedergabe: …“ (Ausgabe-Verzögerungen, Abtastrate, höchste Zahl gleichzeitig klingender Töne,
+wenn sie noch zu sehen ist; ein noch laufendes Vorblättern endet damit. Am Rechner steht die Knopfleiste links fest am Bildschirm
+(`--leiste-oben`, `leisteSetzen`): unter dem Kopf ohne Zusammenfassung und ohne aufgeklappte Schrittliste oder Griffhilfe; die
+Zusammenfassung steht rechts daneben, der Kopfbereich nimmt dort keine Tipps an. Am Ende jedes Laufs schreibt das Protokoll eine Zeile „Wiedergabe: …“ (Ausgabe-Verzögerungen, Abtastrate, höchste Zahl gleichzeitig klingender Töne,
 lange Bilder über 50 ms, Unterläufe aus `AudioContext.playbackStats`, wo der Browser sie kennt).
 
 **Größerer Tonpuffer nach Aussetzern** (`docs/js/tonpuffer.js`, nur Übungsseite; Konzept `konzept/erledigt/auslastung.md`, Stufe 3):
@@ -124,7 +126,7 @@ steht im Protokoll. Test `tests/tonpuffer.test.mjs`.
 
 Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite und
 Gesangstrainer: A Bild auf (zurück), B Bild ab (weiter), C Pos1 (Aufnehmen, läuft die Aufnahme: sofort von vorn mit Einzählen; im
-Schritt „Anhören“ und auf dem Notenblatt ohne Stimme Abspielen), D Ende („fertig“). Die Leertaste bleibt an der Tastatur Start/Stopp. Die Zuordnung Taste → Aktion steht ohne Browser in
+Schritt „Anhören“ und auf dem Notenblatt ohne Stimme Abspielen, ebenfalls mit Einzählen; der Knopf ▶ beginnt sofort), D Ende („fertig“). Die Leertaste bleibt an der Tastatur Start/Stopp. Die Zuordnung Taste → Aktion steht ohne Browser in
 `docs/js/pedal.js` (Test `tests/pedal.test.mjs`), die Ereignisse und der Hinweis „▶ Start“ in `docs/js/pedalanzeige.js` und `docs/pedal.css`.
 Die fertige Konfiguration fürs Pedal liegt unter [`docs/pedal/vanillekipferl-combo.json`](docs/pedal/vanillekipferl-combo.json), geprüft gegen
 eine Kopie des Schemas des Pedal-Projekts (`tests/profiles.schema.json`, kleiner Prüfer in `tests/jsonschema.mjs`); Handbuch-Kapitel

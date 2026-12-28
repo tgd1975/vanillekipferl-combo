@@ -132,6 +132,25 @@ test("4/4 mit Viertel-Auftakt: Einzählen „1 2 3“, der Auftakt kommt auf 4",
   assert.deepEqual(betont(v), [0.25, 0.5, 0.75, 1.0]);
 });
 
+test("Vorlauf: Aufnehmen zählt immer ein, Abspielen nur auf Verlangen (Pedal C)", () => {
+  const s = VIERVIERTEL, spw = 2;
+  nah(U.vorlaufDauer(s, "rec", 0, spw), 0.75 * spw, "vor dem Auftakt: drei Schläge");
+  nah(U.vorlaufDauer(s, "rec", 1.25, spw), spw, "später im Stück: ein Takt");
+  assert.equal(U.vorlaufDauer(s, "play", 0, spw), 0, "▶ beginnt sofort");
+  assert.equal(U.vorlaufDauer(s, "play", 1.25, spw, false), 0);
+  nah(U.vorlaufDauer(s, "play", 0, spw, true), 0.75 * spw, "Pedal: wie beim Aufnehmen");
+  nah(U.vorlaufDauer(s, "play", 1.25, spw, true), spw);
+});
+
+test("viewer.js: nur Pedal C verlangt das Einzählen beim Abspielen – weder ▶ noch Sprung noch die nächste Runde einer Schleife", () => {
+  const v = readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
+  const neustart = v.slice(v.indexOf("  function neustart()"), v.indexOf("  // Ohne Stimme gibt es keinen Lernpfad"));
+  assert.match(neustart, /starten\(art, \{ einzaehlen: true \}\)/);
+  assert.equal(v.match(/einzaehlen: true/g).length, 1, "sonst verlangt es niemand");
+  assert.match(v, /planen\(L\.art, V\.bereich\.from, V\.bereich\.to\);/, "die nächste Runde einer Schleife: ohne");
+  assert.match(v, /U\.vorlaufDauer\(V\.song, art, from, spw, einzaehlen\)/);
+});
+
 test("4/4 mit Viertel-Auftakt: Metronom zählt ab dem Ende des Auftakts, der Auftakt liegt auf einem Schlag", () => {
   const s = VIERVIERTEL;
   const m = U.metronomSchlaege(s, 0, 1.25);
