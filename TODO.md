@@ -37,7 +37,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Lagenübungen und Übungsseite
 
-- [ ] TD-140 - **Ton für Ton:** neue Übungsart vor den langsamen Schritten, der Strich springt erst beim richtigen Ton weiter, oben steht, wie viele falsche es bis dahin waren (Zweig ton-fuer-ton). *(Lagenübungen)*
 
 ## Schneller arbeiten
 
@@ -45,6 +44,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-140 - **Ton für Ton:** neue Übungsart vor den langsamen Schritten, der Strich springt erst beim richtigen Ton weiter, oben steht, wie viele falsche es bis dahin waren (Zweig ton-fuer-ton). [2026-12-28]
 - [x] TD-139 - **Ein Lernpfad über alle Lagen:** je Lagenstück eine Kachel und ein Lernpfad (Anhören, jede Lage langsam, dann jede im Tempo); der Schritt bestimmt Lage, Blatt und Griffhilfe, die alten Ergebnisse sind übernommen, je Tempo eine Medaille. Außerhalb der 0. Lage kommen Saite und Bund aus der Griffhilfe, eine leere Saite bricht den Bau ab (Zweig lagenweg). [2026-12-28]
 - [x] TD-138 - **Knöpfe links und Pedal C:** die Knopfleiste bleibt am Rechner beim Üben an ihrer Stelle, auch wenn die Zusammenfassung oder die Griffhilfe dasteht, und Pedal C zählt auch vor dem Abspielen einen Takt ein (Zweig knoepfe-fest). [2026-12-28]
 - [x] TD-137 - **Übernahmen stimmen sich ab:** eine TODO-Zeile eines anderen Chats kostet keine neue Prüfung mehr, Übernahmen und direkte Pushes (`tools/uebernehmen.py --direkt`) stellen sich an, die Wartezeit steht extra da; eine hängende Testdatei wird nach 6 min rot (Zweig uebernahme-abstimmen). [2026-12-28]
