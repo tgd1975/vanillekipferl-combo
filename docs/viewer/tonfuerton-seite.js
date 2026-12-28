@@ -3,9 +3,9 @@
 // Zeilen fürs Protokoll. viewer.js reicht nur durch: Messpunkte hinein, Strich und Blatt, „geschafft“ eintragen.
 // Zugehört wird nur in einem Schritt mit `tonfuerton` (kurs.js) und nie, während der Trainer aus dem Lautsprecher klingt.
 import { neuesTonFuerTon, anschlaege, erkennerOptionen } from "../js/tonfuerton.js";
-import { noteName } from "../js/bewertung.js?v=78411ab5";
-import { protokoll as P } from "../js/protokoll.js?v=78411ab5";
-import * as U from "../js/uebung.js?v=78411ab5";
+import { noteName } from "../js/bewertung.js?v=ca9e9312";
+import { protokoll as P } from "../js/protokoll.js?v=ca9e9312";
+import * as U from "../js/uebung.js?v=ca9e9312";
 
 const NACHHALL = 0.6;   // s: so lange nach dem letzten Ton aus dem Lautsprecher zählt nichts
 
