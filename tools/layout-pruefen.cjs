@@ -711,7 +711,7 @@ function messen(MIN) {
   m.blitzUhr = !!rect("#blitzUhr"); m.blitzKnopf = !!rect("#blitzBtn");
   // Stufe 7: der Zeitbonus-Balken (E-29) und das beschriftete Brett in der Merkhilfe (E-33)
   const tp = document.querySelector("#buehne > #tempo"); m.tempoDa = !!tp && sichtbar(tp);   // (das Handbuch hat selbst einen Abschnitt „#tempo“)
-  if (m.tempoDa) { m.tempoBreite = Math.round(100 * tp.querySelector("i").getBoundingClientRect().width / tp.querySelector("b").getBoundingClientRect().width); m.tempoH = Math.round(tp.getBoundingClientRect().height); }
+  if (m.tempoDa) m.tempoH = Math.round(tp.getBoundingClientRect().height);   // die Breite des Balkens liest die Prüfung unten, zugleich mit ihrem Sollwert
   const mb = document.querySelector("#merkhilfe .mh-brett svg");
   if (mb && sichtbar(mb)) { const feld = mb.parentElement; m.merkBrett = { breiter: mb.getBoundingClientRect().width > feld.clientWidth + 1, kleinste: Math.min(...[...mb.querySelectorAll("text")].map((t) => parseFloat(getComputedStyle(t).fontSize))), h: Math.round(mb.getBoundingClientRect().height), n: mb.querySelectorAll(".marke.merk, .marke.merkvz").length }; }
   const abz = rect("#abzeichenListe"); if (abz) { m.abzImBild = abz.bottom <= H; m.seiteH = document.documentElement.scrollHeight; m.abzH = Math.round(abz.bottom); }
@@ -963,17 +963,22 @@ function beruehrt(basis) {
         if (s.lagen) {   // Stufe 7: der Zeitbonus-Balken steht nur in einer Frage von „Benennen“ und „Finden“ (nie in der Blitzrunde, im Startbild, am Ende, in den anderen Ansichten)
           const soll = await p.evaluate(() => !document.getElementById("buehne").hidden && !VKL.runde.blitz && ["frage", "pause", "weiter"].includes(VKL.runde.phase));
           if (m.tempoDa !== soll) m.sonst.push(`Lagen: Zeitbonus-Balken ${m.tempoDa ? "ist da, wo er nicht da sein darf" : "fehlt in der Frage"}`);
-          if (m.tempoDa) werte.push(`Zeitbonus ${m.tempoBreite} % (${m.tempoH}px hoch)`);
           if (m.tempoDa) {   // der Balken folgt der Kurve der Tempo-Punkte: in der Frage nach der Zeit seit der Marke, danach nach der Zeit der Antwort (leer ohne Tempo)
-            const soll = await p.evaluate(async () => {
+            // Balken und Sollwert im selben Aufruf, also zum selben Zeitpunkt: in der Frage läuft die Uhr weiter (25 % je Sekunde)
+            const { ist, soll } = await p.evaluate(async () => {
               const G = await import("/docs/js/griffbrett.js"), R = VKL.runde, st = R.st;
-              if (R.phase === "frage") return Math.round(100 * G.tempoAnteil(Math.max(0, R.uhr.sekunden(performance.now()) - st.marke)));
-              if (st.aufgeloest || (st.frage.art === "benennen" && st.fehler)) return 0;
-              if (!st.zeiten.length) return 0;
-              const zs = st.frage.art === "finden" ? st.zeiten : st.zeiten.slice(0, 1);   // Finden: das Mittel über alle Stellen wie die Punkte, Benennen: die eine Zeit
-              return Math.round(100 * zs.reduce((a, t) => a + G.tempoAnteil(t), 0) / zs.length);
+              const tp = document.querySelector("#buehne > #tempo"), breite = (w) => tp.querySelector(w).getBoundingClientRect().width;
+              const ist = Math.round(100 * breite("i") / breite("b"));
+              const kurve = () => {
+                if (R.phase === "frage") return G.tempoAnteil(Math.max(0, R.uhr.sekunden(performance.now()) - st.marke));
+                if (st.aufgeloest || (st.frage.art === "benennen" && st.fehler) || !st.zeiten.length) return 0;
+                const zs = st.frage.art === "finden" ? st.zeiten : st.zeiten.slice(0, 1);   // Finden: das Mittel über alle Stellen wie die Punkte, Benennen: die eine Zeit
+                return zs.reduce((a, t) => a + G.tempoAnteil(t), 0) / zs.length;
+              };
+              return { ist, soll: Math.round(100 * kurve()) };
             });
-            if (Math.abs(m.tempoBreite - soll) > 8) m.sonst.push(`Lagen: der Zeitbonus-Balken steht bei ${m.tempoBreite} %, die Kurve der Tempo-Punkte sagt ${soll} %`);
+            werte.push(`Zeitbonus ${ist} % (${m.tempoH}px hoch)`);
+            if (Math.abs(ist - soll) > 8) m.sonst.push(`Lagen: der Zeitbonus-Balken steht bei ${ist} %, die Kurve der Tempo-Punkte sagt ${soll} %`);
             if (s.tempoUngefaehr !== undefined && Math.abs(soll - s.tempoUngefaehr) > 25) m.sonst.push(`Lagen: der Zeitbonus müsste rund ${s.tempoUngefaehr} % sein, ist ${soll} %`);
           }
           if (s.endeAufschluesselung) {
