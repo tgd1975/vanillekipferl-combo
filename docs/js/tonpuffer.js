@@ -8,8 +8,8 @@
 // Die gemerkte oder geschätzte Verzögerung gilt für den normalen Puffer und bleibt unberührt. Was der größere dazulegt, ist
 // der Unterschied der Ausgabe-Verzögerung (outputLatency + baseLatency, Median) zwischen beiden; er wird je Durchgang
 // dazugerechnet. Damit stimmen Strich und Wertung bei beiden.
-import { median } from "./erkennung.js?v=f369a737";
-import { ausgabeStand } from "./wiedergabe.js?v=f369a737";
+import { median } from "./erkennung.js?v=5005bb68";
+import { ausgabeStand } from "./wiedergabe.js?v=5005bb68";
 
 export const PUFFER = {
   normal: "interactive",
