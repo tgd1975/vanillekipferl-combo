@@ -35,6 +35,10 @@ export function markeSvg(m, cx, cy, zeile, zelle = 0) {
   return s;
 }
 
+// Die Lage, die Griffbrett und Hals darüber zeigen (lagen.js): die gewählte, bei „gemischt“ die der laufenden Frage; null = es gibt kein
+// Griffbrett („gemischt“ im Startbild und nach der Runde), dann gibt es auch keinen Hals
+export const brettLageVon = (lage, phase, frage) => (lage !== G.GEMISCHT ? lage : phase === "bereit" || phase === "ende" || !frage ? null : frage.lage);
+
 // Das Griffbrett einer Lage. `marken`: Map „saite.bund“ → { art, text }; `tippbar`: jede Stelle ist eine Tippfläche (Spielbrett);
 // `beschreibung`: der Text für Screenreader („Gitarre“, „Ukulele hohes g“)
 export function brettSvg({ lage, stimmung = G.GITARRE, breite, zeile, marken = new Map(), tippbar = false, beschreibung = "", zelleMax = 96, zusatz = "" }) {

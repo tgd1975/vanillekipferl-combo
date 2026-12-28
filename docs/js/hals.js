@@ -33,9 +33,14 @@ export function halsHtml({ lage = null, bis = HALS_BUND, nummern = true } = {}) 
   return `<span class="hals" aria-hidden="true">${s}</span>`;
 }
 
+/** `data-lage` und damit die Lagenfarbe (lage.css) an ein Element, nur bei Lagen mit Farbe; `lage` null = braun. */
+export function faerbeLage(el, lage) {
+  if (hatFarbe(lage)) el.dataset.lage = lage; else delete el.dataset.lage;
+}
+
 /** Kopfleiste (`kopf`: .kopf oder .kopfbereich) und Streifen darunter auf eine Lage stellen; `lage` null = braun, nichts hervorgehoben. */
 export function zeigeLage(kopf, leiste, lage, bis = HALS_BUND) {
-  if (hatFarbe(lage)) kopf.dataset.lage = lage; else delete kopf.dataset.lage;
+  faerbeLage(kopf, lage);
   const html = halsHtml({ lage, bis });
   if (leiste.innerHTML !== html) leiste.innerHTML = html;
 }

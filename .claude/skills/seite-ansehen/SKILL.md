@@ -84,7 +84,7 @@ was nur in einer Kopie anders ist, zeigt `<kennung> --docs <Kopie>`.
 | `--stimmen alt1,e-bass` | diese Stimmen statt je einer pro Art (`keine`: keine Übungsseite) |
 | `--blatt` · `--blatt partitur` | dazu das Notenblatt ohne Stimme |
 | `--seite gesang/` (mehrfach) | dazu diese Seite, Pfad ab `docs/`, mit `?…&…` in Anführungszeichen; ohne `<kennung>` nur diese Seiten |
-| `--nur dunkel,handy` | nur diese Schemata (`hell`, `dunkel`) und Größen (`gross`, `handy`) |
+| `--nur dunkel,handy` | nur diese Schemata (`hell`, `dunkel`) und Größen (`gross`, `handy`; nur wenn genannt `quer` 844×390, `flach` 800×360, `breit` 2080×1100, `klein` 375×667, `querklein` 667×375, `laptop` 1280×800) |
 | `--ziel <Ordner>` | dorthin die Bilder; ohne: ein neuer Ordner im Temp-Verzeichnis |
 
 Die Ausgabe nennt Konsolenfehler, fehlende Dateien, einen fehlenden Block, dann die Pfade der Bilder. Rückgabewert 0: in Ordnung;
