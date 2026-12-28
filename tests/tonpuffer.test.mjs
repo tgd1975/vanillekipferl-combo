@@ -68,7 +68,7 @@ const REGELN_KURZ = { ...PUFFER, einschwingen: 30, takt: 5, ausklang: 0 };
 function klang({ laeuft = true } = {}) {
   const kontexte = [];
   const synth = {
-    bauen(hint, laut = 0.9) {
+    bauen({ latencyHint: hint }, laut = 0.9) {
       const ctx = { ...AUSGABE[hint], hint, state: laeuft || !kontexte.length ? "running" : "suspended", currentTime: 5, zu: false,
         playbackStats: { underrunEvents: 0, underrunDuration: 0 },
         resume: async () => {}, close: async () => { ctx.zu = true; } };
@@ -77,7 +77,7 @@ function klang({ laeuft = true } = {}) {
     },
     nimm(t) { Object.assign(synth, t); },
   };
-  synth.nimm(synth.bauen("interactive"));
+  synth.nimm(synth.bauen({ latencyHint: "interactive" }));
   return { synth, kontexte };
 }
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));

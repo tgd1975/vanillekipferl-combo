@@ -128,7 +128,7 @@ export class Tonpuffer {
       if (rest > 0) await warte(rest);
     }
     try {
-      neu = this.synth.bauen(gross ? this.r.gross : this.r.normal, this.synth.master.gain.value);
+      neu = this.synth.bauen({ latencyHint: gross ? this.r.gross : this.r.normal }, this.synth.master.gain.value);
       if (neu.ctx.state !== "running") await Promise.race([neu.ctx.resume(), warte(1500)]);
       if (neu.ctx.state !== "running") throw new Error(`der neue Kontext läuft nicht (${neu.ctx.state})`);
       if (mikro && !(await mikro.umziehen(neu.ctx))) throw new Error("das Mikrofon zieht nicht mit");

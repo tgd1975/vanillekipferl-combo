@@ -8,14 +8,14 @@ const SY = {
 
   ensure() {
     if (SY.ctx) return;
-    SY.nimm(SY.bauen("interactive"));
+    SY.nimm(SY.bauen({ latencyHint: "interactive" }));
   },
 
   // Ein AudioContext samt dem, was an ihm hängt. `latencyHint` nimmt er nur beim Anlegen: für den größeren Puffer nach
   // Aussetzern baut die Übungsseite einen zweiten und nimmt ihn statt des alten (tonpuffer.js).
-  bauen(latencyHint, laut = 0.9) {
+  bauen(optionen, laut = 0.9) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AC({ latencyHint });
+    const ctx = new AC(optionen);
     const master = ctx.createGain(); master.gain.value = laut; master.connect(ctx.destination);
     const len = ctx.sampleRate * 0.5;
     const noise = ctx.createBuffer(1, len, ctx.sampleRate);
