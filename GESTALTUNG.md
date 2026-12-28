@@ -1,6 +1,6 @@
 # Gestaltung – Vanillekipferl-Combo
 
-Stand: 2026-12-27 (Lagenfarben und Gitarrenhals, 3.5 und 7.8; davor Filmkarte und Filmseite; Schüttelei-Karte am Handy, Tippfläche des Links in der Metazeile; davor Startseite in drei Gruppen mit Inhaltsangabe, Kopfleiste, Daumengröße, Gesangstrainer und Startseite: Konzept Layout, Stufe 1, 2 und 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
+Stand: 2026-12-27 (Hals im Lagentrainer über dem Griffbrett, 7.8; davor Lagenfarben und Gitarrenhals, 3.5 und 7.8; davor Filmkarte und Filmseite; Schüttelei-Karte am Handy, Tippfläche des Links in der Metazeile; davor Startseite in drei Gruppen mit Inhaltsangabe, Kopfleiste, Daumengröße, Gesangstrainer und Startseite: Konzept Layout, Stufe 1, 2 und 4) · gilt für alles unter `docs/` (Startseite, Übungsseite, Gesangstrainer, Mikro-Check, Handbuch)
 
 Diese Richtlinie beschreibt, wie die Seite heute aussieht, und legt fest, wie neue Teile aussehen sollen. Grundlage
 sind die vorhandenen Stylesheets; wo der Bestand von der Richtlinie abweicht, steht das in Abschnitt 13 – dort
@@ -184,10 +184,10 @@ Regeln:
 
 - **Die Lage kommt aus der Kennung:** Heißt eine Stimme oder ein Notenblatt `lage<n>` (in den Lagenstücken `lage0`,
   `lage2`, `lage5`, `lage7`), bekommt die Seite Farbe und Hals der n. Lage. Ein neues Lagenstück muss seine Stimmen so
-  nennen. Im Lagentrainer gilt die gewählte Lage.
+  nennen. Im Lagentrainer gilt für die Kopfleiste die gewählte Lage, für den Hals die des Griffbretts.
 - Farbe nie allein: Der Name der Lage und der Hals stehen immer dabei.
 - Die übrigen Lagen (I, III, IV, VI, VIII–XII) behalten die braune Leiste und Akzent-Kacheln und bekommen nur den Hals.
-  Bei „gemischt“ bleibt die Leiste braun und im Hals ist nichts hervorgehoben.
+  Bei „gemischt“ bleibt die Leiste braun; der Hals im Lagentrainer zeigt die Lage der laufenden Frage.
 - Die Noten bleiben schwarz-weiß, auf dem Notenblatt wird nichts gefärbt. Grün, Orange und Rot bleiben der Rückmeldung.
 
 ## 4 Schrift
@@ -377,8 +377,9 @@ Auf der Übungsseite quer (Höhe unter 500px, Breite ab 600px) steht der Lernpfa
 50px hoch (3px Rand um die 44px-Flächen); „weiter“ und „nochmal“ in der Leiste sind Umriss-Knöpfe in `--kopf-ink`, „weiter ▶“ bleibt der Akzent-Knopf.
 
 **In einer Lage** (Übungsseite einer Stimme oder eines Blatts `lage<n>`, Lagentrainer) ist die ganze Kopfleiste samt
-Schritt-Zeile bzw. Umrandung in der Lagenfarbe (`data-lage`, 3.5), und direkt darunter liegt über die volle Breite der
-Hals (7.8). Er klebt mit der Leiste oben. Beim Notenblatt ohne Stimme steht der Name der Lage als Titel.
+Schritt-Zeile bzw. Umrandung in der Lagenfarbe (`data-lage`, 3.5). Auf der Übungsseite liegt direkt darunter über die volle
+Breite der Hals (7.8) und klebt mit der Leiste oben; beim Notenblatt ohne Stimme steht der Name der Lage als Titel. Im
+Lagentrainer steht der Hals dagegen in der Karte direkt über dem Griffbrett (7.8).
 
 ### 7.4 Rückmeldung am Notenblatt
 
@@ -422,14 +423,29 @@ bis n+3, wie in `griffbrett.js`). Er ist Beiwerk (`aria-hidden`): Die Lage steht
 | Wo | Höhe | Bünde | Zahlen |
 |---|---|---|---|
 | Unter der Kopfleiste der Übungsseite | 18px (quer 12px) | 0–12 | die der Lage, sonst 3, 5, 7, 9, 12 |
-| Unter der Kopfleiste des Lagentrainers | 18px (kleines iPhone hochkant 14px, quer 12px) | 0–15 (reicht bis zur XII. Lage) | ebenso |
+| Lagentrainer, direkt über dem Griffbrett | 18px (Rechner ab 1000px Höhe 22px, kleines iPhone 14px, quer 12px) | 0–15 (reicht bis zur XII. Lage) | ebenso |
 | Kachel der Startseite | 12px, 100px breit | 0–12 | keine |
 | Kachel in der Ansicht „Lagen“ | 8px (kleines iPhone 6px) | 0–15 | keine |
 
-**Quer am Handy** (Höhe unter 500px, Breite ab 600px) hat die Kopfleiste hier keinen Innenabstand oben und unten, die 44px-Flächen
-bleiben. Im Lagentrainer sind Leiste und Hals damit zusammen 56px hoch, so viel wie die Leiste allein – Kreis und Antworten
-behalten ihren Platz auch bei 800×360. Auf der Übungsseite sind es ebenfalls 56px statt 50px; zusammen mit der Leiste unten
-gemessen **105px**. Das ist die bewusste Ausnahme von der 100px-Regel (Abschnitt 10): Der Hals bleibt auch quer im Bild.
+**Im Lagentrainer** (`.brett-hals`) ist der Hals so breit wie die Saiten des Griffbretts darunter (ohne die Spalte der
+Saitennamen) und steht in ihrer Flucht. Darunter die **Lupe** (`.lupe`): zwei 2px-Linien und eine zarte Fläche in der
+Lagenfarbe (ohne Farbe: das Braun der Leiste; dunkel aufgehellt) vom linken und rechten Rand der hellen Bünde zu den Rändern
+des Griffbretts. Der Hals zeigt immer die Lage des Griffbretts, auch bei „gemischt“, und nie die gefragte Stelle; ohne
+Griffbrett („gemischt“ vor und nach der Runde) gibt es ihn nicht. Er lässt sich nicht antippen.
+
+**Höhen:** Die Seite darf durch Hals und Lupe nicht länger werden. Die Lupe ragt 6px in den freien Rand über dem Brett und ist
+im Grundfall genau 6px hoch – beide kosten dann so viel wie der Hals allein. Höher nur, wo Platz ist:
+
+| Bild | Hals | Lupe |
+|---|---|---|
+| Grundfall, auch am Handy hochkant | 18px (kleines iPhone 14px, quer 12px) | 6px |
+| Rechner ab 701px Höhe (ab 761px Breite) | 18px | 14px; die 8px kommen aus den Abständen über der Bühne (`.wrap` oben 10px, Bühne 6px; mit Merkhilfe darüber: Merkhilfe und Bühne je 4px) |
+| Rechner ab 1000px Höhe (ab 761px Breite) | 22px | 22px |
+
+**Quer am Handy** (Höhe unter 500px, Breite ab 600px) hat die Kopfleiste hier und auf der Übungsseite keinen Innenabstand oben
+und unten, die 44px-Flächen bleiben. Im Lagentrainer sind die 12px der Platz für den Hals über dem Griffbrett – Kreis und
+Antworten behalten ihren Platz auch bei 800×360. Auf der Übungsseite sind Leiste und Hals 56px statt 50px; zusammen mit der
+Leiste unten gemessen **105px**. Das ist die bewusste Ausnahme von der 100px-Regel (Abschnitt 10): Der Hals bleibt auch quer im Bild.
 
 ## 8 Symbole
 

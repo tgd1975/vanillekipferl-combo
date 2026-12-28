@@ -1,7 +1,7 @@
 // Lagenfarbe und Gitarrenhals: ein Baustein für Startseite, Übungsseite und Lagentrainer (GESTALTUNG.md 3.5 und 7.8, Farben und
 // Aussehen in ../lage.css). Bei den Stücken steht die Lage in der Kennung der Stimme bzw. des Blatts: `lage<n>` (lage0, lage2,
 // lage5, lage7). Welche Bünde zu einer Lage gehören, sagt griffbrett.js. Ohne Browser bis auf die zwei Helfer am Ende.
-import { FOKUS_LAGEN, MAX_LAGE, lageBuende } from "./griffbrett.js?v=117e8adc";
+import { FOKUS_LAGEN, MAX_LAGE, lageBuende } from "./griffbrett.js?v=100c700b";
 
 export const HALS_BUND = 12;                  // so weit reicht der Hals auf der Übungsseite und auf den Kacheln
 export const HALS_ZAHLEN = [3, 5, 7, 9, 12];   // außerhalb der Lage nur diese Nummern
@@ -33,9 +33,14 @@ export function halsHtml({ lage = null, bis = HALS_BUND, nummern = true } = {}) 
   return `<span class="hals" aria-hidden="true">${s}</span>`;
 }
 
+/** `data-lage` und damit die Lagenfarbe (lage.css) an ein Element, nur bei Lagen mit Farbe; `lage` null = braun. */
+export function faerbeLage(el, lage) {
+  if (hatFarbe(lage)) el.dataset.lage = lage; else delete el.dataset.lage;
+}
+
 /** Kopfleiste (`kopf`: .kopf oder .kopfbereich) und Streifen darunter auf eine Lage stellen; `lage` null = braun, nichts hervorgehoben. */
 export function zeigeLage(kopf, leiste, lage, bis = HALS_BUND) {
-  if (hatFarbe(lage)) kopf.dataset.lage = lage; else delete kopf.dataset.lage;
+  faerbeLage(kopf, lage);
   const html = halsHtml({ lage, bis });
   if (leiste.innerHTML !== html) leiste.innerHTML = html;
 }

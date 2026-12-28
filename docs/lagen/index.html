@@ -5,13 +5,13 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="../js/thema.js?v=117e8adc"></script>
+<script src="../js/thema.js?v=100c700b"></script>
 <title>Lagentrainer · Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="../kopf.css?v=117e8adc">
-<link rel="stylesheet" href="../lage.css?v=117e8adc">
-<link rel="stylesheet" href="lagen.css?v=117e8adc">
-<link rel="stylesheet" href="../medaille.css?v=117e8adc">
-<link rel="stylesheet" href="merkhilfe.css?v=117e8adc">
+<link rel="stylesheet" href="../kopf.css?v=100c700b">
+<link rel="stylesheet" href="../lage.css?v=100c700b">
+<link rel="stylesheet" href="lagen.css?v=100c700b">
+<link rel="stylesheet" href="../medaille.css?v=100c700b">
+<link rel="stylesheet" href="merkhilfe.css?v=100c700b">
 </head>
 <body>
 <div class="kopfbereich" id="kopfbereich">
@@ -21,7 +21,6 @@
   <a href="../handbuch/lagen.html" class="hilfe" target="_blank" rel="noopener" title="Hilfe: Handbuch (öffnet in neuem Tab)" aria-label="Hilfe – Handbuch, öffnet in neuem Tab">?</a>
   <button class="thema-kopf" data-thema-knopf type="button"></button>
 </header>
-<div id="halsleiste" class="halsleiste"></div>
 </div>
 
 <main class="wrap">
@@ -101,6 +100,11 @@
 
     <div class="brettbox">
       <p class="brett-kopf" id="brettKopf"></p>
+      <!-- Der Hals direkt über dem Griffbrett (lagen.js: zeigeHals, richteHals) und darunter die „Lupe“ von den hellen Bünden zum Ausschnitt; nur Anzeige -->
+      <div class="brett-hals" id="brettHals" aria-hidden="true">
+        <div class="brett-hals-streifen" id="halsStreifen"></div>
+        <svg class="lupe" id="lupe" viewBox="0 0 100 10" preserveAspectRatio="none" focusable="false"><polygon></polygon><path></path></svg>
+      </div>
       <div class="griffbrett" id="brett"></div>
     </div>
 
@@ -153,7 +157,7 @@
   </section>
 </main>
 
-<script src="../js/synth.js?v=117e8adc"></script>
-<script type="module" src="lagen.js?v=117e8adc"></script>
+<script src="../js/synth.js?v=100c700b"></script>
+<script type="module" src="lagen.js?v=100c700b"></script>
 </body>
 </html>

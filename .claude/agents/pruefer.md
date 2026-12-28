@@ -89,6 +89,10 @@ was der Auftrag zu bauen und zu prüfen verlangt.
    Neue Dateien unter `docs/`, die andere laden: von `INHALT`, `QUELLEN` und `MUSTER` in `tools/stempel.py` erfasst?
    Neues Verhalten in Erkennung oder Bewertung hat einen Test; keine Toleranz im Test und keine Prüfung in
    `tools/lied.py` gelockert.
+   Ändert er `erkennung.js`, `bewertung.js` oder `zuordnung.js`, steht im Bericht der Block von `tools/trainer-vergleich.mjs`
+   (fehlt er: [sollte]); „schlechter“ ohne Begründung ist ein Befund. Du rechnest nicht alles nach, nur gezielt, was er nicht
+   abdeckt, mit demselben Werkzeug statt eines eigenen Skripts (`--nur`, `--stimme`, `--tempo`, `--seeds`, `--faelle`,
+   `--gruendlich`, `--alle-noten`; im Worktree, es ändert dort nichts).
 4. **Grundsätze:** nichts von fremden Servern, kein Build-Schritt für JavaScript; `docs/js/erkennung.js` und
    `docs/js/bewertung.js` bleiben reine Funktionen ohne Browser; Mikrofon-Fehler nie per `alert`; alter Stand im
    `localStorage` (Schlüssel `vk.…`) bleibt lesbar oder wird still verworfen; `docs/trainer/` leitet weiter auf

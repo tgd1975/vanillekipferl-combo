@@ -243,6 +243,29 @@ antwortet in Sekunden, und die Übernahme wiederholt nichts, was `main` nicht ve
 prüft es neu. `VK_NUR` und die anderen `VK_`-Variablen reicht sie an die Läufe nicht weiter. Die Action des privaten Repos setzt
 `VK_NUR` nie.
 
+**Vorher/nachher** – ändert sich Erkennung, Bewertung oder Zuordnung, zeigt ein Befehl, was das für jede Stimme jedes Stücks heißt:
+
+```sh
+node tools/trainer-vergleich.mjs                                   # Merge-Basis mit main gegen den Arbeitsstand
+node tools/trainer-vergleich.mjs --von <Commit> --bis <Commit>     # beliebige Fassungen
+node tools/trainer-vergleich.mjs --nur milonga --stimme gitarre --tempo 0.7,1 --faelle rein,klingend --seeds 1,2,3 --alle-noten
+```
+
+Jede Stimme geht mit künstlichen Aufnahmen (`tests/klang.mjs`) durch beide Fassungen, eingestellt wie auf der Übungsseite, und
+wird Note für Note verglichen. Voreinstellung: Tempo 0,5× bis 1,6× (die Enden des Reglers), abgedämpft und liegende Saiten,
+mehrere Zufallsreihen (mehr für Stimmen mit Zweiklängen oder dichten Anschlägen), falsche, ausgelassene und verspätete Töne, die
+ganze Aufnahme verschoben, falscher Zweiklang; bei Stücken über 45 Sekunden nimmt jede Aufnahme reihum nur einen Abschnitt von
+rund 20 Sekunden – richtig gespielt wird im Originaltempo jeder Abschnitt, die anderen Fälle hört jeweils nur ein Teil des
+Stücks. `--gruendlich` nimmt ein Vielfaches davon, immer das ganze Stück – über alle Stücke dauert das rund zehnmal so lang,
+also besser mit `--nur`. „Schlechter“ heißt: weiter weg vom richtigen Urteil – auch ein falscher Ton, der auf einmal grün ist.
+Rückgabe 0 nichts schlechter (Besseres und anders Benanntes steht dabei), 1 etwas schlechter, 2 nicht prüfbar (ein Stück oder
+eine Stimme ging nicht; sie werden genannt, ebenso Stimmen, für die `--faelle` keinen Fall lässt). Geschützte Stücke baut es aus
+den Quellen des privaten Repos (`--privat`, Vorgabe `../vanillekipferl-combo-privat`) mit einem Probe-Passwort und merkt sie
+verschlüsselt unter `~/.cache/vanillekipferl-combo/trainer-vergleich/`; das echte Passwort braucht es nicht. Die Noten sind für
+beide Fassungen dieselben (die von heute). Es rechnet auf allen Kernen bis auf zwei, mit `nice`, und steht bei großen Läufen wie
+die schweren an der Sperre an. Sind Erkennung und Bewertung in beiden Fassungen gleich, ist es sofort fertig (`--trotzdem`
+rechnet dennoch).
+
 Schwellen aus dem laufend nachgeführten Grundrauschen (`Analysator`): die Tonhöhensuche beginnt ab dem 1,6-fachen (`tonGate`, mindestens 0,0005),
 Einsätze brauchen das 2,5-fache (`gate`); Ampel und Pegelbalken nehmen `hoerGate`, der Mikro-Check „Ich höre dich“ das Dreifache (`hoerSchwelle`).
 Die Rauschschätzung steigt nur, wenn es lange nirgends leiser war (ohne Tonhöhe 5 s, mit Tonhöhe 20 s; digitale Stille zählt nie); Tests für leisen
@@ -337,10 +360,11 @@ Farben, Schrift, Bausteine, Hell/Dunkel, Handy-Layout und Textregeln der Seite: 
 samt Abweichungen im Bestand (G-1 bis G-10; G-1 bis G-5, G-7 und G-8 behoben, Letzteres soweit es Kontrast betrifft) und einer Prüfliste für jede sichtbare Änderung.
 **Lagenfarben und Hals:** Die Lagenübungen und der Lagentrainer zeigen je Lage eine Farbe (0. petrol, II. blau, V. violett,
 VII. beere) und einen schmalen Gitarrenhals, auf dem die Bünde der Lage hell sind – auf den Kacheln der Startseite, unter der
-Kopfleiste der Übungsseite und im Lagentrainer (`docs/lage.css`, `docs/js/hals.js`, GESTALTUNG.md 3.5 und 7.8). Die Lage kommt aus
+Kopfleiste der Übungsseite und im Lagentrainer direkt über dem Griffbrett, so breit wie dieses und mit zwei feinen Linien von den
+hellen Bünden zu seinen Rändern; wo kein Griffbrett steht, ist auch kein Hals (`docs/lage.css`, `docs/js/hals.js`, GESTALTUNG.md 3.5 und 7.8). Die Lage kommt aus
 der Kennung: Stimme und Notenblatt eines Lagenstücks heißen `lage<n>` (`lage0`, `lage2`, `lage5`, `lage7`); ein neues muss seine
 Stimmen so nennen.
-Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt (`--geaendert`: nur die vom Diff berührten Seiten; eine abgelaufene Wartezeit wird einmal allein wiederholt). Die Layout-Prüfung misst mehrere Zustände gleichzeitig, jeden in einem eigenen Kontext, und gibt sie in fester Reihenfolge aus. Bildschirmfotos macht `node tools/bilder.cjs <kennung>`: Startseite, Block des Stücks und je eine Stimme jeder Art, hell und dunkel, groß und am Handy (Skill `seite-ansehen`); `node tools/bilder.cjs --geaendert` fotografiert stattdessen nur die Seiten, die der Diff gegen `main` unter `docs/` berührt; `--nur quer` bzw. `--nur flach` macht sie dazu am Handy quer (844×390 bzw. 800×360). Jeder Aufruf legt je Schema einen Bogen mit allen Bildern an (`bogen-hell.png`, `bogen-dunkel.png`). Wie die beiden Prüfskripte sucht es Playwright und Chrome selbst (`tools/browser.cjs`; Playwright über `NODE_PATH`, sonst im Zwischenspeicher von `npx`); fehlt Playwright: `npx --yes playwright-core --version`. Die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs`. Die Startseite zeigt je Stück einen Block (vom Werkzeug erzeugt, neuestes Jahr offen, frühere Jahre unter „Frühere Jahre“) und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/erledigt/layout.md`](konzept/erledigt/layout.md), Skill `seite-ansehen`.
+Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (44px, auch die Tippfläche der Streifen über den Notenzeilen) misst `tools/layout-pruefen.cjs`, auch dass auf der Startseite „weiter üben“ bzw. die erste Kachelreihe im ersten Bild liegt (`--geaendert`: nur die vom Diff berührten Seiten; eine abgelaufene Wartezeit wird einmal allein wiederholt). Die Layout-Prüfung misst mehrere Zustände gleichzeitig, jeden in einem eigenen Kontext, und gibt sie in fester Reihenfolge aus. Bildschirmfotos macht `node tools/bilder.cjs <kennung>`: Startseite, Block des Stücks und je eine Stimme jeder Art, hell und dunkel, groß und am Handy (Skill `seite-ansehen`); `node tools/bilder.cjs --geaendert` fotografiert stattdessen nur die Seiten, die der Diff gegen `main` unter `docs/` berührt; `--nur quer` bzw. `--nur flach` macht sie dazu am Handy quer (844×390 bzw. 800×360). `breit` (2080×1100), `klein` (375×667), `querklein` (667×375) und `laptop` (1280×800) sind weitere Größen für `--nur`. Jeder Aufruf legt je Schema einen Bogen mit allen Bildern an (`bogen-hell.png`, `bogen-dunkel.png`). Wie die beiden Prüfskripte sucht es Playwright und Chrome selbst (`tools/browser.cjs`; Playwright über `NODE_PATH`, sonst im Zwischenspeicher von `npx`); fehlt Playwright: `npx --yes playwright-core --version`. Die Übungsseite quer (eine Zeile Kopf plus Lernpfad, `viewer.css`) und die Streifen (`streifen.js`) prüft `tests/quer.test.mjs`. Die Startseite zeigt je Stück einen Block (vom Werkzeug erzeugt, neuestes Jahr offen, frühere Jahre unter „Frühere Jahre“) und, nach dem letzten Üben, die Karte „weiter üben“ (Schlüssel `vk.zuletzt`, `docs/js/kurs.js`). Konzept [`konzept/erledigt/layout.md`](konzept/erledigt/layout.md), Skill `seite-ansehen`.
 `tests/kontrast.test.mjs` prüft Kontrastpaare der Stylesheets (Konzept [`konzept/erledigt/kontrast.md`](konzept/erledigt/kontrast.md)).
 
 ## Konzepte

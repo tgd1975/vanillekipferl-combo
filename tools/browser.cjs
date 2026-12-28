@@ -3,7 +3,7 @@
  * tools/tests.mjs benutzt). Das Projekt hat kein package.json – der Treiber (playwright-core, für Firefox puppeteer-core)
  * kommt von außerhalb und wird hier nie installiert. */
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os");
-const { spawnSync } = require("child_process");
+const { spawn, spawnSync } = require("child_process");
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".pdf": "application/pdf", ".wav": "audio/wav" };
@@ -92,8 +92,36 @@ function sperreNehmen(was, datei = SPERRE) {
     if (r.status !== 0) { console.error("ohne Sperre: Warten mit flock ging nicht"); return; }
     console.error(`frei – jetzt läuft: ${was}`);   // ab hier zählt die Zeitgrenze der Schranke
   }
-  fs.ftruncateSync(fd);
-  fs.writeSync(fd, `${was} in ${path.resolve(__dirname, "..")}`);   // nur für die Zeile der Wartenden
+  beschriften(fd, was);
 }
 
-module.exports = { server, lade, npxTreffer, starteChrome, sperreNehmen, Fehlt };
+// nur für die Zeile der Wartenden
+function beschriften(fd, was) {
+  fs.ftruncateSync(fd);
+  fs.writeSync(fd, `${was} in ${path.resolve(__dirname, "..")}`);
+}
+
+/** Dieselbe Sperre, aber ohne die Ereignisschleife anzuhalten: Signal-Handler wirken auch während des Wartens. */
+async function sperreAbwarten(was, datei = SPERRE) {
+  const fd = fs.openSync(datei, "a+");
+  const flock = (...angaben) => new Promise((fertig) => {
+    const k = spawn("flock", [...angaben, "3"], { stdio: ["ignore", "ignore", "inherit", fd] });
+    const mit = () => k.kill();   // endet dieser Prozess beim Warten, stellt sich flock nicht weiter an
+    process.once("exit", mit);
+    const ende = (r) => { process.off("exit", mit); fertig(r); };
+    k.on("error", (error) => ende({ error }));
+    k.on("close", (status) => ende({ status }));
+  });
+  let r = await flock("--nonblock");
+  if (r.error) { console.error(`ohne Sperre: flock lässt sich nicht starten (${r.error.code})`); return; }
+  if (r.status !== 0) {
+    const wer = fs.readFileSync(datei, "utf8").trim();
+    console.error(`wartet auf einen anderen schweren Lauf${wer ? ` (${wer})` : ""} …`);
+    r = await flock();
+    if (r.status !== 0) { console.error("ohne Sperre: Warten mit flock ging nicht"); return; }
+    console.error(`frei – jetzt läuft: ${was}`);
+  }
+  beschriften(fd, was);
+}
+
+module.exports = { server, lade, npxTreffer, starteChrome, sperreNehmen, sperreAbwarten, Fehlt };

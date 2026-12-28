@@ -1,7 +1,7 @@
 // Lagentrainer: das Griffbrett als SVG zeichnen – für das Spielbrett (lagen.js) und das beschriftete Brett der Merkhilfe (merkhilfe-kasten.js, E-33).
 // Reine Zeichenfunktionen ohne Zustand der Seite: Stimmung, Lage, Maße und Markierungen kommen als Parameter; heraus kommt eine SVG-Zeichenfolge.
 // Die Farben stehen in lagen.css (Klassen unter `.griffbrett`), damit Hell und Dunkel ohne Neuzeichnen wechseln.
-import * as G from "../js/griffbrett.js?v=117e8adc";
+import * as G from "../js/griffbrett.js?v=100c700b";
 
 export const OBEN = 6, UNTEN = 22, LINKS = 48, RAND = 6;
 export const html = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -34,6 +34,10 @@ export function markeSvg(m, cx, cy, zeile, zelle = 0) {
     s += `<circle class="zeichen" cx="${cx + r - 3}" cy="${cy - r + 3}" r="${z}"/><text class="zeichen" style="font-size:${Math.round(z * 1.4)}px" x="${cx + r - 3}" y="${cy - r + 4}">${m.art === "richtig" ? "✓" : "✗"}</text>`;
   return s;
 }
+
+// Die Lage, die Griffbrett und Hals darüber zeigen (lagen.js): die gewählte, bei „gemischt“ die der laufenden Frage; null = es gibt kein
+// Griffbrett („gemischt“ im Startbild und nach der Runde), dann gibt es auch keinen Hals
+export const brettLageVon = (lage, phase, frage) => (lage !== G.GEMISCHT ? lage : phase === "bereit" || phase === "ende" || !frage ? null : frage.lage);
 
 // Das Griffbrett einer Lage. `marken`: Map „saite.bund“ → { art, text }; `tippbar`: jede Stelle ist eine Tippfläche (Spielbrett);
 // `beschreibung`: der Text für Screenreader („Gitarre“, „Ukulele hohes g“)
