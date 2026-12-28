@@ -44,11 +44,11 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Lagenübungen
 
-- [ ] TD-128 - **Griffhilfe im Trainer:** bei den Lagenübungen (Morgengruß & Co.) ein aufklappbarer Kasten mit den Griffen von Seite 2 des PDFs für die gewählte Lage, wie die Merkhilfe im Lagentrainer (Zweig lagen-griffhilfe) – Wunsch vom 2026-12-27. *(Tonanzeige und Griffhilfen)*
-- [ ] TD-129 - **Gehörter Ton:** bei den Lagenübungen zuschaltbar, welchen Ton der Trainer gerade erkannt hat (a, a', c …), auch ohne Aufnahme – hilft beim Erarbeiten (Zweig lagen-griffhilfe). *(Tonanzeige und Griffhilfen)*
 
 ## Erledigt
 
+- [x] TD-128 - **Griffhilfe bei den Lagenübungen:** aufklappbar auf der Übungsseite, mit dem Griffbrett der Lage und Ton / Saite / Bund / Finger von Seite 2 des PDFs (Zweig lagen-griffhilfe). [2026-12-28]
+- [x] TD-129 - **Gehörter Ton bei den Lagenübungen:** zum Dazuschalten, zeigt groß den zuletzt erkannten Ton, mit und ohne Aufnahme (Zweig lagen-griffhilfe). [2026-12-28]
 - [x] TD-126 - **Hals beim Griffbrett:** im Lagentrainer steht der Gitarrenhals direkt über dem Griffbrett statt unter der Kopfleiste, mit Linien von den hellen Bünden zum Ausschnitt; oben bleibt die Lagenfarbe, bei „gemischt“ zeigt der Hals die Lage der Frage (Zweig hals-beim-griffbrett). [2026-12-28]
 - [x] TD-124 - **Vergleichswerkzeug für den Trainer:** `node tools/trainer-vergleich.mjs` schickt jede Stimme jedes Stücks mit künstlichen Aufnahmen durch die Bewertung vorher und nachher und nennt Note für Note, was schlechter wurde (Zweig trainer-vergleich). [2026-12-28]
 - [x] TD-121 - **Frühere Jahre in der Inhaltsangabe:** Stücke früherer Jahre stehen oben unter „Stücke“ unter der Zwischenüberschrift „Frühere Jahre“ mit Jahr; ein Tipp klappt sie auf und springt hin (Zweig fruehere-im-index). [2026-12-28]

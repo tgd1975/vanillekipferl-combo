@@ -7,7 +7,7 @@
 //   { art: "block", id, nr, t0, daten }   →   { art: "punkte", nr, punkte, noise }
 //   { art: "bereich", id, range }
 //   { art: "weg", id }
-import { Analysator, kammerton, setzeKammerton } from "./erkennung.js?v=100c700b";
+import { Analysator, kammerton, setzeKammerton } from "./erkennung.js?v=8a0cf5a0";
 
 export function anlegen({ sr, range = null, noise, deckel = Infinity, fluss = false, akkorde = false }) {
   const a = new Analysator({ sr, range });

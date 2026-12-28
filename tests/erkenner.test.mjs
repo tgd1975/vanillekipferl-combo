@@ -299,6 +299,10 @@ test("die Seiten: pagehide rechnet sofort, die Anzeige des Gesangstrainers zähl
   assert.match(g, /basis: rec \? rec\.basis : 0/);
   assert.match(g, /t: L\.basis \+ Math\.max\(0, f\.t - L\.tStart\)/);
   assert.match(v, /gehoert\(L\) && !bisZumEndeGehoert\(L\.stand, L\.standLetzter, L\.to, L\.spw\)/);
+  // „Gehörter Ton“ (Lagenübungen): ob der Trainer selbst klang, gilt für die Zeit des Blocks, nicht für die seines Messpunkts
+  assert.match(v, /V\.ana\.feed\(d, t, \{ L: mit \? L : null, stumm: V\.gehoert\?\.stumm\(\) \}\)/);
+  assert.match(v, /V\.gehoert\?\.hoere\(f, stumm\); if \(L\) L\.frames\.push\(f\);/);
+  assert.match(lies("viewer/gehoert.js"), /hoere\(f, stumm\) \{[^}]*stand = stumm \?/);
   // „Streifen löschen“ während einer ausstehenden Wertung: Sterne zählen, gezeigt und gemerkt wird nichts
   assert.match(v, /if \(lage\.loesch !== V\.loeschNr\) \{ nurZaehlen\(L, lage\); return; \}/);
   assert.match(v, /V\.roh = null; V\.loeschNr\+\+;/);

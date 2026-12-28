@@ -6,12 +6,12 @@
 // (Kacheln mit Sternen), Mein Griffbrett (die Karte). Stufe 7: Zeitbonus-Balken (E-29), Punkte am Ende aufgeschlüsselt, die Antwortknöpfe bei „Benennen“
 // im Notenkreis (E-30, E-31) oder als Tasten, keine Frage doppelt in einer Runde (E-32), das beschriftete Brett in der Merkhilfe (E-33).
 /* global SY */
-import * as G from "../js/griffbrett.js?v=100c700b";
-import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=100c700b";
-import { brettSvg, brettLageVon, markeSvg, geometrie, key, html, LINKS, OBEN, UNTEN } from "./brett.js?v=100c700b";
-import * as A from "../js/abzeichen.js?v=100c700b";
-import { feldEl } from "../js/medaille.js?v=100c700b";
-import { halsHtml, faerbeLage } from "../js/hals.js?v=100c700b";
+import * as G from "../js/griffbrett.js?v=8a0cf5a0";
+import { merkhilfeKasten } from "./merkhilfe-kasten.js?v=8a0cf5a0";
+import { brettSvg, brettLageVon, markeSvg, geometrie, key, html, LINKS, OBEN, UNTEN } from "./brett.js?v=8a0cf5a0";
+import * as A from "../js/abzeichen.js?v=8a0cf5a0";
+import { feldEl } from "../js/medaille.js?v=8a0cf5a0";
+import { halsHtml, faerbeLage } from "../js/hals.js?v=8a0cf5a0";
 
 const LAGEN_ANGEBOT = [...G.ALLE_LAGEN, G.GEMISCHT];   // alles frei wählbar (E-5); „gemischt“ fragt in allen Lagen mit einem Stern
 const PAUSE = 1100;                     // Millisekunden bis zur nächsten Frage nach einer richtigen Antwort
