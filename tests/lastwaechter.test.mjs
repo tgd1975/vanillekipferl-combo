@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Lastwaechter, GRENZEN, VOLL, SPARSAM, NOETIG, auswertenBis, rollen, wechselText, KURVE_MS, SPARSAM_TAKT } from "../docs/js/lastwaechter.js";
-import { NACHLAUF, gehoert, offen, nachholen } from "../docs/js/nachlauf.js";
+import { NACHLAUF, endeGehoert, offen, nachholen } from "../docs/js/nachlauf.js";
 import { Analysator, rangeFor } from "../docs/js/erkennung.js";
 import { bewerte, zielNoten, rauschdeckel, flussFuer, akkordeFuer } from "../docs/js/bewertung.js";
 import { render, klangFuer, zufall } from "./klang.mjs";
@@ -204,7 +204,7 @@ function lauf(part, punkte, { stufe, spw, to, bild = 0.0167, verzug = 0.05 }) {
   const from = 0, songZeit = (sec) => (sec - VORNE) / spw;
   const werte = (bis, live, stand, letzter) => bewerte(part, frames, { from, to: bis, spw, barLength: song.barLength, pickup: song.pickup || 0,
     beatLength: song.beatLength, laenge: song.length, klicks: [], zuSong: songZeit,
-    laufend: bis < to - 1e-9 || (live && !gehoert(stand, letzter, to, spw)) });
+    laufend: bis < to - 1e-9 || (live && !endeGehoert(stand, letzter, to, spw)) });
   const frames = [];
   let ix = 0, stand, standBis, standLetzter, lastEval = -Infinity, auswertungen = 0;
   const letzter = () => (frames.length ? songZeit(frames.at(-1).tl) : -Infinity);

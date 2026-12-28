@@ -1,7 +1,7 @@
 // Lagentrainer: das Griffbrett als SVG zeichnen – für das Spielbrett (lagen.js) und das beschriftete Brett der Merkhilfe (merkhilfe-kasten.js, E-33).
 // Reine Zeichenfunktionen ohne Zustand der Seite: Stimmung, Lage, Maße und Markierungen kommen als Parameter; heraus kommt eine SVG-Zeichenfolge.
 // Die Farben stehen in lagen.css (Klassen unter `.griffbrett`), damit Hell und Dunkel ohne Neuzeichnen wechseln.
-import * as G from "../js/griffbrett.js?v=100c700b";
+import * as G from "../js/griffbrett.js?v=f369a737";
 
 export const OBEN = 6, UNTEN = 22, LINKS = 48, RAND = 6;
 export const html = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -9,10 +9,14 @@ const DICKE = [1, 1.3, 1.7, 2.2, 2.7, 3.2];   // Saitenstärke, Saite 1 bis 6 (G
 const dicke = (stimmung, saite) => (stimmung.id === "e-bass" ? DICKE[saite + 1] : DICKE[saite - 1]);
 export const key = (s) => `${s.saite}.${s.bund}`;
 
-// Die Maße: Spalten (in der 0. Lage fünf: die leeren Saiten und Bund 1–4), Breite einer Zelle (44 bis `zelleMax`), Höhe einer Zeile
-export function geometrie({ breite, lage, zeile, saiten, zelleMax = 96 }) {
-  const { von, leer } = G.lageBuende(lage);
-  const spalten = leer ? 5 : 4;
+// Die Maße: Spalten (in der 0. Lage fünf: die leeren Saiten und Bund 1–4), Breite einer Zelle (44 bis `zelleMax`), Höhe einer Zeile.
+// `weit`: Bünde, die auch zu sehen sein müssen (Griffhilfe der Übungsseite: eine Streckung über die Lage hinaus) – dann hat der
+// Ausschnitt entsprechend mehr Spalten; ohne sie bleibt er der der Lage
+export function geometrie({ breite, lage, zeile, saiten, zelleMax = 96, weit = [] }) {
+  let { von, bis, leer } = G.lageBuende(lage);
+  for (const b of weit) { if (b === 0) leer = true; else { von = Math.min(von, b); bis = Math.max(bis, b); } }
+  if (leer) von = 1;
+  const spalten = bis - von + 1 + (leer ? 1 : 0);
   const zelle = Math.max(44, Math.min(zelleMax, (breite - LINKS - RAND) / spalten));
   const bund = (i) => (leer ? i : von + i);                 // Bund der Spalte i (in der 0. Lage ist Spalte 0 die leere Saite)
   const mitteX = (i) => LINKS + (i + 0.5) * zelle;
@@ -41,8 +45,8 @@ export const brettLageVon = (lage, phase, frage) => (lage !== G.GEMISCHT ? lage 
 
 // Das Griffbrett einer Lage. `marken`: Map „saite.bund“ → { art, text }; `tippbar`: jede Stelle ist eine Tippfläche (Spielbrett);
 // `beschreibung`: der Text für Screenreader („Gitarre“, „Ukulele hohes g“)
-export function brettSvg({ lage, stimmung = G.GITARRE, breite, zeile, marken = new Map(), tippbar = false, beschreibung = "", zelleMax = 96, zusatz = "" }) {
-  const n = stimmung.saiten.length, g = geometrie({ breite, lage, zeile, saiten: n, zelleMax });
+export function brettSvg({ lage, stimmung = G.GITARRE, breite, zeile, marken = new Map(), tippbar = false, beschreibung = "", zelleMax = 96, zusatz = "", weit = [] }) {
+  const n = stimmung.saiten.length, g = geometrie({ breite, lage, zeile, saiten: n, zelleMax, weit });
   const { von, leer, spalten, zelle } = g, xEnde = LINKS + spalten * zelle;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${g.w}" height="${g.h}" viewBox="0 0 ${g.w} ${g.h}" role="group" aria-label="Griffbrett ${html(beschreibung)}, ${html(G.lageUeberschrift(lage))}${html(zusatz)}">`;
   // Punkteinlagen (hinter allem), Doppelpunkt bei 12

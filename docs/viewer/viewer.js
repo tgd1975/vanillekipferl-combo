@@ -6,29 +6,32 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=100c700b";
-import { Erkennerdienst } from "../js/erkenner.js";
+import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=f369a737";
+import { Erkennerdienst } from "../js/erkenner.js?v=f369a737";
 import { Lastwaechter, wechselText, auswertenBis, rollen, NOETIG } from "../js/lastwaechter.js";
-import { NACHLAUF, gehoert, offen, nachholen } from "../js/nachlauf.js";
-import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText } from "../js/bewertung.js?v=100c700b";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=100c700b";
-import { mikroCheck } from "../js/mikrocheck.js?v=100c700b";
-import { wachHalter } from "../js/wach.js?v=100c700b";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=100c700b";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=100c700b";
-import * as A from "../js/abzeichen.js?v=100c700b";
-import * as K from "../js/kurs.js?v=100c700b";
-import * as TP from "../js/tempi.js?v=100c700b";
-import { tempoWahl } from "./tempowahl.js?v=100c700b";
-import * as WD from "../js/wiedergabe.js?v=100c700b";
-import * as ST from "./streifen.js?v=100c700b";
-import * as U from "../js/uebung.js?v=100c700b";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=100c700b";
-import * as L from "../js/liste.js?v=100c700b";
-import * as S from "../js/schutz.js?v=100c700b";
-import { abfrage } from "../js/schutzabfrage.js?v=100c700b";
-import { lageAus, zeigeLage } from "../js/hals.js?v=100c700b";
-import { lageName } from "../js/griffbrett.js?v=100c700b";
+import { NACHLAUF, endeGehoert, offen, nachholen } from "../js/nachlauf.js";
+import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText } from "../js/bewertung.js?v=f369a737";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=f369a737";
+import { mikroCheck } from "../js/mikrocheck.js?v=f369a737";
+import { wachHalter } from "../js/wach.js?v=f369a737";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=f369a737";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=f369a737";
+import * as A from "../js/abzeichen.js?v=f369a737";
+import * as K from "../js/kurs.js?v=f369a737";
+import * as TP from "../js/tempi.js?v=f369a737";
+import { tempoWahl } from "./tempowahl.js?v=f369a737";
+import * as WD from "../js/wiedergabe.js?v=f369a737";
+import * as ST from "./streifen.js?v=f369a737";
+import * as U from "../js/uebung.js?v=f369a737";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=f369a737";
+import * as L from "../js/liste.js?v=f369a737";
+import * as S from "../js/schutz.js?v=f369a737";
+import { abfrage } from "../js/schutzabfrage.js?v=f369a737";
+import { lageAus, zeigeLage } from "../js/hals.js?v=f369a737";
+import { lageName } from "../js/griffbrett.js?v=f369a737";
+import { griffhilfe } from "./griffhilfe.js?v=f369a737";
+import { gehoerterTon } from "./gehoert.js?v=f369a737";
+import { trainerKlingt } from "../js/tonanzeige.js?v=f369a737";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -57,6 +60,7 @@ const V = {
   mik: null, ana: null, offBlock: null,
   neuNr: 0,                // zählt neue Aufnahmen und Schrittwechsel: eine spätere Wertung zeigt sich dann nicht mehr (werten)
   loeschNr: 0,             // zählt „Streifen löschen“: eine spätere Wertung bringt dann weder Streifen noch Zusammenfassung zurück
+  gehoert: null,           // Anzeige „Gehörter Ton“ (nur Lagenübungen, gehoert.js)
   aufn: { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] },
   roh: null,               // letzte Aufnahme (Abtastwerte) zum Anhören
   wahl: null,              // Schleife: 0 = Anfangstakt antippen, Zahl = Anfang gewählt
@@ -88,6 +92,22 @@ function zeigeHals(kennung) {
   leiste.hidden = lage === null;
   kopfbereich.classList.toggle("mit-hals", lage !== null);
   return lage;
+}
+
+// Unter der Kopfleiste einer Lagenübung mit Stimme: die Griffhilfe (griffhilfe.js) und der gehörte Ton (gehoert.js). Ändert
+// die Zeile ihre Höhe, richtet sich das Blatt danach (kopfGeaendert)
+function lagenZeile() {
+  if (!V.part || lageAus(V.part.id) === null) return;
+  const zeile = $("lagenhilfe");
+  zeile.hidden = false;
+  griffhilfe(zeile, V.part);
+  V.gehoert = gehoerterTon(zeile, {
+    offen: () => !!(V.mik && V.mik.offen && SY.ctx.state === "running"),
+    oeffnen: () => { SY.ensure(); SY.ctx.resume(); if (!(V.mik && V.mik.offen)) micEin(false); },
+    klingt: () => !!V.lauf && trainerKlingt(V.lauf, kopfhoerer(), SY.ctx.currentTime),
+  });
+  let hoehe = null;
+  new ResizeObserver(() => { const h = zeile.offsetHeight; if (hoehe !== null && h !== hoehe) kopfGeaendert(); hoehe = h; }).observe(zeile);
 }
 
 // ------------------------------------------------------------------ Start
@@ -136,6 +156,7 @@ async function init() {
   sel.value = q.get("sheet") || (eigen ? eigen.id : store.get("sheet", "partitur"));
   if (!V.song.sheets.some((s) => s.id === sel.value)) sel.value = V.song.sheets[0].id;
   kopfSetzen();
+  lagenZeile();
 
   const pk = V.part ? V.part.id : "-";
   V.tempo = store.get("tempo", V.song.tempo, pk);
@@ -361,6 +382,16 @@ function platzUnten() {
   const r = s.el.getBoundingClientRect();
   const ziel = window.scrollY + r.top + ((s.oben === undefined ? s.top : s.oben) - 0.008) * seitenBreite(s.el) - document.querySelector(".kopfbereich").getBoundingClientRect().bottom - ZEILE_RAND;
   sp.style.height = `${Math.max(0, Math.ceil(ziel + window.innerHeight - inhalt))}px`;
+}
+
+// Der Kopfbereich ist höher oder niedriger geworden: Platz unten neu, und die aktuelle Notenzeile bleibt ganz zu sehen
+function kopfGeaendert() {
+  platzUnten();
+  const s = systemAt(V.pos); if (!s) return;
+  const r = s.el.getBoundingClientRect(), W = seitenBreite(s.el);
+  const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
+  const unten = window.innerHeight - (LEISTE_UNTEN.matches ? document.querySelector(".randleiste").offsetHeight : 0);
+  if (r.top + (zeilenOben(s) - 0.008) * W < oben || r.top + (s.unten ?? s.bottom) * W > unten) rolleZu(s);
 }
 
 const systemAt = (t) => { let s = null; for (const x of V.systems) if (x.t0 <= t + 1e-9) s = x; return s; };
@@ -836,13 +867,14 @@ function verbinden() {
     deckel: rauschdeckel(V.part, e.noise || 0.002),   // nur Stimmen mit klingendem Ton unter dem nächsten (Konzept E-10)
     fluss: flussFuer(V.part),                        // nur Stimmen mit dichten Anschlägen über klingendem Ton (Sechzehntel)
     akkorde: akkordeFuer(V.part),                    // Stimmen mit Zweiklängen: die Töne je Anschlag
-  }, (f, L) => { if (L) L.frames.push(f); });         // zum Lauf, der beim Übergeben des Blocks lief – auch wenn er schon zu Ende ist
+  }, (f, { L, stumm }) => { V.gehoert?.hoere(f, stumm); if (L) L.frames.push(f); });   // L: der Lauf beim Übergeben des Blocks, auch wenn er schon zu Ende ist
   if (V.offBlock) V.offBlock();
   V.offBlock = V.mik.onBlock((d, t) => {
     const L = V.lauf;
     const mit = L && L.art === "rec" && t >= L.T0 - L.vorlauf - 0.1;   // ab dem Einzählen, ohne den Anfangston
     if (mit) L.roh.push({ t, d: new Float32Array(d) });
-    const nr = V.ana.feed(d, t, mit ? L : null);
+    // `stumm`: klang beim Übergeben der Trainer selbst? Der Messpunkt kommt später, da wäre er schon verklungen
+    const nr = V.ana.feed(d, t, { L: mit ? L : null, stumm: V.gehoert?.stumm() });
     if (mit) L.bisBlock = nr;                    // bis dahin wartet die Wertung
   });
 }
@@ -1158,7 +1190,7 @@ function auswerten(L, bis, live = false) {
   const r = bewerte(V.part, L.frames, { from: L.from, to: bis, spw: L.spw, barLength: V.song.barLength, pickup: V.song.pickup || 0,
     beatLength: V.song.beatLength, laenge: V.song.length, klicks,
     // solange die Messpunkte bis ans Ende noch unterwegs sind, gilt die Aufnahme als laufend: nichts springt um
-    laufend: bis < L.to - 1e-9 || (live && !gehoert(L.stand, letzterMesspunkt(L), L.to, L.spw)), zuSong });
+    laufend: bis < L.to - 1e-9 || (live && !endeGehoert(L.stand, letzterMesspunkt(L), L.to, L.spw)), zuSong });
   // Bereich dieser Aufnahme ersetzen, der Rest bleibt stehen
   const A = V.aufn;
   const inL = (t) => t >= L.from - 1e-6 && t < L.to - 1e-6;
