@@ -9,7 +9,7 @@
 // schnellste „tempo“ (beide wie vor der Einstellung – gespeicherte Sterne gelten weiter), die dazwischen „mittel1“ bis „mittel3“. Bei nur einem
 // Tempo gibt es nur „tempo“. Wird die Zahl kleiner, bleiben die Ergebnisse der übrigen gespeichert und sind ausgeblendet.
 
-import { tempoBereich } from "./uebung.js?v=8a0cf5a0";
+import { tempoBereich } from "./uebung.js?v=f369a737";
 
 export const MAX = 5;
 export const KEY = "vk.tempi.";
