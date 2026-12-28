@@ -35,7 +35,9 @@
 .kopf-titel .last-hinweis { font-weight: 600; font-size: .8rem; margin-left: 10px; color: var(--kopf-akz); }
 .kopf-titel .last-hinweis[hidden] { display: none; }
 @media (min-width: 600px) and (min-height: 501px) { .kopf-titel.last small { display: none; } }
-@media (max-width: 599px) { .kopf-titel .last-hinweis { display: block; margin: 0; font-size: .7rem; line-height: 1.1; } }
+/* Am Handy (hochkant und quer) ist neben den Knöpfen wenig Platz: der Hinweis steht klein unter dem Namen, wenn nötig
+ * zweizeilig; die Leiste bleibt gleich hoch */
+@media (max-width: 599px), (max-height: 500px) { .kopf-titel .last-hinweis { display: block; margin: 0; font-size: .65rem; line-height: 1.05; white-space: normal; } }
 
 /* Hell/Dunkel: thema.js legt kurze Form (Symbol) und lange Form (Symbol und Wort) hinein; am Handy zählt nur das Symbol */
 .thema-kopf .t-kurz { display: none; }

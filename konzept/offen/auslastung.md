@@ -1,6 +1,6 @@
 # Konzept: Trainer bei ausgelastetem Rechner
 
-Stand: 2026-12-28 · Status: **in Umsetzung (Stufe 1 von 3 umgesetzt)** · betrifft `docs/viewer/`, `docs/gesang/`, `docs/js/`
+Stand: 2026-12-28 · Status: **in Umsetzung (Stufe 1 und 2 von 3 umgesetzt)** · betrifft `docs/viewer/`, `docs/gesang/`, `docs/js/`
 (`erkennung.js`, `mikro.js`, `synth.js`, `wiedergabe.js`, neue Module), `docs/handbuch/`, `tests/`
 
 ## 1 Ziel
@@ -104,3 +104,50 @@ Entschieden am 2026-12-27 (im Chat). Offen ist nichts.
 
   Der Zweig zeichnet 2 bis 4 Mal so viele Bilder wie `main`, rund drei Viertel der leeren Seite (der Wert der leeren Seite in
   Durchgang 1 ist ein Ausreißer mit einer Lücke von 1,6 s). Größter Rückstand der Erkennung: 171, 320 und 363 ms.
+
+### Umgesetzt am 2026-12-28: Stufe 2 (Lastwächter)
+
+- **Wo:** `docs/js/lastwaechter.js` – die Regel (Klasse `Lastwaechter`) und was eine Stufe spart, ohne Browser; benutzt von
+  der Übungsseite und vom Gesangstrainer. Der Nachlauf der Übungsseite steht jetzt ohne Browser in `docs/js/nachlauf.js`.
+  Test `tests/lastwaechter.test.mjs`.
+- **Eingestellte Zahlen** (`GRENZEN`, an Spuren unter Volllast in Firefox nachgespielt):
+  - Ruckler: Abstand zweier Bilder über 40 ms **und** über dem 2,2-Fachen des Takts des Bildschirms (zehntes Perzentil der
+    letzten 120 Abstände, höchstens 34 ms) – ein 30- oder 50-Hz-Bildschirm ist keine Last.
+  - Fenster von 500 ms: eng ab 2 Rucklern oder wenn der Rückstand der Erkennung in der Hälfte seiner Bilder über 150 ms liegt;
+    2 enge Fenster in Folge (rund 1 s) → eine Stufe hinunter. Ein einzelner Hänger ist ein Ruckler, gleich wie lang.
+  - Nach einem Wechsel zählt 1,5 s nichts, ebenso nach Start und Rückkehr; eine Lücke über 2 s ist keine Last.
+  - Hinauf nach 10 s ohne Ruckler (ein Fenster mit einem Ruckler zählt nicht mit, setzt aber nicht zurück), eine Stufe auf
+    einmal. Geht es binnen 15 s danach wieder hinunter, verdoppelt sich die Wartezeit (höchstens 60 s): kein Hin und Her.
+  - Zwischen zwei Läufen bleibt die Stufe; nach mehr als 30 s ohne Messung beginnt es wieder bei „Voll“.
+- **Was die Stufen sparen:**
+  - Sparsam: während der Aufnahme höchstens einmal je Sekunde ausgewertet (Farben, Pausen, Tonkurve), das Blatt springt
+    beim Blättern, statt zu gleiten. Gesangstrainer: Kurve höchstens alle 50 ms.
+  - Nur das Nötigste: ausgewertet erst, wenn eine Notenzeile ganz gehört ist (Schüttelei-Karte: je Takt); dazu der Hinweis
+    „Rechner ausgelastet“. Gesangstrainer: Kurve höchstens alle 160 ms. Tonanzeige, Rückmeldung in Worten und „Gehörter
+    Ton“ laufen in jeder Stufe wie bisher.
+  - Sobald der Lauf am Ende ist, auch im Nachlauf, wird wie bei „Voll“ ausgewertet. Erkennung, `REGELN` und Schwellen sind
+    unverändert; der Test stellt für Sopran und Gitarre Läufe in allen drei Stufen nach (auch mit Nachlauf): gleiche Urteile,
+    gleiches Ergebnis.
+- **Hinweis** (Annahmen, der Besitzer war nicht da): Wortlaut „Rechner ausgelastet“; in der Kopfleiste an der Stelle des
+  Untertitels, am Handy und quer klein unter dem Namen, bei Bedarf zweizeilig. Die Leiste bleibt gleich hoch, verdeckt wird
+  nichts. Er steht nur während Abspielen oder Aufnahme in „Nur das Nötigste“.
+- **Protokoll:** jeder Wechsel als Zeile „last“ mit Grund; am Ende jedes Laufs die Zeit je Stufe. `?laststufe=1` oder `=2`
+  in der Adresse hält eine Stufe fest (Ausprobieren, Messen).
+- **Was nichts brachte:** Seltener auswerten allein (mit weiter gleitendem Blatt) brachte nichts Messbares; es wirkt erst
+  zusammen mit dem Springen (weniger Lücken über 25 ms). Die Live-Auswertung kostet je Lauf zusammen nur 10 bis 65 ms.
+- **Messung in Firefox unter Volllast (2026-12-28):** wie bei Stufe 1 (`taskset -c 12-15`, 8 rechnende Prozesse, Browser ohne
+  Fenster, gefälschtes Mikrofon), `main` (mit Stufe 1) und Zweig gleichzeitig, je 4 Durchgänge mit wechselnder Reihenfolge,
+  nach 10 s Anlauf 10 s gemessen. Auf dem Rechner lief zugleich anderes, darum zweimal gemessen.
+
+  | Messung | `main`: Bilder je s / Lücken über 40 ms / über 50 ms | Zweig |
+  |---|---|---|
+  | Übungsseite, 1 | 51,4 / 27 / 12 | 54,4 / 15 / 9 |
+  | Übungsseite, 2 | 51,9 / 34 / 16 | 54,2 / 19 / 5 |
+  | Gesangstrainer, 1 | 54,4 / 14 / 7 | 55,2 / 11 / 3 |
+  | Gesangstrainer, 2 | 51,6 / 27 / 13 | 54,3 / 28 / 8 |
+
+  Der Gewinn ist viel kleiner als der von Stufe 1: etwas mehr Bilder, weniger lange Lücken (über 50 ms grob halbiert). Der
+  Lastwächter griff unter Last in beiden Seiten (meist „Sparsam“, im Gesangstrainer auch „Nur das Nötigste“). Bei mäßiger
+  Last sind die Ruckler nicht dicht, dann dauert es 3 bis 15 s bis zur ersten Stufe statt rund 1 s. Ohne die 8 Prozesse:
+  59,9 Bilder je s, immer „Voll“.
+- **Nicht gemessen:** Chrome, Handy, ein Fenster am Bildschirm statt ohne Fenster.
