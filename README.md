@@ -95,7 +95,8 @@ der Aufnahme höchstens einmal je Sekunde ausgewertet, das Blatt springt, die Ku
 (Rückmeldung am Zeilenende, Hinweis „Rechner ausgelastet“ in der Kopfleiste); nach rund 1 s Rucklern eine Stufe hinunter, nach rund 10
 ruhigen Sekunden eine hinauf. Gespart wird nur bei Anzeige und Zeitpunkt: Urteile und Ergebnis sind in jeder Stufe gleich. Jeder Wechsel
 steht im Protokoll (Zeile „last“), am Ende jedes Laufs die Zeit je Stufe; `?laststufe=1|2` in der Adresse hält eine Stufe fest. Den
-Nachlauf der Übungsseite entscheidet `docs/js/nachlauf.js`. Test `tests/lastwaechter.test.mjs`.
+Nachlauf der Übungsseite entscheidet `docs/js/nachlauf.js`, was eine Auswertung in den gemerkten Stand der Aufnahme schreibt, steht in
+`docs/js/aufnahme.js`. Test `tests/lastwaechter.test.mjs`.
 
 **Abspielen im Viewer** (`docs/js/wiedergabe.js`, Test `tests/wiedergabe.test.mjs`): Töne und Klicks werden gesammelt und nur zwei Sekunden voraus angelegt; Töne
 einer Gruppe, die gerade stumm ist (Lautstärke 0, auch Aufnehmen ohne Kopfhörer), legt `anlegen` gar nicht an – Alt 1 „frei“ rechnet nur noch Alt 1, Klavier und E-Bass

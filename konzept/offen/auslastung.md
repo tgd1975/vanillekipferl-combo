@@ -109,15 +109,21 @@ Entschieden am 2026-12-27 (im Chat). Offen ist nichts.
 
 - **Wo:** `docs/js/lastwaechter.js` – die Regel (Klasse `Lastwaechter`) und was eine Stufe spart, ohne Browser; benutzt von
   der Übungsseite und vom Gesangstrainer. Der Nachlauf der Übungsseite steht jetzt ohne Browser in `docs/js/nachlauf.js`.
+  Was eine Auswertung in den Stand der Aufnahme schreibt und was davon gemerkt wird, steht in `docs/js/aufnahme.js`.
   Test `tests/lastwaechter.test.mjs`.
 - **Eingestellte Zahlen** (`GRENZEN`, an Spuren unter Volllast in Firefox nachgespielt):
   - Ruckler: Abstand zweier Bilder über 40 ms **und** über dem 2,2-Fachen des Takts des Bildschirms (zehntes Perzentil der
-    letzten 120 Abstände, höchstens 34 ms) – ein 30- oder 50-Hz-Bildschirm ist keine Last.
+    letzten 120 Abstände, höchstens 34 ms) – ein 30- oder 50-Hz-Bildschirm ist keine Last. Schneller gilt der Takt gleich,
+    länger wird er nur bei „Voll“ aus einem Fenster ohne Ruckler: Gleichmäßige Langsamkeit wird nicht als Takt gelernt.
+    Grenze: Ein Bildschirm unter 25 Hz (Abstände über 40 ms) gälte dauernd als Last.
   - Fenster von 500 ms: eng ab 2 Rucklern oder wenn der Rückstand der Erkennung in der Hälfte seiner Bilder über 150 ms liegt;
-    2 enge Fenster in Folge (rund 1 s) → eine Stufe hinunter. Ein einzelner Hänger ist ein Ruckler, gleich wie lang.
+    eng auch, wenn die Ruckler mehr als die Hälfte seiner Zeit ausmachen (sehr langsame Bilder, je Fenster nur eines);
+    2 enge Fenster in Folge (rund 1 s) → eine Stufe hinunter. Ein einzelner Hänger macht höchstens ein Fenster eng.
   - Nach einem Wechsel zählt 1,5 s nichts, ebenso nach Start und Rückkehr; eine Lücke über 2 s ist keine Last.
   - Hinauf nach 10 s ohne Ruckler (ein Fenster mit einem Ruckler zählt nicht mit, setzt aber nicht zurück), eine Stufe auf
-    einmal. Geht es binnen 15 s danach wieder hinunter, verdoppelt sich die Wartezeit (höchstens 60 s): kein Hin und Her.
+    einmal. Ein einzelner langer Hänger setzt das Warten nicht zurück. Geht es binnen 15 s nach einem Hinauf wieder
+    hinunter, verdoppelt sich die Wartezeit (höchstens 60 s), bis ein Hinauf 15 s gehalten hat: kein Hin und Her.
+  - Schleife: Der nächste Durchgang misst ohne neuen Anlauf weiter, nur die Zeit je Stufe beginnt neu.
   - Zwischen zwei Läufen bleibt die Stufe; nach mehr als 30 s ohne Messung beginnt es wieder bei „Voll“.
 - **Was die Stufen sparen:**
   - Sparsam: während der Aufnahme höchstens einmal je Sekunde ausgewertet (Farben, Pausen, Tonkurve), das Blatt springt
@@ -125,9 +131,13 @@ Entschieden am 2026-12-27 (im Chat). Offen ist nichts.
   - Nur das Nötigste: ausgewertet erst, wenn eine Notenzeile ganz gehört ist (Schüttelei-Karte: je Takt); dazu der Hinweis
     „Rechner ausgelastet“. Gesangstrainer: Kurve höchstens alle 160 ms. Tonanzeige, Rückmeldung in Worten und „Gehörter
     Ton“ laufen in jeder Stufe wie bisher.
+  - Die erste Auswertung eines Laufs kommt in jeder Stufe sofort: Sie räumt den alten Stand in seinem Bereich weg, auch
+    wenn gleich wieder gestoppt wird. Ebenso, wenn die Wertung der vorigen Aufnahme erst im nächsten Lauf kommt.
   - Sobald der Lauf am Ende ist, auch im Nachlauf, wird wie bei „Voll“ ausgewertet. Erkennung, `REGELN` und Schwellen sind
     unverändert; der Test stellt für Sopran und Gitarre Läufe in allen drei Stufen nach (auch mit Nachlauf): gleiche Urteile,
-    gleiches Ergebnis.
+    gleiches Ergebnis. Er stoppt auch mittendrin und vergleicht den gemerkten Stand.
+- **Mitgenommen:** Beim Einzählen wurden Bereiche ohne Länge gemerkt; sie entstehen nicht mehr und werden beim Laden
+  verworfen.
 - **Hinweis** (Annahmen, der Besitzer war nicht da): Wortlaut „Rechner ausgelastet“; in der Kopfleiste an der Stelle des
   Untertitels, am Handy und quer klein unter dem Namen, bei Bedarf zweizeilig. Die Leiste bleibt gleich hoch, verdeckt wird
   nichts. Er steht nur während Abspielen oder Aufnahme in „Nur das Nötigste“.
@@ -137,7 +147,8 @@ Entschieden am 2026-12-27 (im Chat). Offen ist nichts.
   zusammen mit dem Springen (weniger Lücken über 25 ms). Die Live-Auswertung kostet je Lauf zusammen nur 10 bis 65 ms.
 - **Messung in Firefox unter Volllast (2026-12-28):** wie bei Stufe 1 (`taskset -c 12-15`, 8 rechnende Prozesse, Browser ohne
   Fenster, gefälschtes Mikrofon), `main` (mit Stufe 1) und Zweig gleichzeitig, je 4 Durchgänge mit wechselnder Reihenfolge,
-  nach 10 s Anlauf 10 s gemessen. Auf dem Rechner lief zugleich anderes, darum zweimal gemessen.
+  nach 10 s Anlauf 10 s gemessen. Auf dem Rechner lief zugleich anderes, darum zweimal gemessen. Gemessen vor den
+  Nachbesserungen aus der Prüfung (Takt, enge Fenster nach Zeit, Wartezeit, Schleife); diese sind nur nachgestellt.
 
   | Messung | `main`: Bilder je s / Lücken über 40 ms / über 50 ms | Zweig |
   |---|---|---|

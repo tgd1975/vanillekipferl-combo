@@ -10,6 +10,7 @@ import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/
 import { Erkennerdienst } from "../js/erkenner.js?v=5005bb68";
 import { Lastwaechter, wechselText, auswertenBis, rollen, NOETIG } from "../js/lastwaechter.js";
 import { NACHLAUF, offen, nachholen } from "../js/nachlauf.js";
+import { echteBereiche, ersetzeBereich, merkForm, wiederAuswerten } from "../js/aufnahme.js";
 import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=5005bb68";
 import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=5005bb68";
 import { mikroCheck } from "../js/mikrocheck.js?v=5005bb68";
@@ -1041,7 +1042,10 @@ function zeileBis(L) {
 // Laststufe: je Bild eines Laufs den Abstand zum vorigen und den Rückstand melden
 function lastMessen(L) {
   const jetzt = performance.now();
-  if (!L.gemessen) { L.gemessen = true; waechter.neustart(jetzt); }
+  if (!L.gemessen) {   // der nächste Durchgang einer Schleife: nur die Zeit je Stufe beginnt neu, kein neuer Anlauf
+    L.gemessen = true;
+    if (L.weiter) waechter.zeitNeu(); else waechter.neustart(jetzt);
+  }
   if (document.hidden) waechter.pause();
   else {
     const w = waechter.bild(jetzt, erkennung.rueckstand);
@@ -1090,6 +1094,7 @@ function frame() {
     if (V.wiederholen && V.bereich) {
       stopAudio(L);
       planen(L.art, V.bereich.from, V.bereich.to);
+      V.lauf.weiter = true;   // ohne Pause: der Lastwächter misst durch (lastMessen)
       if (L.art === "rec") ST.blasenWeg(V.systems);
       requestAnimationFrame(frame);
       return;
@@ -1194,10 +1199,7 @@ function auswerten(L, bis, live = false) {
   // Bereich dieser Aufnahme ersetzen, der Rest bleibt stehen
   const A = V.aufn;
   const inL = (t) => t >= L.from - 1e-6 && t < L.to - 1e-6;
-  for (const i of [...A.urteile.keys()]) if (inL(V.part.notes[i].t)) A.urteile.delete(i);
-  for (const x of r.noten) A.urteile.set(V.part.notes.indexOf(x.n), { urteil: x.urteil, stufe: x.stufe, zeichen: x.zeichen, hinweis: x.hinweis, dt: x.dt, cents: x.cents,
-    gewicht: x.punkte.ton === null ? x.punkte.zeit : (2 * x.punkte.zeit + x.punkte.ton) / 3 });
-  A.pausen = A.pausen.filter((q) => q.bis <= L.from + 1e-6 || q.von >= L.to - 1e-6).concat(r.pausen).sort((a, b) => a.von - b.von);
+  ersetzeBereich(A, V.part.notes, r, { from: L.from, to: L.to, bis });
   const env = L.frames.map((f) => ({ st: zuSong(f.tl), rms: f.rms })).filter((p) => p.st >= L.from && p.st < Math.min(bis, L.to));
   A.env = A.env.filter((p) => !inL(p.st)).concat(env).sort((a, b) => a.st - b.st);
   if (V.part.kind === "voice") {
@@ -1218,7 +1220,6 @@ function auswerten(L, bis, live = false) {
     });
     A.linie = A.linie.filter((p) => !inL(p.st)).concat(neu).sort((a, b) => a.st - b.st);
   }
-  A.bereiche = A.bereiche.filter(([a, b]) => b <= L.from + 1e-6 || a >= L.to - 1e-6).concat([[L.from, Math.min(bis, L.to)]]);
   // live nur die Zeilen der Aufnahme bis jetzt neu zeichnen (beim ersten Mal alle: alter Stand im Bereich verschwindet)
   zeichneAlle(bis, live && L.gezeichnet ? { from: L.from, bis } : null);
   if (live) L.gezeichnet = true;
@@ -1269,7 +1270,7 @@ function abschliessen(L, lage, roh) {
   speichereAufnahme();
   if (roh) { roh.rechne = rechne; roh.nach = L.nachlauf ? clamp((letzterMesspunkt(L) - L.to) * L.spw, 0, NACHLAUF) : 0; }
   const laeuft = V.lauf && V.lauf !== L && V.lauf.art === "rec" ? V.lauf : null;   // (beim Ende in frame() läuft L noch)
-  if (laeuft) { laeuft.gezeichnet = false; laeuft.lastEval = 0; }   // schon die nächste: ihr Streifen wird neu gezeichnet
+  if (laeuft) wiederAuswerten(laeuft);   // schon die nächste: ihr Streifen wird neu gewertet und gezeichnet
   else blasen(L);
   zusammenfassung(r, L, lage);
 }
@@ -1437,9 +1438,7 @@ function abzeichenPruefen(melden) {
 // Urteile (ohne Ton) je Stimme merken – beim nächsten Öffnen steht der Streifen wieder da
 const aufnKey = () => `vk.aufn.${V.song.id}.${V.part.id}`;
 function speichereAufnahme() {
-  const u = {}; for (const [i, r] of V.aufn.urteile) u[i] = [r.stufe, r.zeichen, r.hinweis];
-  const p = V.aufn.pausen.map((q) => [q.von, q.bis, q.stufe, q.zeichen, q.hinweis]);
-  try { localStorage.setItem(aufnKey(), JSON.stringify({ u, b: V.aufn.bereiche, p })); } catch { /* egal */ }
+  try { localStorage.setItem(aufnKey(), JSON.stringify(merkForm(V.aufn))); } catch { /* egal */ }
 }
 function ladeAufnahme() {
   if (!V.part) return;
@@ -1447,7 +1446,7 @@ function ladeAufnahme() {
     const x = JSON.parse(localStorage.getItem(aufnKey()));
     if (!x) return;
     for (const [i, [stufe, zeichen, hinweisText]] of Object.entries(x.u)) V.aufn.urteile.set(+i, { stufe, zeichen, hinweis: hinweisText });
-    V.aufn.bereiche = x.b || [];
+    V.aufn.bereiche = echteBereiche(x.b);
     // Pausen gibt es erst seit dem zweiten Stand: ältere Einträge haben keine
     V.aufn.pausen = (x.p || []).map(([von, bis, stufe, zeichen, hinweisText]) => ({ von, bis, stufe, zeichen, hinweis: hinweisText }));
   } catch { /* egal */ }

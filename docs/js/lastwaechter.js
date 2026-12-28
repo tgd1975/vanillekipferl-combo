@@ -10,10 +10,13 @@ export const STUFEN = ["Voll", "Sparsam", "Nur das Nötigste"];
 export const GRENZEN = {
   // Ein Abstand zwischen zwei Bildern ist ein Ruckler, wenn er über `ruckler` UND über dem `vielfach`-Fachen des Takts des
   // Bildschirms liegt. Der Takt kommt aus den kürzeren Abständen (zehntes Perzentil), höchstens `takt[1]`: ein Bildschirm mit
-  // 30 oder 50 Hz ist nicht ausgelastet.
+  // 30 oder 50 Hz ist nicht ausgelastet. Länger wird er nur bei „Voll“ aus einem Fenster ohne Ruckler – sonst lernte die
+  // Seite gleichmäßige Langsamkeit als Takt und hielte sie bald für normal.
   ruckler: 40, vielfach: 2.2, takt: [8, 34],
   fenster: 500,          // so lang wird gesammelt, dann ist das Fenster eng, ruhig oder dazwischen
-  engRuckler: 2,         // eng: so viele Ruckler im Fenster (ein einzelner Hänger ist einer, gleich wie lang)
+  engRuckler: 2,         // eng: so viele Ruckler im Fenster …
+  // … oder die Ruckler sind mehr als die Hälfte seiner Zeit (sehr langsame Bilder: je Fenster nur eines). Ein einzelner
+  // Hänger macht höchstens ein Fenster eng – hinunter braucht es `hinunter` in Folge
   rueckstand: 0.15,      // … oder in der Hälfte seiner Bilder ist der Rückstand der Erkennung (s) größer
   hinunter: 2,           // so viele enge Fenster in Folge (rund 1 s) → eine Stufe hinunter
   setzen: 1500,          // nach einem Wechsel zählt so lange nichts: das Gesparte muss erst wirken
@@ -36,7 +39,7 @@ export class Lastwaechter {
     this.stufe = fest ?? VOLL;
     this.zeit = [0, 0, 0];             // ms je Stufe seit neustart()
     this.abstaende = [];
-    this.takt = 1000 / 60;
+    this.takt = this.schaetzung = 1000 / 60;
     this.wartezeit = grenzen.hinauf;
     this.hinaufSeit = null;            // ms Messzeit seit dem letzten Hinauf (null: keines, oder schon lange her)
     this.letzt = null;                 // Zeit des letzten Bildes
@@ -46,7 +49,8 @@ export class Lastwaechter {
     this.sperre = grenzen.anlauf;
   }
 
-  _leeren() { this.fenster = { ms: 0, bilder: 0, ruckler: 0, hinten: 0, groesster: 0, rueck: 0 }; this.eng = []; }
+  _fensterNeu() { this.fenster = { ms: 0, bilder: 0, ruckler: 0, traege: 0, hinten: 0, groesster: 0, rueck: 0 }; }
+  _leeren() { this._fensterNeu(); this.eng = []; }
 
   /* Ein neuer Lauf: die Zeit je Stufe beginnt neu, der Anlauf zählt nicht. Die Stufe bleibt (es ist wohl noch dieselbe Last),
    * außer seit dem letzten Bild ist `vergessen` vorbei. */
@@ -57,6 +61,9 @@ export class Lastwaechter {
     }
     this.pause();
   }
+
+  // Der nächste Durchgang einer Schleife schließt ohne Pause an: nur die Zeit je Stufe beginnt neu
+  zeitNeu() { this.zeit = [0, 0, 0]; }
 
   // Die Seite ist versteckt (oder zeichnet gerade nicht): die Lücke danach ist keine Last
   pause() {
@@ -76,13 +83,14 @@ export class Lastwaechter {
     this.zeit[this.stufe] += d;
     if (this.fest !== null) return null;
     this._takt(d);
-    if (this.hinaufSeit !== null && (this.hinaufSeit += d) > g.wiederEng) {
+    if (this.hinaufSeit !== null && (this.hinaufSeit += d) > g.wiederEng) {   // das Hinauf hat gehalten
       this.hinaufSeit = null;
+      this.wartezeit = g.hinauf;
     }
     if (this.sperre > 0) { this.sperre -= d; return null; }
     const f = this.fenster;
     f.ms += d; f.bilder++;
-    if (d > Math.max(g.ruckler, g.vielfach * this.takt)) { f.ruckler++; f.groesster = Math.max(f.groesster, d); }
+    if (d > Math.max(g.ruckler, g.vielfach * this.takt)) { f.ruckler++; f.traege += d; f.groesster = Math.max(f.groesster, d); }
     if (rueckstand > g.rueckstand) { f.hinten++; f.rueck = Math.max(f.rueck, rueckstand); }
     return f.ms >= g.fenster ? this._fensterVoll() : null;
   }
@@ -93,22 +101,25 @@ export class Lastwaechter {
     if (a.length > this.g.proben) a.shift();
     if (a.length % 15 !== 0 && a.length !== this.g.proben) return;
     const s = [...a].sort((x, y) => x - y), p = s[Math.floor(s.length * 0.1)];
-    this.takt = Math.max(this.g.takt[0], Math.min(this.g.takt[1], p));
+    this.schaetzung = Math.max(this.g.takt[0], Math.min(this.g.takt[1], p));
+    this.takt = Math.min(this.takt, this.schaetzung);   // schneller gilt gleich, langsamer erst nach einem ruhigen Fenster
   }
 
   _fensterVoll() {
     const g = this.g, f = this.fenster;
-    this.fenster = { ms: 0, bilder: 0, ruckler: 0, hinten: 0, groesster: 0, rueck: 0 };
+    this._fensterNeu();
     const hinten = f.hinten * 2 >= f.bilder && f.hinten > 0;
-    if (f.ruckler >= g.engRuckler || hinten) {
-      this.ruhe = 0;
+    const dicht = f.ruckler >= g.engRuckler || hinten;
+    if (dicht || f.traege * 2 > f.ms) {
       this.eng.push({ ...f, hinten });
+      // ein einzelner langer Hänger verzögert das Hinauf nicht, anhaltend langsame Bilder schon
+      if (dicht || this.eng.length >= g.hinunter) this.ruhe = 0;
       if (this.eng.length < g.hinunter || this.stufe === NOETIG) return null;
       return this._hinunter();
     }
     this.eng = [];
     if (f.ruckler || f.hinten) return null;                       // dazwischen: zählt weder so noch so
-    if (this.stufe === VOLL) return null;
+    if (this.stufe === VOLL) { this.takt = this.schaetzung; return null; }
     this.ruhe += f.ms;
     return this.ruhe >= this.wartezeit ? this._hinauf() : null;
   }
@@ -119,8 +130,8 @@ export class Lastwaechter {
     const teile = [];
     if (ruckler) teile.push(`${ruckler} Ruckler in ${sekunden(ms)} s, größter Abstand ${Math.round(Math.max(...eng.map((f) => f.groesster)))} ms`);
     if (eng.some((f) => f.hinten)) teile.push(`Rückstand der Erkennung bis ${Math.round(Math.max(...eng.map((f) => f.rueck)) * 1000)} ms`);
+    // zu früh hinauf: länger warten. Die längere Wartezeit bleibt, bis ein Hinauf gehalten hat (bild)
     if (this.hinaufSeit !== null) this.wartezeit = Math.min(this.g.hinaufHoechstens, this.wartezeit * 2);
-    else this.wartezeit = this.g.hinauf;
     this.hinaufSeit = null;
     this.stufe = von + 1;
     this._nachWechsel();
@@ -153,8 +164,10 @@ export const SPARSAM_TAKT = 1000;
 /* Bis wohin wertet die Übungsseite beim Aufnehmen jetzt aus (null: gerade nicht)? `vorbei`: der Lauf ist am Ende, auch im
  * Nachlauf – dann immer wie bei „Voll“, denn davon hängt ab, wann er schließt. `seit`: ms seit der letzten Auswertung,
  * `takt`: ihr Abstand bei „Voll“, `bis`: wo der Lauf gerade steht, `zeileBis`: Ende der letzten Notenzeile, deren Töne ganz
- * gehört sind, `gezeigtBis`: bis dahin ist schon ausgewertet. Die Wertung am Ende hängt nicht davon ab. */
+ * gehört sind, `gezeigtBis`: bis dahin ist schon ausgewertet (undefined: in diesem Lauf noch nie). Die Wertung am Ende hängt nicht davon ab. */
 export function auswertenBis({ stufe, vorbei, seit, takt, bis, zeileBis, gezeigtBis }) {
+  // die erste Auswertung eines Laufs kommt in jeder Stufe gleich: sie räumt den alten Stand in seinem Bereich weg
+  if (gezeigtBis === undefined) return bis;
   if (vorbei || stufe === VOLL) return seit > takt ? bis : null;
   if (stufe === SPARSAM) return seit > Math.max(takt, SPARSAM_TAKT) ? bis : null;
   return zeileBis !== null && zeileBis > (gezeigtBis ?? -Infinity) + 1e-9 ? zeileBis : null;

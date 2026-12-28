@@ -1,10 +1,14 @@
 // Der Lastwächter (docs/js/lastwaechter.js): hinunter nach rund 1 s Rucklern, hinauf nach rund 10 ruhigen Sekunden, kein
 // Hin und Her; einzelne Hänger, versteckter Tab und langsame Bildschirme lösen nichts aus. Dazu: was eine Laststufe spart,
-// ändert an Urteilen und Ergebnis nichts – ein nachgestellter Aufnahme-Lauf mit den Regeln der Übungsseite.
+// ändert an Urteilen und Ergebnis nichts – ein nachgestellter Aufnahme-Lauf mit den Regeln der Übungsseite, auch beim Stopp
+// mittendrin (gemerkter Stand, js/aufnahme.js).
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Lastwaechter, GRENZEN, VOLL, SPARSAM, NOETIG, auswertenBis, rollen, wechselText, KURVE_MS, SPARSAM_TAKT } from "../docs/js/lastwaechter.js";
 import { NACHLAUF, offen, nachholen } from "../docs/js/nachlauf.js";
+import { echteBereiche, ersetzeBereich, merkForm, wiederAuswerten } from "../docs/js/aufnahme.js";
+import { taktSchluss } from "../docs/js/uebung.js";
 import { Analysator, rangeFor } from "../docs/js/erkennung.js";
 import { bewerte, zielNoten, rauschdeckel, flussFuer, akkordeFuer, bisZumEndeGehoert } from "../docs/js/bewertung.js";
 import { render, klangFuer, zufall } from "./klang.mjs";
@@ -165,12 +169,66 @@ test("fest gehalten (?laststufe=): bleibt, zählt nur die Zeit", () => {
   assert.equal(w.stufe, NOETIG);
 });
 
+test("gleichmäßige Langsamkeit wird nicht als Takt des Bildschirms gelernt: es bleibt unten", () => {
+  for (const ms of [41, 50, 66, 74, 90, 250, 400, 520, 900]) {
+    const { w, t } = neu();
+    const r = laufen(w, t, 90, ms);
+    assert.equal(w.stufe, NOETIG, `${ms} ms`);
+    assert.ok(r.wechsel.every((x) => x.stufe > x.von), `${ms} ms: ${r.wechsel.map((x) => x.stufe)}`);
+  }
+  // Last schon vor dem ersten Lauf: auch dann wird sie nicht für den Takt gehalten
+  for (const ms of [50, 90, (i) => (i % 3 ? 33.3 : 50)]) {
+    const w = new Lastwaechter();
+    w.neustart(0);
+    laufen(w, 0, 60, ms);
+    assert.equal(w.stufe, NOETIG);
+  }
+});
+
+test("einzelne lange Hänger halten das Hinauf nicht auf", () => {
+  const { w, t } = neu();
+  const runter = laufen(w, t, 1.9, ruckeln);
+  assert.equal(w.stufe, SPARSAM);
+  const r = laufen(w, runter.t, 30, (i) => (i % 300 === 100 ? 700 : 16.7));   // alle 5 s ein langer
+  assert.deepEqual(r.wechsel.map((x) => x.stufe), [VOLL]);
+});
+
+test("kurze Schleife: die Durchgänge zählen zusammen, die Zeit je Stufe je Durchgang", () => {
+  const { w, t } = neu();
+  let jetzt = t;
+  for (let durchgang = 0; durchgang < 6; durchgang++) {
+    w.zeitNeu();
+    jetzt = laufen(w, jetzt, 1.5, ruckeln).t;
+    assert.ok(Math.abs(w.zeit.reduce((a, b) => a + b) - 1500) < 100, w.bericht());
+  }
+  assert.equal(w.stufe, NOETIG);
+});
+
+test("die verdoppelte Wartezeit bleibt auch beim zweiten Schritt hinunter, bis ein Hinauf gehalten hat", () => {
+  const { w, t } = neu();
+  let r = laufen(w, t, 1.9, ruckeln);
+  r = laufen(w, r.t, 12);                              // 1 → 0
+  assert.equal(w.stufe, VOLL);
+  r = laufen(w, r.t, 6, ruckeln);                      // gleich wieder 0 → 1 → 2: zu früh hinauf
+  assert.equal(w.stufe, NOETIG);
+  const hinauf = laufen(w, r.t, 25);
+  assert.equal(hinauf.wechsel[0].stufe, SPARSAM);
+  assert.ok((hinauf.wechsel[0].bei - r.t) / 1000 >= 20, `schon nach ${((hinauf.wechsel[0].bei - r.t) / 1000).toFixed(1)} s`);
+  // das Hinauf hält (länger als 15 s): danach gilt wieder die kurze Wartezeit
+  r = laufen(w, hinauf.t, 60);
+  r = laufen(w, r.t, 1.9, ruckeln);
+  const wieder = laufen(w, r.t, 14);
+  assert.equal(wieder.wechsel.length, 1);
+});
+
 // ---------------------------------------------------------------- was die Stufen sparen
 test("Sparsam gleitet nicht und wertet seltener, Nur das Nötigste erst am Zeilenende – ab dem Ende alle gleich", () => {
   assert.deepEqual([VOLL, SPARSAM, NOETIG].map(rollen), ["smooth", "auto", "auto"]);
   assert.equal(KURVE_MS[VOLL], 0);
   assert.ok(KURVE_MS[SPARSAM] < KURVE_MS[NOETIG]);
-  const a = { vorbei: false, seit: 200, takt: 80, bis: 3, zeileBis: null, gezeigtBis: undefined };
+  const a = { vorbei: false, seit: 200, takt: 80, bis: 3, zeileBis: null, gezeigtBis: 0 };
+  // noch nie ausgewertet: in jeder Stufe gleich
+  for (const stufe of [VOLL, SPARSAM, NOETIG]) assert.equal(auswertenBis({ ...a, stufe, seit: 0, gezeigtBis: undefined }), 3);
   assert.equal(auswertenBis({ ...a, stufe: VOLL }), 3);
   assert.equal(auswertenBis({ ...a, stufe: SPARSAM }), null);
   assert.equal(auswertenBis({ ...a, stufe: SPARSAM, seit: SPARSAM_TAKT + 1 }), 3);
@@ -199,30 +257,48 @@ function aufnahme(part, { spw, to, spaet = 0, alle = 0 }) {
 }
 
 /* Der Lauf der Übungsseite (viewer.js, frame und live) ohne Browser: Messpunkte kommen `verzug` s nach ihrer Zeit, die
- * Anzeige zeichnet alle `bild` s, gewertet wird nach den Regeln der Laststufe `stufe`; am Ende wie abschliessen. */
-function lauf(part, punkte, { stufe, spw, to, bild = 0.0167, verzug = 0.05 }) {
+ * Anzeige zeichnet alle `bild` s, gewertet wird nach den Regeln der Laststufe `stufe`; am Ende wie abschliessen. `aufn`: der
+ * Stand der Streifen, den die Auswertungen ändern. Stopp mittendrin bei `stopp` (Song-Zeit): wie stop() bis zum angefangenen
+ * Takt werten, mit `abbruch` gar nicht (Pedal, „Aufnahme zu kurz“). `spaeter`: bei dieser Song-Zeit kommt erst die Wertung
+ * der vorigen Aufnahme und überschreibt den Stand (abschliessen mit laufendem nächsten Lauf). */
+function lauf(part, punkte, { stufe, spw, to, bild = 0.0167, verzug = 0.05, aufn = null, stopp = null, abbruch = false, spaeter = null }) {
   const from = 0, songZeit = (sec) => (sec - VORNE) / spw;
-  const werte = (bis, live, stand, letzter) => bewerte(part, frames, { from, to: bis, spw, barLength: song.barLength, pickup: song.pickup || 0,
+  const werte = (bis, live, stand, letzter, ende = to) => bewerte(part, frames, { from, to: bis, spw, barLength: song.barLength, pickup: song.pickup || 0,
     beatLength: song.beatLength, laenge: song.length, klicks: [], zuSong: songZeit,
-    laufend: bis < to - 1e-9 || (live && !bisZumEndeGehoert(stand, letzter, to, spw)) });
-  const frames = [];
-  let ix = 0, stand, standBis, standLetzter, lastEval = -Infinity, auswertungen = 0;
+    laufend: bis < ende - 1e-9 || (live && !bisZumEndeGehoert(stand, letzter, ende, spw)) });
+  const frames = [], L = { lastEval: -Infinity, standBis: undefined };
+  let ix = 0, stand, standLetzter, auswertungen = 0;
+  const merke = (r, bis, ende = to) => { if (aufn) ersetzeBereich(aufn, part.notes, r, { from, to: ende, bis }); };
   const letzter = () => (frames.length ? songZeit(frames.at(-1).tl) : -Infinity);
-  const live = (jetzt, bis) => { stand = werte(bis, true, stand, letzter()); standBis = bis; standLetzter = letzter(); lastEval = jetzt * 1000; auswertungen++; };
-  for (let jetzt = VORNE; ; jetzt += bild) {
+  const live = (jetzt, bis) => { stand = werte(bis, true, stand, letzter()); merke(stand, bis); L.standBis = bis; standLetzter = letzter(); L.lastEval = jetzt * 1000; auswertungen++; };
+  for (let jetzt = VORNE - 1; ; jetzt += bild) {   // eine Sekunde Einzählen
     while (ix < punkte.length && punkte[ix].t + verzug <= jetzt) frames.push(punkte[ix++]);
     const p = from + (jetzt - VORNE) / spw;
     // Zeilen zu je zwei Takten
     const da = Math.min(letzter(), to), zeile = 2 * song.barLength, n = Math.floor(da / zeile + 1e-9);
     const zeileBis = stufe === NOETIG && p < to && n > 0 ? n * zeile : null;
-    const bis = auswertenBis({ stufe, vorbei: p >= to, seit: jetzt * 1000 - lastEval, takt: 80, bis: Math.min(p, to), zeileBis, gezeigtBis: standBis });
+    const bis = auswertenBis({ stufe, vorbei: p >= to, seit: jetzt * 1000 - L.lastEval, takt: 80, bis: Math.min(p, to), zeileBis, gezeigtBis: L.standBis });
     if (bis !== null) live(jetzt, bis);
+    if (spaeter !== null && p >= spaeter) { spaeter = null; Object.assign(aufn, alterStand(part)); wiederAuswerten(L); }
+    if (stopp !== null && p >= stopp) {
+      if (abbruch) return { auswertungen };
+      // zum selben Zeitpunkt gestoppt, wie oft die Stufe auch zeichnet; der Rückstand wird abgewartet
+      frames.length = 0; frames.push(...punkte.filter((f) => songZeit(f.t) <= stopp));
+      const ende = Math.min(to, taktSchluss(song, stopp)), r = werte(ende, false, stand, letzter(), ende);
+      merke(r, ende, ende);
+      return { ergebnis: r, auswertungen };
+    }
     const vorbei = p >= to + 0.01;
-    if (vorbei && nachholen(stand, standBis, standLetzter, letzter(), to, spw)) live(jetzt, to);
+    if (vorbei && nachholen(stand, L.standBis, standLetzter, letzter(), to, spw)) live(jetzt, to);
     const wartet = vorbei && p < to + NACHLAUF / spw && offen(stand, letzter(), to, spw);
-    if (vorbei && !wartet) return { ergebnis: werte(to, false, stand, letzter()), ende: jetzt, auswertungen, frames: frames.length };
+    if (vorbei && !wartet) { const r = werte(to, false, stand, letzter()); merke(r, to); return { ergebnis: r, ende: jetzt, auswertungen, frames: frames.length }; }
   }
 }
+
+// Eine frühere Aufnahme: jede Note grün, bis zum Ende des Stücks, dazu ein Eintrag aus dem Einzählen, wie ihn ältere Stände haben
+const alterStand = (part) => ({ urteile: new Map(part.notes.map((n, i) => [i, { stufe: "ok", zeichen: "✓", hinweis: "alt" }])),
+  env: [], linie: [], pausen: [{ von: song.length - 1, bis: song.length, stufe: "ok", zeichen: "✓", hinweis: "alt" }],
+  bereiche: echteBereiche([[0, song.length], [0, -1.17]]) });
 
 const urteile = (r) => ({
   noten: r.noten.map((x) => [x.n.t, x.urteil, x.stufe, x.zeichen, x.ton, x.hinweis]),
@@ -248,6 +324,45 @@ for (const id of ["sopran", "gitarre"]) {
     }
   });
 }
+
+const STUFENWEISE = [{ stufe: VOLL }, { stufe: SPARSAM }, { stufe: NOETIG }, { stufe: NOETIG, bild: 0.12, verzug: 0.35 }];
+
+for (const id of ["sopran", "gitarre"]) {
+  test(`Stille Nacht ${id}: nach dem Stopp mittendrin ist in jeder Laststufe dasselbe gemerkt, nichts von der alten Aufnahme`, () => {
+    const part = song.parts.find((p) => p.id === id), spw = 60 / song.tempo / song.beatLength, to = 8 * song.barLength;
+    const punkte = aufnahme(part, { spw, to });
+    const merken = (opt) => { const aufn = alterStand(part); lauf(part, punkte, { spw, to, aufn, ...opt }); return merkForm(aufn); };
+    const alt = (m) => Object.entries(m.u).filter(([i, v]) => v[2] === "alt" && part.notes[i].t < to - 1e-6).length;
+    // gestoppt vor und nach der ersten Zeile; abgebrochen (nicht gewertet); die vorige Wertung kommt erst mitten im Lauf
+    for (const fall of [{ stopp: 1.2 * song.barLength }, { stopp: 3.5 * song.barLength }, { stopp: 0.1, abbruch: true },
+      { stopp: 1.2 * song.barLength, abbruch: true }, { stopp: 3.5 * song.barLength, spaeter: 2.6 * song.barLength }]) {
+      const voll = merken({ ...fall, stufe: VOLL });
+      for (const opt of STUFENWEISE) {
+        const m = merken({ ...fall, ...opt }), wer = `${id} ${JSON.stringify(fall)} ${JSON.stringify(opt)}`;
+        assert.equal(alt(m), 0, `${wer}: alte Urteile`);
+        assert.ok(m.b.every(([a, b]) => b > a), `${wer}: ${JSON.stringify(m.b)}`);
+        if (!fall.abbruch) assert.deepEqual(m, voll, wer);
+      }
+      assert.ok(Object.values(voll.u).some((v) => v[2] === "alt"), "hinter dem Bereich der Aufnahme bleibt der alte Stand");
+    }
+  });
+}
+
+test("gemerkte Bereiche aus dem Einzählen werden verworfen", () => {
+  assert.deepEqual(echteBereiche([[0, -1.17], [0, 3], [4, 4], null, [5, 6]]), [[0, 3], [5, 6]]);
+  assert.deepEqual(echteBereiche(undefined), []);
+});
+
+test("die Übungsseite benutzt diese Regeln", () => {
+  const v = readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
+  assert.match(v, /gezeigtBis: L\.standBis \}\)/);
+  assert.match(v, /ersetzeBereich\(A, V\.part\.notes, r, \{ from: L\.from, to: L\.to, bis \}\)/);
+  assert.match(v, /JSON\.stringify\(merkForm\(V\.aufn\)\)/);
+  assert.match(v, /V\.aufn\.bereiche = echteBereiche\(x\.b\)/);
+  assert.match(v, /if \(laeuft\) wiederAuswerten\(laeuft\)/);
+  assert.match(v, /V\.lauf\.weiter = true;/);
+  assert.match(v, /if \(L\.weiter\) waechter\.zeitNeu\(\); else waechter\.neustart\(jetzt\);/);
+});
 
 test("Grenzen: eine Stufe kostet rund 1 s, ein Hinauf rund 10 s", () => {
   assert.equal(GRENZEN.fenster * GRENZEN.hinunter, 1000);
