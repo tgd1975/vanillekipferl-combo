@@ -37,7 +37,9 @@ dem Bau bleibt, bis dieser abgelegt ist (anders als in Abschnitt 4).
   Entscheidung, zuerst Skill `entscheidungsrunde`, nicht umsetzen. Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 - Schritte in `TODO.md` eintragen, sobald die Umsetzung beginnt, **auf `main`, vor dem Start**: Zeilen
   `- [ ] TD-<n> - **Stufe 5 (Klavier-Tonhöhe):** … *(Chat)*`, Kopfzeile „Nächste Kennung“ hochzählen, gleich
-  committen und pushen (vorher `git pull`). Die Kennung steht im Auftrag; `TODO.md` ändert nur die Regie.
+  veröffentlichen: `python3 tools/uebernehmen.py --direkt -m 'TODO: …' -m '<Zuschreibungszeile>' TODO.md` (holt origin/main,
+  committet und pusht; eine reine TODO-Änderung wartet auf keine laufende Übernahme und kostet sie keine Prüfung). Die
+  Kennung steht im Auftrag; `TODO.md` ändert nur die Regie.
 - **Gleichzeitig geht, was keine Datei teilt.** Zweige stempeln nicht und ändern `TODO.md` nicht, `docs/` allein ist kein
   Hindernis mehr. In `README.md` kollidieren nur benachbarte Zeilen (dann bricht die Übernahme ab).
 - Vor dem Start `git status` im Haupt-Checkout: uncommittete Änderungen dort gehören einem anderen Chat oder dem
@@ -104,21 +106,29 @@ Den Text in **einfache** Anführungszeichen setzen: in doppelten führte die She
 im Text wird zu `’` (für die Shell kein Anführungszeichen); muss es das gerade `'` sein, steht dort `'\''`.
 
 Der Befehl macht alles in einem: Vorprüfung, Merge, TODO-Zeile abhaken (`--erledigt`, mit dem Text aus dem Bericht des
-Umsetzers, mehrfach möglich; meldet er eine Überschrift ohne offene Zeile, entfernt sie die Regie danach auf `main`),
+Umsetzers, mehrfach möglich; meldet er eine Überschrift ohne offene Zeile, entfernt sie die Regie danach mit `--direkt`),
 Versionsstempel, Prüfung (die Schranke, mit strengem Stempel, am gemergten Stand; was am selben Inhalt schon grün war,
 etwa aus dem Lauf der Regie bei unbewegtem `main`, läuft nicht noch einmal, Rotes immer; ändert der Zweig die
 Prüf-Werkzeuge selbst, läuft dazu die ganze Suite – neue Einträge in `INHALT` oder `QUELLEN` von `tools/stempel.py` gehen
 dabei durch) – all das in einer Wegwerf-Kopie –, dann Push, `main` vorspulen,
 Kontrolle, dass Pages den neuen Stempel ausliefert, Worktree und Zweig entfernen (Schritte und Rückgabewerte im Kopf der
 Datei). Ohne gemerktes Grün und bei belastetem Rechner dauert er auch über 10 Minuten, länger als ein Befehl im
-Vordergrund laufen darf: dann als Hintergrundlauf starten. Bis zum Push bleibt `main`, wie es ist; bei Abbruch ist nichts zurückzunehmen, und er sagt, was zu tun ist:
+Vordergrund laufen darf: dann als Hintergrundlauf starten. Bis zum Push bleibt `main`, wie es ist; bei Abbruch ist nichts zurückzunehmen, und er sagt, was zu tun ist.
+
+**Mehrere Chats** stimmt das Werkzeug ab – dafür keine Nachrichten schicken und nichts selbst abpassen. Läuft schon eine
+Übernahme, wartet der Aufruf („wartet auf die Übernahme von <zweig>, seit n min“; also gleich als Hintergrundlauf) und holt
+origin/main erst, wenn er dran ist. Kam während seiner Prüfung etwas auf origin/main, fängt er selbst neu an: bei bloßen
+TODO-Zeilen in Sekunden, sonst mit voller Prüfung am neuen gemergten Stand, höchstens drei Anläufe. Am Schluss steht die
+Dauer, das Warten extra („12 min, davon 7 min gewartet“). Was sonst noch zu tun sein kann:
 
 - fremde uncommittete Änderungen an betroffenen Dateien: nicht anfassen, nicht stashen – dem Besitzer sagen und warten;
 - Konflikt (mehr als Stempel) oder rote Prüfung: an den Umsetzer (beheben, bei Konflikt `git merge main` im Worktree,
   nur die betroffenen Tests). Ist der Stand danach `größer`, zuerst Abschnitt 3; dann denselben Befehl noch einmal;
 - „nicht prüfbar“ (etwa kein Browser oder kein `uv`): beheben und noch einmal. Nur wenn bewusst ohne diese Prüfung
   veröffentlicht werden soll, `--trotz-nicht-pruefbar` – und dem Besitzer sagen, was nicht geprüft ist;
-- abgewiesener Push: denselben Befehl noch einmal;
+- Rückgabe 4 (Push abgewiesen): „origin/main hat sich nicht bewegt“ heißt Netz, Rechte oder Hook – beheben; nach drei
+  überholten Anläufen später denselben Befehl noch einmal;
+- „Gerade läuft …“ mit Abbruch gibt es nur bei `--trocken`: Es wartet nicht;
 - veröffentlicht, aber `main` nicht vorgespult oder Worktree noch da: die genannten Befehle im Haupt-Checkout.
 
 Das Veröffentlichen ist damit erledigt. „Umsetzen“, „los“ und „mach fertig“ schließen es ein – auch bei größeren
@@ -140,10 +150,10 @@ git -C ../vanillekipferl-combo fetch && git -C ../vanillekipferl-combo log --one
 
 Hat die Übernahme das Werkzeug (`tools/`, `tools/lilypond/`), das Startseiten-Markup (`stueck_block`), das Datenformat oder `schutz.js` geändert und liegt schon ein
 geschütztes Stück in `docs/`, danach sofort `gh workflow run veroeffentlichen.yml -R tgd1975/vanillekipferl-combo-privat` und mit `gh run watch <id> -R tgd1975/vanillekipferl-combo-privat --exit-status`
-abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Vor einem eigenen Commit direkt auf `main` `git pull` (die Action pusht ins öffentliche `main`).
+abwarten – sonst bleibt dessen verschlüsselte Fassung auf altem Stand. Eigene Commits direkt auf `main` gehen mit `tools/uebernehmen.py --direkt` (er holt den Commit der Action selbst).
 
 Danach den öffentlichen Zweig wie oben übernehmen (nur die README-Zeile; den Commit des Bots holt der Befehl selbst; bringt er nichts,
-Worktree und Zweig entfernen und eine TODO-Zeile selbst auf `main` abhaken) und die
+Worktree und Zweig entfernen und eine TODO-Zeile selbst abhaken und mit `--direkt` veröffentlichen) und die
 Auslieferung der Seite kontrollieren (Skill `veroeffentlichen`, „Kontrolle nach dem Push“). Prüfer und Notenlektor bekommen beide Zweige und Worktrees genannt und prüfen an einer
 offenen Scratch-Fassung (`--docs`); das Passwort liest die Regie so wenig wie die Agenten (nie `cat geheim.toml`).
 

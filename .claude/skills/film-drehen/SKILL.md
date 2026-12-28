@@ -88,7 +88,7 @@ und die Bögen selbst gelesen. „Umsetzen“ schließt das Veröffentlichen ein
 **Geht etwas schief:** `--live` ungleich 0 kann auch Netz oder Pages sein – zuerst die Meldung lesen und wiederholen. Zurück:
 `node film/veroeffentlichen.mjs --zurueck` (was es holt: `film/README.md`) im Haupt-Checkout oder Worktree mit der aktuellen
 `film/online.json` (nach gescheitertem Hochladen noch der bisherige Stand). Holt es den vorigen Film, Drehbuch und Filmseite
-auf dessen Stand zurücksetzen, direkt auf `main` stempeln, committen, pushen, `--live`. War der neue Bau vor dem Zurücknehmen schon abgelegt,
+auf dessen Stand zurücksetzen, direkt auf `main` veröffentlichen (`python3 tools/uebernehmen.py --direkt -m '…' <Dateien>`), `--live`. War der neue Bau vor dem Zurücknehmen schon abgelegt,
 meldet `aktuell.mjs` 2 (letzter Bau passt nicht zum Film online), bis wieder einer veröffentlicht und abgelegt ist.
 
 ## Ist der Film noch aktuell?

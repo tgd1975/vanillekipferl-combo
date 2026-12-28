@@ -244,7 +244,8 @@ VK_NUR=<kennung> node tools/tests.mjs tests/{stuecke,trainer,kurs,ueberlappung,s
 
 Während der Arbeit laufen nur die Testdateien, die zur Änderung gehören (bei einem Stück mit `VK_NUR`). Voll geprüft wird mit
 der **Schranke**, am committeten Stand: auf einem Zweig von der Regie (bei `größer` neben dem Prüfer) und von der Übernahme am
-gemergten Stand, direkt auf `main` vor dem Push. Nichts kommt auf `main`, ohne dass sie grün war. Der Umsetzer stuft seinen
+gemergten Stand, direkt auf `main` von `tools/uebernehmen.py --direkt` vor dem Push. Nichts kommt auf `main`, ohne dass sie grün
+war (bloße TODO-Zeilen ausgenommen: an ihnen wird nur die Form von `TODO.md` geprüft). Der Umsetzer stuft seinen
 Stand nur ein (`--einstufung`; Ausnahmen: die Workflows `neues-stueck` und `film-aendern` und der Film).
 
 ```sh
@@ -358,10 +359,11 @@ Versionsstempel (`?v=…`), damit Browser nach einem Update nicht alte und neue 
 Verweise ohne `?v=`), so kollidieren zwei Zweige mit `docs/` nicht. `tests/stempel.test.mjs` verlangt den aktuellen
 Stempel auf `main` und mit `VK_STEMPEL=streng`, sonst nur, dass er in sich stimmt (`tools/stempel.py --konsistent`).
 
-Ein Zweig kommt mit einem Befehl online, im Haupt-Checkout auf `main`:
+Ein Zweig kommt mit einem Befehl online, im Haupt-Checkout auf `main`, ein Commit ohne Zweig ebenso:
 
 ```sh
 python3 tools/uebernehmen.py <zweig> [--erledigt TD-<n> '<Text>']     # --trocken: nur Vorprüfung und Probe-Merge
+python3 tools/uebernehmen.py --direkt -m '<Text>' <Datei> …           # genau diese Dateien; ohne Dateien: was schon auf main liegt
 ```
 
 Er mergt, hakt die genannten Zeilen in `TODO.md` ab, stempelt und prüft mit der Schranke (strenger Stempel; gemerktes Grün wird
@@ -371,10 +373,16 @@ die Stempel-Prüfung in der Fassung von `main` und alle Testdateien. Fügt der Z
 Listen `INHALT` oder `QUELLEN` hinzu, rechnet der Code von `main` mit diesen Listen; fehlt ein Eintrag von `main` oder ist
 zugleich sonst Code anders (Kommentare zählen nicht), bleibt es rot (von Hand übernehmen). Alles geschieht in einer
 Wegwerf-Kopie, bis zum Push bleibt das lokale `main` unverändert –, pusht den geprüften Stand, spult `main` vor, wartet,
-bis Pages den neuen Stempel ausliefert, und entfernt Worktree und Zweig. Nach rot, Konflikt oder abgewiesenem Push ist
+bis Pages den neuen Stempel ausliefert, und entfernt Worktree und Zweig. Nach rot oder Konflikt ist
 nichts zurückzunehmen: derselbe Aufruf fängt neu an – Merge und Stempel von vorn, Rotes wird neu geprüft, nur schon Grünes kommt
 aus dem Gemerkten (Näheres im Kopf der Datei, Test `tests/uebernehmen.test.mjs`).
-Vor einem Commit direkt auf `main`, der `docs/` ändert: `python3 tools/stempel.py`. Geschützte Stücke stempelt und pusht die Action des privaten Repos (oben).
+
+**Mehrere Chats** arbeiten im selben Haupt-Checkout, abgestimmt wird im Werkzeug: Eine zweite Übernahme stellt sich an und holt
+`origin/main` erst, wenn sie dran ist. Wird der Push abgewiesen, weil sich `origin/main` bewegt hat, fängt der Lauf selbst neu
+an – kamen nur TODO-Zeilen dazu, in Sekunden, sonst mit voller Prüfung am neuen Stand (höchstens drei Anläufe). `--direkt`
+committet erst, wenn er dran ist, nur die genannten Dateien, stempelt, prüft und pusht; ändert er nur `TODO.md`, wartet er auf
+niemanden. Fremdes im Haupt-Checkout bleibt unberührt, und nirgends wird erzwungen. Die Dauer am Schluss nennt das Warten extra.
+Geschützte Stücke stempelt und pusht die Action des privaten Repos (oben).
 
 ## Gestaltung
 
