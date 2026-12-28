@@ -1,8 +1,8 @@
 // Übungsseite, nur Lagenübungen: der Schalter „👂 Gehörter Ton“ in der Zeile unter der Kopfleiste und daneben groß der zuletzt
 // gehörte Ton (Glättung: ../js/tonanzeige.js). Er zeigt nur, was gehört wurde – kein richtig oder falsch. Die Seite gibt ihm die
 // Messpunkte ihrer Erkennung (hoere), er läuft also, sobald das Mikrofon offen ist, mit und ohne Aufnahme.
-import { noteName } from "../js/bewertung.js?v=c237b930";
-import { neueAnzeige } from "../js/tonanzeige.js?v=c237b930";
+import { noteName } from "../js/bewertung.js?v=80a4e581";
+import { neueAnzeige } from "../js/tonanzeige.js?v=80a4e581";
 
 const MERKER = "vk.gehoert";   // „an“ oder „aus“ (fehlt: aus) – ein Schalter für alle Lagen und Lagenübungen
 const NACHHALL = 600;          // ms: so lange nach dem letzten Ton des Trainers aus dem Lautsprecher bleibt die Anzeige leer
