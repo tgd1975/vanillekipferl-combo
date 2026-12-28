@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-135
+Nächste Kennung: TD-137
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,8 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-135 - **Trainer bei ausgelastetem Rechner ausprobieren:** in Firefox, während der Rechner viel zu tun hat (etwa beim Viben), auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=sopran aufnehmen und auf https://tgd1975.github.io/vanillekipferl-combo/docs/gesang/ eine Übung singen – läuft der Strich flüssig, stimmt die Wertung, stören „wird ausgewertet …“ und das springende Blatt? Den Hinweis „Rechner ausgelastet“ zeigt https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=sopran&laststufe=2 auch ohne Last. Bisher nur mit künstlicher Last und gefälschtem Mikrofon geprüft. *(Auslastung)*
+- [ ] TD-136 - **Größeren Tonpuffer in Chrome anhören:** bei ausgelastetem Rechner auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=sopran abspielen, bis es knackst, dann noch einmal starten – ist das Knacksen weg, steht der Strich weiter genau beim Ton, und stimmt die Wertung beim Aufnehmen? Bisher nur am Mitschnitt geprüft, nicht mit Lautsprechern oder Bluetooth. *(Auslastung)*
 - [ ] TD-134 - **Griffhilfe und gehörten Ton mit der Gitarre ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=morgengruss&part=lage2 (Passwort der Combo) – „💡 Griffhilfe“ aufklappen, „👂 Gehörter Ton“ einschalten und einzelne Töne zupfen, auch nacheinander ohne abzudämpfen: steht der richtige Ton ruhig da, ist er vom Spielplatz aus groß genug? Bisher nur mit künstlichen Tönen im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Tonanzeige und Griffhilfen)*
 - [ ] TD-133 - **Hals beim Griffbrett ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ je eine Runde in der II. Lage und „gemischt“, am Rechner und am Handy – fällt der Hals beim Rätseln ins Auge, und sind die Linien am Handy (dort nur 6 px hoch) deutlich genug? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Hals beim Griffbrett)*
 - [ ] TD-132 - **Eigene Tempi am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1 unter 🐢 Tempo auf 3 Tempi stellen, die Regler mit dem Finger ziehen (hochkant und quer), einen Schritt „mittel“ aufnehmen, dann „Zurück zur Vorgabe“; dasselbe Popup kurz in Firefox ansehen – trifft der Finger die Regler, stimmen Lernpfad und Medaillen? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Tempi je Stück)*
@@ -32,9 +34,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-48 - **Lagentrainer mit E-Bass und Ukulele am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im Block „🎸 Lagentrainer“ die Knöpfe „E-Bass“ und „Ukulele“ – ein paar Runden, Merkhilfe der 0. Lage lesen, bei der Ukulele hohes g / low G umschalten; ist der Bass am Handylautsprecher hörbar? Was stört, in den Chat. Bisher nur im Chrome ohne Fenster geprüft. *(Lagentrainer)*
 - [ ] TD-88 - **Neue Pedal-Belegung mit dem Fuß ausprobieren:** die Datei ist seit 2026-12-25 am Pedal – auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1 ein paar Tritte: A zurück, B weiter, startet C mit einem Tritt die Aufnahme, D „fertig“? Bisher nur die Übertragung geprüft, kein Tritt. *(Pedal)*
 - [ ] TD-50 - **Canon in D mit der anderen Gitarre üben:** Gitarre 1 und Gitarre 2 je einmal öffnen – „Anhören“ spielt beide, alle anderen Schritte und das freie Üben nur die andere; wer unter ♫ Spuren schon etwas eingestellt hat, behält das beim freien Üben (die Schritte setzen es neu). Dazu im Mikro-Check Schritt 4 „↻ nochmal“. *(Canon Gegenstimme)*
-
-## Trainer bei ausgelastetem Rechner
-
 
 ## Schneller arbeiten
 
