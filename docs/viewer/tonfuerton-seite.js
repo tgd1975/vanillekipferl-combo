@@ -2,10 +2,10 @@
 // Kern (../js/tonfuerton.js); hier stehen das Umschalten der Erkennung, der Zähler über dem Blatt, die Zusammenfassung und die
 // Zeilen fürs Protokoll. viewer.js reicht nur durch: Messpunkte hinein, Strich und Blatt, „geschafft“ eintragen.
 // Zugehört wird nur in einem Schritt mit `tonfuerton` (kurs.js) und nie, während der Trainer aus dem Lautsprecher klingt.
-import { neuesTonFuerTon, anschlaege, erkennerOptionen } from "../js/tonfuerton.js";
-import { noteName } from "../js/bewertung.js?v=ca9e9312";
-import { protokoll as P } from "../js/protokoll.js?v=ca9e9312";
-import * as U from "../js/uebung.js?v=ca9e9312";
+import { neuesTonFuerTon, anschlaege, erkennerOptionen } from "../js/tonfuerton.js?v=40144484";
+import { noteName } from "../js/bewertung.js?v=40144484";
+import { protokoll as P } from "../js/protokoll.js?v=40144484";
+import * as U from "../js/uebung.js?v=40144484";
 
 const NACHHALL = 0.6;   // s: so lange nach dem letzten Ton aus dem Lautsprecher zählt nichts
 export const AUSFALL = "Das Mikrofon ist ausgefallen und verbindet sich neu – Stelle und Zähler bleiben.";

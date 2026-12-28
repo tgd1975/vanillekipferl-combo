@@ -1,9 +1,9 @@
 // Popup „Tempo“ der Übungsseite, unterer Abschnitt: die Tempi des Lernpfads für dieses Stück einstellen (Rechnung und Speicher:
 // ../js/tempi.js). Anzahl 1 bis 5, je Tempo eine Geschwindigkeit in Schlägen pro Minute, zurück zur Vorgabe. `geaendert` kommt nach
 // jeder Änderung (die Übungsseite baut ihre Schritte neu), `groesser` danach, wenn sich die Zahl der Zeilen geändert hat.
-import * as TP from "../js/tempi.js?v=ca9e9312";
-import { tempoBereich } from "../js/uebung.js?v=ca9e9312";
-import { lagenVon } from "../js/kurs.js?v=ca9e9312";
+import * as TP from "../js/tempi.js?v=40144484";
+import { tempoBereich } from "../js/uebung.js?v=40144484";
+import { lagenVon } from "../js/kurs.js?v=40144484";
 
 const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
 

@@ -25,15 +25,15 @@
 // bei jedem Öffnen gerechnet – bis auf `sequenzen`: Konzept 4.2/E-10 verlangt „geprüft im Moment der Kritik mit der aktuellen Einstellung“, das
 // geht aus den Bestwerten (die auch „locker“ enthalten) nicht zurück. Alte Bestwerte werden einmal übernommen („zählen, wie sie sind“, 7.3).
 
-import { SEQUENZEN } from "./tonziel.js?v=ca9e9312";
-import { punkteLesen } from "./kritik.js?v=ca9e9312";
-import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=ca9e9312";
-import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=ca9e9312";
-import { sterne } from "./bewertung.js?v=ca9e9312";
-import { TEILE_STAND, LAGEN_PFAD, lagenVon, stand as kursStand } from "./kurs.js?v=ca9e9312";
-import * as TP from "./tempi.js?v=ca9e9312";
-import * as G from "./griffbrett.js?v=ca9e9312";
-import * as N from "./notenlesen.js?v=ca9e9312";
+import { SEQUENZEN } from "./tonziel.js?v=40144484";
+import { punkteLesen } from "./kritik.js?v=40144484";
+import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=40144484";
+import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=40144484";
+import { sterne } from "./bewertung.js?v=40144484";
+import { TEILE_STAND, LAGEN_PFAD, lagenVon, stand as kursStand } from "./kurs.js?v=40144484";
+import * as TP from "./tempi.js?v=40144484";
+import * as G from "./griffbrett.js?v=40144484";
+import * as N from "./notenlesen.js?v=40144484";
 
 export const KEY = "vk.abzeichen";
 export const PUNKTE_KEY = "vk.gesang.punkte";

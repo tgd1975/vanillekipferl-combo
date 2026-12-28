@@ -2,7 +2,7 @@
 // solange noch etwas offen ist: wer zu spät kommt (oder wessen Verzögerung nicht stimmt), soll auch beim letzten Ton „zu
 // spät“ lesen, nicht „fehlt“. Reine Funktionen: `stand` ist das Ergebnis der letzten Auswertung (bewerte), `letzter` die
 // Song-Zeit des letzten Messpunkts, `to` das Ende des Laufs, `spw` Sekunden je Song-Einheit.
-import { bisZumEndeGehoert } from "./bewertung.js?v=ca9e9312";
+import { bisZumEndeGehoert } from "./bewertung.js?v=40144484";
 
 export const NACHLAUF = 1;   // Sekunden
 
