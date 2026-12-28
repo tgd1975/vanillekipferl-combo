@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-137
+Nächste Kennung: TD-138
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -37,6 +37,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Schneller arbeiten
 
+- [ ] TD-137 - **Übernahmen stimmen sich ab:** eine TODO-Zeile eines anderen Chats kostet keine neue Prüfung mehr, Übernahmen und direkte Pushes stellen sich an, die Wartezeit steht extra da – zweimal war eine fertige Prüfung (31 und 10 min) wegen einer fremden TODO-Zeile umsonst. *(Schneller arbeiten)*
 - [ ] TD-131 - **Rote Prüfung in `tools/mikro-pruefen.cjs`:** „Übung: Protokoll: Ende der Aufnahme mit Art (Stopp) und Ergebnis“ schlägt auch auf `main` fehl (98 von 99 grün, 2026-12-27) – Ursache suchen, vermutlich digital stille Blöcke vom Fälschgerät. *(E-Gitarre im Mikro-Check)*
 
 ## Erledigt
