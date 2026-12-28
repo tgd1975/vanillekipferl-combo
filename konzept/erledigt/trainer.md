@@ -205,6 +205,13 @@ verfallen.)*
 Abschnitten; alte Ergebnisse von „Teil 1“ gehen beim Öffnen der Übungsseite an „Das ganze Stück“; Grund: Wunsch des
 Besitzers, „wenn die teil 1 geich dem ganzen stück ist, dann entfernen wir doch bitte teil 1“.)*
 
+*(Geändert am 2026-12-28 – die Lagenübungen haben nicht mehr vier Lernpfade, sondern **einen über alle Lagen**: Anhören
+(0. Lage), dann je Tempo das ganze Stück in der 0., II., V. und VII. Lage; 9 Schritte, ohne Teile und Gruppen, nichts
+zusammengelegt. Der Schritt bestimmt Lage, Blatt, Griffhilfe und Bewertung. Eine Kachel je Stück, `part=lagen`, Stand unter
+`vk.kurs.<stück>.lagen`, die alten Stände je Lage werden übernommen. Grund: Wunsch des Besitzers, „das mit vier
+unterschiedlichen, nicht zusammenhängenden sets macht keinen sinn … ich will zuerst lage 0 langsam, dann lage x langsam, dann
+lage y langsam … dann das ganze schnell“.)*
+
 *(Geändert am 2026-12-27 – der Lernpfad überspringt nichts mehr: Jeder Teil und jede Zusammensetz-Gruppe ist ein eigener
 Schritt an seiner Stelle, mit eigener Nummer, Kennung und eigenem Stand. Zusammengelegt (mit Verweisen wie unten beschrieben)
 wird nur noch bei Stimmen, in denen **mehr als die Hälfte** der Teile des Lieds notengleich mit einem früheren ist; diese eine

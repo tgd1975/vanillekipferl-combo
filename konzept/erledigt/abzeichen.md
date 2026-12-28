@@ -98,6 +98,13 @@ keinen Rang langsam und umgekehrt. Für „Zweite Stimme“ zählt weiter nur �
 werden nachgetragen wie die übrigen (7.3), die Übungsseite meldet sie wie die anderen („🏅 Sopran · Stille Nacht ·
 langsam ist jetzt Silber: Ganzes Stück“).
 
+**Lagenstücke** (alle Stimmen `lage<n>`, seit 2026-12-28 mit einem Lernpfad über alle Lagen, `trainer.md`): je Stück **eine**
+Medaille im Tempo (`stueck.<stück>.lagen`) und **eine** langsam (`langsam.<stück>.lagen`) statt vier je Tempo; die Lagen zählen
+wie Teile. Bronze „Alle Lagen“: alle vier geschafft; Silber „Jede Lage sitzt“: jede mit Mikrofon mindestens 80 %; Gold
+„Auftrittsreif“ bzw. „Sitzt sicher“: jede mindestens 95 %. Der Fortschritt nennt die Zahl der Lagen. Ein Rang, den alle vier
+früheren Medaillen je Lage schon hatten, behält den jüngsten ihrer Zeitpunkte; die früheren bleiben im Stand, werden aber
+nicht mehr gezeigt.
+
 Dazu je Stück eine Medaille über die Stimmen hinweg (E-9):
 
 | Kennung | Titel | Wann |

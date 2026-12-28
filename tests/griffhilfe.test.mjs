@@ -47,6 +47,22 @@ test("der Bau bricht ab, wo Saite und Bund nicht den Ton samt Oktave ergeben ode
   falsch(SATZ.replace('"h" "2" "0" "0"', '"h" "2" "0" "5"'), [54, 59, 61], /Finger 5 gibt es nicht/);
 });
 
+test("außer in der 0. Lage wird jeder Ton gegriffen: Bund 0 in der Griffhilfe oder in den Noten bricht den Bau ab", () => {
+  const leer = SATZ.replace('"3" "4" "3"', '"2" "0" "0"');   // h in der II. Lage auf die leere H-Saite
+  assert.equal(bauen(leer, "lage0", [54, 59, 61]).ok, true, "in der 0. Lage darf sie sein");
+  const r = bauen(leer, "lage2", [54, 59, 61]);
+  assert.equal(r.ok, false);
+  assert.match(r.fehler, /Ton h: Saite 2 Bund 0 ist eine leere Saite/);
+  // ohne Griffhilfe (höchste mögliche Saite) und aus den Angaben in noten.ly
+  const frets = (kennung, griffe) => py("st = {'kennung': sys.argv[1], 'name': 'Gitarre ' + sys.argv[1], 'saiten': [64, 59, 55, 50, 45, 40], 'bund_in_noten': False}\n" +
+    "noten = [{'m': 59, 't': 0.0}]\nlied.assign_frets(st, noten, '', {'pickup': 0.0, 'barLength': 1.0}, json.loads(sys.argv[2]))\nprint(json.dumps(noten[0]))", kennung, JSON.stringify(griffe));
+  assert.deepEqual(frets("lage0", null).wert, { m: 59, t: 0, s: 2, f: 0 });
+  const o = frets("lage5", null);
+  assert.equal(o.ok, false);
+  assert.match(o.fehler, /leere Saite \(2\. Saite, Bund 0\)/);
+  assert.deepEqual(frets("lage5", [{ m: 59, s: 3, f: 4, finger: 3 }]).wert, { m: 59, t: 0, s: 3, f: 4 }, "Saite und Bund aus der Griffhilfe der Lage");
+});
+
 test("eine unlesbare Griffzeile wird gemeldet, nicht übergangen", () => {
   for (const satz of [zeile("h", "2 0 0 3 4 3 4 9 4"), zeile("h", `${H} 1`), '  \\griffzeile "h" "1"\n', zeile("h", H.replace("9", "x")), zeile("hh", H)]) {
     const r = lesen(SATZ + satz);

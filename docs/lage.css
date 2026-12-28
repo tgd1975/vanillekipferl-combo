@@ -34,3 +34,11 @@
 .tile[data-lage] .ico { display: block; align-self: stretch; min-height: 22px; }   /* Platz für den Hals schon vor dem Skript */
 .tile .hals { width: 100px; max-width: 100%; height: 12px; margin: 4px auto 6px; }
 :root .tile[data-lage] .stand { background: rgba(0, 0, 0, .18); }   /* Stand-Pille: in beiden Schemata dunkel unterlegt, die Schrift ist weiß */
+/* Kachel eines ganzen Lagenstücks (ein gemeinsamer Lernpfad): Akzent-Fläche wie die übrigen, darin je Lage ein Feld in ihrer Farbe
+   mit kleinem Hals und Namen; sie nimmt die Breite von drei Kacheln, am Handy die ganze. */
+.tile[data-lagen] { grid-column: span 3; padding-top: 24px; }   /* oben Platz für das Schloss, sonst deckt es den letzten Hals */
+.tile[data-lagen] .ico { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; align-self: stretch; min-height: 44px; margin-bottom: 4px; font-size: .75rem; line-height: 1.2; }
+.lagen-feld { background: var(--lage-farbe, var(--accent)); color: var(--lage-ink, var(--auf-akzent)); --hals-grund: var(--lage-farbe, var(--accent));
+  border: 1px solid var(--hals-linie); border-radius: 8px; padding: 3px 4px; font-weight: 700; }
+.tile .lagen-feld .hals { width: 100%; margin: 1px 0 3px; }
+@media (max-width: 600px) { .tile[data-lagen] { grid-column: 1 / -1; } }

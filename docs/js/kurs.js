@@ -4,6 +4,23 @@
 import { sterne } from "./bewertung.js?v=78411ab5";
 import { bereichAnfang, taktGrenze } from "./uebung.js?v=78411ab5";
 import * as TP from "./tempi.js?v=78411ab5";
+import { lageAus } from "./hals.js?v=78411ab5";
+import { FOKUS_LAGEN, lageName } from "./griffbrett.js?v=78411ab5";
+
+// ------------------------------------------------------------------ Lagenstücke
+// Heißen alle Stimmen eines Stücks `lage<n>` (die Lagenübungen: dieselben Noten in mehreren Lagen), gibt es für sie **einen**
+// gemeinsamen Lernpfad statt eines je Stimme (Wunsch des Besitzers, 2026-12-28): Anhören, dann das ganze Stück langsam in jeder
+// Lage, dann im Tempo in jeder Lage. Jeder Schritt nennt seine Stimme (`stimme`), die Seite stellt Blatt, Farbe und Griffhilfe
+// danach. Gemerkt wird er wie eine Stimme mit der Kennung `lagen` (`vk.kurs.<stück>.lagen`); eine Kennung eines Schritts
+// (`lage5-langsam`) hängt nie an seinem Platz in der Liste – neue Abschnitte dürfen dazukommen.
+export const LAGEN_PFAD = "lagen";
+/** Die Lagen eines Lagenstücks, aufsteigend ([0, 2, 5, 7]); sonst null. Ein Stück mit nur einer Stimme ist keines. */
+export function lagenVon(parts) {
+  if (!Array.isArray(parts) || parts.length < 2) return null;
+  const lagen = parts.map((p) => lageAus(p.id));
+  return lagen.every((l) => l !== null) ? lagen.sort((a, b) => a - b) : null;
+}
+const lagenStimme = (lage) => `lage${lage}`;
 
 // Was mitklingt, je Voreinstellung: Lautstärken 0…1 für Leitstimme (eigene Stimme), Begleitung, Bass, übrige
 // Stimmen, dazu Metronom an/aus. Wer Begleitung oder Bass ist, steht je Stimme als `role` im JSON (lied.toml). Das
@@ -146,6 +163,7 @@ export function einTeil(song) {
 // Schlägen pro Minute; ohne Angabe die auf dem Gerät eingestellten, `null` die Vorgabe. Jeder Schritt nennt sein `tempo` als
 // Anteil am Original, seine Kennung des Tempos (`art`), dessen Namen (`wort`) und die Zahl der Tempi der Liste (`nTempi`).
 export function schritte(song, part, { immerZusammen = false, tempi = TP.lade(song) } = {}) {
+  if (part.id === LAGEN_PFAD) return lagenSchritte(song, tempi);
   const len = song.length, phrasen = song.phrases || [];
   const anteile = tempi ? tempi.map((bpm) => bpm / song.tempo) : [TP.LANGSAM, 1], wege = TP.arten(anteile.length);
   // ein Bereich aus den Teilen von…bis (Taktnummern); der erste beginnt mit dem Auftakt
@@ -220,6 +238,24 @@ export function schritte(song, part, { immerZusammen = false, tempi = TP.lade(so
   return out;
 }
 
+// Die Schritte des gemeinsamen Pfads eines Lagenstücks (LAGEN_PFAD): „Anhören“ (in der tiefsten Lage), dann je Tempo ein Abschnitt
+// mit dem ganzen Stück in jeder Lage. Spuren wie beim „ganzen Stück“ der anderen Stücke. Keine Teile, keine Gruppen; nichts wird
+// zusammengelegt, obwohl die Noten gleich sind.
+function lagenSchritte(song, tempi) {
+  const len = song.length, lagen = lagenVon(song.parts);
+  const anteile = tempi ? tempi.map((bpm) => bpm / song.tempo) : [TP.LANGSAM, 1], wege = TP.arten(anteile.length), nTempi = wege.length;
+  const out = [{ id: "anhoeren", abschnitt: "Kennenlernen", titel: "Anhören", from: 0, to: len, tempo: anteile.at(-1), spuren: "anhoeren",
+    aufnahme: false, nTempi, stimme: lagenStimme(lagen[0]) }];
+  // Hier, zwischen „Anhören“ und „Langsam“, kommt „Ton für Ton“ hinein (TD-140): ein Schritt je Lage mit eigener Kennung.
+  for (const [nr, art] of wege.entries()) {
+    const wort = TP.artName(art, wege.length);
+    for (const lage of lagen) out.push({ id: `${lagenStimme(lage)}-${art}`, abschnitt: wort[0].toUpperCase() + wort.slice(1), art, wort,
+      titel: `${lageName(lage)} – ${wort}`, kurz: `${lageName(lage)} ${wort}`, from: 0, to: len, tempo: anteile[nr],
+      spuren: art === "tempo" ? "zusammen" : "langsam", aufnahme: true, nTempi, stimme: lagenStimme(lage), lage });
+  }
+  return out;
+}
+
 const key = (song, part) => `vk.kurs.${song.id}.${part.id}`;
 // teile: 2 = Teile von drei Takten mit Überlappung (T1–3, T3–5, …). Ergebnisse der alten Zweitakter-Teile
 // (`teil<n>-…`) gelten für die neuen nicht und werden beim Lesen verworfen; alles andere bleibt.
@@ -227,9 +263,15 @@ export const TEILE_STAND = 2;
 // aufbau: zu welcher Liste der Schritte die gemerkte Zahl `n` gehört (2 = mit Zusammensetz-Gruppen). Eine ältere Zahl wird
 // beim Lesen verworfen, sonst stünde auf der Kachel „von n“ der alten Liste; die Übungsseite trägt die neue beim Öffnen ein.
 export const AUFBAU = 2;
-export function stand(song, part) {
+// `speicher`: localStorage oder ein Nachbau (Abzeichen). Beim gemeinsamen Pfad eines Lagenstücks gehört dazu, was noch unter den
+// Schlüsseln der Lagen liegt (mitAltenLagen) – gelesen, nicht geschrieben.
+export function stand(song, part, speicher) {
+  const st = standRoh(song, part, speicher);
+  return part.id === LAGEN_PFAD ? mitAltenLagen(song, st, speicher) : st;
+}
+function standRoh(song, part, speicher) {
   let st;
-  try { st = JSON.parse(localStorage.getItem(key(song, part))); } catch { st = null; }
+  try { st = JSON.parse((speicher || localStorage).getItem(key(song, part))); } catch { st = null; }
   if (!st || typeof st !== "object") return { schritte: {}, teile: TEILE_STAND };
   if (!st.schritte || typeof st.schritte !== "object") st.schritte = {};
   if (st.teile !== TEILE_STAND) {
@@ -301,6 +343,35 @@ function besseres(a, b) {
     r.mitMikro = r.sterne >= 2 || ![a, b].some((x) => x.geuebt && !x.mitMikro);
   }
   return r;
+}
+
+// Bis 2026-12-28 hatte jede Lage eines Lagenstücks ihren eigenen Lernpfad (`vk.kurs.<stück>.lage<n>`: Anhören, ganzes Stück je
+// Tempo, früher auch „Teil 1“). Seine Ergebnisse gehören dem Schritt der Lage im gemeinsamen Pfad, „Anhören“ dem einen Anhören;
+// wo dort schon eines steht, gilt das bessere. „fertig“ ist der Pfad, wenn alle Lagen es waren. Die alten Einträge bleiben liegen;
+// nach dem ersten Öffnen der Übungsseite (`uebernommen`) zählen sie nicht mehr mit.
+const ALTER_SCHRITT = /^(ganz|teil1)-(langsam|mittel\d|tempo)$/;
+// `song`: Kennung und, wo bekannt, die Stimmen (`parts`); ohne sie (Startseite) die vier Lagen
+function mitAltenLagen(song, st, speicher) {
+  if (st.uebernommen) return st;
+  const lagen = lagenVon(song.parts) || FOKUS_LAGEN;
+  const da = (l) => { try { return (speicher || localStorage).getItem(key(song, { id: lagenStimme(l) })) !== null; } catch { return false; } };
+  const alte = lagen.filter(da).map((l) => ({ lage: l, st: standRoh(song, { id: lagenStimme(l) }, speicher) }));
+  if (!alte.length) return st;
+  for (const { lage, st: alt } of alte) for (const [id, r] of Object.entries(alt.schritte)) {
+    const art = ALTER_SCHRITT.exec(id), ziel = id === "anhoeren" ? id : art && `${lagenStimme(lage)}-${art[2]}`;
+    if (!ziel) continue;
+    st.schritte[ziel] = st.schritte[ziel] ? besseres(st.schritte[ziel], r) : { ...r };
+  }
+  if (alte.length === lagen.length && alte.every((a) => a.st.fertig)) st.fertig = true;
+  if (!st.n && Object.keys(st.schritte).length) setzeAnzahl(st, 1 + lagen.length * TP.anzahl(song.id, speicher), TP.anzahl(song.id, speicher));
+  return st;
+}
+/** Beim Öffnen der Übungsseite eines Lagenstücks, einmal: den zusammengeführten Stand schreiben. */
+export function uebernimmLagen(song) {
+  const st = stand(song, { id: LAGEN_PFAD });
+  if (st.uebernommen) return;
+  st.uebernommen = true;
+  speichern(song, { id: LAGEN_PFAD }, st);
 }
 
 export function geschafft(schritt, st) {
@@ -402,13 +473,14 @@ export function zuletzt(speicher = globalThis.localStorage) {
   const text = (x) => typeof x === "string" && x !== "";
   return z && typeof z === "object" && text(z.song) && text(z.part) ? { song: z.song, part: z.part, t: Number.isFinite(z.t) ? z.t : 0 } : null;
 }
-// Die Karte „weiter üben“ der Startseite. `suche(songId, partId)` liefert { stimme, stueck } aus den Blöcken der Seite
+// Die Karte „weiter üben“ der Startseite. `suche(songId, partId)` liefert { stimme, stueck, pfad? } aus den Blöcken der Seite
 // oder null, wenn es Stück oder Stimme dort nicht (mehr) gibt – dann entfällt die Karte. Stand wie auf den Kacheln.
 export function weiterKarte(z, suche) {
   if (!z) return null;
   const a = suche(z.song, z.part);
   if (!a) return null;
-  const stand = standText({ id: z.song }, { id: z.part });
+  // `a.pfad`: der Stand liegt unter einer anderen Kennung als der gemerkten Stimme (Lagenstück: ein alter Eintrag nennt die Lage)
+  const stand = standText({ id: z.song }, { id: a.pfad || z.part });
   return {
     stimme: a.stimme, stueck: a.stueck, stand,
     text: [a.stimme, a.stueck, stand].filter(Boolean).join(" · "),

@@ -358,7 +358,7 @@ test("späte Wertung nach dem Umstellen der Tempi: „von n“ wie bei sofortige
 test("viewer.js: die Wertung nimmt Schritt und Länge der Liste vom Ende der Aufnahme, das Umstellen der Tempi hält vorher an", () => {
   const src = readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
   assert.match(src, /const lage = \{ schritt: V\.schritt, anzahl: V\.schritte\.length,/);
-  assert.match(src, /K\.eintragen\(V\.song, V\.part, lage\.schritt, sm\.pct, lage\.anzahl\)/);
+  assert.match(src, /K\.eintragen\(V\.song, V\.pfad, lage\.schritt, sm\.pct, lage\.anzahl\)/);
   // angehalten wird beides: ein laufender Durchgang und ein Start, der noch auf den Tonpuffer wartet
   assert.match(src, /function tempiNeu\(\) \{\s*if \(V\.lauf \|\| wartend\) anhalten\("Stopp \(Tempo geändert\)"\);\s*baueSchritte\(\);/);
   assert.match(src, /function anhalten\(wie\) \{ startAbbrechen\(\); stop\(wie\); \}/);

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { erstesStueck, gesangsStuecke, liedTitel, kopfName, liedOptionen } from "../docs/js/liste.js";
+import { lagenVon } from "../docs/js/kurs.js";
 import { DOCS, WURZEL, NUR, lesenText } from "./stuecke.mjs";   // VK_DOCS lenkt um (probestueck.py); geschützte Stücke nur mit VK_PASSWORT lesbar
 
 const lesen = (p) => readFileSync(join(DOCS, p), "utf8");
@@ -95,7 +96,10 @@ test("Startseite: ein Block je Stück der Liste, in der Reihenfolge der Liste, m
   for (const e of liste.stuecke) {
     const block = mitte.slice(mitte.indexOf(`id="${e.id}"`));
     const kacheln = [...block.slice(0, block.indexOf("</section>")).matchAll(/part=([^"]+)"><span class="ico">([^<]*)<\/span><b>([^<]+)<\/b><small>([^<]+)<\/small>/g)];
-    assert.deepEqual(kacheln.map((k) => [k[1], k[2], k[3], k[4]]), e.parts.map((p) => [p.id, /^lage\d+$/.test(p.id) ? "" : p.tile.icon, p.tile.title, p.tile.sub]), `${e.id}: Kacheln`);   // Lagenübung: statt des Emoji der Hals
+    // Lagenübung: statt des Emoji der Hals; ein ganzes Lagenstück hat eine Kachel für den gemeinsamen Lernpfad
+    const erwartet = lagenVon(e.parts) ? [["lagen", "", e.parts[0].name.split(",")[0], "0., II., V. und VII. Lage"]]
+      : e.parts.map((p) => [p.id, /^lage\d+$/.test(p.id) ? "" : p.tile.icon, p.tile.title, p.tile.sub]);
+    assert.deepEqual(kacheln.map((k) => [k[1], k[2], k[3], k[4]]), erwartet, `${e.id}: Kacheln`);
     assert.ok(block.includes(`🖨️ PDF, ${e.pdf.pages} ${e.pdf.pages === 1 ? "Seite" : "Seiten"}</a>`), `${e.id}: PDF-Knopf mit Seitenzahl`);
     const blaetter = block.slice(0, block.indexOf("</section>")).match(/<div class="links blaetter">([\s\S]*?)<\/div>/)[1];
     assert.deepEqual([...blaetter.matchAll(/sheet=([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]), e.sheets.map((b) => [b.id, b.title]),

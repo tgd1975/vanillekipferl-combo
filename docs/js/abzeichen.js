@@ -6,6 +6,9 @@
 // Stufe 2: die Stücke – je Stück und Stimme zwei Medaillen, in der Reihenfolge des Lernpfads: erst „langsam“ (`langsam.<stück>.<stimme>`, 🐢: Bronze „Alle Teile“, Silber „Ganzes Stück“,
 // Gold „Sitzt sicher“), dann „im Tempo“ (`stueck.<stück>.<stimme>`: Bronze „Alle Teile“, Silber „Ganzes Stück“, Gold „Auftrittsreif“) – unabhängig voneinander –, dazu „Lied gesungen“ je
 // Gesangsstimme und „Zweite Stimme“ je Stück (zählt nur die Tempo-Medaillen). Titel, Stimmen und Motive kommen aus der Liederliste (`songs/index.json`, öffentlich), der Stand der Übungsseite aus `vk.kurs.*`.
+// Ein Lagenstück (alle Stimmen `lage<n>`, kurs.js) hat seit 2026-12-28 einen gemeinsamen Lernpfad und darum je Tempo eine Medaille statt
+// vier (`stueck.<stück>.lagen`, `langsam.<stück>.lagen`): die Lagen zählen wie Teile – Bronze alle Lagen geschafft, Silber jede mit Mikrofon
+// mindestens 80 %, Gold jede mindestens 95 %. Die Medaillen je Lage aus der Zeit davor bleiben im Speicher und werden nicht mehr gezeigt.
 // Seit 2026-12-27 sind die Tempi je Stück einstellbar (tempi.js, `vk.tempi.*`): eine Medaille je eingestelltem Tempo, dazwischen `mittel1.…` bis `mittel3.…` (🚶, Ränge wie bei
 // „langsam“). Errungene Ränge bleiben sichtbar, auch wenn das Tempo nicht mehr eingestellt ist.
 // Notenlesetrainer (Konzept notenlesen.md, Stufe 4): je Set eine Medaille `lesen.<schlüssel>.<vorzeichen>.<bereich>` – die erste Kennung mit vier Teilen; Rang und Datum
@@ -27,7 +30,7 @@ import { punkteLesen } from "./kritik.js?v=78411ab5";
 import { messungLesen, STIMMLAGE_KEY } from "./stimmlage.js?v=78411ab5";
 import { STIMM_INSTRUMENTE } from "./stimmgeraet.js?v=78411ab5";
 import { sterne } from "./bewertung.js?v=78411ab5";
-import { TEILE_STAND } from "./kurs.js?v=78411ab5";
+import { TEILE_STAND, LAGEN_PFAD, lagenVon, stand as kursStand } from "./kurs.js?v=78411ab5";
 import * as TP from "./tempi.js?v=78411ab5";
 import * as G from "./griffbrett.js?v=78411ab5";
 import * as N from "./notenlesen.js?v=78411ab5";
@@ -91,15 +94,31 @@ export function stueckeVon(liste) {
     if (!istObjekt(s) || typeof s.id !== "string" || !ID.test(s.id) || !Array.isArray(s.parts)) continue;
     const parts = s.parts.filter((p) => istObjekt(p) && typeof p.id === "string" && ID.test(p.id));
     aus.push({ id: s.id, title: String(s.title || s.id), kurztitel: String(s.kurztitel || s.title || s.id), year: Number.isInteger(s.year) ? s.year : 0,
-      motiv: [s.abzeichen, s.motiv].find((m) => typeof m === "string" && m) || "🎵", parts: parts.map((p) => ({   // ohne Motiv (geschütztes Stück, bis die Action das Feld nachträgt): 🎵
-        id: p.id, name: String(p.name || p.id), kind: String(p.kind || ""), icon: String(p.tile?.icon ?? p.icon ?? "🎵"), titel: String(p.tile?.title ?? p.titel ?? p.name ?? p.id), sub: String(p.tile?.sub ?? p.sub ?? "") })) });
+      motiv: [s.abzeichen, s.motiv].find((m) => typeof m === "string" && m) || "🎵", parts: zuPfad(parts.map((p) => ({   // ohne Motiv (geschütztes Stück, bis die Action das Feld nachträgt): 🎵
+        id: p.id, name: String(p.name || p.id), kind: String(p.kind || ""), icon: String(p.tile?.icon ?? p.icon ?? "🎵"), titel: String(p.tile?.title ?? p.titel ?? p.name ?? p.id), sub: String(p.tile?.sub ?? p.sub ?? ""),
+        ...(Array.isArray(p.lagen) ? { lagen: p.lagen } : {}) }))) });
   }
   return aus;
 }
+// Ein Lagenstück erscheint mit einer Stimme: dem gemeinsamen Lernpfad („Gitarre, 0. Lage“ … -> „Gitarre“). Schon zusammengefasste bleiben so.
+function zuPfad(parts) {
+  const lagen = lagenVon(parts);
+  if (!lagen) return parts;
+  const name = parts[0].name.split(",")[0];
+  return [{ id: LAGEN_PFAD, name, kind: parts[0].kind, icon: parts[0].icon, titel: name, sub: "", lagen }];
+}
 /** Der Stand der Übungsseite für eine Stimme (`vk.kurs.<stück>.<stimme>`): null, wenn es keinen gibt (die Stimme wurde nie geöffnet). Wie `stand()` in kurs.js
  *  gelten Ergebnisse der Teile nur bei aktuellem `TEILE_STAND`; `nTeile` (Zahl der Teile, trägt die Übungsseite ein; 0: keine Teil-Schritte) ebenso. */
-export function kursLesen(speicher, stueck, stimme) {
-  let o; try { o = JSON.parse(speicher.getItem(`${KURS_KEY}${stueck}.${stimme}`)); } catch { return null; }
+export function kursLesen(speicher, stueck, stimme, lagen = null) {
+  let o;
+  try {
+    // jeder Eintrag für sich: ein kaputter einer Lage nimmt die anderen nicht mit
+    const roh = (id) => { try { return JSON.parse(speicher.getItem(`${KURS_KEY}${stueck}.${id}`)); } catch { return null; } };
+    if (!lagen) o = roh(stimme);
+    // gemeinsamer Pfad eines Lagenstücks: samt dem, was noch unter den Schlüsseln der Lagen liegt; ohne jeden Eintrag gibt es keinen Stand
+    else if ([LAGEN_PFAD, ...lagen.map((l) => `lage${l}`)].some((id) => istObjekt(roh(id))))
+      o = kursStand({ id: stueck, parts: lagen.map((l) => ({ id: `lage${l}` })) }, { id: LAGEN_PFAD }, speicher);
+  } catch { return null; }
   if (!istObjekt(o)) return null;
   const aktuell = o.teile === TEILE_STAND, schritte = {};
   if (istObjekt(o.schritte)) for (const [id, r] of Object.entries(o.schritte)) {
@@ -122,7 +141,7 @@ export function lies(speicher, stand = leseStand(speicher), liste = []) {
   }
   // `tempi`: wie viele Tempi für das Stück eingestellt sind – nur, wenn es nicht die Vorgabe (zwei) ist
   const stuecke = stueckeVon(liste).map((s) => { const n = TP.anzahl(s.id, speicher); return n === 2 ? s : { ...s, tempi: n }; }), kurs = {};
-  for (const s of stuecke) for (const p of s.parts) { const k = kursLesen(speicher, s.id, p.id); if (k) kurs[`${s.id}.${p.id}`] = k; }
+  for (const s of stuecke) for (const p of s.parts) { const k = kursLesen(speicher, s.id, p.id, p.lagen); if (k) kurs[`${s.id}.${p.id}`] = k; }
   return { stand, punkte: punkteLesen(text(speicher, PUNKTE_KEY)), stimmlage: messungLesen(text(speicher, STIMMLAGE_KEY)), lagen, stuecke, kurs, lesen: N.leseStand(speicher) };
 }
 
@@ -164,6 +183,8 @@ const STIMM_ID = (id) => `stimmen.${id}`;
 const stimmInstrument = (id) => STIMM_INSTRUMENTE.find((x) => x.id === id) || null;
 export const STUECK_RANG_NAME = { bronze: "Alle Teile", silber: "Ganzes Stück", gold: "Auftrittsreif" };
 export const LANGSAM_RANG_NAME = { bronze: "Alle Teile", silber: "Ganzes Stück", gold: "Sitzt sicher" };   // „Auftrittsreif“ bleibt dem Tempo vorbehalten
+export const LAGEN_RANG_NAME = { bronze: "Alle Lagen", silber: "Jede Lage sitzt", gold: "Auftrittsreif" };   // Lagenstücke: die Lagen statt der Teile
+export const LAGEN_LANGSAM_RANG_NAME = { ...LAGEN_RANG_NAME, gold: "Sitzt sicher" };
 /** Name des Stücks in Titeln: der Kurztitel; kommt er in zwei Jahren vor, steht das Jahr dahinter. */
 export function stueckName(s, alle) {
   return alle.filter((x) => x.kurztitel === s.kurztitel).length > 1 ? `${s.kurztitel} (${s.year})` : s.kurztitel;
@@ -195,10 +216,10 @@ export function rangDef(id, rang, stuecke = []) {
   if (lesen) return { titel: lesenTitel(lesen), name: null, einzeln: true };
   for (const art of TP.ARTEN.slice(0, -1)) {   // „langsam“ und die mittleren Tempi
     const ls = stimmeZu(id, art, stuecke);
-    if (ls) return { titel: `${stimmeName(ls.s, ls.p)} · ${stueckName(ls.s, stuecke)} · ${TP.artName(art, ls.s.tempi ?? 2)}`, name: LANGSAM_RANG_NAME[rang] ?? null, einzeln: false };
+    if (ls) return { titel: `${stimmeName(ls.s, ls.p)} · ${stueckName(ls.s, stuecke)} · ${TP.artName(art, ls.s.tempi ?? 2)}`, name: (ls.p.lagen ? LAGEN_LANGSAM_RANG_NAME : LANGSAM_RANG_NAME)[rang] ?? null, einzeln: false };
   }
   const sp = stimmeZu(id, "stueck", stuecke);
-  if (sp) return sp.p ? { titel: `${stimmeName(sp.s, sp.p)} · ${stueckName(sp.s, stuecke)}`, name: STUECK_RANG_NAME[rang] ?? null, einzeln: false }
+  if (sp) return sp.p ? { titel: `${stimmeName(sp.s, sp.p)} · ${stueckName(sp.s, stuecke)}`, name: (sp.p.lagen ? LAGEN_RANG_NAME : STUECK_RANG_NAME)[rang] ?? null, einzeln: false }
     : { titel: `Zweite Stimme · ${stueckName(sp.s, stuecke)}`, name: null, einzeln: true };
   const lied = stimmeZu(id, "lied", stuecke);
   if (lied) return { titel: `Lied gesungen · ${stimmeName(lied.s, lied.p)} · ${stueckName(lied.s, stuecke)}`, name: null, einzeln: false };
@@ -231,6 +252,11 @@ function vergib(st, id, rang, z) {
   st.erreicht[id][rang] = z;
   return true;
 }
+// Medaille eines Lagenstücks: hatten alle Medaillen je Lage (bis 2026-12-28) den Rang schon, behält er seinen Zeitpunkt – den jüngsten
+function frueherSeit(st, m, rang) {
+  const zeiten = (m.frueher || []).map((id) => st.erreicht[id]?.[rang]);
+  return zeiten.length && zeiten.every(Boolean) ? zeiten.sort().at(-1) : null;
+}
 // Aus dem Stand die Ränge eintragen, die noch fehlen: Sequenzen, Stimmlage, Stücke, Lieder und die Ränge des Notenlesetrainers. → die neuen [{ id, rang }]
 function eintragen(st, ctx, z) {
   const neu = [], f = sequenzFortschritt(st.sequenzen);
@@ -238,7 +264,7 @@ function eintragen(st, ctx, z) {
   if (ctx.stimmlage && vergib(st, "gesang.stimmlage", "gold", `${ctx.stimmlage.datum}T00:00:00`)) neu.push({ id: "gesang.stimmlage", rang: "gold" });   // nachträglich: das Datum der Messung
   // Stücke und Lieder: was der Stand hergibt, aber noch kein Datum hat (zeit ""), bekommt jetzt seines; höher schließt niedriger ein (E-3), darum steht Bronze vor Silber vor Gold
   for (const m of [...stueckMedaillen(ctx, true), ...stueckMedaillen(ctx, false)])
-    for (const e of m.erreicht) if (!e.zeit && vergib(st, m.id, e.rang, z)) neu.push({ id: m.id, rang: e.rang });
+    for (const e of m.erreicht) if (!e.zeit && vergib(st, m.id, e.rang, frueherSeit(st, m, e.rang) || z)) neu.push({ id: m.id, rang: e.rang });
   neu.push(...lesenNachtragen(st, ctx.lesen));
   return neu;
 }
@@ -491,8 +517,15 @@ const teilGeschafft = (r) => !!r && (sterne(r.best) >= 2 || (r.geuebt && !r.mitM
  * höher schließt niedriger ein (E-3). Ohne `nTeile` (die Übungsseite hat sie noch nie eingetragen) ist die Zahl der Teile unbekannt: `teile` ist null.
  * Bei `nTeile` 0 (ein Teil, so lang wie das Stück, kurs.js `einTeil`) zählt „Das ganze Stück“ in dieser Art als der eine Teil.
  */
-export function stueckStand(kurs, art = "tempo") {
+export function stueckStand(kurs, art = "tempo", lagen = null) {
   if (!kurs) return { bronze: false, silber: false, gold: false, teile: null, best: null };
+  if (lagen) {   // Lagenstück: je Lage ein Schritt `lage<n>-<art>`; die Lagen zählen wie Teile, Silber und Gold brauchen jede mit Mikrofon
+    const reihe = lagen.map((l) => kurs.schritte[`lage${l}-${art}`]);
+    const mitSternen = (n) => reihe.filter((r) => r && r.mitMikro && sterne(r.best) >= n).length;
+    const teile = [reihe.filter(teilGeschafft).length, lagen.length], je = [mitSternen(2), mitSternen(3)];
+    const silber = je[0] === lagen.length, gold = je[1] === lagen.length;
+    return { bronze: silber || gold || teile[0] === teile[1], silber, gold, teile, best: null, je };
+  }
   const ganz = kurs.schritte[`ganz-${art}`], best = ganz && ganz.mitMikro ? ganz.best : null;
   const silber = best !== null && sterne(best) >= 2, gold = best !== null && sterne(best) >= 3;
   let teile = null;
@@ -534,7 +567,8 @@ export function stueckMedaillen(ctx, aktuell = true) {
         const id = `${weg.kennung}.${s.id}.${p.id}`, imTempo = weg.art === "tempo", wie = TP.artName(weg.art, nTempi);
         const an = eingestellt.includes(weg.art);   // nicht eingestellt: nur, was schon errungen ist
         if (!erreicht[id] && !(an && kurs)) continue;
-        const a = stueckStand(an ? kurs : null, weg.art), gespeichert = erreicht[id] || {}, zeiten = {};
+        const a = stueckStand(an ? kurs : null, weg.art, p.lagen), gespeichert = erreicht[id] || {}, zeiten = {};
+        const namen = !p.lagen ? weg.namen : imTempo ? LAGEN_RANG_NAME : LAGEN_LANGSAM_RANG_NAME;
         for (const r of RAENGE) if (gespeichert[r]) zeiten[r] = gespeichert[r]; else if (a[r]) zeiten[r] = "";
         schliesseEin(zeiten);
         const proz = (r) => (a.best !== null
@@ -543,10 +577,16 @@ export function stueckMedaillen(ctx, aktuell = true) {
         const bronze = !a.teile ? { text: "Teile: Übungsseite einmal öffnen", kurz: "Bronze: Seite öffnen" }
           : kurs.nTeile === 0 ? { text: `Bronze „${weg.namen.bronze}“: „Das ganze Stück – ${wie}“ schaffen, auch ohne Mikrofon`, kurz: "Bronze: ganzes Stück" }
             : { text: `Bronze „${weg.namen.bronze}“: ${a.teile[0]} von ${a.teile[1]} Teilen ${wie}`, kurz: `Bronze: ${a.teile[0]} von ${a.teile[1]}` };
-        const fort = an ? { bronze, silber: proz("silber"), gold: proz("gold") } : {};
+        const lagenFort = () => {
+          const n = p.lagen.length, je = (r, k) => ({ text: `${RANG_NAME[r]} „${namen[r]}“: ${a.je?.[k] ?? 0} von ${n} Lagen ${wie} mit Mikrofon auf mindestens ${STUECK_PROZENT[r]} %`, kurz: `${RANG_NAME[r]}: ${a.je?.[k] ?? 0} von ${n} Lagen` });
+          return { bronze: a.teile ? { text: `Bronze „${namen.bronze}“: ${a.teile[0]} von ${n} Lagen ${wie}`, kurz: `Bronze: ${a.teile[0]} von ${n}` } : { text: "Lagen: Übungsseite einmal öffnen", kurz: "Bronze: Seite öffnen" },
+            silber: je("silber", 0), gold: je("gold", 1) };
+        };
+        const fort = !an ? {} : p.lagen ? lagenFort() : { bronze, silber: proz("silber"), gold: proz("gold") };
         const m = baue({ ...basis, id, kind: p.kind, kurz: imTempo ? name : `${name} · ${wie}`, titel: `${name} · ${sName}${imTempo ? "" : ` · ${wie}`}`, zeichen: weg.zeichen ?? p.icon,
-          link: `viewer/?song=${encodeURIComponent(s.id)}&part=${encodeURIComponent(p.id)}` },
-          { raenge: RAENGE.map((rang) => ({ rang, name: weg.namen[rang] })), zeiten, fortschritt: fort, linkText: an ? "Zur Übungsseite" : undefined });
+          link: `viewer/?song=${encodeURIComponent(s.id)}&part=${encodeURIComponent(p.id)}`,
+          ...(p.lagen ? { frueher: p.lagen.map((l) => `${weg.kennung}.${s.id}.lage${l}`) } : {}) },
+          { raenge: RAENGE.map((rang) => ({ rang, name: namen[rang] })), zeiten, fortschritt: fort, linkText: an ? "Zur Übungsseite" : undefined });
         if (imTempo) stimmen.push(m);   // „Zweite Stimme“ (unten) zählt nur im Tempo
         aus.push(m);
       }

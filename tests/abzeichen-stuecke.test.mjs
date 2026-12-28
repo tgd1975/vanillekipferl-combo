@@ -553,9 +553,9 @@ test("Motiv je Stück: Feld `abzeichen` in lied.toml und in der Liederliste; jed
 
 test("Übungsseite: prüft nach jeder bewerteten Aufnahme und nach einem Durchgang ohne Mikrofon; die Meldung steht in der Schrittzeile und bleibt; der Link erst nach der Aufnahme", () => {
   const v = lies("docs/viewer/viewer.js");
-  assert.match(v, /K\.merkeAnzahl\(V\.song, V\.part, V\.schritte\.length, K\.anzahlTeile\(V\.schritte\)\)/);
-  assert.match(v, /K\.eintragen\(V\.song, V\.part, V\.schritt, null, V\.schritte\.length\); abzeichenPruefen\(true\)/, "ohne Mikrofon");
-  assert.match(v, /K\.eintragen\(V\.song, V\.part, lage\.schritt, sm\.pct, lage\.anzahl\);\s*abz = abzeichenPruefen\(sichtbar\)/, "nach der Aufnahme (mit Schritt und Länge der Liste von ihrem Ende)");
+  assert.match(v, /K\.merkeAnzahl\(V\.song, V\.pfad, V\.schritte\.length, K\.anzahlTeile\(V\.schritte\)\)/);
+  assert.match(v, /K\.eintragen\(V\.song, V\.pfad, V\.schritt, null, V\.schritte\.length\); abzeichenPruefen\(true\)/, "ohne Mikrofon");
+  assert.match(v, /K\.eintragen\(V\.song, V\.pfad, lage\.schritt, sm\.pct, lage\.anzahl\);\s*abz = abzeichenPruefen\(sichtbar\)/, "nach der Aufnahme (mit Schritt und Länge der Liste von ihrem Ende)");
   assert.match(v, /\$\("schrittHinweis"\)\.textContent = V\.abzMeldung \|\|/);
   assert.match(v, /A\.meldungBehalten\(V\.abzMeldung, neu, V\.stuecke\)/, "ein Ereignis ohne Neues leert die Meldung nicht");
   assert.match(v, /V\.stuecke = A\.stueckeVon\(liste\)/);

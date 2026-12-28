@@ -130,7 +130,7 @@ export function eigenesBlatt(blaetter, stimme) {
 // Je Stück und Stimme: Tempo, Schleife, freies Üben, Spuren, Metronom beim Aufnehmen, Anfangston (auch für den
 // Noten-Viewer ohne Stimme: Stimme „-“). Je Stück: das gewählte Blatt. Für alle Stücke gleich: Zoom, „Strich folgen“.
 export const PRAEFIX = "vk.ueben.";
-export const JE_STIMME = ["tempo", "spuren2", "aufnMetro", "anfangston", "frei", "bereich"];
+export const JE_STIMME = ["tempo", "spuren2", "aufnMetro", "anfangston", "frei", "bereich", "lage"];   // lage: Lagenstück (Stimme „lagen“), die zuletzt geübte
 export const JE_STUECK = ["sheet"];
 export const FUER_ALLE = ["zoom", "folgen"];
 export const ALTES_STUECK = "stille-nacht";   // wohin die einmalige Übernahme der alten Schlüssel geht
