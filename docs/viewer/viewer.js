@@ -858,11 +858,12 @@ async function micEin(still) {
   if (V.mik.verbindet) { if (!still) hinweis("Mikrofon verbindet sich gerade neu – gleich nochmal.", "bad"); return false; }
   if (!V.mik.offen) {
     const e = einstellungen.laden();
-    if (!e.geprueft) { if (still) return false; await openCheck(); return V.mik.offen; }
+    if (!e.geprueft) { if (still) return false; await openCheck(undefined, true); return V.mik.offen; }
     try { await V.mik.open(await gemerkteKennung()); } catch (err) {
       if (still) return false;
       const f = fehlerText(err); hinweis(`${f.titel} ${f.text}`, "bad"); return false;
     }
+    if (!V.mik.offen) return false;   // das Öffnen wurde überholt (close, anderes Gerät): nichts, was man verdrahten kann
   }
   verbinden();
   return true;
@@ -889,9 +890,11 @@ function verbinden() {
 }
 
 let checkKommt = false;   // der Mikro-Check ist angefordert, der Tonpuffer wird noch zurückgestellt
-async function openCheck(schritt) {
+// `ausMicEin`: das Mikrofon braucht den Check, ein Start wartet auf ihn – sonst gilt der Check als letzter Druck
+async function openCheck(schritt, ausMicEin = false) {
   if (!V.part || checkKommt) return;
   SY.ensure();
+  if (!ausMicEin) startNr++;   // ein Start, der noch aufs Mikrofon wartet, beginnt nicht hinter dem Dialog
   anhalten("Stopp (Mikro-Check geöffnet)");
   const nr = startNr;
   checkKommt = true;
@@ -1642,6 +1645,7 @@ function karteZeichnen() {
 // ------------------------------------------------------------------ Stimmgerät / Anfangston
 async function stimmen() {
   popupZu();
+  startNr++;   // wie beim Mikro-Check: ein wartender Start beginnt nicht hinter dem Stimmgerät
   startAbbrechen();
   if (!V.part || !(await micEin(false))) return;
   anhalten("Stopp (Stimmgerät)");

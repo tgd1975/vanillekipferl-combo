@@ -326,3 +326,51 @@ test("Mikrofon: scheitert der neue Abgriff, hört der alte weiter", async () => 
   assert.equal(zeiten.length, 1);
   m.close();
 });
+
+// getUserMedia erst, wenn `los()` gerufen wird (Erlaubnisfrage, langsames Gerät)
+function zaeh() {
+  const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  let los;
+  const warten = new Promise((r) => { los = r; });
+  navigator.mediaDevices.getUserMedia = async (o) => { await warten; return g(o); };
+  return los;
+}
+const signal = (u) => u.knoten.at(-1).onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(2048).fill(0.1) }, playbackTime: 2 });
+
+test("Mikrofon: ein erstes Öffnen hält das Umstellen nicht auf und landet im neuen Kontext", async () => {
+  const neu = umgebung(), u = umgebung(), m = new Mikro(u.ctx), los = zaeh();
+  const offen = m.open(null, { merken: false });
+  assert.equal(await m.umziehen(neu.ctx), true);
+  los(); await offen;
+  assert.equal(m.offen, true);
+  assert.equal(m.inCtx, neu.ctx);
+  assert.equal(neu.knoten.length, 1);
+  assert.equal(u.knoten.length, 0);
+  m.close();
+});
+
+test("Mikrofon: zieht der Kontext mitten im Verdrahten um, bleibt kein Abgriff im alten hängen", async () => {
+  const neu = umgebung(), u = umgebung(), m = new Mikro(u.ctx), quelle = u.ctx.createMediaStreamSource;
+  u.ctx.createMediaStreamSource = (s) => { m.umziehen(neu.ctx); return quelle(s); };
+  await m.open(null, { merken: false });
+  assert.equal(m.offen, false);
+  assert.equal(u.tracks.at(-1).readyState, "ended");
+});
+
+test("Mikrofon: verbindet es sich gerade neu, wartet das Umstellen darauf", async () => {
+  const neu = umgebung(), u = umgebung(), m = new Mikro(u.ctx);
+  await m.open(null, { merken: false });
+  const los = zaeh(), wieder = m.open(null, { merken: false, wieder: true });
+  let fertig = null;
+  const um = m.umziehen(neu.ctx).then((r) => { fertig = r; });
+  await warte(150);
+  assert.equal(fertig, null, "wartet");
+  los(); await wieder; await um;
+  assert.equal(fertig, true);
+  assert.equal(m.inCtx, neu.ctx);
+  const zeiten = [];
+  m.onBlock((d, t) => zeiten.push(t));
+  signal(neu);
+  assert.equal(zeiten.length, 1);
+  m.close();
+});

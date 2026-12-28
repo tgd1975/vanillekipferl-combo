@@ -213,7 +213,8 @@ export class Mikro {
       }
       const ab = await this.abgriff(ctx, mein.src, !!mein.eigen);
       mein.node = ab.node; mein.sink = ab.sink; mein.abgleich = ab.abgleich;
-      if (gen !== this._gen) { abbauen(); return this; }
+      // überholt – oder inzwischen umgezogen (umziehen), dann hinge der Abgriff im alten Kontext
+      if (gen !== this._gen || (!mein.eigen && ctx !== this.ctx)) { abbauen(); return this; }
       // ab hier gehört alles `this`
       this.stream = mein.stream; this.track = track; this.src = mein.src; this.node = mein.node; this.sink = mein.sink;
       this.eigenerKontext = mein.eigen; this.inCtx = ctx; this.sr = ctx.sampleRate; this.micRate = micRate;   // src festhalten, sonst darf der Browser die Quelle wegräumen (M-6)
@@ -259,7 +260,10 @@ export class Mikro {
    * false, wenn es gerade nicht geht (Öffnen unterwegs, eigener Kontext fürs Mikrofon, der Browser nimmt den Strom nicht) –
    * dann bleibt alles, wie es war. */
   async umziehen(ctx) {
-    if (this._busy || this.eigenerKontext) return false;
+    // Verbindet es sich gerade neu, genügt meist kurzes Warten. Ein erstes Öffnen (nicht offen) hält nicht auf: es nimmt
+    // den Kontext, der gilt, wenn es so weit ist
+    for (let i = 0; i < 40 && this._busy && this.offen; i++) await new Promise((r) => setTimeout(r, 100));
+    if ((this._busy && this.offen) || this.eigenerKontext) return false;
     if (!this.offen || !this.stream) { this.ctx = ctx; return true; }
     const gen = this._gen;
     this._busy++;
