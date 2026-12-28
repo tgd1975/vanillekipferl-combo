@@ -149,12 +149,13 @@ export class Messung {
   }
 
   // Zeitablauf: Vorspielen vorbei → singen; 8 s ohne Treffer → Fehlversuch; Pause nach dem Treffer → nächster Ton
-  tick(now) {
+  // `spaet`: s Ton, die noch nicht erkannt sind (Erkennung im Worker) – Versuch und Pause enden erst, wenn so weit gehört ist
+  tick(now, spaet = 0) {
     if (this.phase === "hoeren" && now >= this.singenAb) {
       this.phase = "singen"; this.tStart = now;
       this.halten = new Halten({ tol: MESS.tol, dauer: MESS.halten, luecke: MESS.luecke });
-    } else if (this.phase === "singen" && now - this.tStart >= MESS.versuchZeit) this.fehlversuch(now);
-    else if (this.phase === "getroffen" && now >= this.weiterAb) this.naechster(now);
+    } else if (this.phase === "singen" && now - spaet - this.tStart >= MESS.versuchZeit) this.fehlversuch(now);
+    else if (this.phase === "getroffen" && now - spaet >= this.weiterAb) this.naechster(now);
   }
 
   // Der Knopf „Weiter“ bzw. „Schaff ich nicht“ (auch Pedaltaste D)

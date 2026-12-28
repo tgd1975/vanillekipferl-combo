@@ -1,6 +1,8 @@
 // Die Tonerkennung im Worker (docs/js/erkenner.js, erkenner-kern.js): dieselben Messpunkte wie Analysator.feed() direkt, der
 // Rückstand vor der Wertung, und ohne Worker rechnet die Seite weiter. Der Worker ist nachgestellt: er bekommt die
 // Nachrichten wie der echte (kopiert) und arbeitet sie erst auf Zuruf ab (pumpe) – so lässt sich jeder Rückstand stellen.
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Analysator, rangeFor, setzeKammerton } from "../docs/js/erkennung.js";
@@ -239,4 +241,66 @@ test("Solange der Worker antwortet, bleibt er – auch mit großem Rückstand", 
   fuettern(e, (i) => { jetzt += 1000 * BLOCK / SR; if (i % 3 === 0) w.pumpe(1); });
   assert.ok(d.rueckstand > GRENZEN.rueckstand);
   assert.ok(!w.beendet);
+});
+
+test("Anzeige unter Rückstand: ein Messpunkt gilt so lange als „gerade“, wie er unterwegs war", () => {
+  const { d, w } = dienst(), ist = [];
+  const e = d.neu(OPT, (f) => ist.push(f));
+  fuettern(e, (i) => { if (i < 200) w.pumpe(); }, 0, 222);   // die letzten 22 Blöcke (rund 0,47 s) liegen noch beim Worker
+  const jetzt = bloecke[221].t0 + BLOCK / SR, t = ist.at(-1).t;
+  assert.ok(d.rueckstand > 0.4 && jetzt - t >= 0.35, `Rückstand ${d.rueckstand}, Alter ${jetzt - t}`);
+  assert.ok(d.frisch(t, jetzt), "mit dem Rückstand noch gerade");
+  w.pumpe();
+  assert.equal(d.rueckstand, 0);
+  assert.ok(!d.frisch(t, jetzt), "ohne Rückstand ist derselbe Punkt alt");
+  assert.ok(d.frisch(ist.at(-1).t, jetzt));
+});
+
+test("Seite verlassen (sofort): die wartende Wertung läuft gleich, mit allen Messpunkten; zurück aus dem Zwischenspeicher hört es weiter", () => {
+  const worker = [], log = [];
+  const d = new Erkennerdienst({ erzeuge: () => { worker.push(new Attrappe()); return worker.at(-1); }, log: (t) => log.push(t) });
+  const ist = [];
+  const e = d.neu(OPT, (f) => ist.push(f));
+  fuettern(e, (i) => { if (i < 100) worker[0].pumpe(); }, 0, WECHSEL + 40);
+  let gewertet = null;
+  d.danach(() => { gewertet = ist.length; });
+  assert.equal(gewertet, null);
+  d.sofort();
+  const soll = direkt();
+  const bisher = gewertet;
+  assert.ok(bisher > 0, "gewertet, noch während pagehide läuft");
+  assert.equal(d.rueckstand, 0);
+  assert.ok(worker[0].beendet);
+  // zurück: der alte Anschluss rechnet auf der Seite weiter, dieselben Messpunkte wie in einem durch
+  fuettern(e, () => {}, WECHSEL + 40);
+  assert.deepStrictEqual(ist, soll.punkte);
+  assert.equal(worker.length, 1);
+  // ein neuer Anschluss (Mikrofon neu verbunden) bekommt wieder einen Worker, der alte bleibt auf der Seite
+  const neu = [], n = d.neu(OPT, (f) => neu.push(f));
+  assert.equal(worker.length, 2);
+  assert.equal(d.weg, "Worker");
+  const vorher = ist.length;
+  e.feed(bloecke[0].d, 100); n.feed(bloecke[0].d, bloecke[0].t0);
+  assert.ok(ist.length >= vorher, "der alte liefert gleich");
+  assert.equal(worker[1].post.filter((m) => m.art === "block").length, 1, "nur der neue geht zum Worker");
+  d.sofort(); d.sofort();   // nichts aussteht, zweimal: ohne Folgen
+  assert.equal(d.rueckstand, 0);
+});
+
+test("die Seiten: pagehide rechnet sofort, die Anzeige des Gesangstrainers zählt den Rückstand mit, der Nachlauf prüft einen frischen Stand", () => {
+  const lies = (p) => readFileSync(new URL(`../docs/${p}`, import.meta.url), "utf8");
+  const g = lies("gesang/gesang.js"), v = lies("viewer/viewer.js");
+  for (const src of [g, v]) execFileSync(process.execPath, ["--input-type=module", "--check"], { input: src });   // lesbar als Modul
+  for (const src of [g, v]) assert.match(src, /addEventListener\("pagehide", \(\) => erkennung\.sofort\(\)\);/);
+  assert.equal(g.match(/erkennung\.frisch\(G\.ist\.t, now\)/g).length, 2, "Anzeige und Kurve");
+  assert.doesNotMatch(g, /now - G\.ist\.t/);
+  assert.match(g, /M\.tick\(now, erkennung\.rueckstand\)/);
+  // „Ton nochmal“: der spät erkannte Punkt nimmt die Strecke, zu der sein Block gehört hat
+  assert.match(g, /basis: rec \? rec\.basis : 0/);
+  assert.match(g, /t: L\.basis \+ Math\.max\(0, f\.t - L\.tStart\)/);
+  assert.match(v, /gehoert\(L\) && !bisZumEndeGehoert\(L\.stand, L\.standLetzter, L\.to, L\.spw\)/);
+  // „Streifen löschen“ während einer ausstehenden Wertung: Sterne zählen, gezeigt und gemerkt wird nichts
+  assert.match(v, /if \(lage\.loesch !== V\.loeschNr\) \{ nurZaehlen\(L, lage\); return; \}/);
+  assert.match(v, /V\.roh = null; V\.loeschNr\+\+;/);
+  assert.doesNotMatch(v.slice(v.indexOf("function nurZaehlen"), v.indexOf("function nurZaehlen") + 600), /speichereAufnahme|blasen\(/);
 });

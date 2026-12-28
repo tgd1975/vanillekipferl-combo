@@ -1,7 +1,8 @@
 // Tonerkennung der Übungsseite und des Gesangstrainers: sie rechnet in einem Modul-Worker (erkenner-worker.js), damit die
 // Seite auch am ausgelasteten Rechner flüssig zeichnet (konzept/offen/auslastung.md, Stufe 1). Ohne Worker – der Browser
-// kann keinen Modul-Worker, er lädt nicht, stirbt oder antwortet nicht mehr – rechnet sie wie früher auf der Seite, mit
-// denselben Messpunkten.
+// kann keinen Modul-Worker, er lädt nicht, stirbt oder antwortet nicht mehr – rechnet sie wie früher auf der Seite, ohne
+// Lücke. Ohne Worker von Anfang an sind es dieselben Messpunkte; nach einem Rückfall mitten im Lauf können einzelne leicht
+// abweichen, wenn das Rauschen im Raum lauter ist als beim Mikro-Check (_bauen).
 //
 // Die Messpunkte kommen darum etwas später: onFrame(punkt, zu) bekommt mit jedem, was beim Übergeben seines Blocks dazugehört
 // hat (`zu`, etwa der Lauf), und wer werten will, wartet mit danach() den Rückstand ab. Schrittweite, Fenster und Zeitstempel
@@ -15,6 +16,8 @@ export const GRENZEN = {
   start: 8000,       // ms bis zur ersten Antwort (Laden des Moduls am ausgelasteten Rechner)
   vorlauf: 0.7,      // s Ton, die beim Rückfall die Erkennung auf der Seite zuerst nachhört (Fenster bis 0,34 s, Akkorde 0,6 s)
 };
+// s: so alt darf der letzte Messpunkt für die Anzeige „jetzt“ sein – dazu kommt, was noch nicht erkannt ist (frisch())
+export const FRISCH = 0.35;
 const neuerWorker = () => new Worker(new URL("./erkenner-worker.js", import.meta.url), { type: "module" });
 
 // Ein Worker für die ganze Seite; neu() legt darin je Mikrofon-Anschluss eine Erkennung an, abgearbeitet wird der Reihe nach.
@@ -25,6 +28,7 @@ export class Erkennerdienst {
     this.offen = [];            // was beim Worker liegt, in der Reihenfolge der Übergabe
     this.warten = [];           // was auf den Rückstand wartet (danach)
     this.nr = 0; this.fertigNr = 0; this.ids = 0;
+    this.anlauf = 0;            // zählt sofort(): Anschlüsse von davor rechnen auf der Seite weiter
     this.sek = 0; this.hoechstens = 0;
     this.antwortZeit = -Infinity; this.beantwortet = false;
   }
@@ -32,6 +36,8 @@ export class Erkennerdienst {
   get weg() { return this.worker ? "Worker" : "Seite"; }
   // Rückstand der Erkennung in Sekunden Ton, die noch nicht erkannt sind (auf der Seite immer 0)
   get rueckstand() { return this.sek; }
+  // Gilt ein Messpunkt von der Zeit t (Audio-Uhr) jetzt noch als „gerade“? Unter Rückstand kommt jeder entsprechend später.
+  frisch(t, jetzt) { return jetzt - t < FRISCH + this.sek; }
   // größter Rückstand seit dem letzten Aufruf mit neu = true
   spitze(neu = false) { const s = this.hoechstens; if (neu) this.hoechstens = this.sek; return s; }
 
@@ -51,6 +57,16 @@ export class Erkennerdienst {
     this.warten.push(w);
     w.uhr = setTimeout(() => this._zuLang(w), this.g.stille);
     return false;
+  }
+
+  /* Die Seite geht (pagehide): was noch beim Worker liegt, rechnet sofort die Seite – wie beim Rückfall –, damit wartende
+   * Wertungen noch laufen. Kommt sie aus dem Zwischenspeicher des Browsers zurück, rechnen die alten Anschlüsse auf der Seite
+   * weiter, der nächste neu() bekommt wieder einen Worker. */
+  sofort() {
+    if (!this.worker) return;
+    this._rueckfall("die Seite wird verlassen");
+    this.worker = undefined; this.anlauf++;
+    this.beantwortet = false; this.antwortZeit = -Infinity;
   }
 
   _starten() {
@@ -127,6 +143,7 @@ export class Erkennerdienst {
 class Erkenner {
   constructor(dienst, id, opt, onFrame) {
     this.d = dienst; this.id = id; this.opt = opt; this.onFrame = onFrame;
+    this.anlauf = dienst.anlauf;
     this.sr = opt.sr;
     this.range = opt.range ?? null;
     this.noise = opt.noise != null ? Math.max(1e-5, opt.noise) : 0.002;
@@ -137,10 +154,12 @@ class Erkenner {
     this.verlauf = []; this.verlaufLaenge = 0; this.gesamt = 0;
   }
 
+  get beimWorker() { return !!this.d.worker && this.anlauf === this.d.anlauf; }
+
   // Liefert die Nummer des Blocks für danach() (0: gleich erkannt). `daten` bleibt beim Aufrufer.
   feed(daten, t0, zu = null) {
     const d = this.d;
-    if (!d.worker) { this._hier(daten, t0, zu); return 0; }
+    if (!this.beimWorker) { this._hier(daten, t0, zu); return 0; }
     const x = { art: "block", e: this, nr: ++d.nr, daten: daten.slice(), t0, zu, sek: daten.length / this.sr, zeit: d.jetzt() };
     d.offen.push(x);
     d.sek += x.sek;
@@ -152,12 +171,12 @@ class Erkenner {
 
   setRange(range) {
     this.range = range;
-    if (!this.d.worker) { this._bereichHier(range); return; }
+    if (!this.beimWorker) { this._bereichHier(range); return; }
     this.d.offen.push({ art: "bereich", e: this, range });
     this.d._senden({ art: "bereich", id: this.id, range });
   }
 
-  schliessen() { if (this.d.worker) this.d._senden({ art: "weg", id: this.id }); }
+  schliessen() { if (this.beimWorker) this.d._senden({ art: "weg", id: this.id }); }
 
   _liefern(f, zu) { try { this.onFrame(f, zu); } catch (e) { console.error(e); } }
 
@@ -169,7 +188,8 @@ class Erkenner {
   _bereichErledigt(range) { this.rangeErledigt = range; this.verlauf = []; this.verlaufLaenge = 0; this.gesamt = 0; }
 
   // Analysator auf der Seite auf den Stand des Workers bringen: die letzten Blöcke nachhören (ohne ihre Messpunkte), im selben
-  // Raster der Messpunkte, mit seinem Grundrauschen
+  // Raster der Messpunkte, mit seinem Grundrauschen. Die Rauschgeschichte (5 s und 20 s) fehlt ihm: liegt das Rauschen im Raum
+  // über dem gemerkten, können die Messpunkte danach leicht abweichen.
   _bauen() {
     const a = anlegen({ ...this.opt, range: this.rangeErledigt, noise: this.noise });
     a.sinceHop = (this.gesamt - this.verlaufLaenge) % a.hopN;

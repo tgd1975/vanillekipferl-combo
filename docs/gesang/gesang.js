@@ -58,6 +58,9 @@ const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); 
 // Die Tonerkennung rechnet im Worker (js/erkenner.js): die Messpunkte kommen etwas später, darum trägt jeder Block mit, wozu
 // er gehört (blockLage), und was am Ende einer Übung zählt, wartet den Rückstand ab (erkennung.danach)
 const erkennung = new Erkennerdienst({ log: (t) => P.schreibe("erkennung", t) });
+// Wer die Seite verlässt, während die Kritik noch auf die Erkennung wartet, soll Bestwert und Abzeichen nicht verlieren
+addEventListener("pagehide", () => erkennung.sofort());
+addEventListener("pageshow", (e) => { if (e.persisted && G.mik && G.mik.offen && !G.laeuft) verbinden(); });
 
 const G = {
   mik: null, ana: null, off: null,
@@ -318,7 +321,7 @@ function verbinden() {
 // Wozu ein Block gehört, wenn er ankommt: danach richtet sich, wofür seine Messpunkte zählen
 function blockLage() {
   const singt = G.phase === "singen", rec = singt ? aufnahme() : null, M = G.laeuft ? G.messung : null;
-  return { nr: G.bereichNr, halten: singt ? G.halten : null, ziel: G.ziel, tStart: G.tStart, rec: rec && !rec.fertig ? rec : null,
+  return { nr: G.bereichNr, halten: singt ? G.halten : null, ziel: G.ziel, tStart: G.tStart, basis: rec ? rec.basis : 0, rec: rec && !rec.fertig ? rec : null,
     prot: G.laeuft ? G.protFrames : null, messung: M, mphase: M && M.phase };
 }
 
@@ -401,7 +404,19 @@ function weiter() {
   // die Wahl von jetzt: bis der Rückstand da ist, kann schon neu gestartet oder umgestellt sein
   const lied = cfg.uebung === "lied";
   const wahl = { lied, w: lied ? liedWahl() : null, seq: cfg.seq, stueckStimme: cfg.lied, teil: cfg.teil, genau: cfg.genau, tol: tol(), schluessel: bestwertSchluessel() };
-  erkennung.danach(() => kritikBerechnen(R, wahl));
+  let fertig = false;
+  erkennung.danach(() => { fertig = true; wartetWeg(); kritikBerechnen(R, wahl); });
+  // am ausgelasteten Rechner kann das dauern: nach einer halben Sekunde steht das dort, wo die Manöverkritik erscheint
+  if (!fertig) setTimeout(() => {
+    if (fertig || G.reihe !== R || G.laeuft) return;
+    const p = document.createElement("p"); p.className = "k-wartet"; p.textContent = "wird ausgewertet …";
+    $("kritik").textContent = ""; $("kritik").append(p); $("kritik").hidden = false;
+  }, 500);
+}
+
+// den Hinweis wegnehmen, wenn er steht: die Kritik (oder nichts) kommt an seine Stelle
+function wartetWeg() {
+  if ($("kritik").querySelector(".k-wartet")) kritikZeigen();
 }
 
 function reiheZeichnen() {
@@ -442,7 +457,8 @@ function kritikBerechnen(R, wahl) {
   R.toene.forEach((x, i) => {
     const r = R.aufn[i]; if (!r || !r.fertig) return;      // übersprungene Töne zählen nicht
     toene.push({ nr: i, ziel: x.m, vorher: i > 0 ? R.toene[i - 1].m : null, vorherGetroffen: i > 0 && R.ok.has(i - 1), vorgespielt: r.vorgespielt,
-      punkte: r.punkte, zeit: r.zeit, ausgelassen: r.ausgelassen, nochmal: r.nochmal, silbe: x.syl || "", takt: lied && w ? taktNr(w.song, x.t) : null });
+      // nach „Ton nochmal“ kann ein Punkt von davor spät kommen: nach der Zeit geordnet
+      punkte: [...r.punkte].sort((a, b) => a.t - b.t), zeit: r.zeit, ausgelassen: r.ausgelassen, nochmal: r.nochmal, silbe: x.syl || "", takt: lied && w ? taktNr(w.song, x.t) : null });
   });
   const erg = auswerten(toene, { tol: wahl.tol, halt: REIHE_HALTEN, lied });
   if (!erg) return;
@@ -466,6 +482,7 @@ function kritikBerechnen(R, wahl) {
 }
 
 function kritikWeg() {
+  wartetWeg();
   if (G.lagen) { G.lagen = null; lagenZeigen(); }
   if (!G.kritik && !G.marke.length) return;
   G.kritik = null; G.marke = [];
@@ -514,7 +531,13 @@ function anspielen() {
 }
 
 function auslassen() {
-  if (stimm()) { if (G.laeuft && G.messung) G.messung.knopf(SY.ctx.currentTime); return; }   // „Weiter“ bzw. „Schaff ich nicht“
+  if (stimm()) {   // „Weiter“ bzw. „Schaff ich nicht“
+    const M = G.laeuft ? G.messung : null; if (!M) return;
+    // nach dem Zählen zählt auch, was noch unterwegs ist
+    if (M.phase === "sprech") erkennung.danach(() => { if (G.messung === M && M.phase === "sprech") M.knopf(SY.ctx.currentTime); });
+    else M.knopf(SY.ctx.currentTime);
+    return;
+  }
   if (!G.laeuft || cfg.uebung === "frei") return;
   if (G.phase === "singen" || G.phase === "hoeren") {
     G.stat.ausgelassen++;
@@ -526,13 +549,13 @@ function auslassen() {
   weiter();
 }
 
-function getroffen(t) {
+function getroffen(t, basis) {
   G.phase = "getroffen"; hilfAus();
   G.dauer = Math.max(0, t - G.tStart);
   G.stat.treffer++; G.stat.zeiten.push(G.dauer);
   if (G.reihe && reiheArt()) {
     G.reihe.ok.add(G.reihe.i); reiheZeichnen();
-    const rec = G.reihe.rec; if (rec && !rec.fertig) { rec.zeit = rec.basis + Math.max(0, t - G.tStart); rec.fertig = true; }
+    const rec = G.reihe.rec; if (rec && !rec.fertig) { rec.zeit = basis + Math.max(0, t - G.tStart); rec.fertig = true; }
   }
   G.weiterAb = SY.ctx.currentTime + (reiheArt() ? REIHE_WECHSEL : 1.4);
 }
@@ -577,7 +600,7 @@ function messungStarten() {
 
 function stimmlageTakt(now) {
   const M = G.messung; if (!M || !G.laeuft) return;
-  M.tick(now);
+  M.tick(now, erkennung.rueckstand);
   G.phase = M.phase; G.ziel = M.ziel;
   G.anteil = M.phase === "sprech" ? Math.min(1, M.stimmhaft / MESS.sprechMin) : M.anteil;   // beim Zählen füllt sich der Balken mit den 2 s Stimme
   if (M.phase === "fertig") {
@@ -684,11 +707,11 @@ function messpunkt(f, L) {
   if (stimm()) { const M = G.messung; if (G.laeuft && M && L.messung === M && L.mphase === M.phase && L.ziel === M.ziel) M.frame(f.t, m); return; }
   // Aufzeichnung für die Kritik: auch was erst nach „auslassen“ erkannt ist, aber nichts nach dem Treffer
   const rec = L.rec;
-  if (rec && (!rec.fertig || rec.ausgelassen)) rec.punkte.push({ t: rec.basis + Math.max(0, f.t - L.tStart), c: m != null ? Math.round((falte(m, L.ziel).m - L.ziel) * 100) : null });
+  if (rec && (!rec.fertig || rec.ausgelassen)) rec.punkte.push({ t: L.basis + Math.max(0, f.t - L.tStart), c: m != null ? Math.round((falte(m, L.ziel).m - L.ziel) * 100) : null });
   if (G.phase === "singen" && L.halten === G.halten) {
     const r = G.halten.feed(f.t, ist ? ist.cents : null);
     G.anteil = r.anteil;
-    if (r.zustand === "getroffen") getroffen(f.t);
+    if (r.zustand === "getroffen") getroffen(f.t, L.basis);
   }
 }
 
@@ -706,7 +729,7 @@ function knoepfe() {
 }
 
 function texte(now) {
-  const ist = G.ist && now - G.ist.t < 0.35 ? G.ist : null;
+  const ist = G.ist && erkennung.frisch(G.ist.t, now) ? G.ist : null;
   $("zielName").textContent = G.ziel != null ? noteName(G.ziel) : "–";
   const R = reiheArt() && G.reihe, zx = R && R.toene[R.i];
   $("zielInfo").textContent = stimm() ? stimmInfo() : !zx ? "" : cfg.uebung === "lied" ? (zx.syl ? `„${zx.syl}“` : `Ton ${R.i + 1} von ${R.toene.length}`)
@@ -817,7 +840,7 @@ function kurve(now) {
     c.beginPath(); c.moveTo(Math.max(LX, x(a.t)), y(klemm(a.m))); c.lineTo(x(b.t), y(klemm(b.m))); c.stroke();
   }
   // aktueller Punkt; außerhalb des Bilds ein Pfeil am Rand
-  const ist = G.ist && now - G.ist.t < 0.35 ? G.ist : null;
+  const ist = G.ist && erkennung.frisch(G.ist.t, now) ? G.ist : null;
   if (ist) {
     const px = Math.min(RX, x(ist.t)), aus = ist.m > oben + 0.5 ? -1 : ist.m < unten - 0.5 ? 1 : 0;
     c.fillStyle = farbe(ist.z);

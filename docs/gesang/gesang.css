@@ -91,6 +91,7 @@ body.u-lied .ohne-lied, body.u-treffen .nur-reihe, body.u-frei .nur-reihe, body.
 /* Kästen (E-2): hell Panel-Fläche mit Rahmen, damit die Text-Töne auf hellem Grund stehen; dunkel wie bisher */
 :root[data-thema="dunkel"] .anzeige > div { background: var(--bg); border-color: transparent; }
 :root[data-thema="dunkel"] .kritik { background: var(--bg); }
+.kritik .k-wartet { margin: 0 0 4px; font-weight: 600; }
 .kritik h2.k-ueber { margin: 0 0 6px; font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .k-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .k-punkte { font-size: 2.2rem; line-height: 1; font-weight: 800; color: var(--acc); }

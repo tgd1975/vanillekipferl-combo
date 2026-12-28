@@ -83,10 +83,11 @@ Die **Tonerkennung der Übungsseite und des Gesangstrainers** rechnet in einem M
 gemeinsame Arbeit in `erkenner-kern.js`; Konzept [`konzept/offen/auslastung.md`](konzept/offen/auslastung.md)), damit die Seite auch am
 ausgelasteten Rechner flüssig zeichnet. Die Messpunkte sind dieselben wie bei `Analysator.feed` und kommen nur etwas später: jeder trägt, was
 beim Übergeben seines Blocks dazugehört hat (Lauf, Zielton), und vor jeder Wertung wird der Rückstand abgewartet – so lange, wie der Worker
-antwortet, gewertet wird nie ohne den Rest (dauert es länger als eine halbe Sekunde, steht in der Übungsseite „wird ausgewertet …“). Kann der
-Browser keinen Modul-Worker, lädt er nicht, stirbt er oder antwortet 3 s lang nicht mehr, rechnet die Seite weiter wie früher (im Protokoll:
-Zeile „erkennung“; der größte Rückstand steht am Ende jeder Aufnahme). Stimmgerät und Mikro-Check rechnen auf der Seite. Test
-`tests/erkenner.test.mjs`.
+antwortet, gewertet wird nie ohne den Rest (dauert es länger als eine halbe Sekunde, steht dort, wo das Ergebnis erscheint, „wird
+ausgewertet …“; wer die Seite dabei verlässt, für den rechnet sie den Rest sofort). Kann der Browser keinen Modul-Worker, lädt er nicht,
+stirbt er oder antwortet 3 s lang nicht mehr, rechnet die Seite ohne Lücke weiter wie früher (im Protokoll: Zeile „erkennung“; nach einem
+Rückfall mitten im Lauf können bei lauterem Raumrauschen als beim Mikro-Check einzelne Messpunkte abweichen). Der größte Rückstand steht
+am Ende jeder Aufnahme. Stimmgerät und Mikro-Check rechnen auf der Seite. Test `tests/erkenner.test.mjs`.
 
 **Abspielen im Viewer** (`docs/js/wiedergabe.js`, Test `tests/wiedergabe.test.mjs`): Töne und Klicks werden gesammelt und nur zwei Sekunden voraus angelegt; Töne
 einer Gruppe, die gerade stumm ist (Lautstärke 0, auch Aufnehmen ohne Kopfhörer), legt `anlegen` gar nicht an – Alt 1 „frei“ rechnet nur noch Alt 1, Klavier und E-Bass

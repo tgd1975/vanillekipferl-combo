@@ -54,6 +54,7 @@ const V = {
   lauf: null,              // laufendes Abspielen/Aufnehmen
   mik: null, ana: null, offBlock: null,
   neuNr: 0,                // zählt neue Aufnahmen und Schrittwechsel: eine spätere Wertung zeigt sich dann nicht mehr (werten)
+  loeschNr: 0,             // zählt „Streifen löschen“: eine spätere Wertung bringt dann weder Streifen noch Zusammenfassung zurück
   aufn: { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] },
   roh: null,               // letzte Aufnahme (Abtastwerte) zum Anhören
   wahl: null,              // Schleife: 0 = Anfangstakt antippen, Zahl = Anfang gewählt
@@ -65,6 +66,9 @@ globalThis.VKV = V;        // zum Nachsehen in der Browser-Konsole
 // Die Tonerkennung rechnet im Worker (js/erkenner.js): die Messpunkte kommen etwas später, darum wartet alles, was einen Lauf
 // wertet oder auf der Wertung aufbaut, den Rückstand ab (erkennung.danach)
 const erkennung = new Erkennerdienst({ log: (t) => P.schreibe("erkennung", t) });
+// Wer die Seite verlässt, während „wird ausgewertet …“ steht, soll Sterne und Streifen nicht verlieren
+addEventListener("pagehide", () => erkennung.sofort());
+addEventListener("pageshow", (e) => { if (e.persisted && V.mik && V.mik.offen && !V.lauf) verbinden(); });
 
 // ------------------------------------------------------------------ Lage
 // Stimme bzw. Blatt `lage<n>` (Lagenübungen): Kopfbereich in der Lagenfarbe, darunter der Gitarrenhals (../js/hals.js). Alle
@@ -1006,7 +1010,9 @@ function frame() {
   if (L.art === "rec" && performance.now() - L.lastEval > L.takt) live(L, Math.min(p, L.to));
   if (L.art === "rec" && V.ana && performance.now() - L.schwelleZeit >= 1000) { L.schwelleZeit = performance.now(); L.schwelle.push({ t: SY.ctx.currentTime, noise: V.ana.noise, tonGate: V.ana.tonGate }); }   // nur lesen, fürs Protokoll
   const vorbei = p >= L.to + 0.01;
-  if (vorbei && L.art === "rec" && !(L.standBis >= L.to - 1e-9)) live(L, L.to);   // einmal bis ganz ans Ende gewertet
+  // einmal bis ganz ans Ende gewertet – und noch einmal, wenn seither die Messpunkte bis ans Ende gekommen sind (aus dem Worker
+  // kommen sie stoßweise): sonst schlösse der Nachlauf nach einem Stand, der den Schluss noch nicht kennt
+  if (vorbei && L.art === "rec" && (!(L.standBis >= L.to - 1e-9) || (gehoert(L) && !bisZumEndeGehoert(L.stand, L.standLetzter, L.to, L.spw)))) live(L, L.to);
   const wartet = vorbei && L.art === "rec" && p < L.to + NACHLAUF / L.spw && offen(L);
   if (wartet && !L.nachlauf) { L.nachlauf = true; knoepfe(); }   // für die Spielenden ist Schluss: der Knopf zeigt „Aufnehmen“
   if (vorbei && !wartet && (L.art === "rec" || p >= L.to + Math.max(0.01, L.nach / L.spw))) {
@@ -1102,7 +1108,7 @@ const wachHalten = () => wach.setze("lauf", !!V.lauf);
 function live(L, bis) {
   const t0 = performance.now();
   L.stand = auswerten(L, bis, true);
-  L.standBis = bis;
+  L.standBis = bis; L.standLetzter = letzterMesspunkt(L);
   const jetzt = performance.now(), dauer = jetzt - t0;
   L.kosten = L.kosten == null ? dauer : L.kosten * 0.7 + dauer * 0.3;
   L.takt = clamp(L.kosten * 6, 50, 500);
@@ -1154,13 +1160,13 @@ function auswerten(L, bis, live = false) {
 // Eine Aufnahme ist zu Ende: die Abtastwerte sofort behalten (zum Anhören), gewertet wird, sobald alle ihre Blöcke erkannt
 // sind (gleich, wenn nichts aussteht). `lage`: was jetzt gilt – bis dahin kann ein anderer Schritt gewählt oder neu gestartet sein.
 function werten(L) {
-  const lage = { schritt: V.schritt, anzahl: V.schritte.length, frei: V.frei, ort: V.schritt && amOrt(), sr: V.mik && V.mik.sr, ana: V.ana, neu: V.neuNr };
+  const lage = { schritt: V.schritt, anzahl: V.schritte.length, frei: V.frei, ort: V.schritt && amOrt(), sr: V.mik && V.mik.sr, ana: V.ana, neu: V.neuNr, loesch: V.loeschNr };
   const roh = behalten(L);
   let fertig = false;
   erkennung.danach(() => { fertig = true; wartetWeg(); abschliessen(L, lage, roh); }, L.bisBlock || 0);
   // am ausgelasteten Rechner kann das dauern: nach einer halben Sekunde steht das dort, wo das Ergebnis erscheint
   if (!fertig) setTimeout(() => {
-    if (fertig || V.lauf || lage.neu !== V.neuNr) return;
+    if (fertig || V.lauf || lage.neu !== V.neuNr || lage.loesch !== V.loeschNr) return;
     const z = $("zusammenfassung"); z.className = "zusammenfassung"; delete z.dataset.ergebnis; z.textContent = WARTET; z.hidden = false;
   }, 500);
 }
@@ -1188,6 +1194,7 @@ function behalten(L) {
 }
 
 function abschliessen(L, lage, roh) {
+  if (lage.loesch !== V.loeschNr) { nurZaehlen(L, lage); return; }
   const r = auswerten(L, L.to);
   const rechne = aufnahmeProtokoll(L, r, lage);
   zeichneAlle();
@@ -1196,6 +1203,17 @@ function abschliessen(L, lage, roh) {
   const laeuft = V.lauf && V.lauf !== L && V.lauf.art === "rec" ? V.lauf : null;   // (beim Ende in frame() läuft L noch)
   if (laeuft) { laeuft.gezeichnet = false; laeuft.lastEval = 0; }   // schon die nächste: ihr Streifen wird neu gezeichnet
   else blasen(L);
+  zusammenfassung(r, L, lage);
+}
+
+// Seit dem Ende der Aufnahme wurde „Streifen löschen“ gedrückt: Sterne und Abzeichen zählen, gezeigt und gemerkt wird nichts
+function nurZaehlen(L, lage) {
+  const gemerkt = V.aufn;
+  V.aufn = { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] };
+  const r = auswerten(L, L.to);
+  aufnahmeProtokoll(L, r, lage);
+  V.aufn = gemerkt;
+  zeichneAlle();
   zusammenfassung(r, L, lage);
 }
 
@@ -1222,7 +1240,7 @@ function endeLog(L, wie) {
   try { endeLog2(L, wie); } catch { /* das Protokoll darf nichts abbrechen */ }
 }
 function endeLog2(L, wie) {
-  P.schreibe("uebung", `Ende ${L.art === "rec" ? "Aufnahme" : "Abspielen"}: ${wie}, bei ${taktBez(V.pos)}, Messpunkte ${L.frames.length}, Rohblöcke ${L.roh.length}, ` +
+  P.schreibe("uebung", `Ende ${L.art === "rec" ? "Aufnahme" : "Abspielen"}: ${wie}, bei ${taktBez(V.pos)}, Messpunkte ${L.frames.length} (erkannt bisher), Rohblöcke ${L.roh.length}, ` +
     `Kosten der Live-Auswertung ${L.kosten == null ? "–" : `${L.kosten.toFixed(1)} ms`}, Takt der Live-Auswertung ${Math.round(L.takt)} ms, ` +
     `Erkennung ${erkennung.weg}, größter Rückstand ${Math.round(erkennung.spitze() * 1000)} ms`);
   P.schreibe("uebung", wiedergabeZeile(L, SY.ctx, L.ausgabe0));
@@ -1293,7 +1311,7 @@ function tippStreifen(s, e) {
 
 function zusammenfassung(r, L, lage) {
   // ist inzwischen neu aufgenommen oder ein anderer Schritt gewählt, werden Sterne und Abzeichen eingetragen, aber nichts gezeigt
-  const sichtbar = lage.neu === V.neuNr;
+  const sichtbar = lage.neu === V.neuNr && lage.loesch === V.loeschNr;
   const z = sichtbar ? $("zusammenfassung") : document.createElement("div");
   z.innerHTML = ""; z.className = "zusammenfassung"; z.hidden = false;
   z.dataset.ergebnis = ""; if (sichtbar) clearTimeout(hinweis.t);
@@ -1641,7 +1659,7 @@ function mehrPop(p) {
     // Töne der Stimme der Reihe nach, ohne Rhythmus – Lied und Stimme vorgewählt, Teil: ganzes Lied (dort änderbar)
     if (tb) tb.onclick = () => { location.href = `../gesang/?song=${V.song.id}&part=${V.part.id}`; };
     box.querySelector("[data-a=loeschen]").onclick = () => {
-      V.aufn = { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] }; V.roh = null;
+      V.aufn = { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] }; V.roh = null; V.loeschNr++;
       speichereAufnahme(); ST.blasenWeg(V.systems); zeichneAlle(); $("zusammenfassung").hidden = true; popupZu();
     };
   }

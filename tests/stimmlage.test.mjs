@@ -394,3 +394,14 @@ test("Alter Stand bleibt lesbar: gemerkte Einstellungen mit den alten Lagen gelt
   for (const alt of ["sopran", "alt", "tenor", "bass"]) assert.equal(lageAus(alt, null), LAGEN[alt]);
   assert.equal(lageSchluessel("bass", LAGEN.bass), "bass", "Bestwerte der alten Lagen behalten ihren Schlüssel");
 });
+
+test("Messung: unter Rückstand endet ein Versuch erst, wenn auch so weit gehört ist – spät erkannte Punkte zählen noch", () => {
+  const g = geruest(); g.m.starten(g.t); g.lauf(2.5, 50); g.m.knopf(g.t); g.m.knopf(g.t);
+  g.lauf(MESS.vorlauf + MESS.vor + MESS.nachhall + 0.1, null);
+  assert.equal(g.m.phase, "singen");
+  const tStart = g.m.tStart;
+  g.m.tick(tStart + MESS.versuchZeit + 0.3, 0.5);      // die Zeit ist um, aber 0,5 s sind noch unterwegs
+  assert.equal(g.m.phase, "singen"); assert.equal(g.m.versuch, 0);
+  g.m.tick(tStart + MESS.versuchZeit + 0.6, 0.5);
+  assert.equal(g.m.versuch, 1, "jetzt ist so weit gehört");
+});

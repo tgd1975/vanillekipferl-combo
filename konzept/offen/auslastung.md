@@ -74,18 +74,24 @@ Entschieden am 2026-12-27 (im Chat). Offen ist nichts.
 - **Wo:** `docs/js/erkenner.js` (Dienst auf der Seite), `erkenner-kern.js` (die Nachrichten, ohne Browser prüfbar),
   `erkenner-worker.js`. Benutzt von der Übungsseite und vom Gesangstrainer; Stimmgerät und Mikro-Check rechnen wie bisher.
 - **Gleiche Messpunkte:** `tests/erkenner.test.mjs` vergleicht den Weg über die Nachrichten mit `Analysator.feed()` direkt,
-  dazu Rückstand, Ende und Rückfall.
+  dazu Rückstand, Ende und Rückfall. Ausnahme Rückfall mitten im Lauf: Der Analysator der Seite kennt die Rauschgeschichte
+  (5 s und 20 s) nicht – ist das Rauschen im Raum lauter als beim Mikro-Check, können einzelne Messpunkte danach abweichen.
 - **Rückfall:** Kann der Browser keinen Modul-Worker, lädt er nicht, meldet er einen Fehler oder antwortet er 3 s lang nicht,
-  rechnet die Seite weiter. Sie füttert dafür die letzten 0,7 s noch einmal ein und holt die offenen Blöcke nach; es fehlt
-  kein Messpunkt. Die Protokollzeile „erkennung“ nennt den Weg.
+  rechnet die Seite weiter. Sie füttert dafür die letzten 0,7 s noch einmal ein und holt die offenen Blöcke nach; es entsteht
+  keine Lücke. Die Protokollzeile „erkennung“ nennt den Weg.
 - **Ende:** Gewertet wird, wenn die Blöcke bis zum Ende des Laufs erkannt sind – gewartet wird, solange der Worker antwortet,
   nie wird ohne den Rest gewertet. Nur wenn er 3 s lang schweigt, rechnet die Seite den Rest selbst. Dauert das Warten länger
-  als eine halbe Sekunde, steht auf der Übungsseite dort, wo das Ergebnis erscheint, „wird ausgewertet …“ (Annahme zum
-  Wortlaut). Ein neuer Lauf wartet nicht: seine Vorgängerin zählt noch für Sterne und Bestwert, mit Schritt und Länge der
+  als eine halbe Sekunde, steht dort, wo das Ergebnis erscheint, „wird ausgewertet …“ (Annahme zum Wortlaut) – auf der
+  Übungsseite und im Gesangstrainer an der Stelle der Manöverkritik. Wird die Seite verlassen, rechnet sie den Rest sofort
+  selbst (`sofort()`, bei `pagehide`), damit Sterne, Streifen, Bestwert und Abzeichen nicht verloren gehen. „Streifen
+  löschen“ während des Wartens: die Sterne zählen, Streifen und Zusammenfassung kommen nicht wieder. Ein neuer Lauf wartet nicht: seine Vorgängerin zählt noch für Sterne und Bestwert, mit Schritt und Länge der
   Liste vom Ende der Aufnahme (auch wenn inzwischen die Tempi umgestellt wurden), ihre Zusammenfassung wird nicht mehr gezeigt.
+- **Unter Rückstand:** Fristen, die das Alter eines Messpunkts mit der Uhr vergleichen, zählen den Rückstand mit (Anzeige
+  und Kurve im Gesangstrainer, Versuch und Pause beim Messen der Stimmlage); der Nachlauf der Übungsseite schließt nur nach
+  einer Auswertung, die bis ans Ende gehört hat.
 - **Für Stufe 2:** Der Rückstand steht als `rueckstand` am Dienst (Sekunden Ton, die noch nicht erkannt sind); das Protokoll
   nennt am Ende jedes Laufs den größten.
-- **Messung unter Volllast (2026-12-28):** Weil auf dem Rechner zugleich anderes lief, war die Volllast eingesperrt: alles
+- **Messung unter Volllast in Firefox (2026-12-28):** Weil auf dem Rechner zugleich anderes lief, war die Volllast eingesperrt: alles
   mit `taskset -c 12-15` auf 4 gleichartige Kerne (bei allen Firefox-Prozessen nachgesehen), dort 8 rechnende Prozesse –
   je Kern so viele wie in 2. `main` (ce03825), Zweig und leere Seite gleichzeitig, je 8 s Aufnahme, Reihenfolge der Starts
   gewechselt, gefälschtes Mikrofon, Browser ohne Fenster.
