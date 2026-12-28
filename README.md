@@ -80,7 +80,7 @@ Schritt) in den Chat; „Aufnahme speichern (WAV)“ speichert die letzte Aufnah
 (`--nur-stille`, `--protokoll <Datei>` schreibt das Protokoll). Handbuch: `docs/handbuch/mikrofon.html#protokoll`.
 
 Die **Tonerkennung der Übungsseite und des Gesangstrainers** rechnet in einem Modul-Worker (`docs/js/erkenner.js`, `erkenner-worker.js`,
-gemeinsame Arbeit in `erkenner-kern.js`; Konzept [`konzept/offen/auslastung.md`](konzept/offen/auslastung.md)), damit die Seite auch am
+gemeinsame Arbeit in `erkenner-kern.js`; Konzept [`konzept/erledigt/auslastung.md`](konzept/erledigt/auslastung.md)), damit die Seite auch am
 ausgelasteten Rechner flüssig zeichnet. Die Messpunkte sind dieselben wie bei `Analysator.feed` und kommen nur etwas später: jeder trägt, was
 beim Übergeben seines Blocks dazugehört hat (Lauf, Zielton), und vor jeder Wertung wird der Rückstand abgewartet – so lange, wie der Worker
 antwortet, gewertet wird nie ohne den Rest (dauert es länger als eine halbe Sekunde, steht dort, wo das Ergebnis erscheint, „wird
@@ -109,7 +109,7 @@ Stelle (Schrittwechsel, Schleife über das Menü oder „üben“; nicht beim An
 wenn sie noch zu sehen ist; ein noch laufendes Vorblättern endet damit. Am Ende jedes Laufs schreibt das Protokoll eine Zeile „Wiedergabe: …“ (Ausgabe-Verzögerungen, Abtastrate, höchste Zahl gleichzeitig klingender Töne,
 lange Bilder über 50 ms, Unterläufe aus `AudioContext.playbackStats`, wo der Browser sie kennt).
 
-**Größerer Tonpuffer nach Aussetzern** (`docs/js/tonpuffer.js`, nur Übungsseite; Konzept `konzept/offen/auslastung.md`, Stufe 3):
+**Größerer Tonpuffer nach Aussetzern** (`docs/js/tonpuffer.js`, nur Übungsseite; Konzept `konzept/erledigt/auslastung.md`, Stufe 3):
 Normal läuft der Ton mit `latencyHint` „interactive“. Hatte ein Durchgang Unterläufe, bekommt der nächste 0,1 s; nach drei ruhigen
 Durchgängen geht es zurück, nach jedem Rückfall erst nach doppelt so vielen (höchstens zwölf). Umgestellt wird nur beim Start eines
 Durchgangs, nie mitten darin und nicht innerhalb einer Schleife: ein `latencyHint` gilt je AudioContext, also wird ein neuer gebaut, und
@@ -410,9 +410,8 @@ Die Kopfleiste aller Seiten steht in `docs/kopf.css`; Layout und Daumengröße (
 Größere Vorhaben werden erst als Konzept beschrieben, bevor sie gebaut werden. Die Dateien liegen unter `konzept/`
 (nicht unter `docs/`, das ist die Seite) und wechseln mit ihrer Phase den Ordner:
 
-- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md) und
-  [`auslastung.md`](konzept/offen/auslastung.md);
-- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`filmwerkstatt.md`](konzept/erledigt/filmwerkstatt.md), [`einfuehrungsfilm.md`](konzept/erledigt/einfuehrungsfilm.md), [`mundharmonika-stimme.md`](konzept/erledigt/mundharmonika-stimme.md), [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md), [`lagentrainer.md`](konzept/erledigt/lagentrainer.md), [`notenlesen.md`](konzept/erledigt/notenlesen.md), [`abzeichen.md`](konzept/erledigt/abzeichen.md), [`neues-stueck-schneller.md`](konzept/erledigt/neues-stueck-schneller.md), [`schneller-arbeiten.md`](konzept/erledigt/schneller-arbeiten.md);
+- [`konzept/offen/`](konzept/offen/): in Diskussion oder in Umsetzung – derzeit [`pedal.md`](konzept/offen/pedal.md);
+- [`konzept/erledigt/`](konzept/erledigt/): umgesetzt, samt „Umgesetzt am …“ und Abweichungen – derzeit [`auslastung.md`](konzept/erledigt/auslastung.md), [`filmwerkstatt.md`](konzept/erledigt/filmwerkstatt.md), [`einfuehrungsfilm.md`](konzept/erledigt/einfuehrungsfilm.md), [`mundharmonika-stimme.md`](konzept/erledigt/mundharmonika-stimme.md), [`neues-stueck.md`](konzept/erledigt/neues-stueck.md), [`geschuetzte-stuecke.md`](konzept/erledigt/geschuetzte-stuecke.md), [`trainer.md`](konzept/erledigt/trainer.md), [`gesang-kritik.md`](konzept/erledigt/gesang-kritik.md), [`kontrast.md`](konzept/erledigt/kontrast.md), [`layout.md`](konzept/erledigt/layout.md), [`stimmlage-messen.md`](konzept/erledigt/stimmlage-messen.md), [`lagentrainer.md`](konzept/erledigt/lagentrainer.md), [`notenlesen.md`](konzept/erledigt/notenlesen.md), [`abzeichen.md`](konzept/erledigt/abzeichen.md), [`neues-stueck-schneller.md`](konzept/erledigt/neues-stueck-schneller.md), [`schneller-arbeiten.md`](konzept/erledigt/schneller-arbeiten.md);
 - [`konzept/verworfen/`](konzept/verworfen/): vom Besitzer verworfen, mit seinem Grund.
 
 Arbeitsweise für Claude (`.claude/`): Skill `konzept` (anlegen, führen, Ablage wechseln), Skill `entscheidungsrunde`

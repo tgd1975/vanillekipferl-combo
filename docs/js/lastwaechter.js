@@ -1,4 +1,4 @@
-// Der Lastwächter der Übungsseite und des Gesangstrainers (konzept/offen/auslastung.md, Abschnitt 4): merkt an den eigenen
+// Der Lastwächter der Übungsseite und des Gesangstrainers (konzept/erledigt/auslastung.md, Abschnitt 4): merkt an den eigenen
 // Symptomen, dass es eng wird – Abstand zwischen zwei Bildern, Rückstand der Erkennung (erkenner.js) –, und schaltet zwischen
 // drei Laststufen. Gespart wird nur bei Anzeige und Zeitpunkt, nie bei Erkennung und Wertung. Reine Funktionen ohne Browser
 // (Test tests/lastwaechter.test.mjs).

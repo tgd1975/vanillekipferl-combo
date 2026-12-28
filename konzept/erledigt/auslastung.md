@@ -1,6 +1,6 @@
 # Konzept: Trainer bei ausgelastetem Rechner
 
-Stand: 2026-12-28 · Status: **alle 3 Stufen umgesetzt** · betrifft `docs/viewer/`, `docs/gesang/`, `docs/js/`
+Stand: 2026-12-28 · Status: **umgesetzt** (Stufe 1–3, TD-118 bis TD-120, 2026-12-28) · betrifft `docs/viewer/`, `docs/gesang/`, `docs/js/`
 (`erkennung.js`, `mikro.js`, `synth.js`, `wiedergabe.js`, neue Module), `docs/handbuch/`, `tests/`
 
 ## 1 Ziel

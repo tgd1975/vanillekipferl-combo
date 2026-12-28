@@ -1,5 +1,5 @@
 // Tonerkennung der Übungsseite und des Gesangstrainers: sie rechnet in einem Modul-Worker (erkenner-worker.js), damit die
-// Seite auch am ausgelasteten Rechner flüssig zeichnet (konzept/offen/auslastung.md, Stufe 1). Ohne Worker – der Browser
+// Seite auch am ausgelasteten Rechner flüssig zeichnet (konzept/erledigt/auslastung.md, Stufe 1). Ohne Worker – der Browser
 // kann keinen Modul-Worker, er lädt nicht, stirbt oder antwortet nicht mehr – rechnet sie wie früher auf der Seite, ohne
 // Lücke. Ohne Worker von Anfang an sind es dieselben Messpunkte; nach einem Rückfall mitten im Lauf können einzelne leicht
 // abweichen, wenn das Rauschen im Raum lauter ist als beim Mikro-Check (_bauen).

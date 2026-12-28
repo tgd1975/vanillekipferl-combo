@@ -1,4 +1,4 @@
-// Größerer Tonpuffer nach Aussetzern (konzept/offen/auslastung.md, Stufe 3). Hatte ein Durchgang der Übungsseite Unterläufe,
+// Größerer Tonpuffer nach Aussetzern (konzept/erledigt/auslastung.md, Stufe 3). Hatte ein Durchgang der Übungsseite Unterläufe,
 // läuft der nächste mit größerem Puffer. Ein AudioContext nimmt `latencyHint` nur beim Anlegen: umgestellt wird darum mit
 // einem neuen Kontext, nur zwischen zwei Durchgängen, und das Mikrofon zieht mit seinem Strom um (mikro.js: umziehen).
 //

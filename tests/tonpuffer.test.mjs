@@ -1,4 +1,4 @@
-// Größerer Tonpuffer nach Aussetzern (docs/js/tonpuffer.js, konzept/offen/auslastung.md, Stufe 3): die Regel, die
+// Größerer Tonpuffer nach Aussetzern (docs/js/tonpuffer.js, konzept/erledigt/auslastung.md, Stufe 3): die Regel, die
 // eingerechnete Verzögerung, das Umstellen auf einen neuen AudioContext (nachgestellt) samt Mikrofon.
 import { test } from "node:test";
 import assert from "node:assert/strict";

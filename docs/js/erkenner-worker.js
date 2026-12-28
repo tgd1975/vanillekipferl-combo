@@ -1,4 +1,4 @@
-// Die Tonerkennung im eigenen Faden (Modul-Worker, konzept/offen/auslastung.md, Stufe 1). Die Arbeit steht in
+// Die Tonerkennung im eigenen Faden (Modul-Worker, konzept/erledigt/auslastung.md, Stufe 1). Die Arbeit steht in
 // erkenner-kern.js; ein Fehler geht an die Seite zurück, die dann selbst weiterrechnet (erkenner.js).
 import { kern } from "./erkenner-kern.js?v=c237b930";
 
