@@ -69,6 +69,13 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 .zusammenfassung { background: var(--u-panel); border-bottom: 1px solid var(--u-line); border-left: 1px solid var(--u-line); margin-left: 94px;
   padding: 8px 14px; font-weight: 600; }
 .zusammenfassung.bad { color: var(--bad-t); }
+/* „Ton für Ton“: falsche Töne bei der erwarteten Note – so groß, dass man sie vom Spielplatz aus liest (tonfuerton-seite.js) */
+.tonzaehler { display: flex; align-items: center; gap: 12px; padding: 2px 14px; background: var(--u-panel); border-bottom: 1px solid var(--u-line); line-height: 1.1; }
+.tonzaehler[hidden] { display: none; }
+.tz-zahl { font-size: 3.2rem; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 1.3em; text-align: center; }
+.tonzaehler.daneben .tz-zahl { color: var(--bad-t); }
+.tz-wort { font-size: 1.25rem; font-weight: 700; }
+.tz-note { margin-left: auto; color: var(--u-muted); white-space: nowrap; }
 .ladefehler { color: var(--bad-t); padding: 16px; }
 .ladehinweis { padding: 16px; font-size: 1.05rem; }
 .ladehinweis p, .ladefehler p { margin: 0 0 14px; }
@@ -100,6 +107,7 @@ body.gesperrt .randleiste, body.gesperrt .flaeche, body.gesperrt .nur-stimme { d
 .randleiste button b { font-size: 1.35rem; line-height: 1.1; font-weight: 400; }
 .randleiste button small { font-size: .72rem; color: var(--u-muted); white-space: nowrap; }
 .randleiste button.an { border-color: var(--u-acc); box-shadow: inset 0 0 0 1px var(--u-acc); }
+.randleiste button:disabled { opacity: .4; cursor: default; }
 .randleiste button.rec b { color: var(--rec-symbol); }
 .randleiste button.rec.an { background: var(--bad-fest); border-color: var(--bad-fest); }
 .randleiste button.rec.an b, .randleiste button.rec.an small { color: var(--auf-fest); }
@@ -189,7 +197,7 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   /* steht sie schon in der Zusammenfassung (nach einer Aufnahme, mit Link), dann nur dort */
   .kopfbereich:has(.zusammenfassung:not([hidden]) .abz-meldung) > .abzzeile { display: none; }
   /* Lagenübungen: Griffhilfe und „Gehörter Ton“ stehen rechts der Leiste, auch aufgeklappt */
-  .kopfbereich > .lagenhilfe { margin-left: 94px; border-left: 1px solid var(--u-line); }
+  .kopfbereich > .lagenhilfe, .kopfbereich > .tonzaehler { margin-left: 94px; border-left: 1px solid var(--u-line); }
 }
 
 /* ---------------------------------------------------------------- Handy: Leiste unten (hochkant und quer) */
@@ -213,6 +221,9 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .randleiste { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
   .randleiste button { padding: 2px; }
   .pages { padding-bottom: 64px; }
+  .tonzaehler { padding: 0 14px; }
+  .tz-zahl { font-size: 2.2rem; }
+  .tz-wort { font-size: 1.05rem; }
 }
 /* Quer, breit genug (Konzept Layout, 4.3, E-5): Kopfleiste und Schritt-Zeile sind eine Zeile – „← Sopran · Schritt 3 von 21 ·
    Teil 2 langsam ▾ ★★☆ … weiter ▶ ? ☾ 🎙 fertig“ –, die Leiste bleibt unten. Der Wrapper .kopfbereich wird ein Raster; Kopf,
@@ -256,6 +267,7 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .kopfbereich .schrittliste, .kopfbereich .zusammenfassung { grid-column: 1 / -1; grid-row: auto;
     margin: 0 calc(-1 * max(10px, env(safe-area-inset-right))) 0 calc(-1 * max(10px, env(safe-area-inset-left))); }
   .kopfbereich .schrittliste { background: var(--u-panel); }
+  .kopfbereich .tonzaehler { grid-column: 1 / -1; margin: 0 calc(-1 * max(10px, env(safe-area-inset-right))) 0 calc(-1 * max(10px, env(safe-area-inset-left))); }
   /* Lagenübungen: der Hals als zweite Zeile über die ganze Breite, hier etwas flacher – quer zählt jede Zeile */
   .kopfbereich.mit-hals { row-gap: 0; padding-top: 0; padding-bottom: 0; }
   .kopfbereich .halsleiste { grid-column: 1 / -1; grid-row: 2;

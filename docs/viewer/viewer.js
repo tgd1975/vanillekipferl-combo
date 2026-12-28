@@ -28,6 +28,7 @@ import * as U from "../js/uebung.js?v=80a4e581";
 import { pedalAnbinden } from "../js/pedalanzeige.js?v=80a4e581";
 import * as L from "../js/liste.js?v=80a4e581";
 import * as S from "../js/schutz.js?v=80a4e581";
+import { tonFuerTonSeite } from "./tonfuerton-seite.js";
 import { abfrage } from "../js/schutzabfrage.js?v=80a4e581";
 import { lageAus, zeigeLage } from "../js/hals.js?v=80a4e581";
 import { lageName } from "../js/griffbrett.js?v=80a4e581";
@@ -593,6 +594,7 @@ function zeigeGespielt(L, pos, nr) {
 }
 
 function onPageClick(e, pg) {
+  if (tft.hoert()) return;   // „Ton für Ton“: der Strich gehört der erwarteten Note
   const pr = pg.getBoundingClientRect(); const W = pr.width;
   const x = (e.clientX - pr.left) / W, y = (e.clientY - pr.top) / W;
   const cands = V.systems.filter((s) => s.el === pg);
@@ -615,8 +617,9 @@ const taktText = (nr) => U.taktKurz(nr);
 
 // `imBlatt`: die Takte wurden im Blatt angetippt – dann bleibt es unter dem Finger stehen, solange die Stelle zu sehen ist
 function setzeBereich(b, imBlatt = false) {
+  tft.beenden("Bereich gewählt");
   V.bereich = b;
-  if (V.part) { V.frei = true; store.set("frei", true, V.pfad.id); store.set("bereich", b, V.pfad.id); }
+  if (V.part) { V.frei = true; store.set("frei", true, V.pfad.id); store.set("bereich", b, V.pfad.id); tft.angleichen(); }
   V.pos = b ? b.from : 0;
   zeichneBereich(); kopf();   // vor dem Rollen: der Kopf kann dabei seine Höhe ändern
   drawCursor(true);
@@ -676,6 +679,25 @@ function taktGewaehlt(t) {
   hinweis(`Schleife: Takt ${a}–${e}`);
 }
 
+// ------------------------------------------------------------------ Ton für Ton (tonfuerton-seite.js)
+const tft = tonFuerTonSeite({
+  zaehler: $("tonzaehler"), ergebnis: $("zusammenfassung"),
+  lage: () => ({ song: V.song, part: V.part, schritt: V.schritt, frei: V.frei }),
+  jetzt: () => SY.ctx?.currentTime ?? 0,
+  stumm: () => checkKommt || !!document.querySelector("dialog[open]") || (!!V.lauf && trainerKlingt(V.lauf, kopfhoerer(), SY.ctx.currentTime)),
+  springe(t, neu) {
+    V.pos = t;
+    const andere = neu || systemAt(t) !== V.lastSys;
+    drawCursor(false);
+    if (andere) zurZeile();
+  },
+  stelle(t) { V.pos = t; drawCursor(false); },
+  verbinden: () => verbinden(),
+  angeschlossen: () => !!(V.mik && V.mik.offen && V.ana),
+  geaendert() { knoepfe(); kopfGeaendert(); },
+  geschafft() { K.eintragen(V.song, V.pfad, V.schritt, null, V.schritte.length); kopf(); },
+});
+
 // ------------------------------------------------------------------ Lernpfad
 // `stelle`: der Schritt wird dort geübt, wo ein Verweis steht (notengleicher Teil); ohne Angabe bleibt die Stelle beim selben
 // Schritt („nochmal“, nach dem Mikro-Check) und fällt bei einem anderen weg. V.schritt bleibt der Eintrag der Liste; „weiter“,
@@ -685,6 +707,7 @@ const amOrt = () => (V.stelle ? K.anStelle(V.schritt, V.stelle) : V.schritt);   
 function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
   if (!s || !V.part) return;
   anhalten("Stopp (anderer Schritt gewählt)");
+  if (s.id !== V.schritt?.id) tft.beenden("anderer Schritt gewählt");
   if (s.stimme) wechsleStimme(s.stimme);   // Lagenstück: der Schritt bestimmt die Lage
   V.stelle = stelle;
   V.schritt = s; V.frei = false; store.set("frei", false, V.pfad.id);
@@ -698,8 +721,10 @@ function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
   V.pos = b.from;
   $("schrittListe").hidden = true;
   zeichneBereich(); kopf();
+  tft.angleichen();
   // erst die Zusammenfassung weg (sie gehört zum klebenden Kopf), dann rollen
   if (!still) { $("zusammenfassung").hidden = true; drawCursor(true); zurZeile(); }
+  tft.zeigen();   // hört „Ton für Ton“ noch zu (derselbe Schritt neu gesetzt): Strich zurück zur erwarteten Note
 }
 
 function baueSchritte() {
@@ -714,7 +739,7 @@ let kopfSetzen = () => {};   // setzt init
 function startStimme(wunschLage) {
   const liste = K.schritte(V.song, V.pfad), st = K.stand(V.song, V.pfad);
   const der = wunschLage === null ? [] : liste.filter((s) => s.lage === wunschLage);
-  const schritt = der.find((s) => !K.geschafft(s, st)) || der[0] || K.naechster(liste, st);
+  const schritt = der.find((s) => K.offen(s, st)) || der.find((s) => !s.tonfuerton) || K.naechster(liste, st);
   V.startSchritt = schritt.id;
   const gemerkt = store.get("lage", null, V.pfad.id), frei = store.get("frei", false, V.pfad.id);
   const lage = frei ? wunschLage ?? (V.lagen.includes(gemerkt) ? gemerkt : V.lagen[0]) : schritt.lage ?? V.lagen[0];
@@ -826,12 +851,14 @@ function kopf() {
     const jetzt = amOrt();
     $("schrittName").textContent = `Schritt ${i + 1} von ${V.schritte.length} · ${jetzt.kurz || jetzt.titel} ▾`;
     $("schrittName").title = jetzt.titel;
-    $("schrittSterne").textContent = V.schritt.aufnahme ? (r.mitMikro ? K.sternText(r.sterne || 0) : r.geuebt ? "✓ geübt" : K.sternText(0)) : r.geuebt ? "✓" : "";
+    $("schrittSterne").textContent = V.schritt.tonfuerton ? (r.geuebt ? "✓" : "")   // ohne Sterne
+      : V.schritt.aufnahme ? (r.mitMikro ? K.sternText(r.sterne || 0) : r.geuebt ? "✓ geübt" : K.sternText(0)) : r.geuebt ? "✓" : "";
     const ok = K.geschafft(V.schritt, st);
     $("weiterBtn").classList.toggle("prim", ok); $("nochmalBtn").classList.toggle("prim", !ok && !!r.geuebt);
     $("nochmalBtn").hidden = !V.schritt.aufnahme || !r.geuebt;
     $("schrittHinweis").classList.toggle("abz", !!V.abzMeldung);
-    $("schrittHinweis").textContent = V.abzMeldung || (V.schritt.aufnahme ? `${jetzt.titel} · ⏺ Aufnehmen drücken` : "▶ Abspielen drücken und zuhören");
+    $("schrittHinweis").textContent = V.abzMeldung || (V.schritt.tonfuerton ? `${jetzt.titel} · ⏺ drücken, dann Note für Note spielen`
+      : V.schritt.aufnahme ? `${jetzt.titel} · ⏺ Aufnehmen drücken` : "▶ Abspielen drücken und zuhören");
     $("schrittHinweis").title = $("schrittHinweis").textContent;
     const davor = V.stelle ? "" : K.gleichText(V.schritt) || K.davorText(V.schritt.davor);
     $("schrittDavor").textContent = davor; $("schrittDavor").title = davor; $("schrittDavor").hidden = !davor;
@@ -906,6 +933,7 @@ function pedalSeite() {
   // läuft etwas: Stopp; sonst Start der Hauptsache
   function startstopp() {
     nachlaufEnde("regulär zu Ende (Taste)");   // fertig gespielt: wie außerhalb eines Laufs geht es von vorn los
+    if (tft.hoert()) { tft.beenden("Taste"); return { aktion: "stopp", knopf: "recBtn" }; }
     if (V.lauf || wartend) { const art = V.lauf ? V.lauf.art : wartend; anhalten("Stopp (Taste)"); return { aktion: "stopp", knopf: artKnopf(art) }; }
     const art = hauptArt(); starten(art);
     return { aktion: "start", knopf: artKnopf(art) };
@@ -913,6 +941,7 @@ function pedalSeite() {
   // Aufnehmen bzw. Abspielen vom Anfang des Abschnitts; läuft es schon, von vorn (eine angefangene Aufnahme wird verworfen).
   // Läuft das andere (Abspielen statt Aufnehmen), endet es ohne Wertung.
   function neustart() {
+    if (tft.hoert()) { tft.zuruecksetzen(); return { aktion: "neustart", knopf: "recBtn" }; }   // „Ton für Ton“: sofort zur ersten Note
     const art = pedalArt(), lief = (V.lauf ? V.lauf.art : wartend) === art;
     abbrechen();
     V.pos = V.bereich ? V.bereich.from : 0;
@@ -1007,7 +1036,8 @@ function verbinden() {
     deckel: rauschdeckel(V.part, e.noise || 0.002),   // nur Stimmen mit klingendem Ton unter dem nächsten (Konzept E-10)
     fluss: flussFuer(V.part),                        // nur Stimmen mit dichten Anschlägen über klingendem Ton (Sechzehntel)
     akkorde: akkordeFuer(V.part),                    // Stimmen mit Zweiklängen: die Töne je Anschlag
-  }, (f, { L, stumm }) => { V.gehoert?.hoere(f, stumm); if (L) L.frames.push(f); });   // L: der Lauf beim Übergeben des Blocks, auch wenn er schon zu Ende ist
+    ...tft.optionen(e.noise || 0.002),               // „Ton für Ton“ hört anders (js/tonfuerton.js)
+  }, (f, { L, stumm }) => { V.gehoert?.hoere(f, stumm); if (L) L.frames.push(f); tft.hoere(f); });   // L: der Lauf beim Übergeben des Blocks, auch wenn er schon zu Ende ist
   if (V.offBlock) V.offBlock();
   V.offBlock = V.mik.onBlock((d, t) => {
     const L = V.lauf;
@@ -1103,6 +1133,7 @@ function anhalten(wie) { startAbbrechen(); stop(wie); }
 async function starten(art, { einzaehlen = false } = {}) {
   const nr = ++startNr;
   popupZu();
+  tft.beenden(art === "play" ? "Abspielen" : "neuer Start");
   // Größerer oder wieder normaler Tonpuffer (js/tonpuffer.js): nur hier, zwischen zwei Durchgängen
   const umstellen = puffer.faellig(V.lauf && V.lauf.ton);
   if (umstellen) stop("Stopp (neuer Start)");
@@ -1125,6 +1156,8 @@ async function starten(art, { einzaehlen = false } = {}) {
     if (V.abzMeldung) { V.abzMeldung = ""; kopf(); }   // ein neuer Lauf: die Meldung vom letzten ist erledigt
     if (art === "rec") V.neuNr++;   // die Zusammenfassung der vorigen Aufnahme gehört nicht mehr hierher
     wartetWeg();
+    // „Ton für Ton“: kein Einzählen, kein Tempo – nur zuhören
+    if (art === "rec" && tft.aktiv()) { $("zusammenfassung").hidden = true; ST.blasenWeg(V.systems); tft.beginnen(); return; }
     const b = V.bereich || { from: 0, to: V.song.length };
     let from = V.pos >= b.from - 1e-6 && V.pos < b.to - 1e-3 ? V.pos : b.from;
     if (art === "rec") from = V.frei ? U.taktBeginn(V.song, from) : b.from;
@@ -1270,7 +1303,7 @@ function frame() {
   if (vorbei && !wartet && (L.art === "rec" || p >= L.to + Math.max(0.01, L.nach / L.spw))) {
     endeLog(L, "regulär zu Ende");
     if (L.art === "rec") { L.ende = "regulär zu Ende"; werten(L); }
-    else if (V.schritt && !V.frei && L.from <= amOrt().from + 1e-6 && L.to >= amOrt().to - 1e-6 &&
+    else if (V.schritt && !V.frei && !V.schritt.tonfuerton && L.from <= amOrt().from + 1e-6 && L.to >= amOrt().to - 1e-6 &&
       (!V.schritt.aufnahme || !(V.mik && V.mik.offen))) { K.eintragen(V.song, V.pfad, V.schritt, null, V.schritte.length); abzeichenPruefen(true); kopf(); }
     if (V.wiederholen && V.bereich) {
       stopAudio(L);
@@ -1294,6 +1327,7 @@ function stopAudio(L) {
   const g = L.out;
   try { g.gain.setTargetAtTime(0, SY.ctx.currentTime, 0.02); } catch { /* */ }
   setTimeout(() => g.disconnect(), 300);
+  tft.klang();
 }
 
 function stop(wie = "Stopp (Knopf oder Taste)") {
@@ -1326,6 +1360,7 @@ function nachlaufEnde(wie) {
 
 // Aufnehmen-Knopf und Taste r: läuft etwas, Stopp – sonst (auch im Nachlauf) eine neue Aufnahme
 function aufnehmenDruecken() {
+  if (tft.hoert()) { tft.beenden("Knopf oder Taste"); return; }
   nachlaufEnde("regulär zu Ende (neue Aufnahme)");
   if (V.lauf || wartend) anhalten(); else starten("rec");
 }
@@ -1341,7 +1376,8 @@ function abbrechen() {
 function knoepfe() {
   zeigeLast();
   const L = V.lauf, spielt = (L ? L.art : wartend) === "play";
-  const nimmtAuf = L ? L.art === "rec" && !L.nachlauf : wartend === "rec";
+  const nimmtAuf = tft.hoert() || (L ? L.art === "rec" && !L.nachlauf : wartend === "rec");
+  $("tempoBtn").disabled = $("loopBtn").disabled = tft.hoert();   // beim Zuhören ohne Wirkung
   $("playBtn").classList.toggle("an", spielt);
   $("recBtn").classList.toggle("an", nimmtAuf);
   $("playBtn").querySelector("b").textContent = spielt ? "⏸" : "▶";
@@ -1354,7 +1390,7 @@ function knoepfe() {
 // Bildschirm wach halten, solange abgespielt oder aufgenommen wird oder das Mikrofon offen ist – sonst sperrt sich Handy
 // oder Tablet mitten im Üben, wenn die Hände am Instrument sind (js/wach.js; beim Zurückkommen neu angefordert).
 const wach = wachHalter();
-const wachHalten = () => wach.setze("lauf", !!V.lauf);
+const wachHalten = () => wach.setze("lauf", !!V.lauf || tft.hoert());
 
 // ------------------------------------------------------------------ Bewertung und Streifen
 // Live-Auswertung beim Aufnehmen, adaptiv: so oft wie möglich (bis 20-mal pro Sekunde), aber höchstens rund ein

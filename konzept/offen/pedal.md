@@ -1,6 +1,6 @@
 # Konzept: Steuerung mit dem Fußpedal
 
-Stand: 2026-12-21 · Status: **umgesetzt am 2026-12-21; Annahmen (E-1 bis E-7, A-1 bis A-9) offen; Probe mit dem echten Pedal erledigt (TD-24) – bleibt bis dahin in `offen/`; E-9 (Einzählen beim Abspielen) umgesetzt am 2026-12-28** · betrifft
+Stand: 2026-12-21 · Status: **umgesetzt am 2026-12-21; Annahmen (E-1 bis E-7, A-1 bis A-9) offen; Probe mit dem echten Pedal erledigt (TD-24) – bleibt bis dahin in `offen/`; E-9 (Einzählen beim Abspielen) und E-10 (Pedal C in „Ton für Ton“) umgesetzt am 2026-12-28** · betrifft
 `docs/viewer/` (`viewer.js`, `viewer.css`), `docs/gesang/` (`gesang.js`, `gesang.css`), neues Modul `docs/js/pedal.js`,
 neue Konfiguration `docs/pedal/vanillekipferl-combo.json`, `docs/handbuch/`, `tests/`
 
@@ -37,7 +37,7 @@ Ein Profil „01 Vanillekipferl“, gleich auf beiden Seiten – die Bedeutung f
 |---|---|---|---|
 | A | Bild auf (`PageUp`) | zurück: voriger Schritt im Lernpfad | Ton nochmal |
 | B | Bild ab (`PageDown`) | weiter: nächster Schritt | nächster Ton |
-| C | Pos1 (`Home`) | Aufnehmen; läuft die Aufnahme, sofort von vorn mit Einzählen (nie Stopp); im Schritt „Anhören“ (ohne Aufnahme) Abspielen bzw. von vorn, ebenfalls mit Einzählen (E-9) | Start; läuft die Übung, von vorn |
+| C | Pos1 (`Home`) | Aufnehmen; läuft die Aufnahme, sofort von vorn mit Einzählen (nie Stopp); im Schritt „Anhören“ (ohne Aufnahme) Abspielen bzw. von vorn, ebenfalls mit Einzählen (E-9); in „Ton für Ton“ (Lagenstücke) zuhören ohne Einzählen, beim Zuhören zurück zur ersten Note (E-10) | Start; läuft die Übung, von vorn |
 | D | Ende (`End`) | „fertig“ für das Stück umschalten | – |
 | – | Leertaste (nur Tastatur) | Start/Stopp der Aufnahme (E-7) | Start/Stopp |
 
@@ -127,4 +127,5 @@ Alle Punkte sind Annahmen der Regie vom 2026-12-21 und werden ihm am Ende vorgel
 | E-6 (Datei) | Wo liegt die Konfiguration, was enthält sie? | **`docs/pedal/vanillekipferl-combo.json`, nur unser Profil, Download im Handbuch mit Warnung** (P-4) – kein Beitrag ins Pedal-Projekt in diesem Schritt. |
 | E-8 (neue Belegung) | Welche Taste tut was, wie schnell? | **Entschieden vom Besitzer 2026-12-21:** „pedal a … prev, pedal b … next, pedal c … record / restart (wenn gerade aufgenommen wird neustart mit einzählen) – bzw. play bei schritt 1 und bei den notenansichten“ und „restart / record soll sofort sein … ich hab da öfters mehrfach klicken müssen“. Umgesetzt: A Bild auf, B Bild ab, C Pos1 (stoppt nie), D Ende „fertig“ (Annahme der Regie: D war nicht genannt, „fertig“ bleibt am Pedal, ohne Doppeldruck). „Sofort“: ein Start wartet auf ein Mikrofon, das sich gerade neu verbindet (bisher Ablehnung „gleich nochmal“), und startet bei mehreren Tritten genau einmal. Nicht änderbar hier: das Pedal schickt jeden Tritt erst nach 300 ms und schluckt zwei Tritte innerhalb dieser Zeit (Firmware, `src/esp32/src/button.cpp`). |
 | E-9 (Einzählen beim Abspielen) | Zählt ein Abspielen per Pedal ein? | **Entschieden vom Besitzer am 2026-12-28:** „warum kann ich das pedal hier nicht so verwenden wie bei canon in d? ... zurücksetzen macht kein einzählen ... das ist eher ... doof“. Jedes Abspielen, das Pedal C (Pos1) auslöst – Start wie Neustart, auf allen Stücken und auf dem Notenblatt ohne Stimme –, zählt wie beim Aufnehmen einen Takt ein (Klicks und große Zahl, auch bei ausgeschaltetem Metronom). Der Knopf ▶ und die Leertaste beginnen weiter sofort; bei einer Schleife wird beim Abspielen nur vor der ersten Runde eingezählt. |
+| E-10 (Pedal C in „Ton für Ton“) | Was tut C in der Übungsart ohne Tempo? | **Aus dem Auftrag zu „Ton für Ton“, 2026-12-28:** C startet das Zuhören ohne Einzählen (es gibt kein Tempo); während des Zuhörens sofort zurück zur ersten Note, alle Zähler auf 0 (nie Stopp, wie beim Aufnehmen). A und B wechseln den Schritt, D schaltet „fertig“ um, wie sonst. |
 | E-7 (Übung „Hauptsache“) | Was startet C auf der Übungsseite? | **Entschieden vom Besitzer 2026-12-21: mit Stimme immer Aufnehmen** – „das wichtigere von aufnehmen und abspielen ist aufnehmen, weil es ja darum hier geht“; Abspielen gibt es am Knopf. Ohne Stimme (Notenblatt) Abspielen. ~~Annahme vorher: der im Schritt hervorgehobene Knopf.~~ |

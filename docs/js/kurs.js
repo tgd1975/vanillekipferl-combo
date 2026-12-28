@@ -238,20 +238,26 @@ export function schritte(song, part, { immerZusammen = false, tempi = TP.lade(so
   return out;
 }
 
-// Die Schritte des gemeinsamen Pfads eines Lagenstücks (LAGEN_PFAD): „Anhören“ (in der tiefsten Lage), dann je Tempo ein Abschnitt
-// mit dem ganzen Stück in jeder Lage. Spuren wie beim „ganzen Stück“ der anderen Stücke. Keine Teile, keine Gruppen; nichts wird
-// zusammengelegt, obwohl die Noten gleich sind.
+// Die Schritte des gemeinsamen Pfads eines Lagenstücks (LAGEN_PFAD): „Anhören“ (in der tiefsten Lage), „Ton für Ton“ (je Lage
+// ein Schritt, ohne Tempo, viewer/tonfuerton-seite.js), dann je Tempo ein Abschnitt mit dem ganzen Stück in jeder Lage. Spuren
+// wie beim „ganzen Stück“ der anderen Stücke. Keine Teile, keine Gruppen; nichts wird zusammengelegt, obwohl die Noten gleich sind.
+// `nFest`: so viele Schritte kommen zu „Anhören“ dazu, ohne mit der Zahl der Tempi zu wachsen (standText).
 function lagenSchritte(song, tempi) {
   const len = song.length, lagen = lagenVon(song.parts);
   const anteile = tempi ? tempi.map((bpm) => bpm / song.tempo) : [TP.LANGSAM, 1], wege = TP.arten(anteile.length), nTempi = wege.length;
+  const nFest = lagen.length;
   const out = [{ id: "anhoeren", abschnitt: "Kennenlernen", titel: "Anhören", from: 0, to: len, tempo: anteile.at(-1), spuren: "anhoeren",
-    aufnahme: false, nTempi, stimme: lagenStimme(lagen[0]) }];
-  // Hier, zwischen „Anhören“ und „Langsam“, kommt „Ton für Ton“ hinein (TD-140): ein Schritt je Lage mit eigener Kennung.
+    aufnahme: false, nTempi, nFest, stimme: lagenStimme(lagen[0]) }];
+  // „geschafft“ ist „Ton für Ton“, wenn das Ende erreicht ist (geübt, ohne Sterne); es sperrt nichts. ▶ spielt langsam vor.
+  for (const lage of lagen) out.push({ id: `${lagenStimme(lage)}-tonfuerton`, abschnitt: "Ton für Ton", wort: "Ton für Ton",
+    titel: `${lageName(lage)} – Ton für Ton`, kurz: `${lageName(lage)} Ton für Ton`, from: 0, to: len, tempo: anteile[0], spuren: "anhoeren",
+    aufnahme: true, tonfuerton: true, nTempi, nFest, stimme: lagenStimme(lage), lage,
+    erledigtMit: [`${lagenStimme(lage)}-langsam`, `${lagenStimme(lage)}-${wege[0]}`] });
   for (const [nr, art] of wege.entries()) {
     const wort = TP.artName(art, wege.length);
     for (const lage of lagen) out.push({ id: `${lagenStimme(lage)}-${art}`, abschnitt: wort[0].toUpperCase() + wort.slice(1), art, wort,
       titel: `${lageName(lage)} – ${wort}`, kurz: `${lageName(lage)} ${wort}`, from: 0, to: len, tempo: anteile[nr],
-      spuren: art === "tempo" ? "zusammen" : "langsam", aufnahme: true, nTempi, stimme: lagenStimme(lage), lage });
+      spuren: art === "tempo" ? "zusammen" : "langsam", aufnahme: true, nTempi, nFest, stimme: lagenStimme(lage), lage });
   }
   return out;
 }
@@ -267,7 +273,13 @@ export const AUFBAU = 2;
 // Schlüsseln der Lagen liegt (mitAltenLagen) – gelesen, nicht geschrieben.
 export function stand(song, part, speicher) {
   const st = standRoh(song, part, speicher);
-  return part.id === LAGEN_PFAD ? mitAltenLagen(song, st, speicher) : st;
+  return part.id === LAGEN_PFAD ? mitTonFuerTon(mitAltenLagen(song, st, speicher)) : st;
+}
+// Stände von vor „Ton für Ton“: die gemerkte Zahl der Schritte kennt dessen Schritte noch nicht (je Lage einer, so viele wie
+// je Tempo). Die Ergebnisse bleiben, wie sie sind.
+function mitTonFuerTon(st) {
+  if (st.n && !st.nFest) { st.nFest = Math.round((st.n - 1) / (st.nTempi || 2)); st.n += st.nFest; }
+  return st;
 }
 function standRoh(song, part, speicher) {
   let st;
@@ -285,11 +297,13 @@ function standRoh(song, part, speicher) {
   return st;
 }
 function speichern(song, part, st) { try { localStorage.setItem(key(song, part), JSON.stringify(st)); } catch { /* egal */ } }
-// nTempi: für wie viele Tempi die gemerkte Zahl `n` gilt; bei der Vorgabe (zwei) steht nichts da
-function setzeAnzahl(st, n, nTempi) {
+// nTempi: für wie viele Tempi die gemerkte Zahl `n` gilt; bei der Vorgabe (zwei) steht nichts da. nFest: Schritte, die nicht mit den
+// Tempi wachsen („Ton für Ton“ im Lagenstück)
+function setzeAnzahl(st, n, nTempi, nFest = 0) {
   st.n = n;
   st.aufbau = AUFBAU;
   if (nTempi === 2) delete st.nTempi; else st.nTempi = nTempi;
+  if (nFest) st.nFest = nFest; else delete st.nFest;
 }
 
 // Stimmen, die seit 2026-12-27 nicht mehr zusammenlegen, aber notengleiche Teile oder Gruppen haben (Canon Gitarre 1, Milonga):
@@ -363,7 +377,7 @@ function mitAltenLagen(song, st, speicher) {
     st.schritte[ziel] = st.schritte[ziel] ? besseres(st.schritte[ziel], r) : { ...r };
   }
   if (alte.length === lagen.length && alte.every((a) => a.st.fertig)) st.fertig = true;
-  if (!st.n && Object.keys(st.schritte).length) setzeAnzahl(st, 1 + lagen.length * TP.anzahl(song.id, speicher), TP.anzahl(song.id, speicher));
+  if (!st.n && Object.keys(st.schritte).length) setzeAnzahl(st, 1 + lagen.length * (1 + TP.anzahl(song.id, speicher)), TP.anzahl(song.id, speicher), lagen.length);
   return st;
 }
 /** Beim Öffnen der Übungsseite eines Lagenstücks, einmal: den zusammengeführten Stand schreiben. */
@@ -393,13 +407,19 @@ export function eintragen(song, part, schritt, pct, gesamt) {
     neu.sterne = sterne(neu.best);
   }
   st.schritte[schritt.id] = neu;
-  if (gesamt) setzeAnzahl(st, gesamt, schritt.nTempi || 2);
+  if (gesamt) setzeAnzahl(st, gesamt, schritt.nTempi || 2, schritt.nFest);
   speichern(song, part, st);
   return neu;
 }
 
+// „Ton für Ton“ ist ein Angebot davor: wer die Lage schon langsam (bzw. im langsamsten Tempo) geschafft hat, wird weder beim
+// Öffnen noch mit „weiter“ dorthin zurückgeschickt. In der Liste bleibt es wählbar.
+const erledigt = (schritt, st) => (schritt.erledigtMit || []).some((id) => geschafft({ id, aufnahme: true }, st));
+/** Führt „weiter“ bzw. das Öffnen der Seite noch zu diesem Schritt? */
+export const offen = (schritt, st) => !geschafft(schritt, st) && !erledigt(schritt, st);
+
 export function naechster(liste, st) {
-  return liste.find((s) => !geschafft(s, st)) || liste[liste.length - 1];
+  return liste.find((s) => offen(s, st)) || liste[liste.length - 1];
 }
 
 // „weiter ▶“ (Knopf und Pedal B): wohin vom Schritt `aktuell`. Solange ein langsamer Schritt offen ist, führt es nur zu
@@ -412,11 +432,14 @@ export function naechster(liste, st) {
 export function nachSchritt(liste, st, aktuell, stelle = null) {
   const p = platz(liste, aktuell, stelle);
   const danach = liste.slice(Math.floor(p) + 1), davor = liste.slice(0, Math.max(0, Math.ceil(p)));
-  const offen = (s) => !geschafft(s, st);
-  const art = TP.ARTEN.slice(0, -1).find((a) => liste.some((s) => s.art === a && offen(s)));
-  const dort = (s) => s.art === art && s !== aktuell && offen(s);
+  const fehlt = (s) => offen(s, st);
+  // „Ton für Ton“ steht vor den Tempi: von davor führt „weiter“ der Reihe nach hin, zurück dorthin nie
+  const ton = danach.find((s) => s.tonfuerton && fehlt(s));
+  if (ton) return ton;
+  const art = TP.ARTEN.slice(0, -1).find((a) => liste.some((s) => s.art === a && fehlt(s)));
+  const dort = (s) => s.art === art && s !== aktuell && fehlt(s);
   if (art) return danach.find(dort) || davor.find(dort) || aktuell;
-  return danach.find(offen) || danach[0] || liste[0];
+  return danach.find(fehlt) || danach.find((s) => !erledigt(s, st)) || liste[0];
 }
 // Der Hinweis dazu. `mitSternen`: der Schritt braucht ★★ (Mikrofon an oder schon einmal damit aufgenommen), sonst reicht „geübt“.
 // `schritt`, `liste` und `st`: in welchem Tempo man bleibt und welches schnellere als nächstes noch etwas Offenes hat (ohne sie: langsam,
@@ -439,14 +462,15 @@ export function setzeFertig(song, part, an) {
 export const anzahlTeile = (liste) => liste.filter((s) => /^teil\d+-tempo$/.test(s.id)).length;
 export function merkeAnzahl(song, part, n, nTeile) {
   const st = stand(song, part), nTempi = TP.anzahl(song.id);
-  if (st.n === n && (st.nTempi || 2) === nTempi && (nTeile === undefined || st.nTeile === nTeile)) return;
-  setzeAnzahl(st, n, nTempi);
+  const nFest = part.id === LAGEN_PFAD ? lagenVon(song.parts).length : 0;   // „Ton für Ton“: je Lage ein Schritt
+  if (st.n === n && (st.nTempi || 2) === nTempi && (st.nFest || 0) === nFest && (nTeile === undefined || st.nTeile === nTeile)) return;
+  setzeAnzahl(st, n, nTempi, nFest);
   if (nTeile !== undefined) st.nTeile = nTeile;
   speichern(song, part, st);
 }
 
 // Für die Startseite: „7 von 15 Schritten“ bzw. „✓ fertig“. Ergebnisse ausgeblendeter Tempi zählen nicht mit; wurde die Zahl
-// der Tempi umgestellt, seit die Stimme zuletzt offen war, wird „von n“ umgerechnet (n = 1 + Tempi × Schritte je Tempo).
+// der Tempi umgestellt, seit die Stimme zuletzt offen war, wird „von n“ umgerechnet (n = 1 + nFest + Tempi × Schritte je Tempo).
 export function standText(song, part) {
   const st = stand(song, part);
   if (st.fertig) return "✓ fertig";
@@ -454,7 +478,7 @@ export function standText(song, part) {
   if (!st.n || !k) return "";
   const nTempi = TP.anzahl(song.id), wege = TP.arten(nTempi), alt = st.nTempi || 2;
   const ausgeblendet = TP.ARTEN.filter((a) => !wege.includes(a));
-  const n = alt === nTempi ? st.n : 1 + Math.round(((st.n - 1) / alt) * nTempi);
+  const fest = st.nFest || 0, n = alt === nTempi ? st.n : 1 + fest + Math.round(((st.n - 1 - fest) / alt) * nTempi);
   const done = Object.entries(st.schritte).filter(([id, r]) => !ausgeblendet.some((a) => id.endsWith(`-${a}`)) &&
     ((r.sterne || 0) >= 2 || (r.geuebt && !r.mitMikro))).length;
   return `${Math.min(done, n)} von ${n} Schritten`;

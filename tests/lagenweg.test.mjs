@@ -29,33 +29,77 @@ test("Lagenstück: nur, wenn alle Stimmen lage<n> heißen und es mehr als eine i
   assert.equal(K.lagenVon(undefined), null);
 });
 
-test("Gemeinsamer Lernpfad: Anhören in der 0. Lage, dann jede Lage langsam, dann jede im Tempo – 9 Schritte, ohne Teile und Gruppen", () => {
+const TON = LAGEN.map((l) => `lage${l}-tonfuerton`);
+const schritt = (liste, id) => liste.find((s) => s.id === id);
+
+test("Gemeinsamer Lernpfad: Anhören in der 0. Lage, „Ton für Ton“ je Lage, dann jede Lage langsam, dann jede im Tempo – 13 Schritte, ohne Teile und Gruppen", () => {
   const liste = K.schritte(SONG, PFAD, { tempi: null });
-  assert.deepEqual(liste.map((s) => s.id), ["anhoeren", ...LAGEN.map((l) => `lage${l}-langsam`), ...LAGEN.map((l) => `lage${l}-tempo`)]);
-  assert.deepEqual(liste.map((s) => s.stimme), ["lage0", "lage0", "lage2", "lage5", "lage7", "lage0", "lage2", "lage5", "lage7"]);
-  assert.deepEqual(liste.map((s) => s.abschnitt), ["Kennenlernen", ...Array(4).fill("Langsam"), ...Array(4).fill("Im Tempo")]);
-  assert.equal(liste[3].titel, "V. Lage – langsam");
-  assert.equal(liste[3].kurz, "V. Lage langsam");
-  assert.equal(liste[1].spuren, "langsam");
-  assert.equal(liste[5].spuren, "zusammen");
-  assert.ok(liste.slice(1).every((s) => s.aufnahme && s.from === 0 && s.to === SONG.length && s.nTempi === 2));
+  assert.deepEqual(liste.map((s) => s.id), ["anhoeren", ...TON, ...LAGEN.map((l) => `lage${l}-langsam`), ...LAGEN.map((l) => `lage${l}-tempo`)]);
+  assert.deepEqual(liste.map((s) => s.stimme), ["lage0", ...Array(3).fill(LAGEN.map((l) => `lage${l}`)).flat()]);
+  assert.deepEqual(liste.map((s) => s.abschnitt), ["Kennenlernen", ...Array(4).fill("Ton für Ton"), ...Array(4).fill("Langsam"), ...Array(4).fill("Im Tempo")]);
+  assert.equal(schritt(liste, "lage5-tonfuerton").titel, "V. Lage – Ton für Ton");
+  assert.equal(schritt(liste, "lage5-langsam").titel, "V. Lage – langsam");
+  assert.equal(schritt(liste, "lage5-langsam").kurz, "V. Lage langsam");
+  assert.equal(schritt(liste, "lage0-langsam").spuren, "langsam");
+  assert.equal(schritt(liste, "lage0-tempo").spuren, "zusammen");
+  assert.ok(liste.slice(1).every((s) => s.aufnahme && s.from === 0 && s.to === SONG.length && s.nTempi === 2 && s.nFest === 4));
+  assert.deepEqual(liste.filter((s) => s.tonfuerton).map((s) => s.id), TON);
+  assert.ok(liste.filter((s) => s.tonfuerton).every((s) => s.art === undefined), "kein Tempo");
   assert.equal(liste[0].aufnahme, false);
 });
 
 test("Gemeinsamer Lernpfad mit drei Tempi: ein Abschnitt je Tempo, die Kennungen der anderen bleiben", () => {
   const liste = K.schritte(SONG, PFAD, { tempi: [40, 56, 72] });
-  assert.equal(liste.length, 13);
-  assert.deepEqual([...new Set(liste.map((s) => s.abschnitt))], ["Kennenlernen", "Langsam", "Mittel", "Im Tempo"]);
+  assert.equal(liste.length, 17);
+  assert.deepEqual([...new Set(liste.map((s) => s.abschnitt))], ["Kennenlernen", "Ton für Ton", "Langsam", "Mittel", "Im Tempo"]);
   assert.ok(liste.some((s) => s.id === "lage2-mittel1" && s.stimme === "lage2"));
 });
 
 test("„weiter“ über den ganzen Pfad: erst alle Lagen langsam, dann im Tempo", () => {
   const liste = K.schritte(SONG, PFAD, { tempi: null }), st = { schritte: { "lage0-langsam": R(90) } };
-  const nach = K.nachSchritt(liste, st, liste[1]);
-  assert.equal(nach.id, "lage2-langsam");
+  const nach = K.nachSchritt(liste, st, schritt(liste, "lage0-langsam"));
+  assert.equal(nach.id, "lage2-langsam", "von einem langsamen Schritt nie zurück zu „Ton für Ton“");
   const sonstOffen = { schritte: Object.fromEntries(["lage0", "lage2", "lage5"].map((l) => [`${l}-langsam`, R(90)])) };
-  assert.equal(K.nachSchritt(liste, sonstOffen, liste.find((s) => s.id === "lage7-langsam")).id, "lage7-langsam", "bleibt: noch langsam offen");
-  assert.match(K.zuerstLangsamText(true, liste[4], liste, sonstOffen), /^Zuerst langsam/);
+  assert.equal(K.nachSchritt(liste, sonstOffen, schritt(liste, "lage7-langsam")).id, "lage7-langsam", "bleibt: noch langsam offen");
+  assert.match(K.zuerstLangsamText(true, schritt(liste, "lage7-langsam"), liste, sonstOffen), /^Zuerst langsam/);
+});
+
+// „weiter“ und das Öffnen der Seite (K.naechster) vom Anfang an, jeweils bis zum nächsten Schritt
+const weiter = (liste, st, ab) => K.nachSchritt(liste, st, schritt(liste, ab)).id;
+const offen = (liste, st) => K.naechster(liste, st).id;
+
+test("„Ton für Ton“ ohne alte Ergebnisse: „weiter“ führt der Reihe nach hin, geschafft ist es ohne Sterne", () => {
+  const liste = K.schritte(SONG, PFAD, { tempi: null }), st = { schritte: {} };
+  assert.equal(offen(liste, st), "anhoeren");
+  assert.equal(weiter(liste, st, "anhoeren"), TON[0]);
+  TON.forEach((id, i) => assert.equal(weiter(liste, st, id), TON[i + 1] ?? "lage0-langsam", `von ${id}, auch wenn dort nichts geschafft ist`));
+  st.schritte.anhoeren = OHNE();
+  assert.equal(offen(liste, st), TON[0]);
+  st.schritte[TON[0]] = OHNE();
+  assert.equal(K.geschafft(schritt(liste, TON[0]), st), true);
+  assert.equal(offen(liste, st), TON[1]);
+  assert.equal(weiter(liste, st, "anhoeren"), TON[1]);
+  // gesperrt ist nichts: wer von der Liste aus langsam spielt, geht dort weiter
+  assert.equal(weiter(liste, st, "lage0-langsam"), "lage2-langsam");
+});
+
+test("Wer eine Lage schon langsam geschafft hat, wird nicht zu deren „Ton für Ton“ zurückgeschickt", () => {
+  const liste = K.schritte(SONG, PFAD, { tempi: null });
+  const alle = { schritte: { anhoeren: OHNE(), ...Object.fromEntries(LAGEN.map((l) => [`lage${l}-langsam`, R(90)])) } };
+  assert.equal(offen(liste, alle), "lage0-tempo", "beim Öffnen");
+  assert.equal(weiter(liste, alle, "anhoeren"), "lage0-tempo", "mit „weiter“");
+  assert.equal(weiter(liste, alle, TON[1]), "lage0-tempo");
+  const zwei = { schritte: { anhoeren: OHNE(), "lage0-langsam": R(90), "lage2-langsam": R(70) } };
+  assert.equal(offen(liste, zwei), TON[1], "★☆☆ ist nicht geschafft");
+  assert.equal(weiter(liste, zwei, TON[1]), TON[2]);
+  const fertig = { schritte: { ...alle.schritte, ...Object.fromEntries(LAGEN.map((l) => [`lage${l}-tempo`, R(99)])) } };
+  assert.equal(offen(liste, fertig), "lage7-tempo", "alles geschafft: wie bisher der letzte Schritt");
+  assert.equal(weiter(liste, fertig, "lage7-tempo"), "anhoeren");
+  assert.equal(weiter(liste, fertig, "anhoeren"), "lage0-langsam");
+  // bei nur einem Tempo zählt dieses
+  const eins = K.schritte(SONG, PFAD, { tempi: [72] });
+  assert.equal(eins.length, 9);
+  assert.equal(offen(eins, { schritte: { anhoeren: OHNE(), "lage0-tempo": R(90) } }), TON[1]);
 });
 
 const VIER_ALTE = () => ({
@@ -77,7 +121,7 @@ test("Alte Stände je Lage: gelesen im gemeinsamen Pfad, die Kachel stimmt schon
     assert.equal(st.schritte["lage7-tempo"].best, 40);
     assert.equal(st.schritte.anhoeren.geuebt, true);
     assert.equal(st.fertig, true, "alle vier waren fertig");
-    assert.equal(st.n, 9);
+    assert.equal(st.n, 13);
     assert.equal(K.standText({ id: SONG.id }, PFAD), "✓ fertig");
     assert.equal(sp.getItem(key("lagen")), null, "Lesen schreibt nichts");
   });
@@ -96,11 +140,33 @@ test("Beim ersten Öffnen wandern die Ergebnisse, ein zweites Öffnen zählt nic
     assert.ok(sp.getItem(key("lage0")), "die alten Einträge bleiben liegen");
     K.uebernimmLagen(SONG);
     assert.equal(sp.getItem(key("lagen")), erst);
-    assert.equal(K.standText({ id: SONG.id }, PFAD), "5 von 9 Schritten");
+    assert.equal(K.standText({ id: SONG.id }, PFAD), "5 von 13 Schritten");
     // ein neues Ergebnis bleibt, ein später noch geschriebener alter Eintrag zählt nicht mehr
-    K.eintragen(SONG, PFAD, K.schritte(SONG, PFAD, { tempi: null })[4], 90, 9);
+    K.eintragen(SONG, PFAD, schritt(K.schritte(SONG, PFAD, { tempi: null }), "lage7-langsam"), 90, 13);
     sp.setItem(key("lage7"), JSON.stringify(alt({ "ganz-langsam": R(99) })));
     assert.equal(K.stand(SONG, PFAD).schritte["lage7-langsam"].best, 90);
+  });
+});
+
+test("Gemeinsamer Stand von vor „Ton für Ton“: die Ergebnisse bleiben bei ihren Schritten, die Kachel zählt die neuen mit", () => {
+  const vorher = { teile: K.TEILE_STAND, aufbau: K.AUFBAU, n: 9, uebernommen: true, schritte: { anhoeren: OHNE(), "lage0-langsam": R(90), "lage2-tempo": R(81) } };
+  const sp = speicher({ [key("lagen")]: vorher });
+  mitSpeicher(sp, () => {
+    assert.deepEqual(K.stand(SONG, PFAD).schritte, vorher.schritte);
+    assert.equal(K.standText({ id: SONG.id }, PFAD), "3 von 13 Schritten");
+    assert.equal(sp.getItem(key("lagen")), JSON.stringify(vorher), "Lesen schreibt nichts");
+    // auch bei anderer Zahl der Tempi stimmt „von n“: 1 + 4 + Tempi × 4
+    sp.setItem(`vk.tempi.${SONG.id}`, JSON.stringify({ v: 1, tempi: [40, 56, 72] }));
+    assert.equal(K.standText({ id: SONG.id }, PFAD), "3 von 17 Schritten");
+    sp.removeItem(`vk.tempi.${SONG.id}`);
+    const liste = K.schritte(SONG, PFAD, { tempi: null });
+    K.merkeAnzahl(SONG, PFAD, liste.length, K.anzahlTeile(liste));
+    K.eintragen(SONG, PFAD, schritt(liste, "lage5-tonfuerton"), null, liste.length);
+    const st = JSON.parse(sp.getItem(key("lagen")));
+    assert.deepEqual([st.n, st.nFest], [13, 4]);
+    assert.equal(st.schritte["lage5-tonfuerton"].geuebt, true);
+    assert.equal(st.schritte["lage5-tonfuerton"].sterne, undefined);
+    assert.equal(K.standText({ id: SONG.id }, PFAD), "4 von 13 Schritten");
   });
 });
 

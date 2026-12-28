@@ -392,13 +392,23 @@ Stimmen so nennen.
 
 **Ein Lernpfad über alle Lagen:** Heißen **alle** Stimmen eines Stücks `lage<n>` (mindestens zwei), hat es auf der Startseite
 **eine** Kachel (Gitarre, je Lage ein Farbfeld mit Name und Hals) und auf der Übungsseite **einen** Lernpfad (`part=lagen`):
-Anhören in der 0. Lage, dann je Tempo (Vorgabe: langsam, im Tempo) das ganze Stück in jeder Lage – 9 Schritte, ohne Teile. Der
+Anhören in der 0. Lage, dann „Ton für Ton“ in jeder Lage, dann je Tempo (Vorgabe: langsam, im Tempo) das ganze Stück in jeder
+Lage – 13 Schritte, ohne Teile. Der
 gewählte Schritt bestimmt Stimme, Farbe, Hals, Notenblatt, Griffhilfe und Bewertung, ohne neu zu laden; beim freien Üben wählt
 man die Lage selbst. Die Stimmen bleiben in den Trainer-Daten, wie sie sind; die Schrittliste nennt je Schritt ihre Stimme
 (`lagenSchritte` in `docs/js/kurs.js`, Kennungen `lage<n>-<tempo>`, unabhängig von der Stelle in der Liste). Gemerkt wird unter
 `vk.kurs.<stück>.lagen`; die früheren Stände je Lage (`vk.kurs.<stück>.lage<n>`) werden beim ersten Öffnen übernommen (je Schritt das
 bessere Ergebnis, einmal) und bleiben liegen. Alte Adressen `part=lage<n>` öffnen den Pfad bei dieser Lage. Test
 `tests/lagenweg.test.mjs`.
+
+**Ton für Ton** (nur Lagenstücke, Schritte `lage<n>-tonfuerton`): Üben ohne Einzählen und ohne Tempo. Der Strich steht auf der
+erwarteten Note und springt erst beim richtigen Ton (mit Oktave) weiter; darüber steht, wie viele falsche Töne es bei dieser Note
+waren; nach der letzten Note folgt eine Zusammenfassung, und der Schritt ist geschafft (ohne Sterne, ohne Einfluss auf Abzeichen;
+die Schritte zählen nichts und sperren nichts). `docs/js/tonfuerton.js` ist der Kern ohne Browser (Messpunkte der Erkennung hinein,
+Stelle und Zähler heraus, im Zweifel wird nicht gezählt; die eigenen Einstellungen der Erkennung stehen dort in `erkennerOptionen`
+und gelten nur in diesen Schritten), `docs/viewer/tonfuerton-seite.js` hängt ihn an die Übungsseite. „Protokoll kopieren“ nennt je
+Note den erwarteten Ton, die gehörten falschen und die Wartezeit. Welche Lage gegriffen wird, ist nicht zu hören. Tests
+`tests/tonfuerton.test.mjs` (künstliche Aufnahmen) und `tests/tonfuerton-seite.test.mjs`.
 
 **Griffhilfe** (Übungsseite einer Lagenübung): ein aufklappbarer Kasten „💡 Griffhilfe“ mit dem Griffbrett der Lage und der Tabelle
 Ton / Saite / Bund / Finger, nur für die Töne des Lieds (`docs/viewer/griffhilfe.js`). Einzige Quelle sind die Griffzeilen der

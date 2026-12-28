@@ -212,6 +212,15 @@ zusammengelegt. Der Schritt bestimmt Lage, Blatt, Griffhilfe und Bewertung. Eine
 unterschiedlichen, nicht zusammenhängenden sets macht keinen sinn … ich will zuerst lage 0 langsam, dann lage x langsam, dann
 lage y langsam … dann das ganze schnell“.)*
 
+*(Geändert am 2026-12-28 – die Lagenübungen haben eine eigene Übungsart **„Ton für Ton“**, zwischen „Anhören“ und
+„Langsam“, ein Schritt je Lage, zusammen 13 Schritte: Aufnehmen hört ohne Einzählen und ohne Tempo zu, der Strich steht auf der
+erwarteten Note und springt erst beim richtigen Ton (mit Oktave) weiter, darüber steht, wie viele falsche es bei dieser Note
+waren. Geschafft, sobald das Ende erreicht ist; keine Sterne, keine Bewertung, sperrt nichts. Eigene Einstellungen der
+Erkennung nur in diesen Schritten (`js/tonfuerton.js`), die übrigen Übungsarten hören und werten wie bisher. Die Lage ist nicht
+zu hören. Grund: Wunsch des Besitzers, „ich hätte gerne vorher ein ‚eventgetriggertes‘ modul … also dass ich die noten spiele und
+jedesmal wenn eine erkannt wurde, hüpft der strich zur nächsten note … wenn eine falsche gespielt wird oben einen counter
+anzeigen, wie oft ich mich vertan habe, bis ich die richtige note hatte“.)*
+
 *(Geändert am 2026-12-27 – der Lernpfad überspringt nichts mehr: Jeder Teil und jede Zusammensetz-Gruppe ist ein eigener
 Schritt an seiner Stelle, mit eigener Nummer, Kennung und eigenem Stand. Zusammengelegt (mit Verweisen wie unten beschrieben)
 wird nur noch bei Stimmen, in denen **mehr als die Hälfte** der Teile des Lieds notengleich mit einem früheren ist; diese eine

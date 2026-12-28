@@ -191,6 +191,10 @@ Regeln:
   ihrer Farbe (`.lage-marke`), beim freien Üben in der Zeile „Frei üben“ je Lage ein Knopf „0.“ „II.“ „V.“ „VII.“
   (`.frei-lagen`, die gewählte in ihrer Farbe, davor das Wort „Lage“, das quer am Handy entfällt; `aria-label` nennt die Lage).
   Quer am Handy entfällt dort auch „Frei üben ·“ vor dem Bereich, damit „Takt 5–6“ lesbar bleibt.
+- **Zähler in „Ton für Ton“** (`.tonzaehler`, 2026-12-28): nur während des Zuhörens, im klebenden Kopf unter der Schrittzeile.
+  Vom Spielplatz aus lesbar: die Zahl der falschen Töne groß (3.2rem, am Handy 2.2rem, ab dem ersten Fehler in `--bad-t`),
+  daneben „falsche Töne“, rechts „Note n von m“. Am Rechner rechts neben der Randleiste, die sich dabei nicht verschiebt; die
+  Notenzeile deckt er nie zu. Tempo und Schleife sind währenddessen ausgegraut (`.randleiste button:disabled`).
 - Farbe nie allein: Der Name der Lage und der Hals stehen immer dabei.
 - Die übrigen Lagen (I, III, IV, VI, VIII–XII) behalten die braune Leiste und Akzent-Kacheln und bekommen nur den Hals.
   Bei „gemischt“ bleibt die Leiste braun; der Hals im Lagentrainer zeigt die Lage der laufenden Frage.
