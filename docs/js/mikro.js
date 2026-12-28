@@ -105,6 +105,10 @@ const gekuerzt = (o) => JSON.stringify(o, (k, v) => (typeof v === "string" && v.
 // ein getrennter Knoten liefe sonst weiter und schickte (in Firefox nachweislich) Stille
 const aufhoeren = (node) => { if (node.port) { try { node.port.postMessage({ ende: true }); } catch { /* */ } node.port.onmessage = null; } };
 const geloggt = new WeakSet();   // Fehler, die open() schon ins Protokoll geschrieben hat
+async function worklet(ctx) {
+  if (ctx._vkWorklet || !(ctx.audioWorklet && window.AudioWorkletNode)) return;
+  await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=f369a737", import.meta.url)); ctx._vkWorklet = true;
+}
 // resume() wartet ohne Fingertipp in manchen Browsern ewig: nach 1,5 s nicht mehr warten
 const fortsetzenKurz = (c) => Promise.race([c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
 
@@ -245,6 +249,41 @@ export class Mikro {
       // Gerätewechsel gescheitert: das Mikrofon war offen und ist es nicht mehr – die Seite lässt den Bildschirm los
       if (!wieder && warOffen && gen === this._gen) this._melden("zu", "Gerätewechsel gescheitert");
       throw e;
+    } finally {
+      this._busy--;
+    }
+  }
+
+  /* Den laufenden Strom in einen anderen AudioContext hängen (größerer Tonpuffer, tonpuffer.js): kein neues getUserMedia, also
+   * auch keine Rückfrage. Die Abnehmer bleiben; die Zeiten ihrer Blöcke zählen ab jetzt auf der Uhr des neuen Kontexts. Liefert
+   * false, wenn es gerade nicht geht (Öffnen unterwegs, eigener Kontext fürs Mikrofon, der Browser nimmt den Strom nicht) –
+   * dann bleibt alles, wie es war. */
+  async umziehen(ctx) {
+    if (this._busy || this.eigenerKontext) return false;
+    if (!this.offen || !this.stream) { this.ctx = ctx; return true; }
+    const gen = this._gen;
+    this._busy++;
+    try {
+      const src = ctx.createMediaStreamSource(this.stream);
+      await worklet(ctx);
+      if (gen !== this._gen) return false;   // inzwischen geschlossen oder neu geöffnet
+      for (const c of this._ctxMit) c.removeEventListener("statechange", this._ctxAenderung);
+      this._ctxMit.clear();
+      if (this.node) { try { this.node.disconnect(); } catch { /* */ } aufhoeren(this.node); this.node.onaudioprocess = null; }
+      if (this.src) try { this.src.disconnect(); } catch { /* */ }
+      if (this.sink) try { this.sink.disconnect(); } catch { /* */ }
+      this.ctx = ctx;
+      const ab = await this.abgriff(ctx, src, false);   // das Modul ist geladen: wartet nicht mehr
+      this.src = src; this.node = ab.node; this.sink = ab.sink; this._abgleich = ab.abgleich;
+      this.inCtx = ctx; this.sr = ctx.sampleRate;
+      this.letzterBlock = this.ruheSeit = performance.now();   // die Wache zählt ab hier
+      this._stat.reset(true);                                  // die Audio-Uhr beginnt von vorn
+      this._ueberwachen();
+      P.schreibe("mikro", `umgezogen in einen neuen AudioContext (${ctx.sampleRate} Hz, baseLatency ${ctx.baseLatency ?? "?"} s)`);
+      return true;
+    } catch (e) {
+      P.schreibe("mikro", `umziehen gescheitert: ${e && e.name}: ${e && e.message}`);
+      return false;
     } finally {
       this._busy--;
     }
@@ -399,7 +438,7 @@ export class Mikro {
       for (const fn of this.hoerer) fn(data, t);
     };
     if (ctx.audioWorklet && window.AudioWorkletNode) {
-      if (!ctx._vkWorklet) { await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=f369a737", import.meta.url)); ctx._vkWorklet = true; }
+      await worklet(ctx);
       const node = new AudioWorkletNode(ctx, "vk-abgriff", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: "explicit" });
       node.port.onmessage = (ev) => {
         const m = ev.data;

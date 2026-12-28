@@ -8,14 +8,23 @@ const SY = {
 
   ensure() {
     if (SY.ctx) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    SY.ctx = new AC({ latencyHint: "interactive" });
-    SY.master = SY.ctx.createGain(); SY.master.gain.value = 0.9; SY.master.connect(SY.ctx.destination);
-    const len = SY.ctx.sampleRate * 0.5;
-    SY.noise = SY.ctx.createBuffer(1, len, SY.ctx.sampleRate);
-    const d = SY.noise.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    SY.nimm(SY.bauen("interactive"));
   },
+
+  // Ein AudioContext samt dem, was an ihm hängt. `latencyHint` nimmt er nur beim Anlegen: für den größeren Puffer nach
+  // Aussetzern baut die Übungsseite einen zweiten und nimmt ihn statt des alten (tonpuffer.js).
+  bauen(latencyHint, laut = 0.9) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC({ latencyHint });
+    const master = ctx.createGain(); master.gain.value = laut; master.connect(ctx.destination);
+    const len = ctx.sampleRate * 0.5;
+    const noise = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return { ctx, master, noise };
+  },
+
+  nimm({ ctx, master, noise }) { SY.ctx = ctx; SY.master = master; SY.noise = noise; },
 
   timbreFor(part) {
     if (part.role === "bass") return "bass";

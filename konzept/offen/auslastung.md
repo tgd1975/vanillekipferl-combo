@@ -1,6 +1,6 @@
 # Konzept: Trainer bei ausgelastetem Rechner
 
-Stand: 2026-12-28 · Status: **in Umsetzung (Stufe 1 von 3 umgesetzt)** · betrifft `docs/viewer/`, `docs/gesang/`, `docs/js/`
+Stand: 2026-12-28 · Status: **in Umsetzung (Stufe 1 und 3 von 3 umgesetzt)** · betrifft `docs/viewer/`, `docs/gesang/`, `docs/js/`
 (`erkennung.js`, `mikro.js`, `synth.js`, `wiedergabe.js`, neue Module), `docs/handbuch/`, `tests/`
 
 ## 1 Ziel
@@ -104,3 +104,60 @@ Entschieden am 2026-12-27 (im Chat). Offen ist nichts.
 
   Der Zweig zeichnet 2 bis 4 Mal so viele Bilder wie `main`, rund drei Viertel der leeren Seite (der Wert der leeren Seite in
   Durchgang 1 ist ein Ausreißer mit einer Lücke von 1,6 s). Größter Rückstand der Erkennung: 171, 320 und 363 ms.
+
+### Umgesetzt am 2026-12-28: Stufe 3 (Tonpuffer)
+
+- **Wo:** `docs/js/tonpuffer.js` (Regel und Umstellen), `synth.js` (`bauen`, `nimm`), `mikro.js` (`umziehen`),
+  `docs/viewer/` (Übungsseite samt „Gehörter Ton“). Test `tests/tonpuffer.test.mjs`.
+- **Regel:** Ein Durchgang mit mindestens einem Unterlauf stellt den nächsten auf `latencyHint` 0,1 um. Zurück nach 3 ruhigen
+  Durchgängen (je mindestens 3 s) mit dem großen Puffer, nach jedem Rückfall nach doppelt so vielen, höchstens 12; bleibt es
+  danach auch klein so lange ruhig, ist die Vorgeschichte vergessen. Jede Runde einer Schleife zählt als Durchgang.
+- **Umstellen:** nur beim Start eines Durchgangs, mit neuem AudioContext; das Mikrofon hängt seinen laufenden Strom um (keine
+  neue Rückfrage). Der erste Start mit großem Puffer dauert einmal rund 0,7 bis 0,9 s. Zurück auf klein wartet, bis der eben
+  beendete Durchgang ausgeklungen ist (höchstens rund 0,6 s): ein kleiner Kontext, der schon nach 150 ms dazukommt, störte
+  dessen Ausklang (Sprünge bis 0,08 bei einem Sinus, dessen größter Schritt 0,009 ist; nach 700 ms und in der anderen Richtung
+  keine).
+- **Verzögerung:** `vk.mikro` bleibt, wie es ist. Dazugerechnet wird der Unterschied von `outputLatency + baseLatency` (Median
+  über die Durchgänge) zwischen beiden Puffern; der Mikro-Check stellt vorher auf klein. Beim großen Puffer nimmt auch der
+  Strich den Median – Chromes Angabe springt dort um ±60 ms.
+
+**Messungen** (2026-12-28, Browser ohne Fenster, „Stille Nacht“, Sopran; alles mit `taskset -c 8-11` auf 4 gleichartige Kerne,
+Ton in einen stummen Null-Ausgang, dessen Mitschnitt die Aussetzer zeigt; auf dem Rechner liefen zugleich fremde Testläufe):
+
+| `latencyHint` | Chrome `baseLatency` / `outputLatency` | Firefox `baseLatency` / `outputLatency` |
+|---|---|---|
+| „interactive“ | 11 / 11–35 ms | 0 / 29–44 ms |
+| 0,05 | 51 / 176 ms | 0 / 32 ms |
+| 0,1 | 101 / 250–400 ms | 0 / 30–37 ms |
+| 0,2 | 171 / 576 ms | 0 / 43 ms |
+| „playback“ | 21 / 51–83 ms | 0 / 32–39 ms |
+
+- **Firefox:** `latencyHint` wirkt nicht – der Ausgabestrom hat bei jedem Wert 900 Werte je Takt (`pw-top`, geprüft bis 0,5).
+  Aussetzer gibt es unter Volllast trotz Stufe 1 (8 Lastprozesse, je 14 s: einmal keiner, einmal 8 zu meist 11 ms), und sie wären
+  zu erkennen: `performance.now()` minus Audio-Uhr steigt um die Stille (rund 110 ms bei 107 ms Stille), ohne Aussetzer schwankt
+  der Abstand nur um einige ms. **Gebaut ist trotzdem nichts:** es gibt nichts umzustellen.
+- **Chrome, wie oft noch nach Stufe 1** (Unterläufe in 14 s Volllast, Messsonde wie oben):
+
+  | Lastprozesse auf 4 Kernen | „interactive“ | 0,1 |
+  |---|---|---|
+  | 8 | 663 / 0 / 0 (die 663, als zugleich fremde Läufe den Rechner füllten) | 0 |
+  | 16 | 85 / 1 | 0 / 0 |
+  | 24 | 305 / 579 / 751 | 79 / 29 / 39 |
+
+  Bei der Volllast wie in 2 (8 Prozesse) und doppelt so viel gibt es mit 0,1 keine Unterläufe mehr, beim Dreifachen bleiben
+  welche, rund ein Zehntel. „playback“ reicht nicht (123 bei 8 Prozessen).
+- **In der Übungsseite** (24 Lastprozesse): umgestellt nach 2 Unterläufen, die drei Durchgänge danach 0, dann zurück und bei den
+  nächsten 2 Unterläufen wieder groß.
+- **Gleiche Urteile:** Der Trainer hörte sich in Chrome selbst (Mitschnitt des Null-Ausgangs als Mikrofon), abwechselnd klein und
+  groß: je zweimal 46 von 46, der Versatz unterscheidet sich um 7 bis 13 ms. Echter Weg hin und zurück 77–83 ms klein und
+  428–437 ms groß; die Rechnung aus den Angaben des Browsers liegt um höchstens 20 ms daneben.
+
+**Abweichungen und Grenzen:**
+
+- Nur die Übungsseite. Gesangstrainer, Lagentrainer, Notenlesen und Stimmgerät bleiben beim kleinen Puffer: dort wäre es je
+  Seite ein eigener Einbau (Unterläufe zählen, Durchgänge, Verzögerung).
+- Nur Browser mit `AudioContext.playbackStats` (neues Chrome und Edge); Firefox, Safari und ältere Chrome bleiben unverändert.
+- Innerhalb einer laufenden Schleife wird nicht umgestellt, erst beim nächsten Start.
+- Nichts wird gespeichert: nach dem Neuladen gilt wieder der kleine Puffer.
+- Nicht geprüft: Handy, echte Lautsprecher und Bluetooth, Knacksen am Gerät (nur am Mitschnitt).
+

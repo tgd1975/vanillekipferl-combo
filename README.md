@@ -92,13 +92,24 @@ am Ende jeder Aufnahme. Stimmgerät und Mikro-Check rechnen auf der Seite. Test 
 **Abspielen im Viewer** (`docs/js/wiedergabe.js`, Test `tests/wiedergabe.test.mjs`): Töne und Klicks werden gesammelt und nur zwei Sekunden voraus angelegt; Töne
 einer Gruppe, die gerade stumm ist (Lautstärke 0, auch Aufnehmen ohne Kopfhörer), legt `anlegen` gar nicht an – Alt 1 „frei“ rechnet nur noch Alt 1, Klavier und E-Bass
 statt aller elf Stimmen (am Handy stotterte es). Wird eine Spur während des Laufs lauter gedreht, setzt sie bis zu zwei Sekunden später ein; Einzählklicks und der Anfangston
-gehen immer durch, `latencyHint` bleibt „interactive“ (die gemessene Verzögerung hängt daran). Der Strich (`drawCursor`) liest nur bei Zeilenwechsel und Sprung (Seitenbreite aus
+gehen immer durch. Der Strich (`drawCursor`) liest nur bei Zeilenwechsel und Sprung (Seitenbreite aus
 `ResizeObserver`/`neuMessen`, nichts mehr je Bild) und schreibt erst bei mehr als 0,5 px Änderung. Das Blatt rollt `VORBLAETTERN` (0,7 s Echtzeit, tempounabhängig) vor dem
 Zeilenende zur nächsten Zeile – diese steht samt Akkorden und Rückmelde-Streifen oben unter dem Kopfbereich (`zeilenOben`), unten hängt `platzUnten` Platz an, damit auch die
 letzte Zeile ganz hinaufrücken kann. Beim Start jedes Laufs und beim Zurücksetzen der
 Stelle (Schrittwechsel, Schleife über das Menü oder „üben“; nicht beim Antippen im Blatt, solange nichts läuft) rückt `zurZeile` die Zeile der Stelle sofort dorthin – auch
 wenn sie noch zu sehen ist; ein noch laufendes Vorblättern endet damit. Am Ende jedes Laufs schreibt das Protokoll eine Zeile „Wiedergabe: …“ (Ausgabe-Verzögerungen, Abtastrate, höchste Zahl gleichzeitig klingender Töne,
 lange Bilder über 50 ms, Unterläufe aus `AudioContext.playbackStats`, wo der Browser sie kennt).
+
+**Größerer Tonpuffer nach Aussetzern** (`docs/js/tonpuffer.js`, nur Übungsseite; Konzept `konzept/offen/auslastung.md`, Stufe 3):
+Normal läuft der Ton mit `latencyHint` „interactive“. Hatte ein Durchgang Unterläufe, bekommt der nächste 0,1 s; nach drei ruhigen
+Durchgängen geht es zurück, nach jedem Rückfall erst nach doppelt so vielen (höchstens zwölf). Umgestellt wird nur beim Start eines
+Durchgangs, nie mitten darin und nicht innerhalb einer Schleife: ein `latencyHint` gilt je AudioContext, also wird ein neuer gebaut, und
+das Mikrofon hängt seinen laufenden Strom um (`Mikro.umziehen`, keine neue Rückfrage). Die gemerkte oder geschätzte Verzögerung gilt für
+den normalen Puffer und bleibt unberührt; der Unterschied der Ausgabe-Verzögerung (`outputLatency` + `baseLatency`, Median) wird je
+Durchgang dazugerechnet, für Strich, Wertung, „eigene Aufnahme mitspielen“ und „Gehörter Ton“ (in Chrome gemessen rund 0,36 s). Der
+Mikro-Check stellt vorher auf normal zurück. Nur wo der Browser Unterläufe zählt (neues Chrome und Edge), passiert etwas – Firefox zählt sie nicht und
+lässt `latencyHint` ohne Wirkung. Der Stand wird nicht gespeichert, nach dem Neuladen gilt wieder der normale Puffer; jede Umstellung
+steht im Protokoll. Test `tests/tonpuffer.test.mjs`.
 
 Das **Fußpedal** (AwesomeStudioPedal, ein Bluetooth-Pedal mit vier Tasten, das sich als Tastatur meldet) steuert Übungsseite und
 Gesangstrainer: A Bild auf (zurück), B Bild ab (weiter), C Pos1 (Aufnehmen, läuft die Aufnahme: sofort von vorn mit Einzählen; im

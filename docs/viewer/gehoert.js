@@ -13,10 +13,11 @@ const merken = (an) => { try { localStorage.setItem(MERKER, an ? "an" : "aus"); 
 
 /**
  * offen(): liefert das Mikrofon gerade Ton? oeffnen(): es öffnen (nur aus einem Fingertipp). klingt(): spielt der Trainer
- * gerade hörbar aus dem Lautsprecher? → { stumm(), hoere(messpunkt, stumm) }: stumm() fragt die Seite, wenn sie den Ton der
+ * gerade hörbar aus dem Lautsprecher? spaeter(): um so viel (s) kommt der Ton beim größeren Tonpuffer später heraus
+ * (js/tonpuffer.js). → { stumm(), hoere(messpunkt, stumm) }: stumm() fragt die Seite, wenn sie den Ton der
  * Erkennung übergibt – der Messpunkt kommt erst später (js/erkenner.js)
  */
-export function gehoerterTon(platz, { offen, oeffnen, klingt }) {
+export function gehoerterTon(platz, { offen, oeffnen, klingt, spaeter = () => 0 }) {
   const box = document.createElement("div");
   box.className = "gehoert";
   box.innerHTML = `<button type="button" class="ge-schalter">👂 <span>Gehörter Ton</span></button>
@@ -29,7 +30,7 @@ export function gehoerterTon(platz, { offen, oeffnen, klingt }) {
   // der Trainer selbst oder ein offener Dialog (Mikro-Check, Stimmgerät spielen Töne): nichts zeigen
   const still = () => {
     const jetzt = performance.now();
-    if (klingt() || document.querySelector("dialog[open]")) stummBis = jetzt + NACHHALL;
+    if (klingt() || document.querySelector("dialog[open]")) stummBis = jetzt + NACHHALL + spaeter() * 1000;
     return jetzt < stummBis;
   };
   // 50-mal in der Sekunde gerufen: nur schreiben, was sich ändert

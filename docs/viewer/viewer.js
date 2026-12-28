@@ -19,6 +19,7 @@ import * as K from "../js/kurs.js?v=f369a737";
 import * as TP from "../js/tempi.js?v=f369a737";
 import { tempoWahl } from "./tempowahl.js?v=f369a737";
 import * as WD from "../js/wiedergabe.js?v=f369a737";
+import { Tonpuffer } from "../js/tonpuffer.js";
 import * as ST from "./streifen.js?v=f369a737";
 import * as U from "../js/uebung.js?v=f369a737";
 import { pedalAnbinden } from "../js/pedalanzeige.js?v=f369a737";
@@ -70,6 +71,9 @@ globalThis.VKV = V;        // zum Nachsehen in der Browser-Konsole
 // Die Tonerkennung rechnet im Worker (js/erkenner.js): die Messpunkte kommen etwas später, darum wartet alles, was einen Lauf
 // wertet oder auf der Wertung aufbaut, den Rückstand ab (erkennung.danach)
 const erkennung = new Erkennerdienst({ log: (t) => P.schreibe("erkennung", t) });
+// Nach Aussetzern bekommt der nächste Durchgang einen größeren Tonpuffer; was der später klingt, rechnen Strich und Wertung ein
+const puffer = new Tonpuffer(SY, { log: (t) => P.schreibe("uebung", t) });
+V.puffer = puffer;   // zum Nachsehen und Messen
 // Wer die Seite verlässt, während „wird ausgewertet …“ steht, soll Sterne und Streifen nicht verlieren
 addEventListener("pagehide", () => erkennung.sofort());
 addEventListener("pageshow", (e) => { if (e.persisted && V.mik && V.mik.offen && !V.lauf) verbinden(); });
@@ -97,6 +101,7 @@ function lagenZeile() {
     offen: () => !!(V.mik && V.mik.offen && SY.ctx.state === "running"),
     oeffnen: () => { SY.ensure(); SY.ctx.resume(); if (!(V.mik && V.mik.offen)) micEin(false); },
     klingt: () => !!V.lauf && trainerKlingt(V.lauf, kopfhoerer(), SY.ctx.currentTime),
+    spaeter: () => puffer.zusatz(),
   });
   let hoehe = null;
   new ResizeObserver(() => { const h = zeile.offsetHeight; if (hoehe !== null && h !== hoehe) kopfGeaendert(); hoehe = h; }).observe(zeile);
@@ -800,7 +805,8 @@ function pedalSeite() {
 }
 
 // ------------------------------------------------------------------ Mikrofon
-const latenz = () => { const e = einstellungen.laden(); return e.latency ?? standardVerzoegerung(SY.ctx); };
+// Die Verzögerung: gemerkt oder geschätzt (für den normalen Tonpuffer), mit `L` dazu, was dessen größerer Puffer dazulegt
+const latenz = (L) => puffer.latenz(L && L.ton, einstellungen.laden().latency, standardVerzoegerung);
 
 // Das Mikrofon der Seite: bleibt im Dauerbetrieb (verbindet sich nach Sperre und App-Wechsel selbst neu, js/mikro.js);
 // der Bildschirm bleibt wach, solange es offen ist.
@@ -862,7 +868,7 @@ function verbinden() {
   if (V.offBlock) V.offBlock();
   V.offBlock = V.mik.onBlock((d, t) => {
     const L = V.lauf;
-    const mit = L && L.art === "rec" && t >= L.T0 - L.vorlauf - 0.1;   // ab dem Einzählen, ohne den Anfangston
+    const mit = L && L.art === "rec" && t >= L.T0 - L.vorlauf - 0.1 + puffer.zusatz(L.ton);   // ab dem Einzählen, ohne den Anfangston
     if (mit) L.roh.push({ t, d: new Float32Array(d) });
     // `stumm`: klang beim Übergeben der Trainer selbst? Der Messpunkt kommt später, da wäre er schon verklungen
     const nr = V.ana.feed(d, t, { L: mit ? L : null, stumm: V.gehoert?.stumm() });
@@ -875,6 +881,10 @@ async function openCheck(schritt) {
   SY.ensure();
   mikroAnlegen();
   stop("Stopp (Mikro-Check geöffnet)");
+  // gemessen und geschätzt wird die Verzögerung immer beim normalen Tonpuffer; zieht das offene Mikrofon nicht mit, geht es zu
+  await puffer.angleichen(V.mik, false);
+  if (puffer.gross) { V.mik.close(); await puffer.angleichen(V.mik, false); }
+  if (V.mik.offen) verbinden();
   await mikroCheck({ mikro: V.mik, part: V.part, synth: SY, start: schritt || (V.mik.offen ? 2 : 1) });
   if (V.mik.offen) verbinden();
   // Spuren je nach Kopfhörer neu setzen; die Stelle steht danach am Anfang des Schritts – Strich und Blatt ziehen nach (der Dialog
@@ -928,6 +938,12 @@ let startNr = 0;
 async function starten(art) {
   const nr = ++startNr;
   popupZu();
+  // Größerer oder wieder normaler Tonpuffer (js/tonpuffer.js): nur hier, zwischen zwei Durchgängen
+  if (puffer.faellig(V.lauf && V.lauf.ton)) {
+    stop("Stopp (neuer Start)");
+    if (await puffer.angleichen(V.mik) && V.mik && V.mik.offen) verbinden();
+    if (nr !== startNr) return;
+  }
   if (art === "rec") {
     if (!V.part) return;
     if (!(await micEin(false)) || nr !== startNr) return;
@@ -998,6 +1014,7 @@ function planen(art, from, to, mitTon = false) {
   }
   const L = V.lauf = { nach, art, from, to, T0, spw, vorlauf, vorTon, out, g, ev, ei: 0, frames: [], roh: [], lastEval: 0, takt: 80, kosten: null, schwelle: [], schwelleZeit: 0 };
   L.ausgabe0 = WD.ausgabeStand(ctx);
+  L.ton = puffer.beginne();
   protokollStart(L, mitTon);
   lautstaerken(L);   // vor dem ersten Anlegen: nur Gruppen, die klingen, bekommen Töne
   // eigener Takt statt frame(): requestAnimationFrame ruht im Hintergrund-Tab, ein Intervall läuft gedrosselt weiter
@@ -1014,7 +1031,7 @@ function nachplanen(L) {
   if (WD.anlegen(L, jetzt + VORAUS, jetzt)) clearInterval(L.uhr);
 }
 
-const songZeit = (L, sec) => L.from + (sec - latenz() - L.T0) / L.spw;
+const songZeit = (L, sec) => L.from + (sec - latenz(L) - L.T0) / L.spw;
 
 // Beim Aufnehmen hört das Mikrofon nach dem Ende bis zu NACHLAUF Sekunden weiter, solange noch etwas offen ist: wer zu spät
 // kommt (oder wessen Verzögerung nicht stimmt), soll auch beim letzten Ton „zu spät“ lesen, nicht „fehlt“. Offen ist nichts
@@ -1029,7 +1046,7 @@ const offen = (L) => !gehoert(L) || L.stand.verschoben !== 0 ||
 function frame() {
   const L = V.lauf; if (!L) return;
   WD.bildGezaehlt(L, performance.now(), document.hidden);
-  const ctx = SY.ctx, out = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
+  const ctx = SY.ctx, out = puffer.ausgabe(L.ton);
   const p = L.from + (ctx.currentTime - out - L.T0) / L.spw;
   const ez = $("einzaehlen");   // nur schreiben, was sich ändert: jedes Schreiben kann ein neues Layout kosten
   if (p < L.from && L.vorlauf) {
@@ -1222,7 +1239,7 @@ function behalten(L) {
   const buf = SY.ctx.createBuffer(1, n, V.mik.sr);
   const ch = buf.getChannelData(0); let o = 0;
   for (const c of L.roh) { ch.set(c.d, o); o += c.d.length; }
-  return (V.roh = { buf, t0: L.roh[0].t, T0: L.T0, from: L.from, to: L.to, spw: L.spw, lat: latenz(), rechne: "", nach: 0 });
+  return (V.roh = { buf, t0: L.roh[0].t, T0: L.T0, from: L.from, to: L.to, spw: L.spw, lat: latenz(L), rechne: "", nach: 0 });
 }
 
 function abschliessen(L, lage, roh) {
@@ -1258,18 +1275,19 @@ function protokollStart(L, mitTon) {
   try { protokollStart2(L, mitTon); } catch { /* das Protokoll darf nichts abbrechen */ }
 }
 function protokollStart2(L, mitTon) {
-  const e = einstellungen.laden(), ms = Math.round(latenz() * 1000), a = V.ana;
+  const e = einstellungen.laden(), ms = Math.round(latenz(L) * 1000), a = V.ana, mehr = Math.round(puffer.zusatz(L.ton) * 1000);
   erkennung.spitze(true);
   if (L.art === "rec" && a) L.ana0 = { noise: a.noise, tonGate: a.tonGate };
   const bez = (t) => taktText(taktNr(Math.max(0, t)));
   P.schreibe("uebung", `Start ${L.art === "rec" ? "Aufnehmen" : "Abspielen"}: Stück ${V.song.id}, Stimme ${V.part ? V.part.id : "–"}, ` +
     `${V.schritt && !V.frei ? `Schritt „${amOrt().kurz || amOrt().titel}“` : "frei"}, Bereich ${bez(L.from)}–${bez(L.to - 1e-3)}, Tempo ${V.tempo}, ` +
     `Kopfhörer ${e.headphones === true ? "ja" : e.headphones === false ? "nein" : "?"}, Anfangston ${mitTon ? "ja" : "nein"}, ` +
-    `Verzögerung ${ms} ms (${e.latencyGemessen ? "gemessen" : "geschätzt"}), Schleife ${V.wiederholen ? "ja" : "nein"}`);
+    `Verzögerung ${ms} ms (${e.latencyGemessen ? "gemessen" : "geschätzt"}${L.ton.gross ? `, davon ${mehr} ms größerer Tonpuffer` : ""}), Schleife ${V.wiederholen ? "ja" : "nein"}`);
 }
 
 function endeLog(L, wie) {
   try { endeLog2(L, wie); } catch { /* das Protokoll darf nichts abbrechen */ }
+  puffer.ende(L.ton);   // jeder Durchgang endet hier: hatte er Aussetzer?
 }
 function endeLog2(L, wie) {
   P.schreibe("uebung", `Ende ${L.art === "rec" ? "Aufnahme" : "Abspielen"}: ${wie}, bei ${taktBez(V.pos)}, Messpunkte ${L.frames.length} (erkannt bisher), Rohblöcke ${L.roh.length}, ` +
@@ -1281,7 +1299,7 @@ function endeLog2(L, wie) {
 // Am Ende einer Aufnahme: alles zum Nachrechnen, Messpunkte, fehlende Noten, Pegel-/Tonspur (Konzept: nur lesen, nichts ändern)
 function aufnahmeProtokoll(L, r, lage) {
   try {
-    const sr = lage.sr || 0, a = lage.ana, rs = rohStatistik(L.roh || [], sr || 48000), ms = Math.round(latenz() * 1000);
+    const sr = lage.sr || 0, a = lage.ana, rs = rohStatistik(L.roh || [], sr || 48000), ms = Math.round(latenz(L) * 1000);
     const rechne = `Stück ${V.song.id}, Stimme ${V.part.id}, from ${L.from.toFixed(4)}, to ${L.to.toFixed(4)}, spw ${L.spw.toFixed(5)}, T0 ${L.T0.toFixed(4)} s, ` +
       `Verzögerung ${ms} ms, Abtastrate ${sr}, erster Rohblock t=${rs.erster == null ? "–" : rs.erster.toFixed(4)} s, Rohblöcke ${rs.bloecke}, Abtastwerte ${rs.samples}, ` +
       `Lücken zwischen Rohblöcken ${rs.luecken} (Summe ${Math.round(rs.lueckenMs)} ms, größte ${Math.round(rs.maxMs)} ms), ` +
