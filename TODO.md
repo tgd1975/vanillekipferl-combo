@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-138
+Nächste Kennung: TD-141
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -34,6 +34,12 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 - [ ] TD-48 - **Lagentrainer mit E-Bass und Ukulele am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/ im Block „🎸 Lagentrainer“ die Knöpfe „E-Bass“ und „Ukulele“ – ein paar Runden, Merkhilfe der 0. Lage lesen, bei der Ukulele hohes g / low G umschalten; ist der Bass am Handylautsprecher hörbar? Was stört, in den Chat. Bisher nur im Chrome ohne Fenster geprüft. *(Lagentrainer)*
 - [ ] TD-88 - **Neue Pedal-Belegung mit dem Fuß ausprobieren:** die Datei ist seit 2026-12-25 am Pedal – auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1 ein paar Tritte: A zurück, B weiter, startet C mit einem Tritt die Aufnahme, D „fertig“? Bisher nur die Übertragung geprüft, kein Tritt. *(Pedal)*
 - [ ] TD-50 - **Canon in D mit der anderen Gitarre üben:** Gitarre 1 und Gitarre 2 je einmal öffnen – „Anhören“ spielt beide, alle anderen Schritte und das freie Üben nur die andere; wer unter ♫ Spuren schon etwas eingestellt hat, behält das beim freien Üben (die Schritte setzen es neu). Dazu im Mikro-Check Schritt 4 „↻ nochmal“. *(Canon Gegenstimme)*
+
+## Lagenübungen und Übungsseite
+
+- [ ] TD-138 - **Knöpfe links und Pedal C:** die Knopfleiste der Übungsseite bleibt am Rechner an ihrer Stelle, während das Blatt zur Zeile samt Rückmeldung rückt, und Pedal C zählt immer ein, auch beim Abspielen (Zweig knoepfe-fest). *(Lagenübungen)*
+- [ ] TD-139 - **Ein Lernpfad über alle Lagen:** je Lagenstück eine Kachel statt vier, zuerst jede Lage langsam (0., II., V., VII.), dann alle im Tempo; außerhalb der 0. Lage nie eine leere Saite, auch nicht in den Trainer-Daten (Zweig lagenweg). *(Lagenübungen)*
+- [ ] TD-140 - **Ton für Ton:** neue Übungsart vor den langsamen Schritten, der Strich springt erst beim richtigen Ton weiter, oben steht, wie viele falsche es bis dahin waren (Zweig ton-fuer-ton). *(Lagenübungen)*
 
 ## Schneller arbeiten
 
