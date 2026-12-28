@@ -17,7 +17,8 @@
  *   --klick <Auswahl>      auf den --seite-Seiten vor dem Foto antippen (CSS-Auswahl, mehrfach möglich, der Reihe nach)
  *   --mikro [<wav>]        mit gefälschtem Mikrofon und erteilter Erlaubnis (Chrome), etwa mit --klick "#startBtn"; mit WAV-Datei hört es diese (in Schleife)
  *   --speicher <Schlüssel>=<Wert>  gemerkter Stand (localStorage) vor dem Laden (mehrfach möglich), etwa vk.mikro={"label":"X"}
- *   --nur hell,handy       nur diese Schemata (hell, dunkel) und Größen (gross, handy; nur wenn genannt: `quer` = Handy quer 844×390, `flach` = flaches Handy quer 800×360)
+ *   --nur hell,handy       nur diese Schemata (hell, dunkel) und Größen (gross, handy; nur wenn genannt: `quer` = Handy quer 844×390, `flach` = flaches Handy quer 800×360,
+ *                          `breit` = großer Rechner 2080×1100, `klein` = kleines iPhone 375×667, `querklein` = dasselbe quer 667×375, `laptop` = 1280×800)
  *
  * Dazu je Schema ein Bogen (`bogen-hell.png`, bei vielen Bildern `bogen-hell-1.png` …) mit allen Bildern beschriftet – zuerst
  * ihn ansehen, einzelne Bilder nur, wo etwas auffällt. Sehr hohe Bilder stehen darin in Spalten nebeneinander (höchstens drei, der Rest nur im Bild selbst),
@@ -36,12 +37,16 @@ const WURZEL = path.resolve(__dirname, "..");
 const PROBE_PASSWORT = "Probe-Passwort-nur-fuer-Tests";
 const FORMATE = { gross: { viewport: { width: 1280, height: 900 } }, handy: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
   quer: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true },
-  flach: { viewport: { width: 800, height: 360 }, isMobile: true, hasTouch: true } };
+  flach: { viewport: { width: 800, height: 360 }, isMobile: true, hasTouch: true },
+  breit: { viewport: { width: 2080, height: 1100 } },
+  klein: { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true },
+  querklein: { viewport: { width: 667, height: 375 }, isMobile: true, hasTouch: true },
+  laptop: { viewport: { width: 1280, height: 800 } } };
 const OHNE_ANGABE = ["gross", "handy"];   // Handy quer nur auf Wunsch (--nur quer, flach)
 const SCHEMATA = { hell: "light", dunkel: "dark" };
 const GLEICHZEITIG = Math.max(2, Math.min(6, Math.floor(os.cpus().length / 2)));
 const WARTEN = 30000;   // nur im Fehlerfall ausgeschöpft; der Rechner darf dabei ausgelastet sein
-const AUFRUF = "node tools/bilder.cjs <kennung>|--geaendert [<Basis>]|--seite <Pfad> [--docs <Ordner>] [--ziel <Ordner>] [--stimmen a,b|keine] [--blatt [<Blatt>]] [--seite <Pfad ab docs/>] [--klick <Auswahl>] [--mikro] [--speicher <Schlüssel>=<Wert>] [--nur hell,dunkel,gross,handy,quer,flach]";
+const AUFRUF = "node tools/bilder.cjs <kennung>|--geaendert [<Basis>]|--seite <Pfad> [--docs <Ordner>] [--ziel <Ordner>] [--stimmen a,b|keine] [--blatt [<Blatt>]] [--seite <Pfad ab docs/>] [--klick <Auswahl>] [--mikro] [--speicher <Schlüssel>=<Wert>] [--nur hell,dunkel,gross,handy,quer,flach,breit,klein,querklein,laptop]";
 
 class Aufruf extends Error {}
 
@@ -66,7 +71,7 @@ function lies(argv) {
     else if (x === "--nur") {
       const w = wert().split(",");
       const fremd = w.find((n) => !(n in FORMATE) && !(n in SCHEMATA));
-      if (fremd) throw new Aufruf(`--nur kennt „${fremd}“ nicht (hell, dunkel, gross, handy, quer, flach)`);
+      if (fremd) throw new Aufruf(`--nur kennt „${fremd}“ nicht (hell, dunkel, gross, handy, quer, flach, breit, klein, querklein, laptop)`);
       if (w.some((n) => n in FORMATE)) a.formate = Object.keys(FORMATE).filter((n) => w.includes(n));
       if (w.some((n) => n in SCHEMATA)) a.schemata = a.schemata.filter((n) => w.includes(n));
     } else if (x.startsWith("--") || a.kennung !== null) throw new Aufruf(`Unbekannte Angabe „${x}“`);
@@ -293,12 +298,13 @@ async function aufnehmen(browser, basis, { seite, format, schema }, a, melde) {
 // Zusammengesetzt wird mit demselben Browser – keine weitere Abhängigkeit. Zuerst die großen Bilder, dann die vom Handy, jedes
 // verkleinert; ist es dann höher als eine Spalte, läuft es in der nächsten weiter (höchstens drei, mehr zeigt nur das Bild selbst). Ist die ganze Seite nicht höher als der
 // erste Bildschirm, steht sie einmal da, mit beiden Namen. Passt nicht alles auf ein Blatt, gibt es mehrere.
-const BOGEN = { breite: 2400, hoehe: 2400, rand: 14, titel: 24, spalten: 3, gross: { b: 400, spalte: 500 }, handy: { b: 240, spalte: 520 }, quer: { b: 400, spalte: 500 }, flach: { b: 400, spalte: 500 } };
+const BOGEN = { breite: 2400, hoehe: 2400, rand: 14, titel: 24, spalten: 3, gross: { b: 400, spalte: 500 }, handy: { b: 240, spalte: 520 }, quer: { b: 400, spalte: 500 }, flach: { b: 400, spalte: 500 },
+  breit: { b: 700, spalte: 500 }, klein: { b: 240, spalte: 520 }, querklein: { b: 340, spalte: 500 }, laptop: { b: 400, spalte: 500 } };
 
 function kacheln(bilder) {
   const stellen = new Map();   // Format und Name ohne „-ganz“ und Maße → { format, namen, roh }
   for (const format of Object.keys(FORMATE)) for (const f of bilder.filter((x) => path.basename(x).includes(`-${format}-`))) {
-    const roh = fs.readFileSync(f), name = path.basename(f, ".png").replace(/-(gross|handy|quer|flach)-(hell|dunkel)$/, "");
+    const roh = fs.readFileSync(f), name = path.basename(f, ".png").replace(new RegExp(`-(${Object.keys(FORMATE).join("|")})-(hell|dunkel)$`), "");
     const b = roh.readUInt32BE(16), h = roh.readUInt32BE(20);   // PNG-Kopf: Breite, Höhe
     const schluessel = `${format} ${name.replace(/-ganz$/, "")} ${b} ${h}`;   // ist die ganze Seite nicht höher, zeigt sie dasselbe
     if (!stellen.has(schluessel)) stellen.set(schluessel, { format, roh, b, h, namen: [] });

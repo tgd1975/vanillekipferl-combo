@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-133
+Nächste Kennung: TD-134
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-133 - **Hals beim Griffbrett ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ je eine Runde in der II. Lage und „gemischt“, am Rechner und am Handy – fällt der Hals beim Rätseln ins Auge, und sind die Linien am Handy (dort nur 6 px hoch) deutlich genug? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Hals beim Griffbrett)*
 - [ ] TD-132 - **Eigene Tempi am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1 unter 🐢 Tempo auf 3 Tempi stellen, die Regler mit dem Finger ziehen (hochkant und quer), einen Schritt „mittel“ aufnehmen, dann „Zurück zur Vorgabe“; dasselbe Popup kurz in Firefox ansehen – trifft der Finger die Regler, stimmen Lernpfad und Medaillen? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Tempi je Stück)*
 - [ ] TD-130 - **Mikro-Check mit der E-Gitarre am Kabel ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ „🎙️ Mikro-Check“ – in Schritt 3 dreimal zupfen, in Schritt 4 (Verzögerung) „🔌 nein, per Kabel“ und nach vier Klicks Einzählen bei jedem Klick mitzupfen; kommt „✓ Verzögerung gemessen“? Wenn nicht, die Meldung in den Chat. Bisher nur mit künstlichen Tönen geprüft. *(E-Gitarre im Mikro-Check)*
 - [ ] TD-125 - **Neustart in Firefox und mit dem Pedal ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=sopran genau dann neu starten, wenn das Blatt am Zeilenende weiterrollt – steht die Zeile, bei der es losgeht, gleich wieder oben? Bisher nur in Chrome geprüft. *(Auslastung)*
@@ -41,10 +42,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 - [ ] TD-131 - **Rote Prüfung in `tools/mikro-pruefen.cjs`:** „Übung: Protokoll: Ende der Aufnahme mit Art (Stopp) und Ergebnis“ schlägt auch auf `main` fehl (98 von 99 grün, 2026-12-27) – Ursache suchen, vermutlich digital stille Blöcke vom Fälschgerät. *(E-Gitarre im Mikro-Check)*
 
-## Lagentrainer
-
-- [ ] TD-126 - **Hals beim Griffbrett:** der Gitarrenhals mit den hellen Bünden steht im Lagentrainer direkt über dem Griffbrett statt unter der Kopfleiste, mit Linien zum großen Ausschnitt; oben bleibt die Lagenfarbe – beim Rätsel schaut man in die Mitte, nicht an den oberen Rand. *(Hals beim Griffbrett)*
-
 ## Lagenübungen
 
 - [ ] TD-128 - **Griffhilfe im Trainer:** bei den Lagenübungen (Morgengruß & Co.) ein aufklappbarer Kasten mit den Griffen von Seite 2 des PDFs für die gewählte Lage, wie die Merkhilfe im Lagentrainer (Zweig lagen-griffhilfe) – Wunsch vom 2026-12-27. *(Tonanzeige und Griffhilfen)*
@@ -52,6 +49,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-126 - **Hals beim Griffbrett:** im Lagentrainer steht der Gitarrenhals direkt über dem Griffbrett statt unter der Kopfleiste, mit Linien von den hellen Bünden zum Ausschnitt; oben bleibt die Lagenfarbe, bei „gemischt“ zeigt der Hals die Lage der Frage (Zweig hals-beim-griffbrett). [2026-12-28]
 - [x] TD-124 - **Vergleichswerkzeug für den Trainer:** `node tools/trainer-vergleich.mjs` schickt jede Stimme jedes Stücks mit künstlichen Aufnahmen durch die Bewertung vorher und nachher und nennt Note für Note, was schlechter wurde (Zweig trainer-vergleich). [2026-12-28]
 - [x] TD-121 - **Frühere Jahre in der Inhaltsangabe:** Stücke früherer Jahre stehen oben unter „Stücke“ unter der Zwischenüberschrift „Frühere Jahre“ mit Jahr; ein Tipp klappt sie auf und springt hin (Zweig fruehere-im-index). [2026-12-28]
 - [x] TD-127 - **Tempi je Stück einstellen:** auf der Übungsseite unter 🐢 Tempo 1 bis 5 Tempi je Stück mit eigener Geschwindigkeit, eine Medaille je Tempo, Sterne bleiben beim Verstellen; Noten und PDF unverändert (Zweig tempi-je-stueck). [2026-12-28]

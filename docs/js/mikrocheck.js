@@ -1,10 +1,10 @@
 // Mikro-Check: einmal pro Gerät – erlauben, Gerät und Pegel, Ton erkennen, Kopfhörer und Verzögerung.
 // Konzept Abschnitt 5.2. Öffnet sich als Dialog über der Seite; Ergebnis landet in einstellungen (mikro.js).
-import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak, verzoegerungMessen, KLICK } from "./erkennung.js?v=117e8adc";
-import { noteName, lochText } from "./bewertung.js?v=117e8adc";
-import { einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=117e8adc";
-import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=117e8adc";
-import { hoerSchwelle, diagnoseZeile } from "./mikroinfo.js?v=117e8adc";
+import { Analysator, rangeFor, noiseFloor, median, klickZuordnung, naechsterKlick, tonAbweichung, peak, verzoegerungMessen, KLICK } from "./erkennung.js?v=100c700b";
+import { noteName, lochText } from "./bewertung.js?v=100c700b";
+import { einstellungen, fehlerText, geraete, gemerkteKennung, merkeWahl, probeGeraet, wav, standardVerzoegerung } from "./mikro.js?v=100c700b";
+import { protokoll as P, knopfAnbinden, dB, KNOPF_TEXT } from "./protokoll.js?v=100c700b";
+import { hoerSchwelle, diagnoseZeile } from "./mikroinfo.js?v=100c700b";
 
 /* Die drei Wege in Schritt 4. kopfhoerer: was gemerkt wird (entscheidet, ob beim Aufnehmen Begleitung klingt).
  * mitspielen: Einzählen, dann jeden Klick selbst mitspielen, mit der Toleranz fürs Mitspielen; sonst misst das Mikrofon die
