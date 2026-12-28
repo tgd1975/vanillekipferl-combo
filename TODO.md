@@ -35,7 +35,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Trainer bei ausgelastetem Rechner
 
-- [ ] TD-120 - **Stufe 3 (Tonpuffer):** nach Aussetzern bekommt der nächste Durchgang einen größeren Tonpuffer, die Verzögerung wird herausgerechnet (konzept/offen/auslastung.md) – nach Stufe 2. *(Auslastung)*
 
 ## Schneller arbeiten
 
@@ -43,6 +42,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-120 - **Stufe 3 (Tonpuffer):** nach Aussetzern bekommt der nächste Durchgang in Chrome und Edge einen größeren Tonpuffer, Strich und Wertung rechnen die spätere Ausgabe ein; in Firefox lässt sich der Puffer nicht umstellen, dort ist nichts gebaut (konzept/erledigt/auslastung.md, Zweig tonpuffer). [2026-12-28]
 - [x] TD-119 - **Stufe 2 (Lastwächter):** Übungsseite und Gesangstrainer merken, dass es eng wird, und sparen bei der Anzeige, nie bei der Wertung; Hinweis „Rechner ausgelastet“ (Zweig lastwaechter). [2026-12-28]
 - [x] TD-118 - **Stufe 1 (Eigener Faden):** die Tonerkennung von Übungsseite und Gesangstrainer rechnet im Worker, die Wertung wartet, bis alles erkannt ist („wird ausgewertet …“); Firefox zeichnet auf vier ausgelasteten Kernen 2- bis 4-mal so viele Bilder (Zweig erkennung-worker). [2026-12-28]
 - [x] TD-128 - **Griffhilfe bei den Lagenübungen:** aufklappbar auf der Übungsseite, mit dem Griffbrett der Lage und Ton / Saite / Bund / Finger von Seite 2 des PDFs (Zweig lagen-griffhilfe). [2026-12-28]
