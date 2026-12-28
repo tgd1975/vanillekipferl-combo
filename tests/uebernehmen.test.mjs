@@ -222,6 +222,20 @@ const bisAusgabe = (p, muster) => new Promise((da, nein) => {
 const zaehle = (aus, muster) => aus.match(new RegExp(muster, "gm"))?.length ?? 0;
 /** Ein neuer Chat-Eintrag in TODO.md (Shell, im Ordner des Repos). */
 const todoZeile = (nr) => `sed -i 's/^Nächste Kennung: TD-.*/Nächste Kennung: TD-${nr + 1}/; s/^- \\[ \\] TD-2 - zwei$/&\\n- [ ] TD-${nr} - fremd ${nr}/' TODO.md`;
+/** Die in der Meldung genannten Befehle wirklich gehen (merge-file endet bei Konfliktmarken mit ungleich 0). */
+async function gehen(w, aus) {
+  for (const befehl of aus.split("So geht es")[1].match(/^ {2}(git|rm) .*$/gm)) {
+    const r = await w.lauf("sh", ["-c", befehl.trim()]);
+    if (!befehl.includes("merge-file")) assert.equal(r.status, 0, `${befehl}\n${r.aus}`);
+  }
+}
+/** Aufruf, der abgebrochen wird, sobald gepusht ist. */
+async function nachPushAbbrechen(w, ...args) {
+  const { p, ende } = w.starte("python3", ["tools/uebernehmen.py", ...args]);
+  let gelesen = "", gesendet = false;
+  p.stdout.on("data", (d) => { if (!gesendet && /Schritt \d\/\d Push:/.test((gelesen += d))) gesendet = p.kill("SIGINT"); });
+  return ende;
+}
 /** Warten, bis die hängende Suite sich meldet: [Testläufer, sein Kind mit der Testdatei]. */
 async function bisDa(datei) {
   const bis = Date.now() + FRIST;
@@ -613,7 +627,7 @@ describe("uebernehmen.py", { concurrency: true, timeout: 300_000 }, () => {
     await w.keineKopien();
   });
 
-  test("--direkt: rot, Konflikt, kaputte TODO.md und fremde Änderungen an zu stempelnden Dateien veröffentlichen nichts", async (t) => {
+  test("--direkt: Ordner und Muster, rot, fremde Änderungen, selbst gestempelt, kaputte TODO.md, Konflikt – nichts geht online; der genannte Weg führt weiter", async (t) => {
     const w = await welt(t);
     const vorher = await w.kopf();
     const unveraendert = async (status, muster, ...args) => {
@@ -625,11 +639,23 @@ describe("uebernehmen.py", { concurrency: true, timeout: 300_000 }, () => {
       assert.equal(await w.kopf(), vorher);
       assert.equal(await w.status(), stand);
       await w.keineKopien();
+      return r;
     };
     await unveraendert(1, /Nichts zu veröffentlichen/);
     await unveraendert(1, /-m '<Text>'/, "docs/style.css");
     await unveraendert(1, /nichts geändert/, "-m", "x", "docs/style.css");
     await unveraendert(1, /weder --erledigt noch --trocken/, "--trocken");
+
+    // nur einzeln genannte Dateien: ein Ordner oder „.“ nähme Fremdes mit, ein Muster greift nie
+    schreibe(w.repo, "docs/fremd.txt", "gehört wem anderen\n");
+    stil(w.repo, 3);
+    for (const pfad of ["docs", "."]) await unveraendert(1, /nur einzeln genannte Dateien[\s\S]*docs\/fremd\.txt/, "-m", "x", pfad);
+    await unveraendert(1, /ist gescheitert/, "-m", "x", "docs/*.css");
+    await unveraendert(1, /liegt nicht im Repo/, "-m", "x", "../pages/viewer/index.html");
+    rmSync(join(w.repo, "docs/fremd.txt"));
+    await w.stempeln();   // selbst gestempelt: die Meldung sagt, was zu tun ist, und nimmt nichts zurück
+    await unveraendert(1, /nur in den \?v=-Stempeln[\s\S]*git checkout HEAD -- docs\/index\.html docs\/viewer\/index\.html docs\/viewer\/viewer\.js /, "-m", "x", "docs/style.css");
+    await w.git(["checkout", "-q", "docs"]);
 
     schreibe(w.repo, "docs/js/a.js", "export const a = 1; // ROT\n");
     await unveraendert(3, /Prüfung: ROT \(Tests\)/, "-m", "rot", "docs/js/a.js");
@@ -641,20 +667,48 @@ describe("uebernehmen.py", { concurrency: true, timeout: 300_000 }, () => {
     await unveraendert(3, /TODO\.md hat nicht die richtige Form/, "-m", "x", "TODO.md");
     await w.git(["checkout", "-q", "TODO.md"]);
 
-    stil(w.repo, 3);
+    // Konflikt in TODO.md und einer zweiten Datei: die genannten Befehle führen wirklich weiter, nichts geht verloren
     const anderer = await w.andererChat();
-    await w.gut("sh", ["-c", anderer(`printf 'body { margin: 7px; }\\n' > docs/style.css`)]);
-    await unveraendert(2, /Konflikt[\s\S]*docs\/style\.css/, "-m", "x", "docs/style.css");
+    await w.gut("sh", ["-c", anderer(`printf 'body { margin: 7px; }\\n' > docs/style.css && ${todoZeile(4)}`)]);
+    stil(w.repo, 3);
+    ersetze(w.repo, "TODO.md", "- [ ] TD-2 - zwei", "- [ ] TD-2 - zwei\n- [ ] TD-5 - meine\n- [ ] TD-6 - eines dritten Chats, uncommittet");
+    ersetze(w.repo, "TODO.md", "Kennung: TD-4", "Kennung: TD-7");
+    const meins = ["-m", "x", "TODO.md", "docs/style.css"];
+    const r = await unveraendert(2, /Konflikt[\s\S]*docs\/style\.css[\s\S]*Kopien davon[\s\S]*So geht es/, ...meins);
+    const kopien = /liegen unter (\S+)\.$/m.exec(r.aus)[1];
+    assert.match(lies(kopien, "TODO.md"), /eines dritten Chats/);
+    await gehen(w, r.aus);
+    schreibe(w.repo, "TODO.md", lies(w.repo, "TODO.md").replace(/^(<{7}|={7}|>{7}).*\n/gm, "").replace("Nächste Kennung: TD-5\n", ""));
+    stil(w.repo, 3);
+    const noch = await w.direktPush(...meins);
+    assert.equal(noch.status, 0, noch.aus);
+    const dort = (await w.aufOriginDatei("TODO.md")).aus;
+    for (const zeile of ["TD-4 - fremd 4", "TD-5 - meine", "eines dritten Chats"]) assert.ok(dort.includes(zeile), zeile);
+    assert.match((await w.aufOriginDatei("docs/style.css")).aus, /3px/);
+    assert.equal(await w.status(), "");
   });
 
   test("--direkt: ohne Dateien geht, was auf main liegt; ein veralteter Haupt-Checkout wird nachgezogen; Auseinandergelaufenes nie umgeschrieben", async (t) => {
     const w = await welt(t);
+    // netto nur TODO.md, im Verlauf aber mehr: das geht nicht ungeprüft online
+    ersetze(w.repo, "TODO.md", "- [ ] TD-3 - drei", "- [ ] TD-3 - drei, liegt schon");
+    await w.git(["commit", "-qam", "TODO liegt schon auf main"]);
     stil(w.repo, 3);
-    await w.git(["commit", "-qam", "liegt schon auf main"]);
+    await w.git(["commit", "-qam", "und ein Stil"]);
+    await w.git(["revert", "--no-edit", "HEAD"]);
+    // mit Dateiangabe gehen ungepushte Commits (vielleicht eines anderen Chats) nicht stillschweigend mit
+    const anfang = await w.aufOrigin();
+    appendFileSync(join(w.repo, "README.md"), "meins\n");
+    const mit = await w.direktPush("-m", "x", "README.md");
+    assert.equal(mit.status, 1, mit.aus);
+    assert.match(mit.aus, /ungepushte Commits[\s\S]*[0-9a-f]{7,} und ein Stil[\s\S]*--direkt ohne Dateien[\s\S]*nicht anfassen/);
+    assert.equal(await w.aufOrigin(), anfang);
+    await w.git(["checkout", "-q", "README.md"]);
+
     const eins = await w.direktPush();
     assert.equal(eins.status, 0, eins.aus);
     assert.match(eins.aus, /Schritt 3\/5 Prüfung: grün/);
-    assert.match((await w.aufOriginDatei("docs/style.css")).aus, /3px/);
+    assert.match((await w.aufOriginDatei("TODO.md")).aus, /liegt schon/);
     assert.equal(await w.aufOrigin(), await w.kopf());
     await w.stimmt();
 
@@ -681,14 +735,14 @@ describe("uebernehmen.py", { concurrency: true, timeout: 300_000 }, () => {
       if (args.length) ersetze(w.repo, "TODO.md", "- [ ] TD-2 - zwei", "- [ ] TD-2 - zwei!");
       const r = await w.direktPush(...args);
       assert.equal(r.status, 1, r.aus);
-      assert.match(r.aus, /auseinandergelaufen/);
+      assert.match(r.aus, args.length ? /ungepushte Commits[\s\S]*fremder Chat, ungepusht/ : /auseinandergelaufen/);
       assert.equal(await w.kopf(), vorher);
       assert.equal(await w.aufOrigin(), dort);
     }
     assert.equal(await w.status(), "M TODO.md");
   });
 
-  test("--direkt mit neuer, geänderter und gelöschter Datei; lässt sich main nicht vorspulen, liegen sie da wie vorher", async (t) => {
+  test("--direkt mit neuer, geänderter, gelöschter und ausführbar gemachter Datei; lässt sich main nicht vorspulen, führt der genannte Weg weiter", async (t) => {
     const w = await welt(t);
     const dateien = ["-m", "Dateien", "docs/neu.txt", "docs/style.css", "README.md"];
     const aendern = (text) => {
@@ -697,8 +751,18 @@ describe("uebernehmen.py", { concurrency: true, timeout: 300_000 }, () => {
       rmSync(join(w.repo, "README.md"), { force: true });
     };
     aendern("1px");
-    const r = await w.direktPush(...dateien);
+    chmodSync(join(w.repo, "docs/js/a.js"), 0o755);   // nur die Rechte
+    // ein --direkt mit TODO.md steckt dabei noch zwischen Push und Nachziehen
+    const angekommen = join(w.dir, "angekommen");
+    appendFileSync(join(w.origin, "hooks/post-receive"), `if git log -1 --format=%s main | grep -q '^TODO'; then : > '${angekommen}'; sleep 3; fi\n`);
+    ersetze(w.repo, "TODO.md", "- [ ] TD-2 - zwei", "- [ ] TD-2 - zwei!");
+    const todo = w.starte("python3", ["tools/uebernehmen.py", "--direkt", "-m", "TODO: x", "TODO.md"]);
+    for (const bis = Date.now() + FRIST; !existsSync(angekommen); await kurz()) assert.ok(Date.now() < bis, "der Push kommt nicht an");
+    const r = await w.direktPush(...dateien, "docs/js/a.js");
     assert.equal(r.status, 0, r.aus);
+    const erstes = await todo.ende;
+    assert.equal(erstes.status, 0, erstes.aus);
+    assert.match(await w.git(["ls-tree", "main", "docs/js/a.js"], w.origin), /^100755 /);
     assert.equal(await w.aufOrigin(), await w.kopf());
     assert.equal(await w.status(), "");
     assert.equal((await w.aufOriginDatei("docs/neu.txt")).aus, "neu 1px\n");
@@ -709,11 +773,17 @@ describe("uebernehmen.py", { concurrency: true, timeout: 300_000 }, () => {
     w.imLauf("pre-push", `git -C '${w.repo}' commit -q --allow-empty -m 'fremd während des Laufs'`);
     const zwei = await w.direktPush("-m", "noch einmal", "docs/neu.txt", "docs/neu2.txt", "docs/style.css");
     assert.equal(zwei.status, 7, zwei.aus);
-    assert.match(zwei.aus, /Veröffentlicht[\s\S]*git merge origin\/main/);
+    assert.match(zwei.aus, /Veröffentlicht[\s\S]*So geht es[\s\S]*git merge --no-edit origin\/main/);
     assert.match((await w.aufOriginDatei("docs/style.css")).aus, /2px/);
     assert.notEqual((await w.aufOriginDatei("docs/neu.txt")).status, 0, "dort gelöscht");
     assert.match(lies(w.repo, "docs/style.css"), /2px/);
     assert.equal(lies(w.repo, "docs/neu2.txt"), "x\n");
+    assert.ok(!existsSync(join(w.repo, "docs/neu.txt")));
+
+    await gehen(w, zwei.aus);
+    assert.equal(await w.status(), "");
+    await w.git(["merge-base", "--is-ancestor", "origin/main", "HEAD"]);
+    assert.match(lies(w.repo, "docs/style.css"), /2px/);
     assert.ok(!existsSync(join(w.repo, "docs/neu.txt")));
   });
 
@@ -778,14 +848,18 @@ describe("uebernehmen.py", { concurrency: true, timeout: 300_000 }, () => {
     const film = await w.zweig("film", (o) => stil(o, 5));
     schreibe(film, "film/build/film.mp4", "Bau");
     w.env.VK_PAGES_FRIST = "20";
-    const { p, ende } = w.starte("python3", ["tools/uebernehmen.py", "film"]);
-    let gelesen = "", gesendet = false;
-    p.stdout.on("data", (d) => { if (!gesendet && (gelesen += d).includes("Schritt 5/7 Push:")) gesendet = p.kill("SIGINT"); });
-    const ab = await ende;
+    const ab = await nachPushAbbrechen(w, "film");
     assert.equal(ab.status, 130, ab.aus);
     assert.match(ab.aus, /schon veröffentlicht.*git merge origin\/main\nWorktree und Zweig bleiben, dort liegt ein Film-Bau/);
     assert.doesNotMatch(ab.aus, /worktree remove/);
     assert.equal(await w.aufOrigin(), await w.kopf());
+
+    // --direkt ebenso, main dabei nicht nachgezogen: die Meldung nennt den Weg für die eigene Datei
+    w.imLauf("pre-push", `git -C '${w.repo}' commit -q --allow-empty -m fremd`);
+    stil(w.repo, 6);
+    const eigen = await nachPushAbbrechen(w, "--direkt", "-m", "Stil", "docs/style.css");
+    assert.equal(eigen.status, 130, eigen.aus);
+    assert.match(eigen.aus, /schon veröffentlicht[\s\S]*So geht es[\s\S]*git checkout HEAD -- docs\/style\.css/);
   });
 
   test("ein Signal mitten im Vorspulen von main wartet; git läuft dabei in eigener Sitzung", async (t) => {

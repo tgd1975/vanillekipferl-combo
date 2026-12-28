@@ -36,8 +36,8 @@ dem Bau bleibt, bis dieser abgelegt ist (anders als in Abschnitt 4).
   wechseln die Ablage nach Skill `konzept`) oder aus dem Auftrag; je Schritt ein Zweig. Fehlt dem Konzept noch eine
   Entscheidung, zuerst Skill `entscheidungsrunde`, nicht umsetzen. Jede Stufe ist für sich benutzbar und wird einzeln ausgeliefert.
 - Schritte in `TODO.md` eintragen, sobald die Umsetzung beginnt, **auf `main`, vor dem Start**: Zeilen
-  `- [ ] TD-<n> - **Stufe 5 (Klavier-Tonhöhe):** … *(Chat)*`, Kopfzeile „Nächste Kennung“ hochzählen, gleich
-  veröffentlichen: `python3 tools/uebernehmen.py --direkt -m 'TODO: …' -m '<Zuschreibungszeile>' TODO.md` (holt origin/main,
+  `- [ ] TD-<n> - **Stufe 5 (Klavier-Tonhöhe):** … *(Chat)*`, Kopfzeile „Nächste Kennung“ hochzählen, kurz
+  `git diff TODO.md` ansehen (die Datei geht ganz mit, auch uncommittete Zeilen anderer Chats), gleich veröffentlichen: `python3 tools/uebernehmen.py --direkt -m 'TODO: …' -m '<Zuschreibungszeile>' TODO.md` (holt origin/main,
   committet und pusht; eine reine TODO-Änderung wartet auf keine laufende Übernahme und kostet sie keine Prüfung). Die
   Kennung steht im Auftrag; `TODO.md` ändert nur die Regie.
 - **Gleichzeitig geht, was keine Datei teilt.** Zweige stempeln nicht und ändern `TODO.md` nicht, `docs/` allein ist kein

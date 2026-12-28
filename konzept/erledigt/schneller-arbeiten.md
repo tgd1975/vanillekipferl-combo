@@ -169,5 +169,6 @@ grüne Prüfung (31 und 10 min) umsonst, weil währenddessen ein anderer Chat ei
 Übernahmen stellen sich an; ein überholter Push beginnt selbst neu (nur TODO-Zeilen in Sekunden, anderes mit voller Prüfung,
 höchstens drei Anläufe); Commits ohne Zweig gehen mit `tools/uebernehmen.py --direkt`, das erst committet, wenn es dran ist,
 und vor dem Push stempelt und die Schranke aufruft – nur so bleibt „gepusht wird der geprüfte Stand“ auch dort wahr. Das
-Warten steht in jeder Dauer extra. Von Hand gepusht (`git push`) wird nicht mehr.
+Warten steht in jeder Dauer extra. Von Hand gepusht (`git push`) wird nicht mehr. `--direkt` nimmt nur einzeln genannte Dateien;
+liegen auf `main` schon ungepushte Commits (vielleicht eines anderen Chats), gehen sie nur ohne Dateiangabe mit.
 

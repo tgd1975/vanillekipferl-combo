@@ -61,6 +61,10 @@ Zwei Wege, beide im Haupt-Checkout auf `main`:
   python3 tools/uebernehmen.py --direkt -m '<Bereich>: <was sich ändert>' -m '<Zuschreibungszeile>' <Datei> …
   ```
 
+  Genannt wird jede Datei einzeln (kein Ordner, kein `.`), und sie geht ganz mit: vor `--direkt … TODO.md` darum kurz
+  `git diff TODO.md` ansehen, dort können uncommittete Zeilen anderer Chats stehen. Liegen auf `main` schon ungepushte
+  Commits, bricht er mit Dateiangabe ab und nennt sie: deine zuerst ohne Dateien veröffentlichen, fremde nicht anfassen.
+
   Er committet nur diese (Fremdes im Haupt-Checkout bleibt), holt origin/main, stempelt, prüft mit der Schranke, pusht,
   spult `main` vor und wartet auf Pages. Läuft gerade eine Übernahme, stellt er sich an und committet erst, wenn er dran
   ist; nur `TODO.md` geht sofort. Ohne Gemerktes dauert die Prüfung Minuten: dann als Hintergrundlauf. Ohne Dateien und

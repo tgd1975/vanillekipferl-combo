@@ -381,7 +381,8 @@ aus dem Gemerkten (Näheres im Kopf der Datei, Test `tests/uebernehmen.test.mjs`
 `origin/main` erst, wenn sie dran ist. Wird der Push abgewiesen, weil sich `origin/main` bewegt hat, fängt der Lauf selbst neu
 an – kamen nur TODO-Zeilen dazu, in Sekunden, sonst mit voller Prüfung am neuen Stand (höchstens drei Anläufe). `--direkt`
 committet erst, wenn er dran ist, nur die genannten Dateien, stempelt, prüft und pusht; ändert er nur `TODO.md`, wartet er auf
-niemanden. Fremdes im Haupt-Checkout bleibt unberührt, und nirgends wird erzwungen. Die Dauer am Schluss nennt das Warten extra.
+niemanden. Liegen auf `main` schon ungepushte Commits, bricht `--direkt` mit Dateiangabe ab (ohne Dateien veröffentlicht er
+sie). Fremdes im Haupt-Checkout bleibt unberührt, und nirgends wird erzwungen. Die Dauer am Schluss nennt das Warten extra.
 Geschützte Stücke stempelt und pusht die Action des privaten Repos (oben).
 
 ## Gestaltung

@@ -34,7 +34,10 @@ voll geprüft (höchstens ANLAEUFE Anläufe). Ein Fehler beim Push ohne Bewegung
 TODO.md und pusht. Sonst nimmt er dieselbe Sperre, setzt den Commit in einer Wegwerf-Kopie auf origin/main, stempelt,
 prüft mit der Schranke und pusht. Den Commit macht er selbst, und zwar erst, wenn er dran ist, nur aus den genannten
 Dateien (über einen eigenen Index): Solange er wartet, bleibt der Haupt-Checkout unberührt. Selbst stempeln ist nicht
-nötig. Ungepushte Commits auf main gehen mit; ist origin/main auseinandergelaufen, wird nichts umgeschrieben, er bricht ab.
+nötig. Genannt wird jede Datei einzeln (kein Ordner, kein Muster); was darin uncommittet steht, geht ganz mit, auch Zeilen
+anderer Chats. Liegen auf main schon ungepushte Commits, bricht er mit Dateiangabe ab; ohne Dateien veröffentlicht er sie.
+Ist origin/main auseinandergelaufen, wird nichts umgeschrieben. Lässt sich main bei Konflikt oder nach dem Push nicht
+nachziehen, nennt die Meldung die Befehle dazu (Kopien der eigenen Dateien legt er vorher unter .git/uebernehmen/ an).
 
 Rückgabewerte:
     0    erledigt (oder --trocken: es ginge)
@@ -61,6 +64,7 @@ import http.client
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -171,6 +175,16 @@ def namen(*args, cwd=WURZEL):
 
 def geaendert(bereich):
     return set(namen("diff", "--name-only", "--no-renames", "-z", bereich))
+
+
+def angefasst(bereich):
+    """Was irgendein Commit darin anfasst – der Unterschied zwischen Anfang und Ende verschwiege, was hin und zurück ging."""
+    return set(namen("log", "-m", "--format=", "--name-only", "--no-renames", "-z", bereich))
+
+
+def woertlich():
+    """Für git-Befehle mit genannten Dateien: ein Pfad ist ein Pfad, nie ein Muster."""
+    return {**os.environ, "GIT_LITERAL_PATHSPECS": "1"}
 
 
 def anzahl(bereich):
@@ -388,9 +402,22 @@ def fremde_im_weg(betroffen, gestempelte=True, eigene=()):
         xy, pfad = eintrag[:2], eintrag[3:]
         if pfad not in eigene and (pfad in betroffen or (gestempelte and xy != "??" and wird_gestempelt(pfad))):
             im_weg.append(pfad)
+    if im_weg and all(nur_stempel(p) for p in im_weg):
+        raise Abbruch(1, "Im Haupt-Checkout wurde von Hand gestempelt: Diese Dateien weichen nur in den ?v=-Stempeln ab (selbst stempeln ist "
+                         "nicht nötig, das macht das Werkzeug). Nichts wurde angefasst.\n  " + "\n  ".join(sorted(im_weg))
+                         + f"\nStammen die Stempel von dir: git checkout HEAD -- {shlex.join(sorted(im_weg))} – dann denselben Befehl noch einmal.")
     if im_weg:
         raise Abbruch(1, "Im Haupt-Checkout liegen uncommittete Änderungen an Dateien, die diese Übernahme ändern würde "
                          "(sie gehören wem anderen, nichts wurde angefasst):\n  " + "\n  ".join(sorted(im_weg)))
+
+
+def nur_stempel(pfad):
+    """Weicht die Datei im Haupt-Checkout nur in den Stempeln von HEAD ab (jemand hat selbst gestempelt)?"""
+    datei = WURZEL / pfad
+    if not (wird_gestempelt(pfad) and datei.is_file() and inhalt_in("HEAD", pfad)):
+        return False
+    hier, dort = datei.read_text(encoding="utf-8", errors="replace"), git("show", f"HEAD:{pfad}")
+    return hier != dort and stempel.ohne(hier) == stempel.ohne(dort)
 
 
 def mitgehende(bereich):
@@ -884,13 +911,22 @@ def uebernehmen(a, adresse, stand_der_dinge):
 def eigener_index(baum):
     """Ein Index neben dem des Haupt-Checkouts: was dort vorgemerkt ist, geht nicht mit und bleibt."""
     with tempfile.TemporaryDirectory(prefix="vk-index-") as tmp:
-        env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
+        env = {**woertlich(), "GIT_INDEX_FILE": str(Path(tmp) / "index")}
         git("read-tree", baum, env=env)
         yield env
 
 
+def im_repo(pfad):
+    """Der genannte Pfad, wie git ihn führt: relativ zu WURZEL."""
+    voll = os.path.abspath(pfad)
+    rel = os.path.relpath(os.path.join(os.path.realpath(os.path.dirname(voll)), os.path.basename(voll)), WURZEL)
+    if rel == os.pardir or rel.startswith(os.pardir + os.sep):
+        raise Abbruch(1, f"„{pfad}“ liegt nicht im Repo ({WURZEL}).")
+    return rel
+
+
 def aufnehmen(pfade, botschaft):
-    """Die genannten Dateien, wie sie jetzt sind, als Commit auf HEAD (nirgends eingehängt). Gibt (Commit, Dateien) zurück;
+    """Die genannten Dateien (`pfade` aus im_repo), wie sie jetzt sind, als Commit auf HEAD (nirgends eingehängt). Gibt (Commit, Dateien) zurück;
     ohne Pfade: (HEAD, keine)."""
     kopf = sha("HEAD")
     if not pfade:
@@ -901,6 +937,10 @@ def aufnehmen(pfade, botschaft):
     dateien = namen("diff", "--name-only", "--no-renames", "-z", kopf, baum)
     if not dateien:
         raise Abbruch(1, "An den genannten Dateien ist nichts geändert (vielleicht hat sie ein anderer Aufruf mitgenommen: git log).")
+    mehr = sorted(set(dateien) - set(pfade))   # ein Ordner oder „.“ nähme mit, was anderen Chats gehört
+    if mehr:
+        raise Abbruch(1, "--direkt nimmt nur einzeln genannte Dateien, keine Ordner. Mitgegangen wären auch:\n  " + "\n  ".join(mehr[:10])
+                         + (f"\n  … und {len(mehr) - 10} weitere" if len(mehr) > 10 else ""))
     return git("commit-tree", baum, "-p", kopf, "-F", "-", eingabe=botschaft).strip(), dateien
 
 
@@ -924,7 +964,8 @@ def uebertragen(von, commit, auf):
         echt = [p for p, text in texte.items() if text is None]
         if echt or not texte:
             raise Abbruch(2, "Konflikt: origin/main hat dieselben Stellen geändert, nichts veröffentlicht, im Haupt-Checkout ist nichts "
-                             "angefasst:\n  " + "\n  ".join(echt) + f"\nDort an den neuen Stand anpassen (git diff {auf[:7]} -- <Datei>).")
+                             "angefasst:\n  " + "\n  ".join(echt) + "\n" + weg_zum_nachziehen(geaendert(f"{von}..{commit}"), von)
+                             + "\nDanach denselben --direkt-Befehl noch einmal.")
         with eigener_index(baum) as env:
             for pfad, text in texte.items():
                 blob = git("hash-object", "-w", "--stdin", eingabe=text).strip()
@@ -943,10 +984,49 @@ def inhalt_in(ref, pfad):
 
 
 def wie_dort(pfad, ref):
-    """Steht die Datei im Haupt-Checkout so da wie in diesem Stand (oder fehlt sie dort wie hier)?"""
-    datei = WURZEL / pfad
-    hier = git("hash-object", f"--path={pfad}", str(datei)).strip() if datei.is_file() else ""
-    return hier == inhalt_in(ref, pfad)
+    """Steht die Datei im Haupt-Checkout so da wie in diesem Stand, samt Rechten (oder fehlt sie dort wie hier)?"""
+    if not inhalt_in(ref, pfad) and not os.path.lexists(WURZEL / pfad):
+        return True
+    with eigener_index(ref) as env:
+        git("add", "-A", "-f", "--", pfad, env=env)
+        return git("write-tree", env=env).strip() == git("rev-parse", f"{ref}^{{tree}}").strip()
+
+
+def weg_zum_nachziehen(eigene, basis):
+    """Für die Meldung, wenn main nicht nachgezogen ist: die Befehle dazu. Was von den genannten Dateien dabei im Weg ist,
+    wird zuerst kopiert (samt dem, was andere Chats darin uncommittet stehen haben); `basis` ist der Stand, auf dem die
+    Änderungen darin aufbauen und den origin/main schon enthält oder ersetzt. Am Haupt-Checkout ändert sich hier nichts."""
+    if enthalten(ORIGIN, "HEAD"):
+        return "main im Haupt-Checkout ist schon nachgezogen."
+    im_weg = sorted(p for p in set(eigene) & geaendert(f"HEAD..{ORIGIN}") if not wie_dort(p, "HEAD"))
+    vorher, nachher, hinweise, ziel = [], [], [], None
+    if im_weg:
+        ziel = Path(tempfile.mkdtemp(prefix=time.strftime("sicherung-%Y%m%d-%H%M%S-"), dir=ablage()))
+    for p in im_weg:
+        q = shlex.quote(p)
+        vorher.append(f"git checkout HEAD -- {q}" if inhalt_in("HEAD", p) else f"rm {q}")
+        if not (WURZEL / p).is_file():
+            if inhalt_in(basis, p):
+                hinweise.append(f"{p} hattest du gelöscht: danach wieder löschen.")
+            continue
+        kopie = ziel / p
+        kopie.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(WURZEL / p, kopie)
+        alt = subprocess.run(["git", "show", f"{basis}:{p}"], cwd=WURZEL, capture_output=True).stdout if inhalt_in(basis, p) else b""
+        Path(f"{kopie}.basis").write_bytes(alt)
+        if inhalt_in(ORIGIN, p):
+            nachher.append(shlex.join(["git", "merge-file", p, f"{kopie}.basis", str(kopie)]))
+        else:
+            hinweise.append(f"{p} gibt es auf origin/main nicht mehr; deine Fassung: {kopie}")
+    text = ""
+    if ziel:
+        text = f"Im Weg sind deine uncommitteten Dateien; Kopien davon (samt fremden Zeilen darin) liegen unter {ziel}.\n"
+    text += f"So geht es, im Haupt-Checkout ({WURZEL}), der Reihe nach:"
+    text += "".join(f"\n  {z}" for z in [*vorher, "git merge --no-edit origin/main", *nachher])
+    if nachher:
+        text += "\nKonfliktmarken (<<<<<<<) danach auflösen: beide Seiten behalten, soweit beides gewollt ist."
+    text += "".join(f"\n{h}" for h in hinweise)
+    return text + "\nSteht dabei eine andere Datei im Weg, gehört sie wem anderen: nicht anfassen."
 
 
 def eigene_nachziehen(stand, commit, eigene):
@@ -961,16 +1041,16 @@ def eigene_nachziehen(stand, commit, eigene):
                     if wie_dort(pfad, commit) and not wie_dort(pfad, "HEAD"):
                         zurueck.append(pfad)
                         if inhalt_in("HEAD", pfad):
-                            git("checkout", "-q", "HEAD", "--", pfad, code=7)
+                            git("checkout", "-q", "HEAD", "--", pfad, code=7, env=woertlich())
                         else:
-                            git("rm", "-q", "--cached", "--ignore-unmatch", "--", pfad, code=7)
+                            git("rm", "-q", "--cached", "--ignore-unmatch", "--", pfad, code=7, env=woertlich())
                             (WURZEL / pfad).unlink(missing_ok=True)
             r = lauf("merge", "--ff-only", "-q", stand, allein=True)
         finally:
             if r is None or r.returncode != 0:
                 for pfad in zurueck:
                     if inhalt_in(commit, pfad):
-                        lauf("restore", "-q", f"--source={commit}", "--worktree", "--", pfad)
+                        lauf("restore", "-q", f"--source={commit}", "--worktree", "--", pfad, env=woertlich())
                     else:
                         (WURZEL / pfad).unlink(missing_ok=True)
         return r
@@ -985,39 +1065,47 @@ def todo_in_form(stand):
 
 def direkt(a, adresse, stand_der_dinge):
     Schritt.liste = SCHRITTE_DIREKT
-    pfade = [os.path.abspath(p) for p in a.zweig]
+    pfade = [im_repo(p) for p in a.zweig]
     botschaft = "\n\n".join(a.botschaft or [])
     sperre, schnapp = None, None
     anlaeufe, geprueft = Anlaeufe(), set()
     while True:
         s = Schritt("Vorprüfung")
         haupt_bereit()
-        origin_holen()
-        online = sha(ORIGIN)
-        commit, eigene = schnapp = schnapp or aufnehmen(pfade, botschaft)
-        von = sha(f"{commit}^") if eigene else commit   # main, wie es beim Aufnehmen war
-        if enthalten(online, von):                      # main ist gleich oder voraus
-            basis, neu = von, commit
-        elif enthalten(von, online):
-            basis = online
-            neu = uebertragen(von, commit, online) if eigene else online
-        else:
-            raise auseinander(anzahl(f"{online}..{von}"), anzahl(f"{von}..{online}"))
-        if neu == online and not eigene:
-            raise Abbruch(1, "Nichts zu veröffentlichen: main hat nichts, was nicht schon auf origin/main ist.")
-        nur_todo = geaendert(f"{online}..{neu}") <= {"TODO.md"}
-        if not nur_todo and sperre is None:
+        with haupt_sperre():   # ein anderes --direkt zwischen Push und Nachziehen ist dann fertig
+            origin_holen()
+            online = sha(ORIGIN)
+            commit, eigene = schnapp = schnapp or aufnehmen(pfade, botschaft)
+            von = sha(f"{commit}^") if eigene else commit   # main, wie es beim Aufnehmen war
+            liegt = git("log", "--oneline", f"{online}..{von}").strip() if eigene else ""
+            if liegt:
+                raise Abbruch(1, "Auf main liegen schon ungepushte Commits, die mitgingen – nichts veröffentlicht:\n  "
+                                 + liegt.replace("\n", "\n  ") + "\nSind es deine: zuerst python3 tools/uebernehmen.py --direkt ohne "
+                                 "Dateien. Sonst gehören sie einem anderen Chat: nicht anfassen.")
+            if enthalten(online, von):                      # main ist gleich oder voraus
+                basis, neu = von, commit
+            elif enthalten(von, online):
+                basis = online
+                neu = uebertragen(von, commit, online) if eigene else online
+            else:
+                raise auseinander(anzahl(f"{online}..{von}"), anzahl(f"{von}..{online}"))
+            if neu == online and not eigene:
+                raise Abbruch(1, "Nichts zu veröffentlichen: main hat nichts, was nicht schon auf origin/main ist.")
+            nur_todo = angefasst(f"{online}..{neu}") <= {"TODO.md"}   # je Commit: auch der Verlauf geht online
+            bereit = nur_todo or sperre is not None
+            if bereit:
+                if neu == online:
+                    r = eigene_nachziehen(neu, commit, eigene)
+                    if r.returncode != 0:
+                        raise Abbruch(1, f"Die Änderung steht schon auf origin/main, main lässt sich aber nicht vorspulen:\n{r.stderr.strip()}")
+                    s.fertig("die Änderung steht schon auf origin/main, main vorgespult")
+                    return 0
+                fremde_im_weg(geaendert(f"HEAD..{neu}"), gestempelte=not nur_todo, eigene=eigene)
+        if not bereit:   # außerhalb der Haupt-Sperre: wer sie hält, darf nie auf eine Übernahme warten
             sperre = sperren(DIREKT)  # noqa: F841  (offen halten bis zum Ende)
             reste_wegraeumen()
             schnapp = None             # aufgenommen wird, was jetzt dasteht
             continue
-        if neu == online:
-            r = eigene_nachziehen(neu, commit, eigene)
-            if r.returncode != 0:
-                raise Abbruch(1, f"Die Änderung steht schon auf origin/main, main lässt sich aber nicht vorspulen:\n{r.stderr.strip()}")
-            s.fertig("die Änderung steht schon auf origin/main, main vorgespult")
-            return 0
-        fremde_im_weg(geaendert(f"HEAD..{neu}"), gestempelte=not nur_todo, eigene=eigene)
         s.fertig((f"{len(eigene)} {'Datei' if len(eigene) == 1 else 'Dateien'} als Commit {neu[:7]}" if eigene else f"Commits bis {neu[:7]}")
                  + (", nur TODO.md" if nur_todo else ""))
         mitgehende(f"{online}..{basis}")
@@ -1029,7 +1117,7 @@ def direkt(a, adresse, stand_der_dinge):
             with wegwerf_kopie(neu) as kopie:
                 stempeln(kopie, "dem direkten Commit")
                 stand = pruefen(kopie, {"basis": online, "online": online, "tip": neu}, a.trotz_nicht_pruefbar, geprueft, direkt=True)
-        stand_der_dinge["von_hand"] = "Die genannten Dateien stehen dort vielleicht noch uncommittet." if eigene else ""
+        stand_der_dinge["nachziehen"] = lambda: weg_zum_nachziehen(eigene, commit)
         try:
             with haupt_sperre():   # Push und Nachziehen in einem: dazwischen sieht keine Übernahme den Haupt-Checkout an
                 alt, stempel_neu, hindernis = pushen(stand, online, stand_der_dinge,
@@ -1042,9 +1130,8 @@ def direkt(a, adresse, stand_der_dinge):
 
     da = ausgeliefert(alt, stempel_neu, adresse)
     if hindernis:
-        dateien = f" Deine Änderungen stehen dort noch uncommittet (vergleichen: git diff {stand[:7]} -- {' '.join(eigene)})." if eigene else ""
         sag(f"Abbruch: Veröffentlicht ({stand[:7]} auf origin/main), aber main im Haupt-Checkout ist nicht nachgezogen:\n"
-            f"  {hindernis}\nNichts wurde erzwungen.{dateien} Sobald nichts mehr im Weg ist: git merge origin/main")
+            f"  {hindernis}\nNichts wurde erzwungen; --direkt nicht wiederholen.\n{weg_zum_nachziehen(eigene, commit)}")
         return 7
     sag(f"Fertig: {stand[:7]} auf main und origin/main{'' if da else ' (Auslieferung noch nicht bestätigt)'}")
     return 0 if da else 5
@@ -1068,7 +1155,7 @@ def main():
         p.error("genau ein Zweig (ohne Zweig: --direkt; -m gehört dazu)")
     for s in SIGNALE:
         signal.signal(s, unterbrechen)
-    stand_der_dinge = {"push": None, "veroeffentlicht": None}
+    stand_der_dinge = {"push": None, "veroeffentlicht": None, "nachziehen": None}
     seit = time.monotonic()
     try:
         if not (WURZEL / ".git").is_dir():
@@ -1081,8 +1168,9 @@ def main():
         code = 130
         fertig, unterwegs = stand_der_dinge["veroeffentlicht"], stand_der_dinge["push"]
         if fertig:
-            sag(f"Abgebrochen – die Seite ist schon veröffentlicht ({fertig[:7]}). Im Haupt-Checkout: git merge origin/main\n"
-                f"{stand_der_dinge['von_hand']}")
+            weg = stand_der_dinge["nachziehen"]   # nur --direkt: dort können eigene Dateien im Weg sein
+            sag(f"Abgebrochen – die Seite ist schon veröffentlicht ({fertig[:7]}). "
+                + (weg() if weg else f"Im Haupt-Checkout: git merge origin/main\n{stand_der_dinge['von_hand']}"))
         elif unterwegs:
             sag(f"Abgebrochen während des Pushs: git fetch, dann nachsehen, ob origin/main auf {unterwegs[:7]} steht.")
         else:
