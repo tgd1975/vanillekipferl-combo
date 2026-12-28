@@ -34,7 +34,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Trainer bei ausgelastetem Rechner
 
-- [ ] TD-118 - **Stufe 1 (Eigener Faden):** die Tonerkennung von Übungsseite und Gesangstrainer rechnet in einem Worker, vor der Wertung wird ihr Rückstand abgewartet (konzept/offen/auslastung.md) – sie bremst unter Last Strich und Blatt. *(Auslastung)*
 - [ ] TD-119 - **Stufe 2 (Lastwächter):** der Trainer erkennt Ruckler und Rückstand selbst und spart in drei Laststufen bei der Anzeige, nie bei der Wertung (konzept/offen/auslastung.md, Abschnitt 4) – nach Stufe 1. *(Auslastung)*
 - [ ] TD-120 - **Stufe 3 (Tonpuffer):** nach Aussetzern bekommt der nächste Durchgang einen größeren Tonpuffer, die Verzögerung wird herausgerechnet (konzept/offen/auslastung.md) – nach Stufe 2. *(Auslastung)*
 
@@ -47,6 +46,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-118 - **Stufe 1 (Eigener Faden):** die Tonerkennung von Übungsseite und Gesangstrainer rechnet im Worker, die Wertung wartet, bis alles erkannt ist („wird ausgewertet …“); Firefox zeichnet auf vier ausgelasteten Kernen 2- bis 4-mal so viele Bilder (Zweig erkennung-worker). [2026-12-28]
 - [x] TD-128 - **Griffhilfe bei den Lagenübungen:** aufklappbar auf der Übungsseite, mit dem Griffbrett der Lage und Ton / Saite / Bund / Finger von Seite 2 des PDFs (Zweig lagen-griffhilfe). [2026-12-28]
 - [x] TD-129 - **Gehörter Ton bei den Lagenübungen:** zum Dazuschalten, zeigt groß den zuletzt erkannten Ton, mit und ohne Aufnahme (Zweig lagen-griffhilfe). [2026-12-28]
 - [x] TD-126 - **Hals beim Griffbrett:** im Lagentrainer steht der Gitarrenhals direkt über dem Griffbrett statt unter der Kopfleiste, mit Linien von den hellen Bünden zum Ausschnitt; oben bleibt die Lagenfarbe, bei „gemischt“ zeigt der Hals die Lage der Frage (Zweig hals-beim-griffbrett). [2026-12-28]
