@@ -1,6 +1,6 @@
 # TODO – Vanillekipferl-Combo
 
-Nächste Kennung: TD-134
+Nächste Kennung: TD-135
 
 Aufbau: jede Zeile `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Kennungen werden hochgezählt und nie
 wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt“ (neueste zuerst), nie gelöscht.
@@ -8,6 +8,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Für dich
 
+- [ ] TD-134 - **Griffhilfe und gehörten Ton mit der Gitarre ausprobieren:** https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=morgengruss&part=lage2 (Passwort der Combo) – „💡 Griffhilfe“ aufklappen, „👂 Gehörter Ton“ einschalten und einzelne Töne zupfen, auch nacheinander ohne abzudämpfen: steht der richtige Ton ruhig da, ist er vom Spielplatz aus groß genug? Bisher nur mit künstlichen Tönen im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Tonanzeige und Griffhilfen)*
 - [ ] TD-133 - **Hals beim Griffbrett ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/lagen/ je eine Runde in der II. Lage und „gemischt“, am Rechner und am Handy – fällt der Hals beim Rätseln ins Auge, und sind die Linien am Handy (dort nur 6 px hoch) deutlich genug? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Hals beim Griffbrett)*
 - [ ] TD-132 - **Eigene Tempi am Handy ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/viewer/?song=stille-nacht&part=alt1 unter 🐢 Tempo auf 3 Tempi stellen, die Regler mit dem Finger ziehen (hochkant und quer), einen Schritt „mittel“ aufnehmen, dann „Zurück zur Vorgabe“; dasselbe Popup kurz in Firefox ansehen – trifft der Finger die Regler, stimmen Lernpfad und Medaillen? Bisher nur im Chrome ohne Fenster geprüft. Was stört, in den Chat. *(Tempi je Stück)*
 - [ ] TD-130 - **Mikro-Check mit der E-Gitarre am Kabel ausprobieren:** auf https://tgd1975.github.io/vanillekipferl-combo/docs/einstellungen/ „🎙️ Mikro-Check“ – in Schritt 3 dreimal zupfen, in Schritt 4 (Verzögerung) „🔌 nein, per Kabel“ und nach vier Klicks Einzählen bei jedem Klick mitzupfen; kommt „✓ Verzögerung gemessen“? Wenn nicht, die Meldung in den Chat. Bisher nur mit künstlichen Tönen geprüft. *(E-Gitarre im Mikro-Check)*
@@ -40,9 +41,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 ## Schneller arbeiten
 
 - [ ] TD-131 - **Rote Prüfung in `tools/mikro-pruefen.cjs`:** „Übung: Protokoll: Ende der Aufnahme mit Art (Stopp) und Ergebnis“ schlägt auch auf `main` fehl (98 von 99 grün, 2026-12-27) – Ursache suchen, vermutlich digital stille Blöcke vom Fälschgerät. *(E-Gitarre im Mikro-Check)*
-
-## Lagenübungen
-
 
 ## Erledigt
 
