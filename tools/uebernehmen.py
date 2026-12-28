@@ -53,7 +53,8 @@ Rückgabewerte:
 Rotes wird nie aus dem Gemerkten genommen: War ein roter Lauf Zufall, genügt derselbe Aufruf noch einmal.
 
 Für die Tests (tests/uebernehmen.test.mjs, tests/schranke.test.mjs): VK_PAGES (Adresse von docs/), VK_PAGES_FRIST,
-VK_PAGES_PAUSE und VK_WARTE_PAUSE (Abstand der „wartet auf …“-Zeilen; alles in Sekunden), VK_SPERRE (Datei der Rechner-Sperre).
+VK_PAGES_PAUSE und VK_WARTE_PAUSE (Abstand der „wartet auf …“-Zeilen; alles in Sekunden), VK_SPERRE (Datei der Rechner-Sperre),
+VK_DATEIGRENZE (Zeitgrenze je Testdatei in Millisekunden, wenn alle Testdateien laufen).
 """
 import argparse
 import ast
@@ -86,7 +87,7 @@ MAIN, ORIGIN = "refs/heads/main", "refs/remotes/origin/main"   # volle Namen: ei
 KOPIE = "vk-uebernehmen-"     # so heißen die eigenen Wegwerf-Kopien
 SIGNALE = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 # womit geprüft wird: ändert ein Zweig davon etwas, verlässt sich die Übernahme nicht auf seine Fassung allein
-SELBST = ("tools/schranke.py", "tools/tests.mjs", "tools/stempel.py", "tools/browser.cjs", "tools/layout-pruefen.cjs", "tools/uebernehmen.py")
+SELBST = ("tools/schranke.py", "tools/tests.mjs", "tools/stempel.py", "tools/browser.cjs", "tools/layout-pruefen.cjs", "tools/uebernehmen.py", "tools/zeitgrenze.mjs")
 SPERRE = "/tmp/vanillekipferl-schwerer-lauf.lock"   # wie tools/browser.cjs
 LISTEN = ("INHALT", "QUELLEN")          # die Listen in tools/stempel.py, die ein Zweig ergänzen darf
 ANLAEUFE, TODO_ANLAEUFE = 3, 10         # Anläufe mit voller Prüfung; dazu neue Anläufe nach reinen TODO.md-Pushes
@@ -667,10 +668,13 @@ def nachpruefen(kopie, vor, env, s, geprueft):
     if not dateien:
         return "keine Testdateien"
     log = ablage() / "nachpruefung.log"
+    waechter = (WURZEL / "tools" / "zeitgrenze.mjs").as_uri()   # die Fassung von main: eine Datei, die nicht endet, ist rot
+    if os.environ.get("VK_DATEIGRENZE"):
+        waechter += "?ms=" + os.environ["VK_DATEIGRENZE"]
     with rechner_sperre(s), open(log, "w", encoding="utf-8") as f:
-        code = ausfuehren(["node", "--test", *dateien], kopie, env, f)
+        code = ausfuehren(["node", f"--import={waechter}", "--test", *dateien], kopie, env, f)
     if code != 0:
-        rot = [z for z in log.read_text(encoding="utf-8", errors="replace").split("\n") if "✖" in z]
+        rot = [z for z in log.read_text(encoding="utf-8", errors="replace").split("\n") if "✖" in z or z.startswith("Zeitgrenze")]
         for z in list(dict.fromkeys(rot))[:10]:
             sag("  " + z.strip())
         sag(f"  ganze Ausgabe: {log}")

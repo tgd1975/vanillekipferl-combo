@@ -171,4 +171,6 @@ höchstens drei Anläufe); Commits ohne Zweig gehen mit `tools/uebernehmen.py --
 und vor dem Push stempelt und die Schranke aufruft – nur so bleibt „gepusht wird der geprüfte Stand“ auch dort wahr. Das
 Warten steht in jeder Dauer extra. Von Hand gepusht (`git push`) wird nicht mehr. `--direkt` nimmt nur einzeln genannte Dateien;
 liegen auf `main` schon ungepushte Commits (vielleicht eines anderen Chats), gehen sie nur ohne Dateiangabe mit.
+Jede Testdatei hat außerdem eine Zeitgrenze (6 min, `tools/zeitgrenze.mjs`): Node kennt `--test-timeout` nur je Test, eine Datei,
+die nicht endet, hielt die Suite bisher bis zur Grenze der Schranke auf – jetzt ist sie rot und wird genannt.
 

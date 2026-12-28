@@ -168,7 +168,7 @@ let vorlage;
 async function baueVorlage() {
   const w = werkzeuge(neuerOrdner(after));
   for (const [datei, inhalt] of Object.entries(DATEIEN)) schreibe(w.repo, datei, inhalt);
-  for (const datei of ["tools/schranke.py", "tools/uebernehmen.py", "tools/stempel.py"]) copyFileSync(join(WURZEL, datei), join(w.repo, datei));
+  for (const datei of ["tools/schranke.py", "tools/uebernehmen.py", "tools/stempel.py", "tools/zeitgrenze.mjs"]) copyFileSync(join(WURZEL, datei), join(w.repo, datei));
   schreibe(w.dir, "bin/uv", UV);
   chmodSync(join(w.dir, "bin/uv"), 0o755);
   mkdirSync(w.env.TMPDIR);

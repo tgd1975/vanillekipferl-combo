@@ -182,7 +182,7 @@ let vorlage;
 async function baueVorlage() {
   const w = werkzeuge(neuerOrdner(after));
   for (const [datei, inhalt] of Object.entries(DATEIEN)) schreibe(w.repo, datei, inhalt);
-  for (const datei of ["tools/uebernehmen.py", "tools/schranke.py", "tools/stempel.py", "tests/stempel.test.mjs"]) {
+  for (const datei of ["tools/uebernehmen.py", "tools/schranke.py", "tools/stempel.py", "tools/zeitgrenze.mjs", "tests/stempel.test.mjs"]) {
     mkdirSync(dirname(join(w.repo, datei)), { recursive: true });
     copyFileSync(join(WURZEL, datei), join(w.repo, datei));
   }
@@ -988,6 +988,22 @@ kill -TERM $pid`);
       assert.match(r.aus, /Prüfung: ROT \(Stempel nach der Fassung von main\)/);
       assert.equal(await w.aufOrigin(), kopf);
     }
+  });
+
+  test("alle Testdateien (der Zweig ändert die Prüfung): eine, die nicht endet, ist rot und genannt", async (t) => {
+    const w = await welt(t);
+    // hängt nur unter dem Wächter, also nicht schon in der Attrappe der Suite, die die Schranke ruft
+    await w.zweig("haengt", (o) => {
+      appendFileSync(join(o, "tools/tests.mjs"), "// Kommentar\n");
+      schreibe(o, "tests/haengt.test.mjs", 'if (process.execArgv.some((a) => a.includes("zeitgrenze"))) setInterval(() => {}, 50);\n');
+    });
+    const vorher = await w.aufOrigin();
+    w.env.VK_DATEIGRENZE = "5000";
+    const r = await w.uebernehmen("haengt");
+    assert.equal(r.status, 3, r.aus);
+    assert.match(r.aus, /Zeitgrenze 5 s überschritten: .*haengt\.test\.mjs/);
+    assert.match(r.aus, /Prüfung: ROT \(Tests, alle Dateien\)/);
+    assert.equal(await w.aufOrigin(), vorher);
   });
 
   test("Stempel-Test: im Zweig nur in sich stimmig, auf main und mit VK_STEMPEL=streng aktuell", async (t) => {

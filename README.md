@@ -368,7 +368,7 @@ python3 tools/uebernehmen.py --direkt -m '<Text>' <Datei> …           # genau 
 
 Er mergt, hakt die genannten Zeilen in `TODO.md` ab, stempelt und prüft mit der Schranke (strenger Stempel; gemerktes Grün wird
 nicht wiederholt; „nicht prüfbar“ hält an, außer mit `--trotz-nicht-pruefbar`). Ändert der Zweig die Prüfung selbst
-(`tools/schranke.py`, `tests.mjs`, `stempel.py`, `browser.cjs`, `layout-pruefen.cjs`, `uebernehmen.py`), laufen dazu immer
+(`tools/schranke.py`, `tests.mjs`, `stempel.py`, `browser.cjs`, `layout-pruefen.cjs`, `uebernehmen.py`, `zeitgrenze.mjs`), laufen dazu immer
 die Stempel-Prüfung in der Fassung von `main` und alle Testdateien. Fügt der Zweig in `stempel.py` nur Einträge zu den
 Listen `INHALT` oder `QUELLEN` hinzu, rechnet der Code von `main` mit diesen Listen; fehlt ein Eintrag von `main` oder ist
 zugleich sonst Code anders (Kommentare zählen nicht), bleibt es rot (von Hand übernehmen). Alles geschieht in einer
