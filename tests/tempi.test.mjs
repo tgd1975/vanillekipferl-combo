@@ -359,7 +359,10 @@ test("viewer.js: die Wertung nimmt Schritt und Länge der Liste vom Ende der Auf
   const src = readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
   assert.match(src, /const lage = \{ schritt: V\.schritt, anzahl: V\.schritte\.length,/);
   assert.match(src, /K\.eintragen\(V\.song, V\.part, lage\.schritt, sm\.pct, lage\.anzahl\)/);
-  assert.match(src, /function tempiNeu\(\) \{\s*if \(V\.lauf\) stop\("Stopp \(Tempo geändert\)"\);\s*baueSchritte\(\);/);
+  // angehalten wird beides: ein laufender Durchgang und ein Start, der noch auf den Tonpuffer wartet
+  assert.match(src, /function tempiNeu\(\) \{\s*if \(V\.lauf \|\| wartend\) anhalten\("Stopp \(Tempo geändert\)"\);\s*baueSchritte\(\);/);
+  assert.match(src, /function anhalten\(wie\) \{ startAbbrechen\(\); stop\(wie\); \}/);
+  assert.match(src, /function startAbbrechen\(\) \{\s*if \(!wartend\) return;\s*startNr\+\+; wartend = null;/);
   // ein anderer Schritt nach dem Umstellen nimmt die alte Zusammenfassung weg (waehleSchritt ohne `still`), derselbe lässt sie stehen
   assert.match(src, /waehleSchritt\(s, !!gleich, gleich \? V\.stelle : null\);/);
   assert.match(src, /if \(!still\) V\.neuNr\+\+;/);
