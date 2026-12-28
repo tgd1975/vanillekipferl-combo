@@ -70,7 +70,8 @@ eine Probe daneben liegt. Lesen:
 3. Ursache in `docs/js/erkennung.js` bzw. `docs/js/bewertung.js` beheben. Beide laufen ohne Browser und sind reine
    Funktionen – so lassen. Nicht die Toleranz im Test aufweichen, damit die Probe durchgeht.
 4. Alle Tests müssen grün bleiben, auch die künstlichen Durchläufe der anderen Stimmen: eine Schwelle, die dem
-   E-Bass hilft, darf den Sopran nicht verschlechtern.
+   E-Bass hilft, darf den Sopran nicht verschlechtern. Das zeigt `node tools/trainer-vergleich.mjs`: jede Stimme jedes
+   Stücks vorher/nachher, Note für Note (kein eigenes Skript dafür; README, „Trainer prüfen“).
 5. Grenzen der Regeln stammen aus dem Konzept (`konzept/erledigt/trainer.md`, Abschnitte 6.2 und 6.3). Wird eine geändert,
    dort nachziehen.
 6. Weiter mit dem Skill `veroeffentlichen` und den Besitzer bitten, denselben Ton auf der

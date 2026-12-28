@@ -39,7 +39,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Schneller arbeiten
 
-- [ ] TD-124 - **Vergleichswerkzeug für den Trainer:** ein Befehl bewertet alle Stücke vorher und nachher, in mehreren Tempi und auf allen Kernen – bei TD-110 gingen rund 100 min für selbst geschriebene Klangversuche drauf. *(Schneller arbeiten)*
 - [ ] TD-131 - **Rote Prüfung in `tools/mikro-pruefen.cjs`:** „Übung: Protokoll: Ende der Aufnahme mit Art (Stopp) und Ergebnis“ schlägt auch auf `main` fehl (98 von 99 grün, 2026-12-27) – Ursache suchen, vermutlich digital stille Blöcke vom Fälschgerät. *(E-Gitarre im Mikro-Check)*
 
 ## Lagentrainer
@@ -53,6 +52,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-124 - **Vergleichswerkzeug für den Trainer:** `node tools/trainer-vergleich.mjs` schickt jede Stimme jedes Stücks mit künstlichen Aufnahmen durch die Bewertung vorher und nachher und nennt Note für Note, was schlechter wurde (Zweig trainer-vergleich). [2026-12-28]
 - [x] TD-121 - **Frühere Jahre in der Inhaltsangabe:** Stücke früherer Jahre stehen oben unter „Stücke“ unter der Zwischenüberschrift „Frühere Jahre“ mit Jahr; ein Tipp klappt sie auf und springt hin (Zweig fruehere-im-index). [2026-12-28]
 - [x] TD-127 - **Tempi je Stück einstellen:** auf der Übungsseite unter 🐢 Tempo 1 bis 5 Tempi je Stück mit eigener Geschwindigkeit, eine Medaille je Tempo, Sterne bleiben beim Verstellen; Noten und PDF unverändert (Zweig tempi-je-stueck). [2026-12-28]
 - [x] TD-117 - **Mikro-Check mit angestecktem Instrument:** Schritt 3 von den Einstellungen verlangt nur noch ein kurzes Geräusch (zupfen, anschlagen oder klatschen), Schritt 4 (Verzögerung) hat den eigenen Weg „nein, per Kabel“ (mitzupfen, gemerkt „ohne Kopfhörer“), Handbuch passend (Zweig mikro-check-kabel). [2026-12-27]
