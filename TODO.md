@@ -43,7 +43,6 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Lagentrainer
 
-- [ ] TD-126 - **Hals beim Griffbrett:** der Gitarrenhals mit den hellen Bünden steht im Lagentrainer direkt über dem Griffbrett statt unter der Kopfleiste, mit Linien zum großen Ausschnitt; oben bleibt die Lagenfarbe – beim Rätsel schaut man in die Mitte, nicht an den oberen Rand. *(Hals beim Griffbrett)*
 
 ## Lagenübungen
 
@@ -52,6 +51,7 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Erledigt
 
+- [x] TD-126 - **Hals beim Griffbrett:** im Lagentrainer steht der Gitarrenhals direkt über dem Griffbrett statt unter der Kopfleiste, mit Linien von den hellen Bünden zum Ausschnitt; oben bleibt die Lagenfarbe, bei „gemischt“ zeigt der Hals die Lage der Frage (Zweig hals-beim-griffbrett). [2026-12-28]
 - [x] TD-124 - **Vergleichswerkzeug für den Trainer:** `node tools/trainer-vergleich.mjs` schickt jede Stimme jedes Stücks mit künstlichen Aufnahmen durch die Bewertung vorher und nachher und nennt Note für Note, was schlechter wurde (Zweig trainer-vergleich). [2026-12-28]
 - [x] TD-121 - **Frühere Jahre in der Inhaltsangabe:** Stücke früherer Jahre stehen oben unter „Stücke“ unter der Zwischenüberschrift „Frühere Jahre“ mit Jahr; ein Tipp klappt sie auf und springt hin (Zweig fruehere-im-index). [2026-12-28]
 - [x] TD-127 - **Tempi je Stück einstellen:** auf der Übungsseite unter 🐢 Tempo 1 bis 5 Tempi je Stück mit eigener Geschwindigkeit, eine Medaille je Tempo, Sterne bleiben beim Verstellen; Noten und PDF unverändert (Zweig tempi-je-stueck). [2026-12-28]
