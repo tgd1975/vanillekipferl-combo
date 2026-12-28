@@ -88,6 +88,11 @@ export function einzaehlSchlaege(song, from) {
   return out;
 }
 
+// Wie lange vor dem Anfang `from` eingezählt wird (Sekunden; `spw`: Sekunden je Zeiteinheit). Beim Aufnehmen immer ein
+// Takt, beim Abspielen nur, wenn `einzaehlen` es verlangt (Pedal C: die Hände sind am Instrument), sonst 0.
+export const vorlaufDauer = (song, art, from, spw, einzaehlen = false) =>
+  art === "rec" || einzaehlen ? (from - einzaehlStart(song, from)) * spw : 0;
+
 // Zahl, die beim Einzählen groß erscheint, wenn die Zeit p (vor `from`) läuft: 1, 2, …
 export const einzaehlZahl = (song, from, p) => Math.floor((p - einzaehlStart(song, from)) / song.beatLength + EPS) + 1;
 
@@ -125,7 +130,7 @@ export function eigenesBlatt(blaetter, stimme) {
 // Je Stück und Stimme: Tempo, Schleife, freies Üben, Spuren, Metronom beim Aufnehmen, Anfangston (auch für den
 // Noten-Viewer ohne Stimme: Stimme „-“). Je Stück: das gewählte Blatt. Für alle Stücke gleich: Zoom, „Strich folgen“.
 export const PRAEFIX = "vk.ueben.";
-export const JE_STIMME = ["tempo", "spuren2", "aufnMetro", "anfangston", "frei", "bereich"];
+export const JE_STIMME = ["tempo", "spuren2", "aufnMetro", "anfangston", "frei", "bereich", "lage"];   // lage: Lagenstück (Stimme „lagen“), die zuletzt geübte
 export const JE_STUECK = ["sheet"];
 export const FUER_ALLE = ["zoom", "folgen"];
 export const ALTES_STUECK = "stille-nacht";   // wohin die einmalige Übernahme der alten Schlüssel geht

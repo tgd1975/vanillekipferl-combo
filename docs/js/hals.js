@@ -1,7 +1,7 @@
 // Lagenfarbe und Gitarrenhals: ein Baustein für Startseite, Übungsseite und Lagentrainer (GESTALTUNG.md 3.5 und 7.8, Farben und
 // Aussehen in ../lage.css). Bei den Stücken steht die Lage in der Kennung der Stimme bzw. des Blatts: `lage<n>` (lage0, lage2,
 // lage5, lage7). Welche Bünde zu einer Lage gehören, sagt griffbrett.js. Ohne Browser bis auf die zwei Helfer am Ende.
-import { FOKUS_LAGEN, MAX_LAGE, lageBuende } from "./griffbrett.js?v=80a4e581";
+import { FOKUS_LAGEN, MAX_LAGE, lageBuende, lageName } from "./griffbrett.js?v=80a4e581";
 
 export const HALS_BUND = 12;                  // so weit reicht der Hals auf der Übungsseite und auf den Kacheln
 export const HALS_ZAHLEN = [3, 5, 7, 9, 12];   // außerhalb der Lage nur diese Nummern
@@ -45,10 +45,16 @@ export function zeigeLage(kopf, leiste, lage, bis = HALS_BUND) {
   if (leiste.innerHTML !== html) leiste.innerHTML = html;
 }
 
-/** Startseite: in jede Kachel mit `data-lage` den kleinen Hals ohne Zahlen setzen (die Blöcke schreibt tools/lied.py). */
+/** Die Lagen einer Kachel für ein ganzes Lagenstück (`data-lagen="0 2 5 7"`): je Lage ein Feld in ihrer Farbe mit Hals und Namen */
+export function lagenFelderHtml(lagen) {
+  return lagen.map((l) => `<span class="lagen-feld" data-lage="${l}">${halsHtml({ lage: l, nummern: false })}<span>${lageName(l)}</span></span>`).join("");
+}
+
+/** Startseite: in jede Kachel mit `data-lage` den kleinen Hals ohne Zahlen setzen, in die eines ganzen Lagenstücks (`data-lagen`)
+ *  je Lage ein Feld (die Blöcke schreibt tools/lied.py). */
 export function halsAufKacheln(wurzel) {
-  for (const k of wurzel.querySelectorAll(".tile[data-lage]")) {
+  for (const k of wurzel.querySelectorAll(".tile[data-lage], .tile[data-lagen]")) {
     const platz = k.querySelector(".ico");
-    if (platz) platz.innerHTML = halsHtml({ lage: Number(k.dataset.lage), nummern: false });
+    if (platz) platz.innerHTML = k.dataset.lagen ? lagenFelderHtml(k.dataset.lagen.split(" ").map(Number)) : halsHtml({ lage: Number(k.dataset.lage), nummern: false });
   }
 }

@@ -703,10 +703,12 @@ def niedrigster_bund(saiten: list, midi: int):
     return saite, bund
 
 
-def assign_frets(st: dict, notes, quelle: str, takt: dict):
+def assign_frets(st: dict, notes, quelle: str, takt: dict, griffe: list = None):
     """Saite und Bund jeder Note. Bei `bund_in_noten` stehen sie an den Noten in noten.ly; was dort fehlt, wird
     berechnet (niedrigster Bund) und als Ergänzung zurückgegeben: [(Stelle in `quelle`, Text, Stimme, Takt)]. Eine
-    vorhandene Angabe, die nicht zum Ton passt, bricht ab; vorhandene Angaben bleiben, wie sie sind."""
+    vorhandene Angabe, die nicht zum Ton passt, bricht ab; vorhandene Angaben bleiben, wie sie sind. Ohne
+    `bund_in_noten` gelten bei einer Lagen-Stimme die Griffe ihrer Lage (`griffe`, aus der Griffhilfe), sonst die höchste
+    mögliche Saite. Eine Stimme `lage<n>` mit n > 0 greift jeden Ton: Bund 0 (leere Saite) bricht ab."""
     saiten = {i + 1: m for i, m in enumerate(st["saiten"])}
     name = st["name"]
     ergaenzungen = []
@@ -750,6 +752,11 @@ def assign_frets(st: dict, notes, quelle: str, takt: dict):
             abbruch(f"{name}: {insgesamt} Bundangaben in `{st['variable']}`, aber nur {vorhanden} stehen unmittelbar "
                     'hinter einem Ton (nach der Dauer, vor Bögen: g\'8\\3\\fr "0"( …) – eine Angabe an einem Haltebogen-'
                     "Ton, am Akkord oder an anderer Stelle gehört nicht dazu")
+    elif griffe:
+        je_ton = {g["m"]: g for g in griffe}
+        for n in notes:
+            g = je_ton[n["m"]]
+            n["s"], n["f"] = g["s"], g["f"]
     else:  # wie LilyPond-Tab – höchste freie Saite mit Bund >= 0 (Zweiklänge: oberer Ton zuerst)
         used = {}
         for n in sorted(notes, key=lambda n: (n["t"], -n["m"])):
@@ -761,6 +768,12 @@ def assign_frets(st: dict, notes, quelle: str, takt: dict):
                     break
             else:
                 abbruch(f"{name}, {takt_text(n['t'], takt)}: Ton (MIDI {n['m']}) liegt unter den Saiten")
+    if lage_aus(st.get("kennung", "")):
+        for n in notes:
+            if n["f"] == 0:
+                abbruch(f"{name}, {takt_text(n['t'], takt)}: {klang_name(n['m'])} wäre eine leere Saite ({n['s']}. Saite, Bund 0) – "
+                        "außer in der 0. Lage wird jeder Ton gegriffen (bei `bund_in_noten` die Angabe in noten.ly ändern, sonst die "
+                        "Griffhilfe in notensatz.ly ergänzen)")
     return ergaenzungen
 
 
@@ -908,6 +921,8 @@ def griffe_fuer(zeilen: list, st: dict, notes: list) -> list:
                     f"nicht {klang_name(z['m'])}")
         if not 0 <= finger <= 4:
             abbruch(f"{wo}, Ton {z['name']}: Finger {finger} gibt es nicht (0–4)")
+        if bund == 0 and lage_aus(st["kennung"]):
+            abbruch(f"{wo}, Ton {z['name']}: Saite {saite} Bund 0 ist eine leere Saite – außer in der 0. Lage wird jeder Ton gegriffen")
         griffe.append({"m": z["m"], "s": saite, "f": bund, "finger": finger})
     genannt = sorted(g["m"] for g in griffe)
     gespielt = sorted({m for n in notes for m in [n["m"], *n.get("alt", [])]})
@@ -995,8 +1010,11 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
             abbruch(f"{st['name']}: keine Noten in `{st['variable']}`")
         if kind == "voice" or (kind == "harmonica" and syllables and st.get("silben", True)):
             assign_lyrics(notes, syllables)
+        griffe = None
         if kind == "fretted":
-            ergaenzungen += assign_frets(st, notes, quelle, takt)
+            if griff and st["kennung"] in GRIFF_STIMMEN:
+                griffe = griffe_fuer(griff, st, notes)
+            ergaenzungen += assign_frets(st, notes, quelle, takt, griffe)
         if kind == "harmonica":
             assign_holes(st, notes, quelle, takt)
         elif kind != "keys":
@@ -1010,8 +1028,8 @@ def export_trainer(lilypond: str, s: dict, tmp: pathlib.Path, schreiben: bool):
         if st.get("allein"):
             part["alone"] = True
         part["notes"] = notes
-        if griff and kind == "fretted" and st["kennung"] in GRIFF_STIMMEN:
-            part["grips"] = griffe_fuer(griff, st, notes)   # Griffhilfe auf der Übungsseite (docs/viewer/griffhilfe.js)
+        if griffe:
+            part["grips"] = griffe   # Griffhilfe auf der Übungsseite (docs/viewer/griffhilfe.js)
         if kind == "fretted" and st.get("griff_nennen") is False:
             part["noGrip"] = True     # die Hinweise des Trainers nennen keine Saite und keinen Bund (E-8)
         if kind == "fretted":
@@ -1275,6 +1293,27 @@ def titel_mit_jahr(e: dict, liste: list, neuestes: int) -> str:
     return f"{e['title']} ({e['year']})" if mehrfach or e["year"] != neuestes else e["title"]
 
 
+def lage_aus(kennung: str):
+    """Die Lage aus der Kennung `lage<n>` einer Stimme (0–12, wie docs/js/hals.js), sonst None."""
+    m = re.fullmatch(r"lage(\d|1[0-2])", kennung)
+    return int(m[1]) if m else None
+
+
+def lagen_von(parts: list):
+    """Ein Lagenstück (alle Stimmen `lage<n>`, mindestens zwei): seine Lagen aufsteigend, sonst None."""
+    lagen = [lage_aus(p["id"]) for p in parts]
+    return sorted(lagen) if len(lagen) >= 2 and None not in lagen else None
+
+
+ROEMISCH = ("0.", "I.", "II.", "III.", "IV.", "V.", "VI.", "VII.", "VIII.", "IX.", "X.", "XI.", "XII.")
+
+
+def lagen_text(lagen: list) -> str:
+    """„0., II., V. und VII. Lage“"""
+    namen = [ROEMISCH[n] for n in lagen]
+    return f"{', '.join(namen[:-1])} und {namen[-1]} Lage"
+
+
 def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
     """Der Block eines Stücks – genau das Markup, das tests/startseite.test.mjs festlegt."""
     esc = lambda x: html.escape(x, quote=True)   # noqa: E731
@@ -1284,11 +1323,19 @@ def stueck_block(e: dict, liste: list, neuestes: int, einzug: str) -> str:
     # Eine Stimme mit der Kennung `lage<n>` (Lagenübung) trägt ihre Lage an der Kachel: Lagenfarbe und statt des Emoji der
     # kleine Hals, beides im Browser (docs/lage.css, docs/js/hals.js; GESTALTUNG.md 3.5)
     def kachel(p):
-        lage = re.fullmatch(r"lage(\d|1[0-2])", p["id"])
-        wahl, bild = (f' data-lage="{lage[1]}"', "") if lage else ("", esc(p["tile"]["icon"]))
+        lage = lage_aus(p["id"])
+        wahl, bild = (f' data-lage="{lage}"', "") if lage is not None else ("", esc(p["tile"]["icon"]))
         return (f'      <a class="tile"{wahl} href="viewer/?song={esc(k)}&amp;part={esc(p["id"])}"><span class="ico">{bild}</span>'
                 f'<b>{esc(p["tile"]["title"])}</b><small>{esc(p["tile"]["sub"])}</small>{schloss}</a>')
-    kacheln = "\n".join(kachel(p) for p in e["parts"])
+    # Lagenstück: eine Kachel für den gemeinsamen Lernpfad aller Lagen (docs/js/kurs.js); Name aus der Stimme („Gitarre, 0. Lage“),
+    # die Lagen mit ihrer Farbe und dem Hals setzt der Browser dazu (js/hals.js)
+    lagen = lagen_von(e["parts"])
+    if lagen:
+        name = e["parts"][0]["name"].split(",")[0]
+        kacheln = (f'      <a class="tile" data-lagen="{" ".join(map(str, lagen))}" href="viewer/?song={esc(k)}&amp;part=lagen"><span class="ico"></span>'
+                   f'<b>{esc(name)}</b><small>{lagen_text(lagen)}</small>{schloss}</a>')
+    else:
+        kacheln = "\n".join(kachel(p) for p in e["parts"])
     arr = e.get("arranger")
     satz = ""
     if arr:

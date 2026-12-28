@@ -186,6 +186,10 @@ Regeln:
 - **Die Lage kommt aus der Kennung:** Heißt eine Stimme oder ein Notenblatt `lage<n>` (in den Lagenstücken `lage0`,
   `lage2`, `lage5`, `lage7`), bekommt die Seite Farbe und Hals der n. Lage. Ein neues Lagenstück muss seine Stimmen so
   nennen. Im Lagentrainer gilt für die Kopfleiste die gewählte Lage, für den Hals die des Griffbretts.
+- **Lagenstück mit einem Lernpfad** (alle Stimmen `lage<n>`, 2026-12-28): Auf der Übungsseite bestimmt der gewählte Schritt
+  die Lage; Kopfleiste, Hals, Blatt und Griffhilfe wechseln mit. In der Schrittliste steht der Name der Lage als Marke in
+  ihrer Farbe (`.lage-marke`), beim freien Üben in der Zeile „Frei üben“ je Lage ein Knopf „0.“ „II.“ „V.“ „VII.“
+  (`.frei-lagen`, die gewählte in ihrer Farbe, davor das Wort „Lage“, das quer am Handy entfällt; `aria-label` nennt die Lage).
 - Farbe nie allein: Der Name der Lage und der Hals stehen immer dabei.
 - Die übrigen Lagen (I, III, IV, VI, VIII–XII) behalten die braune Leiste und Akzent-Kacheln und bekommen nur den Hals.
   Bei „gemischt“ bleibt die Leiste braun; der Hals im Lagentrainer zeigt die Lage der laufenden Frage.
@@ -284,6 +288,9 @@ Zustände: an/aktiv `.an`, aktuell `.akt`, gesperrt `:disabled` mit `opacity: .4
   (7,15:1).
   Kacheln der Lagenübungen (`.tile[data-lage]`) haben statt der Akzent-Fläche die Lagenfarbe (3.5) und statt des Emoji
   den kleinen Hals ohne Zahlen (7.8); die Stand-Pille ist dort in beiden Schemata `rgba(0,0,0,.18)`.
+  Ein **Lagenstück** hat **eine** Kachel (`.tile[data-lagen="0 2 5 7"]`, drei Spalten breit, am Handy die ganze Zeile) in der
+  Akzent-Fläche: statt des Emoji je Lage ein Feld (`.lagen-feld`) in der Lagenfarbe mit kleinem Hals und darunter dem Namen
+  der Lage (Farbe nie allein), getrennt durch `--hals-linie`; darunter „Gitarre“ und „0., II., V. und VII. Lage“.
 - **Stück-Block** der Startseite (`<section class="song" data-song data-kurztitel>`): Karte mit Titel `h2`, einer Metazeile
   `.meta`, den Kacheln `.tiles` und den Noten in zwei Bereichen mit kleiner grauer Zwischenzeile `h4.noten-art`: „Im Browser“
   (`.links.blaetter`, jedes Blatt ein gleichrangiger Knopf `.btn`, kein Hauptknopf – am Handy zwei Spalten, Text mittig und
@@ -452,7 +459,8 @@ Leiste unten gemessen **105px**. Das ist die bewusste Ausnahme von der 100px-Reg
 
 ### 7.9 Zeile der Lagenübungen
 
-Nur auf der Übungsseite einer Stimme `lage<n>`: eine schmale Zeile (`.lagenhilfe`) unter der Schritt-Zeile, sie klebt mit dem
+Nur auf der Übungsseite einer Stimme `lage<n>` (auch im Lernpfad über alle Lagen, dort für die Lage des Schritts; beim
+Wechsel wird nur die Griffhilfe ersetzt, aufgeklappt bleibt aufgeklappt): eine schmale Zeile (`.lagenhilfe`) unter der Schritt-Zeile, sie klebt mit dem
 Kopfbereich oben. Zugeklappt kostet sie eine Zeile (44px-Flächen).
 
 - **Griffhilfe** (`.merkhilfe.griffhilfe`): Aussehen und Bedienung wie die Merkhilfe im Lagentrainer (`lagen/merkhilfe.css`),

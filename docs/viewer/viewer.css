@@ -50,6 +50,14 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 .schrittliste button:hover { background: var(--band); }
 .schrittliste button.akt { background: var(--band); font-weight: 700; }
 .schrittliste button b { color: var(--stern); white-space: nowrap; }
+/* Lagenstück: die Lage eines Schritts auf ihrer Farbe (lage.css), mit Namen */
+.lage-marke { background: var(--lage-farbe, var(--u-acc)); color: var(--lage-ink, var(--auf-akzent)); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+/* Beim freien Üben eines Lagenstücks: die Lage wählen; die gewählte trägt ihre Farbe */
+.frei-lagen { display: inline-flex; align-items: center; gap: 4px; }
+.frei-lagen-wort { color: var(--u-muted); font-size: .85rem; margin-right: 2px; }
+.frei-lagen button { font: inherit; font-size: .9rem; font-weight: 700; min-width: 38px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--u-line);
+  background: transparent; color: var(--u-ink); cursor: pointer; }
+.frei-lagen button.an { background: var(--lage-farbe, var(--u-acc)); border-color: var(--lage-farbe, var(--u-acc)); color: var(--lage-ink, var(--auf-akzent)); }
 /* Verweis auf einen notengleichen Teil: eingerückt, ohne Nummer; bei mehreren Stellen je ein Knopf */
 .schrittliste li.verweis { padding-left: 16px; font-size: .9rem; }
 .schrittliste li.verweis button, .schrittliste .vkopf { color: var(--u-muted); }
@@ -58,7 +66,8 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 .schrittliste .stellen { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 8px 6px; }
 .schrittliste li.verweis .stellen button { width: auto; min-width: 64px; justify-content: center; align-items: center; border: 1px solid var(--u-line); padding: 5px 10px; color: var(--u-ink); }
 .schrittliste li.verweis .stellen button.akt { border-color: var(--u-acc); }
-.zusammenfassung { background: var(--u-panel); border-bottom: 1px solid var(--u-line); padding: 8px 14px; font-weight: 600; }
+.zusammenfassung { background: var(--u-panel); border-bottom: 1px solid var(--u-line); border-left: 1px solid var(--u-line); margin-left: 94px;
+  padding: 8px 14px; font-weight: 600; }
 .zusammenfassung.bad { color: var(--bad-t); }
 .ladefehler { color: var(--bad-t); padding: 16px; }
 .ladehinweis { padding: 16px; font-size: 1.05rem; }
@@ -76,8 +85,17 @@ body.gesperrt .randleiste, body.gesperrt .flaeche, body.gesperrt .nur-stimme { d
 
 /* ---------------------------------------------------------------- Randleiste + Blatt */
 .flaeche { display: flex; align-items: flex-start; }
-.randleiste { position: sticky; top: 120px; display: flex; flex-direction: column; gap: 6px; padding: 12px 8px; flex: none; z-index: 4; }
-.randleiste button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 78px; padding: 9px 4px; border-radius: 12px;
+/* Rechner: die Leiste steht fest am Bildschirm, unter Kopfleiste, Hals und Schrittzeile (--leiste-oben, viewer.js: leisteSetzen).
+   Sie bleibt beim Rollen, beim Start und nach der Aufnahme, wo sie ist; was im Kopf darunter folgt (Griffhilfe, Abzeichen-Meldung,
+   Zusammenfassung), steht rechts daneben. Ist das Fenster zu niedrig, rollt die Leiste in sich. */
+.randleiste { position: fixed; left: 0; top: var(--leiste-oben, 132px); max-height: calc(100vh - var(--leiste-oben, 132px)); overflow-y: auto;
+  width: 94px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; z-index: 4;
+  overflow-x: hidden; scrollbar-width: thin; }
+/* der Kopfbereich liegt darüber (z 6): links neben dem, was rechts der Leiste steht, ist er leer und lässt sie sehen und antippen */
+.kopfbereich { pointer-events: none; }
+.kopfbereich > * { pointer-events: auto; }
+.abzzeile { display: none; }   /* am Handy steht die Abzeichen-Meldung in der Schrittzeile */
+.randleiste button { display: flex; flex-direction: column; flex: none; align-items: center; gap: 2px; width: 78px; padding: 9px 4px; border-radius: 12px;
   border: 1px solid var(--u-line); background: var(--u-panel); color: var(--u-ink); cursor: pointer; font: inherit; }
 .randleiste button b { font-size: 1.35rem; line-height: 1.1; font-weight: 400; }
 .randleiste button small { font-size: .72rem; color: var(--u-muted); white-space: nowrap; }
@@ -86,7 +104,7 @@ body.gesperrt .randleiste, body.gesperrt .flaeche, body.gesperrt .nur-stimme { d
 .randleiste button.rec.an { background: var(--bad-fest); border-color: var(--bad-fest); }
 .randleiste button.rec.an b, .randleiste button.rec.an small { color: var(--auf-fest); }
 
-.pages { flex: 1; min-width: 0; padding: 14px 14px 40px 4px; overflow-x: auto; }
+.pages { flex: 1; min-width: 0; margin-left: 94px; padding: 14px 14px 40px 4px; overflow-x: auto; }
 .pages-inner { margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 .pages-ende { flex: none; margin-top: -16px; }   /* Platz unten, damit auch die letzte Zeile beim Mitblättern ganz nach oben kann (viewer.js, platzUnten) */
 .page { position: relative; color: var(--u-note); background: var(--u-page); box-shadow: 0 1px 6px rgba(0,0,0,.18); border-radius: 3px; cursor: pointer; padding: 2% 3%; }
@@ -153,14 +171,37 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
    (Ring in Akzent; der Hinweis unten in der Mitte steht in ../pedal.css, in der Kopfleiste auch der Ring) */
 .pedal-an, .randleiste button.pedal-an, .schrittzeile .pedal-an { box-shadow: 0 0 0 3px var(--u-acc); }
 
+/* ---------------------------------------------------------------- Rechner (Leiste links): nichts im Kopf verschiebt oder verdeckt sie */
+@media (min-width: 761px) and (min-height: 501px) {
+  /* Die Schrittzeile bleibt eine Zeile, sonst rückte alles darunter nach: gekürzt wird mit „…“ (der volle Text steht im title),
+     zuerst der Hinweis, dann der Vermerk zu gleichen Noten, zuletzt der Name */
+  #pfad, #freiZeile { flex-wrap: nowrap; }
+  #pfad > *, #freiZeile > * { flex: 0 0 auto; white-space: nowrap; }
+  #pfad > .sp, #freiZeile > .sp { flex: 1 1 0; }
+  #pfad > .schrittname, #pfad > .schrittdavor, #freiZeile > #freiText { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #pfad > .schrittdavor { flex-shrink: 100; }
+  #pfad > .schritthinweis:not(.abz) { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #pfad > .schritthinweis:not(.abz) ~ .sp { display: none; }
+  /* die Meldung eines Abzeichens darf umbrechen: als eigene Zeile darunter, rechts der Leiste */
+  #pfad > .schritthinweis.abz { display: none; }
+  .abzzeile { display: block; margin: 0 0 0 94px; padding: 6px 14px; background: var(--u-panel); border-bottom: 1px solid var(--u-line);
+    border-left: 1px solid var(--u-line); font-size: .85rem; font-weight: 600; }
+  /* steht sie schon in der Zusammenfassung (nach einer Aufnahme, mit Link), dann nur dort */
+  .kopfbereich:has(.zusammenfassung:not([hidden]) .abz-meldung) > .abzzeile { display: none; }
+  /* Lagenübungen: Griffhilfe und „Gehörter Ton“ stehen rechts der Leiste, auch aufgeklappt */
+  .kopfbereich > .lagenhilfe { margin-left: 94px; border-left: 1px solid var(--u-line); }
+}
+
 /* ---------------------------------------------------------------- Handy: Leiste unten (hochkant und quer) */
 @media (max-width: 760px), (max-height: 500px) {
   :root { --pedal-unten: 64px; }   /* der Hinweis des Fußpedals liegt über der festen Leiste */
   .flaeche { display: block; }
-  .randleiste { position: fixed; top: auto; bottom: 0; left: 0; right: 0; flex-direction: row; justify-content: space-around; gap: 2px;
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--u-panel); border-top: 1px solid var(--u-line); }
+  .kopfbereich { pointer-events: auto; }
+  .zusammenfassung { margin-left: 0; border-left: 0; }
+  .randleiste { top: auto; bottom: 0; right: 0; width: auto; max-height: none; overflow: visible; flex-direction: row; align-items: stretch;
+    justify-content: space-around; gap: 2px; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--u-panel); border-top: 1px solid var(--u-line); }
   .randleiste button { width: auto; flex: 1; border: 0; background: transparent; padding: 4px 2px; }
-  .pages { padding: 8px 6px 90px; }
+  .pages { margin-left: 0; padding: 8px 6px 90px; }
   .schritthinweis { display: none; }
   .schritthinweis.abz { display: block; flex: 1 0 100%; }
   .schrittdavor { flex: 1 0 100%; order: 1; }   /* eigene Zeile unter Name und Knöpfen */
@@ -199,6 +240,10 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
     margin: -15px 0 -1px 4px; color: var(--kopf-ink); font-size: .8rem; line-height: 1.1; pointer-events: none; }
   .kopfbereich .sp { grid-column: 5; margin: 0; }
   .kopfbereich #nochmalBtn { grid-column: 6; }
+  .kopfbereich .frei-lagen { grid-column: 6; }
+  .kopfbereich .frei-lagen-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .kopfbereich .frei-lagen button { min-height: var(--kz); min-width: 34px; padding: 0 4px; color: var(--kopf-ink); border-color: var(--kopf-rand); }
+  .kopfbereich .frei-lagen button.an { border-color: var(--kopf-ink); color: var(--lage-ink); }
   .kopfbereich #weiterBtn, .kopfbereich #zumPfad { grid-column: 7; }
   .kopfbereich .hilfe { grid-column: 8; }
   .kopfbereich .thema-kopf { grid-column: 9; }
@@ -246,6 +291,8 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .pop input[type=range] { min-height: 44px; }
   .pop select { min-height: 44px; }
   .tempi-wahl .seg button { min-height: 44px; }
+  .frei-lagen { gap: 8px; }
+  .frei-lagen button { min-height: 44px; min-width: 44px; }
   .pop details summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
 }
 [hidden] { display: none !important; }
