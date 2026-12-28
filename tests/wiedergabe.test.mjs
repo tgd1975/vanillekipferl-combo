@@ -188,7 +188,7 @@ test("Blatt-Ziel: die Zeile rückt unter den Kopf, seitlich die Stelle nach link
 test("viewer.js: Start und Zurücksetzen rollen zur Zeile, ein Tipp ins Blatt nicht", () => {
   const v = fs.readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
   const teil = (von, bis) => v.slice(v.indexOf(von), v.indexOf(bis));
-  const start = teil("async function starten(art)", "function ersterAnschlag");
+  const start = teil("async function starten(art", "function ersterAnschlag");
   assert.ok(start.indexOf("zurZeile();") > start.indexOf("planen(art, from") && start.indexOf("zurZeile();") < start.indexOf("requestAnimationFrame(frame)"), "nach dem Planen, vor dem ersten Bild");
   assert.ok(start.indexOf('$("zusammenfassung").hidden = true') < start.indexOf("zurZeile();"), "erst der Kopf, dann rollen");
   assert.match(teil("function waehleSchritt", "function weiterGehen"), /\$\("zusammenfassung"\)\.hidden = true; drawCursor\(true\); zurZeile\(\);/);
