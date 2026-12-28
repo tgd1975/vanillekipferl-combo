@@ -43,11 +43,11 @@ wiederverwendet. Erledigtes wird mit Datum abgehakt und wandert nach „Erledigt
 
 ## Schneller arbeiten
 
-- [ ] TD-137 - **Übernahmen stimmen sich ab:** eine TODO-Zeile eines anderen Chats kostet keine neue Prüfung mehr, Übernahmen und direkte Pushes stellen sich an, die Wartezeit steht extra da – zweimal war eine fertige Prüfung (31 und 10 min) wegen einer fremden TODO-Zeile umsonst. *(Schneller arbeiten)*
 - [ ] TD-131 - **Rote Prüfung in `tools/mikro-pruefen.cjs`:** „Übung: Protokoll: Ende der Aufnahme mit Art (Stopp) und Ergebnis“ schlägt auch auf `main` fehl (98 von 99 grün, 2026-12-27) – Ursache suchen, vermutlich digital stille Blöcke vom Fälschgerät. *(E-Gitarre im Mikro-Check)*
 
 ## Erledigt
 
+- [x] TD-137 - **Übernahmen stimmen sich ab:** eine TODO-Zeile eines anderen Chats kostet keine neue Prüfung mehr, Übernahmen und direkte Pushes (`tools/uebernehmen.py --direkt`) stellen sich an, die Wartezeit steht extra da; eine hängende Testdatei wird nach 6 min rot (Zweig uebernahme-abstimmen). [2026-12-28]
 - [x] TD-120 - **Stufe 3 (Tonpuffer):** nach Aussetzern bekommt der nächste Durchgang in Chrome und Edge einen größeren Tonpuffer, Strich und Wertung rechnen die spätere Ausgabe ein; in Firefox lässt sich der Puffer nicht umstellen, dort ist nichts gebaut (konzept/erledigt/auslastung.md, Zweig tonpuffer). [2026-12-28]
 - [x] TD-119 - **Stufe 2 (Lastwächter):** Übungsseite und Gesangstrainer merken, dass es eng wird, und sparen bei der Anzeige, nie bei der Wertung; Hinweis „Rechner ausgelastet“ (Zweig lastwaechter). [2026-12-28]
 - [x] TD-118 - **Stufe 1 (Eigener Faden):** die Tonerkennung von Übungsseite und Gesangstrainer rechnet im Worker, die Wertung wartet, bis alles erkannt ist („wird ausgewertet …“); Firefox zeichnet auf vier ausgelasteten Kernen 2- bis 4-mal so viele Bilder (Zweig erkennung-worker). [2026-12-28]
