@@ -5,12 +5,12 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script src="js/thema.js?v=80a4e581"></script>
+<script src="js/thema.js?v=78411ab5"></script>
 <title>Die Vanillekipferl-Combo</title>
-<link rel="stylesheet" href="style.css?v=80a4e581">
-<link rel="stylesheet" href="kopf.css?v=80a4e581">
-<link rel="stylesheet" href="medaille.css?v=80a4e581">
-<link rel="stylesheet" href="lage.css?v=80a4e581">
+<link rel="stylesheet" href="style.css?v=78411ab5">
+<link rel="stylesheet" href="kopf.css?v=78411ab5">
+<link rel="stylesheet" href="medaille.css?v=78411ab5">
+<link rel="stylesheet" href="lage.css?v=78411ab5">
 </head>
 <body>
 <header class="kopf">
@@ -34,7 +34,7 @@
        (vk.film, Skript unten). Ein Link (Titel samt Zeile), seine Fläche deckt auch das Bild; die Checkbox liegt darüber -->
   <section class="filmkarte" id="filmkarte" aria-label="Einführungsfilm" hidden>
     <span class="filmkarte-bild" aria-hidden="true">
-      <img src="film/vorschau-quer.jpg?v=80a4e581" alt="" width="640" height="360">
+      <img src="film/vorschau-quer.jpg?v=78411ab5" alt="" width="640" height="360">
       <svg class="filmkarte-play" viewBox="0 0 64 64" focusable="false"><circle cx="32" cy="32" r="29"/><path d="M25 18.5 47 32 25 45.5Z"/></svg>
     </span>
     <div class="filmkarte-text">
@@ -392,12 +392,12 @@
 </div>
 <script type="module">
   // Stand je Stimme auf den Kacheln („7 von 15 Schritten“, „✓ fertig“) und die Karte „weiter üben“ (vk.zuletzt)
-  import { inhaltEinrichten } from "./js/inhalt.js?v=80a4e581";
-  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=80a4e581";
-  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=80a4e581";
-  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=80a4e581";
-  import { filmAusgeblendet, filmAusblenden } from "./js/film.js?v=80a4e581";
-  import { halsAufKacheln } from "./js/hals.js?v=80a4e581";
+  import { inhaltEinrichten } from "./js/inhalt.js?v=78411ab5";
+  import { standText, zuletzt, weiterKarte } from "./js/kurs.js?v=78411ab5";
+  import { oeffneGeschuetzt } from "./js/schutzabfrage.js?v=78411ab5";
+  import { holeMedaillen, reiheZeigen } from "./js/medaille.js?v=78411ab5";
+  import { filmAusgeblendet, filmAusblenden } from "./js/film.js?v=78411ab5";
+  import { halsAufKacheln } from "./js/hals.js?v=78411ab5";
   halsAufKacheln(document);   // Lagenübungen: in ihren Kacheln der kleine Gitarrenhals
   // Das PDF eines geschützten Stücks liegt verschlüsselt: beim Anklicken nach dem Passwort fragen und entschlüsselt öffnen
   for (const a of document.querySelectorAll("a[data-geschuetzt]")) {

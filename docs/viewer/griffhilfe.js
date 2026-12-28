@@ -3,10 +3,10 @@
 // stehen in den Trainer-Daten (`grips` je Stimme: tools/lied.py liest sie aus den Griffzeilen von notensatz.ly); ohne sie
 // (Daten von früher) gibt es keinen Kasten. Aussehen und Bedienung wie die Merkhilfe im Lagentrainer (../lagen/merkhilfe.css),
 // dazu lagenhilfe.css. Gezeichnet wird das Brett wie dort mit brett.js, erst wenn der Kasten offen ist.
-import { brettSvg, key } from "../lagen/brett.js?v=80a4e581";
-import * as G from "../js/griffbrett.js?v=80a4e581";
-import { noteName } from "../js/bewertung.js?v=80a4e581";
-import { lageAus } from "../js/hals.js?v=80a4e581";
+import { brettSvg, key } from "../lagen/brett.js?v=78411ab5";
+import * as G from "../js/griffbrett.js?v=78411ab5";
+import { noteName } from "../js/bewertung.js?v=78411ab5";
+import { lageAus } from "../js/hals.js?v=78411ab5";
 
 export const ERKLAERUNG = "Die 1. Saite ist die hohe E-Saite. Finger 1 ist der Zeigefinger, Finger 4 der kleine Finger.";
 // flaches Fenster (Handy quer): die Saiten rücken zusammen
