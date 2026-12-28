@@ -9,6 +9,7 @@ import { Analysator, rangeFor, setzeKammerton } from "../docs/js/erkennung.js";
 import { Erkennerdienst, GRENZEN } from "../docs/js/erkenner.js";
 import { kern } from "../docs/js/erkenner-kern.js";
 import { rauschdeckel, flussFuer, akkordeFuer } from "../docs/js/bewertung.js";
+import { nachholen } from "../docs/js/nachlauf.js";
 import { render } from "./klang.mjs";
 
 const SR = 48000, BLOCK = 1024;
@@ -298,7 +299,13 @@ test("die Seiten: pagehide rechnet sofort, die Anzeige des Gesangstrainers zähl
   // „Ton nochmal“: der spät erkannte Punkt nimmt die Strecke, zu der sein Block gehört hat
   assert.match(g, /basis: rec \? rec\.basis : 0/);
   assert.match(g, /t: L\.basis \+ Math\.max\(0, f\.t - L\.tStart\)/);
-  assert.match(v, /gehoert\(L\) && !bisZumEndeGehoert\(L\.stand, L\.standLetzter, L\.to, L\.spw\)/);
+  assert.match(v, /nachholen\(L\.stand, L\.standBis, L\.standLetzter, letzterMesspunkt\(L\), L\.to, L\.spw\)\) live\(L, L\.to\)/);
+  // … ein Stand bis ans Ende, der den Schluss noch nicht gehört hat, wird nachgeholt, sobald die Messpunkte da sind (js/nachlauf.js)
+  const stand = { verschoben: 0, noten: [] };
+  assert.equal(nachholen(stand, 4, 3.5, 4.1, 4, 1), true);
+  assert.equal(nachholen(stand, 4, 4.1, 4.2, 4, 1), false);
+  assert.equal(nachholen(stand, 4, 3.5, 3.9, 4, 1), false, "noch nicht da");
+  assert.equal(nachholen(stand, 3, 3, 3, 4, 1), true, "noch nie bis ganz ans Ende gewertet");
   // „Gehörter Ton“ (Lagenübungen): ob der Trainer selbst klang, gilt für die Zeit des Blocks, nicht für die seines Messpunkts
   assert.match(v, /V\.ana\.feed\(d, t, \{ L: mit \? L : null, stumm: V\.gehoert\?\.stumm\(\) \}\)/);
   assert.match(v, /V\.gehoert\?\.hoere\(f, stumm\); if \(L\) L\.frames\.push\(f\);/);

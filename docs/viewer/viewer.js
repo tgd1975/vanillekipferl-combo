@@ -9,8 +9,8 @@
 import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=f369a737";
 import { Erkennerdienst } from "../js/erkenner.js?v=f369a737";
 import { Lastwaechter, wechselText, auswertenBis, rollen, NOETIG } from "../js/lastwaechter.js";
-import { NACHLAUF, endeGehoert, offen, nachholen } from "../js/nachlauf.js";
-import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText } from "../js/bewertung.js?v=f369a737";
+import { NACHLAUF, offen, nachholen } from "../js/nachlauf.js";
+import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=f369a737";
 import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=f369a737";
 import { mikroCheck } from "../js/mikrocheck.js?v=f369a737";
 import { wachHalter } from "../js/wach.js?v=f369a737";
@@ -1190,7 +1190,7 @@ function auswerten(L, bis, live = false) {
   const r = bewerte(V.part, L.frames, { from: L.from, to: bis, spw: L.spw, barLength: V.song.barLength, pickup: V.song.pickup || 0,
     beatLength: V.song.beatLength, laenge: V.song.length, klicks,
     // solange die Messpunkte bis ans Ende noch unterwegs sind, gilt die Aufnahme als laufend: nichts springt um
-    laufend: bis < L.to - 1e-9 || (live && !endeGehoert(L.stand, letzterMesspunkt(L), L.to, L.spw)), zuSong });
+    laufend: bis < L.to - 1e-9 || (live && !bisZumEndeGehoert(L.stand, letzterMesspunkt(L), L.to, L.spw)), zuSong });
   // Bereich dieser Aufnahme ersetzen, der Rest bleibt stehen
   const A = V.aufn;
   const inL = (t) => t >= L.from - 1e-6 && t < L.to - 1e-6;
