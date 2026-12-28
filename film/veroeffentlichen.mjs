@@ -244,7 +244,7 @@ export async function bedingungen({ bau, wurzel = WURZEL, seitenstand = standEch
   const seite = join(wurzel, "docs", "film", "index.html");
   let passt = false, warum = "";
   try { const alt = await readFile(seite, "utf8"); passt = filmSeite(alt, d) === alt; } catch (e) { warum = ` (${e.message})`; }
-  p("Filmseite passt zum Drehbuch", passt, passt ? `docs/film/index.html, ${uhr(soll)} Minuten` : `docs/film/index.html passt nicht${warum}: node film/bauen.mjs --filmseite, dann python3 tools/stempel.py`);
+  p("Filmseite passt zum Drehbuch", passt, passt ? `docs/film/index.html, ${uhr(soll)} Minuten` : `docs/film/index.html passt nicht${warum}: node film/bauen.mjs --filmseite, dann veröffentlichen (Übernahme bzw. tools/uebernehmen.py --direkt stempelt selbst)`);
   aus.stand = await standPruefen({ bau, wurzel, seitenstand, p, hinweise });
   return aus;
 }
@@ -334,7 +334,7 @@ export async function zurueck({ wurzel = WURZEL, ablage = ABLAGE, gh = ghEcht, g
     await schreiben(wurzel, eintrag);
     sag(`film/online.json geschrieben${frueher?.stand ? " (samt Stand aus dem Verlauf)" : " (ohne Stand: der steht in keinem Commit)"}.`);
   }
-  sag(`\nDrehbuch und Filmseite im Repo müssen ebenfalls zurück: film/drehbuch.toml und docs/film/index.html auf den Stand${ziel.commit ? ` von ${ziel.commit}` : " des vorigen Films"} bringen, python3 tools/stempel.py, committen, übernehmen, pushen, dann --live.`);
+  sag(`\nDrehbuch und Filmseite im Repo müssen ebenfalls zurück: film/drehbuch.toml und docs/film/index.html auf den Stand${ziel.commit ? ` von ${ziel.commit}` : " des vorigen Films"} bringen und veröffentlichen (Übernahme bzw. tools/uebernehmen.py --direkt; nicht selbst stempeln oder pushen), dann --live.`);
   return eintrag;
 }
 

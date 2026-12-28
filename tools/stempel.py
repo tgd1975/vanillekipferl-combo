@@ -4,10 +4,10 @@ Warum: GitHub Pages lässt Browser Dateien 10 Minuten zwischenspeichern. Nach ei
 die neue Seite mit alten Skripten oder Stylesheets – die Seite sieht kaputt aus (so passiert in Firefox, 2026-12-20).
 Der Stempel ist ein Hash über die Inhalte; ändert sich eine Datei, ändern sich alle Verweise, und der Browser holt neu.
 
-Gestempelt wird nur auf `main`: beim Übernehmen eines Zweigs (tools/uebernehmen.py) und vor einem Commit direkt dort.
-Ein Zweig trägt keine Stempel-Änderung; neue Verweise stehen dort ohne `?v=`.
+Gestempelt wird nur auf `main`, und zwar von tools/uebernehmen.py: beim Übernehmen eines Zweigs und mit --direkt für
+Commits ohne Zweig – von Hand stempelt niemand. Ein Zweig trägt keine Stempel-Änderung; neue Verweise stehen dort ohne `?v=`.
 
-    python3 tools/stempel.py               # Stempel setzen (auf main, vor jedem Commit, der docs/ ändert)
+    python3 tools/stempel.py               # Stempel setzen (ruft tools/uebernehmen.py selbst auf)
     python3 tools/stempel.py --check       # nur prüfen; Exit 1, wenn der Stempel veraltet ist
     python3 tools/stempel.py --konsistent  # für Zweige: überall derselbe Wert, keiner entfernt; neue ohne Stempel zählen nicht
 """

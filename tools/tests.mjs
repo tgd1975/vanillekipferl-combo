@@ -5,7 +5,9 @@
  *                                      welche ausgelassen sind
  *   node tools/tests.mjs <Dateien>     nur diese, ohne zu warten
  * Andere Angaben mit „--“ gehen an `node --test` (etwa --test-name-pattern=…), Umgebungsvariablen (VK_NUR, VK_DOCS,
- * VK_PASSWORT …) gelten wie bei `node --test` selbst. Rückgabewert ist der von `node --test`. */
+ * VK_PASSWORT …) gelten wie bei `node --test` selbst. Rückgabewert ist der von `node --test`.
+ * Jede Testdatei hat eine Zeitgrenze (tools/zeitgrenze.mjs): läuft sie länger, ist sie rot und wird genannt. Ein eigenes
+ * --test-timeout=<ms> geht vor und gilt dann auch je Datei. */
 import { readdirSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -21,7 +23,7 @@ const LANGSAM = [
   "trainer", "mundharmonika", "schnelle-noten", "stimmlage", "leise", "ueberlappung", "film-pruefen",
   "mikro-abbruch", "mikro-wiederverbinden",
   "zu-spaet", "zu-spaet-stille-nacht", "zu-spaet-ausgelassen-1", "zu-spaet-ausgelassen-2",
-  "rhythmus", "rhythmus-pausen", "rhythmus-ohne", "zweiklang", "tonfuerton",
+  "rhythmus", "rhythmus-pausen", "rhythmus-ohne", "zweiklang", "zeitgrenze", "tonfuerton",
 ];
 
 const angaben = process.argv.slice(2);
@@ -36,7 +38,10 @@ const dateien = genannt.length ? genannt.map((f) => resolve(f))
   : alle;
 if (alle.every((f) => dateien.includes(f))) sperreNehmen("ganze Testsuite");
 
-const kind = spawn(process.execPath, ["--test", ...weiter, ...dateien], { cwd: WURZEL, stdio: "inherit" });
+// Zeitgrenze je Datei: Node selbst kennt --test-timeout nur je Test
+const angabe = weiter.findLast((x) => x.startsWith("--test-timeout="));
+const waechter = new URL("zeitgrenze.mjs", import.meta.url).href + (angabe ? `?ms=${angabe.split("=")[1]}` : "");
+const kind = spawn(process.execPath, [`--import=${waechter}`, "--test", ...weiter, ...dateien], { cwd: WURZEL, stdio: "inherit" });
 // ein Abbruch soll den Testlauf mitnehmen, sonst liefe er ohne Sperre weiter
 for (const zeichen of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(zeichen, () => kind.kill(zeichen));
 kind.on("error", (e) => { console.error(e.message); process.exit(2); });

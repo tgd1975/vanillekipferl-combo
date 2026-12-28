@@ -1,6 +1,7 @@
 // Baut den Film: Sprache, Bilder der echten Seite, Ton, film.json für die Bühne und – sobald die Bühne
 // (film/buehne/index.html) alle Szenen zeichnen kann – die MP4, und schreibt, was die Filmseite docs/film/index.html aus
-// dem Drehbuch zeigt (ändert sie oder ein Vorschaubild sich, danach python3 tools/stempel.py).
+// dem Drehbuch zeigt (ändert sie oder ein Vorschaubild sich: nicht selbst stempeln, das macht die Übernahme bzw.
+// tools/uebernehmen.py --direkt).
 //
 //     node film/bauen.mjs [--szene 6] [--entwurf] [--floete] [--parallel 4] [--frisch] [--buehne <Seite>]
 //     node film/bauen.mjs --skizze | --vorschau | --filmseite | --nur-film | --holen | --ablegen
@@ -68,14 +69,14 @@ async function vorschau(br, web) {
     const alt = await readFile(ziel).catch(() => null);
     const neu = !alt?.equals(bild);
     if (neu) { await mkdir(dirname(ziel), { recursive: true }); await writeFile(ziel, bild); }
-    sag(`${relative(WURZEL, ziel)}: ${Math.round(bild.length / 1000)} KB${ziel === VORSCHAU ? ` (Güte ${guete})` : ""}, ${neu ? "neu – python3 tools/stempel.py ausführen" : "unverändert"}`);
+    sag(`${relative(WURZEL, ziel)}: ${Math.round(bild.length / 1000)} KB${ziel === VORSCHAU ? ` (Güte ${guete})` : ""}, ${neu ? "neu (gestempelt wird erst beim Veröffentlichen)" : "unverändert"}`);
   }
 }
 
 async function filmseite(d) {
   const alt = await readFile(FILMSEITE, "utf8"), neu = filmSeite(alt, d);
   if (neu !== alt) await writeFile(FILMSEITE, neu);
-  sag(`${relative(WURZEL, FILMSEITE)}: ${neu === alt ? "unverändert" : "neu – python3 tools/stempel.py ausführen"}`);
+  sag(`${relative(WURZEL, FILMSEITE)}: ${neu === alt ? "unverändert" : "neu (gestempelt wird erst beim Veröffentlichen)"}`);
 }
 
 // die Szenen, für die die Bühne noch keine Zeichnung hat (szenen/<nr>-….js neben der Seite)

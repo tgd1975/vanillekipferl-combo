@@ -7,8 +7,8 @@
 // Die Messpunkte kommen darum etwas später: onFrame(punkt, zu) bekommt mit jedem, was beim Übergeben seines Blocks dazugehört
 // hat (`zu`, etwa der Lauf), und wer werten will, wartet mit danach() den Rückstand ab. Schrittweite, Fenster und Zeitstempel
 // (aus der Audio-Uhr, sie kommen mit dem Block) sind auf beiden Wegen gleich.
-import { Analysator, kammerton } from "./erkennung.js?v=80a4e581";
-import { anlegen } from "./erkenner-kern.js?v=80a4e581";
+import { Analysator, kammerton } from "./erkennung.js?v=78411ab5";
+import { anlegen } from "./erkenner-kern.js?v=78411ab5";
 
 export const GRENZEN = {
   rueckstand: 3,     // s Ton ohne Antwort …
@@ -18,7 +18,7 @@ export const GRENZEN = {
 };
 // s: so alt darf der letzte Messpunkt für die Anzeige „jetzt“ sein – dazu kommt, was noch nicht erkannt ist (frisch())
 export const FRISCH = 0.35;
-const neuerWorker = () => new Worker(new URL("./erkenner-worker.js?v=80a4e581", import.meta.url), { type: "module" });
+const neuerWorker = () => new Worker(new URL("./erkenner-worker.js?v=78411ab5", import.meta.url), { type: "module" });
 
 // Ein Worker für die ganze Seite; neu() legt darin je Mikrofon-Anschluss eine Erkennung an, abgearbeitet wird der Reihe nach.
 export class Erkennerdienst {

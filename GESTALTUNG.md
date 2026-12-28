@@ -590,4 +590,4 @@ als Konzept oder Auftrag zu klären.
 - [ ] Bildschirmfotos hell, dunkel und Handy hochkant/quer angesehen (Skill `seite-ansehen`).
 - [ ] Touch: `tools/layout-pruefen.cjs` meldet nichts (Fläche ≥ 44px, Abstand ≥ 8px).
 - [ ] Texte: du, „…“, –, ·.
-- [ ] `node --test tests/*.test.mjs` (auf `main` vorher `python3 tools/stempel.py`).
+- [ ] `node --test tests/*.test.mjs` im Zweig; nicht selbst stempeln – das macht die Übernahme bzw. `tools/uebernehmen.py --direkt`.

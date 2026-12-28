@@ -32,12 +32,14 @@ und Stempeln dieselbe Kennung, solange `main` sich nicht bewegt hat, und tools/u
 einmal laufen. Was Stempel, TODO.md und Git-Verlauf liest, gehört deshalb zu den frischen Prüfungen.
 
 Jeder Teil-Lauf hat eine Zeitgrenze (GRENZE; das Warten auf die Rechner-Sperre zählt nicht): abgelaufen heißt „nicht
-prüfbar“, die Kindprozesse werden beendet.
+prüfbar“, die Kindprozesse werden beendet. Wurde gewartet, steht das in der Zeile extra („1200.0 s“ wird zu „20 min, davon
+19 min gewartet“).
 
 Rückgabewert: 0 grün, 1 rot, 2 etwas ist nicht prüfbar (kein Browser, kein uv, Zeitgrenze …).
 
 Für die Übernahme (tools/uebernehmen.py, in ihrer Wegwerf-Kopie): --uebernahme (strenger Stempel, schon gemergt),
 --basis <veröffentlichter Stand> (danach richtet sich, was läuft) und --zweig <Spitze des Zweigs> (den stuft sie ein).
+Für dessen --direkt: --direkt mit --basis (geprüft wie auf main: strenger Stempel, TODO.md darf sich ändern).
 """
 import argparse
 import contextlib
@@ -118,6 +120,7 @@ class Ergebnis:
     dauer: float = 0.0
     zeilen: tuple = ()    # bei Rot die entscheidenden Zeilen
     log: str = ""
+    gewartet: float = 0.0  # davon an der Rechner-Sperre
 
 
 class Fehler(Exception):
@@ -148,6 +151,7 @@ def sha(ref):
 KINDER = set()     # laufende Befehle
 KOPIEN = set()     # die eigenen sauberen Kopien
 IN_KOPIE = False   # True: dieser Prozess prüft in der Kopie, die sein Elternprozess angelegt hat
+GEWARTET = 0.0     # Sekunden, die die Läufe auf die Rechner-Sperre gewartet haben
 
 
 def nachkommen(pid):
@@ -180,6 +184,7 @@ def lauf(befehl, cwd=WURZEL, env=None, grenze=GRENZE):
         p = subprocess.Popen(befehl, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except OSError as e:
         return None, f"{befehl[0]} lässt sich nicht starten: {e.strerror}"
+    global GEWARTET
     KINDER.add(p)
     teile = []
     leser = threading.Thread(target=lambda: teile.extend(iter(p.stdout.readline, b"")), daemon=True)
@@ -190,7 +195,9 @@ def lauf(befehl, cwd=WURZEL, env=None, grenze=GRENZE):
             leser.join(0.1)
             jetzt = time.monotonic()
             # solange tests.mjs oder layout-pruefen.cjs auf die Rechner-Sperre warten, ist „wartet auf …“ ihre letzte Zeile
-            if not (teile and teile[-1].startswith("wartet auf".encode())):
+            if teile and teile[-1].startswith("wartet auf".encode()):
+                GEWARTET += jetzt - zuletzt
+            else:
                 verbraucht += jetzt - zuletzt
             zuletzt = jetzt
             if verbraucht > grenze:
@@ -348,9 +355,10 @@ def todo_fehler(text):
 # ---------- Frische Prüfungen ----------
 
 def gemessen(f):
-    seit = time.monotonic()
+    seit, vorher = time.monotonic(), GEWARTET
     e = f()
     e.dauer = time.monotonic() - seit
+    e.gewartet = GEWARTET - vorher
     return e
 
 
@@ -818,6 +826,8 @@ def einstufen(liste, gebunden, alles_gruen):
 
 def zeile(e):
     zeit = "" if e.status == UNNOETIG else f"{e.dauer:6.1f} s"
+    if e.gewartet >= 1:
+        zeit = uebernehmen.mit_wartezeit(e.dauer, e.gewartet)   # tools/uebernehmen.py liest das Warten hier ab
     print(f"  {e.name:<10} {'ROT' if e.status == ROT else e.status:<14}{zeit:<9} {e.text}", flush=True)
     if e.status != GRUEN and e.zeilen:
         for z in e.zeilen:
@@ -847,7 +857,7 @@ def bezug(a):
     """Wo wir stehen und wogegen verglichen wird."""
     zweig_name = a.kopie if IN_KOPIE else subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=WURZEL,
                                                         capture_output=True, encoding="utf-8").stdout.strip()
-    auf_main = zweig_name == "main" and not a.uebernahme
+    auf_main = a.direkt or zweig_name == "main" and not a.uebernahme
     main_da = git_ja("show-ref", "--verify", "-q", MAIN)
     if not main_da and not a.basis:
         raise Fehler("es gibt keinen Zweig main, gegen den sich vergleichen ließe (--basis angeben)")
@@ -909,7 +919,7 @@ def pruefen(a):
     stand = Stand(a.neu)
     liste = aenderungen(basis)
     pfade = [x.pfad for x in liste]
-    wo = "Übernahme" if a.uebernahme else zweig_name or "ohne Zweig"
+    wo = "Übernahme" if a.uebernahme else "direkter Commit" if a.direkt else zweig_name or "ohne Zweig"
     print(f"Schranke: {wo} bei {stand.sha[:7]}, gegen {basis[:7]}: {len(liste)} Dateien geändert")
     if stand.offen:
         print("  Es gibt uncommittete Änderungen: geprüft wird der Arbeitsbaum, gemerkt wird nichts.")
@@ -967,11 +977,12 @@ def main():
     p.add_argument("--basis", metavar="REF", help="statt des gemeinsamen Stands mit main: dagegen richtet sich, was läuft")
     p.add_argument("--zweig", metavar="REF", help="diesen Zweig einstufen (in der Übernahme)")
     p.add_argument("--uebernahme", action="store_true", help="in der Wegwerf-Kopie der Übernahme: strenger Stempel")
+    p.add_argument("--direkt", action="store_true", help="in der Wegwerf-Kopie von uebernehmen.py --direkt: wie auf main")
     p.add_argument("--kopie", help=argparse.SUPPRESS)   # Aufruf in der eigenen sauberen Kopie; der Wert: Name des Zweigs
     try:
         a = p.parse_args()
-        if a.einstufung and (a.neu or a.uebernahme):
-            p.error("--einstufung prüft nichts – nicht zusammen mit --neu oder --uebernahme")
+        if a.einstufung and (a.neu or a.uebernahme or a.direkt):
+            p.error("--einstufung prüft nichts – nicht zusammen mit --neu, --uebernahme oder --direkt")
     except SystemExit as e:
         return 0 if e.code == 0 else 2
     IN_KOPIE = a.kopie is not None

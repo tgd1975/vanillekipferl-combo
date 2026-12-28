@@ -1,6 +1,6 @@
 # Konzept: Schneller arbeiten
 
-Stand: 2026-12-26 · Status: **umgesetzt** (Stufe 1–4, TD-100 bis TD-103, 2026-12-26), nachgebessert 2026-12-27 und 2026-12-28 (TD-122 bis TD-124) · betrifft `tools/`, `tests/`, `.claude/agents/`,
+Stand: 2026-12-26 · Status: **umgesetzt** (Stufe 1–4, TD-100 bis TD-103, 2026-12-26), nachgebessert 2026-12-27 und 2026-12-28 (TD-122 bis TD-124, TD-137) · betrifft `tools/`, `tests/`, `.claude/agents/`,
 `.claude/skills/`, `.claude/settings.json`, `README.md` (nichts an der Seite)
 
 ## 1 Ziel
@@ -162,3 +162,15 @@ fehlender Eintrag oder zugleich geänderter Code bleibt rot. Das engt die Grenze
 selbst geschriebene Klangversuche, und einen Fehler in der Milonga fand erst der Prüfer. `tools/trainer-vergleich.mjs` ersetzt
 diese Skripte: jede Stimme jedes Stücks vorher und nachher mit künstlichen Aufnahmen, Note für Note. Den Milonga-Fehler findet
 es in der Voreinstellung. Gemessen: 200 s auf belastetem Rechner, dazu das Warten an der Rechner-Sperre.
+
+**Übernahmen stimmen sich ab (TD-137, 2026-12-28).** Mehrere Chats teilen sich den Haupt-Checkout. Zweimal war eine fertige
+grüne Prüfung (31 und 10 min) umsonst, weil währenddessen ein anderer Chat eine TODO-Zeile gepusht hatte; von 69 Pushes waren
+30 Übernahmen, 25 nur `TODO.md`, 14 andere direkte. Die Abstimmung steckt im Werkzeug, die Chats schicken einander nichts:
+Übernahmen stellen sich an; ein überholter Push beginnt selbst neu (nur TODO-Zeilen in Sekunden, anderes mit voller Prüfung,
+höchstens drei Anläufe); Commits ohne Zweig gehen mit `tools/uebernehmen.py --direkt`, das erst committet, wenn es dran ist,
+und vor dem Push stempelt und die Schranke aufruft – nur so bleibt „gepusht wird der geprüfte Stand“ auch dort wahr. Das
+Warten steht in jeder Dauer extra. Von Hand gepusht (`git push`) wird nicht mehr. `--direkt` nimmt nur einzeln genannte Dateien;
+liegen auf `main` schon ungepushte Commits (vielleicht eines anderen Chats), gehen sie nur ohne Dateiangabe mit.
+Jede Testdatei hat außerdem eine Zeitgrenze (6 min, `tools/zeitgrenze.mjs`): Node kennt `--test-timeout` nur je Test, eine Datei,
+die nicht endet, hielt die Suite bisher bis zur Grenze der Schranke auf – jetzt ist sie rot und wird genannt.
+
