@@ -47,6 +47,8 @@ test("Attrappe: Verlauf", () => appendFileSync(process.env.PROBE_LOG, "frisch\\n
 import { spawn } from "node:child_process";
 const a = process.argv.slice(2), genannt = a.filter((x) => !x.startsWith("--"));
 if (!genannt.length) appendFileSync(process.env.PROBE_LOG, "tests " + (a.includes("--schnell") ? "schnell" : "ganz") + "\\n");
+// wie tools/browser.cjs an der Rechner-Sperre
+if (process.env.PROBE_WARTEN && !genannt.length) { console.log("wartet auf einen anderen schweren Lauf …"); await new Promise((f) => setTimeout(f, 1600)); console.log("frei"); }
 const dateien = genannt.length ? genannt : readdirSync("tests").filter((f) => f.endsWith(".test.mjs")).map((f) => "tests/" + f);
 const kind = spawn(process.execPath, ["--test", ...dateien], { stdio: "inherit" });
 process.on("SIGTERM", () => kind.kill("SIGTERM"));
@@ -166,7 +168,7 @@ let vorlage;
 async function baueVorlage() {
   const w = werkzeuge(neuerOrdner(after));
   for (const [datei, inhalt] of Object.entries(DATEIEN)) schreibe(w.repo, datei, inhalt);
-  for (const datei of ["tools/schranke.py", "tools/uebernehmen.py", "tools/stempel.py"]) copyFileSync(join(WURZEL, datei), join(w.repo, datei));
+  for (const datei of ["tools/schranke.py", "tools/uebernehmen.py", "tools/stempel.py", "tools/zeitgrenze.mjs"]) copyFileSync(join(WURZEL, datei), join(w.repo, datei));
   schreibe(w.dir, "bin/uv", UV);
   chmodSync(join(w.dir, "bin/uv"), 0o755);
   mkdirSync(w.env.TMPDIR);
@@ -422,6 +424,22 @@ code, aus = schranke.lauf(["sh", "-c", "echo 'wartet auf …'; echo 'frei'; slee
 assert code is None, (code, aus)
 print("ok")`]);
     assert.equal(r.aus, "ok\n");
+  });
+
+  test("Warten auf die Rechner-Sperre steht extra: in der Tabelle und am Schluss der Übernahme", async (t) => {
+    const w = await welt(t);
+    const mehr = { PROBE_WARTEN: "1", VK_PAGES: pathToFileURL(w.pages).href + "/", VK_PAGES_FRIST: "0.2", VK_PAGES_PAUSE: "0.05" };
+    const baum = await w.zweig("stil", (o) => stil(o, 4));
+    assert.match(zeile(await w.schranke(baum, 0, ["--neu"], mehr), "Tests"), /grün +[\d.]+ (s|min), davon [\d.]+ s gewartet +ganze Suite/);
+    assert.doesNotMatch(zeile(await w.schranke(baum, 0, [], mehr), "Tests"), /gewartet/);
+    stil(w.repo, 7);   // main bewegt sich: die Übernahme prüft noch einmal
+    assert.equal((await w.lauf("python3", ["tools/stempel.py"])).status, 0);
+    await w.fest(w.repo);
+    await w.zweig("modul", (o) => schreibe(o, "docs/js/a.js", "export const a = 5;\n"));
+    const r = await w.starte("python3", ["tools/uebernehmen.py", "modul"], w.repo, mehr).ende;
+    assert.equal(r.status, 5, r.aus);
+    assert.match(r.aus, /Prüfung: grün.*\([\d.]+ (s|min), davon [\d.]+ s gewartet\)/);
+    assert.match(r.aus, /^Dauer: [\d.]+ (s|min), davon [\d.]+ (s|min) gewartet$/m);
   });
 
   test("die Layout-Prüfung: nur berührte Seiten, fehlt der Browser: nicht prüfbar, Meldungen: rot", async (t) => {
