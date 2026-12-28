@@ -30,6 +30,13 @@
   .kopf-titel small { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
+/* „Rechner ausgelastet“ (Lastwächter, js/lastwaechter.js): steht an der Stelle des Untertitels, am Handy klein unter dem
+   Namen – nichts wird verdeckt, die Leiste bleibt gleich hoch */
+.kopf-titel .last-hinweis { font-weight: 600; font-size: .8rem; margin-left: 10px; color: var(--kopf-akz); }
+.kopf-titel .last-hinweis[hidden] { display: none; }
+@media (min-width: 600px) and (min-height: 501px) { .kopf-titel.last small { display: none; } }
+@media (max-width: 599px) { .kopf-titel .last-hinweis { display: block; margin: 0; font-size: .7rem; line-height: 1.1; } }
+
 /* Hell/Dunkel: thema.js legt kurze Form (Symbol) und lange Form (Symbol und Wort) hinein; am Handy zählt nur das Symbol */
 .thema-kopf .t-kurz { display: none; }
 @media (max-width: 599px), (max-height: 500px) {
