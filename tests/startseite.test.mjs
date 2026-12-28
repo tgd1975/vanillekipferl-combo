@@ -23,14 +23,17 @@ for (const [, id, kennung, , geschuetzt, inhalt] of bloecke) {
     // Metazeile: Komponist und Dichter, ggf. „Satz: Name“ (mit Link), Tonart und Takt
     assert.match(inhalt, /^\s*<h2>[^<]+<\/h2>\s*<p class="meta">(?:[^<]|<a href="https?:[^"]+" target="_blank" rel="noopener">[^<]+<\/a>)+<\/p>/, "Titel und eine Metazeile zuerst");
     const schloss = '<span class="schloss" role="img" aria-label="geschützt – nur mit Passwort" title="Nur für die Combo – mit Passwort">🔒</span>';
-    const kacheln = [...inhalt.matchAll(/<a class="tile"(?: data-lage="(\d+)")? href="viewer\/\?song=([^&"]+)&amp;part=([^"]+)"><span class="ico">([^<]*)<\/span><b>[^<]+<\/b><small>[^<]+<\/small>(<span class="schloss"[^>]*>🔒<\/span>)?<\/a>/g)]
-      .map(([ganz, lage, song, part, bild, schloss_]) => [ganz, song, part, schloss_, lage, bild]);
-    // Lagenübung (Kennung `lage<n>`): die Lage an der Kachel, statt des Emoji der Hals (docs/js/hals.js); sonst ein Emoji
-    for (const [, , part, , lage, bild] of kacheln) {
+    const kacheln = [...inhalt.matchAll(/<a class="tile"(?: data-lage="(\d+)"| data-lagen="([\d ]+)")? href="viewer\/\?song=([^&"]+)&amp;part=([^"]+)"><span class="ico">([^<]*)<\/span><b>[^<]+<\/b><small>[^<]+<\/small>(<span class="schloss"[^>]*>🔒<\/span>)?<\/a>/g)]
+      .map(([ganz, lage, lagen, song, part, bild, schloss_]) => [ganz, song, part, schloss_, lage, bild, lagen]);
+    // Lagenübung (Kennung `lage<n>`): die Lage an der Kachel, statt des Emoji der Hals (docs/js/hals.js); sonst ein Emoji. Ein ganzes
+    // Lagenstück hat eine Kachel für den gemeinsamen Lernpfad (`part=lagen`) mit seinen Lagen
+    for (const [, , part, , lage, bild, lagen] of kacheln) {
       const n = /^lage(\d+)$/.exec(part)?.[1];
       assert.equal(lage, n, `Kachel ${part}: data-lage genau bei lage<n>`);
-      assert.equal(!bild, !!n, `Kachel ${part}: ${n ? "kein Emoji, dort steht der Hals" : "ein Emoji"}`);
+      assert.equal(!!lagen, part === "lagen", `Kachel ${part}: data-lagen genau beim Lernpfad über alle Lagen`);
+      assert.equal(!bild, !!n || !!lagen, `Kachel ${part}: ${n || lagen ? "kein Emoji, dort steht der Hals" : "ein Emoji"}`);
     }
+    if (kacheln.some((k) => k[2] === "lagen")) assert.equal(kacheln.length, 1, "ein Lagenstück hat genau eine Kachel");
     // geschützt: jede Kachel trägt das 🔒, sonst keine
     for (const k of kacheln) assert.equal(!!k[3], !!geschuetzt, `Kachel ${k[2]}: 🔒 genau bei geschützten Stücken`);
     if (geschuetzt) assert.ok(kacheln.every((k) => k[3] === schloss), "Schloss der Kachel in der festgelegten Form");

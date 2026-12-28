@@ -50,6 +50,9 @@ const store = {
 
 const V = {
   song: null, part: null, sheet: null,
+  pfad: null,              // worunter Lernpfad, Stand und Einstellungen liegen: die Stimme, bei einem Lagenstück der gemeinsame Pfad (K.LAGEN_PFAD)
+  lagen: null,             // Lagenstück: seine Lagen; dann bestimmt der gewählte Schritt die Stimme (V.part), Blatt, Farbe und Griffhilfe
+  svg: new Map(),          // Blätter eines Lagenstücks, vorab geholt: der Lagenwechsel geht damit ohne Warten
   systems: [], pos: 0, lastSys: null, zoom: 1,
   tempo: 50, bereich: null, wiederholen: false, folgen: true,
   strich: true,            // Noten ohne Stimme: Strich zeigen (ein-/ausschaltbar); mit Stimme immer an
@@ -106,7 +109,7 @@ function lagenZeile() {
   if (!V.part || lageAus(V.part.id) === null) return;
   const zeile = $("lagenhilfe");
   zeile.hidden = false;
-  griffhilfe(zeile, V.part);
+  griffhilfe(zeile, V.part);   // beim Lagenwechsel wird nur dieser Kasten ersetzt (neueGriffhilfe), der gehörte Ton läuft weiter
   V.gehoert = gehoerterTon(zeile, {
     offen: () => !!(V.mik && V.mik.offen && SY.ctx.state === "running"),
     oeffnen: () => { SY.ensure(); SY.ctx.resume(); if (!(V.mik && V.mik.offen)) micEin(false); },
@@ -115,6 +118,18 @@ function lagenZeile() {
   });
   let hoehe = null;
   new ResizeObserver(() => { const h = zeile.offsetHeight; if (hoehe !== null && h !== hoehe) kopfGeaendert(); hoehe = h; }).observe(zeile);
+}
+
+// Lagenwechsel: die Griffhilfe der neuen Lage an die Stelle der alten, aufgeklappt bleibt aufgeklappt
+function neueGriffhilfe() {
+  const zeile = $("lagenhilfe"), alt = zeile.querySelector(".griffhilfe");
+  const offen = !!alt?.open;
+  alt?.remove();
+  griffhilfe(zeile, V.part);
+  const neu = zeile.querySelector(".griffhilfe"), gehoert = zeile.querySelector(".gehoert");
+  if (!neu) return;
+  if (gehoert) zeile.insertBefore(neu, gehoert);
+  neu.open = offen;
 }
 
 // Rechner (Leiste links): die Leiste steht fest am Bildschirm, direkt unter dem Kopf ohne das, was nur zeitweise dasteht
@@ -153,38 +168,48 @@ async function init() {
   const eintrag = liste && (liste.stuecke || []).find((e) => e.id === id);
   V.song = await S.ladeJson(mitVer(S.songUrl("../", eintrag, id)), { abfrage });
   try { U.uebernehmeAlte(localStorage); } catch { /* kein Speicher: nichts zu übernehmen */ }
-  V.part = V.song.parts.find((p) => p.id === q.get("part")) || null;
+  // Lagenstück (alle Stimmen `lage<n>`): ein gemeinsamer Lernpfad. `part=lagen` öffnet ihn beim nächsten offenen Schritt, `part=lage<n>`
+  // (auch die alten Adressen) bei dieser Lage; welche Stimme dann gilt, sagt `startStimme`
+  const wunsch = q.get("part"), lagen = K.lagenVon(V.song.parts), wunschLage = lageAus(wunsch);
+  V.lagen = lagen && (wunsch === K.LAGEN_PFAD || lagen.includes(wunschLage)) ? lagen : null;
+  V.part = V.lagen ? V.song.parts.find((p) => p.id === `lage${lagen[0]}`) : V.song.parts.find((p) => p.id === wunsch) || null;
+  V.pfad = V.lagen ? { id: K.LAGEN_PFAD } : V.part;
   document.body.classList.toggle("mit-stimme", !!V.part);
   // Gemerkten Stand umschreiben, noch vor dem ersten `await`: „fertig“ (Knopf, Pedal) darf erst danach schreiben können
-  if (V.part) {
+  if (V.lagen) K.uebernimmLagen(V.song);   // die Ergebnisse der Lagen wandern in den gemeinsamen Pfad
+  else if (V.part) {
     K.uebernimmEinTeil(V.song, V.part);   // ohne „Teil 1“: sein Ergebnis gehört jetzt „Das ganze Stück“
     K.uebernimmVerweise(V.song, V.part);   // nichts mehr übersprungen: die Ergebnisse wandern mit den Nummern
   }
-  K.merkeZuletzt(V.song, V.part);   // „weiter üben“ auf der Startseite
+  K.merkeZuletzt(V.song, V.pfad);   // „weiter üben“ auf der Startseite
+  if (V.lagen) startStimme(wunschLage);
   // Kopfleiste: am Handy nur der Name („Sopran“, bei langen Namen der Kurzname der Stimme: „Ukulele“), das Eingeklammerte
   // („Melodie“) und das Stück stehen klein daneben (ab 600px) bzw. im Tooltip und für Vorleser (kopf.css)
   // Das Notenblatt einer Lage ohne Stimme (?sheet=lage0) nennt die Lage statt „Noten“: die Farbe steht nie allein.
-  const kn = L.kopfName(V.part), handy = matchMedia("(max-width: 599px)");
-  const kopfSetzen = () => {
+  const handy = matchMedia("(max-width: 599px)"), flach = matchMedia("(max-height: 500px)");
+  kopfSetzen = () => {
+    const kn = L.kopfName(V.part);
     const lage = zeigeHals(V.part ? V.part.id : $("sheetSelect").value), blatt = !V.part && lage !== null ? lageName(lage) : null;
-    $("partName").textContent = blatt || (handy.matches ? kn.kurz : kn.name);
+    // Lagenstück quer am Handy: neben den Lagen-Knöpfen des freien Übens ist nur für „V. Lage“ Platz
+    $("partName").textContent = blatt || (handy.matches || (V.lagen && flach.matches) ? kn.kurz : kn.name);
     $("songTitle").textContent = [blatt ? "Noten" : kn.klammer, V.song.title].filter(Boolean).join(" · ");
     $("kopfTitel").title = `${blatt ? `Noten · ${blatt}` : kn.voll} · ${V.song.title}`;
     document.title = `${V.part ? V.part.name : blatt ? `Noten ${blatt}` : "Noten"} · ${V.song.title}`;
   };
   handy.addEventListener("change", kopfSetzen);
+  flach.addEventListener("change", kopfSetzen);
 
   // Blatt: das eigene der Stimme (nur sie), sonst das erste, auf dem sie steht
   const sel = $("sheetSelect");
   for (const s of V.song.sheets) { const o = document.createElement("option"); o.value = s.id; o.textContent = s.title; sel.appendChild(o); }
   const eigen = V.part && U.eigenesBlatt(V.song.sheets, V.part.id);
-  sel.value = q.get("sheet") || (eigen ? eigen.id : store.get("sheet", "partitur"));
+  sel.value = (!V.lagen && q.get("sheet")) || (eigen ? eigen.id : store.get("sheet", "partitur"));
   if (!V.song.sheets.some((s) => s.id === sel.value)) sel.value = V.song.sheets[0].id;
   kopfSetzen();
   lagenZeile();
   leisteBeobachten();
 
-  const pk = V.part ? V.part.id : "-";
+  const pk = V.pfad ? V.pfad.id : "-";
   V.tempo = store.get("tempo", V.song.tempo, pk);
   V.spuren = { ...K.spurenFuer(V.part, "frei", V.song), ...gemerkteSpuren(pk) };   // spuren2: ältere Einstellungen mit Begleitung verwerfen
   V.aufnMetro = store.get("aufnMetro", false, pk);
@@ -194,6 +219,7 @@ async function init() {
   V.strich = V.part ? true : store.get("strich", true);
   V.frei = store.get("frei", false, pk);
   ladeAufnahme();
+  if (V.lagen) freiLagenBauen();
 
   sel.addEventListener("change", async () => { if (!V.part) store.set("sheet", sel.value); kopfSetzen(); anhalten("Stopp (Blatt gewechselt)"); await loadSheet(); });
   $("playBtn").addEventListener("click", () => (V.lauf || wartend ? anhalten() : starten("play")));
@@ -209,11 +235,11 @@ async function init() {
     $("stimmBtn").hidden = !(V.part.kind === "fretted" || V.part.kind === "voice");
     $("stimmBtn").querySelector("small").textContent = V.part.kind === "voice" ? "Anfangs\u00ADton" : "Stim\u00ADmen";
   }
-  $("fertigBtn").addEventListener("click", () => { const st = K.stand(V.song, V.part); K.setzeFertig(V.song, V.part, !st.fertig); kopf(); });
+  $("fertigBtn").addEventListener("click", () => { const st = K.stand(V.song, V.pfad); K.setzeFertig(V.song, V.pfad, !st.fertig); kopf(); });
   $("schrittName").addEventListener("click", () => { $("schrittListe").hidden = !$("schrittListe").hidden; });
   $("weiterBtn").addEventListener("click", () => weiterGehen());
   $("nochmalBtn").addEventListener("click", () => { waehleSchritt(V.schritt); starten("rec"); });
-  $("zumPfad").addEventListener("click", () => { V.frei = false; store.set("frei", false, pk); waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part))); });
+  $("zumPfad").addEventListener("click", () => { V.frei = false; store.set("frei", false, pk); waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.pfad))); });
   // Tasten: r = aufnehmen/stopp, Esc = Popup zu. Die Leertaste und die übrigen Tasten des Fußpedals (Bild auf/ab, Pos1, Ende)
   // laufen über js/pedal.js – je nach Seite: mit Stimme aufnehmen, ohne Stimme abspielen (pedalSeite); nicht in Feldern, nicht
   // bei offenem Popup oder Mikro-Check
@@ -242,12 +268,18 @@ async function init() {
     if (einstellungen.laden().geprueft) micEin(true);   // still einschalten, wenn schon eingerichtet
     setInterval(ampel, 250);
   }
+  if (V.lagen) await Promise.all(V.song.sheets.flatMap((s) => [...(s.pages || []), ...(s.pagesNarrow || [])]).map(holeSvg));   // alle Lagen, damit der Wechsel sofort geht
   await loadSheet();
   zeigeLast();   // nur mit ?laststufe=2 gleich zu sehen
 }
 
 // ------------------------------------------------------------------ Blatt
-async function loadSheet() {
+async function holeSvg(u) {
+  if (!V.svg.has(u)) V.svg.set(u, /\.enc$/.test(u) ? await S.ladeText(mitVer(u), { abfrage }) : await fetch(mitVer(u)).then((r) => r.text()));
+  return V.svg.get(u);
+}
+// Die Seiten des gewählten Blatts neu anlegen (leer); gibt den Behälter und den Platzhalter am Ende zurück
+function blattLeeren() {
   V.sheet = V.song.sheets.find((s) => s.id === $("sheetSelect").value);
   V.schmal = U.schmaleAnsicht(V.sheet) && SCHMAL.matches;
   const root = $("pages"); root.innerHTML = "";
@@ -256,6 +288,23 @@ async function loadSheet() {
   if (seitenBeobachter) seitenBeobachter.disconnect();   // die alten Seiten sind weg; die neuen werden unten beobachtet
   applyZoom();
   V.systems = []; V.lastSys = null; V.strichEl = null; V.breit = false;
+  return { inner, ende };
+}
+function seitenEinsetzen(inner, svgs) {
+  svgs.forEach((txt, i) => {
+    const pg = document.createElement("div"); pg.className = "page"; pg.dataset.page = i;
+    pg.innerHTML = txt;
+    const cur = document.createElement("div"); cur.className = "cursor"; cur.hidden = true; pg.appendChild(cur);
+    pg.addEventListener("click", (e) => onPageClick(e, pg));
+    inner.appendChild(pg);
+    seiteBeobachten(pg);
+    cropSvg(pg.querySelector("svg"));
+  });
+}
+const seitenVon = () => (V.schmal ? V.sheet.pagesNarrow : V.sheet.pages);
+
+async function loadSheet() {
+  const { inner, ende } = blattLeeren();
   if (V.sheet.html) {
     const pg = document.createElement("div"); pg.className = "page html";
     const fr = document.createElement("iframe"); fr.title = V.sheet.title;
@@ -264,19 +313,7 @@ async function loadSheet() {
     fr.addEventListener("load", () => { karteVerbinden(fr); karteEinpassen(fr); });
     if (/\.enc$/.test(V.sheet.html)) fr.srcdoc = await S.ladeText(mitVer(V.sheet.html), { abfrage });   // geschützt: entschlüsselt einsetzen
     else fr.src = mitVer(V.sheet.html);
-  } else {
-    const seiten = V.schmal ? V.sheet.pagesNarrow : V.sheet.pages;
-    const svgs = await Promise.all(seiten.map((u) => /\.enc$/.test(u) ? S.ladeText(mitVer(u), { abfrage }) : fetch(mitVer(u)).then((r) => r.text())));
-    svgs.forEach((txt, i) => {
-      const pg = document.createElement("div"); pg.className = "page"; pg.dataset.page = i;
-      pg.innerHTML = txt;
-      const cur = document.createElement("div"); cur.className = "cursor"; cur.hidden = true; pg.appendChild(cur);
-      pg.addEventListener("click", (e) => onPageClick(e, pg));
-      inner.appendChild(pg);
-      seiteBeobachten(pg);
-      cropSvg(pg.querySelector("svg"));
-    });
-  }
+  } else seitenEinsetzen(inner, await Promise.all(seitenVon().map(holeSvg)));
   if (!V.sheet.html) inner.appendChild(ende);   // Platz unten (platzUnten)
   neuMessen();
   if (V.part) {
@@ -286,8 +323,8 @@ async function loadSheet() {
     const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
     if (gleich) {
       V.schritt = gleich;
-    } else if (V.frei) { V.bereich = store.get("bereich", null, V.part.id); zeichneBereich(); }
-    else waehleSchritt(K.naechster(V.schritte, K.stand(V.song, V.part)), true);
+    } else if (V.frei) { V.bereich = store.get("bereich", null, V.pfad.id); zeichneBereich(); }
+    else waehleSchritt(V.schritte.find((s) => s.id === V.startSchritt) || K.naechster(V.schritte, K.stand(V.song, V.pfad)), true);
   }
   kopf();
 }
@@ -578,7 +615,7 @@ const taktText = (nr) => U.taktKurz(nr);
 // `imBlatt`: die Takte wurden im Blatt angetippt – dann bleibt es unter dem Finger stehen, solange die Stelle zu sehen ist
 function setzeBereich(b, imBlatt = false) {
   V.bereich = b;
-  if (V.part) { V.frei = true; store.set("frei", true, V.part.id); store.set("bereich", b, V.part.id); }
+  if (V.part) { V.frei = true; store.set("frei", true, V.pfad.id); store.set("bereich", b, V.pfad.id); }
   V.pos = b ? b.from : 0;
   zeichneBereich(); kopf();   // vor dem Rollen: der Kopf kann dabei seine Höhe ändern
   drawCursor(true);
@@ -647,8 +684,9 @@ const amOrt = () => (V.stelle ? K.anStelle(V.schritt, V.stelle) : V.schritt);   
 function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
   if (!s || !V.part) return;
   anhalten("Stopp (anderer Schritt gewählt)");
+  if (s.stimme) wechsleStimme(s.stimme);   // Lagenstück: der Schritt bestimmt die Lage
   V.stelle = stelle;
-  V.schritt = s; V.frei = false; store.set("frei", false, V.part.id);
+  V.schritt = s; V.frei = false; store.set("frei", false, V.pfad.id);
   V.abzMeldung = "";
   if (!still) V.neuNr++;   // die Zusammenfassung des vorigen Schritts gehört nicht mehr hierher
   V.tempo = Math.round(V.song.tempo * s.tempo);
@@ -664,8 +702,63 @@ function waehleSchritt(s, still, stelle = s === V.schritt ? V.stelle : null) {
 }
 
 function baueSchritte() {
-  V.schritte = K.schritte(V.song, V.part);
-  K.merkeAnzahl(V.song, V.part, V.schritte.length, K.anzahlTeile(V.schritte));
+  V.schritte = K.schritte(V.song, V.pfad);
+  K.merkeAnzahl(V.song, V.pfad, V.schritte.length, K.anzahlTeile(V.schritte));
+}
+
+// ------------------------------------------------------------------ Lagenstück
+let kopfSetzen = () => {};   // setzt init
+// Mit welcher Lage beginnt die Seite? Frei geübt wird in der zuletzt gewählten; `part=lage<n>` nennt sie selbst (beim Üben im
+// Pfad: ihr erster offene Schritt, sonst ihr erster). Sonst der nächste offene Schritt des ganzen Pfads.
+function startStimme(wunschLage) {
+  const liste = K.schritte(V.song, V.pfad), st = K.stand(V.song, V.pfad);
+  const der = wunschLage === null ? [] : liste.filter((s) => s.lage === wunschLage);
+  const schritt = der.find((s) => !K.geschafft(s, st)) || der[0] || K.naechster(liste, st);
+  V.startSchritt = schritt.id;
+  const gemerkt = store.get("lage", null, V.pfad.id), frei = store.get("frei", false, V.pfad.id);
+  const lage = frei ? wunschLage ?? (V.lagen.includes(gemerkt) ? gemerkt : V.lagen[0]) : schritt.lage ?? V.lagen[0];
+  V.part = V.song.parts.find((p) => p.id === `lage${lage}`);
+  store.set("lage", lage, V.pfad.id);
+}
+// Andere Lage, ohne die Seite neu zu laden: Kopffarbe, Hals, Notenblatt, Griffhilfe, Streifen. Mikrofon und „Gehörter Ton“ laufen
+// weiter (die Noten sind gleich, die Erkennung bleibt, wie sie ist). Läuft gerade nichts mehr (anhalten), ist die Aufnahme vorbei;
+// wird sie noch gewertet, wertet `abschliessen` sie für ihre Lage.
+function wechsleStimme(id) {
+  const p = V.part && V.part.id !== id && V.song.parts.find((x) => x.id === id);
+  if (!p) return;
+  V.part = p;
+  store.set("lage", lageAus(id), V.pfad.id);
+  V.aufn = leereAufnahme(); V.roh = null;
+  ladeAufnahme();
+  const eigen = U.eigenesBlatt(V.song.sheets, id);
+  if (eigen) $("sheetSelect").value = eigen.id;
+  kopfSetzen();
+  neueGriffhilfe();
+  const { inner, ende } = blattLeeren();
+  seitenEinsetzen(inner, seitenVon().map((u) => V.svg.get(u)));
+  inner.appendChild(ende);
+  neuMessen(true);
+}
+// Beim freien Üben lässt sich die Lage wählen (in der Zeile „Frei üben“)
+function freiLagenBauen() {
+  const box = document.createElement("div");
+  box.className = "frei-lagen"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Lage wählen");
+  for (const lage of V.lagen) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.lage = lage; b.textContent = lageName(lage).replace(/ Lage$/, "");
+    b.setAttribute("aria-label", lageName(lage));
+    b.addEventListener("click", () => {
+      if (V.part.id === `lage${lage}`) return;
+      anhalten("Stopp (Lage gewechselt)");
+      V.neuNr++; $("zusammenfassung").hidden = true;
+      wechsleStimme(`lage${lage}`);
+      kopf(); drawCursor(true); zurZeile();
+    });
+    box.append(b);
+  }
+  const wort = document.createElement("span"); wort.className = "frei-lagen-wort"; wort.textContent = "Lage";
+  box.prepend(wort);
+  $("freiZeile").insertBefore(box, $("freiZeile").querySelector(".sp"));
 }
 // Die Tempi des Lernpfads wurden umgestellt (Popup „Tempo“): die Liste neu bauen; der gewählte Schritt bleibt gewählt, wenn es ihn
 // noch gibt, sonst der nächste offene. Beim freien Üben bleiben Bereich und Tempo, wie sie sind.
@@ -673,7 +766,7 @@ function tempiNeu() {
   if (V.lauf || wartend) anhalten("Stopp (Tempo geändert)");
   baueSchritte();
   const gleich = V.schritt && V.schritte.find((s) => s.id === V.schritt.id);
-  const s = gleich || K.naechster(V.schritte, K.stand(V.song, V.part));
+  const s = gleich || K.naechster(V.schritte, K.stand(V.song, V.pfad));
   if (V.frei) { V.schritt = s; V.stelle = null; kopf(); return; }
   waehleSchritt(s, !!gleich, gleich ? V.stelle : null);
   drawCursor(false);
@@ -687,7 +780,7 @@ function weiterGehen(nieVonVorn = false) {
   let ging = true;
   erkennung.danach(() => {
     if (nr !== startNr || V.schritt !== vorher) return;   // inzwischen etwas anderes getan
-    const st = K.stand(V.song, V.part), s = K.nachSchritt(V.schritte, st, V.schritt, V.stelle);
+    const st = K.stand(V.song, V.pfad), s = K.nachSchritt(V.schritte, st, V.schritt, V.stelle);
     if (nieVonVorn && V.schritte.indexOf(V.schritt) + 1 >= V.schritte.length && s === V.schritte[0]) { ging = false; return; }
     if (s !== V.schritt) { waehleSchritt(s); return; }
     zuerstLangsam(K.zuerstLangsamText(!!st.schritte[s.id]?.mitMikro || !!(V.mik && V.mik.offen), s, V.schritte, st));
@@ -713,10 +806,14 @@ function kopf() {
   $("strichBtn").classList.toggle("an", V.strich);
   $("strichBtn").setAttribute("aria-pressed", String(V.strich));
   if (!V.part) return;
-  const st = K.stand(V.song, V.part);
+  const st = K.stand(V.song, V.pfad);
   $("fertigBtn").textContent = st.fertig ? "✓ fertig" : "fertig";
   $("fertigBtn").classList.toggle("an", !!st.fertig);
   $("pfad").hidden = V.frei; $("freiZeile").hidden = !V.frei;
+  for (const b of $("freiZeile").querySelectorAll(".frei-lagen button")) {
+    const an = V.part.id === `lage${b.dataset.lage}`;
+    b.classList.toggle("an", an); b.setAttribute("aria-pressed", String(an));
+  }
   if (V.frei) {
     $("freiText").textContent = V.bereich ? `Frei üben · ${U.bereichText(V.song, V.bereich.from, V.bereich.to)}` : "Frei üben · ganzes Stück";
   } else if (V.schritt) {
@@ -740,12 +837,19 @@ function kopf() {
     if (verweis) { ul.appendChild(verweisZeile(verweis, st)); continue; }
     const li = document.createElement("li");
     const b = listenKnopf(`${V.schritte.indexOf(s) + 1}. ${s.titel}`, standZeichen(s, st));
+    if (s.lage !== undefined) b.firstChild.replaceChildren(`${V.schritte.indexOf(s) + 1}. `, lagenMarke(s.lage), ` – ${s.wort}`);
     if (s === V.schritt && !V.stelle && !V.frei) b.classList.add("akt");
     b.onclick = () => waehleSchritt(s, false, null);
     li.appendChild(b); ul.appendChild(li);
   }
 }
 
+// Die Lage eines Schritts in der Liste: ihr Name auf ihrer Farbe (lage.css) – die Farbe steht nie allein
+function lagenMarke(lage) {
+  const e = document.createElement("span");
+  e.className = "lage-marke"; e.dataset.lage = lage; e.textContent = lageName(lage);
+  return e;
+}
 const standZeichen = (s, st) => {
   const r = st.schritte[s.id] || {};
   return s.aufnahme ? (r.mitMikro ? K.sternText(r.sterne || 0) : r.geuebt ? "✓" : "") : r.geuebt ? "✓" : "";
@@ -828,8 +932,8 @@ function pedalSeite() {
       return weiterGehen(true) && { knopf: "weiterBtn" };
     },
     fertig() {
-      const neu = !K.stand(V.song, V.part).fertig;
-      K.setzeFertig(V.song, V.part, neu); kopf();
+      const neu = !K.stand(V.song, V.pfad).fertig;
+      K.setzeFertig(V.song, V.pfad, neu); kopf();
       return { aktion: neu ? "fertig" : "unfertig", knopf: "fertigBtn" };
     },
   };
@@ -1161,7 +1265,7 @@ function frame() {
     endeLog(L, "regulär zu Ende");
     if (L.art === "rec") { L.ende = "regulär zu Ende"; werten(L); }
     else if (V.schritt && !V.frei && L.from <= amOrt().from + 1e-6 && L.to >= amOrt().to - 1e-6 &&
-      (!V.schritt.aufnahme || !(V.mik && V.mik.offen))) { K.eintragen(V.song, V.part, V.schritt, null, V.schritte.length); abzeichenPruefen(true); kopf(); }
+      (!V.schritt.aufnahme || !(V.mik && V.mik.offen))) { K.eintragen(V.song, V.pfad, V.schritt, null, V.schritte.length); abzeichenPruefen(true); kopf(); }
     if (V.wiederholen && V.bereich) {
       stopAudio(L);
       planen(L.art, V.bereich.from, V.bereich.to);
@@ -1300,7 +1404,7 @@ function auswerten(L, bis, live = false) {
 // Eine Aufnahme ist zu Ende: die Abtastwerte sofort behalten (zum Anhören), gewertet wird, sobald alle ihre Blöcke erkannt
 // sind (gleich, wenn nichts aussteht). `lage`: was jetzt gilt – bis dahin kann ein anderer Schritt gewählt oder neu gestartet sein.
 function werten(L) {
-  const lage = { schritt: V.schritt, anzahl: V.schritte.length, frei: V.frei, ort: V.schritt && amOrt(), sr: V.mik && V.mik.sr, ana: V.ana, neu: V.neuNr, loesch: V.loeschNr };
+  const lage = { schritt: V.schritt, anzahl: V.schritte.length, frei: V.frei, ort: V.schritt && amOrt(), sr: V.mik && V.mik.sr, ana: V.ana, neu: V.neuNr, loesch: V.loeschNr, part: V.part };
   const roh = behalten(L);
   let fertig = false;
   erkennung.danach(() => { fertig = true; wartetWeg(); abschliessen(L, lage, roh); }, L.bisBlock || 0);
@@ -1335,6 +1439,7 @@ function behalten(L) {
 
 function abschliessen(L, lage, roh) {
   if (lage.loesch !== V.loeschNr) { nurZaehlen(L, lage); return; }
+  if (lage.part !== V.part) { zusammenfassung(abseitsWerten(L, lage, true), L, lage); return; }   // inzwischen eine andere Lage
   const r = auswerten(L, L.to);
   const rechne = aufnahmeProtokoll(L, r, lage);
   zeichneAlle();
@@ -1346,15 +1451,23 @@ function abschliessen(L, lage, roh) {
   zusammenfassung(r, L, lage);
 }
 
-// Seit dem Ende der Aufnahme wurde „Streifen löschen“ gedrückt: Sterne und Abzeichen zählen, gezeigt und gemerkt wird nichts
-function nurZaehlen(L, lage) {
-  const gemerkt = V.aufn;
-  V.aufn = { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] };
+// Gewertet wird mit den Noten der Aufnahme: beim Lagenstück kann inzwischen eine andere Lage gewählt sein. `merken`: die
+// Streifen kommen in den Stand ihrer Lage und sind beim nächsten Besuch da
+function abseitsWerten(L, lage, merken) {
+  const gemerkt = [V.aufn, V.part];
+  V.part = lage.part; V.aufn = leereAufnahme();
+  if (merken) ladeAufnahme();
   const r = auswerten(L, L.to);
   aufnahmeProtokoll(L, r, lage);
-  V.aufn = gemerkt;
+  if (merken) speichereAufnahme();
+  [V.aufn, V.part] = gemerkt;
   zeichneAlle();
-  zusammenfassung(r, L, lage);
+  return r;
+}
+
+// Seit dem Ende der Aufnahme wurde „Streifen löschen“ gedrückt: Sterne und Abzeichen zählen, gezeigt und gemerkt wird nichts
+function nurZaehlen(L, lage) {
+  zusammenfassung(abseitsWerten(L, lage, false), L, lage);
 }
 
 // ------------------------------------------------------------------ Protokoll (nur mitschreiben)
@@ -1462,7 +1575,7 @@ function zusammenfassung(r, L, lage) {
   const istSchritt = lage.schritt && !lage.frei && Math.abs(L.from - lage.ort.from) < 1e-6 && L.to >= lage.ort.to - 1e-6;
   let abz = [];
   if (istSchritt) {
-    K.eintragen(V.song, V.part, lage.schritt, sm.pct, lage.anzahl);
+    K.eintragen(V.song, V.pfad, lage.schritt, sm.pct, lage.anzahl);
     abz = abzeichenPruefen(sichtbar);
     const b = document.createElement("b"); b.className = "sterne"; b.textContent = K.sternText(sterne(sm.pct)); z.append(b, " ");
   }
@@ -1507,6 +1620,7 @@ function abzeichenPruefen(melden) {
   } catch { return []; }   // ohne Speicher keine Abzeichen
 }
 
+const leereAufnahme = () => ({ urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] });
 // Urteile (ohne Ton) je Stimme merken – beim nächsten Öffnen steht der Streifen wieder da
 const aufnKey = () => `vk.aufn.${V.song.id}.${V.part.id}`;
 function speichereAufnahme() {
@@ -1701,7 +1815,7 @@ function popupZu() {
 function h(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
 function tempoPop(p) {
-  const pk = V.part ? V.part.id : "-";
+  const pk = V.pfad ? V.pfad.id : "-";
   const tb = U.tempoBereich(V.song.tempo);   // halbes bis 1,6-faches Originaltempo
   const box = h(`<div><h3>Tempo</h3><div class="zeile"><input type="range" min="${tb.min}" max="${tb.max}" step="1" value="${V.tempo}"><b>${V.tempo}</b></div>
     <p class="leise">Schläge pro Minute · Original ${V.song.tempo} <button class="klein">Original</button></p></div>`);
@@ -1728,7 +1842,7 @@ function schleifePop(p) {
 }
 
 function spurenPop(p) {
-  const kh = kopfhoerer(), pk = V.part ? V.part.id : "-";
+  const kh = kopfhoerer(), pk = V.pfad ? V.pfad.id : "-";
   // Name je Gruppe: die Stimmen des Stücks mit dieser Rolle („Klavier“, „E-Bass“); fehlt die Rolle, fehlt der Regler
   const namen = { leit: V.part ? `Leitstimme (${V.part.name})` : "", begleitung: [], bass: [], andere: [] };
   for (const { p: st, k } of spurTeile()) if (k !== "leit") namen[k].push(st.name);
@@ -1770,7 +1884,7 @@ function spurenPop(p) {
 
 function mehrPop(p) {
   const box = h(`<div><h3>Mehr</h3>
-    <label class="stapel">Blatt <span data-a="sel"></span></label>
+    ${V.lagen ? "" : `<label class="stapel">Blatt <span data-a="sel"></span></label>`}
     <div class="zeile">Größe <button class="klein" data-a="minus">−</button><b>${Math.round(V.zoom * 100)} %</b><button class="klein" data-a="plus">+</button></div>
     <div class="zeile" title="Stimmton für Klang, Stimmgerät und Tonerkennung">Kammerton a' ${KAMMERTOENE.map((k) => `<button class="klein ${k === kammerton ? "prim" : ""}" data-kt="${k}">${k} Hz</button>`).join("")}</div>
     <label class="chk"><input type="checkbox" data-a="folgen" ${V.folgen ? "checked" : ""}> beim Abspielen mitscrollen</label>
@@ -1782,7 +1896,8 @@ function mehrPop(p) {
     <details><summary>Was die Zeichen bedeuten</summary><p class="leise"><span class="leg ok">✓</span> ganz richtig · <span class="leg near">⏱</span> knapp zu früh oder zu spät · <span class="leg bad">⏱</span> einen halben Schlag oder mehr daneben · <span class="leg near">↑ ↓</span> knapp zu hoch/zu tief · <span class="leg bad">↑ ↓</span> falscher Ton · <span class="leg bad">–</span> nicht gehört. Gestrichelte Felder sind Pausen: <span class="leg ok">✓</span> still, <span class="leg bad">✕</span> da war etwas zu hören. Einen Streifen antippen zeigt den Hinweis zu dieser Stelle. Tasten: Leertaste = Abspielen, R = Aufnehmen.</p></details>
     <a class="breit" href="../einstellungen/">Einstellungen</a>
     <a class="breit" href="../handbuch/ueben.html" target="_blank" rel="noopener">📖 Handbuch (neuer Tab)</a></div>`);
-  const sel = $("sheetSelect"); sel.hidden = false; box.querySelector("[data-a=sel]").appendChild(sel);
+  const sel = $("sheetSelect"), platz = box.querySelector("[data-a=sel]");   // Lagenstück: das Blatt folgt dem Schritt
+  if (platz) { sel.hidden = false; platz.appendChild(sel); }
   const zb = box.querySelector(".zeile b");
   box.querySelector("[data-a=minus]").onclick = () => { setZoom(V.zoom - 0.2); zb.textContent = `${Math.round(V.zoom * 100)} %`; };
   box.querySelector("[data-a=plus]").onclick = () => { setZoom(V.zoom + 0.2); zb.textContent = `${Math.round(V.zoom * 100)} %`; };
@@ -1801,7 +1916,7 @@ function mehrPop(p) {
     // Töne der Stimme der Reihe nach, ohne Rhythmus – Lied und Stimme vorgewählt, Teil: ganzes Lied (dort änderbar)
     if (tb) tb.onclick = () => { location.href = `../gesang/?song=${V.song.id}&part=${V.part.id}`; };
     box.querySelector("[data-a=loeschen]").onclick = () => {
-      V.aufn = { urteile: new Map(), env: [], linie: [], bereiche: [], pausen: [] }; V.roh = null; V.loeschNr++;
+      V.aufn = leereAufnahme(); V.roh = null; V.loeschNr++;
       speichereAufnahme(); ST.blasenWeg(V.systems); zeichneAlle(); $("zusammenfassung").hidden = true; popupZu();
     };
   }

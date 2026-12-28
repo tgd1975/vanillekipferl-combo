@@ -50,6 +50,14 @@ button.klein.prim, button.prim { background: var(--u-acc); border-color: var(--u
 .schrittliste button:hover { background: var(--band); }
 .schrittliste button.akt { background: var(--band); font-weight: 700; }
 .schrittliste button b { color: var(--stern); white-space: nowrap; }
+/* Lagenstück: die Lage eines Schritts auf ihrer Farbe (lage.css), mit Namen */
+.lage-marke { background: var(--lage-farbe, var(--u-acc)); color: var(--lage-ink, var(--auf-akzent)); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+/* Beim freien Üben eines Lagenstücks: die Lage wählen; die gewählte trägt ihre Farbe */
+.frei-lagen { display: inline-flex; align-items: center; gap: 4px; }
+.frei-lagen-wort { color: var(--u-muted); font-size: .85rem; margin-right: 2px; }
+.frei-lagen button { font: inherit; font-size: .9rem; font-weight: 700; min-width: 38px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--u-line);
+  background: transparent; color: var(--u-ink); cursor: pointer; }
+.frei-lagen button.an { background: var(--lage-farbe, var(--u-acc)); border-color: var(--lage-farbe, var(--u-acc)); color: var(--lage-ink, var(--auf-akzent)); }
 /* Verweis auf einen notengleichen Teil: eingerückt, ohne Nummer; bei mehreren Stellen je ein Knopf */
 .schrittliste li.verweis { padding-left: 16px; font-size: .9rem; }
 .schrittliste li.verweis button, .schrittliste .vkopf { color: var(--u-muted); }
@@ -210,6 +218,10 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
     margin: -15px 0 -1px 4px; color: var(--kopf-ink); font-size: .8rem; line-height: 1.1; pointer-events: none; }
   .kopfbereich .sp { grid-column: 5; margin: 0; }
   .kopfbereich #nochmalBtn { grid-column: 6; }
+  .kopfbereich .frei-lagen { grid-column: 6; }
+  .kopfbereich .frei-lagen-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .kopfbereich .frei-lagen button { min-height: var(--kz); min-width: 34px; padding: 0 4px; color: var(--kopf-ink); border-color: var(--kopf-rand); }
+  .kopfbereich .frei-lagen button.an { border-color: var(--kopf-ink); color: var(--lage-ink); }
   .kopfbereich #weiterBtn, .kopfbereich #zumPfad { grid-column: 7; }
   .kopfbereich .hilfe { grid-column: 8; }
   .kopfbereich .thema-kopf { grid-column: 9; }
@@ -257,6 +269,8 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .pop input[type=range] { min-height: 44px; }
   .pop select { min-height: 44px; }
   .tempi-wahl .seg button { min-height: 44px; }
+  .frei-lagen { gap: 8px; }
+  .frei-lagen button { min-height: 44px; min-width: 44px; }
   .pop details summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
 }
 [hidden] { display: none !important; }

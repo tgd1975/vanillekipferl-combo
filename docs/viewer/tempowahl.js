@@ -3,13 +3,14 @@
 // jeder Änderung (die Übungsseite baut ihre Schritte neu), `groesser` danach, wenn sich die Zahl der Zeilen geändert hat.
 import * as TP from "../js/tempi.js?v=80a4e581";
 import { tempoBereich } from "../js/uebung.js?v=80a4e581";
+import { lagenVon } from "../js/kurs.js?v=80a4e581";
 
 const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text != null) e.textContent = text; return e; };
 
 export function tempoWahl({ song, geaendert, groesser }) {
   const box = neu("div", "tempi-wahl"), bereich = tempoBereich(song.tempo);
   const kopf = neu("h3", "abst", "Tempi im Lernpfad");
-  const info = neu("p", "leise", "Für alle Stimmen dieses Stücks. Noten und PDF bleiben beim gedruckten Tempo.");
+  const info = neu("p", "leise", `Für alle ${lagenVon(song.parts) ? "Lagen" : "Stimmen"} dieses Stücks. Noten und PDF bleiben beim gedruckten Tempo.`);
   const zahl = neu("div", "zeile anzahl"), seg = neu("div", "seg"), wort = neu("span", null, "Anzahl");
   seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Anzahl der Tempi");
   const liste = neu("div", "tempi-liste"), vorgabe = neu("button", "klein tempi-vorgabe", "Zurück zur Vorgabe");
