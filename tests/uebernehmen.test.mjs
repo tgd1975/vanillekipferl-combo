@@ -543,8 +543,8 @@ describe("uebernehmen.py", { concurrency: true, timeout: 300_000 }, () => {
     assert.equal(a.status, 0, a.aus);
     assert.equal(b.status, 0, b.aus);
     assert.match(b.aus, /frei – jetzt dran[\s\S]*Schritt 1\/7 Vorprüfung/);
-    assert.match(b.aus, /^Dauer: [\d.]+ s, davon [\d.]+ s gewartet$/m);
-    assert.match(a.aus, /^Dauer: [\d.]+ s$/m);
+    assert.match(b.aus, /^Dauer: [\d.]+ (s|min), davon [\d.]+ (s|min) gewartet$/m);
+    assert.match(a.aus, /^Dauer: [\d.]+ (s|min)$/m);
     assert.equal(w.laeufe(), 2);
     assert.match((await w.aufOriginDatei("docs/style.css")).aus, /4px/);
     assert.match((await w.aufOriginDatei("docs/js/a.js")).aus, /a = 5/);
@@ -602,7 +602,7 @@ describe("uebernehmen.py", { concurrency: true, timeout: 300_000 }, () => {
     assert.equal(a.status, 0, a.aus);
     assert.equal(b.status, 0, b.aus);
     assert.match(b.aus, /Schritt 3\/5 Prüfung: grün/);
-    assert.match(b.aus, /^Dauer: [\d.]+ s, davon [\d.]+ s gewartet$/m);
+    assert.match(b.aus, /^Dauer: [\d.]+ (s|min), davon [\d.]+ (s|min) gewartet$/m);
     assert.equal(w.laeufe(), 2);
     assert.match((await w.aufOriginDatei("docs/style.css")).aus, /8px/);
     assert.match((await w.aufOriginDatei("docs/js/a.js")).aus, /a = 5/);

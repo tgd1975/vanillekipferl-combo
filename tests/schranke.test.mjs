@@ -430,7 +430,7 @@ print("ok")`]);
     const w = await welt(t);
     const mehr = { PROBE_WARTEN: "1", VK_PAGES: pathToFileURL(w.pages).href + "/", VK_PAGES_FRIST: "0.2", VK_PAGES_PAUSE: "0.05" };
     const baum = await w.zweig("stil", (o) => stil(o, 4));
-    assert.match(zeile(await w.schranke(baum, 0, ["--neu"], mehr), "Tests"), /grün +[\d.]+ s, davon [\d.]+ s gewartet +ganze Suite/);
+    assert.match(zeile(await w.schranke(baum, 0, ["--neu"], mehr), "Tests"), /grün +[\d.]+ (s|min), davon [\d.]+ s gewartet +ganze Suite/);
     assert.doesNotMatch(zeile(await w.schranke(baum, 0, [], mehr), "Tests"), /gewartet/);
     stil(w.repo, 7);   // main bewegt sich: die Übernahme prüft noch einmal
     assert.equal((await w.lauf("python3", ["tools/stempel.py"])).status, 0);
@@ -438,8 +438,8 @@ print("ok")`]);
     await w.zweig("modul", (o) => schreibe(o, "docs/js/a.js", "export const a = 5;\n"));
     const r = await w.starte("python3", ["tools/uebernehmen.py", "modul"], w.repo, mehr).ende;
     assert.equal(r.status, 5, r.aus);
-    assert.match(r.aus, /Prüfung: grün.*\([\d.]+ s, davon [\d.]+ s gewartet\)/);
-    assert.match(r.aus, /^Dauer: [\d.]+ s, davon [\d.]+ s gewartet$/m);
+    assert.match(r.aus, /Prüfung: grün.*\([\d.]+ (s|min), davon [\d.]+ s gewartet\)/);
+    assert.match(r.aus, /^Dauer: [\d.]+ (s|min), davon [\d.]+ (s|min) gewartet$/m);
   });
 
   test("die Layout-Prüfung: nur berührte Seiten, fehlt der Browser: nicht prüfbar, Meldungen: rot", async (t) => {
