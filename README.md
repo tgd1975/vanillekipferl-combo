@@ -89,6 +89,15 @@ stirbt er oder antwortet 3 s lang nicht mehr, rechnet die Seite ohne Lücke weit
 Rückfall mitten im Lauf können bei lauterem Raumrauschen als beim Mikro-Check einzelne Messpunkte abweichen). Der größte Rückstand steht
 am Ende jeder Aufnahme. Stimmgerät und Mikro-Check rechnen auf der Seite. Test `tests/erkenner.test.mjs`.
 
+Der **Lastwächter** (`docs/js/lastwaechter.js`, gleiches Konzept, Stufe 2) merkt auf der Übungsseite und im Gesangstrainer an den eigenen
+Symptomen – Abstand zwischen zwei Bildern, Rückstand der Erkennung –, dass es eng wird, und schaltet zwischen „Voll“, „Sparsam“ (während
+der Aufnahme höchstens einmal je Sekunde ausgewertet, das Blatt springt, die Kurve im Gesangstrainer seltener) und „Nur das Nötigste“
+(Rückmeldung am Zeilenende, Hinweis „Rechner ausgelastet“ in der Kopfleiste); nach rund 1 s Rucklern eine Stufe hinunter, nach rund 10
+ruhigen Sekunden eine hinauf. Gespart wird nur bei Anzeige und Zeitpunkt: Urteile und Ergebnis sind in jeder Stufe gleich. Jeder Wechsel
+steht im Protokoll (Zeile „last“), am Ende jedes Laufs die Zeit je Stufe; `?laststufe=1|2` in der Adresse hält eine Stufe fest. Den
+Nachlauf der Übungsseite entscheidet `docs/js/nachlauf.js`, was eine Auswertung in den gemerkten Stand der Aufnahme schreibt, steht in
+`docs/js/aufnahme.js`. Test `tests/lastwaechter.test.mjs`.
+
 **Abspielen im Viewer** (`docs/js/wiedergabe.js`, Test `tests/wiedergabe.test.mjs`): Töne und Klicks werden gesammelt und nur zwei Sekunden voraus angelegt; Töne
 einer Gruppe, die gerade stumm ist (Lautstärke 0, auch Aufnehmen ohne Kopfhörer), legt `anlegen` gar nicht an – Alt 1 „frei“ rechnet nur noch Alt 1, Klavier und E-Bass
 statt aller elf Stimmen (am Handy stotterte es). Wird eine Spur während des Laufs lauter gedreht, setzt sie bis zu zwei Sekunden später ein; Einzählklicks und der Anfangston

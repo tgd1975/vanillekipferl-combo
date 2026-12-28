@@ -187,6 +187,8 @@ canvas.streifen { position: absolute; z-index: 2; cursor: pointer; box-sizing: c
   .kopfbereich .zur { grid-column: 1; margin-left: 0; }
   .kopfbereich .kopf-titel { grid-column: 2; margin-left: 4px; font-size: 1rem; }
   .kopfbereich .kopf-titel small { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); }
+  /* „Rechner ausgelastet“ nimmt dem Schrittnamen nichts weg: höchstens so breit wie der Name, sonst zweizeilig */
+  .kopfbereich .kopf-titel .last-hinweis { width: min-content; min-width: 100%; }
   .kopfbereich #schrittName, .kopfbereich #freiText { grid-column: 3; min-width: 0; max-width: 100%; display: block; height: var(--kz); line-height: var(--kz);
     padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--kopf-ink); font-size: .95rem; font-weight: 700; }
   .kopfbereich #schrittName::before, .kopfbereich #freiText::before { content: "·"; margin-right: 8px; opacity: .7; }

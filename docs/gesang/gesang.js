@@ -4,23 +4,24 @@
 // Nach einer Sequenz oder einem Lied: Punkte und Manöverkritik (Berechnung in ../js/kritik.js).
 // Mikrofon, Mikro-Check und Tonhöhe wie auf der Übungsseite.
 /* global SY */
-import { Mikro, einstellungen, fehlerText, gemerkteKennung } from "../js/mikro.js?v=5005bb68";
-import { mikroCheck } from "../js/mikrocheck.js?v=5005bb68";
-import { wachHalter } from "../js/wach.js?v=5005bb68";
-import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=5005bb68";
-import { midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=5005bb68";
-import { Erkennerdienst } from "../js/erkenner.js?v=5005bb68";
-import { noteName } from "../js/bewertung.js?v=5005bb68";
-import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=5005bb68";
-import * as A from "../js/abzeichen.js?v=5005bb68";
-import { mitKopfhoerern } from "../js/kurs.js?v=5005bb68";
-import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, gesungenerTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=5005bb68";
-import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=5005bb68";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=5005bb68";
-import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=5005bb68";
-import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=5005bb68";
-import { abfrage, meldung } from "../js/schutzabfrage.js?v=5005bb68";
-import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=5005bb68";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung } from "../js/mikro.js?v=c237b930";
+import { mikroCheck } from "../js/mikrocheck.js?v=c237b930";
+import { wachHalter } from "../js/wach.js?v=c237b930";
+import { protokoll as P, seitenStempel, knopfAnbinden, messpunktStatistik } from "../js/protokoll.js?v=c237b930";
+import { midiToHz, median, kammerton, setzeKammerton } from "../js/erkennung.js?v=c237b930";
+import { Erkennerdienst } from "../js/erkenner.js?v=c237b930";
+import { Lastwaechter, wechselText, KURVE_MS, NOETIG } from "../js/lastwaechter.js?v=c237b930";
+import { noteName } from "../js/bewertung.js?v=c237b930";
+import { auswerten, punkteLesen, bestwertNehmen } from "../js/kritik.js?v=c237b930";
+import * as A from "../js/abzeichen.js?v=c237b930";
+import { mitKopfhoerern } from "../js/kurs.js?v=c237b930";
+import { LAGEN, meineLage, lageAus, lageSchluessel, GENAU, BEREICHE, SEQUENZEN, bereichVon, naechsterTon, gesungenerTon, sequenzToene, liedToene, intervall, falte, Halten, rat, stufe, wahlZeile } from "../js/tonziel.js?v=c237b930";
+import { bereichAnfang, taktGrenze, taktNr, taktName } from "../js/uebung.js?v=c237b930";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=c237b930";
+import { ladeListe, gesangsStuecke, liedTitel, liedOptionen } from "../js/liste.js?v=c237b930";
+import { ladeJson, songUrl, Abgebrochen, verstaendlich } from "../js/schutz.js?v=c237b930";
+import { abfrage, meldung } from "../js/schutzabfrage.js?v=c237b930";
+import { Messung, MESS, SPRECH_HZ, TEXTE, CHORLAGEN, timbreFuer, ergebnisAus, messungLesen, messungText, datumText, STIMMLAGE_KEY } from "../js/stimmlage.js?v=c237b930";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "vk.gesang";
@@ -58,6 +59,11 @@ const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); 
 // Die Tonerkennung rechnet im Worker (js/erkenner.js): die Messpunkte kommen etwas später, darum trägt jeder Block mit, wozu
 // er gehört (blockLage), und was am Ende einer Übung zählt, wartet den Rückstand ab (erkennung.danach)
 const erkennung = new Erkennerdienst({ log: (t) => P.schreibe("erkennung", t) });
+// Am ausgelasteten Rechner spart die Seite bei der Kurve, nie an der Tonanzeige und nie an der Wertung (js/lastwaechter.js);
+// ?laststufe=1|2 hält eine Stufe fest (zum Ausprobieren und Messen)
+const lastFest = new URLSearchParams(location.search).get("laststufe");
+const waechter = new Lastwaechter({ fest: ["0", "1", "2"].includes(lastFest) ? +lastFest : null });
+document.addEventListener("visibilitychange", () => waechter.pause());
 // Wer die Seite verlässt, während die Kritik noch auf die Erkennung wartet, soll Bestwert und Abzeichen nicht verlieren
 addEventListener("pagehide", () => erkennung.sofort());
 addEventListener("pageshow", (e) => { if (e.persisted && G.mik && G.mik.offen && !G.laeuft) verbinden(); });
@@ -74,6 +80,7 @@ const G = {
   protFrames: [],        // nur fürs Protokoll: Pegel und Tonhöhe der Messpunkte einer Übung
 };
 globalThis.VKG = G;        // zum Nachsehen in der Browser-Konsole (und für die Bildschirmfotos: VKG.lagenZeigen)
+Object.assign(G, { erkennung, waechter });
 const stimm = () => cfg.uebung === "stimmlage";
 const tol = () => (stimm() ? MESS.tol : GENAU[cfg.genau] || GENAU.normal);
 const zahl = (x) => x.toLocaleString("de-AT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -360,8 +367,9 @@ function stoppen(text) {
       `Erkennung ${erkennung.weg}, größter Rückstand ${Math.round(erkennung.spitze() * 1000)} ms`);
     const punkte = G.protFrames, ana = G.ana;
     erkennung.danach(() => { if (punkte.length) P.schreibe("gesang", messpunktStatistik(punkte, ana ? ana.tonGate : 0.002).text); });
+    P.schreibe("gesang", waechter.bericht());
   }
-  G.laeuft = false; G.phase = "aus"; G.anteil = 0;
+  G.laeuft = false; G.phase = "aus"; G.anteil = 0; G.gemessen = false;
   if (G.messung) { G.messung = null; G.ziel = null; }   // eine abgebrochene Messung ist verworfen, nichts wird gemerkt
   hilfAus();
   melden(text || STARTTEXT[cfg.uebung], text ? "ok" : "");
@@ -722,6 +730,7 @@ function melden(text, art = "") {
 }
 
 function knoepfe() {
+  zeigeLast();
   $("startBtn").textContent = G.laeuft ? "■ Stopp" : "▶ Start";
   $("weiterBtn").disabled = !G.laeuft;
   $("weiterBtn").textContent = stimm() ? (G.messung ? G.messung.knopfText : "Weiter") : reiheArt() ? "⏭ auslassen" : "⏭ nächster Ton";
@@ -876,12 +885,41 @@ function sicher(name, f, now) {
   }
 }
 
+// Laststufe: solange geübt wird, je Bild den Abstand zum vorigen und den Rückstand melden
+function lastMessen() {
+  if (!G.laeuft) return;
+  const jetzt = performance.now();
+  if (!G.gemessen) { G.gemessen = true; waechter.neustart(jetzt); }
+  if (document.hidden) { waechter.pause(); return; }
+  const w = waechter.bild(jetzt, erkennung.rueckstand);
+  if (w) P.schreibe("last", wechselText(w));
+  zeigeLast();
+}
+
+// Der Hinweis „Rechner ausgelastet“ in der Kopfleiste: nur bei „Nur das Nötigste“, nur solange geübt wird
+function zeigeLast() {
+  const an = waechter.stufe === NOETIG && (G.laeuft || waechter.fest !== null), el = $("lastHinweis");
+  if (el.hidden !== an) return;
+  el.hidden = !an;
+  el.parentElement.classList.toggle("last", an);
+}
+
+// Die Kurve ist am ausgelasteten Rechner seltener dran
+let kurveZuletzt = 0;
+function kurveFaellig() {
+  const jetzt = performance.now();
+  if (G.laeuft && jetzt - kurveZuletzt < KURVE_MS[waechter.stufe]) return false;
+  kurveZuletzt = jetzt;
+  return true;
+}
+
 function bild() {
   requestAnimationFrame(bild);
   const now = SY.ctx ? SY.ctx.currentTime : performance.now() / 1000;
+  sicher("last", lastMessen, now);
   sicher("takt", takt, now);
   sicher("texte", texte, now);
-  sicher("kurve", kurve, now);
+  if (kurveFaellig()) sicher("kurve", kurve, now);
   sicher("mikAnzeige", mikAnzeige, now);
 }
 

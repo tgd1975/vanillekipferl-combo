@@ -6,31 +6,34 @@
 // Jeder Notenkopf/Pause/Taktstrich im SVG trägt data-t (Zeit) und data-sys (Startzeit seiner Notenzeile);
 // daraus werden Strich- und Streifenposition interpoliert.
 
-import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=5005bb68";
-import { Erkennerdienst } from "../js/erkenner.js?v=5005bb68";
-import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=5005bb68";
-import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=5005bb68";
-import { mikroCheck } from "../js/mikrocheck.js?v=5005bb68";
-import { wachHalter } from "../js/wach.js?v=5005bb68";
-import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=5005bb68";
-import { stimmgeraet } from "../js/stimmgeraet.js?v=5005bb68";
-import * as A from "../js/abzeichen.js?v=5005bb68";
-import * as K from "../js/kurs.js?v=5005bb68";
-import * as TP from "../js/tempi.js?v=5005bb68";
-import { tempoWahl } from "./tempowahl.js?v=5005bb68";
-import * as WD from "../js/wiedergabe.js?v=5005bb68";
+import { rangeFor, median, kammerton, KAMMERTOENE, setzeKammerton } from "../js/erkennung.js?v=c237b930";
+import { Erkennerdienst } from "../js/erkenner.js?v=c237b930";
+import { Lastwaechter, wechselText, auswertenBis, rollen, NOETIG } from "../js/lastwaechter.js?v=c237b930";
+import { NACHLAUF, offen, nachholen } from "../js/nachlauf.js?v=c237b930";
+import { echteBereiche, ersetzeBereich, merkForm, wiederAuswerten } from "../js/aufnahme.js?v=c237b930";
+import { bewerte, zielNoten, luecken, sterne, noteName, rauschdeckel, flussFuer, akkordeFuer, versatzText, bisZumEndeGehoert } from "../js/bewertung.js?v=c237b930";
+import { Mikro, einstellungen, fehlerText, gemerkteKennung, standardVerzoegerung, wav } from "../js/mikro.js?v=c237b930";
+import { mikroCheck } from "../js/mikrocheck.js?v=c237b930";
+import { wachHalter } from "../js/wach.js?v=c237b930";
+import { protokoll as P, seitenStempel, knopfAnbinden, KNOPF_TEXT, dB, messpunktStatistik, rohStatistik, urteilSumme, pausenZeile, versatzZeile, fehltZeilen, spurZeilen, schwellenZeilen, schwelleBei, SPUR_LEGENDE, wiedergabeZeile } from "../js/protokoll.js?v=c237b930";
+import { stimmgeraet } from "../js/stimmgeraet.js?v=c237b930";
+import * as A from "../js/abzeichen.js?v=c237b930";
+import * as K from "../js/kurs.js?v=c237b930";
+import * as TP from "../js/tempi.js?v=c237b930";
+import { tempoWahl } from "./tempowahl.js?v=c237b930";
+import * as WD from "../js/wiedergabe.js?v=c237b930";
 import { Tonpuffer } from "../js/tonpuffer.js";
-import * as ST from "./streifen.js?v=5005bb68";
-import * as U from "../js/uebung.js?v=5005bb68";
-import { pedalAnbinden } from "../js/pedalanzeige.js?v=5005bb68";
-import * as L from "../js/liste.js?v=5005bb68";
-import * as S from "../js/schutz.js?v=5005bb68";
-import { abfrage } from "../js/schutzabfrage.js?v=5005bb68";
-import { lageAus, zeigeLage } from "../js/hals.js?v=5005bb68";
-import { lageName } from "../js/griffbrett.js?v=5005bb68";
-import { griffhilfe } from "./griffhilfe.js?v=5005bb68";
-import { gehoerterTon } from "./gehoert.js?v=5005bb68";
-import { trainerKlingt } from "../js/tonanzeige.js?v=5005bb68";
+import * as ST from "./streifen.js?v=c237b930";
+import * as U from "../js/uebung.js?v=c237b930";
+import { pedalAnbinden } from "../js/pedalanzeige.js?v=c237b930";
+import * as L from "../js/liste.js?v=c237b930";
+import * as S from "../js/schutz.js?v=c237b930";
+import { abfrage } from "../js/schutzabfrage.js?v=c237b930";
+import { lageAus, zeigeLage } from "../js/hals.js?v=c237b930";
+import { lageName } from "../js/griffbrett.js?v=c237b930";
+import { griffhilfe } from "./griffhilfe.js?v=c237b930";
+import { gehoerterTon } from "./gehoert.js?v=c237b930";
+import { trainerKlingt } from "../js/tonanzeige.js?v=c237b930";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -74,6 +77,12 @@ const erkennung = new Erkennerdienst({ log: (t) => P.schreibe("erkennung", t) })
 // Nach Aussetzern bekommt der nächste Durchgang einen größeren Tonpuffer; was der später klingt, rechnen Strich und Wertung ein
 const puffer = new Tonpuffer(SY, { log: (t) => P.schreibe("uebung", t), darf: () => !V.lauf });
 V.puffer = puffer;   // zum Nachsehen und Messen
+// Am ausgelasteten Rechner spart die Seite bei Anzeige und Zeitpunkt, nie bei der Wertung (js/lastwaechter.js);
+// ?laststufe=1|2 hält eine Stufe fest (zum Ausprobieren und Messen)
+const lastFest = new URLSearchParams(location.search).get("laststufe");
+const waechter = new Lastwaechter({ fest: ["0", "1", "2"].includes(lastFest) ? +lastFest : null });
+document.addEventListener("visibilitychange", () => waechter.pause());
+Object.assign(V, { erkennung, waechter });   // zum Nachsehen und Messen
 // Wer die Seite verlässt, während „wird ausgewertet …“ steht, soll Sterne und Streifen nicht verlieren
 addEventListener("pagehide", () => erkennung.sofort());
 addEventListener("pagehide", () => startAbbrechen());   // ein wartender Start soll nicht erst beim Zurückkommen beginnen
@@ -215,6 +224,7 @@ async function init() {
     setInterval(ampel, 250);
   }
   await loadSheet();
+  zeigeLast();   // nur mit ?laststufe=2 gleich zu sehen
 }
 
 // ------------------------------------------------------------------ Blatt
@@ -459,12 +469,12 @@ function drawCursor(force) {
     // im Lauf steht die Zeile samt Akkorden und Text oben (wie beim Vorblättern); sonst (Klick, Strich setzen) wie bisher am Strich
     const ziel = V.lauf ? r.top + (zeilenOben(s) - Math.min(s.lane ? s.lane.top : Infinity, s.top)) * seitenBreite(s.el) : r.top;
     // im Lauf ist zu dieser Zeile schon vorher gescrollt worden (vorBlaettern): je Zeile genau ein Sprung
-    if (!(neu && L && L.vorKey === sk) && (!visible || (V.lauf && neu))) window.scrollTo({ top: window.scrollY + ziel - oben - ZEILE_RAND, behavior: force ? "auto" : "smooth" });
+    if (!(neu && L && L.vorKey === sk) && (!visible || (V.lauf && neu))) window.scrollTo({ top: window.scrollY + ziel - oben - ZEILE_RAND, behavior: force ? "auto" : rollen(waechter.stufe) });
   }
   if (L && V.folgen && !force) vorBlaettern(s, L, box);
   if (V.breit && V.folgen && !(L && L.vorVon === sk)) {   // nach dem Vorblättern gehört das seitliche Scrollen der nächsten Zeile
     if (neu || force) cx = c.getBoundingClientRect().left - box.getBoundingClientRect().left;   // nach dem Zeilenwechsel genau messen
-    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: WD.blattSeitlich(box.scrollLeft, cx, box.clientWidth), behavior: V.lauf ? "smooth" : "auto" });
+    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: WD.blattSeitlich(box.scrollLeft, cx, box.clientWidth), behavior: V.lauf ? rollen(waechter.stufe) : "auto" });
   }
   V.lastSys = s;
 }
@@ -479,10 +489,10 @@ function vorBlaettern(s, L, box) {
   const pr = nx.el.getBoundingClientRect(), Wn = seitenBreite(nx.el);
   const rTop = pr.top + (zeilenOben(nx) - 0.008) * Wn;
   const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
-  window.scrollTo({ top: WD.blattOben(window.scrollY, rTop, oben, ZEILE_RAND), behavior: "smooth" });
+  window.scrollTo({ top: WD.blattOben(window.scrollY, rTop, oben, ZEILE_RAND), behavior: rollen(waechter.stufe) });
   if (V.breit) {
     const cx = pr.left + (xAt(nx, nx.t0) || 0) * Wn - 1.5 - box.getBoundingClientRect().left;
-    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: WD.blattSeitlich(box.scrollLeft, cx, box.clientWidth), behavior: "smooth" });
+    if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: WD.blattSeitlich(box.scrollLeft, cx, box.clientWidth), behavior: rollen(waechter.stufe) });
   }
 }
 
@@ -521,7 +531,7 @@ function zeigeGespielt(L, pos, nr) {
     const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
     const unten = window.innerHeight - (LEISTE_UNTEN.matches ? document.querySelector(".randleiste").offsetHeight : 0);
     if (top >= oben && bot <= unten) return;
-    window.scrollBy({ top: Math.min(bot - unten + ZEILE_RAND, top - oben - ZEILE_RAND), behavior: "smooth" });
+    window.scrollBy({ top: Math.min(bot - unten + ZEILE_RAND, top - oben - ZEILE_RAND), behavior: rollen(waechter.stufe) });
   }));
 }
 
@@ -1063,18 +1073,45 @@ function nachplanen(L) {
 // `lat`: wer viele Messpunkte umrechnet, holt die Verzögerung einmal vorab – sie gilt dann für alle gleich
 const songZeit = (L, sec, lat = latenz(L)) => L.from + (sec - lat - L.T0) / L.spw;
 
-// Beim Aufnehmen hört das Mikrofon nach dem Ende bis zu NACHLAUF Sekunden weiter, solange noch etwas offen ist: wer zu spät
-// kommt (oder wessen Verzögerung nicht stimmt), soll auch beim letzten Ton „zu spät“ lesen, nicht „fehlt“. Offen ist nichts
-// mehr, wenn die Messpunkte bis ans Ende da sind (sie hinken um die Verzögerung nach, sonst bliebe eine Pause am Ende „nicht
-// gewertet“), die Aufnahme nicht verschoben bewertet wird und jede Note der letzten Sekunde ihren Ton hat.
-const NACHLAUF = 1;   // Sekunden
+// Wann nach dem Ende einer Aufnahme Schluss ist (Nachlauf), steht in js/nachlauf.js
 const letzterMesspunkt = (L, lat) => L.frames.length ? songZeit(L, L.frames[L.frames.length - 1].tl, lat) : -Infinity;
-const gehoert = (L) => bisZumEndeGehoert(L.stand, letzterMesspunkt(L), L.to, L.spw);
-const offen = (L) => !gehoert(L) || L.stand.verschoben !== 0 ||
-  L.stand.noten.some((x) => x.n.t + x.n.d > L.to - 1 / L.spw && (x.urteil === "fehlt" || x.ton === "falsch"));
+
+// Bei „Nur das Nötigste“ kommt die Rückmeldung am Zeilenende: bis hierher sind die Töne der letzten Notenzeile gehört
+// (ohne Notenzeilen, auf der Schüttelei-Karte, bis zum letzten Taktstrich)
+function zeileBis(L) {
+  const da = Math.min(letzterMesspunkt(L), L.to);
+  if (!V.systems.length) { const t = U.taktGrenze(V.song, taktNr(da)); return t > L.from && t <= da ? t : null; }
+  let bis = null;
+  for (const s of V.systems) if (s.t1 > L.from + 1e-6 && s.t1 <= da) bis = s.t1;
+  return bis;
+}
+
+// Laststufe: je Bild eines Laufs den Abstand zum vorigen und den Rückstand melden
+function lastMessen(L) {
+  const jetzt = performance.now();
+  if (!L.gemessen) {   // der nächste Durchgang einer Schleife: nur die Zeit je Stufe beginnt neu, kein neuer Anlauf
+    L.gemessen = true;
+    if (L.weiter) waechter.zeitNeu(); else waechter.neustart(jetzt);
+  }
+  if (document.hidden) waechter.pause();
+  else {
+    const w = waechter.bild(jetzt, erkennung.rueckstand);
+    if (w) P.schreibe("last", wechselText(w));
+  }
+  zeigeLast();
+}
+
+// Der Hinweis „Rechner ausgelastet“ in der Kopfleiste: nur bei „Nur das Nötigste“, nur solange etwas läuft
+function zeigeLast() {
+  const an = waechter.stufe === NOETIG && (!!V.lauf || waechter.fest !== null), el = $("lastHinweis");
+  if (el.hidden !== an) return;
+  el.hidden = !an;
+  $("kopfTitel").classList.toggle("last", an);
+}
 
 function frame() {
   const L = V.lauf; if (!L) return;
+  lastMessen(L);
   WD.bildGezaehlt(L, performance.now(), document.hidden);
   const ctx = SY.ctx, out = puffer.ausgabe(L.ton);
   const p = L.from + (ctx.currentTime - out - L.T0) / L.spw;
@@ -1086,13 +1123,15 @@ function frame() {
   } else if (!ez.hidden) ez.hidden = true;
   V.pos = clamp(p, L.from, L.to);
   drawCursor();
-  if (L.art === "rec" && performance.now() - L.lastEval > L.takt) live(L, Math.min(p, L.to));
+  if (L.art === "rec") {   // wie oft, hängt an der Laststufe; ab dem Ende des Laufs immer wie bei „Voll“
+    const stufe = waechter.stufe, bis = auswertenBis({ stufe, vorbei: p >= L.to, seit: performance.now() - L.lastEval, takt: L.takt, bis: Math.min(p, L.to),
+      zeileBis: stufe === NOETIG && p < L.to ? zeileBis(L) : null, gezeigtBis: L.standBis });
+    if (bis !== null) live(L, bis);
+  }
   if (L.art === "rec" && V.ana && performance.now() - L.schwelleZeit >= 1000) { L.schwelleZeit = performance.now(); L.schwelle.push({ t: SY.ctx.currentTime, noise: V.ana.noise, tonGate: V.ana.tonGate }); }   // nur lesen, fürs Protokoll
   const vorbei = p >= L.to + 0.01;
-  // einmal bis ganz ans Ende gewertet – und noch einmal, wenn seither die Messpunkte bis ans Ende gekommen sind (aus dem Worker
-  // kommen sie stoßweise): sonst schlösse der Nachlauf nach einem Stand, der den Schluss noch nicht kennt
-  if (vorbei && L.art === "rec" && (!(L.standBis >= L.to - 1e-9) || (gehoert(L) && !bisZumEndeGehoert(L.stand, L.standLetzter, L.to, L.spw)))) live(L, L.to);
-  const wartet = vorbei && L.art === "rec" && p < L.to + NACHLAUF / L.spw && offen(L);
+  if (vorbei && L.art === "rec" && nachholen(L.stand, L.standBis, L.standLetzter, letzterMesspunkt(L), L.to, L.spw)) live(L, L.to);
+  const wartet = vorbei && L.art === "rec" && p < L.to + NACHLAUF / L.spw && offen(L.stand, letzterMesspunkt(L), L.to, L.spw);
   if (wartet && !L.nachlauf) { L.nachlauf = true; knoepfe(); }   // für die Spielenden ist Schluss: der Knopf zeigt „Aufnehmen“
   if (vorbei && !wartet && (L.art === "rec" || p >= L.to + Math.max(0.01, L.nach / L.spw))) {
     endeLog(L, "regulär zu Ende");
@@ -1102,6 +1141,7 @@ function frame() {
     if (V.wiederholen && V.bereich) {
       stopAudio(L);
       planen(L.art, V.bereich.from, V.bereich.to);
+      V.lauf.weiter = true;   // ohne Pause: der Lastwächter misst durch (lastMessen)
       if (L.art === "rec") ST.blasenWeg(V.systems);
       requestAnimationFrame(frame);
       return;
@@ -1165,6 +1205,7 @@ function abbrechen() {
 }
 
 function knoepfe() {
+  zeigeLast();
   const L = V.lauf, spielt = (L ? L.art : wartend) === "play";
   const nimmtAuf = L ? L.art === "rec" && !L.nachlauf : wartend === "rec";
   $("playBtn").classList.toggle("an", spielt);
@@ -1205,10 +1246,7 @@ function auswerten(L, bis, live = false) {
   // Bereich dieser Aufnahme ersetzen, der Rest bleibt stehen
   const A = V.aufn;
   const inL = (t) => t >= L.from - 1e-6 && t < L.to - 1e-6;
-  for (const i of [...A.urteile.keys()]) if (inL(V.part.notes[i].t)) A.urteile.delete(i);
-  for (const x of r.noten) A.urteile.set(V.part.notes.indexOf(x.n), { urteil: x.urteil, stufe: x.stufe, zeichen: x.zeichen, hinweis: x.hinweis, dt: x.dt, cents: x.cents,
-    gewicht: x.punkte.ton === null ? x.punkte.zeit : (2 * x.punkte.zeit + x.punkte.ton) / 3 });
-  A.pausen = A.pausen.filter((q) => q.bis <= L.from + 1e-6 || q.von >= L.to - 1e-6).concat(r.pausen).sort((a, b) => a.von - b.von);
+  ersetzeBereich(A, V.part.notes, r, { from: L.from, to: L.to, bis });
   const env = L.frames.map((f) => ({ st: zuSong(f.tl), rms: f.rms })).filter((p) => p.st >= L.from && p.st < Math.min(bis, L.to));
   A.env = A.env.filter((p) => !inL(p.st)).concat(env).sort((a, b) => a.st - b.st);
   if (V.part.kind === "voice") {
@@ -1229,7 +1267,6 @@ function auswerten(L, bis, live = false) {
     });
     A.linie = A.linie.filter((p) => !inL(p.st)).concat(neu).sort((a, b) => a.st - b.st);
   }
-  A.bereiche = A.bereiche.filter(([a, b]) => b <= L.from + 1e-6 || a >= L.to - 1e-6).concat([[L.from, Math.min(bis, L.to)]]);
   // live nur die Zeilen der Aufnahme bis jetzt neu zeichnen (beim ersten Mal alle: alter Stand im Bereich verschwindet)
   zeichneAlle(bis, live && L.gezeichnet ? { from: L.from, bis } : null);
   if (live) L.gezeichnet = true;
@@ -1280,7 +1317,7 @@ function abschliessen(L, lage, roh) {
   speichereAufnahme();
   if (roh) { roh.rechne = rechne; roh.nach = L.nachlauf ? clamp((letzterMesspunkt(L) - L.to) * L.spw, 0, NACHLAUF) : 0; }
   const laeuft = V.lauf && V.lauf !== L && V.lauf.art === "rec" ? V.lauf : null;   // (beim Ende in frame() läuft L noch)
-  if (laeuft) { laeuft.gezeichnet = false; laeuft.lastEval = 0; }   // schon die nächste: ihr Streifen wird neu gezeichnet
+  if (laeuft) wiederAuswerten(laeuft);   // schon die nächste: ihr Streifen wird neu gewertet und gezeichnet
   else blasen(L);
   zusammenfassung(r, L, lage);
 }
@@ -1324,6 +1361,7 @@ function endeLog2(L, wie) {
     `Kosten der Live-Auswertung ${L.kosten == null ? "–" : `${L.kosten.toFixed(1)} ms`}, Takt der Live-Auswertung ${Math.round(L.takt)} ms, ` +
     `Erkennung ${erkennung.weg}, größter Rückstand ${Math.round(erkennung.spitze() * 1000)} ms`);
   P.schreibe("uebung", wiedergabeZeile(L, SY.ctx, L.ausgabe0));
+  P.schreibe("uebung", waechter.bericht());
 }
 
 // Am Ende einer Aufnahme: alles zum Nachrechnen, Messpunkte, fehlende Noten, Pegel-/Tonspur (Konzept: nur lesen, nichts ändern)
@@ -1448,9 +1486,7 @@ function abzeichenPruefen(melden) {
 // Urteile (ohne Ton) je Stimme merken – beim nächsten Öffnen steht der Streifen wieder da
 const aufnKey = () => `vk.aufn.${V.song.id}.${V.part.id}`;
 function speichereAufnahme() {
-  const u = {}; for (const [i, r] of V.aufn.urteile) u[i] = [r.stufe, r.zeichen, r.hinweis];
-  const p = V.aufn.pausen.map((q) => [q.von, q.bis, q.stufe, q.zeichen, q.hinweis]);
-  try { localStorage.setItem(aufnKey(), JSON.stringify({ u, b: V.aufn.bereiche, p })); } catch { /* egal */ }
+  try { localStorage.setItem(aufnKey(), JSON.stringify(merkForm(V.aufn))); } catch { /* egal */ }
 }
 function ladeAufnahme() {
   if (!V.part) return;
@@ -1458,7 +1494,7 @@ function ladeAufnahme() {
     const x = JSON.parse(localStorage.getItem(aufnKey()));
     if (!x) return;
     for (const [i, [stufe, zeichen, hinweisText]] of Object.entries(x.u)) V.aufn.urteile.set(+i, { stufe, zeichen, hinweis: hinweisText });
-    V.aufn.bereiche = x.b || [];
+    V.aufn.bereiche = echteBereiche(x.b);
     // Pausen gibt es erst seit dem zweiten Stand: ältere Einträge haben keine
     V.aufn.pausen = (x.p || []).map(([von, bis, stufe, zeichen, hinweisText]) => ({ von, bis, stufe, zeichen, hinweis: hinweisText }));
   } catch { /* egal */ }

@@ -1,8 +1,8 @@
 // Mikrofon: Gerät öffnen (Rohsignal, gewähltes Gerät), Abtastwerte per Audio-Worklet mit Zeitstempel,
 // Fehler in Worten, gemerkte Einstellungen aus dem Mikro-Check. Konzept Abschnitt 6.2.
-import { rms, peak, isDigitalSilence, Uhrabgleich, KLICK } from "./erkennung.js?v=5005bb68";
-import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=5005bb68";
-import { darfMerken, oeffnenKennung } from "./mikroinfo.js?v=5005bb68";
+import { rms, peak, isDigitalSilence, Uhrabgleich, KLICK } from "./erkennung.js?v=c237b930";
+import { protokoll as P, Blockstatistik, LUECKE_MS, SAMMEL_MS } from "./protokoll.js?v=c237b930";
+import { darfMerken, oeffnenKennung } from "./mikroinfo.js?v=c237b930";
 
 const KEY = "vk.mikro";
 export const einstellungen = {
@@ -107,7 +107,7 @@ const aufhoeren = (node) => { if (node.port) { try { node.port.postMessage({ end
 const geloggt = new WeakSet();   // Fehler, die open() schon ins Protokoll geschrieben hat
 async function worklet(ctx) {
   if (ctx._vkWorklet || !(ctx.audioWorklet && window.AudioWorkletNode)) return;
-  await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=5005bb68", import.meta.url)); ctx._vkWorklet = true;
+  await ctx.audioWorklet.addModule(new URL("./mikro-worklet.js?v=c237b930", import.meta.url)); ctx._vkWorklet = true;
 }
 // resume() wartet ohne Fingertipp in manchen Browsern ewig: nach 1,5 s nicht mehr warten
 const fortsetzenKurz = (c) => Promise.race([c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);

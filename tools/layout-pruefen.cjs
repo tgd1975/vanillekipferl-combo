@@ -343,11 +343,13 @@ const SEITEN = [
     vorher: async (p) => { await p.click("#ampel"); await p.click("dialog.mc [data-a=ein]"); await p.waitForSelector("dialog.mc [data-a=weiter]"); await p.waitForTimeout(500); } },
   { name: "Übung sopran · nach der Aufnahme", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: nachAufnahme(false), nachAufnahme: true },
   { name: "Übung sopran · nach der Aufnahme, mittendrin gestoppt", url: `${SN}&part=sopran`, warte: "#pages svg", vorher: nachAufnahme(true), nachAufnahme: true },
+  { name: "Übung sopran · Rechner ausgelastet", url: `${SN}&part=sopran&laststufe=2`, warte: "#pages svg", zeilen: true },
   { name: "Übung gitarre", url: `${SN}&part=gitarre`, warte: "#pages svg" },
   { name: "Übung schuettelei", url: `${SN}&part=schuettelei`, warte: "#pages iframe", schuettelei: true },
   { name: "Übung ohne Stimme", url: SN, warte: "#pages svg" },
   { name: "Übung ohne Stimme · Popup Mehr", url: SN, warte: "#pages svg", vorher: klick("#mehrBtn") },
   { name: "Gesang Zufall", url: "/docs/gesang/", warte: "#startBtn", gesang: true },
+  { name: "Gesang Zufall · Rechner ausgelastet", url: "/docs/gesang/?laststufe=2", warte: "#startBtn", gesang: true },
   { name: "Gesang Sequenz", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("sequenz") },
   { name: "Gesang Lied", url: "/docs/gesang/", warte: "#startBtn", gesang: true, vorher: uebung("lied") },
   { name: "Gesang Lied (von der Übungsseite, Teil)", url: "/docs/gesang/?song=stille-nacht&part=alt1&von=7&bis=9", warte: "#startBtn", gesang: true },
@@ -690,7 +692,7 @@ function messen(MIN) {
     const cs = getComputedStyle(t), zeile = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.15;
     m.titelZeilen = Math.round(t.getBoundingClientRect().height / zeile * 10) / 10;
     m.titelAbgeschnitten = t.scrollWidth > t.clientWidth + 1;
-    m.titelSichtbar = [...t.childNodes].map((n) => n.nodeType === 3 ? n.textContent : (getComputedStyle(n).position === "absolute" ? "" : " " + n.textContent)).join("").trim();
+    m.titelSichtbar = [...t.childNodes].map((n) => n.nodeType === 3 ? n.textContent : (getComputedStyle(n).position === "absolute" || getComputedStyle(n).display === "none" ? "" : " " + n.textContent)).join("").trim();
   }
   const start = rect("#startBtn"); if (start) m.startImBild = start.bottom <= H && start.top >= 0 ? `ja (unten ${Math.round(start.bottom)}px)` : `nein (${Math.round(start.top)}–${Math.round(start.bottom)}px von ${H})`;
   const kurve = rect("#kurve"); if (kurve) m.kurveImBild = kurve.bottom <= H ? `ganz (unten ${Math.round(kurve.bottom)}px)` : `nein (bis ${Math.round(kurve.bottom)}px von ${H})`;

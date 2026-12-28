@@ -367,6 +367,8 @@ Reihenfolge links nach rechts:
 2. **Titel in einer Zeile** (`.kopf-titel`): der Name („Sopran“, „Gesangstrainer“, „Handbuch“), ab 600px Breite daneben klein
    (`<small>`, .8rem, 75 % Deckkraft) das Stück bzw. der Untertitel; am Handy steht es nur im Tooltip (`title`) und für Vorleser.
    Ein zu langer Name wird mit „…“ gekürzt, nie umgebrochen;
+   Ist der Rechner ausgelastet (Übung und Gesang, `.last-hinweis`), steht dort klein in Akzent hell „Rechner ausgelastet“ – ab 600px
+   anstelle des Untertitels, am Handy und quer unter dem Namen (bei Bedarf zweizeilig); die Leiste bleibt gleich hoch;
 3. **?** (`.hilfe`): öffnet das passende Handbuch-Kapitel in neuem Tab – Übung `ueben.html`, Gesang `gesang.html`, Startseite
    der Überblick; im Handbuch selbst entfällt es;
 4. **Hell/Dunkel** (`.thema-kopf`): am Rechner mit Wort, am Handy nur ☾/☀;

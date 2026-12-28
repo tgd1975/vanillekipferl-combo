@@ -1,6 +1,6 @@
 # Konzept: Trainer bei ausgelastetem Rechner
 
-Stand: 2026-12-28 · Status: **in Umsetzung (Stufe 1 und 3 von 3 umgesetzt)** · betrifft `docs/viewer/`, `docs/gesang/`, `docs/js/`
+Stand: 2026-12-28 · Status: **alle 3 Stufen umgesetzt** · betrifft `docs/viewer/`, `docs/gesang/`, `docs/js/`
 (`erkennung.js`, `mikro.js`, `synth.js`, `wiedergabe.js`, neue Module), `docs/handbuch/`, `tests/`
 
 ## 1 Ziel
@@ -105,6 +105,64 @@ Entschieden am 2026-12-27 (im Chat). Offen ist nichts.
   Der Zweig zeichnet 2 bis 4 Mal so viele Bilder wie `main`, rund drei Viertel der leeren Seite (der Wert der leeren Seite in
   Durchgang 1 ist ein Ausreißer mit einer Lücke von 1,6 s). Größter Rückstand der Erkennung: 171, 320 und 363 ms.
 
+### Umgesetzt am 2026-12-28: Stufe 2 (Lastwächter)
+
+- **Wo:** `docs/js/lastwaechter.js` – die Regel (Klasse `Lastwaechter`) und was eine Stufe spart, ohne Browser; benutzt von
+  der Übungsseite und vom Gesangstrainer. Der Nachlauf der Übungsseite steht jetzt ohne Browser in `docs/js/nachlauf.js`.
+  Was eine Auswertung in den Stand der Aufnahme schreibt und was davon gemerkt wird, steht in `docs/js/aufnahme.js`.
+  Test `tests/lastwaechter.test.mjs`.
+- **Eingestellte Zahlen** (`GRENZEN`, an Spuren unter Volllast in Firefox nachgespielt):
+  - Ruckler: Abstand zweier Bilder über 40 ms **und** über dem 2,2-Fachen des Takts des Bildschirms (zehntes Perzentil der
+    letzten 120 Abstände, höchstens 34 ms) – ein 30- oder 50-Hz-Bildschirm ist keine Last. Schneller gilt der Takt gleich,
+    länger wird er nur bei „Voll“ aus einem Fenster ohne Ruckler: Gleichmäßige Langsamkeit wird nicht als Takt gelernt.
+    Grenze: Ein Bildschirm unter 25 Hz (Abstände über 40 ms) gälte dauernd als Last.
+  - Fenster von 500 ms: eng ab 2 Rucklern oder wenn der Rückstand der Erkennung in der Hälfte seiner Bilder über 150 ms liegt;
+    eng auch, wenn die Ruckler mehr als die Hälfte seiner Zeit ausmachen (sehr langsame Bilder, je Fenster nur eines);
+    2 enge Fenster in Folge (rund 1 s) → eine Stufe hinunter. Ein einzelner Hänger macht höchstens ein Fenster eng.
+  - Nach einem Wechsel zählt 1,5 s nichts, ebenso nach Start und Rückkehr; eine Lücke über 2 s ist keine Last.
+  - Hinauf nach 10 s ohne Ruckler (ein Fenster mit einem Ruckler zählt nicht mit, setzt aber nicht zurück), eine Stufe auf
+    einmal. Ein einzelner langer Hänger setzt das Warten nicht zurück. Geht es binnen 15 s nach einem Hinauf wieder
+    hinunter, verdoppelt sich die Wartezeit (höchstens 60 s), bis ein Hinauf 15 s gehalten hat: kein Hin und Her.
+  - Schleife: Der nächste Durchgang misst ohne neuen Anlauf weiter, nur die Zeit je Stufe beginnt neu.
+  - Zwischen zwei Läufen bleibt die Stufe; nach mehr als 30 s ohne Messung beginnt es wieder bei „Voll“.
+- **Was die Stufen sparen:**
+  - Sparsam: während der Aufnahme höchstens einmal je Sekunde ausgewertet (Farben, Pausen, Tonkurve), das Blatt springt
+    beim Blättern, statt zu gleiten. Gesangstrainer: Kurve höchstens alle 50 ms.
+  - Nur das Nötigste: ausgewertet erst, wenn eine Notenzeile ganz gehört ist (Schüttelei-Karte: je Takt); dazu der Hinweis
+    „Rechner ausgelastet“. Gesangstrainer: Kurve höchstens alle 160 ms. Tonanzeige, Rückmeldung in Worten und „Gehörter
+    Ton“ laufen in jeder Stufe wie bisher.
+  - Die erste Auswertung eines Laufs kommt in jeder Stufe sofort: Sie räumt den alten Stand in seinem Bereich weg, auch
+    wenn gleich wieder gestoppt wird. Ebenso, wenn die Wertung der vorigen Aufnahme erst im nächsten Lauf kommt.
+  - Sobald der Lauf am Ende ist, auch im Nachlauf, wird wie bei „Voll“ ausgewertet. Erkennung, `REGELN` und Schwellen sind
+    unverändert; der Test stellt für Sopran und Gitarre Läufe in allen drei Stufen nach (auch mit Nachlauf): gleiche Urteile,
+    gleiches Ergebnis. Er stoppt auch mittendrin und vergleicht den gemerkten Stand.
+- **Mitgenommen:** Beim Einzählen wurden Bereiche ohne Länge gemerkt; sie entstehen nicht mehr und werden beim Laden
+  verworfen.
+- **Hinweis** (Annahmen, der Besitzer war nicht da): Wortlaut „Rechner ausgelastet“; in der Kopfleiste an der Stelle des
+  Untertitels, am Handy und quer klein unter dem Namen, bei Bedarf zweizeilig. Die Leiste bleibt gleich hoch, verdeckt wird
+  nichts. Er steht nur während Abspielen oder Aufnahme in „Nur das Nötigste“.
+- **Protokoll:** jeder Wechsel als Zeile „last“ mit Grund; am Ende jedes Laufs die Zeit je Stufe. `?laststufe=1` oder `=2`
+  in der Adresse hält eine Stufe fest (Ausprobieren, Messen).
+- **Was nichts brachte:** Seltener auswerten allein (mit weiter gleitendem Blatt) brachte nichts Messbares; es wirkt erst
+  zusammen mit dem Springen (weniger Lücken über 25 ms). Die Live-Auswertung kostet je Lauf zusammen nur 10 bis 65 ms.
+- **Messung in Firefox unter Volllast (2026-12-28):** wie bei Stufe 1 (`taskset -c 12-15`, 8 rechnende Prozesse, Browser ohne
+  Fenster, gefälschtes Mikrofon), `main` (mit Stufe 1) und Zweig gleichzeitig, je 4 Durchgänge mit wechselnder Reihenfolge,
+  nach 10 s Anlauf 10 s gemessen. Auf dem Rechner lief zugleich anderes, darum zweimal gemessen. Gemessen vor den
+  Nachbesserungen aus der Prüfung (Takt, enge Fenster nach Zeit, Wartezeit, Schleife); diese sind nur nachgestellt.
+
+  | Messung | `main`: Bilder je s / Lücken über 40 ms / über 50 ms | Zweig |
+  |---|---|---|
+  | Übungsseite, 1 | 51,4 / 27 / 12 | 54,4 / 15 / 9 |
+  | Übungsseite, 2 | 51,9 / 34 / 16 | 54,2 / 19 / 5 |
+  | Gesangstrainer, 1 | 54,4 / 14 / 7 | 55,2 / 11 / 3 |
+  | Gesangstrainer, 2 | 51,6 / 27 / 13 | 54,3 / 28 / 8 |
+
+  Der Gewinn ist viel kleiner als der von Stufe 1: etwas mehr Bilder, weniger lange Lücken (über 50 ms grob halbiert). Der
+  Lastwächter griff unter Last in beiden Seiten (meist „Sparsam“, im Gesangstrainer auch „Nur das Nötigste“). Bei mäßiger
+  Last sind die Ruckler nicht dicht, dann dauert es 3 bis 15 s bis zur ersten Stufe statt rund 1 s. Ohne die 8 Prozesse:
+  59,9 Bilder je s, immer „Voll“.
+- **Nicht gemessen:** Chrome, Handy, ein Fenster am Bildschirm statt ohne Fenster.
+
 ### Umgesetzt am 2026-12-28: Stufe 3 (Tonpuffer)
 
 - **Wo:** `docs/js/tonpuffer.js` (Regel und Umstellen), `synth.js` (`bauen`, `nimm`), `mikro.js` (`umziehen`),
@@ -155,6 +213,28 @@ Ton in einen stummen Null-Ausgang, dessen Mitschnitt die Aussetzer zeigt; auf de
 - **Gleiche Urteile:** Der Trainer hörte sich in Chrome selbst (Mitschnitt des Null-Ausgangs als Mikrofon), abwechselnd klein und
   groß: je zweimal 46 von 46, der Versatz unterscheidet sich um 7 bis 13 ms. Echter Weg hin und zurück 77–83 ms klein und
   428–437 ms groß; die Rechnung aus den Angaben des Browsers liegt um höchstens 20 ms daneben.
+
+**Firefox: Trainer weniger rechnen lassen?** (nur gemessen, nichts gebaut; „Stille Nacht“ ganz, alle drei Wege gleichzeitig auf
+4 Kernen mit 8 Lastprozessen und fremden Testläufen, 4 Durchgänge zu 28 s, Aussetzer am Mitschnitt je eines stummen
+Null-Ausgangs)
+
+| Weg | Aussetzer je Durchgang | gesamt |
+|---|---|---|
+| wie jetzt | 12 (235 ms) / 1 (11 ms) / 2 (21 ms) / 2 (21 ms) | 17 (288 ms) |
+| a) vorgerechnet (OfflineAudioContext), eine Quelle | 1 (96 ms) / 0 / 1 (11 ms) / 0 | 2 (107 ms) |
+| b) derselbe Ton als WAV in einem `<audio>`-Element | 0 / 0 / 0 / 0 | 0 |
+
+**Nicht entschieden, Annahme (afk):** a) und b) werden jetzt nicht gebaut.
+
+- **Warten vor dem Start:** Das ganze Stück vorzurechnen dauert ruhig 0,8 bis 1,5 s, unter Volllast 3 bis 8 s (vier Takte 0,2
+  bzw. 1,8 bis 3,9 s).
+- **Lautstärken im Lauf:** a) bräuchte je Gruppe einen Puffer (rund 6 MB je Puffer, Volllast 10 bis 15 s), bei b) geht das mit
+  einem Element gar nicht, und mehrere liefen gegeneinander versetzt.
+- **Geschätzte Zeit für die Wertung:** Gegen Web Audio kommt `<audio>` je Durchgang um 3 bis 56 ms später. Aus den Angaben der
+  Seite geschätzt liegt man im Median 23 bis 27 ms daneben (einzelne Proben 17 bis 38 ms); auf anderen Geräten unbekannt.
+- **Möglicher späterer Schritt**, falls Aussetzer in Firefox beim Üben wirklich stören: `<audio>` nur fürs Abspielen – dort wird
+  nichts gewertet, und die Ungenauigkeit fällt nicht ins Gewicht. Vorher ließe sich im Protokoll mitschreiben, ob sie dort
+  überhaupt vorkommen (`performance.now()` minus Audio-Uhr traf „wie jetzt“ auf 2 ms, die 96-ms-Lücke bei a) aber nicht).
 
 **Abweichungen und Grenzen:**
 
