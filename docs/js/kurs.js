@@ -1,11 +1,11 @@
 // Lernpfad: Schritte aus den Teilen des Lieds, Sterne und Stand je Gerät.
 // Konzept Abschnitt 4.5. Ein Schritt = Voreinstellung der Übungsseite (Bereich, Tempo, Spuren) + Ergebnis.
 
-import { sterne } from "./bewertung.js?v=2afdf495";
-import { bereichAnfang, taktGrenze } from "./uebung.js?v=2afdf495";
-import * as TP from "./tempi.js?v=2afdf495";
-import { lageAus } from "./hals.js?v=2afdf495";
-import { FOKUS_LAGEN, lageName } from "./griffbrett.js?v=2afdf495";
+import { sterne } from "./bewertung.js?v=ca9e9312";
+import { bereichAnfang, taktGrenze } from "./uebung.js?v=ca9e9312";
+import * as TP from "./tempi.js?v=ca9e9312";
+import { lageAus } from "./hals.js?v=ca9e9312";
+import { FOKUS_LAGEN, lageName } from "./griffbrett.js?v=ca9e9312";
 
 // ------------------------------------------------------------------ Lagenstücke
 // Heißen alle Stimmen eines Stücks `lage<n>` (die Lagenübungen: dieselben Noten in mehreren Lagen), gibt es für sie **einen**
