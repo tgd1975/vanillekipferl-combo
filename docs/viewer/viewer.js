@@ -434,6 +434,15 @@ function streifenZeigt(s) {
 const zeilenOben = (s) => Math.min(streifenZeigt(s) ? s.lane.top : Infinity, s.oben === undefined ? s.top : s.oben);
 // Abstand zur Oberkante des Fensters, bis zu dem die Zeile beim Blättern unter den Kopfbereich rückt
 const ZEILE_RAND = 12;
+// Wohin die Seite für die Zeile `s` rollt: ihre Oberkante (`zeileOben`, im Blatt) unter den Kopfbereich; reicht der Platz bis
+// zur unteren Leiste nicht, weiter, bis die Noten ganz zu sehen sind (WD.blattZeile). `notenOben`: was dabei nicht unter den Kopf darf
+function zeilenZiel(s, zeileOben = zeilenOben(s), notenOben = s.top) {
+  const r = s.el.getBoundingClientRect(), W = seitenBreite(s.el);
+  const kopfUnten = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
+  const leisteOben = window.innerHeight - (LEISTE_UNTEN.matches ? document.querySelector(".randleiste").offsetHeight : 0);
+  return WD.blattZeile(window.scrollY, { zeileOben: r.top + (zeileOben - 0.008) * W, notenOben: r.top + notenOben * W, notenUnten: r.top + s.bottom * W },
+    { kopfUnten, leisteOben }, ZEILE_RAND);
+}
 
 // Damit auch die letzten Zeilen ganz nach oben rücken können, bekommt das Blatt unten so viel Platz, wie dafür fehlt (gerechnet ohne
 // Streifen, dem ungünstigsten Fall: ohne ihn steht die Zeile am tiefsten im Blatt)
@@ -444,8 +453,7 @@ function platzUnten() {
   const s = V.systems[V.systems.length - 1];
   if (!s) { sp.style.height = "0px"; return; }
   const inhalt = document.documentElement.scrollHeight - GROSS;
-  const r = s.el.getBoundingClientRect();
-  const ziel = window.scrollY + r.top + ((s.oben === undefined ? s.top : s.oben) - 0.008) * seitenBreite(s.el) - document.querySelector(".kopfbereich").getBoundingClientRect().bottom - ZEILE_RAND;
+  const ziel = zeilenZiel(s, s.oben === undefined ? s.top : s.oben);
   sp.style.height = `${Math.max(0, Math.ceil(ziel + window.innerHeight - inhalt))}px`;
 }
 
@@ -527,7 +535,7 @@ function drawCursor(force) {
     // im Lauf steht die Zeile samt Akkorden und Text oben (wie beim Vorblättern); sonst (Klick, Strich setzen) wie bisher am Strich
     const ziel = V.lauf ? r.top + (zeilenOben(s) - Math.min(s.lane ? s.lane.top : Infinity, s.top)) * seitenBreite(s.el) : r.top;
     // im Lauf ist zu dieser Zeile schon vorher gescrollt worden (vorBlaettern): je Zeile genau ein Sprung
-    if (!(neu && L && L.vorKey === sk) && (!visible || (V.lauf && neu))) window.scrollTo({ top: window.scrollY + ziel - oben - ZEILE_RAND, behavior: force ? "auto" : rollen(waechter.stufe) });
+    if (!(neu && L && L.vorKey === sk) && (!visible || (V.lauf && neu))) window.scrollTo({ top: Math.max(window.scrollY + ziel - oben - ZEILE_RAND, zeilenZiel(s)), behavior: force ? "auto" : rollen(waechter.stufe) });
   }
   if (L && V.folgen && !force) vorBlaettern(s, L, box);
   if (V.breit && V.folgen && !(L && L.vorVon === sk)) {   // nach dem Vorblättern gehört das seitliche Scrollen der nächsten Zeile
@@ -545,9 +553,7 @@ function vorBlaettern(s, L, box) {
   if (!nx || L.vorKey === zeilenKey(nx)) return;
   L.vorKey = zeilenKey(nx); L.vorVon = zeilenKey(s);
   const pr = nx.el.getBoundingClientRect(), Wn = seitenBreite(nx.el);
-  const rTop = pr.top + (zeilenOben(nx) - 0.008) * Wn;
-  const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
-  window.scrollTo({ top: WD.blattOben(window.scrollY, rTop, oben, ZEILE_RAND), behavior: rollen(waechter.stufe) });
+  window.scrollTo({ top: zeilenZiel(nx), behavior: rollen(waechter.stufe) });
   if (V.breit) {
     const cx = pr.left + (xAt(nx, nx.t0) || 0) * Wn - 1.5 - box.getBoundingClientRect().left;
     if (cx < box.clientWidth * 0.15 || cx > box.clientWidth * 0.8) box.scrollTo({ left: WD.blattSeitlich(box.scrollLeft, cx, box.clientWidth), behavior: rollen(waechter.stufe) });
@@ -568,8 +574,7 @@ function zurZeile() {
 }
 function rolleZu(s) {
   const box = $("pages"), W = seitenBreite(s.el), pr = s.el.getBoundingClientRect();
-  const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
-  window.scrollTo({ top: WD.blattOben(window.scrollY, pr.top + (zeilenOben(s) - 0.008) * W, oben, ZEILE_RAND), behavior: "auto" });
+  window.scrollTo({ top: zeilenZiel(s), behavior: "auto" });
   V.breit = box.scrollWidth > box.clientWidth + 4;
   if (V.breit) box.scrollTo({ left: WD.blattSeitlich(box.scrollLeft, pr.left + xAt(s, V.pos) * W - 1.5 - box.getBoundingClientRect().left, box.clientWidth), behavior: "auto" });
 }
@@ -589,7 +594,10 @@ function zeigeGespielt(L, pos, nr) {
     const oben = document.querySelector(".kopfbereich").getBoundingClientRect().bottom;
     const unten = window.innerHeight - (LEISTE_UNTEN.matches ? document.querySelector(".randleiste").offsetHeight : 0);
     if (top >= oben && bot <= unten) return;
-    window.scrollBy({ top: Math.min(bot - unten + ZEILE_RAND, top - oben - ZEILE_RAND), behavior: rollen(waechter.stufe) });
+    // passen die Noten nicht unter den Kopf, gilt dasselbe Ziel wie beim Start (zeilenZiel) – nur darf die Rückmeldung im Streifen
+    // nicht unter den Kopf: hat beides keinen Platz, bleibt sie oben zu sehen
+    const amRand = window.scrollY + top - oben - ZEILE_RAND, tiefer = zeilenZiel(s, zeilenOben(s), streifenZeigt(s) ? Math.min(s.lane.top, s.top) : s.top);
+    window.scrollTo({ top: tiefer > amRand + 0.5 ? tiefer : Math.min(window.scrollY + bot - unten + ZEILE_RAND, amRand), behavior: rollen(waechter.stufe) });
   }));
 }
 
@@ -941,7 +949,8 @@ function pedalSeite() {
   // Aufnehmen bzw. Abspielen vom Anfang des Abschnitts; läuft es schon, von vorn (eine angefangene Aufnahme wird verworfen).
   // Läuft das andere (Abspielen statt Aufnehmen), endet es ohne Wertung.
   function neustart() {
-    if (tft.hoert()) { tft.zuruecksetzen(); return { aktion: "neustart", knopf: "recBtn" }; }   // „Ton für Ton“: sofort zur ersten Note
+    // „Ton für Ton“: sofort zur ersten Note. Ist das Mikrofon zu, hilft nur der normale Startweg unten – er öffnet es neu
+    if (tft.hoert() && V.mik && V.mik.offen) { tft.zuruecksetzen(); return { aktion: "neustart", knopf: "recBtn" }; }
     const art = pedalArt(), lief = (V.lauf ? V.lauf.art : wartend) === art;
     abbrechen();
     V.pos = V.bereich ? V.bereich.from : 0;
@@ -986,6 +995,7 @@ function mikroAnlegen() {
   V.mik.onEreignis(({ art }) => {
     wach.setze("mikro", V.mik.offen);
     if (art === "wieder") verbinden();   // neuer Strom, neue Abtastrate möglich: Erkennung neu verdrahten
+    tft.mikro(art);                      // „Ton für Ton“: Hinweis beim Ausfall, Ende beim Aufgeben
     if (art === "verloren" && V.lauf && V.lauf.art === "rec" && !nachlaufEnde("Mikrofon verloren im Nachlauf")) {
       // wie „Stopp“: bis zum angefangenen Takt werten, den Rest nicht still als verpasst zählen
       const z = $("zusammenfassung"); z.hidden = true; z.textContent = "";

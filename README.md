@@ -413,7 +413,8 @@ bessere Ergebnis, einmal) und bleiben liegen. Alte Adressen `part=lage<n>` öffn
 **Ton für Ton** (nur Lagenstücke, Schritte `lage<n>-tonfuerton`): Üben ohne Einzählen und ohne Tempo. Der Strich steht auf der
 erwarteten Note und springt erst beim richtigen Ton (mit Oktave) weiter; darüber steht, wie viele falsche Töne es bei dieser Note
 waren; nach der letzten Note folgt eine Zusammenfassung, und der Schritt ist geschafft (ohne Sterne, ohne Einfluss auf Abzeichen;
-die Schritte zählen nichts und sperren nichts). `docs/js/tonfuerton.js` ist der Kern ohne Browser (Messpunkte der Erkennung hinein,
+die Schritte sperren nichts, zählen aber bei „n von 13 Schritten“ mit). Fällt das Mikrofon aus, bleiben Stelle und Zähler stehen;
+gibt die Seite auf, endet das Zuhören mit einem Hinweis. `docs/js/tonfuerton.js` ist der Kern ohne Browser (Messpunkte der Erkennung hinein,
 Stelle und Zähler heraus, im Zweifel wird nicht gezählt; die eigenen Einstellungen der Erkennung stehen dort in `erkennerOptionen`
 und gelten nur in diesen Schritten), `docs/viewer/tonfuerton-seite.js` hängt ihn an die Übungsseite. „Protokoll kopieren“ nennt je
 Note den erwarteten Ton, die gehörten falschen und die Wartezeit. Welche Lage gegriffen wird, ist nicht zu hören. Tests

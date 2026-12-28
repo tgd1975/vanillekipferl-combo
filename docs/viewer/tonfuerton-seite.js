@@ -8,6 +8,8 @@ import { protokoll as P } from "../js/protokoll.js?v=ca9e9312";
 import * as U from "../js/uebung.js?v=ca9e9312";
 
 const NACHHALL = 0.6;   // s: so lange nach dem letzten Ton aus dem Lautsprecher zählt nichts
+export const AUSFALL = "Das Mikrofon ist ausgefallen und verbindet sich neu – Stelle und Zähler bleiben.";
+export const AUFGEGEBEN = "Das Mikrofon ist ausgefallen – „Ton für Ton“ ist beendet, nichts eingetragen. Mit ⏺ oder Pedal C neu anfangen.";
 
 const falsche = (n) => (n === 1 ? "falscher Ton" : "falsche Töne");
 const tonName = (toene) => toene.map(noteName).join(" + ");
@@ -42,6 +44,19 @@ export function tonFuerTonSeite({ zaehler, ergebnis, lage, jetzt, stumm, springe
   function schluss() {
     lauf = null;
     zaehler.hidden = true;
+    meldungWeg();
+  }
+  // Hinweis in der Ergebniszeile; er bleibt stehen (auch vom Spielplatz aus lesbar), bis er überholt ist
+  function melde(text) {
+    ergebnis.className = "zusammenfassung bad"; delete ergebnis.dataset.ergebnis;
+    ergebnis.textContent = text; ergebnis.hidden = false;
+    P.schreibe("ton", `Hinweis: ${text}`);
+    geaendert();
+  }
+  function meldungWeg() {
+    if (ergebnis.textContent !== AUSFALL) return false;
+    ergebnis.hidden = true; ergebnis.textContent = ""; ergebnis.className = "zusammenfassung";
+    return true;
   }
   function fertig(z) {
     const { song, folge, from } = lauf, ende = folge[folge.length - 1].t;
@@ -99,6 +114,13 @@ export function tonFuerTonSeite({ zaehler, ergebnis, lage, jetzt, stumm, springe
       schluss();
       stelle(from);
       geaendert();
+    },
+    /** Ereignisse des Mikrofons (js/mikro.js, onEreignis): Stelle und Zähler bleiben, solange es sich neu verbindet. */
+    mikro(art) {
+      if (!lauf) return;
+      if (art === "verloren") melde(AUSFALL);
+      else if (art === "wieder") { if (meldungWeg()) geaendert(); }
+      else if (art === "aufgegeben") { this.beenden("Mikrofon ausgefallen"); melde(AUFGEGEBEN); }
     },
     /** Strich und Blatt wieder auf die erwartete Note (nach dem Mikro-Check). */
     zeigen() {

@@ -2,7 +2,8 @@
 // Umschalten der Erkennung. Ohne Browser: die Kästen sind nachgestellt, die Töne künstlich (klang.mjs), die Erkennung ist die der Seite.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tonFuerTonSeite } from "../docs/viewer/tonfuerton-seite.js";
+import fs from "node:fs";
+import { tonFuerTonSeite, AUSFALL, AUFGEGEBEN } from "../docs/viewer/tonfuerton-seite.js";
 import { Analysator, rangeFor } from "../docs/js/erkennung.js";
 import { render } from "./klang.mjs";
 
@@ -135,4 +136,50 @@ test("die Erkennung hört nur in diesem Schritt anders und wird beim Verlassen z
   const vorher = s.was.verbunden;
   s.tft.angleichen();
   assert.equal(s.was.verbunden, vorher, "ohne offenes Mikrofon gibt es nichts anzuschließen");
+});
+
+test("Mikrofonausfall: Hinweis, Stelle und Zähler bleiben; wieder da: Hinweis weg, es geht dort weiter", () => {
+  const s = seite();
+  s.tft.beginnen();
+  let t = spiele(s, [48, 53]);
+  assert.equal(s.zaehlerText(), "1 falscher Ton, Note 2 von 4");
+  s.tft.mikro("verloren");
+  assert.deepEqual([s.ergebnis.hidden, s.ergebnis.textContent, s.ergebnis.className], [false, AUSFALL, "zusammenfassung bad"]);
+  assert.equal(s.tft.hoert(), true);
+  assert.equal(s.zaehlerText(), "1 falscher Ton, Note 2 von 4");
+  s.tft.mikro("wieder");
+  assert.equal(s.ergebnis.hidden, true);
+  spiele(s, [52], t + 2);
+  assert.equal(s.zaehlerText(), "0 falsche Töne, Note 3 von 4");
+});
+
+test("Mikrofon aufgegeben: das Zuhören endet mit Hinweis, nichts wird eingetragen; danach fängt man neu an", () => {
+  const s = seite();
+  s.tft.beginnen();
+  spiele(s, [48]);
+  s.tft.mikro("verloren");
+  s.tft.mikro("aufgegeben");
+  s.tft.mikro("zu");
+  assert.deepEqual([s.tft.hoert(), s.was.geschafft, s.zaehler.hidden, s.ergebnis.hidden, s.ergebnis.textContent], [false, 0, true, false, AUFGEGEBEN]);
+  s.tft.beginnen();
+  assert.equal(s.ergebnis.hidden, true);
+  assert.equal(s.zaehlerText(), "0 falsche Töne, Note 1 von 4");
+});
+
+test("wer während des Ausfalls aufhört, behält keinen Hinweis; ohne Zuhören melden sich die Ereignisse nicht", () => {
+  const s = seite();
+  s.tft.mikro("verloren");
+  s.tft.mikro("aufgegeben");
+  assert.equal(s.ergebnis.hidden, true);
+  s.tft.beginnen();
+  s.tft.mikro("verloren");
+  s.tft.beenden("Taste");
+  assert.equal(s.ergebnis.hidden, true);
+});
+
+test("viewer.js: Mikrofonereignisse gehen an „Ton für Ton“; Pedal C setzt nur bei offenem Mikrofon zurück, sonst startet es neu", () => {
+  const v = fs.readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
+  const teil = (von, bis) => v.slice(v.indexOf(von), v.indexOf(bis));
+  assert.match(teil("function mikroAnlegen", "async function mikroWarten"), /tft\.mikro\(art\)/);
+  assert.match(teil("function neustart", "// Ohne Stimme gibt es keinen Lernpfad"), /if \(tft\.hoert\(\) && V\.mik && V\.mik\.offen\) \{ tft\.zuruecksetzen\(\)/);
 });

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { wirksameSpuren, streifenZeigt, anlegen, bildGezaehlt, ausgabeStand, naechsteZeile, blattOben, blattSeitlich, BLATT_LINKS, GRUPPEN, AUSKLANG, LANGES_BILD_MS, VORBLAETTERN } from "../docs/js/wiedergabe.js";
+import { wirksameSpuren, streifenZeigt, anlegen, bildGezaehlt, ausgabeStand, naechsteZeile, blattOben, blattSeitlich, blattZeile, BLATT_LINKS, BLATT_UNTEN_LUFT, GRUPPEN, AUSKLANG, LANGES_BILD_MS, VORBLAETTERN } from "../docs/js/wiedergabe.js";
 import { wiedergabeZeile } from "../docs/js/protokoll.js";
 import { spurenFuer } from "../docs/js/kurs.js";
 
@@ -183,6 +183,37 @@ test("Blatt-Ziel: die Zeile rückt unter den Kopf, seitlich die Stelle nach link
   for (const scrollY of [0, 500, 768, 1100]) assert.equal(blattOben(scrollY, 900 - scrollY, 120, 12), 768);
   // Stelle bei 40 px im Blatt, das Blatt-Fenster 400 px breit: unabhängig davon, wie weit seitlich gerollt war
   for (const scrollLeft of [0, 130, 300]) assert.equal(blattSeitlich(scrollLeft, 40 + 200 - scrollLeft, 400), 240 - 400 * BLATT_LINKS);
+});
+
+test("Blatt-Ziel bei wenig Platz: passt die Zeile nicht, rollt es weiter, bis die Noten ganz zu sehen sind – nie über ihre Oberkante", () => {
+  // Kopf bis 232, Leiste ab 341 (Handy quer, Griffhilfe offen): 109 px Platz; die Zeile beginnt bei 500, die Noten bei 540
+  const platz = { kopfUnten: 232, leisteOben: 341 }, ziel = (zeile, sy = 0) => blattZeile(sy, zeile, platz, 12);
+  const oberer = (zeile) => blattOben(0, zeile.zeileOben, platz.kopfUnten, 12);
+  // passt (Zeile 90 px + Rand 12 ≤ 109): wie bisher
+  const passt = { zeileOben: 500, notenOben: 540, notenUnten: 590 };
+  assert.equal(ziel(passt), oberer(passt));
+  // passt nicht (Zeile 130 px): bis die Noten unten samt etwas Luft über der Leiste stehen
+  const hoch = { zeileOben: 500, notenOben: 570, notenUnten: 630 };
+  assert.equal(ziel(hoch), 630 - platz.leisteOben + BLATT_UNTEN_LUFT);
+  assert.ok(hoch.notenUnten - ziel(hoch) <= platz.leisteOben, "Noten über der Leiste");
+  assert.ok(hoch.notenOben - ziel(hoch) >= platz.kopfUnten, "Noten unter dem Kopf");
+  // knapp: die Oberkante der Noten geht nicht unter den Kopf, auch wenn die Luft unten dann fehlt
+  const knapp = { zeileOben: 500, notenOben: 524, notenUnten: 632 };
+  assert.equal(ziel(knapp), 524 - platz.kopfUnten);
+  // schon die Noten sind höher als der Platz: oberer Rand wie bisher
+  const zuHoch = { zeileOben: 500, notenOben: 520, notenUnten: 640 };
+  assert.equal(ziel(zuHoch), oberer(zuHoch));
+  // dasselbe Ziel, egal wohin vorher gerollt war
+  for (const sy of [0, 150, 400]) assert.equal(ziel({ zeileOben: 500 - sy, notenOben: 570 - sy, notenUnten: 630 - sy }, sy), ziel(hoch));
+});
+
+test("viewer.js: alle Wege zur Zeile rechnen mit demselben Ziel", () => {
+  const v = fs.readFileSync(new URL("../docs/viewer/viewer.js", import.meta.url), "utf8");
+  const teil = (von, bis) => v.slice(v.indexOf(von), v.indexOf(bis));
+  for (const [von, bis] of [["function platzUnten", "function kopfGeaendert"], ["function drawCursor", "const zeilenKey"],
+    ["function vorBlaettern", "function zurZeile"], ["function rolleZu", "function zeigeGespielt"], ["function zeigeGespielt", "function onPageClick"]]) {
+    assert.match(teil(von, bis), /zeilenZiel\(/, von);
+  }
 });
 
 test("viewer.js: Start und Zurücksetzen rollen zur Zeile, ein Tipp ins Blatt nicht", () => {

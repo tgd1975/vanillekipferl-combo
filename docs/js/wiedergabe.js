@@ -80,6 +80,18 @@ export function naechsteZeile(systeme, s, pos, spw, to, vorSek = VORBLAETTERN) {
 // Stelle (`cx`, vom linken Rand des Blatt-Fensters) rückt auf BLATT_LINKS seiner `breite`. Über die Enden hinaus kappt der Browser.
 export const BLATT_LINKS = 0.3;
 export const blattOben = (scrollY, zeileOben, kopfUnten, rand) => scrollY + zeileOben - kopfUnten - rand;
+// Reicht der Platz zwischen Kopf (`kopfUnten`) und unterer Leiste (`leisteOben`) nicht für die Zeile (Handy quer mit offener
+// Griffhilfe), rollt das Blatt weiter, bis die Noten unten ganz zu sehen sind: was darüber steht (Tempo, Leerraum), darf unter
+// den Kopf, die Oberkante der Noten (`notenOben`; nach einer Aufnahme die des Rückmelde-Streifens) nicht. Passt die Zeile,
+// oder ist schon das Notensystem selbst höher als der Platz, bleibt es beim oberen Rand (blattOben). Alle Maße vom oberen
+// Rand des Fensters.
+export const BLATT_UNTEN_LUFT = 4;
+export function blattZeile(scrollY, { zeileOben, notenOben, notenUnten }, { kopfUnten, leisteOben }, rand) {
+  const oben = blattOben(scrollY, zeileOben, kopfUnten, rand), frei = leisteOben - kopfUnten;
+  if (notenUnten - zeileOben + rand <= frei || notenUnten - notenOben > frei) return oben;
+  const unten = scrollY + notenUnten - leisteOben + BLATT_UNTEN_LUFT, hoechstens = scrollY + notenOben - kopfUnten;
+  return Math.max(oben, Math.min(unten, hoechstens));
+}
 export const blattSeitlich = (scrollLeft, cx, breite) => scrollLeft + cx - breite * BLATT_LINKS;
 
 // Zeigt der Rückmelde-Streifen über einer Notenzeile gerade etwas? Nur dann zählt er beim Blättern zur Oberkante der Zeile;
